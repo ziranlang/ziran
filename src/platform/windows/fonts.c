@@ -426,6 +426,7 @@ WindowsTextFont *windows_font(int stack, float size, int weight, int italic) {
       .boost = thin_boost(name),
       .ascent = metrics.ascent * em > 1 ? (int)(metrics.ascent * em + 0.5f) : 1,
       .descent = metrics.descent * em > 1 ? (int)(metrics.descent * em + 0.5f) : 1,
+      .gap = metrics.lineGap > 0 ? (int)(metrics.lineGap * em + 0.5f) : 0,
       .cache_id = ++fonts.next_id,
       .used = ++fonts.clock};
   return slot;

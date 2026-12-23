@@ -20,7 +20,7 @@ struct WindowsTextFont {
   float size;
   int weight, italic;
   float boost;
-  int ascent, descent;
+  int ascent, descent, gap;
   uint64_t cache_id, used;
 };
 

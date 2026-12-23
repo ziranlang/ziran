@@ -112,8 +112,22 @@ typedef struct {
 
 void layout_text_runs(Bundle *b, int index, size_t start, size_t end,
                       void (*take)(void *, const LayoutTextRun *), void *context);
+
+/* Where text in one font stands in a line of its own, counted from the line's top. */
+typedef struct {
+  int height;         /* Of the line. */
+  int above, letters; /* The top and height of the font's own box, for backgrounds. */
+  int top;            /* Where the text is drawn. */
+  int base;           /* The baseline, or -1 where texts stand in the middle instead. */
+} LayoutLine;
+
+/* A line of HEIGHT, or below 0 one of `line-height: normal`. A page makes it from the
+ * font's own measures as browsers do, a window adds a pixel above and below. */
+LayoutLine layout_line(TextFont font, int height);
 int layout_line_height(const Style *style, float size, int font, int weight,
                        int italic);
+/* The same between two lines of a field, which a window sets without those pixels. */
+int layout_field_line(const Style *style, TextFont font);
 int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box);
 int layout_list_marked(const Bundle *b, int index);
 int layout_list_marker(Bundle *b, int index, const LayoutBox *box);

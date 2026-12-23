@@ -99,14 +99,29 @@ addToLibrary({
     }
   },
   web_measure__deps: ["$UTF8ToString", "$zxContext"],
-  web_measure: (font, spacing, text, height) => {
+  web_measure: (font, spacing, text) => {
     const context = zxContext("measure");
     context.font = UTF8ToString(font);
     context.letterSpacing = spacing + "px";
-    const metrics = context.measureText(UTF8ToString(text));
-    return height
-      ? metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent
-      : metrics.width;
+    return context.measureText(UTF8ToString(text)).width;
+  },
+  web_font_metrics__deps: ["$UTF8ToString", "$zxContext"],
+  web_font_metrics: (font, out) => {
+    const context = zxContext("measure");
+    context.font = UTF8ToString(font);
+    const { fontBoundingBoxAscent, fontBoundingBoxDescent } = context.measureText("");
+    // Only a line on the page tells which gap the font asks for between lines.
+    const line = document.createElement("div");
+    line.style.font = context.font;
+    line.style.position = "absolute";
+    line.style.visibility = "hidden";
+    line.textContent = "x";
+    document.body.append(line);
+    HEAPF32.set(
+      [fontBoundingBoxAscent, fontBoundingBoxDescent, line.offsetHeight],
+      out >> 2
+    );
+    line.remove();
   },
   // An <img> knows its size before it is decoded, and is the only one to open SVG.
   $zxImage: async (blob) => {

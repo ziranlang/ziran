@@ -216,7 +216,7 @@ static int width(TextFont font, const char *text, size_t length) {
 }
 
 void ui_selection_piece(Bundle *b, int owner, size_t part, const char *text,
-                        size_t from, size_t length, int x, int y, int height,
+                        size_t from, size_t length, int x, int y, int height, int top,
                         TextFont font) {
   if (!selection.name || b != selection.bundle || !length) {
     return;
@@ -250,10 +250,8 @@ void ui_selection_piece(Bundle *b, int owner, size_t part, const char *text,
   }
   selection.pieces = grown(selection.pieces, selection.piece_count,
                            &selection.piece_room, sizeof *selection.pieces);
-  int text_height =
-      platform_text_height(font.font, font.size, font.weight, font.italic);
   selection.pieces[selection.piece_count++] =
-      (Piece){owner, b->scene.ntext, (height - text_height) / 2, height, at, length};
+      (Piece){owner, b->scene.ntext, top, height, at, length};
 }
 
 static size_t after(const char *s, size_t at) {

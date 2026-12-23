@@ -536,11 +536,8 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
   view->weight = button->weight;
   view->italic = button->italic;
   view->letter_spacing = style->letter_spacing;
-  view->line_height =
-      (style->flags & STYLE_LINE_HEIGHT) && style->line_height >= 0
-          ? (int)lroundf(style->line_height *
-                         (style->line_height_relative ? view->size : 1))
-          : platform_text_height(view->font, view->size, view->weight, view->italic);
+  view->line_height = layout_field_line(
+      style, (TextFont){view->font, view->size, view->weight, view->italic, 0});
   view->multiline = node->tag == UI_TAG_textarea;
   view->align =
       !view->multiline && (style->flags & STYLE_TEXT_ALIGN) ? style->text_align : 0;

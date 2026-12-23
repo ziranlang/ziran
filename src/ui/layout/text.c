@@ -2,6 +2,7 @@
 #include "../tree.h"
 #include "../labels.h"
 #include "../selection.h"
+#include "../css/css.h"
 #include <stdint.h>
 #include "../../../modules/text/case.h"
 #include <math.h>
@@ -123,11 +124,41 @@ void layout_append_line(Bundle *b, int x, int y, float size, int font, int weigh
   layout_add_text(b, x, y, size, font, weight, italic, color, buf);
 }
 
-int layout_line_height(const Style *s, float size, int font, int weight, int italic) {
-  if ((s->flags & STYLE_LINE_HEIGHT) && s->line_height >= 0) {
-    return (int)lroundf(s->line_height * (s->line_height_relative ? size : 1));
+LayoutLine layout_line(TextFont font, int height) {
+  if (css_is_page()) {
+    const PlatformFontMetrics m =
+        platform_font_metrics(font.font, font.size, font.weight, font.italic);
+    const int letters = m.ascent + m.descent;
+    const int line = height < 0 ? letters + m.gap : height;
+    const int above = (int)floorf((float)(line - letters) / 2);
+    const int base = above + m.ascent;
+    return (LayoutLine){line, above, letters, base - m.baseline, base};
   }
-  return platform_text_height(font, size, weight, italic) + 2;
+  const int letters =
+      platform_text_height(font.font, font.size, font.weight, font.italic);
+  const int line = height < 0 ? letters + 2 : height;
+  const int above = (line - letters) / 2;
+  return (LayoutLine){line, above, letters, above, -1};
+}
+
+/* The declared line height in pixels, or -1 for `normal`. */
+static int declared_line(const Style *s, float size) {
+  return (s->flags & STYLE_LINE_HEIGHT) && s->line_height >= 0
+             ? (int)lroundf(s->line_height * (s->line_height_relative ? size : 1))
+             : -1;
+}
+
+int layout_line_height(const Style *s, float size, int font, int weight, int italic) {
+  const int declared = declared_line(s, size);
+  return declared >= 0
+             ? declared
+             : layout_line((TextFont){font, size, weight, italic, 0}, -1).height;
+}
+
+int layout_field_line(const Style *s, TextFont font) {
+  const int declared = declared_line(s, font.size);
+  const LayoutLine normal = layout_line(font, -1);
+  return declared >= 0 ? declared : css_is_page() ? normal.height : normal.letters;
 }
 
 typedef struct {
@@ -374,14 +405,53 @@ static size_t fitting_end(TextLayout *layout, TextLine line, int width) {
   return low;
 }
 
-static void paint_run(Bundle *b, int x, int y, int height, const char *text,
-                      size_t length, TextFont font, unsigned long color, unsigned lines,
+/* The line that the texts and boxes from START to END share: as high as the highest
+ * one, and in a page as all texts need on one baseline. */
+static LayoutLine shared_line(const Style *style, TextFont font, const InlineRuns *runs,
+                              const TextLayout *layout, size_t start, size_t end) {
+  LayoutLine line = layout_line(font, line_height(style, font));
+  if (!runs->count || start >= end) {
+    return line;
+  }
+  int text = line.height, boxes = 0;
+  const size_t last = text_layout_run(layout, end - 1);
+  for (size_t i = text_layout_run(layout, start); i <= last; i++) {
+    const TextFont own = runs->items[i].font;
+    const LayoutLine other = layout_line(own, line_height(style, own));
+    if (line.base >= 0) {
+      const int below = text - line.base, needed = other.height - other.base;
+      line.base = other.base > line.base ? other.base : line.base;
+      text = line.base + (needed > below ? needed : below);
+    } else {
+      text = other.height > text ? other.height : text;
+    }
+    if (runs->meta[i].object && runs->meta[i].height > boxes) {
+      boxes = runs->meta[i].height;
+    }
+  }
+  line.height = boxes > text ? boxes : text;
+  if (line.base >= 0) {
+    line.base += (line.height - text) / 2;
+  }
+  return line;
+}
+
+/* Where a text in FONT stands in LINE. */
+static LayoutLine line_text(LayoutLine line, TextFont font) {
+  LayoutLine text = layout_line(font, line.height);
+  if (line.base >= 0) {
+    const int down = line.base - text.base;
+    text.above += down;
+    text.top += down;
+  }
+  return text;
+}
+
+static void paint_run(Bundle *b, int x, int y, const char *text, size_t length,
+                      TextFont font, unsigned long color, unsigned lines,
                       const Style *style) {
-  int inset =
-      (height - platform_text_height(font.font, font.size, font.weight, font.italic)) /
-      2;
-  layout_append_line(b, x, y + inset, font.size, font.font, font.weight, font.italic,
-                     color, text, (int)length);
+  layout_append_line(b, x, y, font.size, font.font, font.weight, font.italic, color,
+                     text, (int)length);
   b->scene.text[b->scene.ntext - 1].letter_spacing = font.spacing;
   /* Text decoration draws with the text color unless a color is declared. */
   if (lines) {
@@ -604,7 +674,6 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
   TextLayout layout;
   text_layout_init_flow(&layout, text, width, mode, font, runs.items, runs.count,
                         box->first_line_advance);
-  int base_height = line_height(style, font);
   size_t shown = !start && end == node->text_length ? shown_lines(style) : 0;
   shown = shown && shown < layout.count ? shown : layout.count;
   int keeps = style->white_space == WHITE_SPACE_PRE ||
@@ -622,7 +691,7 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
       line.end = words;
     }
     int advance_first = i ? 0 : box->first_line_advance;
-    int x = box->content_x + advance_first, height = base_height;
+    int x = box->content_x + advance_first;
     int line_width = width - advance_first;
     int ellipsis = style->text_overflow == TEXT_OVERFLOW_ELLIPSIS &&
                    style->overflow_x != OVERFLOW_VISIBLE;
@@ -631,19 +700,9 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
                          : 0;
     ellipsis = cut || (ellipsis && text_width > line_width);
     /* Truncation changes paint, not the line box's original font metrics. */
-    if (runs.count && line.start < line.end) {
-      size_t first = text_layout_run(&layout, line.start);
-      size_t last = text_layout_run(&layout, line.end - 1);
-      for (size_t j = first; j <= last; j++) {
-        int next_height = line_height(style, runs.items[j].font);
-        if (runs.meta[j].object && runs.meta[j].height > next_height) {
-          next_height = runs.meta[j].height;
-        }
-        if (next_height > height) {
-          height = next_height;
-        }
-      }
-    }
+    const LayoutLine shared =
+        shared_line(style, font, &runs, &layout, line.start, line.end);
+    const int height = shared.height, top = line_text(shared, font).top;
     int marker_width = ellipsis ? text_font_width(font, "…") : 0;
     if (ellipsis) {
       line.end = fitting_end(&layout, line, line_width - marker_width);
@@ -659,8 +718,8 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
     int marker_x = x + text_width;
     if (!runs.count) {
       ui_selection_piece(b, (int)(node - b->node), start, text, line.start,
-                         line.end - line.start, x, y, height, font);
-      paint_run(b, x, y, height, text + line.start, line.end - line.start, font,
+                         line.end - line.start, x, y, height, top, font);
+      paint_run(b, x, y + top, text + line.start, line.end - line.start, font,
                 box->color, lines, style);
     } else if (line.start < line.end) {
       size_t first = text_layout_run(&layout, line.start);
@@ -689,15 +748,14 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
           start = end;
           continue;
         }
+        const LayoutLine place = line_text(shared, run->font);
         if (advance > 0 && background != STYLE_TRANSPARENT) {
-          const TextFont f = run->font;
-          int letters = platform_text_height(f.font, f.size, f.weight, f.italic);
-          layout_add_rect(b, x, y + (height - letters) / 2, advance, letters,
-                          background, 0, 0, 0);
+          layout_add_rect(b, x, y + place.above, advance, place.letters, background, 0,
+                          0, 0);
         }
         ui_selection_piece(b, (int)(node - b->node), part, text, start, end - start, x,
-                           y, height, run->font);
-        paint_run(b, x, y, height, text + start, end - start, run->font, run->color,
+                           y, height, place.top, run->font);
+        paint_run(b, x, y + place.top, text + start, end - start, run->font, run->color,
                   run->decoration, NULL);
         if (meta->owner >= 0 && advance > 0) {
           Node *owner = &b->node[meta->owner];
@@ -728,8 +786,7 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
       }
     }
     if (ellipsis) {
-      paint_run(b, marker_x, y, height, "…", strlen("…"), font, box->color, lines,
-                style);
+      paint_run(b, marker_x, y + top, "…", strlen("…"), font, box->color, lines, style);
     }
     y += height;
   }

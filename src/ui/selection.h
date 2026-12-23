@@ -21,8 +21,8 @@ void ui_selection_all(void);
 /* Selects the word nearest to the window's X and Y. Returns 0 where there is none. */
 int ui_selection_word(const Bundle *, int x, int y);
 
-/* An end of the selection in the window: the line it is on, from TOP to BOTTOM. SHOWN is
- * 1 unless a list hides it, then 0 before the part that shows and 2 after it. */
+/* An end of the selection in the window: the line it is on, from TOP to BOTTOM. SHOWN
+ * is 1 unless a list hides it, then 0 before the part that shows and 2 after it. */
 typedef struct {
   int x, top, bottom, shown;
 } SelectionEnd;
@@ -41,7 +41,9 @@ void ui_selection_begin(Bundle *);
 /* Whether element INDEX lies in the element with the selection, or around it. */
 int ui_selection_touches(const Bundle *, int index);
 /* Records a piece of a line before it is painted, and paints what is behind it when it
- * is selected. OWNER and PART name the text, FROM and LENGTH the bytes of it. */
+ * is selected. OWNER and PART name the text, FROM and LENGTH the bytes of it. Y and
+ * HEIGHT are the line's, and the text is drawn TOP below Y. */
 void ui_selection_piece(Bundle *, int owner, size_t part, const char *text, size_t from,
-                        size_t length, int x, int y, int height, TextFont font);
+                        size_t length, int x, int y, int height, int top,
+                        TextFont font);
 #endif

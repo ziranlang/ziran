@@ -85,21 +85,24 @@ static SvgPoint square[] = {{0, 0, 0}, {12, 0, 0}, {12, 12, 0}, {0, 12, 0}};
 static SvgPath green = {square, 4, 0xff00ff00, 0, 0, 1, 0, 0, 0};
 static SvgImage svg = {&green, 1};
 
-double web_measure(const char *, double, const char *, int);
+double web_measure(const char *, double, const char *);
+void web_font_metrics(const char *, float *);
 
 int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *s) {
   (void)font;
   char css[128];
   web_gpu_font(css, sizeof css, "sans-serif", size, weight, italic);
-  return (int)ceil(web_measure(css, spacing, s, 0));
+  return (int)ceil(web_measure(css, spacing, s));
 }
 
 int platform_text_height(int font, float size, int weight, int italic) {
   (void)font;
   char css[128];
   web_gpu_font(css, sizeof css, "sans-serif", size, weight, italic);
-  return (int)ceil(web_measure(css, 0, "", 1));
+  float measured[3];
+  web_font_metrics(css, measured);
+  return (int)ceilf(measured[0] + measured[1]);
 }
 
 static const char *family(void *u, int font);

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Lines in HTML pages are as high as in Chromium, from the font's own measures, and texts of several fonts and sizes stand on one baseline.
 - Native Lua programs free large tables as soon as their block ends, and dates in a named language are 15 times faster.
 - A program that waits for something that can no longer happen ends with its error again when a library asks whether there is a page.
 - `Array.from(map.keys())` and typed arrays from iterators give every item in small programs too; they were empty.

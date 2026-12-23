@@ -86,4 +86,13 @@ int platform_text_width(int font, float size, int weight, int italic, float spac
                         const char *s);
 int platform_text_height(int font, float size, int weight, int italic);
 
+/* What the font itself asks for: ASCENT above the baseline, DESCENT below it and GAP
+ * between two lines, each rounded by itself as browsers do. BASELINE is how far below
+ * the top of a drawn text its letters stand. */
+typedef struct {
+  int baseline, ascent, descent, gap;
+} PlatformFontMetrics;
+
+PlatformFontMetrics platform_font_metrics(int font, float size, int weight, int italic);
+
 #endif

@@ -4,7 +4,7 @@ Every line of tests/ui/page_look.html stands in a row of its own. In each row th
 begin and end where Chromium's does, be as high and have the same average color, which also
 tells a bold or marked text from a plain one. In tests/ui/page_flow.html every block has a
 color of its own and must have its place and size, and in tests/ui/page_inline.html blocks
-in links and spans and blocks that are inline.
+in links and spans and blocks that are inline. At last come lines in several fonts and sizes.
 Run: python3 tests/ui/page_look.py [--shots DIRECTORY]. Set ZIRAN_RUN to use another runner.
 """
 import argparse
@@ -19,7 +19,9 @@ from box_shadows import RUNNER, in_chromium, pixels, private_display
 from snackbar import BUILD, ROOT
 
 PAGES = ROOT / 'tests/ui'
-ROW, WIDTH = 46, 480
+ROW, WIDTH, COLUMN = 46, 480, 180
+FONTS = ['Times New Roman', 'Arial', 'monospace', 'Noto Sans']
+SIZES = [10, 11, 12, 13, 13.333, 14, 15, 16, 17, 18, 20, 22, 24, 28, 32, 40, 64]
 BLOCKS = 'h1|h2|h3|p|ul|ol|li|blockquote|div|dl|dt|dd|pre|address|figure'
 
 
@@ -95,9 +97,10 @@ def look(env, shots):
     for number, text in enumerate(rows):
         (edges, color), (ours, our_color) = row(wanted, number), row(got, number)
         # Letters keep to whole pixels here, so a longer text may end a little elsewhere.
+        # They are hinted, too, and a little darker; bold ones differ by 20.
         spare = 2 + (edges[1] - edges[0]) // 50
         if (max(abs(a - b) for a, b in zip(edges, ours)) > spare
-                or max(abs(a - b) for a, b in zip(color, our_color)) > 12):
+                or max(abs(a - b) for a, b in zip(color, our_color)) > 14):
             wrong.append(f'{text}: {ours} {[round(c) for c in our_color]}, '
                          f'Chromium {edges} {[round(c) for c in color]}')
     assert not wrong, f'{len(wrong)} of {len(rows)} rows differ\n' + '\n'.join(wrong)
@@ -121,17 +124,17 @@ def places(raw):
     return found
 
 
-def differs(place, ours, spare):
+def differs(place, ours, texts):
     """Heights and sides must agree within a pixel. Margins of parts of a pixel are rounded
-    here and add up in Chromium, so a block may stand two pixels higher or lower. Text may
-    SPARE a pixel in height, and a longer one may end a little elsewhere."""
+    here and add up in Chromium, so a block may stand two pixels higher or lower. Blocks as
+    wide as their TEXTS may end a little elsewhere."""
     left, top, right, bottom = (a - b for a, b in zip(place, ours))
-    wide = spare and (place[2] - place[0]) // 50
-    return (abs(left) > 1 or abs(right) > 1 + wide or abs(bottom - top) > 1 + spare
+    wide = texts and 1 + (place[2] - place[0]) // 50
+    return (abs(left) > 1 or abs(right) > 1 + wide or abs(bottom - top) > 1
             or abs(top) > 2)
 
 
-def flow(env, shots, name, height, spare=0):
+def flow(env, shots, name, height, texts=False):
     names = []
 
     def colored(match):
@@ -146,10 +149,46 @@ def flow(env, shots, name, height, spare=0):
     wrong = []
     for number, tag in enumerate(names, 1):
         place, ours = wanted.get(ink(number)), got.get(ink(number))
-        if place != ours and (not place or not ours or differs(place, ours, spare)):
+        if place != ours and (not place or not ours or differs(place, ours, texts)):
             wrong.append(f'{number} {tag}: {ours}, Chromium {place}')
     assert not wrong, f'{len(wrong)} of {len(names)} blocks differ\n' + '\n'.join(wrong)
     print(f'PASS {name}: {len(names)} blocks of a page stand where Chromium puts them')
+
+
+def line_boxes(raw, size, column):
+    """The height of each block in a column and how far below its top the letters stand."""
+    width, height = size
+    found, last, start, dark = [], None, 0, 0
+    for y in range(height):
+        line = raw[3 * (y * width + column * COLUMN):3 * (y * width + (column + 1) * COLUMN)]
+        if line[-3:] != last:
+            if last:
+                found.append((y - start, dark - start))
+            last, start, dark = line[-3:], y, y
+        if min(line) < 110:
+            dark = y
+    return found
+
+
+def lines(env, shots):
+    """Lines without a height of their own, in several fonts and in every size."""
+    text = 'H<small>H</small><big>H</big><code>H</code>'
+    size, columns = (COLUMN * (len(FONTS) + 1), 1000), []
+    for font, letters in [(font, 'H') for font in FONTS] + [('Times New Roman', text)]:
+        blocks = ''.join(f'<p style="font: {points}px {font}; background: {color}">{letters}</p>'
+                         for points, color in zip(SIZES, ['#fdd', '#dfd'] * len(SIZES)))
+        columns.append(f'<div style="position: absolute; top: 0; left: {len(columns) * COLUMN}px; '
+                       f'width: {COLUMN}px">{blocks}</div>')
+    page = ('<!DOCTYPE html><title>Page lines</title><style>body, p { margin: 0 }</style>'
+            + ''.join(columns))
+    wanted, got = pictures('lines', page, size, env, shots)
+    wrong = []
+    for column, font in enumerate([*FONTS, 'several in one']):
+        pairs = zip(SIZES, line_boxes(wanted, size, column), line_boxes(got, size, column), strict=True)
+        wrong += [f'{font} at {points}px: {ours}, Chromium {place}'
+                  for points, place, ours in pairs if place != ours]
+    assert not wrong, f'{len(wrong)} lines differ\n' + '\n'.join(wrong)
+    print(f'PASS {len(columns) * len(SIZES)} lines are as high and their letters stand as in Chromium')
 
 
 def main():
@@ -162,7 +201,8 @@ def main():
     with private_display('1280x2000') as env['DISPLAY']:
         look(env, options.shots)
         flow(env, options.shots, 'flow', 1900)
-        flow(env, options.shots, 'inline', 700, 1)
+        flow(env, options.shots, 'inline', 700, texts=True)
+        lines(env, options.shots)
 
 
 if __name__ == '__main__':

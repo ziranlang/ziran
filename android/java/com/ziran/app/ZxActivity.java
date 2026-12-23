@@ -1278,10 +1278,16 @@ public class ZxActivity extends ResultActivity {
         font(size, weight, italic);
         return (int) Math.ceil(paint.measureText(text));
     }
-    public int textHeight(float size, int weight, int italic) {
+    /* The height of a drawn text, then the font's ascent, descent and line gap. */
+    public int[] fontMetrics(float size, int weight, int italic) {
         font(size, weight, italic);
         paint.getFontMetrics(labelMetrics);
-        return (int) Math.ceil(labelMetrics.descent - labelMetrics.ascent);
+        return new int[] {
+            (int) Math.ceil(labelMetrics.descent - labelMetrics.ascent),
+            Math.round(-labelMetrics.ascent),
+            Math.round(labelMetrics.descent),
+            Math.round(labelMetrics.leading),
+        };
     }
     /* The high byte is 0 for an opaque color and alpha plus one for another. */
     private static int argb(int color) {

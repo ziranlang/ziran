@@ -98,6 +98,7 @@
       },
       "execution": {
         "interpreted": 1731,
+        "interpreted_note": "Traced 2026-12-23. Up 1026 since 2026-12-17: 742 in javascript/operators.c, whose rules the runner had before; all come from 48 comparisons with null in Python's round(x) and should go. 134 in javascript/reflect.c and 120 in python/string_methods.c, which are modules now.",
         "compiled": 0
       },
       "stdout": "1400 1000 750\n1364 917 750\n1320 833 750\n1267 750 750\n1200 667 750\n1125 667 750\n1050 667 750\n975 667 750\n900 667 750\n825 667 750\n750 667 750\n675 667 750\n600 667 750\n533 692 812\n480 714 875\n436 733 938\n",
@@ -476,6 +477,7 @@
       },
       "execution": {
         "interpreted": 871,
+        "interpreted_note": "Traced 2026-12-23. Up 492 since 2026-12-17: 288 check each byte of a Python bytes literal on its own and should go. 134 in javascript/reflect.c, which is a module now. The rest is spread over small helpers.",
         "compiled": 0
       },
       "stdout": "3421780262\n3700370789\n3842118048\n4068017635\n2518181930\n2170780777\n3102621868\n2945799407\n1881971518\n1733791613\n1591391160\n1235331067\n767609394\n985390705\n53928628\n340653815\n",

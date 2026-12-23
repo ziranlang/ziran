@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Start an app for a test, away from the user's records, account, keyring, desktop and network.
+
+    tools/private-app [-s "-screen 0 800x600x24"] [--folder DIRECTORY] [--same-network]
+                      COMMAND [ARGUMENT...]
+
+COMMAND gets a new, empty HOME, XDG_DATA_HOME, XDG_CONFIG_HOME, XDG_CACHE_HOME, XDG_STATE_HOME,
+XDG_RUNTIME_DIR and ZX_NAMESPACE_ROOT, a display and a session bus of its own, and a network that
+holds only this computer's loopback. Everything it started ends with it and its folders go.
+
+--folder keeps the folders in DIRECTORY, so that the next start finds the same records.
+--same-network stays in the caller's network, for a private server that runs there already. It
+has to be one with loopback alone, as `unshare -rn` makes it. To start both together, run
+`tools/private-app sh -c 'server & app'` instead.
+
+Compile first and start the finished program here: the compiler's cache isn't there. A folder
+inside the user's home is refused with status 97. This is no sandbox: a program that names a
+path of the user itself still reaches it.
+"""
+
+import ctypes
+import os
+import pwd
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+DISPLAY = Path(__file__).resolve().with_name('private-display')
+PR_SET_PDEATHSIG = 1
+PR_SET_CHILD_SUBREAPER = 36
+REFUSED = 97
+FOLDERS = {
+    'HOME': 'home',
+    'XDG_DATA_HOME': 'data',
+    'XDG_CONFIG_HOME': 'config',
+    'XDG_CACHE_HOME': 'cache',
+    'XDG_STATE_HOME': 'state',
+    'XDG_RUNTIME_DIR': 'run',
+    'ZX_NAMESPACE_ROOT': 'files',
+}
+# Ways to the user's session, keys and servers. Paths to tools stay.
+DROPPED = re.compile(
+    r'DISPLAY|WAYLAND_|XAUTHORITY|ICEAUTHORITY|SESSION_MANAGER|DBUS_|GNOME_KEYRING|SSH_|GPG_|GNUPG|'
+    r'XDG_SESSION|ZX_|ENTITY_|MESH_|.*(TOKEN|SECRET|PASSWORD|API_KEY)'
+)
+libc = ctypes.CDLL(None, use_errno=True)
+
+
+def refuse(reason):
+    print(f'private-app: {reason}', file=sys.stderr)
+    sys.exit(REFUSED)
+
+
+def outside(path):
+    """PATH with every link resolved, if it lies outside the user's home."""
+    path = Path(path).resolve()
+    for home in {pwd.getpwuid(os.getuid()).pw_dir, os.environ.get('HOME', '/nonexistent')}:
+        if path.is_relative_to(Path(home).resolve()):
+            refuse(f'{path} lies in the home of the user')
+    return path
+
+
+def only_loopback():
+    names = [line.split(':')[0].strip() for line in Path('/proc/self/net/dev').read_text().split('\n')[2:]]
+    return not set(filter(None, names)) - {'lo'}
+
+
+def descendants():
+    found, todo = [], [os.getpid()]
+    while todo:
+        for children in Path(f'/proc/{todo.pop()}/task').glob('*/children'):
+            try:
+                pids = [int(pid) for pid in children.read_text().split()]
+            except OSError:
+                continue
+            found += pids
+            todo += pids
+    return found
+
+
+def end_all(display):
+    """End the command first: the display removes its lock when it has gone."""
+    if display.poll() is None:
+        display.terminate()
+        try:
+            display.wait(20)
+        except subprocess.TimeoutExpired:
+            display.kill()
+    for number in (signal.SIGTERM, signal.SIGKILL):
+        limit = time.monotonic() + 3
+        while time.monotonic() < limit:
+            left = descendants()
+            if not left:
+                return
+            for pid in left:
+                try:
+                    os.kill(pid, number)
+                except ProcessLookupError:
+                    pass
+            time.sleep(0.05)
+            try:
+                while os.waitpid(-1, os.WNOHANG)[0]:
+                    pass
+            except ChildProcessError:
+                return
+
+
+def stop(number, _frame):
+    sys.exit(128 + number)
+
+
+def main():
+    command = sys.argv[1:]
+    screen, folder, same_network = '-screen 0 1280x1024x24', None, False
+    while command and command[0].startswith('-'):
+        option = command.pop(0)
+        if option == '-s' and command:
+            screen = command.pop(0)
+        elif option == '--folder' and command:
+            folder = command.pop(0)
+        elif option == '--same-network':
+            same_network = True
+        else:
+            sys.exit(__doc__)
+    if not command:
+        sys.exit(__doc__)
+    if same_network and not only_loopback():
+        refuse('--same-network needs a network with loopback alone')
+
+    # Sockets need short paths, so not below TMPDIR.
+    base = outside(folder or '/tmp')
+    if folder:
+        base.mkdir(mode=0o700, parents=True, exist_ok=True)
+    else:
+        base = Path(tempfile.mkdtemp(prefix='app.', dir=base))
+    environment = {name: value for name, value in os.environ.items() if not DROPPED.match(name)}
+    environment.update(HARMONY_DESKTOP_RECOVERY='0', TMPDIR='/tmp')
+    display = None
+    for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(number, stop)
+    try:
+        for name, part in FOLDERS.items():
+            (base / part).mkdir(mode=0o700, exist_ok=True)
+            environment[name] = str(outside(base / part))
+        command = ['dbus-run-session', '--', *command]
+        if not same_network:
+            up = 'ip link set lo up && exec "$@"'
+            command = ['unshare', '--map-root-user', '--net', 'sh', '-c', up, 'private-app', *command]
+        libc.prctl(PR_SET_CHILD_SUBREAPER, 1)
+        display = subprocess.Popen(
+            [DISPLAY, '-s', screen, *command],
+            env=environment,
+            preexec_fn=lambda: libc.prctl(PR_SET_PDEATHSIG, signal.SIGTERM),
+        )
+        return display.wait()
+    finally:
+        if display:
+            end_all(display)
+        if not folder:
+            shutil.rmtree(base, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

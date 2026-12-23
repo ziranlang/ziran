@@ -65,6 +65,24 @@ calls an export with JSON arguments. Provider profiles select services at
 build time (`RUNNER_PROFILE=path/to/app.zx`). Runners execute program code
 with the capabilities of the selected host.
 
+## Start an app in a test
+
+An app finds the user's records, account and keyring through the environment, also on a private
+display. Start it with `tools/private-app`, never directly or with `xvfb-run` alone:
+
+```sh
+./ziran build app.tsx --target native -o build/app
+tools/private-app -s "-screen 0 1100x800x24" build/app
+tools/private-app --folder /tmp/app-records build/app   # the next start finds the same records
+tools/private-app sh -c 'build/server & exec build/app' # a private server beside it
+```
+
+The app gets new, empty folders for its home, data, settings, cache, state and runtime files, a
+display and a session bus of its own, and a network with loopback alone. All of it ends with the
+command. A folder in the user's home is refused with status 97. Compile before, because the
+compiler's cache isn't there. Variables that begin with `ZX_` are dropped; pass one with
+`tools/private-app env ZX_NAME=value build/app`.
+
 ## Install the CLI and prepare previews
 
 Run `make install-cli` to install `ziran` and `zx` in `~/.local/bin`.

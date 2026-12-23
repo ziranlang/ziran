@@ -540,7 +540,8 @@ static int ask_node(ZxRuntime *r, Node *node, const char *name, const ZxValue *a
 }
 
 static ZxValue edit_text(ZxRuntime *, Node *, const char *, const ZxValue *, size_t);
-static ZxValue create_attr(ZxRuntime *, Node *, const char *, const ZxValue *, size_t);
+static int call_document(ZxRuntime *, Node *, const char *, const ZxValue *, size_t,
+                         ZxValue *);
 static int call_attributes(ZxRuntime *, Node *, const char *, const ZxValue *, size_t,
                            ZxValue *);
 
@@ -583,8 +584,9 @@ static int call_node(ZxRuntime *r, Node *node, const char *name, const ZxValue *
   } else if (node->html.type == HTML_ELEMENT &&
              call_attributes(r, node, name, args, count, result)) {
     return 1;
-  } else if (!strncmp(name, "createAttribute", 15)) {
-    *result = create_attr(r, node, name, args, count);
+  } else if (node->html.type == HTML_DOCUMENT &&
+             call_document(r, node, name, args, count, result)) {
+    return 1;
   } else if (!strcmp(name, "normalize")) {
     normalize(r, node);
   } else if (!strcmp(name, "getElementById")) {

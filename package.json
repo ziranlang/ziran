@@ -108,6 +108,7 @@
     "@emotion/styled": "11.14.1",
     "@engine262/engine262": "0.0.1-647dc4ad005057984782ed2047ff3d85b3679392",
     "@mui/material": "9.6.0",
+    "@mui/x-charts": "9.20.0",
     "@react-three/fiber": "9.8.2",
     "@types/node": "22.20.7",
     "@types/three": "0.180.0",

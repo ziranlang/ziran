@@ -100,6 +100,8 @@ UNEXERCISED = {
         'collection-source': 'tests/zx-image/collection_methods.py',
         'collections': 'tests/zx-image/collection_methods.py',
         'number-methods': 'tests/zx-image/number_methods.py',
+        'string-number': 'tests/coverage/typescript/primitives.ts',
+        'function-prototype': 'tests/zx-image/lazy_members.py',
         'string-methods': 'tests/zx-image/string_methods.py',
         'array-methods': 'tests/zx-image/array_methods.py',
         'typed-array-methods': 'tests/zx-image/typed_array_methods.py',
@@ -112,6 +114,8 @@ UNEXERCISED = {
     }.items()
 }
 UNEXERCISED['python/asyncio'] = 'Python only; tested by tests/compiler/python_async.py.'
+UNEXERCISED['python/awaiting'] = 'Python only, linked for await; tested by tests/compiler/python_async.py.'
+UNEXERCISED['files/photos'] = 'Opens the system picker; tested by modules/files/tests/photos.py.'
 UNEXERCISED['python/asyncio_sync'] = ('Python only, linked for locks, events and queues; '
                                       'tested by tests/compiler/program_end/waiting.py.')
 UNEXERCISED['python/format'] = ("Linked for format(), f-strings and %; "

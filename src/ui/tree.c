@@ -325,6 +325,7 @@ int ui_node_transform_open(Bundle *b, int index) {
   if (b->scene.npaint >= MAX_PAINT) {
     bundle_fatal("too many paint commands");
   }
+  app_room(&b->scene, APP_ROOM_PAINT, b->scene.npaint + 1);
   AppPaint open = {.kind = PaintTransformBegin,
                    .index = 1,
                    .clipped = n->clipped,
@@ -341,6 +342,7 @@ void ui_node_transform_close(Bundle *b, int count) {
     if (b->scene.npaint >= MAX_PAINT) {
       bundle_fatal("too many paint commands");
     }
+    app_room(&b->scene, APP_ROOM_PAINT, b->scene.npaint + 1);
     b->scene.paint[b->scene.npaint++] =
         (AppPaint){.kind = PaintTransformEnd, .index = 1};
   }

@@ -469,6 +469,7 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   if (b->nlines >= MAX_TEXT + MAX_BUTTON) {
     bundle_fatal("too many text allocations");
   }
+  app_room(&b->scene, APP_ROOM_LINE, b->nlines + 1);
   label = layout_styled_text(n, st);
   b->linepool[b->nlines++] = label;
   int dm, dp;

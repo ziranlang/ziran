@@ -129,8 +129,9 @@ class LinuxScreen:
 
 
 def powershell(command):
+    # What PowerShell complains about goes to this test's own output.
     return subprocess.run(['powershell', '-NoProfile', '-Command', command], check=True, text=True,
-                          capture_output=True).stdout.strip()
+                          stdout=subprocess.PIPE).stdout.strip()
 
 
 def windows_says():
@@ -142,13 +143,12 @@ def windows_says():
             light = winreg.QueryValueEx(key, 'AppsUseLightTheme')[0]
     except FileNotFoundError:
         light = 1
-    contract = powershell('''
-        [void][Windows.Foundation.Metadata.ApiInformation, Windows.Foundation.Metadata,
-               ContentType = WindowsRuntime]
+    # PowerShell reads the name of a Windows type only from one line.
+    api = 'Windows.Foundation.Metadata.ApiInformation'
+    contract = powershell(f'''
+        [void][{api}, Windows.Foundation.Metadata, ContentType = WindowsRuntime]
         $name, $n = 'Windows.Foundation.UniversalApiContract', 0
-        while ([Windows.Foundation.Metadata.ApiInformation]::IsApiContractPresent($name, $n + 1)) {
-          $n++
-        }
+        while ([{api}]::IsApiContractPresent($name, $n + 1)) {{ $n++ }}
         $n''')
     culture = powershell('(Get-UICulture).Name; (Get-UICulture).TextInfo.IsRightToLeft').split()
     return {'os': 'windows', 'chosen': 'windows', 'version': int(contract),

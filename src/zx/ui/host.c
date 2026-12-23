@@ -683,9 +683,11 @@ int zx_ui_run(ZxRuntime *r) {
 
   enum { KEY_BATCH_LIMIT = 8, KEY_BATCH_MS = 3 };
 
+  const double TICK = 1000.0 / 60;
+
   int batch_keys = 0;
   double batch_deadline = 0;
-  double next_frame = 0;
+  double next_frame = 0, last_frame = 0;
   int quiet = 0;
   for (;;) {
     if (close_requested()) {
@@ -712,6 +714,8 @@ int zx_ui_run(ZxRuntime *r) {
           (event & ~(PlatformMove | PlatformScroll))) {
         next_frame = 0;
       }
+      /* The next frame may be planned for a timer that is due much later. */
+      next_frame = fmin(next_frame, last_frame + TICK);
       quiet = 0;
     }
     if (service_change == 2) {
@@ -795,7 +799,8 @@ int zx_ui_run(ZxRuntime *r) {
         quiet++;
       }
       int delay = zx_ui_frame_delay(quiet);
-      double interval = delay > 0 ? delay : 1000.0 / 60;
+      double interval = delay > 0 ? delay : TICK;
+      last_frame = now;
       /* Keep cadence across timer rounding, skipping missed frames. */
       if (!next_frame || now - next_frame >= interval) {
         next_frame = now;

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- A list with absolutely placed parts in its rows scrolls without a new layout of the page, and a pending timer no longer holds up scrolling with the wheel.
 - Margins of blocks in an HTML page join as in Chromium, and headings, paragraphs and lists have its margins. `display: flow-root` works, and an empty list item keeps its line.
 - `<hr>` follows its CSS, so a `Divider` has the color of the theme.
 - An HTML page has the look of Chromium where it sets none itself: Times, headings, links, `code`, `em`, `small`, `mark` and the like. `rem` follows the font size of `html`.

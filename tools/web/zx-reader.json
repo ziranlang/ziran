@@ -60,7 +60,7 @@
     "src/zx/runtime.h": "866978a903cc778e3ac0f1d53804f714d6336abf6bcf143369f75d5abad0fa80",
     "src/zx/sha256.h": "f3be9455d36dcde6ce517125f8f20f8010ba2f363393a1f5b6a31b1c5f77ecc1",
     "src/zx/shadow_realm.h": "1173ae0a2a8308089701ba23ccf593bd14d2c95cf027ad01ee028db764c214d1",
-    "src/zx/signatures.h": "6b010f1a87f968d17104e2ec535cb6732115790fc311aaaecd560fb63bbe60de",
+    "src/zx/signatures.h": "074a7f085b092582af72901e06bbbba60a5191154d0fae472ea68b1ca542dcd9",
     "src/zx/small_heap.h": "e2e07aa09d85867b8c9b6b207ab65953de65270d2485a91395ff284f2f68a3ad",
     "src/zx/ssa.h": "ba12c89d2b0c9f3dc316a4fd0190d0c9d2c69c5b314a3b9aed1caf0be937e399",
     "src/zx/string_case.h": "086c6d5c651a3d3311d04d45c55e6564606cd3408cfd7ef5f85a3071358d3bb1",
@@ -73,7 +73,7 @@
     "src/zx/uri.h": "833315d04a1e22e25415de0f06d094267e0e89ad169e2f013ce5535f917d2969",
     "src/zx/value.c": "11d4b2a038ad545a957ea194c794c2462d2af5a5d4a47621173de37449062ca5",
     "src/zx/value_tree.h": "3c8a131c8a345a867c69668e36a6aebfce18e20d684144f2a82688ec2fb5cf98",
-    "src/zx/wire.h": "b0215ee7dc8b13e426a5348ec2ee67ffd763211d4a082ff2acf71a36158adf89",
+    "src/zx/wire.h": "7fe646361a1689d100f055f7259d820ecb768fa9e9dc307afec23dd4846cbac1",
     "src/zx/zone_name.h": "9157f0a691ab3f00b812c40466255ad88bc85d986bc22b9001104969ca1a09a2",
     "tools/web/reader.c": "6032e8ef90056caba32729f80f63830c05802ff0258d1431a24b0e06d0e27785",
     "tools/web/reader.flags": "dbaad6bfebff7ba1f4cb44c09fb231624c1ba99bd5ba63a1adbe4e6e4038e256"

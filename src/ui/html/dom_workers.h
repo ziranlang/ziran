@@ -58,13 +58,14 @@ static ZxValue worker_copy(ZxRuntime *to, ZxValue value) {
   return copy;
 }
 
-static ZxValue worker_error_object(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                   size_t count) {
-  (void)fn;
-  ZxValue error = zx_object(r, NULL, NULL, 0);
-  put(r, error, "name", zx_utf8(r, "Error"));
-  put(r, error, "message", count ? zx_text(r, args[0]) : zx_utf8(r, ""));
-  return error;
+/* The classes of errors in the order of their builtins. */
+static void error_globals(ZxRuntime *r, ZxValue scope) {
+  static const char *const names[] = {
+      "Error",     "EvalError", "RangeError",     "ReferenceError", "SyntaxError",
+      "TypeError", "URIError",  "AggregateError", "SuppressedError"};
+  for (int i = 0; i < (int)(sizeof names / sizeof *names); i++) {
+    put(r, scope, names[i], zx_builtin(r, ZX_BUILTIN_ERROR + i));
+  }
 }
 
 static ZxValue worker_close(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -245,7 +246,7 @@ static int load_worker(WorkerRealm *w, int worklet) {
     put(r, scope, "location", url_object(r, zx_array(r, &url, 1)));
     put(r, scope, "origin", url_part(r, url, "origin"));
     put(r, scope, "navigator", navigator_object(r));
-    put(r, scope, "Error", zx_native_closure(r, worker_error_object, NULL, 0));
+    error_globals(r, scope);
     put(r, scope, "close", zx_native_closure(r, worker_close, NULL, 0));
     if (!w->shared) {
       put(r, scope, "postMessage", zx_native_closure(r, worker_send, NULL, 0));
@@ -356,8 +357,7 @@ static ZxValue worker_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   WorkerRealm *w = NULL;
   for (size_t i = 0; shared && i < registry.heap->length; i++) {
     WorkerRealm *item = zx_userdata_data(registry.heap->items[i], &worker_class);
-    if (!item->closed && item->module == module &&
-        zx_same_value(item->url, url) &&
+    if (!item->closed && item->module == module && zx_same_value(item->url, url) &&
         zx_same_value(item->name, name)) {
       w = item;
       break;

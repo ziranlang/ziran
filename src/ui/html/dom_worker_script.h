@@ -239,6 +239,14 @@ static void append_parents(ZxRuntime *r, ZxProgram *q, uint32_t first,
           p->functions[known->initializer].length < q->functions[maker].length) {
         known->initializer = maker + first;
       }
+      /* Either image can give the parent keys that only it names. */
+      const ZxImageParent *more = &q->parents[i];
+      known->names = grow_script_table(known->names, known->name_count,
+                                       more->name_count, sizeof *known->names);
+      for (uint32_t j = 0; j < more->name_count; j++) {
+        known->names[known->name_count++] = strings[more->names[j]];
+      }
+      known->filter |= more->filter;
       continue;
     }
     ZxImageParent parent = q->parents[i];

@@ -29,4 +29,7 @@ export function main() {
   print(page.count, page.text, page.caught);
   print(page.made.x(), page.second.x());
   print(page.date.getTime(), page.date instanceof Date, page.DateOfScript === Date);
+  run("window.error = String(new Error('e')) + new window.TypeError('t');");
+  run("window.tag = Object.prototype.toString.call([].values());");
+  print(page.error, page.tag);
 }

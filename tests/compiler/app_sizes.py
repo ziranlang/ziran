@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Bytes of the image, and whether it can need the shared objects of plain values.
 APPS = {'tests/compiler/app_sizes/counter.tsx': (11_500, False),
         # The counter that docs/python.md compares: it mounts its component itself.
-        'tests/compiler/app_sizes/root.tsx': (50_000, False),
+        'tests/compiler/app_sizes/root.tsx': (48_600, False),
         'tests/compiler/app_sizes/counter.py': (15_000, True),
         'tests/compiler/app_sizes/fields.ts': (2_400, False),
         'tests/compiler/app_sizes/lists.ts': (35_000, True),

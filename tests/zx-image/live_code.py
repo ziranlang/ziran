@@ -74,9 +74,10 @@ def engine(work, page=False):
         raise SystemExit(linked.stderr.decode()[-3000:])
     if page:
         return output
-    # The mode stands before the engine's own arguments.
+    # The mode stands before the engine's own arguments, with a number for changes.
     start = work / "run.cjs"
-    start.write_text("globalThis.zxLiveCode = process.argv.splice(2, 1)[0];\n"
+    start.write_text("[globalThis.zxLiveCode, globalThis.zxLiveChanges] =\n"
+                     "  process.argv.splice(2, 1)[0].split('+');\n"
                      "globalThis.zxLiveStatistics = { functions: 0, modules: 0, bytes: 0 };\n"
                      "process.on('exit', () => process.stderr.write('\\ntranslated ' +\n"
                      "  globalThis.zxLiveStatistics.functions));\n"

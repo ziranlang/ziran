@@ -267,6 +267,9 @@ static void live_schedule(void) {
 
 EMSCRIPTEN_KEEPALIVE void zx_live_turn(void) {
   live.since = 0;
+  if (!live.runtime) {
+    return;
+  }
   for (uint32_t i = 0; i < live.suspended_count; i++) {
     live_want(live.suspended[i].function, live.suspended[i].entry, 1);
   }
@@ -287,6 +290,9 @@ static int live_made(const ZxWasmRequest *request) {
 /* Translates what fits: IDLE is how many milliseconds the page needs nothing. */
 EMSCRIPTEN_KEEPALIVE void zx_live_slice(double idle) {
   ZxRuntime *r = live.runtime;
+  if (!r) {
+    return;
+  }
   double slice = idle / 2 > LIVE_SLICE ? idle / 2 : LIVE_SLICE;
   double pause = idle > LIVE_PAUSE ? idle : LIVE_PAUSE;
   uint32_t left = 0;
@@ -331,7 +337,7 @@ EMSCRIPTEN_KEEPALIVE void zx_live_slice(double idle) {
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_live_ready(LiveModule *batch, int good) {
-  for (uint32_t i = 0; i < batch->count; i++) {
+  for (uint32_t i = 0; live.runtime && i < batch->count; i++) {
     batch->requests[i].refused |= !good;
     live_install(live.runtime, batch->requests + i, batch->first + i);
   }
@@ -464,6 +470,22 @@ void zx_live_bind(ZxRuntime *r) {
   if (mode == 1) {
     live_everything(r);
   }
+}
+
+/* Before the program is disposed. The page may still have a slice planned or a module
+   to compile, and both end without a program. An engine runs only one. */
+void zx_live_release(void) {
+  live.runtime = NULL;
+  for (LiveLoop *loop = live.loops, *next; loop; loop = next) {
+    next = loop->next;
+    free(loop);
+  }
+  free(live.sites);
+  free(live.waiting);
+  live.loops = NULL;
+  live.sites = NULL;
+  live.waiting = NULL;
+  live.waiting_count = live.waiting_size = live.suspended_count = 0;
 }
 
 /* Runs the translated body of the closure FN with COUNT arguments: RECEIVER, if

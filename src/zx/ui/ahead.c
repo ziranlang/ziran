@@ -218,6 +218,7 @@ void zx_ui_ahead_publish(App *scene) {
   }
   published =
       (AppAhead){.time = zx_ui.scene_time, .count = (int)count, .motion = motions};
+  published.slides = zx_ui_pan_ahead(&published.slide);
   scene->ahead = &published;
 }
 
@@ -265,6 +266,7 @@ static void touch_past(App *scene, double time) {
  * matched with an element. */
 void zx_ui_ahead_touch(double time) {
   App *scene = &zx_ui.bundle->scene;
+  zx_ui_pan_seen(time);
   if (time < zx_ui.scene_time) {
     touch_past(scene, time);
   } else if (time > zx_ui.scene_time) {

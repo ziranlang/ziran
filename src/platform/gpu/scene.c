@@ -111,6 +111,7 @@ struct GpuBuilder {
   float contrast; /* text kinds only */
   int split;      /* the next command starts a new batch */
   int moving;     /* open transforms the renderer moves on by itself */
+  int sliding;    /* the same for contents that it moves by whole pixels */
   int group_count;
   int groups[GPU_MAX_GROUPS];
   float alpha[GPU_MAX_GROUPS];
@@ -304,7 +305,7 @@ static int becomes_background(GpuBuilder *b, float x, float y, float w, float h,
   GpuScene *s = b->scene;
   const float *m = b->state.matrix;
   if (b->failed || s->batch_count || b->state.clip_count || b->group_count ||
-      b->moving || !shifts_only(b) || radius > 0 || color[3] != 1 ||
+      gpu_builder_moving(b) || !shifts_only(b) || radius > 0 || color[3] != 1 ||
       s->background[3] != 1 || !(x + m[4] <= 0 && y + m[5] <= 0) ||
       !(x + m[4] + w >= s->width && y + m[5] + h >= s->height)) {
     return 0;
@@ -1008,7 +1009,7 @@ float gpu_builder_distance(const GpuBuilder *b, float x, float y, float w, float
 }
 
 int gpu_builder_moving(const GpuBuilder *b) {
-  return b->moving > 0;
+  return b->moving > 0 || b->sliding;
 }
 
 float gpu_builder_scale(const GpuBuilder *b) {
@@ -2033,6 +2034,32 @@ size_t gpu_scene_batch_count(const GpuScene *s) {
   return s ? s->batch_count : 0;
 }
 
+/* From here on the commands follow POSES through the coordinates OUTER. */
+static int motion_add(GpuBuilder *b, const AppPose *poses, int count, uint64_t owners,
+                      const float *outer, int fades) {
+  GpuScene *s = b->scene;
+  if (!grow((void **)&s->motions, &s->motion_capacity, s->motion_count + 1,
+            sizeof *s->motions) ||
+      !grow((void **)&s->poses, &s->pose_capacity, s->pose_count + count,
+            sizeof *s->poses)) {
+    fail(b, "motion allocation failed");
+    return -1;
+  }
+  GpuMotion *m = &s->motions[s->motion_count];
+  *m = (GpuMotion){.first = (int)s->batch_count,
+                   .clips = b->state.clip_count,
+                   .fade = fades ? (int)s->batch_count : -1,
+                   .pose = (int)s->pose_count,
+                   .count = count,
+                   .owners = owners,
+                   .now = poses[0]};
+  memcpy(m->outer, outer, sizeof m->outer);
+  memcpy(s->poses + s->pose_count, poses, count * sizeof *s->poses);
+  s->pose_count += count;
+  b->split = 1;
+  return (int)s->motion_count++;
+}
+
 /* Follow the group that OPEN begins, if the scene says where it goes. OUTER are its
  * enclosing coordinates; NEXT is the command after OPEN. */
 static int motion_begin(GpuBuilder *b, const App *a, const AppPaint *open,
@@ -2054,30 +2081,105 @@ static int motion_begin(GpuBuilder *b, const App *a, const AppPaint *open,
       return -1;
     }
   }
-  if (!grow((void **)&s->motions, &s->motion_capacity, s->motion_count + 1,
-            sizeof *s->motions) ||
-      !grow((void **)&s->poses, &s->pose_capacity, s->pose_count + motion->count,
-            sizeof *s->poses)) {
-    fail(b, "motion allocation failed");
-    return -1;
+  int at = motion_add(b, motion->pose, motion->count, motion->owners, outer, fades);
+  if (at >= 0) {
+    /* The scene is the authority for where the view is now. */
+    GpuMotion *m = &s->motions[at];
+    memcpy(m->now.transform, open->transform, sizeof m->now.transform);
+    s->poses[m->pose] = m->now;
+    b->moving++;
   }
-  GpuMotion *m = &s->motions[s->motion_count];
-  *m = (GpuMotion){.first = (int)s->batch_count,
-                   .clips = b->state.clip_count,
-                   .fade = fades ? (int)s->batch_count : -1,
-                   .pose = (int)s->pose_count,
-                   .count = motion->count,
-                   .owners = motion->owners,
-                   .now = motion->pose[0]};
-  memcpy(m->outer, outer, sizeof m->outer);
-  /* The scene is the authority for where the view is now. */
-  memcpy(m->now.transform, open->transform, sizeof m->now.transform);
-  memcpy(s->poses + s->pose_count, motion->pose, motion->count * sizeof *s->poses);
-  s->poses[s->pose_count] = m->now;
-  s->pose_count += motion->count;
+  return at;
+}
+
+/* Contents that the renderer slides on, while they are open. */
+typedef struct {
+  const AppSlide *slide;
+  int motion, depth, clip;
+  float reach[4]; /* what comes into sight: left, top, right and bottom */
+} Slide;
+
+static void slide_end(GpuBuilder *b, Slide *open) {
+  b->scene->motions[open->motion].end = (int)b->scene->batch_count;
   b->split = 1;
-  b->moving++;
-  return (int)s->motion_count++;
+  b->sliding = 0;
+  b->state.clip_count--;
+  open->slide = NULL;
+}
+
+/* Slides start at paint AT. Those in others are left to the program. */
+static int slide_begin(GpuBuilder *b, const App *a, int at, int depth, Slide *open) {
+  for (int i = 0; a->ahead && i < a->ahead->slides && !open->slide; i++) {
+    const AppSlide *s = &a->ahead->slide[i];
+    if (s->from != at || s->from >= s->to || s->count < 2 ||
+        (a->stretch.amount && a->stretch.from < s->to && s->from < a->stretch.to) ||
+        !app_transform_determinant(b->state.matrix)) {
+      continue;
+    }
+    if (!clip(b, s->port.x, s->port.y, s->port.w, s->port.h, 0, 0)) {
+      return 0;
+    }
+    *open = (Slide){.slide = s, .depth = depth};
+    open->motion = motion_add(b, s->pose, s->count, UINT64_C(1) << APP_GLIDE_OWNER,
+                              b->state.matrix, 0);
+    if (open->motion < 0) {
+      return 0;
+    }
+    b->sliding = 1;
+    float least[2] = {0, 0}, most[2] = {0, 0};
+    for (int j = 1; j < s->count; j++) {
+      for (int k = 0; k < 2; k++) {
+        least[k] = fminf(least[k], s->pose[j].transform[4 + k]);
+        most[k] = fmaxf(most[k], s->pose[j].transform[4 + k]);
+      }
+    }
+    open->reach[0] = s->port.x - most[0];
+    open->reach[1] = s->port.y - most[1];
+    open->reach[2] = s->port.x + s->port.w - least[0];
+    open->reach[3] = s->port.y + s->port.h - least[1];
+  }
+  return 1;
+}
+
+/* Whether a box can come into sight. Shadows may reach out of it. */
+static int comes(const Slide *open, float x, float y, float w, float h) {
+  enum { AROUND = 64 };
+
+  return x - AROUND < open->reach[2] && x + w + AROUND > open->reach[0] &&
+         y - AROUND < open->reach[3] && y + h + AROUND > open->reach[1];
+}
+
+/* Gives the paint AT of sliding contents the clip that moves with them. Returns 0 if it
+ * stays out of sight all the way. */
+static int slide_paint(const App *a, int at, Slide *open, AppPaint *p) {
+  const AppSlide *s = open->slide;
+  while (open->clip < s->clip_count && s->clip[open->clip].index < at) {
+    open->clip++;
+  }
+  p->clipped = open->clip < s->clip_count && s->clip[open->clip].index == at;
+  if (p->clipped) {
+    p->clip = s->clip[open->clip].clip;
+    p->clip.x += s->clip_x;
+    p->clip.y += s->clip_y;
+    if (!comes(open, p->clip.x, p->clip.y, p->clip.w, p->clip.h)) {
+      return p->kind == PaintTransformBegin || p->kind == PaintOpacityBegin;
+    }
+  }
+  int n = p->index;
+  if (p->kind == PaintRect && n >= 0 && n < a->nrect) {
+    const AppRect *r = &a->rect[n];
+    return comes(open, r->x, r->y, r->w, r->h);
+  }
+  if (p->kind == PaintImage && n >= 0 && n < a->nimage) {
+    const AppImage *r = &a->image[n];
+    return comes(open, r->x, r->y, r->w, r->h);
+  }
+  if (p->kind == PaintText && n >= 0 && n < a->ntext) {
+    /* It has no width of its own. */
+    const AppText *t = &a->text[n];
+    return comes(open, open->reach[0], t->y, 0, 2 * t->size);
+  }
+  return 1;
 }
 
 double gpu_scene_time(const GpuScene *s) {
@@ -2464,11 +2566,12 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   b.whole = NULL;
   b.sweep = 0;
   b.source = 0;
-  b.split = b.moving = 0;
+  b.split = b.moving = b.sliding = 0;
   b.group_count = 0;
   State stack[GPU_MAX_GROUPS];
   int motion[GPU_MAX_GROUPS];
   int depth = 0;
+  Slide open = {0};
   for (int i = 0; i <= a->npaint && !b.failed; i++) {
     if (a->editor.visible && i == a->editor.paint_after &&
         (!s->capture.editor || !s->capture.editor(s->capture.user, &b, &a->editor))) {
@@ -2476,16 +2579,28 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
       break;
     }
     int stretches = a->stretch.amount && a->stretch.from < a->stretch.to;
+    if (open.slide && open.slide->to == i) {
+      slide_end(&b, &open);
+    }
     if (!bars(&b, a, i) ||
         (stretches && i == a->stretch.to && !stretch_end(&b, &a->stretch)) ||
         !glows(&b, a, i) ||
-        (stretches && i == a->stretch.from && !stretch_begin(&b, &a->stretch))) {
+        (stretches && i == a->stretch.from && !stretch_begin(&b, &a->stretch)) ||
+        !slide_begin(&b, a, i, depth, &open)) {
       break;
     }
     if (i == a->npaint) {
       break;
     }
     const AppPaint *p = &a->paint[i];
+    AppPaint sliding;
+    if (open.slide && depth == open.depth && p->kind != PaintOpacityEnd) {
+      sliding = *p;
+      p = &sliding;
+      if (!slide_paint(a, i, &open, &sliding)) {
+        continue;
+      }
+    }
     if (p->kind == PaintTransformEnd) {
       if (!depth) {
         fail(&b, "unbalanced transform end");
@@ -2522,7 +2637,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
       if (saved_clips) {
         memcpy(frame->clips, b.state.clips, (size_t)saved_clips * sizeof(GpuClip));
       }
-      motion[depth - 1] = motion_begin(&b, a, p, frame->matrix, p + 1);
+      motion[depth - 1] = motion_begin(&b, a, p, frame->matrix, &a->paint[i + 1]);
       app_transform_multiply(frame->matrix, p->transform, b.state.matrix);
       continue;
     }

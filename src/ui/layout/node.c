@@ -221,10 +221,15 @@ static void raise_commands(Bundle *b, const int painted[2], const int pressed[2]
   move_to_end(b->scene.button, sizeof *b->scene.button, pressed, button);
   for (int i = 0; i < b->nnode; i++) {
     ScrollBox *scroll = b->node[i].scroll;
-    if (scroll && scroll->retained) {
+    if (scroll && (scroll->retained || scroll->slides)) {
       LayoutContents *content = &scroll->content;
       moved_range(&content->from.paint, &content->to.paint, painted, paint);
       moved_range(&content->from.button, &content->to.button, pressed, button);
+      for (int j = 0; j < scroll->paint_clips; j++) {
+        int from = scroll->clips[j].index, to = from + 1;
+        moved_range(&from, &to, painted, paint);
+        scroll->clips[j].index = from;
+      }
     }
   }
   for (int i = 0; i < nsticky; i++) {
@@ -338,7 +343,8 @@ static void flush_deferred(Bundle *b, int parent) {
     }
   }
   if (raised && parent >= 0 && b->node[parent].scroll) {
-    b->node[parent].scroll->retained = 0;
+    ScrollBox *scroll = b->node[parent].scroll;
+    scroll->retained = scroll->slides = 0;
   }
   free(children);
 }
@@ -1680,7 +1686,9 @@ void bundle_layout_all(Bundle *b) {
     b->node[i].transformed = 0;
     b->node[i].outer_shape_count = 0;
     if (b->node[i].scroll) {
-      b->node[i].scroll->retained = 0;
+      ScrollBox *scroll = b->node[i].scroll;
+      scroll->retained = scroll->slides = 0;
+      scroll->clip_count = scroll->paint_clips = 0;
     }
   }
   int outer_height = containing_height;

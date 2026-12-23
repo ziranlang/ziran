@@ -1036,6 +1036,32 @@ int zx_ui_scroll_box(ScrollBox *box, int down, int place) {
   return show_scrolled(0, 1);
 }
 
+int zx_ui_scroll_first(ScrollBox *box, int down, int place) {
+  int *at = down ? &box->y : &box->x;
+  int before = *at;
+  *at = limit_scroll(place, down ? box->max_y : box->max_x);
+  if (*at == before) {
+    zx_ui_redraw();
+    return 1;
+  }
+  if (retain_scrollport()) {
+    return 1;
+  }
+  *at = before;
+  return 0;
+}
+
+int zx_ui_scroll_tell(void) {
+  int used = 0;
+  for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    used |= publish_scroll(box, 0);
+  }
+  if (used) {
+    zx_ui_update();
+  }
+  return used ? ZX_UI_CHANGED : ZX_UI_UNCHANGED;
+}
+
 int zx_ui_scroll_target(int hit, int x, int y, int px, int py, int handled) {
   int previous = zx_ui.scroll_y, input_x = x, input_y = y;
   const DialogLayer *layer =

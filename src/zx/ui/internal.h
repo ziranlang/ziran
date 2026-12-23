@@ -97,6 +97,10 @@ int zx_ui_page_frame(double time);
 int zx_ui_pan_frame(double time);
 int zx_ui_panning(void);
 void zx_ui_pan_stop(const ScrollBox *);
+/* Draws the contents of a box at PLACE before the program hears of it, if the last
+ * picture will do. Returns 0 if not. The other one tells the program. */
+int zx_ui_scroll_first(ScrollBox *, int down, int place);
+int zx_ui_scroll_tell(void);
 void zx_ui_pan_reset(void);
 void zx_ui_pan_dispose(void);
 /* Moves BOX to GOAL in the time and the way of an animated scrollTo on Android. INT_MAX
@@ -225,6 +229,10 @@ int zx_ui_ahead_read(int index, ZxValue source);
 void zx_ui_ahead_rebuild(void);
 void zx_ui_ahead_keep(int previous, int index);
 void zx_ui_ahead_publish(App *scene);
+/* The contents that glide on from the moment of the scene. Returns how many. */
+int zx_ui_pan_ahead(const AppSlide **slides);
+/* Moves gliding contents to where the person saw them at TIME. */
+void zx_ui_pan_seen(double time);
 void zx_ui_ahead_touch(double time);
 void zx_ui_ahead_dispose(void);
 /* Hand the finished scene to the window. */

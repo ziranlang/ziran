@@ -54,6 +54,7 @@ static struct {
   int queued;
   double interval;
   GpuHold hold;
+  int touched; /* the runtime has yet to handle a touch */
   GpuPace pace;
   GpuQueue queue;
   ANativeWindow *window;
@@ -507,7 +508,7 @@ void android_gpu_submit(GpuScene *scene
   gpu.pending_input = input_frame;
 #endif
   gpu.pending = scene;
-  gpu.hold.owners = 0;
+  gpu.hold.owners = gpu.touched ? gpu.hold.owners & UINT64_C(1) << APP_GLIDE_OWNER : 0;
   int queued = gpu.queued;
   gpu.queued = 1;
   pthread_mutex_unlock(&gpu.lock);
@@ -539,6 +540,19 @@ void android_gpu_settle(void) {
 void android_gpu_interval(double milliseconds) {
   pthread_mutex_lock(&gpu.lock);
   gpu.interval = milliseconds;
+  pthread_mutex_unlock(&gpu.lock);
+}
+
+void android_gpu_hold_glide(double time) {
+  pthread_mutex_lock(&gpu.lock);
+  gpu_hold_add(&gpu.hold, APP_GLIDE_OWNER, time);
+  gpu.touched = 1;
+  pthread_mutex_unlock(&gpu.lock);
+}
+
+void android_gpu_touch_done(void) {
+  pthread_mutex_lock(&gpu.lock);
+  gpu.touched = 0;
   pthread_mutex_unlock(&gpu.lock);
 }
 

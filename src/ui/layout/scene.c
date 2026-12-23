@@ -210,18 +210,35 @@ static void remember_clip(Bundle *b, ScrollBox *port, int index, AppClip clip) {
   port->clips[port->clip_count++] = (ScrollClip){index, clip};
 }
 
+/* Whether an element that leaves the flow has its containing block in the scrollport
+ * or is placed by the scrollport itself. Then it moves with the contents. */
+static int placed_within(const Bundle *b, int index, int port) {
+  if (b->style[b->node[index].style_id].position == POSITION_FIXED) {
+    return 0;
+  }
+  for (int at = b->node[index].parent; at >= 0; at = b->node[at].parent) {
+    if (b->style[b->node[at].style_id].position != POSITION_STATIC) {
+      return 1;
+    }
+    if (at == port) {
+      break;
+    }
+  }
+  return b->node[port].swipe_threshold != 0;
+}
+
 static void clip_node(Bundle *b, int index, AppClip clip, ScrollBox *port,
                       const AppShape *inherit) {
   Node *n = &b->node[index];
   if (port) {
-    // In a positioned pager, absolutely positioned artwork belongs to the
-    // page. Its paint range has already been validated by layout_clip_contents.
-    // Fixed descendants are anchored to the window.
-    const Style *style = &b->style[n->style_id];
-    if (layout_out_of_flow(style) &&
-        (!b->node[port->index].swipe_threshold || style->position == POSITION_FIXED)) {
+    // Absolutely positioned artwork belongs to its row or page. Its paint range has
+    // already been validated by layout_clip_contents. Fixed descendants are anchored
+    // to the window, and others to what contains the scrollport.
+    if (layout_out_of_flow(&b->style[n->style_id]) &&
+        !placed_within(b, index, port->index)) {
       port->retained = SCROLL_STATIC;
-    } else if (n->clipped) {
+    }
+    if (n->clipped) {
       remember_clip(b, port, index, n->clip);
     }
   }

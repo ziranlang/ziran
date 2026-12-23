@@ -25,6 +25,15 @@ console.log(String.fromCharCode.apply(null, nums.map((n) => n + 64)));
 const bound = nums.push.bind(nums); bound(5, 6); console.log(nums.join(), typeof new Uint8Array(1).fill);
 function each<T>(list: T[], visit: (this: T[], f: (v: T) => void) => void) { visit.call(list, (v) => console.log(v)); }
 each(words, words.forEach);
+interface HasMap { map(f: (x: number) => number): number[] }
+interface Sized { length: number; push(...items: string[]): number; [index: number]: string }
+const sized: Sized = ["a"], both: HasMap[] = [[1, 2], { map: (f) => [f(7)] }];
+class Own { toFixed(d?: number) { return "own" + d; } }
+function twice(list: HasMap) { return list.map((v) => v * 2).join(); }
+function sum(list: { reduce(f: (a: number, b: number) => number, from: number): number }) { return list.reduce((a, b) => a + b, 0); }
+function fixed(value: { toFixed(d?: number): string }) { return value.toFixed(1); }
+function second(value: { charAt(i: number): string }) { return value.charAt(1); }
+sized.push("b"); console.log(sized[1], sized.length, both.map(twice).join("|"), sum([1, 2, 3]), fixed(2), fixed(new Own()), second("xy"));
 const later = Promise.resolve.bind(Promise); later(5).then((v) => console.log(v));
 '''
 WRONG = '''
@@ -41,6 +50,10 @@ const r: string[] = pair.call(null, (v) => "x" + v, 2);
 function two(a: number): string; function two(a: number, b: number): number;
 function two(a: number, b?: number): any { return b ? b : "s"; }
 two.call(null, 1); const k: string = two.call(null, 1, 2);
+const l: { map(f: (v: string) => string): string[] } = [1]; const m: { mapp(): void } = [1];
+const o: { push(...v: string[]): number } = [1]; const p: { push(v: number): number } = ro;
+const q: { length: string } = [1]; const s: { [i: number]: string; join(): string } = [1];
+const t: { size?: number; join(): string } = ["x"]; const u: { size?: number } = ["x"];
 '''
 
 

@@ -68,9 +68,9 @@ def main():
                 check=True, timeout=60)
         # Stack switching rewrites the whole module, so it shows in the size.
         size = {name: (directory / name / "web/index.wasm").stat().st_size
-                for name in ("game", "plaingame")}
+                for name in PROGRAMS}
         assert size["plaingame"] < size["game"], size
-        assert not (directory / "plain/web/index.wasm").exists()
+        assert size["plain"] < size["console"], size
     print("PASS Lua coroutines in the browser, as a console program and a LOVE game")
 
 

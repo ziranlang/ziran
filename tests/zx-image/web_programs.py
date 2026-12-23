@@ -2,12 +2,11 @@
 """Run ordinary console programs in a browser and compare them with native output.
 
 Each program is built twice: as a ZX image for ziran-run and with
-`--target web` for headless Chromium. Both must print the same. Programs that
-use operations the browser runner lacks must select the Wasm C executor; the
-others must not need it. Editor previews, which reuse a cached page engine, must
-pick the right one after another program used the cache. A build that needs the
-C executor but finds no Emscripten must stop with a message. Name programs to
-run only those.
+`--target web` for headless Chromium. Both must print the same. They run in the
+Wasm C engine; only pages that use their document run in the browser runner.
+Editor previews, which reuse a cached page engine, must pick the right one after
+another program used the cache. A build that needs the C engine but finds no
+Emscripten must stop with a message. Name programs to run only those.
 
 Three source checks keep the choice right: the compiler's preview cache and the
 page builder must agree on the operations the browser runner lacks, that runner
@@ -67,12 +66,11 @@ OTHERS = {
     "waitpython": ("py", (ROOT / "tests/compiler/program_end/waiting.py").read_text()),
     "jsonbuffer": ("ts", 'import { Buffer } from "ziran/bytes/buffer";\nconst text = "é😀";\nconsole.log(JSON.stringify({ text, list: [1, null, "\\u2028"] }), JSON.parse(JSON.stringify(text)) === text);\nconst utf8 = Buffer.from(text, "utf8");\nconsole.log(utf8.length, utf8.toString("hex"), utf8.toString("utf8") === text, utf8.toString("latin1").length, Buffer.from("é", "latin1").toString("hex"));\n'),
     "cprogram": ("c", '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nint main(void) {\n  char *p = malloc(16);\n  strcpy(p, "bytes");\n  printf("%s %zu %.3f %x\\n", p, strlen(p), 1.5, 255u);\n  free(p);\n  return 0;\n}\n'),
-    # Reads the collector's count, so it runs in the Wasm engine, where size_t has 32 bits.
+    # size_t has 32 bits in the engine.
     "deletions": ("c", '#include <stdio.h>\n#include <zx.h>\nint main(void) {\n  int wrong = 0;\n  for (int size = 16; size < 60; size++) {\n    zx_value record = zx_object();\n    for (int i = 0; i < size; i++) zx_set(record, zx_method(zx("key"), "concat", zx(i)), i);\n    for (int i = 0; i < size; i++) {\n      zx_value key = zx_method(zx("key"), "concat", zx(i));\n      zxv_delete_property(record, key);\n      wrong += zx_number(zxv_property_has(record, key)) != 0;\n      wrong += zx_length(zxv_property_keys(record)) != size - i - 1;\n    }\n  }\n  printf("wrong %d %d\\n", wrong, zx_number(zxv_gc_count()) > 0);\n  return 0;\n}\n'),
 }
 
 
-ENGINE_PROGRAMS = {"deletions"}
 # What a program has to print. The others only have to print the same everywhere.
 OUTPUT = {"asynchronous": "first\nlater 2,3\n", "asyncpython": "start 3\ncaught bad\nafter\n",
           "deletions": "wrong 0 1\n",
@@ -179,7 +177,7 @@ def byte_string_sources():
     return "" if found == known else f"byte strings are created in {found}, expected {known}"
 
 
-def check(name, source, lua, work, env=None):
+def check(name, source, work, env=None):
     page = work / name
     page.mkdir()
     image = work / f"{name}.zx"
@@ -196,8 +194,8 @@ def check(name, source, lua, work, env=None):
     if built.returncode:
         return f"web build failed:\n{built.stderr[-600:]}"
     # A preview keeps its engine in the cache instead of the output folder.
-    if not env and (page / "index.wasm").is_file() != lua:
-        return "selected the browser runner" if lua else "selected the Wasm C executor"
+    if not env and not (page / "index.wasm").is_file():
+        return "selected the browser runner"
     shutil.copy(page / "index.html", page / "client.html")
     (work / f"{name}.txt").write_text(native.stdout)
     browser = run(["node", DRIVER, work, name])
@@ -451,9 +449,9 @@ show([...steps()].length + "");
 }
 
 
-def construct_page(work, name):
+def construct_page(work, name, env=None):
     text, expected = PAGES[name]
-    label = "page" + name
+    label = ("preview" if env else "") + "page" + name
     source = work / f"{label}.ts"
     source.write_text("""const list = document.createElement("ul");
 function show(text: string) {
@@ -464,7 +462,7 @@ function show(text: string) {
 }
 """ + text)
     built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o",
-                 work / label / "client"])
+                 work / label / "client"], env=env or ENVIRONMENT)
     if built.returncode:
         return f"{name}: web build failed:\n{built.stderr[-600:]}"
     (work / f"{label}.txt").write_text(expected)
@@ -497,7 +495,7 @@ def main():
             source = work / f"{name}.{kind}"
             source.write_text(text)
             if not chosen or name in chosen:
-                jobs.append((name, source, kind == "lua" or name in ENGINE_PROGRAMS, work))
+                jobs.append((name, source, work))
         # The first build of each executor fills the shared cache.
         with ThreadPoolExecutor(3) as pool:
             results = [(job[0], pool.submit(check, *job)) for job in jobs]
@@ -520,9 +518,12 @@ def main():
                 kind, text = programs[name]
                 source = work / f"preview{name}.{kind}"
                 source.write_text(text)
-                failure = check("preview" + name, source, kind == "lua", work, preview)
+                failure = check("preview" + name, source, work, preview)
                 if failure:
                     failures.append(("preview of " + name, failure))
+            failure = construct_page(work, "generator", preview)
+            if failure:
+                failures.append(("preview of a page", failure))
             env = dict(ENVIRONMENT, EMCC=str(work / "missing-emcc"), ZIRAN_WEB_ENGINE="build")
             built = run([tool("ziran-compile"), "build", work / "joining.lua", "--target", "web",
                          "-o", work / "none"], env=env)

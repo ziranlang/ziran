@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- React Native's `Image` shows pictures from the network and from files, and tells of their loading.
 - An image that an older Ziran checked is checked again after an update, and refused with a message instead of a crash.
 - React Native views tell of touches, focus and hovering, and scroll views of their size and drags, in the order of Android: a parent hears `onBlur` before the next field gets the focus, and a cancelled touch names the place of the finger.
 - `<br>` ends its line inside a text, as in browsers: the lines keep their alignment, `line-clamp`, selection and copying, and one at the end leaves no empty line. `white-space: pre-line` keeps empty lines.

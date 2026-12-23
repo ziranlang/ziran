@@ -9,6 +9,7 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.KeyEvent;
+import android.view.SurfaceHolder;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.BaseInputConnection;
@@ -34,6 +35,8 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
     private static native void nativeInsets(int top, int bottom);
 
     private View input;
+    private Runnable drawn;
+    private boolean pictured;
     private final Results results = new Results();
 
     public int registerResult(Result result) {
@@ -49,6 +52,40 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
         if (!results.deliver(request, code, data)) {
             super.onActivityResult(request, code, data);
         }
+    }
+
+    // Android keeps its start picture until the window reports that it is drawn.
+    // Without this the game's surface shows black until the first frame.
+    @Override
+    public void surfaceRedrawNeededAsync(SurfaceHolder holder, Runnable finished) {
+        surfaceRedrawNeeded(holder);
+        Runnable earlier = drawn;
+        drawn = finished;
+        if (earlier != null)
+            earlier.run();
+        if (pictured)
+            reportDrawn();
+    }
+
+    private void reportDrawn() {
+        Runnable report = drawn;
+        drawn = null;
+        if (report != null)
+            report.run();
+    }
+
+    /** Called from the game thread after its first frame. */
+    public void firstPicture() {
+        runOnUiThread(() -> {
+            pictured = true;
+            reportDrawn();
+        });
+    }
+
+    @Override
+    protected void onStop() {
+        reportDrawn();
+        super.onStop();
     }
 
     @Override

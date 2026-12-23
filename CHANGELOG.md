@@ -26,7 +26,7 @@ Short notes only. Older entries are in the git history.
 - `JSON.parse` and `JSON.stringify` of ordinary data are 2 to 40 times faster in native programs, as fast as in 0.11.0 or faster.
 - `const [a, b] = value` takes about half the time when the type of `value` is unknown.
 - LÖVE games run in browsers from TypeScript, JavaScript, Python, C and Java as they do from Lua.
-- Functions and classes have the same `name` as in JavaScript, also in TypeScript.
+- Functions, classes, methods and getters have the same `name` as in JavaScript, also in TypeScript and under computed keys.
 - Spread arguments work in every built-in call that TypeScript accepts, such as `new Date(...parts)`.
 - Class fields without a type, such as `items = new Set([1, 2])`, get the type TypeScript gives them; an empty `new Map()` holds anything.
 - A page opens faster the first time: rules that cannot apply to an element are left out early.

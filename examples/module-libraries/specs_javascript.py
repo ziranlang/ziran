@@ -24,7 +24,9 @@ CASES = {
     ],
     'javascript/object': [
         ('realm = fixture("javascript-realm.ts", "objectRealm")', None),
-        ('m.installObject(realm.target, realm.descriptor, realm.iterator, realm.primitive)', None),
+        ('m.installFromEntries()', None),
+        ('m.installHasOwn()', None),
+        ('m.installSameValue()', None),
         ('record = realm.fromEntries(fixture("javascript-realm.ts", "entries"))', None),
         ('record.answer', 43),
         ('record["__proto__"]', 7),

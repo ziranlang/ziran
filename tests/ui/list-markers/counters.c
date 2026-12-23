@@ -69,6 +69,8 @@ int main(void) {
   assert(b);
   b->node[0].tag = UI_TAG_ol;
   b->node[0].parent = -1;
+  static uint16_t kids[3];
+  b->node[0].kids = kids;
   b->node[0].nkids = 3;
   for (int i = 1; i <= 3; i++) {
     b->node[0].kids[i - 1] = i;

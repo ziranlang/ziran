@@ -5,16 +5,28 @@ realm.evaluate(
 );
 console.log(
   [
-    Date.prototype, RegExp.prototype, Promise.prototype, JSON, Reflect, Map.prototype,
-    Iterator.prototype, Math, Intl, Temporal
-  ].map((owner) => owner.mark).join()
+    Date.prototype,
+    RegExp.prototype,
+    Promise.prototype,
+    JSON,
+    Reflect,
+    Map.prototype,
+    Iterator.prototype,
+    Math,
+    Intl,
+    Temporal
+  ]
+    .map((owner) => owner.mark)
+    .join()
 );
 // The same objects are there at each later call.
 console.log(realm.evaluate("[Date.prototype.mark, JSON.mark, Intl.mark].join()"));
 console.log(realm.evaluate("[1, 2].values().map((x) => x + 1).toArray().join()"));
 console.log(realm.evaluate("(function* () { yield 4; })().take(1).toArray().join()"));
 console.log(realm.evaluate("new Date(0).toISOString() + 'xab'.replace(/a(b)/, '-$1')"));
-console.log(realm.evaluate("new Date(0) instanceof globalThis.Date && globalThis.JSON === JSON"));
+console.log(
+  realm.evaluate("new Date(0) instanceof globalThis.Date && globalThis.JSON === JSON")
+);
 console.log(
   realm.evaluate(
     "['Date', 'RegExp', 'Promise', 'Iterator', 'Proxy', 'parseInt', 'NaN', 'eval'].filter((name) => !Object.hasOwn(globalThis, name)).length"
@@ -30,10 +42,12 @@ const later = realm.evaluate(
   "(report) => { (async () => { await null; const list = await Promise.all([1, Promise.resolve(2)]); report([list.join(), Promise.prototype.mark, new Date(0).mark].join()); })(); }"
 );
 later((text) => console.log("later", text, Promise.prototype.mark));
-other.evaluate("(report) => { Promise.resolve(5).then((x) => report(x + ' ' + typeof Promise.prototype.mark)); }")(
-  (text) => console.log("other", text)
+other.evaluate(
+  "(report) => { Promise.resolve(5).then((x) => report(x + ' ' + typeof Promise.prototype.mark)); }"
+)((text) => console.log("other", text));
+Promise.resolve("main").then((text) =>
+  console.log(text, typeof Promise.prototype.mark)
 );
-Promise.resolve("main").then((text) => console.log(text, typeof Promise.prototype.mark));
 
 // A call that throws comes back to the realm that made it.
 try {

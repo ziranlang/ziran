@@ -652,8 +652,8 @@
               <p>
                 Game time starts at process launch and ends at clean exit. It includes
                 loading, the win, the result screen and save writes. Each gameplay chart
-                shows the median of seven per-run medians. Move handling includes
-                checkpoint encoding and file writes, so these times overlap. The frame
+                shows the median of seven per-run medians. Move handling is the time in
+                the key press. The game saves with a later picture, timed on its own. The frame
                 interval includes the result screen. The test skips Profile and Island.
               </p>
             </div>
@@ -734,11 +734,9 @@
           </div>
           <div data-suite="shovey" hidden>
             <p>
-              The 21:37 UTC run on 15 December used a fixed compiler with local SDK
-              changes. After locating the LuaJIT headers for the service bridge, the
-              benchmark continued with the original packages. No timed game had started.
-              The instrumented packaging time is an estimate from file timestamps. The
-              production build and all game runs used elapsed timers.
+              This run used the released Ziran toolchain pinned by Shovey. Both
+              players were built on one Linux machine from the committed files
+              and timed on an Intel i7-8700. Every run used Mesa software GL.
             </p>
             <pre><code id="application-command" class="language-sh">tests/benchmarks/applications/run --app shovey --platform linux --zx01-aot --cpu-profile --campaign --runs 7 --output /tmp/shovey-benchmarks-linux.json</code></pre>
             <div class="links">

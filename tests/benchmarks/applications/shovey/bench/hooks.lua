@@ -356,12 +356,14 @@ function hooks.install()
   end
   love.keypressed = function(key, ...)
     if bench.phase ~= "solve" then return keypressed(key, ...) end
+    -- The game saves a step with a later picture, so the move stays open for
+    -- its save until the draw that wrote it, or the next key.
     move = {frame = bench.framesTotal + 1, key = key, encode = 0, encodes = 0, reload = 0, write = 0}
+    bench.saved = function() if move and move.encodes > 0 then move = nil end end
     local start = now()
     keypressed(key, ...)
     move.total = (now() - start) * 1000
     bench.moves[#bench.moves + 1] = move
-    move = nil
   end
   local realLoad = love.load
   local realUpdate = love.update
@@ -396,6 +398,7 @@ function hooks.install()
     if realDraw then
       realDraw(...)
     end
+    if bench.saved then bench.saved() end
     local duration = (now() - start) * 1000
     local stamp = now()
     bench.framesTotal = bench.framesTotal + 1

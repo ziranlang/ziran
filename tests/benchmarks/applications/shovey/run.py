@@ -983,10 +983,10 @@ def benchmark(options, version, aot, scratch_root, headers=None):
         *[metric(f"move_{key}_ms", title, "ms", "gameplay", description,
                  per_run(lambda r: move_median(r, key)))
           for key, title, description in [
-              ("total", "Move handling · median", "Time in love.keypressed for a move, including gameplay and saves."),
-              ("encode", "Checkpoint encoding · median", "Time in ShoveySave per move, including both campaign and route checkpoints. Part of move handling."),
+              ("total", "Move handling · median", "Time in love.keypressed for a move. The game saves with a later picture, so saving is not included."),
+              ("encode", "Checkpoint encoding · median", "Time in ShoveySave per move, including both campaign and route checkpoints, measured when the game saves."),
               ("reload", "Board reload · median", "Time inside ShoveyLoad while encoding checkpoints to compare against the original board. Included in encoding."),
-              ("write", "Save writes · median", "Time in love.filesystem.write per move. Includes file creation and close, without checkpoint encoding."),
+              ("write", "Save writes · median", "Time in love.filesystem.write for a move's save. Includes file creation and close, without checkpoint encoding."),
           ]],
         metric("move_draw_ms", "Move drawing · median", "ms", "gameplay",
                "Time inside love.draw on frames that handle an authored move.",

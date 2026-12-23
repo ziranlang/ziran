@@ -168,6 +168,13 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     # A lock that works only beside the linked checkouts is neither made nor passed.
     assert align(sdk, "check", "--app", str(app))[0] == 0
     good = git(app, "rev-parse", "HEAD")
+    for name in ("ziran.toml", "zx-package.json"):
+        (app / name).write_text((app / name).read_text().replace(heads["top"], "latest"))
+        commit(app, "any version")
+        code, text = align(sdk, "check", "--app", str(app))
+        assert code == 1 and 'app: "latest" is no exact version: ' in text and "t/top in " + name in text, text
+    for name in ("ziran.toml", "zx-package.json"):
+        (app / name).write_text(git(app, "show", good + ":" + name) + "\n")
     (app / "ziran.toml").write_text((toml % heads["top"]).replace('"t/top" = "../top"\n', ""))
     commit(app, "no sources")
     git(app, "push", "-q", "origin", "HEAD:master")

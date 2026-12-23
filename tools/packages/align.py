@@ -327,7 +327,7 @@ def main(argv=None):
     parser.add_argument("stage", choices=("plan", "check", "rewrite", "raise"))
     parser.add_argument("modules", nargs="*", help="rewrite and raise: module directories")
     parser.add_argument("--commit", default="HEAD", help="check: the SDK commit to check")
-    parser.add_argument("--app", action="append", default=[], help="raise: an app to pin as well; check: an app whose lock to check")
+    parser.add_argument("--app", action="append", default=[], help="raise: an app to pin as well; check: an app whose versions and lock to check")
     parser.add_argument("--dry-run", action="store_true", help="raise: only list the modules")
     parser.add_argument("--ziran", help="raise: the compiler for the apps")
     parser.add_argument("--root", default=os.path.dirname(os.path.dirname(os.path.dirname(

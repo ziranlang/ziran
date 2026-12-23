@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import sys
+import tomllib
 
 import align
 
@@ -207,14 +208,27 @@ def refuse_local(label, lock, toml):
             % (label, ", ".join(local), ", ".join(missing) or "none"))
 
 
+def refuse_latest(app, label):
+    """An app names exact versions: "latest" is another package tomorrow."""
+    loose = []
+    for file, parse in (("ziran.toml", tomllib.loads), (MANIFEST, json.loads)):
+        if file == MANIFEST and not align.git(app, "ls-tree", "HEAD", "--", file):
+            continue
+        dependencies = parse(align.git(app, "show", "HEAD:" + file)).get("dependencies") or {}
+        loose += ["%s in %s" % (name, file) for name, pin in dependencies.items() if pin == "latest"]
+    if loose:
+        raise align.AlignError('%s: "latest" is no exact version: %s' % (label, ", ".join(loose)))
+
+
 def check_apps(apps):
-    """Check the committed locks of APPS."""
+    """Check the committed descriptors and locks of APPS."""
     for app in apps:
         label = os.path.basename(os.path.abspath(app))
+        refuse_latest(app, label)
         lock, toml = (align.git(app, "show", "HEAD:" + file)
                       for file in ("ziran.lock", "ziran.toml"))
         refuse_local(label, lock, toml)
-        print("PASS %s locks every package to a commit" % label)
+        print("PASS %s names and locks every package at a commit" % label)
 
 
 def raise_app(root, directory, commits, ziran):

@@ -15,7 +15,7 @@ PROGRAMS = ('types_mapping', 'types_aliases', 'types_namespace', 'typing_aliases
 # to numbers through number.h, which shares one numeric text reader in
 # string-number.c instead of compiling a copy into each of them.
 ALLOWED = {'object.c', 'reflect.c', 'operands.c', 'operators.c', 'regexp.c',
-           'string-number.c'}
+           'string-number.c', 'parents.c'}
 
 
 def run(*args):

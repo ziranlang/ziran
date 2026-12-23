@@ -16,6 +16,7 @@ Fixes for these are finished and follow in 0.12.1, except where a line says othe
 - More than 512 children of one element, clickable areas or pictures end an app.
 - On Linux, an app that stops with an error while its window is opening can crash or hang after printing the error.
 - On Linux computers without a graphics chip, apps need noticeably more CPU to draw than in 0.11.0, for example when scrolling.
+- React Native views are laid out in whole dp, where React Native rounds to pixels of the screen. On a screen with a density of 2.75, an edge can be up to half a dp off.
 
 ## TypeScript and packages
 
@@ -24,7 +25,7 @@ Fixes for these are finished and follow in 0.12.1, except where a line says othe
 - `(x as any).f?.()` and `(x as any)?.f()` stop with "property access requires an object".
 - Python's standard library, numpy and JSON always come from the installed Ziran version, even if ziran.lock names another.
 - C: errno and the rounding mode set with fesetround don't carry over into the files of another installed package.
-- JSON is several times slower than in 0.11.0.
+- In the browser, JSON is several times slower than in 0.11.0.
 - If a build is killed, a file named like `app.zx.XXXX` can stay next to the output. It can be deleted.
 
 ## Lua

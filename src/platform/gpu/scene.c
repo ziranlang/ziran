@@ -56,6 +56,7 @@ typedef struct {
   float scale;
   unsigned long color;
   BoxShadow shadow;
+  UiMaskBox box; /* that has the shadow */
   CssBorderPaint paint;
   int gradient_set;
   CssGradient gradient;
@@ -1201,7 +1202,8 @@ static int raster_key_equal(const RasterKey *a, const RasterKey *b) {
     return 0;
   }
   if (a->kind == RasterShadow) {
-    return !memcmp(&a->shadow, &b->shadow, sizeof a->shadow);
+    return !memcmp(&a->shadow, &b->shadow, sizeof a->shadow) &&
+           !memcmp(&a->box, &b->box, sizeof a->box);
   }
   if (a->kind == RasterBox &&
       (a->color != b->color || a->gradient_set != b->gradient_set ||
@@ -1262,6 +1264,7 @@ static void raster_store(const RasterKey *key, GpuImage *image) {
     dst->key.scale = key->scale;
     if (key->kind == RasterShadow) {
       dst->key.shadow = key->shadow;
+      dst->key.box = key->box;
     } else if (key->kind == RasterBox) {
       dst->key.color = key->color;
       dst->key.paint = key->paint;
@@ -1358,11 +1361,7 @@ static GpuImage *gradient_raster(const RasterKey *key) {
 
 static GpuImage *shadow_raster(const RasterKey *key) {
   int w, h;
-  unsigned char *mask =
-      key->scale == 1 ? ui_mask_shadow(key->w, key->h, key->radius, &key->shadow,
-                                       UI_MASK_SAMPLES_4, &w, &h)
-                      : ui_mask_shadow_scaled(key->w, key->h, key->radius, &key->shadow,
-                                              key->scale, UI_MASK_SAMPLES_4, &w, &h);
+  unsigned char *mask = ui_mask_shadow(&key->box, &key->shadow, key->scale, &w, &h);
   return image_wrap(mask, w, h, 1);
 }
 
@@ -1385,6 +1384,7 @@ static GpuImage *raster(int kind, const AppRect *r, const BoxShadow *shadow,
   if (kind == RasterShadow) {
     memset(&key.shadow, 0, sizeof key.shadow);
     key.shadow = *shadow;
+    key.box = ui_mask_box(r);
   } else if (kind == RasterBox) {
     key.color = r->color;
     memcpy(&key.paint, &r->css_box, sizeof key.paint);
@@ -1589,12 +1589,12 @@ static int raster_draw(GpuBuilder *b, int kind, const AppRect *r,
   return ok;
 }
 
-/* A borderless, shadowless, single-colour box with four equal corners, round or square,
+/* A borderless, single-colour box with four equal corners, round or square,
  * is the shape the rectangle shader draws itself. Rasterising it costs a new bitmap per
  * size. A border style at zero width also marks a box for CSS painting. */
 static int plain_round_box(const AppRect *r, float *radius) {
   const CssBorderPaint *paint = &r->css_box;
-  if (r->background_gradient || r->shadows.count || paint->inset.count) {
+  if (r->background_gradient || paint->inset.count) {
     return 0;
   }
   for (int i = 0; i < 8; i++) {

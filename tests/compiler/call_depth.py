@@ -33,7 +33,7 @@ const routes: [string, number, (n: number) => any][] = [["down", 3900, down],
   ["wide", 3900, (n) => wide(n, 1, 2) * 0 + n],
   ["any", 3900, any], ["each", 1900, each], ["sorted", 1800, sorted], ["guarded", 1900, guarded], ["loop", 1900, loop],
   ["proxy", 700, proxy], ["text", 500, text], ["getter", 3000, (n) => new Box(n).next],
-  ["json", 0, (n) => JSON.parse(JSON.stringify(new Box(n)))]];
+  ["json", 15, (n) => JSON.parse(JSON.stringify(new Box(n)))]];
 function check(where: string, small: boolean) {
   for (const [name, reach, run] of routes) {
     for (const n of small ? [20000] : [reach, 20000]) try {

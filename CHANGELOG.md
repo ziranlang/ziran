@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- Blocks inside links, spans and other inline elements are drawn, and `display: inline` works on blocks.
 - Large photos in files no longer lie in memory: the window reads them while it decodes them. A page of twenty 50-megapixel photos takes about 70 MB on Linux.
 - Photos in a gliding list are decoded in the order in which the window will show them, also when the program is behind.
 - More npm packages run as in Node, among them Prettier, Babel and marked: text encoders, `console.log`, JSON errors and large patterns do what Node does.

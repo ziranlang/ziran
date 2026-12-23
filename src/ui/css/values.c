@@ -4000,6 +4000,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     int root = !strcasecmp(v, "flow-root");
     if (old || root || !strcasecmp(v, "block") || !strcasecmp(v, "inline-block")) {
       style->display = STYLE_DISPLAY_BLOCK;
+    } else if (!strcasecmp(v, "inline")) {
+      style->display = STYLE_DISPLAY_INLINE;
     } else if (!strcasecmp(v, "list-item")) {
       style->display = STYLE_DISPLAY_LIST_ITEM;
     } else if (!strcasecmp(v, "flex") || !strcasecmp(v, "inline-flex")) {

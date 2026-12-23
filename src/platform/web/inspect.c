@@ -101,6 +101,8 @@ static const char *display(const Bundle *b, const Node *n, const Style *st) {
       return st->inline_box ? "inline-grid" : "grid";
     case STYLE_DISPLAY_NONE:
       return "none";
+    case STYLE_DISPLAY_INLINE:
+      return "inline";
     case STYLE_DISPLAY_LIST_ITEM:
       return "list-item";
     case STYLE_DISPLAY_TABLE:

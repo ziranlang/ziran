@@ -22,21 +22,25 @@ int layout_node_kind(const Bundle *b, const Node *node) {
   if (layout_line_break(node)) {
     return ELEM_INLINE;
   }
-  if ((style->flags & STYLE_DISPLAY) && style->display >= STYLE_DISPLAY_TABLE) {
-    return style->display == STYLE_DISPLAY_TABLE_ROW    ? ELEM_ROW
-           : style->display == STYLE_DISPLAY_TABLE_CELL ? ELEM_CELL
-                                                        : ELEM_BLOCK;
+  const int display =
+      (style->flags & STYLE_DISPLAY) ? style->display : STYLE_DISPLAY_DEFAULT;
+  if (display >= STYLE_DISPLAY_TABLE && display != STYLE_DISPLAY_INLINE) {
+    return display == STYLE_DISPLAY_TABLE_ROW    ? ELEM_ROW
+           : display == STYLE_DISPLAY_TABLE_CELL ? ELEM_CELL
+                                                 : ELEM_BLOCK;
   }
   int flex_item =
       parent && (parent->flags & STYLE_DISPLAY) &&
       (parent->display == STYLE_DISPLAY_FLEX || parent->display == STYLE_DISPLAY_GRID);
-  if (kind == ELEM_INLINE &&
-      (flex_item || layout_out_of_flow(style) ||
-       ((style->flags & STYLE_DISPLAY) && (style->display == STYLE_DISPLAY_BLOCK ||
-                                           style->display == STYLE_DISPLAY_LIST_ITEM ||
-                                           style->display == STYLE_DISPLAY_FLEX ||
-                                           style->display == STYLE_DISPLAY_GRID)))) {
-    return ELEM_BLOCK;
+  if (kind == ELEM_INLINE ||
+      (display == STYLE_DISPLAY_INLINE &&
+       (kind == ELEM_BLOCK || kind == ELEM_ROW || kind == ELEM_CELL))) {
+    /* It is a box of its own unless the builder made it a part of its parent's text. */
+    const int box =
+        flex_item || layout_out_of_flow(style) || node->inline_object ||
+        (display != STYLE_DISPLAY_DEFAULT && display != STYLE_DISPLAY_INLINE) ||
+        !node->inline_offset;
+    return box && display != STYLE_DISPLAY_NONE ? ELEM_BLOCK : ELEM_INLINE;
   }
   /* A rule with a look of its own is an empty box. */
   if (kind == ELEM_HR && (style->border_css.style_set ||

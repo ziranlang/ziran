@@ -467,8 +467,34 @@ static int sync_document_styles(void) {
 }
 
 static int flattens_text(const Node *node, const Style *style) {
-  return ui_elements[node->tag].kind == ELEM_INLINE &&
+  const int kind = ui_elements[node->tag].kind;
+  if ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_INLINE) {
+    return kind == ELEM_INLINE || kind == ELEM_BLOCK || kind == ELEM_ROW ||
+           kind == ELEM_CELL;
+  }
+  return kind == ELEM_INLINE &&
          (!(style->flags & STYLE_DISPLAY) || style->display == STYLE_DISPLAY_DEFAULT);
+}
+
+/* Whether the inline element INDEX has children that aren't a part of its text: 2 with
+ * one in the flow, 1 with positioned ones. */
+static int inline_boxes(int index) {
+  const Bundle *b = zx_ui.bundle;
+  int found = 0;
+  for (int i = index + 1; i < b->nnode && b->node[i].parent >= index; i++) {
+    const Node *node = &b->node[i];
+    const Style *style = &retained[i].base;
+    if (node->parent != index || node->inline_offset ||
+        ui_elements[node->tag].kind == ELEM_NONE ||
+        ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE)) {
+      continue;
+    }
+    if (style->position != POSITION_ABSOLUTE && style->position != POSITION_FIXED) {
+      return 2;
+    }
+    found = 1;
+  }
+  return found;
 }
 
 /* The builder and retained cascade must agree about text attachment. */
@@ -505,10 +531,26 @@ static int text_attachment(const Node *node, const Style *style,
                  node->tag == UI_TAG_textarea || node->tag == UI_TAG_select ||
                  node->tag == UI_TAG_button;
   if (!flex_item &&
-      (style->inline_box || (replaced && !(style->flags & STYLE_DISPLAY)))) {
+      (style->inline_box || (replaced && (!(style->flags & STYLE_DISPLAY) ||
+                                          style->display == STYLE_DISPLAY_INLINE)))) {
     return 1;
   }
-  return !flex_item && flattens_text(node, style) ? 2 : 0;
+  if (flex_item || !flattens_text(node, style)) {
+    return 0;
+  }
+  /* With a block inside it is a block, and with positioned parts an object. */
+  static const int attachment[] = {2, 1, 0};
+  return attachment[inline_boxes((int)(node - zx_ui.bundle->node))];
+}
+
+/* Whether the element INDEX is another part of its parent's text than its style says.
+ */
+static int misplaced(int index) {
+  const Node *node = &zx_ui.bundle->node[index];
+  const int attached = node->inline_object ? 1 : node->inline_offset ? 2 : 0;
+  const int wanted =
+      text_attachment(node, &retained[index].base, retained[index].css.parent);
+  return attached != wanted && !(wanted == 1 && node->parent < 0);
 }
 
 static void apply_frame_style(const FrameStyle *frame, Style *style) {
@@ -647,10 +689,6 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
                     selection_color = node->selection_color;
       apply_style(i);
       const Style *base = &retained[i].base;
-      if (flattens_text(node, &previous) != flattens_text(node, base)) {
-        css_cache_tree(0);
-        return ZX_RESTYLE_REBUILD;
-      }
       inherited[i] = memcmp(&previous, base, sizeof previous) != 0;
       if (inherited[i] || (changed && base->native_appearance) ||
           backdrop != node->dialog_backdrop || selection != node->selection_style ||
@@ -664,6 +702,12 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
     }
   }
   css_cache_tree(0);
+  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    const int parent = zx_ui.bundle->node[i].parent;
+    if (inherited[i] && (misplaced(i) || (parent >= 0 && misplaced(parent)))) {
+      return ZX_RESTYLE_REBUILD;
+    }
+  }
   if (!keep_scene || result == ZX_RESTYLE_CHANGED) {
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
       zx_ui.bundle->style[zx_ui.bundle->node[i].style_id] = retained[i].base;
@@ -873,7 +917,8 @@ static int restore_region(ZxValue token, Node *parent) {
   for (int i = id + 1; i < end; i++) {
     const Node *node = &prior_nodes[i - offset];
     if ((node->control_state & pointer) != zx_ui.pointer.state[i] ||
-        (restyle && ui_elements[node->tag].kind == ELEM_INLINE) ||
+        (restyle &&
+         (ui_elements[node->tag].kind == ELEM_INLINE || node->inline_offset)) ||
         (offset && !strncmp(select_string(node, SEM_ID), "ziran-control-", 14))) {
       return 0;
     }
@@ -2674,10 +2719,7 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
     }
     styled_revision = css_revision();
     for (int i = 0; i < nodes; i++) {
-      Node *node = &b->node[i];
-      int attached = node->inline_object ? 1 : node->inline_offset ? 2 : 0;
-      int wanted = text_attachment(node, &retained[i].base, retained[i].css.parent);
-      if (attached != wanted && !(wanted == 1 && node->parent < 0)) {
+      if (misplaced(i)) {
         same = 0;
       }
       b->style[b->node[i].style_id] = retained[i].base;

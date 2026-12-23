@@ -155,11 +155,20 @@ def raise_modules(root, names, dry):
         subprocess.run([sys.executable, cohort, "published"], check=False)
 
 
+def read_app(directory):
+    """The files of an app; one that is no package has no zx-package.json."""
+    kept = {}
+    for file in (*APP_FILES, LINKS):
+        path = os.path.join(directory, file)
+        kept[file] = open(path, "rb").read() if os.path.exists(path) else None
+    return kept
+
+
 def needed(kept, commits):
     """The packages an app reaches: Ziran refuses a link to any other."""
     found = set()
     todo = re.findall(r'"([\w.-]+/[\w.-]+)"\s*=', kept["ziran.toml"].decode())
-    todo += json.loads(kept[MANIFEST]).get("dependencies") or {}
+    todo += json.loads(kept[MANIFEST] or "{}").get("dependencies") or {}
     while todo:
         name = todo.pop()
         if name in commits and name not in found:
@@ -203,14 +212,12 @@ def raise_app(root, directory, commits, ziran):
     tip = inspect(directory, label, APP_FILES)
     if head(directory) != tip:
         forward(directory)
-    kept = {}
-    for file in (*APP_FILES, LINKS):
-        path = os.path.join(directory, file)
-        kept[file] = open(path, "rb").read() if os.path.exists(path) else None
-    package = json.loads(kept[MANIFEST])["name"]
+    kept = read_app(directory)
     done = False
     try:
         for file in APP_FILES[:2]:
+            if kept[file] is None:
+                continue
             text = kept[file].decode()
             with open(os.path.join(directory, file), "w", encoding="utf-8") as handle:
                 handle.write(pinned(text, {n: c for n, (c, _path) in commits.items()}))
@@ -253,8 +260,9 @@ def raise_app(root, directory, commits, ziran):
             else:
                 with open(path, "wb") as handle:
                     handle.write(content)
-    commits[package] = (head(directory), directory)
-    print("app %s %s" % (label, commits[package][0]))
+    if kept[MANIFEST]:
+        commits[json.loads(kept[MANIFEST])["name"]] = (head(directory), directory)
+    print("app %s %s" % (label, head(directory)))
 
 
 def run(root, names, apps, dry, ziran):
@@ -268,9 +276,7 @@ def run(root, names, apps, dry, ziran):
     commits = {name: (module["gitlink"], module["path"]) for name, module in modules.items()}
     reached = set()
     for app in apps:
-        files = {file: open(os.path.join(app, file), "rb").read()
-                 for file in ("ziran.toml", MANIFEST)}
-        reached.update(needed(files, commits))
+        reached.update(needed(read_app(app), commits))
     away = [modules[name]["dir"] for name in reached if modules[name]["relation"] != "same"]
     if away:
         raise align.AlignError("the apps need modules at the SDK's commit; not there: "

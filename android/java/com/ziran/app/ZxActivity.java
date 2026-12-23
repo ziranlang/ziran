@@ -513,11 +513,6 @@ public class ZxActivity extends ResultActivity {
 
     private StartPicture startPicture;
 
-    private void endStartPicture() {
-        if (startPicture != null)
-            startPicture.end();
-    }
-
     void openProgram(Bundle state) {
         startPicture = new StartPicture(this);
         CheckedRuntime.attach(this, null);
@@ -694,7 +689,8 @@ public class ZxActivity extends ResultActivity {
     @Override
     protected void onStop() {
         super.onStop();
-        endStartPicture();
+        if (startPicture != null)
+            startPicture.stop();
         stopped = true;
         pictureEntering = false;
         updatePlaybackVisibility();
@@ -2513,7 +2509,8 @@ public class ZxActivity extends ResultActivity {
                 if (nativeGpuPresented(getWidth(), getHeight())) {
                     awaitingPresentation = false;
                     removeView(launchCover);
-                    endStartPicture();
+                    if (startPicture != null)
+                        startPicture.end();
                     android.util.Log.i("ZXStartup",
                         "first presented viewport " + getWidth() + "x" + getHeight()
                             + " density "

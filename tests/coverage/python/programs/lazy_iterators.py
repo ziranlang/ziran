@@ -1,4 +1,4 @@
-# Covers: builtins.zip, builtins.enumerate, builtins.map, builtins.filter, builtins.reversed, stdlib.itertools
+# Covers: builtin.zip builtin.enumerate builtin.map builtin.filter builtin.reversed stdlib.itertools
 from collections import OrderedDict, defaultdict, deque, Counter, namedtuple
 import itertools as I
 def t(f):

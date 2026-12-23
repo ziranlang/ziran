@@ -1,4 +1,4 @@
-# Covers: Compare AugAssign ISub ITruediv IPow IMatMult
+# Covers: Compare AugAssign Sub Div Pow MatMult
 class E:
     def __init__(self, n): self.n = n
     def __eq__(self, o): return ('eq', self.n, o)

@@ -123,7 +123,7 @@ class Ranges:
         name, self.made = f'i{self.made}', self.made + 1
         start = self.pick('0', '0', '0', '1', '-2', 'k', self.rng.choice(names) if names else '0', 'n - 3')
         if self.rng.random() < .2:
-            end = self.pick('n', 'm', 'k', 'n + 1', '2147483646')
+            end = self.pick('n', 'm', 'k', 'n + 1', '2147483646', '2147483647')
             head = f'let {name} = {end} - {self.pick(3, 5, 8)}; {name} {self.pick("<", "<=")} {end}; {self.step(name)}'
         elif self.rng.random() < .75:
             head = f'let {name} = {start}; {name} {self.pick("<", "<", "<", "<=", "!==")} {self.bound()}; {self.step(name)}'

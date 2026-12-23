@@ -655,6 +655,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
     page_preloads(props);
   }
   node->pointer_middle = zx_truth(zx_ui_get(props, "pointerMiddle"));
+  node->pointer_yields = zx_truth(zx_ui_get(props, "pointerYields"));
   node->sticky_pushed = zx_ui_numeric(props, "stickyPushed", 0);
   node->dismiss_event = EVENT_ENTRY;
   // Each new node starts with EVENT_ENTRY in every slot. Probe only handler

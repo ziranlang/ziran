@@ -39,6 +39,9 @@ export interface SceneModule extends SemanticsModule {
     modifiers: number
   ): number;
   _zx_web_ui_scroll(dx: number, dy: number): number;
+  _zx_web_ui_yield(x: number, y: number, dx: number, dy: number): number;
+  _zx_web_ui_glide(x: number, y: number): number;
+  _zx_web_ui_glide_touch(x: number, y: number): number;
   _zx_web_ui_wheel(
     x: number,
     y: number,
@@ -462,6 +465,8 @@ export function mountScene(
     return answer();
   };
   const SLOP = 8;
+  // Android's slowest fling, in pixels a second.
+  const SLOWEST = 50;
   let press:
     | {
         id: number;
@@ -472,8 +477,20 @@ export function mountScene(
         y: number;
         lastX: number;
         lastY: number;
+        path: [time: number, x: number, y: number][];
       }
     | undefined;
+  // Pixels a second over the last 100 ms before the finger lifts.
+  const speed = (path: [number, number, number][], now: number) => {
+    const recent = path.filter(([time]) => now - time <= 100);
+    const first = recent[0],
+      last = recent[recent.length - 1];
+    if (!first || last[0] <= first[0]) {
+      return [0, 0];
+    }
+    const seconds = (last[0] - first[0]) / 1000;
+    return [(last[1] - first[1]) / seconds, (last[2] - first[2]) / seconds];
+  };
   const touches = new Map<number, [number, number]>();
   let multiple = false;
   const contacts = (phase: number, id: number, event: PointerEvent) => {
@@ -536,9 +553,15 @@ export function mountScene(
           x,
           y,
           lastX: x,
-          lastY: y
+          lastY: y,
+          path: [[event.timeStamp, x, y]]
         };
         const current = press;
+        // A touch on gliding contents holds them and is no press.
+        if (type === 1 && wasm._zx_web_ui_glide_touch(x, y) === 1) {
+          current.dragging = true;
+          return;
+        }
         input(() => {
           current.captured = pointerCall(0, x, y, type, event) === 1;
         });
@@ -563,11 +586,20 @@ export function mountScene(
           return;
         }
         const current = press;
+        current.path.push([event.timeStamp, x, y]);
+        const far = Math.abs(x - current.x) > SLOP || Math.abs(y - current.y) > SLOP;
+        // A pressed row gives the finger to its list once it moves.
+        if (current.captured && current.type === 1 && far) {
+          input(() => {
+            wasm._zx_web_ui_yield(x, y, x - current.x, y - current.y);
+            current.captured = answer() !== 1;
+          });
+        }
         if (current.captured || current.type === 0) {
           input(() => pointerCall(1, x, y, current.type, event));
           return;
         }
-        if (Math.abs(x - current.x) > SLOP || Math.abs(y - current.y) > SLOP) {
+        if (far) {
           current.dragging = true;
         }
         if (current.dragging) {
@@ -613,9 +645,21 @@ export function mountScene(
           current.dragging ||
           Math.abs(x - current.x) > SLOP ||
           Math.abs(y - current.y) > SLOP;
-        input(() =>
-          pointerCall(!current.captured && !moved ? 8 : 2, x, y, current.type, event)
-        );
+        input(() => {
+          if (current.dragging && current.type === 1) {
+            const [vx, vy] = speed(current.path, event.timeStamp);
+            if (Math.max(Math.abs(vx), Math.abs(vy)) > SLOWEST) {
+              check(wasm._zx_web_ui_glide(-vx, -vy));
+            }
+          }
+          return pointerCall(
+            !current.captured && !moved ? 8 : 2,
+            x,
+            y,
+            current.type,
+            event
+          );
+        });
       }
     ],
     [

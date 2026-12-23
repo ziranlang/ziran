@@ -1257,6 +1257,33 @@ static jstring editor_overlay(const Bundle *b, int index) {
     return java_text("");
   }
   const Node *node = &b->node[index];
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePointerYield(
+    JNIEnv *env, jobject self, jint x, jint y, jint dx, jint dy) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  return zx_ui_pointer_yield(x, y, dx, dy) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeGlide(JNIEnv *env,
+                                                                  jobject self,
+                                                                  jfloat x, jfloat y) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  zx_ui_glide(x, y);
+}
+
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeGlideTouch(JNIEnv *env,
+                                                                           jobject self,
+                                                                           jint x,
+                                                                           jint y) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  return zx_ui_glide_touch(x, y) ? JNI_TRUE : JNI_FALSE;
+}
+
   const Style *style = &b->style[node->style_id];
   CssBorderPaint border;
   css_border_prepare(style, node->w, node->h, style->color, &border);

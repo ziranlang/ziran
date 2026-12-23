@@ -57,6 +57,14 @@ int zx_ui_dismiss(void);
 int zx_ui_back(void);
 void zx_ui_scroll(int pixels);
 void zx_ui_scroll_delta(int x, int y);
+/* A finger that an element holds has moved by DX and DY. Returns whether the element
+ * gives it to the contents around it, which then scroll. */
+int zx_ui_pointer_yield(int x, int y, int dx, int dy);
+/* A finger lets go of the contents at this speed, in pixels a second. */
+void zx_ui_glide(double x, double y);
+/* A finger touches the page. Returns whether something was gliding; it stops, and the
+ * touch is no press. */
+int zx_ui_glide_touch(int x, int y);
 /* A wheel turned by X and Y. Its handlers see both; without SCROLL nothing else
  * happens. Returns whether a handler took it. */
 int zx_ui_wheel_delta(int x, int y, int scroll);

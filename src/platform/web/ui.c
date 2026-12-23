@@ -1,5 +1,6 @@
 #include "gpu.h"
 #include "gpu_capture.h"
+#include "../gpu/pictures.h"
 #include "ui.h"
 #include "../../ui/damage.h"
 #include "../../ui/text_layout.h"
@@ -22,6 +23,7 @@ void *web_scene3d_capture(const AppImage *) __attribute__((weak));
 void web_scene3d_release(void *) __attribute__((weak));
 int web_scene3d_draw(void *, void *, unsigned, int, int) __attribute__((weak));
 void web_scene3d_captured(void) __attribute__((weak));
+void web_scene3d_lost(void) __attribute__((weak));
 void web_scene3d_close(void) __attribute__((weak));
 
 enum { FONT_STACKS = 64, FAMILY_LENGTH = 8 * 70, HEIGHTS = 64 };
@@ -217,6 +219,15 @@ static void images_changed(void *user) {
   web_images_changed();
 }
 
+static void context_changed(int there) {
+  if (there) {
+    web.exposed = 1;
+    web_images_changed();
+  } else if (web_scene3d_lost) {
+    web_scene3d_lost();
+  }
+}
+
 int platform_open(const App *a) {
   char error[256];
   app_theme_text = web_gpu_control_text;
@@ -233,7 +244,7 @@ int platform_open(const App *a) {
                              .release_three = release_three,
                              .scale = (float)web.density};
   GpuRenderHost host = {.three = web_scene3d_draw};
-  web.gpu = web_gpu_open(web.selector, &host, error, sizeof error);
+  web.gpu = web_gpu_open(web.selector, &host, context_changed, error, sizeof error);
   if (!web.gpu) {
     zx_error("%s", error);
   }
@@ -265,14 +276,19 @@ void platform_redraw(const App *a) {
     return;
   }
   char error[512];
-  GpuScene *next =
-      changed ? gpu_scene_capture(a, &web.capture, error, sizeof error) : NULL;
+  GpuScene *next = NULL;
+  if (changed) {
+    gpu_pictures_begin(a, (float)web.density, 1);
+    next = gpu_scene_capture(a, &web.capture, error, sizeof error);
+    gpu_pictures_end(a);
+  }
   if (changed && web_scene3d_captured) {
     web_scene3d_captured();
   }
   if (changed && !next) {
+    const char *picture = gpu_pictures_error();
     web.damage.valid = 0;
-    zx_error("GPU scene capture failed: %s", error);
+    zx_error("GPU scene capture failed: %s", *picture ? picture : error);
   }
   int width = (int)lround(a->w * web.density), height = (int)lround(a->h * web.density);
   int result =
@@ -290,6 +306,7 @@ void platform_close(void) {
   }
   web_gpu_close(web.gpu);
   web.gpu = NULL;
+  gpu_pictures_close();
   ui_damage_dispose(&web.damage);
   memset(&web.damage, 0, sizeof web.damage);
 }

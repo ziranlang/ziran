@@ -22,7 +22,7 @@ static struct {
   File file;
 } queue[128];
 
-static int queued, decoded, reduced, no_memory, results[16];
+static int queued, decoded, reduced, no_memory, hands_over, results[16];
 
 static void decode(int job, const File *file) {
   if (!gpu_picture_wanted(job)) {
@@ -41,6 +41,10 @@ static void decode(int job, const File *file) {
     for (int x = file->left / reduced; x < w - file->right / reduced; x++) {
       memcpy(pixels + ((size_t)y * w + x) * 4, file->color, 4);
     }
+  }
+  if (hands_over) {
+    gpu_picture_take(job, pixels, w, h);
+    return;
   }
   gpu_picture_done(job, &(GpuPixels){pixels, w, h, (size_t)w * 4, 0});
   free(pixels);
@@ -513,6 +517,33 @@ static void threads(void) {
   assert(!pthread_join(thread, NULL));
 }
 
+/* A host that never has a picture at once, like a browser. */
+static void waits(void) {
+  restart(1 << 20);
+  hands_over = 1;
+  gpu_pictures_open(&(GpuPictureHost){.decode = start, .idle = 1 << 20, .waits = 1});
+  add(1, &red, 0, 0, 50);
+  add(2, &green, 60, 0, 50)->tinted = 1;
+  app->image[1].tint = 0x0000ff;
+  add(3, &blue, 0, 60, 50);
+  show(2, 1);
+  assert(!decoded && queued == 3);
+  pixel(25, 25, 0, 0, 0);
+  assert(work_off() && decoded == 3);
+  show(2, 1);
+  pixel(25, 25, 255, 0, 0);
+  pixel(85, 25, 0, 0, 255);
+  pixel(25, 85, 0, 0, 255);
+  close_context();
+  open_context();
+  show(2, 1);
+  assert(queued == 3 && work_off() && decoded == 6);
+  show(2, 1);
+  pixel(25, 25, 255, 0, 0);
+  pixel(85, 25, 0, 0, 255);
+  hands_over = 0;
+}
+
 int main(void) {
   display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
   assert(eglInitialize(display, NULL, NULL) && eglBindAPI(EGL_OPENGL_ES_API));
@@ -543,12 +574,14 @@ int main(void) {
   canvas();
   scarce();
   lost();
+  waits();
   threads();
   gpu_scene_destroy(scene);
   gpu_pictures_close();
   close_context();
   free(app);
   puts("gpu_pictures_test: passed sizes, failures, far pictures, pages, icons, canvas "
-       "frames, low memory, a lost context and a worker that is late");
+       "frames, low memory, a lost context, a host that waits and a worker "
+       "that is late");
   return 0;
 }

@@ -72,6 +72,8 @@ int gpu_builder_glyph(GpuBuilder *, const GpuPixels *, float, float, unsigned lo
 int gpu_builder_push(GpuBuilder *, const float *transform, const AppClip *clip);
 void gpu_builder_pop(GpuBuilder *);
 GpuImage *gpu_image_create(const GpuPixels *);
+/* Without a copy: PIXELS came from malloc, has no gaps and now belongs to the image. */
+GpuImage *gpu_image_take(unsigned char *pixels, int width, int height, int mask);
 void gpu_image_retain(GpuImage *);
 void gpu_image_release(GpuImage *);
 /* The host can make this image again and never reads its pixels itself. They are freed

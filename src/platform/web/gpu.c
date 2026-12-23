@@ -10,6 +10,9 @@ struct WebGpu {
   GpuScene *scene;
   char *selector;
   int width, height;
+  int lost;
+  GpuRenderHost host;
+  void (*changed)(int);
 };
 
 static int preserved(void *user) {
@@ -32,6 +35,47 @@ static int current(WebGpu *gpu, char *error, size_t capacity) {
   return 1;
 }
 
+/* A page that handles this event gets a new context later. */
+static EM_BOOL context_lost(int type, const void *event, void *user) {
+  (void)type;
+  (void)event;
+  WebGpu *gpu = user;
+  gpu->lost = 1;
+  if (current(gpu, NULL, 0)) {
+    gpu_renderer_destroy(gpu->renderer);
+    gpu->renderer = NULL;
+    if (gpu->changed) {
+      gpu->changed(0);
+    }
+  }
+  return EM_TRUE;
+}
+
+static EM_BOOL context_restored(int type, const void *event, void *user) {
+  (void)type;
+  (void)event;
+  WebGpu *gpu = user;
+  gpu->lost = 0;
+  if (gpu->changed) {
+    gpu->changed(1);
+  }
+  return EM_TRUE;
+}
+
+static void watch(WebGpu *gpu, em_webgl_context_callback lost,
+                  em_webgl_context_callback restored) {
+  emscripten_set_webglcontextlost_callback(gpu->selector, gpu, EM_FALSE, lost);
+  emscripten_set_webglcontextrestored_callback(gpu->selector, gpu, EM_FALSE, restored);
+}
+
+static int renderer(WebGpu *gpu, char *error, size_t capacity) {
+  if (!gpu->renderer) {
+    gpu->renderer = gpu_renderer_create(&gpu->host, error, capacity);
+    gpu_renderer_viewport(gpu->renderer, gpu->width, gpu->height);
+  }
+  return gpu->renderer != NULL;
+}
+
 int web_gpu_current(WebGpu *gpu) {
   return gpu && current(gpu, NULL, 0);
 }
@@ -46,14 +90,15 @@ void web_gpu_close(WebGpu *gpu) {
   }
   gpu_scene_destroy(gpu->scene);
   if (gpu->context > 0) {
+    watch(gpu, NULL, NULL);
     emscripten_webgl_destroy_context(gpu->context);
   }
   free(gpu->selector);
   free(gpu);
 }
 
-WebGpu *web_gpu_open(const char *selector, const GpuRenderHost *host, char *error,
-                     size_t capacity) {
+WebGpu *web_gpu_open(const char *selector, const GpuRenderHost *host,
+                     void (*context)(int), char *error, size_t capacity) {
   WebGpu *gpu = selector ? calloc(1, sizeof *gpu) : NULL;
   char *copy = gpu ? malloc(strlen(selector) + 1) : NULL;
   if (!copy) {
@@ -83,13 +128,14 @@ WebGpu *web_gpu_open(const char *selector, const GpuRenderHost *host, char *erro
     web_gpu_close(gpu);
     return NULL;
   }
-  GpuRenderHost frames = host ? *host : (GpuRenderHost){0};
-  frames.buffer_age = preserved;
-  gpu->renderer = gpu_renderer_create(&frames, error, capacity);
-  if (!gpu->renderer) {
+  gpu->host = host ? *host : (GpuRenderHost){0};
+  gpu->host.buffer_age = preserved;
+  if (!renderer(gpu, error, capacity)) {
     web_gpu_close(gpu);
     return NULL;
   }
+  gpu->changed = context;
+  watch(gpu, context_lost, context_restored);
   return gpu;
 }
 
@@ -99,6 +145,10 @@ int web_gpu_present(WebGpu *gpu, GpuScene *next, int width, int height, int forc
     gpu_scene_destroy(next);
     report(error, capacity, "invalid WebGL 2 presentation");
     return -1;
+  }
+  if (gpu->lost) {
+    gpu_scene_destroy(next);
+    return 0;
   }
   if (width != gpu->width || height != gpu->height) {
     if (emscripten_set_canvas_element_size(gpu->selector, width, height) !=
@@ -116,23 +166,23 @@ int web_gpu_present(WebGpu *gpu, GpuScene *next, int width, int height, int forc
   if (!scene || (!next && !force)) {
     return 0;
   }
-  if (!current(gpu, error, capacity)) {
+  if (!current(gpu, error, capacity) || !renderer(gpu, error, capacity)) {
     gpu_scene_destroy(next);
     return -1;
   }
   int result = gpu_renderer_draw(gpu->renderer, scene, 0, force);
-  int lost = result && emscripten_is_webgl_context_lost(gpu->context);
-  if (lost) {
-    result = -1;
+  if (result && emscripten_is_webgl_context_lost(gpu->context)) {
+    gpu->lost = 1; /* its event is on the way */
+    result = 0;
   }
   if (result < 0) {
-    report(error, capacity,
-           lost ? "WebGL 2 context was lost" : gpu_renderer_error(gpu->renderer));
+    report(error, capacity, gpu_renderer_error(gpu->renderer));
     gpu_renderer_forget(gpu->renderer);
   }
   if (next) {
     gpu_scene_destroy(gpu->scene);
     gpu->scene = next;
+    gpu_renderer_sweep(gpu->renderer);
   }
   return result;
 }

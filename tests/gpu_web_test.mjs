@@ -126,6 +126,41 @@ function page() {
     out.denseHalf = read(12, 130, 256);
     out.denseText = ink(8, 200, 88, 56, 256);
     out.denseRasters = module.zxTextRasters;
+    const until = async (done) => {
+      for (let wait = 0; wait < 500 && !done(); wait++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    };
+    module._test_width(0);
+    module._test_width(1);
+    await until(() => module._test_width(0) >= 0 && module._test_width(1) >= 0);
+    out.widths = [module._test_width(0), module._test_width(1)];
+    // The browser takes the graphics context away and gives a new one.
+    const context = gl.getExtension("WEBGL_lose_context");
+    context.loseContext();
+    out.whileLost = module._test_present(128, 128, 1, 0, 1);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    out.stillLost = module._test_present(128, 128, 1, 0, 1);
+    out.lostError = module.UTF8ToString(module._test_error());
+    context.restoreContext();
+    await until(() => module._test_restored());
+    out.restored = module._test_restored();
+    const decoded = module._test_ready();
+    module._test_present(128, 128, 1, 0, 1);
+    await until(() => module._test_ready() > decoded);
+    out.again = module._test_present(128, 128, 1, 0, 1);
+    out.againError = module.UTF8ToString(module._test_error());
+    out.back = {
+      red: read(20, 20, 128),
+      glyph: read(53, 9, 128),
+      image: read(72, 7, 128),
+      three: read(105, 10, 128),
+      cube: read(72, 42, 128),
+      png: read(118, 30, 128),
+      svg: read(118, 46, 128),
+      raw: read(118, 106, 128)
+    };
+    out.backText = ink(4, 100, 44, 28, 128);
     out.threeWidth = module._test_three_width();
     out.threeDraws = module._test_three_draws();
     module._test_close();
@@ -151,6 +186,7 @@ try {
       "src/ui/text_input.c",
       "src/ui/text_layout.c",
       "src/platform/gpu/scene.c",
+      "src/platform/gpu/pictures.c",
       "src/platform/gpu/renderer.c",
       "src/platform/gpu/three_snapshot.c",
       "modules/three/renderer.c",
@@ -270,10 +306,23 @@ try {
     near(result.denseHalf, [128, 0, 0], "device density opacity");
     assert.equal(result.denseRasters, 8);
     assert.ok(result.denseText.white > 4 * result.text.white * 0.6, "dense text ink");
-    assert.equal(result.threeWidth, 24);
-    assert.equal(result.threeDraws, 2);
+    assert.deepEqual(result.widths, [2, 0], "natural size, and none of damaged data");
+    assert.equal(result.whileLost, 0, "a lost context is no error");
+    assert.equal(result.stillLost, 0);
+    assert.equal(result.lostError, "");
+    assert.equal(result.restored, 1);
+    assert.ok(result.again >= 0, result.againError);
+    near(result.back.red, [255, 0, 0], "rect after a lost context");
+    near(result.back.glyph, [255, 255, 255], "glyph after a lost context");
+    near(result.back.image, [0, 0, 255], "kept image after a lost context");
+    near(result.back.three, [0, 255, 0], "Three after a lost context");
+    assert.ok(result.back.cube[0] > 200, `cube: ${result.back.cube}`);
+    near(result.back.png, [255, 0, 0], "PNG after a lost context");
+    near(result.back.svg, [0, 255, 0], "SVG after a lost context");
+    near(result.back.raw, [0, 0, 255], "raw frame after a lost context");
+    assert.ok(result.backText.white > 20, "text after a lost context");
     console.log(
-      "gpu_web_test: shared C renderer drew in WebGL 2 with zero idle calls and no unchanged uploads"
+      "gpu_web_test: shared C renderer drew in WebGL 2 with zero idle calls and no unchanged uploads, also after a lost context"
     );
   } finally {
     await browser.close();

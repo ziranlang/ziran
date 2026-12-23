@@ -208,14 +208,18 @@ static GpuImage *coverage(const GpuPixels *p) {
       alpha[(size_t)y * p->width + x] = row[(size_t)x * 4 + 3];
     }
   }
-  GpuImage *image =
-      gpu_image_create(&(GpuPixels){alpha, p->width, p->height, p->width, GPU_MASK});
-  free(alpha);
-  return image;
+  return gpu_image_take(alpha, p->width, p->height, GPU_MASK);
 }
 
-static GpuImage *image_of(const GpuPixels *p, int mask) {
-  GpuImage *image = mask ? coverage(p) : gpu_image_create(p);
+/* OWNED is P's memory if the image may have it. */
+static GpuImage *image_of(const GpuPixels *p, int mask, unsigned char *owned) {
+  GpuImage *image;
+  if (!mask && owned == p->pixels && p->stride == (size_t)p->width * 4) {
+    image = gpu_image_take(owned, p->width, p->height, 0);
+  } else {
+    image = mask ? coverage(p) : gpu_image_create(p);
+    free(owned);
+  }
   gpu_image_renewable(image);
   return image;
 }
@@ -300,11 +304,12 @@ int gpu_picture_reduce(int id, int w, int h) {
   return result;
 }
 
-void gpu_picture_done(int id, const GpuPixels *p) {
+static void done(int id, const GpuPixels *p, unsigned char *owned) {
   pthread_mutex_lock(&work.lock);
   Job *job = job_find(id); /* a running job stays until it's done */
   pthread_mutex_unlock(&work.lock);
   if (!job) {
+    free(owned);
     return;
   }
   GpuImage *image = NULL;
@@ -315,18 +320,28 @@ void gpu_picture_done(int id, const GpuPixels *p) {
     }
     GpuPixels part = {p->pixels + (size_t)rect[1] * p->stride + (size_t)rect[0] * 4,
                       rect[2], rect[3], p->stride, 0};
-    image = image_of(&part, job->mask);
+    image = image_of(&part, job->mask, owned);
+    owned = NULL;
     float across = (float)job->w / p->width, down = (float)job->h / p->height;
     job->part[0] = rect[0] * across;
     job->part[1] = rect[1] * down;
     job->part[2] = rect[2] * across;
     job->part[3] = rect[3] * down;
   }
+  free(owned);
   pthread_mutex_lock(&work.lock);
   job->pixels = image;
   job->state = Done;
   pthread_cond_broadcast(&work.done);
   pthread_mutex_unlock(&work.lock);
+}
+
+void gpu_picture_done(int id, const GpuPixels *p) {
+  done(id, p, NULL);
+}
+
+void gpu_picture_take(int id, unsigned char *rgba, int w, int h) {
+  done(id, rgba ? &(GpuPixels){rgba, w, h, (size_t)w * 4, 0} : NULL, rgba);
 }
 
 static Picture *insert(int resource, int mask) {
@@ -466,7 +481,7 @@ static Picture *tinted(const AppImage *source) {
   const GpuImage *from = p->pixels;
   mask->pixels = image_of(
       &(GpuPixels){from->pixels, from->width, from->height, (size_t)from->width * 4, 0},
-      1);
+      1, NULL);
   mask->w = p->w;
   mask->h = p->h;
   mask->reduction = p->reduction;
@@ -536,8 +551,7 @@ static Picture *raw(const AppImage *source, int mask) {
     premultiply(pixels + y * stride,
                 source->bytes + 8 + ((size_t)(rect[1] + y) * w + rect[0]) * 4, rect[2]);
   }
-  p->pixels = image_of(&(GpuPixels){pixels, rect[2], rect[3], stride, 0}, mask);
-  free(pixels);
+  p->pixels = image_of(&(GpuPixels){pixels, rect[2], rect[3], stride, 0}, mask, pixels);
   p->failed = !p->pixels;
   p->w = (int)w;
   p->h = (int)h;
@@ -572,14 +586,15 @@ static Picture *load(const AppImage *source, int mask, float distance) {
   if (rgba(source)) {
     return raw(source, mask);
   }
-  if (!p && mask && packaged && (p = tinted(source))) {
+  if (!p && mask && packaged && !store.host.waits && (p = tinted(source))) {
     return p;
   }
   /* What the program brings along is there from the first picture on, and one that was
    * lost with the graphics context comes back at once. Others follow when they are
    * ready, as in React Native. */
   int lost = p && p->pixels && !resident(p);
-  if (distance <= 0 && !store.ahead && !resident(p) && (packaged || lost)) {
+  int now = !store.host.waits && !store.ahead && distance <= 0;
+  if (now && !resident(p) && (packaged || lost)) {
     Job *job = job_for(source->resource, mask);
     job = job ? job : job_add(source, mask);
     if (job) {
@@ -707,6 +722,7 @@ void gpu_pictures_begin(const App *app, float scale, int shown) {
   store.scale = scale;
   store.ahead = !shown;
   store.pass++;
+  store.error[0] = 0;
   if (!shown) {
     return;
   }

@@ -35,11 +35,22 @@ static void zx_module_init(void) {
 import {Bound, Callback} from "./views.c";
 const Dynamic: any = (props: any) => props.value;
 const ns: any = {Dynamic};
-function Typed(props: {value: number}) { return props.value; }
+function Typed(props: {value: number; children?: any}) { return props.value; }
 function Empty() { return 3; }
+function Branch({on, label}: {on: boolean; label: string}): any {
+  return on ? (
+    label
+  ) : (
+    <Typed value={((x: number) => x)(6)}>· Don't stop</Typed>
+  );
+}
+const same = (on: boolean): (<T>(x: T) => T) => (x) => x;
+const also: (on: boolean) => <T>(x: T) => T = (on): (<T>(x: T) => T) => (x) => x;
+const text = (on: boolean, label: any): any => on ? (label) : (<b>(it's) · fine</b>);
 export function main() {
   print(<Dynamic value={19}/>, <ns.Dynamic value={20}/>,
-        <Typed value={1}/>, <Empty/>, <Bound value={4}/>, <Callback value={5}/>);
+        <Typed value={1}/>, <Empty/>, <Bound value={4}/>, <Callback value={5}/>,
+        <Branch on={true} label="a"/>, <Branch on={false} label="b"/>, same(true)(7), also(true)(8), text(true, 9));
 }
 ''')
         def run(*args):
@@ -50,8 +61,8 @@ export function main() {
         run(ROOT / "build/ziran-compile", "update")
         image = work / "main.zx"
         run(ROOT / "build/ziran-compile", "build", "main.tsx", "-o", image)
-        assert run(ROOT / "build/ziran-run", image) == "19 20 1 3 4 5\n"
-    print("PASS JSX props: dynamic identifier/member, typed/zero-argument, bound/positional C99 components")
+        assert run(ROOT / "build/ziran-run", image) == "19 20 1 3 4 5 a 6 7 8 9\n"
+    print("PASS JSX props: dynamic identifier/member, typed/zero-argument, bound/positional C99 components, text after a ternary")
 
 
 if __name__ == "__main__":

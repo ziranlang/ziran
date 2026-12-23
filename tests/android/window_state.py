@@ -71,7 +71,10 @@ try:
     saved = start()
     print('ended', saved)
     parts = saved.removeprefix('window-saved ').split('|')
-    assert len(parts) == 2 and all('background active' in part and part.count('background') == 2 for part in parts), saved
+    assert len(parts) == 2, saved
+    for part in parts:
+        assert [word for word in part.split() if word in ('background', 'active')] == [
+            'background', 'active', 'background'], saved
 
     # A listener that takes eight seconds doesn't hold up Android.
     press('slow')

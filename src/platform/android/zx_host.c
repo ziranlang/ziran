@@ -120,7 +120,7 @@ static const App *scene;
 // Bounds are paint indices, never pointers into a live image provider.
 static unsigned scene_generation;
 static jmethodID measure, height, invalidate, label, clipped_label;
-static jmethodID queue_picture, decode_picture, draw_svg, draw_counter;
+static jmethodID wake_decoder, decode_picture, draw_svg, draw_counter;
 static jmethodID picture_available, picture_configure, picture_enter;
 static jmethodID playback_configure, screen_on, accessibility_enabled, sample_tilt;
 static ZxValue picture_callback, picture_action;
@@ -839,9 +839,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   clipped_label = (*env)->GetMethodID(
       env, activity_class, "drawClippedLabel",
       "(Landroid/graphics/Canvas;Ljava/lang/String;IIFIIIIIIIFII)V");
-  queue_picture = (*env)->GetMethodID(env, activity_class, "queuePicture", "(I[B)V");
+  wake_decoder = (*env)->GetMethodID(env, activity_class, "wakeDecoder", "()V");
   decode_picture =
-      (*env)->GetStaticMethodID(env, activity_class, "decodePicture", "(I[B)Z");
+      (*env)->GetStaticMethodID(env, activity_class, "decodePicture", "(I[B)V");
   draw_counter = (*env)->GetMethodID(env, activity_class, "drawCounter",
                                      "(Landroid/graphics/Canvas;IIIIIFI)V");
   draw_svg = (*env)->GetMethodID(env, activity_class, "drawSvg",
@@ -1613,32 +1613,56 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
   return NULL;
 }
 
-/* Java decodes the pictures, on its workers or right now on this thread. */
-static int picture_decode(int job, const AppImage *source, int now) {
-  jbyteArray bytes = source->length <= INT_MAX
-                         ? (*jni)->NewByteArray(jni, (jsize)source->length)
-                         : NULL;
-  if (bytes) {
-    (*jni)->SetByteArrayRegion(jni, bytes, 0, (jsize)source->length,
-                               (const jbyte *)source->bytes);
-    if (now) {
-      (*jni)->CallStaticBooleanMethod(jni, activity_class, decode_picture, (jint)job,
-                                      bytes);
-    } else {
-      (*jni)->CallVoidMethod(jni, activity, queue_picture, (jint)job, bytes);
-    }
-    (*jni)->DeleteLocalRef(jni, bytes);
+static jbyteArray java_bytes(JNIEnv *env, const unsigned char *bytes, size_t length) {
+  jbyteArray copy = length <= INT_MAX ? (*env)->NewByteArray(env, (jsize)length) : NULL;
+  if (copy) {
+    (*env)->SetByteArrayRegion(env, copy, 0, (jsize)length, (const jbyte *)bytes);
   }
-  int failed = (*jni)->ExceptionCheck(jni);
-  (*jni)->ExceptionClear(jni);
-  return bytes && !failed;
+  (*env)->ExceptionClear(env);
+  return copy;
 }
 
-JNIEXPORT jboolean JNICALL
-Java_com_ziran_app_ZxActivity_nativePictureWanted(JNIEnv *env, jclass cls, jint job) {
-  (void)env;
+/* Java decodes the pictures, right now on this thread or on its workers. */
+static int picture_decode(int job, const AppImage *source, int now) {
+  (void)now;
+  jbyteArray bytes = java_bytes(jni, source->bytes, source->length);
+  if (!bytes || !gpu_picture_wanted(job)) {
+    (*jni)->DeleteLocalRef(jni, bytes);
+    return 0;
+  }
+  (*jni)->CallStaticVoidMethod(jni, activity_class, decode_picture, (jint)job, bytes);
+  (*jni)->DeleteLocalRef(jni, bytes);
+  int failed = (*jni)->ExceptionCheck(jni);
+  (*jni)->ExceptionClear(jni);
+  return !failed;
+}
+
+static int picture_wake(void) {
+  (*jni)->CallVoidMethod(jni, activity, wake_decoder);
+  int failed = (*jni)->ExceptionCheck(jni);
+  (*jni)->ExceptionClear(jni);
+  return !failed;
+}
+
+/* Puts the number of the next picture into JOB and returns its encoded bytes. */
+JNIEXPORT jbyteArray JNICALL Java_com_ziran_app_ZxActivity_nativePictureNext(
+    JNIEnv *env, jclass cls, jintArray job) {
   (void)cls;
-  return gpu_picture_wanted(job) ? JNI_TRUE : JNI_FALSE;
+  for (;;) {
+    unsigned char *bytes;
+    size_t length;
+    jint id = gpu_picture_next(&bytes, &length);
+    if (!id) {
+      return NULL;
+    }
+    jbyteArray copy = java_bytes(env, bytes, length);
+    gpu_picture_bytes_free(bytes, length);
+    if (copy) {
+      (*env)->SetIntArrayRegion(env, job, 0, 1, &id);
+      return copy;
+    }
+    gpu_picture_done(id, NULL);
+  }
 }
 
 JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativePictureReduce(
@@ -1695,6 +1719,7 @@ static void open_pictures(JNIEnv *env) {
   size_t memory = (size_t)sysconf(_SC_PHYS_PAGES) / 64 * (size_t)sysconf(_SC_PAGESIZE);
   size_t most = 44 << 20;
   gpu_pictures_open(&(GpuPictureHost){.decode = picture_decode,
+                                      .wake = picture_wake,
                                       .idle = memory < most ? memory : most});
 }
 

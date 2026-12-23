@@ -22,12 +22,9 @@ static struct {
   File file;
 } queue[128];
 
-static int queued, decoded, reduced, no_memory, hands_over, results[16];
+static int queued, decoded, reduced, no_memory, hands_over, results[16], woken;
 
-static void decode(int job, const File *file) {
-  if (!gpu_picture_wanted(job)) {
-    return;
-  }
+static void decode_wanted(int job, const File *file) {
   reduced = gpu_picture_reduce(job, file->w, file->h);
   if (file->broken || !reduced) {
     gpu_picture_done(job, NULL);
@@ -48,6 +45,12 @@ static void decode(int job, const File *file) {
   }
   gpu_picture_done(job, &(GpuPixels){pixels, w, h, (size_t)w * 4, 0});
   free(pixels);
+}
+
+static void decode(int job, const File *file) {
+  if (gpu_picture_wanted(job)) {
+    decode_wanted(job, file);
+  }
 }
 
 static int start(int job, const AppImage *source, int now) {
@@ -277,6 +280,65 @@ static void far(void) {
   show(1, 1);
   assert(queued && work_off());
   assert(decoded > before);
+}
+
+static int wake(void) {
+  woken++;
+  return 1;
+}
+
+/* Has a worker take the next picture and returns its color, or 0 without one. */
+static int take(void) {
+  unsigned char *bytes;
+  size_t length;
+  File file;
+  int job = gpu_picture_next(&bytes, &length);
+  if (!job) {
+    return 0;
+  }
+  assert(length == sizeof file);
+  memcpy(&file, bytes, sizeof file);
+  gpu_picture_bytes_free(bytes, length);
+  decode_wanted(job, &file);
+  return file.color[0];
+}
+
+/* Workers that take the next picture get the nearest one, whatever came first. */
+static void nearest(void) {
+  enum { Rows = 12 };
+
+  static File files[Rows];
+  restart(1 << 20);
+  gpu_pictures_open(&(GpuPictureHost){.decode = start, .wake = wake, .idle = 1 << 20});
+  woken = 0;
+  AppImage hint = *add(1, &red, 0, 0, 32);
+  clear();
+  assert(gpu_picture_prepare(&hint) && woken == 1);
+  for (int i = 0; i < Rows; i++) {
+    files[i] = green;
+    files[i].color[0] = (unsigned char)(i + 1);
+    files[i].broken = i == Rows - 1;
+    add(-1 - i, &files[i], 0, (i - 4) * 64 + 2, 56);
+  }
+  app->image[2].result = NULL;
+  show(1, 1);
+  assert(woken == 1 + Rows && !queued);
+  /* The visible ones, for which a scene waits, and those close by. */
+  assert(take() == 5 && take() == 6 && gpu_pictures_collect());
+  assert(take() == 7 && take() == 4 && take() == 8 && !gpu_pictures_collect());
+  for (int i = 0; i < Rows; i++) {
+    app->image[i].y -= 5 * 64;
+  }
+  show(1, 1);
+  /* What is visible now was far away. The third has gone past and nobody listens. */
+  assert(take() == 10 && take() == 11 && gpu_pictures_collect());
+  /* One scene tells of all that nobody sees, and of the broken one. */
+  assert(take() == 12 && take() == 9 && take() == 2 && !gpu_pictures_collect());
+  assert(!results[12] && take() == 1 && gpu_pictures_collect());
+  show(1, 1);
+  assert(results[12] == -1 && results[9] == 1 && results[1] == 1);
+  /* The one that was prepared comes last. */
+  assert(take() == 255 && !take() && !gpu_pictures_collect() && !queued);
 }
 
 /* Pages of a program: prepared, shown, left and back; the margin isn't kept. */
@@ -569,6 +631,7 @@ int main(void) {
   sizes();
   failures();
   far();
+  nearest();
   pages();
   icons();
   canvas();
@@ -580,8 +643,9 @@ int main(void) {
   gpu_pictures_close();
   close_context();
   free(app);
-  puts("gpu_pictures_test: passed sizes, failures, far pictures, pages, icons, canvas "
-       "frames, low memory, a lost context, a host that waits and a worker "
+  puts("gpu_pictures_test: passed sizes, failures, far and nearest pictures, pages, "
+       "icons, "
+       "canvas frames, low memory, a lost context, a host that waits and a worker "
        "that is late");
   return 0;
 }

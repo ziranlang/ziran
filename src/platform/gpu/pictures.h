@@ -11,6 +11,9 @@ typedef struct {
   /* Has SOURCE decoded for JOB: with NOW before it returns, otherwise elsewhere. SOURCE
    * and its bytes are only valid during the call. Returns 0 if it can't start. */
   int (*decode)(int job, const AppImage *source, int now);
+  /* Unless it's NULL, pictures for later wait here, and this has a worker call
+   * gpu_picture_next once. Returns 0 if it can't. */
+  int (*wake)(void);
   size_t idle; /* bytes for packaged pictures that no scene shows any more */
   int waits;   /* DECODE only works later: no scene can have a picture at once */
 } GpuPictureHost;
@@ -42,6 +45,10 @@ int gpu_pictures_trim(int scarce, int hidden);
  * picture; if so, the last has to follow. The second returns how many pixels of a
  * picture of W by H to take together, across and down, or 0 if it can't be shown. */
 int gpu_picture_wanted(int job);
+/* Takes the waiting picture that is nearest to the visible part, or returns 0. The
+ * caller clears and frees its BYTES and does the same as after gpu_picture_wanted. */
+int gpu_picture_next(unsigned char **bytes, size_t *length);
+void gpu_picture_bytes_free(unsigned char *bytes, size_t length);
 int gpu_picture_reduce(int job, int w, int h);
 /* Premultiplied RGBA, or NULL for a picture that can't be decoded. */
 void gpu_picture_done(int job, const GpuPixels *);

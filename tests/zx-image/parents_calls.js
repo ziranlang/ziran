@@ -100,3 +100,13 @@ console.log(total(shape, 3), total(square, 3));
 // Another parent for the base class.
 Object.setPrototypeOf(parentOf(129), { scale: () => 7 });
 console.log(total(square, 3), total(make(128, 1), 3));
+// A setter that a parent gets later takes the next new field.
+Object.defineProperty(parentOf(128), "size", {
+  configurable: true,
+  set(value) {
+    asked = value;
+  }
+});
+console.log(Object.keys(make(128, 42)).length, asked);
+delete parentOf(128).size;
+console.log(make(128, 43).size, asked);

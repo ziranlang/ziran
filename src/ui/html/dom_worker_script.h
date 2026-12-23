@@ -129,7 +129,9 @@ static void *grow_script_table(void *data, uint32_t n, uint32_t extra, size_t wi
   if (extra > UINT32_MAX - n || n + extra > SIZE_MAX / width) {
     zx_error("script image too large");
   }
-  void *p = realloc(data, (n + extra) * width);
+  /* A size of 0 would free the table and return nothing. */
+  size_t size = (n + extra) * width;
+  void *p = realloc(data, size ? size : 1);
   if (!p) {
     zx_error("out of memory");
   }

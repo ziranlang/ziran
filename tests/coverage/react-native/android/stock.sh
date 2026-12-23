@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the element cases with stock React Native for a private Android emulator.
+# Builds the element cases with stock React Native for a phone.
 # Usage: stock.sh setup | build. Everything it makes stays in build/rn-android.
 set -eu
 version=0.88.1
@@ -33,6 +33,6 @@ METRO
     cd android
     CMAKE_BUILD_PARALLEL_LEVEL=2 ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk} \
       ./gradlew --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
-      -PreactNativeArchitectures=x86_64 :app:assembleRelease
+      -PreactNativeArchitectures=${ZIRAN_ANDROID_ABIS:-armeabi-v7a,arm64-v8a} :app:assembleRelease
     ;;
 esac

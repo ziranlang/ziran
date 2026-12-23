@@ -270,40 +270,48 @@ static int blur_passes(float sigma, int radius[3]) {
   return radius[0] + radius[1] + radius[2];
 }
 
-unsigned char *ui_mask_shadow(const UiMaskBox *box, const BoxShadow *s, float scale,
-                              int *mw, int *mh) {
+typedef struct {
+  UiShadowFrame frame;
+  int w, h, pad, passes[3]; /* the box in the picture, the space around it, the blur */
+  float spread, inner[8], outer[8];
+} Shadow;
+
+/* The blur reaches no further than the padding. Beyond the corners, spread and offset,
+   the center rows and columns are identical, even after removing the element. */
+static Shadow shadow_measure(const UiMaskBox *box, const BoxShadow *s, float scale) {
+  Shadow m = {.spread = (float)s->spread * scale};
   int w = (int)lroundf((float)box->w * scale), h = (int)lroundf((float)box->h * scale);
   int dx = (int)lroundf((float)s->x * scale), dy = (int)lroundf((float)s->y * scale);
-  float spread = (float)s->spread * scale;
-  int passes[3], reach = blur_passes((float)s->blur * scale / 2, passes);
-  int pad = reach + (int)ceilf(fabsf(spread)) + 2;
-  int width = w + 2 * pad, height = h + 2 * pad;
-  *mw = width;
-  *mh = height;
-  if (width <= 0 || height <= 0 ||
-      (size_t)width * (size_t)height > 8u * 1024u * 1024u) {
-    return NULL;
-  }
-  float inner[8], outer[8], widest = 0;
+  int reach = blur_passes((float)s->blur * scale / 2, m.passes);
+  m.pad = reach + (int)ceilf(fabsf(m.spread)) + 2;
+  float widest = 0;
   for (int i = 0; i < 8; i++) {
-    inner[i] = box->radius[i] * scale;
-    outer[i] = css_shadow_radius(inner[i], spread);
-    widest = fmaxf(widest, inner[i]);
+    m.inner[i] = box->radius[i] * scale;
+    m.outer[i] = css_shadow_radius(m.inner[i], m.spread);
+    widest = fmaxf(widest, m.inner[i]);
   }
-  /* The blur reaches no further than the padding. Beyond the corners, spread and
-     offset, the center rows and columns are identical, even after removing the
-     element. Rasterize one such row and column. */
-  int full_width = width, full_height = height, edge = (int)ceilf(widest) + pad;
+  int edge = (int)ceilf(widest) + m.pad;
   int core_w = 2 * (edge + abs(dx)) + 1, core_h = 2 * (edge + abs(dy)) + 1;
-  if (w > core_w) {
-    w = core_w;
-    width = w + 2 * pad;
-  }
-  if (h > core_h) {
-    h = core_h;
-    height = h + 2 * pad;
-  }
-  unsigned char *alpha = malloc((size_t)full_width * (size_t)full_height);
+  m.w = w < core_w ? w : core_w;
+  m.h = h < core_h ? h : core_h;
+  int left = m.pad - dx, top = m.pad - dy;
+  m.frame = (UiShadowFrame){.w = m.w + 2 * m.pad,
+                            .h = m.h + 2 * m.pad,
+                            .across = w - m.w,
+                            .down = h - m.h,
+                            .box = {left, top, left + w, top + h}};
+  return m;
+}
+
+static int shadow_fits(int w, int h) {
+  return w > 0 && h > 0 && (size_t)w * (size_t)h <= 8u * 1024u * 1024u;
+}
+
+/* The picture of a shadow in a buffer with room for ROOM bytes. */
+static unsigned char *shadow_fill(const Shadow *m, int opaque, size_t room) {
+  const float *outer = m->outer;
+  const int width = m->frame.w, height = m->frame.h;
+  unsigned char *alpha = malloc(room);
   unsigned char *scratch = malloc((size_t)width * (size_t)height);
   if (!alpha || !scratch) {
     free(alpha);
@@ -317,19 +325,19 @@ unsigned char *ui_mask_shadow(const UiMaskBox *box, const BoxShadow *s, float sc
   int down = !memcmp(outer, outer + 6, pair) && !memcmp(outer + 2, outer + 4, pair);
   int columns = across ? (width + 1) / 2 : width;
   int rows = down ? (height + 1) / 2 : height;
-  float box_w = (float)w + 2 * spread, box_h = (float)h + 2 * spread;
+  float box_w = (float)m->w + 2 * m->spread, box_h = (float)m->h + 2 * m->spread;
   float left = fmaxf(outer[0], outer[6]), right = box_w - fmaxf(outer[2], outer[4]);
   float top = fmaxf(outer[1], outer[3]), bottom = box_h - fmaxf(outer[5], outer[7]);
   for (int y = 0; y < rows; y++) {
     unsigned char *row = alpha + (size_t)y * width;
-    float at_y = (float)(y - pad) + spread;
+    float at_y = (float)(y - m->pad) + m->spread;
     /* Between the corners, each row and each column equals the one before it. */
     if (y && at_y - 1 >= top && at_y + 1 <= bottom) {
       memcpy(row, row - width, columns);
       continue;
     }
     for (int x = 0; x < columns; x++) {
-      float at_x = (float)(x - pad) + spread;
+      float at_x = (float)(x - m->pad) + m->spread;
       if (x && at_x - 1 >= left && at_x + 1 <= right) {
         row[x] = row[x - 1];
         continue;
@@ -338,9 +346,9 @@ unsigned char *ui_mask_shadow(const UiMaskBox *box, const BoxShadow *s, float sc
                                .5f);
     }
   }
-  for (int i = 0; i < 3 && passes[i]; i++) {
-    blur(alpha, scratch, width, height, columns, rows, passes[i], 0);
-    blur(scratch, alpha, width, height, columns, rows, passes[i], 1);
+  for (int i = 0; i < 3 && m->passes[i]; i++) {
+    blur(alpha, scratch, width, height, columns, rows, m->passes[i], 0);
+    blur(scratch, alpha, width, height, columns, rows, m->passes[i], 1);
   }
   for (int y = 0; y < rows; y++) {
     unsigned char *row = alpha + (size_t)y * width;
@@ -352,11 +360,34 @@ unsigned char *ui_mask_shadow(const UiMaskBox *box, const BoxShadow *s, float sc
     memcpy(alpha + (size_t)y * width, alpha + (size_t)(height - 1 - y) * width, width);
   }
   free(scratch);
-  if (!box->opaque) {
-    remove_interior(alpha, width, height, w, h, inner, pad - dx, pad - dy);
+  if (!opaque) {
+    remove_interior(alpha, width, height, m->w, m->h, m->inner, m->frame.box[0],
+                    m->frame.box[1]);
   }
-  if (width != full_width || height != full_height) {
-    expand_center(alpha, width, height, full_width, full_height);
+  return alpha;
+}
+
+UiShadowFrame ui_shadow_frame(const UiMaskBox *box, const BoxShadow *s, float scale) {
+  return shadow_measure(box, s, scale).frame;
+}
+
+unsigned char *ui_shadow_pixels(const UiMaskBox *box, const BoxShadow *s, float scale) {
+  Shadow m = shadow_measure(box, s, scale);
+  return shadow_fits(m.frame.w, m.frame.h)
+             ? shadow_fill(&m, box->opaque, (size_t)m.frame.w * (size_t)m.frame.h)
+             : NULL;
+}
+
+unsigned char *ui_mask_shadow(const UiMaskBox *box, const BoxShadow *s, float scale,
+                              int *mw, int *mh) {
+  Shadow m = shadow_measure(box, s, scale);
+  *mw = m.frame.w + m.frame.across;
+  *mh = m.frame.h + m.frame.down;
+  unsigned char *alpha = shadow_fits(*mw, *mh)
+                             ? shadow_fill(&m, box->opaque, (size_t)*mw * (size_t)*mh)
+                             : NULL;
+  if (alpha && (m.frame.across || m.frame.down)) {
+    expand_center(alpha, m.frame.w, m.frame.h, *mw, *mh);
   }
   return alpha;
 }

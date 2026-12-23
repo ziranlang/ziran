@@ -104,7 +104,9 @@ struct GpuBuilder {
   State pushed[4];
   int push_count;
   uint64_t source;
-  float pad;      /* extra quad around the next shape, outside its bounds */
+  float pad; /* extra quad around the next shape, outside its bounds */
+  const float
+      *whole;     /* the box that the next quads are parts of, to smooth its edges */
   float sweep;    /* a ring's angle clockwise from the top, or 0 for all of it */
   float contrast; /* text kinds only */
   int split;      /* the next command starts a new batch */
@@ -232,6 +234,7 @@ static int emit(GpuBuilder *b, const float *m, float x, float y, float w, float 
   *q = (GpuQuad){0, b->source, {INFINITY, INFINITY, -INFINITY, -INFINITY}};
   b->source = 0;
   static const int corners[6] = {0, 1, 2, 2, 1, 3};
+  const float own[4] = {x, y, w, h}, *box = b->whole ? b->whole : own;
   float r = fmaxf(0, fminf(radius, fminf(w, h) * .5f));
   float *g = b->group_count ? b->bounds[b->group_count - 1] : NULL;
   for (int i = 0; i < 6; i++) {
@@ -249,10 +252,7 @@ static int emit(GpuBuilder *b, const float *m, float x, float y, float w, float 
     v->color[1] = color[1];
     v->color[2] = color[2];
     v->color[3] = color[3];
-    v->box[0] = x;
-    v->box[1] = y;
-    v->box[2] = w;
-    v->box[3] = h;
+    memcpy(v->box, box, sizeof v->box);
     v->params[0] = r;
     v->params[1] = border;
     v->params[2] = mode > 2 ? mode + (b->contrast + 1) / 32 : mode;
@@ -1359,45 +1359,52 @@ static GpuImage *gradient_raster(const RasterKey *key) {
   return words ? image_wrap(bytes_from_words(words, (size_t)w * h), w, h, 0) : NULL;
 }
 
-static GpuImage *shadow_raster(const RasterKey *key) {
-  int w, h;
-  unsigned char *mask = ui_mask_shadow(&key->box, &key->shadow, key->scale, &w, &h);
-  return image_wrap(mask, w, h, 1);
+static GpuImage *shadow_raster(const UiMaskBox *box, const BoxShadow *shadow,
+                               float scale, const UiShadowFrame *frame) {
+  RasterKey key = {0};
+  key.kind = RasterShadow;
+  key.scale = scale;
+  key.pw = frame->w;
+  key.ph = frame->h;
+  key.box = *box;
+  key.box.w = key.box.h = 0;
+  key.shadow = *shadow;
+  key.shadow.color = 0;
+  GpuImage *image = raster_find(&key);
+  if (!image) {
+    image = image_wrap(ui_shadow_pixels(box, shadow, scale), frame->w, frame->h, 1);
+    if (image) {
+      raster_store(&key, image);
+    }
+  }
+  return image;
 }
 
-static GpuImage *raster(int kind, const AppRect *r, const BoxShadow *shadow,
-                        float scale, const AppClip *tile, int pw, int ph) {
+static GpuImage *raster(int kind, const AppRect *r, float scale, const AppClip *tile,
+                        int pw, int ph) {
   RasterKey key = {0};
   key.kind = kind;
   key.w = r->w;
   key.h = r->h;
-  if (kind != RasterShadow) {
-    key.pw = pw;
-    key.ph = ph;
-  }
+  key.pw = pw;
+  key.ph = ph;
   key.radius = r->radius;
   key.scale = scale;
   if (tile) {
     key.tile = *tile;
   }
   key.gradient_set = 0;
-  if (kind == RasterShadow) {
-    memset(&key.shadow, 0, sizeof key.shadow);
-    key.shadow = *shadow;
-    key.box = ui_mask_box(r);
-  } else if (kind == RasterBox) {
+  if (kind == RasterBox) {
     key.color = r->color;
     memcpy(&key.paint, &r->css_box, sizeof key.paint);
   }
-  if (kind != RasterShadow && r->background_gradient) {
+  if (r->background_gradient) {
     key.gradient_set = 1;
     memcpy(&key.gradient, r->background_gradient, sizeof key.gradient);
   }
   GpuImage *image = raster_find(&key);
   if (!image) {
-    image = kind == RasterShadow ? shadow_raster(&key)
-            : kind == RasterBox  ? box_raster(&key)
-                                 : gradient_raster(&key);
+    image = kind == RasterBox ? box_raster(&key) : gradient_raster(&key);
     if (image) {
       raster_store(&key, image);
     }
@@ -1434,7 +1441,7 @@ static int box_tiles(GpuBuilder *b, const AppRect *r, const float *at, float sca
       AppClip tile = {.x = x > 0 ? x - 1 : 0, .y = y > 0 ? y - 1 : 0};
       tile.w = tw + (x > 0) + (w - x > tw);
       tile.h = th + (y > 0) + (h - y > th);
-      GpuImage *image = raster(RasterBox, r, NULL, scale, &tile, w, h);
+      GpuImage *image = raster(RasterBox, r, scale, &tile, w, h);
       if (!image) {
         return fail(b, "CSS box tile raster failed");
       }
@@ -1550,13 +1557,83 @@ static float snap_line(const GpuBuilder *b, float line) {
 }
 
 /* AT, PW and PH come from snap_box. */
-static int raster_draw(GpuBuilder *b, int kind, const AppRect *r,
-                       const BoxShadow *shadow, const float *at, int pw, int ph,
-                       float radius, uint32_t tint) {
+/* Draws the pixels from X0, Y0 to X1, Y1 of a shadow that starts at AT. The middle
+ * column and row of its picture stretch. */
+static int shadow_part(GpuBuilder *b, GpuImage *image, const UiShadowFrame *f,
+                       const float *at, uint32_t tint, int x0, int y0, int x1, int y1) {
+  if (x1 <= x0 || y1 <= y0) {
+    return 1;
+  }
+  const int from[2] = {x0, y0}, to[2] = {x1, y1}, size[2] = {f->w, f->h};
+  const int more[2] = {f->across, f->down};
+  float uv[4], scale = b->scene->capture.scale;
+  for (int i = 0; i < 2; i++) {
+    const int middle = size[i] / 2, after = from[i] > middle ? more[i] : 0;
+    const int stretched = more[i] && from[i] == middle;
+    uv[i] = (stretched ? (float)middle + .5f : (float)(from[i] - after)) / size[i];
+    uv[i + 2] = stretched ? uv[i] : (float)(to[i] - after) / size[i];
+  }
+  /* Neighbors get the very same edge, or a turned shadow has cracks. */
+  const float x = at[0] + x0 / scale, y = at[1] + y0 / scale;
+  return gpu_builder_image(b, image, x, y, at[0] + x1 / scale - x,
+                           at[1] + y1 / scale - y, 0, tint, uv[0], uv[1], uv[2], uv[3]);
+}
+
+static int shadow_draw(GpuBuilder *b, const AppRect *r, const BoxShadow *s,
+                       const float *box, uint32_t tint) {
+  const float scale = b->scene->capture.scale;
+  const UiMaskBox key = ui_mask_box(r);
+  const UiShadowFrame f = ui_shadow_frame(&key, s, scale);
+  GpuImage *image = shadow_raster(&key, s, scale, &f);
+  if (!image) {
+    return fail(b, "shadow raster failed");
+  }
+  const int w = f.w + f.across, h = f.h + f.down;
+  float at[2] = {box[0] + s->x - (w / scale - box[2]) / 2,
+                 box[1] + s->y - (h / scale - box[3]) / 2};
+  /* Its pixels on the display's own, rather than resampled between two. */
+  const float *m = b->state.matrix;
+  for (int i = 0; i < 2 && shifts_only(b); i++) {
+    if (isfinite(m[4 + i])) {
+      at[i] = roundf((at[i] + m[4 + i]) * scale) / scale - m[4 + i];
+    }
+  }
+  /* Nothing of it shows in the box. Between the corners, leave that out. The box can
+   * lie a pixel off, and its edge can let through what is behind it. A turned shadow
+   * needs parts that share whole edges. */
+  const int cut = shifts_only(b) && !b->moving;
+  const int hole[4] = {f.box[0] + 3, f.box[1] + 3, f.box[2] - 3, f.box[3] - 3};
+  const int columns = f.across ? 3 : 1, rows = f.down ? 3 : 1;
+  const int xs[4] = {0, columns > 1 ? f.w / 2 : w, f.w / 2 + 1 + f.across, w};
+  const int ys[4] = {0, rows > 1 ? f.h / 2 : h, f.h / 2 + 1 + f.down, h};
+  const float whole[4] = {at[0], at[1], w / scale, h / scale};
+  int ok = 1;
+  b->whole = whole;
+  for (int i = 0; ok && i < rows * columns; i++) {
+    const int column = i % columns, row = i / columns;
+    const int x0 = xs[column], y0 = ys[row], x1 = xs[column + 1], y1 = ys[row + 1];
+    if (cut && column == 1 && y0 < hole[3] && y1 > hole[1] && hole[1] < hole[3]) {
+      ok = shadow_part(b, image, &f, at, tint, x0, y0, x1,
+                       hole[1] < y1 ? hole[1] : y1) &&
+           shadow_part(b, image, &f, at, tint, x0, hole[3] > y0 ? hole[3] : y0, x1, y1);
+    } else if (cut && row == 1 && x0 < hole[2] && x1 > hole[0] && hole[0] < hole[2]) {
+      ok = shadow_part(b, image, &f, at, tint, x0, y0, hole[0] < x1 ? hole[0] : x1,
+                       y1) &&
+           shadow_part(b, image, &f, at, tint, hole[2] > x0 ? hole[2] : x0, y0, x1, y1);
+    } else {
+      ok = shadow_part(b, image, &f, at, tint, x0, y0, x1, y1);
+    }
+  }
+  b->whole = NULL;
+  gpu_image_release(image);
+  return ok;
+}
+
+static int raster_draw(GpuBuilder *b, int kind, const AppRect *r, const float *at,
+                       int pw, int ph, float radius, uint32_t tint) {
   float scale = b->scene->capture.scale;
   int width = pw, height = ph;
-  if (kind != RasterShadow && !(width > 0 && height > 0) &&
-      !raster_dimensions(r, scale, &width, &height)) {
+  if (!(width > 0 && height > 0) && !raster_dimensions(r, scale, &width, &height)) {
     width = height = 0;
   }
   // A box larger than the view is drawn from the tiles that can be seen. A whole
@@ -1566,25 +1643,12 @@ static int raster_draw(GpuBuilder *b, int kind, const AppRect *r,
        width > 16384 || height > 16384 || (size_t)width * height > 16u * 1024 * 1024)) {
     return box_tiles(b, r, at, scale, width, height);
   }
-  GpuImage *image = raster(kind, r, shadow, scale, NULL, width, height);
+  GpuImage *image = raster(kind, r, scale, NULL, width, height);
   if (!image) {
-    return fail(b, kind == RasterShadow ? "shadow raster failed"
-                                        : "CSS box raster failed");
+    return fail(b, "CSS box raster failed");
   }
-  float x = at[0], y = at[1], w = at[2], h = at[3];
-  if (kind == RasterShadow) {
-    w = image->width / scale;
-    h = image->height / scale;
-    x += shadow->x - (w - at[2]) / 2;
-    y += shadow->y - (h - at[3]) / 2;
-    /* Its pixels on the display's own, rather than resampled between two. */
-    const float *m = b->state.matrix;
-    if (shifts_only(b) && isfinite(m[4]) && isfinite(m[5])) {
-      x = roundf((x + m[4]) * scale) / scale - m[4];
-      y = roundf((y + m[5]) * scale) / scale - m[5];
-    }
-  }
-  int ok = gpu_builder_image(b, image, x, y, w, h, radius, tint, 0, 0, 1, 1);
+  int ok =
+      gpu_builder_image(b, image, at[0], at[1], at[2], at[3], radius, tint, 0, 0, 1, 1);
   gpu_image_release(image);
   return ok;
 }
@@ -1623,7 +1687,7 @@ static int box(GpuBuilder *b, const AppRect *r) {
   for (int i = r->shadows.count - 1; i >= 0; i--) {
     const BoxShadow *s = &r->shadows.layers[i];
     uint32_t c = (uint32_t)(s->color << 8) | (s->color >> 24);
-    if (!raster_draw(b, RasterShadow, r, s, at, 0, 0, 0, c)) {
+    if (!shadow_draw(b, r, s, at, c)) {
       return 0;
     }
   }
@@ -1639,7 +1703,7 @@ static int box(GpuBuilder *b, const AppRect *r) {
     if (plain_round_box(r, &radius)) {
       return gpu_builder_round_fill(b, at[0], at[1], at[2], at[3], radius, r->color);
     }
-    return raster_draw(b, RasterBox, r, NULL, at, pw, ph, 0, 0xffffffff);
+    return raster_draw(b, RasterBox, r, at, pw, ph, 0, 0xffffffff);
   }
   float line = snap_line(b, r->border);
   if (!r->background_gradient) {
@@ -1647,7 +1711,7 @@ static int box(GpuBuilder *b, const AppRect *r) {
                             r->border_color);
   }
   return gpu_builder_rect(b, at[0], at[1], at[2], at[3], r->radius, 0, r->color, 0) &&
-         raster_draw(b, RasterGradient, r, NULL, at, pw, ph, r->radius, 0xffffffff) &&
+         raster_draw(b, RasterGradient, r, at, pw, ph, r->radius, 0xffffffff) &&
          gpu_builder_rect(b, at[0], at[1], at[2], at[3], r->radius, line,
                           STYLE_TRANSPARENT, r->border_color);
 }
@@ -2397,6 +2461,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   b.push_count = 0;
   b.contrast = 0;
   b.pad = 0;
+  b.whole = NULL;
   b.sweep = 0;
   b.source = 0;
   b.split = b.moving = 0;

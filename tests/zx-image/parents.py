@@ -74,15 +74,37 @@ def texts(data):
     return found
 
 
+def split_parents(data):
+    """The image without its table of parents, which comes last, and the table's entries."""
+    if not struct.unpack_from('<I', data, 12)[0] & FEATURE:
+        return data, []
+    for start in range(20, len(data), 4):
+        count, *_ = struct.unpack_from('<I', data, start)
+        at, entries = start + 4, []
+        while 0 < count <= 200 and len(entries) < count and at + 16 <= len(data):
+            kind, maker, base, size = struct.unpack_from('<4I', data, at)
+            if size > 100 or not (entries[-1][0] if entries else 0) < kind < 1 << 15:
+                break
+            at += 16 + 4 * size
+            if at <= len(data):
+                entries.append((kind, maker, base, struct.unpack_from(f'<{size}I', data, at - 4 * size)))
+        if at == len(data) and len(entries) == count > 0:
+            return data[:start], entries
+    raise AssertionError('no table of parents')
+
+
 def name_parents(image, table):
+    """Gives the image these parents instead of those that the compiler named."""
     details = json.loads(run('build/ziran-compile', 'inspect', str(image), '--details'))
     functions = {f['name']: i for i, f in enumerate(details['functionTable'])}
-    data = image.read_bytes()
+    data, known = split_parents(image.read_bytes())
     numbers = texts(data)
-    added = words(len(table))
+    entries = {entry[0]: entry for entry in known if entry[0] >= 128}
     for kind, maker, base, names in table:
-        names = sorted(numbers[name] for name in names)
-        added += words(kind, functions[maker], base, len(names), *names)
+        entries[kind] = kind, functions[maker], base, sorted(numbers[name] for name in names)
+    added = words(len(entries))
+    for kind, maker, base, names in sorted(entries.values()):
+        added += words(kind, maker, base, len(names), *names)
     features, = struct.unpack_from('<I', data, 12)
     head = data[:8] + words(len(data) + len(added), features | FEATURE)
     image.write_bytes(head + data[16:] + added)

@@ -4,6 +4,7 @@ Short notes only. Older entries are in the git history.
 
 ## [Unreleased]
 
+- TypeScript classes keep their methods once on the prototype, which the image names by kind: making 300,000 objects in a method takes 70 ms instead of 135.
 - A stopped animation with `useNativeDriver` no longer jumps by a pixel now and then when the program draws again.
 - A native loop that counts in the number fields of a record runs four times as fast, and `a < (b >> (c))` is read as a comparison.
 - Window pages load about 110 KB less JavaScript: the TypeScript runner and the image reader stay out of pages the WebAssembly engine runs.

@@ -149,14 +149,15 @@ static void advance_navigation(ZxRuntime *r, ZxValue operation) {
   Node *doc = unwrap(s[NAV_DOCUMENT]);
   if (s[NAV_STAGE].number == NAV_PREPARING) {
     ZxValue url = field(r, s[NAV_DESTINATION], "url"), old = doc->address;
-    ZxValue change = zx_object(r, NULL, NULL, 0);
-    put(r, change, "from", field(r, doc->navigation, "currentEntry"));
+    ZxValue change =
+        new_event(r, "NavigationCurrentEntryChangeEvent", "currententrychange");
+    set_part(r, change, "from", field(r, doc->navigation, "currentEntry"));
     ZxRoots roots = {r->roots, &old, 1};
     r->roots = &roots;
     s[NAV_ENTRY] = history_entry(r, doc, url, zx_null(), 0);
     s[NAV_STAGE] = zx_number(NAV_COMMITTED);
     zx_promise_resolve(r, field(r, s[NAV_RESULT], "committed"), s[NAV_ENTRY]);
-    notify_handler(r, doc->navigation, "oncurrententrychange", change);
+    dispatch_event(r, doc->navigation, change);
     if (s[NAV_STAGE].number == NAV_COMMITTED) {
       hash_change(r, doc, old, url);
     }
@@ -194,7 +195,8 @@ static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue active,
   if (active.heap->items[0].type == ZX_ARRAY) {
     abort_navigation(r, active.heap->items[0]);
   }
-  ZxValue event = zx_object(r, NULL, NULL, 0), dest = zx_object(r, NULL, NULL, 0),
+  ZxValue event = new_event(r, "NavigateEvent", "navigate"),
+          dest = zx_object(r, NULL, NULL, 0),
           result = zx_object(r, NULL, NULL, 0);
   put(r, result, "committed", navigation_promise(r));
   put(r, result, "finished", navigation_promise(r));
@@ -212,16 +214,14 @@ static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue active,
   r->roots = &roots;
   put(r, dest, "url", url);
   put(r, dest, "sameDocument", zx_boolean(1));
-  put(r, event, "hashChange",
+  set_part(r, event, "hashChange",
       zx_boolean(!zx_same_value(doc->address, url)));
-  put(r, event, "destination", dest);
-  put(r, event, "canIntercept", zx_boolean(1));
-  put(r, event, "cancelable", zx_boolean(1));
-  put(r, event, "preventDefault", zx_native_closure(r, cancel_event, &event, 1));
+  set_part(r, event, "destination", dest);
+  set_part(r, event, "canIntercept", zx_boolean(1));
+  set_part(r, event, "cancelable", zx_boolean(1));
   put(r, event, "intercept", zx_native_closure(r, navigation_intercept, &op, 1));
   put(r, event, "scroll", zx_native_closure(r, navigation_scroll, &op, 1));
-  notify_handler(r, doc->navigation, "onnavigate", event);
-  if (zx_truth(field(r, event, "defaultPrevented"))) {
+  if (!dispatch_event(r, doc->navigation, event)) {
     abort_navigation(r, op);
   } else if (op.heap->items[NAV_STAGE].number == NAV_DISPATCH) {
     op.heap->items[NAV_STAGE] = zx_number(NAV_PREPARING);

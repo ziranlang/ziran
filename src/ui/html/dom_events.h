@@ -15,51 +15,28 @@ static int window_handler(Node *node, const char *name) {
   return html_event_handler(&node->html, &attr).target == HTML_WINDOW_HANDLER;
 }
 
-static ZxValue window_handler_store(Node *node) {
+static ZxValue node_window(Node *node) {
   Node *doc = tree_root(node);
-  if (doc->html.type != HTML_DOCUMENT || doc->window.type != ZX_USERDATA) {
-    return zx_void();
-  }
-  ZxValue accessor = doc->window.heap->items[0];
-  if (accessor.type != ZX_FUNCTION || accessor.heap->length < 2) {
-    return zx_void();
-  }
-  return accessor.heap->items[1];
-}
-
-static ZxValue cancel_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                            size_t count) {
-  (void)args;
-  (void)count;
-  ZxValue event = fn.heap->items[0];
-  if (zx_truth(zx_get(r, event, zx_utf8(r, "cancelable")))) {
-    zx_set(r, event, zx_utf8(r, "defaultPrevented"), zx_boolean(1));
-  }
-  return zx_void();
+  return doc->html.type == HTML_DOCUMENT ? doc->window : zx_void();
 }
 
 #include "dom_event_target.h"
 
+/* Sends the event with the name of HANDLER, such as "onclick", without the "on". */
 static int fire_event(ZxRuntime *r, Node *node, const char *handler, int bubbles,
                       int cancelable) {
-  ZxValue event = new_event(r, !strcmp(handler, "onclick") ? "PointerEvent" : "Event",
-                            zx_utf8(r, handler + 2), zx_void());
-  put(r, event, "bubbles", zx_boolean(bubbles));
-  put(r, event, "cancelable", zx_boolean(cancelable));
-  ZxValue dispatch = listener_method(r, node->self, node->listeners, "dispatchEvent");
-  int reset = !strcmp(handler, "onreset");
-  if (reset) {
-    node->resetting = 1;
-  }
-  ZxValue result;
-  int ok = zx_protected_call(r, dispatch, &event, 1, &result);
+  const char *type = handler + 2;
+  ZxValue event = new_event(r, "Event", type);
+  set_part(r, event, "bubbles", zx_boolean(bubbles));
+  set_part(r, event, "cancelable", zx_boolean(cancelable));
+  set_part(r, event, "composed", zx_boolean(!strcmp(type, "input")));
+  int reset = !strcmp(type, "reset");
+  node->resetting |= reset;
+  int done = dispatch_event(r, node->self, event);
   if (reset) {
     node->resetting = 0;
   }
-  if (!ok) {
-    zx_throw(r, result);
-  }
-  return zx_truth(result);
+  return done;
 }
 
 static int outside_modal(Node *);
@@ -83,6 +60,16 @@ static int focusable(Node *node) {
          (element_in(node, "summary") && element_in(parent(node), "details"));
 }
 
+/* Tells NODE that the focus comes from or goes to OTHER. */
+static void focus_event(ZxRuntime *r, Node *node, const char *type, Node *other) {
+  ZxValue event = new_event(r, "FocusEvent", type);
+  set_part(r, event, "relatedTarget", handle(other));
+  set_part(r, event, "view", node_window(node));
+  set_part(r, event, "composed", zx_boolean(1));
+  set_part(r, event, "bubbles", zx_boolean(!strncmp(type, "focus", 5) && type[5]));
+  dispatch_event(r, node->self, event);
+}
+
 static void focus_node(ZxRuntime *r, Node *node, int focus) {
   Node *doc = tree_root(node);
   if (doc->html.type != HTML_DOCUMENT || (focus && !focusable(node))) {
@@ -94,12 +81,16 @@ static void focus_node(ZxRuntime *r, Node *node, int focus) {
   }
   doc->focus = zx_void();
   if (old) {
-    fire_event(r, old, "onblur", 0, 0);
+    focus_event(r, old, "blur", focus ? node : NULL);
+    focus_event(r, old, "focusout", focus ? node : NULL);
   }
   if (focus && doc->focus.type == ZX_VOID && tree_root(node) == doc &&
       focusable(node)) {
     doc->focus = node->self;
-    fire_event(r, node, "onfocus", 0, 0);
+    focus_event(r, node, "focus", old);
+    if (doc->focus.heap == node->self.heap) {
+      focus_event(r, node, "focusin", old);
+    }
   }
 }
 
@@ -131,11 +122,10 @@ static Node *click_target(Node *node) {
 
 static void activate(ZxRuntime *, Node *);
 
-static ZxValue dispatch_click(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                              size_t count) {
-  (void)fn;
-  (void)count;
-  Node *clicked = unwrap(args[0]), *node = click_target(clicked);
+/* Sends the click EVENT to CLICKED and does what the element is for, unless a listener
+ * prevents it. */
+static int send_click(ZxRuntime *r, Node *clicked, ZxValue event) {
+  Node *node = click_target(clicked);
   if (element_in(node, "input button") && disabled(node)) {
     node = clicked;
   }
@@ -149,7 +139,11 @@ static ZxValue dispatch_click(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (changes) {
     set_checked(node, !is_checked(node));
   }
-  if (!fire_event(r, clicked, "onclick", 1, 1)) {
+  ZxRoots roots = {r->roots, &previous, 1};
+  r->roots = &roots;
+  int done = dispatch_event(r, clicked->self, event);
+  r->roots = roots.parent;
+  if (!done) {
     if (changes) {
       node->checked = previous;
     }
@@ -201,6 +195,24 @@ static ZxValue dispatch_click(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       zx_call(r, read_control(r, form, "reset"), NULL, 0);
     }
   }
+  return done;
+}
+
+/* element.click() */
+static ZxValue dispatch_click(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  (void)fn;
+  (void)count;
+  Node *node = unwrap(args[0]);
+  ZxValue event = new_event(r, "PointerEvent", "click"), window = node_window(node);
+  const char *const flags[] = {"bubbles", "cancelable", "composed"};
+  for (int i = 0; i < 3; i++) {
+    set_part(r, event, flags[i], zx_boolean(1));
+  }
+  set_part(r, event, "isTrusted", zx_boolean(0));
+  set_part(r, event, "view", window.type == ZX_USERDATA ? window : zx_null());
+  set_part(r, event, "pointerId", zx_number(-1));
+  send_click(r, node, event);
   return zx_void();
 }
 

@@ -370,10 +370,10 @@ static ZxValue form_data(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t c
       add_pair(r, list, zx_utf8(r, dir), zx_utf8(r, direction_of(r, node)));
     }
   }
-  ZxValue event = new_event(r, "Event", zx_utf8(r, "formdata"), zx_void());
-  put(r, event, "formData", result);
-  put(r, event, "bubbles", zx_boolean(1));
-  dispatch_event(r, form->self, form->listeners, event);
+  ZxValue event = new_event(r, "FormDataEvent", "formdata");
+  set_part(r, event, "formData", result);
+  set_part(r, event, "bubbles", zx_boolean(1));
+  dispatch_event(r, form->self, event);
   return result;
 }
 
@@ -387,11 +387,11 @@ static ZxValue submit_form(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       !zx_truth(zx_call(r, read_control(r, form, "checkValidity"), NULL, 0))) {
     return zx_void();
   }
-  ZxValue event = new_event(r, "SubmitEvent", zx_utf8(r, "submit"), zx_void());
-  put(r, event, "bubbles", zx_boolean(1));
-  put(r, event, "cancelable", zx_boolean(1));
-  put(r, event, "submitter", handle(button));
-  if (!dispatch_event(r, form->self, form->listeners, event) ||
+  ZxValue event = new_event(r, "SubmitEvent", "submit");
+  set_part(r, event, "bubbles", zx_boolean(1));
+  set_part(r, event, "cancelable", zx_boolean(1));
+  set_part(r, event, "submitter", handle(button));
+  if (!dispatch_event(r, form->self, event) ||
       tree_root(form)->html.type != HTML_DOCUMENT) {
     return zx_void();
   }

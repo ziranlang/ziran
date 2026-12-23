@@ -217,6 +217,14 @@ static Node *parent_or_host(Node *node) {
                                                : parent(node);
 }
 
+/* Whether NODE is in the tree of ROOT, also through shadow roots. */
+static int shadow_includes(Node *root, Node *node) {
+  while (node && node != root) {
+    node = parent_or_host(node);
+  }
+  return node != NULL;
+}
+
 static void append(ZxRuntime *r, Node *owner, Node *node) {
   if (owner->html.type != HTML_ELEMENT && owner->html.type != HTML_DOCUMENT_FRAGMENT &&
       owner->html.type != HTML_DOCUMENT) {
@@ -549,6 +557,7 @@ static void image_attribute_changed(ZxRuntime *, Node *, const char *);
 static void custom_attribute(ZxRuntime *, Node *, const char *, ZxValue);
 static void custom_callback(ZxRuntime *, Node *, const char *, const ZxValue *, size_t);
 static void select_attribute_changed(Node *, const char *);
+static void handler_attribute(ZxRuntime *, Node *, const char *);
 #include "dom_attributes.h"
 #include "dom_xml.h"
 #include "dom_markup.h"
@@ -811,10 +820,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return canvas_node_read(r, node, name, key);
   }
   if (token_in("addEventListener removeEventListener dispatchEvent", name)) {
-    if (node->listeners.type == ZX_VOID) {
-      node->listeners = zx_object(r, NULL, NULL, 0);
-    }
-    return listener_method(r, node->self, node->listeners, name);
+    return listener_method(r, node->self, name);
   }
   if (token_in("cloneNode closest matches querySelector querySelectorAll", name)) {
     return method(r, node, key);
@@ -1134,10 +1140,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return dataset(r, node);
     }
     if (supports_handler(node, name)) {
-      ZxValue store =
-          window_handler(node, name) ? window_handler_store(node) : node->handlers;
-      ZxValue handler = store.type == ZX_OBJECT ? zx_get(r, store, key) : zx_void();
-      return handler.type == ZX_FUNCTION ? handler : zx_null();
+      return node_handler(r, node, name);
     }
     if (!strcmp(name, "namespaceURI")) {
       const char *uri = dom_namespace(node);
@@ -1307,16 +1310,7 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     write_attribute(r, node, token_lists[token_list_named(node, name)].attribute,
                     zx_text(r, args[2]), 0);
   } else if (supports_handler(node, name)) {
-    ZxValue callback = args[2].type == ZX_FUNCTION ? args[2] : zx_null();
-    ZxValue store = window_handler(node, name) ? window_handler_store(node) : zx_void();
-    if (store.type != ZX_OBJECT) {
-      if (node->handlers.type == ZX_VOID) {
-        node->handlers = zx_object(r, NULL, NULL, 0);
-      }
-      store = node->handlers;
-      place_handler(r, node, zx_utf8(r, name + 2), callback.type == ZX_FUNCTION);
-    }
-    zx_set(r, store, args[1], callback);
+    set_handler(r, node, name, args[2]);
   } else if (!strcmp(name, "returnValue") && element_in(node, "dialog")) {
     node->return_value = zx_text(r, args[2]);
   } else if (!strcmp(name, "selected") && element_in(node, "option")) {
@@ -1358,6 +1352,10 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (!attr && reflect_value(r, node, name, args[2])) {
       return zx_void();
     }
+    if (!attr && !strcmp(name, "type") && element_in(node, "input button")) {
+      write_attribute(r, node, name, args[2], 0);
+      return zx_void();
+    }
     if (!attr) {
       if (node->definition.type != ZX_FUNCTION &&
           read_node(r, node, name, args[1]).type != ZX_VOID) {
@@ -1386,6 +1384,7 @@ static ZxValue document_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     /* The first script of a worker: before it, the program has not started. */
     *scope = field(r, document, "defaultView");
     init_classes(r, *scope);
+    worker_event_classes(r);
     language_members(r, *scope);
   }
   if (document.type == ZX_VOID) {
@@ -1416,14 +1415,12 @@ static ZxValue rejection_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_void();
   }
   Node *doc = unwrap(host_state(r).heap->items[0]);
-  ZxValue event = new_event(
-      r, "PromiseRejectionEvent",
-      zx_utf8(r, handled ? "rejectionhandled" : "unhandledrejection"), zx_void());
-  put(r, event, "promise", args[0]);
-  put(r, event, "reason", zx_promise_value(args[0]));
-  put(r, event, "cancelable", zx_boolean(!handled));
-  put(r, event, "isTrusted", zx_boolean(1));
-  if (dispatch_event(r, doc->window, doc->window_listeners, event) && !handled) {
+  ZxValue event = new_event(r, "PromiseRejectionEvent",
+                            handled ? "rejectionhandled" : "unhandledrejection");
+  set_part(r, event, "promise", args[0]);
+  set_part(r, event, "reason", zx_promise_value(args[0]));
+  set_part(r, event, "cancelable", zx_boolean(!handled));
+  if (dispatch_event(r, doc->window, event) && !handled) {
     zx_report_lost(r, zx_promise_value(args[0]), NULL, r->program.view < 0);
   }
   return zx_void();
@@ -1513,7 +1510,10 @@ void html_dom_install(ZxRuntime *r) {
                        zx_array(r, NULL, 0),
                        zx_array(r, NULL, 0),
                        zx_void(),
-                       zx_array(r, NULL, 0)};
+                       zx_array(r, NULL, 0),
+                       zx_void(),
+                       zx_void(),
+                       zx_boolean(0)};
   ZxValue captured[] = {zx_array(r, initial, sizeof initial / sizeof *initial),
                         zx_void()};
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, document_call, captured, 2);

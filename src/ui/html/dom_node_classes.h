@@ -358,7 +358,7 @@ static ZxValue node_prototype(ZxRuntime *r, Node *document, int number) {
 
 static void init_node_classes(ZxRuntime *r, Node *document) {
   document->node_classes = zx_array(r, NULL, 0);
-  for (int i = 0; i < NODE_CLASSES; i++) {
+  for (int i = 0; i < NODE_CLASSES + EVENT_CLASSES; i++) {
     push(r, document->node_classes, zx_void());
   }
 }
@@ -395,8 +395,10 @@ static ZxValue window_class(ZxRuntime *r, Node *document, const char *name) {
     define_hidden(r, document->window.heap->items[0].heap->items[1], name, filter, 1);
     return filter;
   }
-  int number = node_class_named(name);
-  ZxValue proto = number < 0 ? zx_void() : node_prototype(r, document, number);
+  int number = node_class_named(name), event = event_class_named(name);
+  ZxValue proto = number >= 0  ? node_prototype(r, document, number)
+                  : event >= 0 ? event_prototype(r, event)
+                               : zx_void();
   return proto.type == ZX_OBJECT ? field(r, proto, "constructor") : zx_void();
 }
 

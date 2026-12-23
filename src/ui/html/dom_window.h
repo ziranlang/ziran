@@ -39,6 +39,16 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (cross_origin_window(r, doc) && !strcmp(name, "then")) {
     return zx_void();
   }
+  if (count == 3 && window_has_handler(name)) {
+    ZxValue value = handler_value(args[2]);
+    write_expando(r, fn, args[1], value, args[0]);
+    place_handler(r, doc->window_listeners, zx_utf8(r, name + 2), value.type != ZX_NULL,
+                  0);
+    return zx_void();
+  }
+  if (!strcmp(name, "event") && !zx_has(r, fields, args[1])) {
+    return host_state(r).heap->items[HOST_EVENT];
+  }
   if (count == 3) {
     write_expando(r, fn, args[1],
                   token_in("name status", name) ? zx_text(r, args[2]) : args[2],
@@ -81,6 +91,10 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (result.type != ZX_VOID) {
     return result;
+  }
+  if (window_has_handler(name)) {
+    Node *body = page_body(doc);
+    return body && window_handler(body, name) ? node_handler(r, body, name) : zx_null();
   }
   ZxValue frame = named_frame(r, doc, name, -1);
   if (frame.type != ZX_VOID) {

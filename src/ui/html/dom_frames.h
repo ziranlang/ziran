@@ -57,7 +57,7 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
   create_window(r, child, proxy);
   scan_resources(r, child);
   if (!child->isolated) {
-    notify_handler(r, child->window, "onpageshow", zx_object(r, NULL, NULL, 0));
+    dispatch_event(r, child->window, new_event(r, "PageTransitionEvent", "pageshow"));
   }
   if (notify) {
     fire_event(r, frame, "onload", 0, 0);
@@ -84,7 +84,7 @@ static void frame_removed(ZxRuntime *r, Node *node) {
   ZxValue window = child->window;
   node->content = zx_void();
   if (!child->isolated) {
-    notify_handler(r, window, "onpagehide", zx_object(r, NULL, NULL, 0));
+    dispatch_event(r, window, new_event(r, "PageTransitionEvent", "pagehide"));
   }
 }
 

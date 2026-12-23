@@ -9,8 +9,10 @@ static ZxValue sheets_method(ZxRuntime *, ZxValue, const char *, const ZxValue *
                              size_t);
 static ZxValue attributes_method(ZxRuntime *, ZxValue, const char *, const ZxValue *,
                                  size_t);
-static ZxValue listener_method(ZxRuntime *, ZxValue, ZxValue, const char *);
-static ZxValue stop_propagation(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue listener_method(ZxRuntime *, ZxValue, const char *);
+static ZxValue hidden_state(ZxRuntime *, ZxValue);
+static ZxValue event_method(ZxRuntime *, ZxValue, const char *, const ZxValue *,
+                            size_t);
 
 /* The prototypes of the classes that a page or a worker constructs with `new`. A
  * subclass inherits from them, and what the host makes itself has them too. */
@@ -40,18 +42,12 @@ static void define_hidden(ZxRuntime *r, ZxValue object, const char *name, ZxValu
 }
 
 static const char *class_parent(const char *name) {
-  size_t length = strlen(name);
   if (!strcmp(name, "HTMLButtonElement")) {
     return "HTMLElement";
   }
-  if (token_in("PointerEvent DragEvent", name)) {
-    return "MouseEvent";
-  }
-  if (length > 5 && !strcmp(name + length - 5, "Event")) {
-    return "Event";
-  }
-  return token_in("AudioWorkletNode BroadcastChannel CloseWatcher EventSource "
-                  "OfflineAudioContext SharedWorker WebSocket Worker",
+  return token_in("AbortSignal AudioWorkletNode BroadcastChannel CloseWatcher "
+                  "EventSource MessagePort OfflineAudioContext SharedWorker VTTCue "
+                  "WebSocket Worker",
                   name)
              ? "EventTarget"
              : NULL;
@@ -63,7 +59,9 @@ static ZxValue well_known(ZxRuntime *r, const char *name) {
 }
 
 static void give_prototype(ZxRuntime *r, ZxValue constructor, ZxValue name) {
-  ZxValue proto = zx_object(r, NULL, NULL, 0);
+  ZxValue proto = zx_object(r, NULL, NULL, 0), live[] = {proto, constructor, name};
+  ZxRoots roots = {r->roots, live, 3};
+  r->roots = &roots;
   define_hidden(r, proto, "constructor", constructor, 1);
   define_hidden(r, constructor, "prototype", proto, 0);
   define_hidden(r, constructor, "name", name, 0);
@@ -73,6 +71,7 @@ static void give_prototype(ZxRuntime *r, ZxValue constructor, ZxValue name) {
   put(r, desc, "value", name);
   put(r, desc, "configurable", zx_boolean(1));
   zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), tag, 3);
+  r->roots = roots.parent;
 }
 
 static ZxValue own_function(ZxRuntime *r, ZxValue object, ZxValue key) {
@@ -120,15 +119,17 @@ static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       return result;
     }
     method = read_node(r, node, name, key);
-  } else if (object.type == ZX_OBJECT &&
-             token_in("preventDefault stopPropagation", name)) {
-    method = zx_native_closure(
-        r, !strcmp(name, "preventDefault") ? cancel_event : stop_propagation, &object,
-        1);
   } else if (object.type == ZX_OBJECT) {
-    ZxValue listeners = field(r, object, "[[listeners]]");
-    method = listeners.type == ZX_OBJECT ? listener_method(r, object, listeners, name)
-                                         : own_function(r, object, key);
+    ZxValue state = hidden_state(r, object);
+    if (state.type == ZX_ARRAY) {
+      return event_method(r, state, name, args[1].heap->items + 1,
+                          args[1].heap->length - 1);
+    }
+    method =
+        state.type == ZX_OBJECT &&
+                token_in("addEventListener removeEventListener dispatchEvent", name)
+            ? listener_method(r, object, name)
+            : own_function(r, object, key);
   } else if (object.type == ZX_USERDATA) {
     method = field(r, object, name);
   }
@@ -182,10 +183,6 @@ static ZxValue derived_object(ZxRuntime *r, ZxValue target, ZxValue list,
   r->roots = &roots;
   ZxValue proto = field(r, type, "prototype"), end = field(r, target, "prototype");
   ZxValue names = zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_KEYS), &object, 1);
-  ZxValue listen = field(r, object, "addEventListener");
-  if (listen.type == ZX_FUNCTION) {
-    define_hidden(r, object, "[[listeners]]", listen.heap->items[0], 0);
-  }
   for (size_t i = 0; i < names.heap->length; i++) {
     ZxValue key = names.heap->items[i];
     if (class_descriptor(r, proto, end, key).type != ZX_VOID) {
@@ -254,8 +251,6 @@ static void init_classes(ZxRuntime *r, ZxValue fields) {
       }
     }
   }
-  share_methods(r, class_prototype(r, fields, "Event"),
-                "preventDefault stopPropagation");
   share_methods(r, class_prototype(r, fields, "EventTarget"),
                 "addEventListener removeEventListener dispatchEvent");
 }

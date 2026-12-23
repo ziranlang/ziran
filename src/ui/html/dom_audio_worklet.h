@@ -164,7 +164,7 @@ static ZxValue audio_node(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
                        ? audio_count(r, widths.heap->items[i], 1, 32)
                        : 1));
   }
-  ZxValue node = event_target(r, zx_void(), NULL, 0);
+  ZxValue node = target_object(r, "AudioWorkletNode");
   ZxValue channel = message_channel(r, zx_void(), NULL, 0),
           peer = field(r, channel, "port2");
   size_t index = w->endpoints.heap->length;
@@ -268,9 +268,8 @@ static void render_processor(WorkerRealm *w, ZxValue record, ZxValue destination
       }
     }
   } else if (!ok) {
-    send_worker_event(
-        w, data[AUDIO_NODE],
-        new_event(w->owner, "Event", zx_utf8(w->owner, "processorerror"), zx_void()));
+    send_worker_event(w, data[AUDIO_NODE],
+                      new_event(w->owner, "Event", "processorerror"));
   }
   r->roots = roots.parent;
 }

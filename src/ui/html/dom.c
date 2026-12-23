@@ -596,6 +596,10 @@ static Node *create_element(ZxRuntime *r, ZxValue value) {
 /* IDL members implemented here are ASCII. Keep the spelling on the stack,
  * including when a property getter or method raises an exception. */
 static void member_name(ZxValue key, char name[64]) {
+  if (zx_is_symbol(key)) {
+    strcpy(name, "[symbol]"); /* No member of the host has one. */
+    return;
+  }
   if (key.type != ZX_STRING || key.heap->length >= 64) {
     zx_error("unsupported DOM member name");
   }
@@ -615,6 +619,31 @@ static ZxValue field(ZxRuntime *r, ZxValue object, const char *name) {
 
 static void put(ZxRuntime *r, ZxValue object, const char *name, ZxValue value) {
   zx_set(r, object, zx_utf8(r, name), value);
+}
+
+static void link_parent(ZxRuntime *r, ZxValue value, ZxValue parent) {
+  if (parent.type == ZX_OBJECT) {
+    ZxValue args[] = {value, parent};
+    zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_SET_PROTOTYPE), args, 2);
+  }
+}
+
+/* The fields that a program gives to an object of the host; they inherit nothing. */
+static ZxValue own_fields(ZxRuntime *r) {
+  ZxValue parent = zx_null();
+  return zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_CREATE), &parent, 1);
+}
+
+/* The same in a SLOT that stays empty until the program sets one. */
+static ZxValue read_own(ZxRuntime *r, ZxValue slot, ZxValue key) {
+  return slot.type == ZX_VOID ? slot : zx_get(r, slot, key);
+}
+
+static void write_own(ZxRuntime *r, ZxValue *slot, ZxValue key, ZxValue value) {
+  if (slot->type == ZX_VOID) {
+    *slot = own_fields(r);
+  }
+  zx_set(r, *slot, key, value);
 }
 
 static void canvas_attribute_changed(ZxRuntime *, Node *);
@@ -1317,7 +1346,8 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       element_in(unwrap(args[0]), "select")) {
     return zx_get(r, collect(r, unwrap(args[0]), OPTIONS, NULL), args[1]);
   }
-  if ((count != 2 && count != 3) || args[1].type != ZX_STRING) {
+  if ((count != 2 && count != 3) ||
+      (args[1].type != ZX_STRING && !zx_is_symbol(args[1]))) {
     zx_error("invalid DOM access");
   }
   Node *node = unwrap(args[0]);
@@ -1420,6 +1450,12 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 static ZxValue document_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   ZxValue state = fn.heap->items[0], document = state.heap->items[0];
+  ZxValue *scope = &state.heap->items[HOST_SCOPE];
+  if (document.type == ZX_OBJECT && scope->type == ZX_VOID) {
+    /* The first script of a worker: before it, the program has not started. */
+    *scope = field(r, document, "defaultView");
+    init_classes(r, *scope);
+  }
   if (document.type == ZX_VOID) {
     document = new_html_document(r)->self;
     state.heap->items[0] = document;
@@ -1514,7 +1550,8 @@ static int html_constructor(ZxNative entry) {
 }
 
 /* Programs reach the document through the html.document import. */
-static ZxValue html_document(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+static ZxValue html_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
   (void)fn;
   (void)args;
   (void)count;
@@ -1535,7 +1572,8 @@ void html_dom_install(ZxRuntime *r) {
                        zx_number(0),
                        zx_number(monotonic_ms()),
                        zx_array(r, NULL, 0),
-                       zx_array(r, NULL, 0)};
+                       zx_array(r, NULL, 0),
+                       zx_void()};
   ZxValue captured[] = {zx_array(r, initial, sizeof initial / sizeof *initial),
                         zx_void()};
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, document_call, captured, 2);

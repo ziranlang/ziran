@@ -95,8 +95,9 @@ static ZxValue transfer_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     return types;
   }
-  if (count == 3 && token_in("dropEffect effectAllowed", name)) {
+  if (count == 3) {
     zx_set(r, fields, args[1], args[2]);
+    return zx_void();
   }
   return zx_get(r, fields, args[1]);
 }
@@ -111,7 +112,7 @@ static ZxValue data_transfer(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue captures[] = {zx_array(r, NULL, 0), zx_void()};
   ZxValue list = zx_userdata(r, &list_class, NULL,
                              zx_native_closure(r, transfer_access, captures, 2));
-  ZxValue fields = captures[1] = zx_object(r, NULL, NULL, 0);
+  ZxValue fields = captures[1] = own_fields(r);
   put(r, fields, "items", list);
   put(r, fields, "files", zx_array(r, NULL, 0));
   put(r, fields, "dropEffect", zx_utf8(r, "none"));

@@ -186,7 +186,9 @@ static ZxValue dom_parser(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   }
   ZxValue key = zx_utf8(r, "parseFromString"),
           parse = zx_native_closure(r, parse_from_string, NULL, 0);
-  return zx_object(r, &key, &parse, 1);
+  ZxValue parser = zx_object(r, &key, &parse, 1);
+  link_parent(r, parser, field(r, zx_builtin(r, ZX_BUILTIN_DOM_PARSER), "prototype"));
+  return parser;
 }
 
 static ZxValue parse_html_unsafe(ZxRuntime *r, ZxValue fn, const ZxValue *args,

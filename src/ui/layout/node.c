@@ -507,6 +507,14 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   int edges_y = layout_box_edges_y(st, dp, 0);
   fixed_h = layout_resolve_height(st, edges_y);
 
+  if (kind == ELEM_SHAPE) {
+    /* As in a browser, a shape shows only inside an svg. */
+    static int noted;
+    if (!noted++) {
+      bundle_note("an SVG shape such as <text> or <line> shows nothing outside <svg>");
+    }
+    return y;
+  }
   if (kind == ELEM_NONE ||
       ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE)) {
     return y;
@@ -600,9 +608,6 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     n->h = has_height ? fixed_h : 150;
     svg_layout(b, idx, bx, by, n->w, n->h, color);
     return by + n->h + mb;
-  }
-  if (kind == ELEM_SHAPE) {
-    bundle_fatal("SVG shape outside svg");
   }
   if (kind == ELEM_SCENE3D) {
     n->x = bx;

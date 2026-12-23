@@ -17,6 +17,23 @@
 
 ZxUiState zx_ui = {.editor_preferred_x = -1};
 
+static void write_log(const char *fmt, va_list ap) {
+#ifdef __ANDROID__
+  __android_log_vprint(ANDROID_LOG_ERROR, "Ziran UI", fmt, ap);
+#else
+  fputs("ziran UI: ", stderr);
+  vfprintf(stderr, fmt, ap);
+#endif
+  fputc('\n', stderr);
+}
+
+void bundle_note(const char *fmt, ...) {
+  va_list ap;
+  va_start(ap, fmt);
+  write_log(fmt, ap);
+  va_end(ap);
+}
+
 /* Weak so a package that ships its own (for standalone native builds)
    still links beside the shared runtime: the strongest definition wins.
    PE-COFF has no usable weak definitions — MinGW ld leaves every
@@ -29,14 +46,8 @@ __attribute__((weak))
 void bundle_fatal(const char *fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
-#ifdef __ANDROID__
-  __android_log_vprint(ANDROID_LOG_ERROR, "Ziran UI", fmt, ap);
-#else
-  fputs("ziran UI: ", stderr);
-  vfprintf(stderr, fmt, ap);
-#endif
+  write_log(fmt, ap);
   va_end(ap);
-  fputc('\n', stderr);
   zx_exit(1);
 }
 

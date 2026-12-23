@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""A packaged game shows a Ziran view in its own window, with its CSS borders."""
+"""A packaged game shows a Ziran view in its own window, with its CSS borders.
+
+A second view opens under a mouse that rests. The wheel has to scroll it."""
 import hashlib
 import os
 from pathlib import Path
@@ -13,7 +15,19 @@ local page = require("./view")
 function love.load()
   love.window.setMode(400, 400, {})
   love.window.setPosition(0, 0)
-  ui.open(page.view())
+  ui.open(os.getenv("WHEEL") and page.long() or page.view())
+end
+
+local frames = 0
+function love.update()
+  frames = frames + 1
+  if os.getenv("WHEEL") and frames == 5 then
+    love.mouse.setPosition(5, 5)
+    local beside = ui.wheelmoved(0, -20)
+    love.mouse.setPosition(200, 200)
+    print("wheel", beside, ui.wheelmoved(0, -20))
+    io.stdout:flush()
+  end
 end
 
 function love.draw()
@@ -32,8 +46,16 @@ export function view(): Element {
     </main>
   );
 }
+export function long(): Element {
+  return (
+    <main style="background:#ffffff;width:100%;height:100%;overflow-y:auto;">
+      <div style="height:900px;"></div>
+      <div style="background:#ff0000;height:100px;"></div>
+    </main>
+  );
+}
 '''
-INSIDE = '''"$1" & game=$!
+INSIDE = '''"$1" > "$2/output" & game=$!
 for attempt in $(seq 1 100); do
   import -window root -depth 8 "$2/picture.rgb" && xwininfo -root -tree > "$2/windows"
   od -An -v -tx1 -w3 "$2/picture.rgb" | grep -q "ff 00 00" && break
@@ -79,7 +101,14 @@ def main():
         others = [line for line in (project / 'windows').read_text().splitlines()
                   if line.lstrip().startswith('0x') and '400x400+0+0' not in line and '10x10+' not in line]
         assert len(windows) == 1 and not others, (windows, others)
-    print('PASS native game view: one window, borders and translucent boxes')
+
+        subprocess.run([ROOT / 'tools/private-display', '-s', '-screen 0 400x400x24', 'sh', '-c', INSIDE, 'game',
+                        program, project], env=dict(environment, WHEEL='1'), check=True, timeout=120)
+        output = (project / 'output').read_text().split()
+        assert output == ['wheel', 'false', 'true'], output
+        count = pixels((project / 'picture.rgb').read_bytes(), b'\xff\0\0')
+        assert count > 300, f'the wheel did not reach the end of the view: {count} pixels'
+    print('PASS native game view: one window, borders, translucent boxes and the wheel under a resting mouse')
 
 
 if __name__ == '__main__':

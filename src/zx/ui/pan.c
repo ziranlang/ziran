@@ -320,6 +320,11 @@ static int page_start(int place, int speed) {
                                                                      : place;
 }
 
+/* React Native cuts these off and rounds elsewhere. */
+static int stop_place(ZxValue pixels) {
+  return (int)(number(pixels, 0) * pan.density);
+}
+
 static int scaled(double pixels) {
   return (int)lround(pixels * pan.density);
 }
@@ -371,11 +376,11 @@ static int aligned(int start, int size, int page, ZxValue align) {
 static Stops stops(int goal, int most, int page) {
   Stops s = {0, most, 0, most};
   ZxValue offsets = rule("snapOffsets"), align = rule("snapAlign");
-  int interval = scaled(number(rule("snapInterval"), 0));
+  int interval = stop_place(rule("snapInterval"));
   int aligns = align.type == ZX_STRING;
   if (offsets.type == ZX_ARRAY && offsets.heap->length) {
     for (size_t i = 0; i < offsets.heap->length; i++) {
-      int stop = scaled(number(offsets.heap->items[i], 0));
+      int stop = stop_place(offsets.heap->items[i]);
       s.first = i ? s.first : stop;
       s.last = stop;
       stop_near(&s, stop, goal);

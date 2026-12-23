@@ -15,7 +15,7 @@ Short notes only. Older entries are in the git history.
 - The browser runner accepts images that name the parents of plain values. Its values keep the browser's own, which get the keys they lack.
 - Experiment: with `ZIRAN_WEB_LIVE=1`, a web build with the Wasm engine turns its busy functions and loops into WebAssembly while it runs, a little between pictures and compiled beside the page. Three runs of a React page and a Lua game took 6 to 14 % less script time per picture.
 - Lists glide on after a swipe on Android and on web pages with a touch screen, as far as in React Native, and a touch holds them. They also scroll from rows that react to a press, and quick swipes are no longer lost or taken for a press.
-- On Android, what an app prints with `console.log` is in the device log under `Ziran`.
+- On Android, what an app prints, warns and fails with is in the device log: `adb logcat -s Ziran`.
 - On Android before 12, lists show light at an end that is pulled or run into, by `overScrollMode`.
 - Paging, snapping, `decelerationRate`, locked and nested lists move as in React Native on Android, and tell of it in the same order.
 - Windows on web pages have `requestAnimationFrame` and `cancelAnimationFrame`, and `performance.now()` works there without a timer beside it.

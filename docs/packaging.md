@@ -325,6 +325,18 @@ unchanged initial values. Changing a game dependency or configuration starts
 a new game instance. Changes to host bindings require a new web build. Leave
 the variable unset for distribution builds.
 
+## Web builds that translate while they run
+
+With `ZIRAN_WEB_LIVE=1`, a web build that uses the Wasm engine contains a small
+translator. The program starts in the interpreter, and its busy functions and
+loops become WebAssembly in the browser. This is an experiment and off by
+default. It needs `emcc` for the engine, and a page with a
+Content-Security-Policy needs `'wasm-unsafe-eval'` in `script-src`.
+
+A page can set `globalThis.zxLiveCode` before the program starts: `"off"` leaves
+everything interpreted, `"all"` translates every function first.
+`npm run check:live-code` compares these three ways to run.
+
 ## Installed application services on Linux
 
 `tools/install-app <application-directory> [artifact.zx]` publishes one numbered

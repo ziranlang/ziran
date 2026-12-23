@@ -180,6 +180,9 @@ export function finishedEngine(
   if (process.env.ZIRAN_WEB_ENGINE === "build") {
     return "ZIRAN_WEB_ENGINE=build asks to compile the web engine";
   }
+  if (process.env.ZIRAN_WEB_LIVE === "1") {
+    return "ZIRAN_WEB_LIVE=1 asks for an engine that translates functions";
+  }
   const name = engineName(root, natives);
   if (!name) {
     return "This program links C code of its own into the web engine";

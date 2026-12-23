@@ -59,7 +59,7 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
 
     @Override
     protected void onStop() {
-        startPicture.end();
+        startPicture.stop();
         super.onStop();
     }
 

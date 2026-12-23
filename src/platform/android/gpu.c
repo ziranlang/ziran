@@ -383,9 +383,11 @@ static void open_window(void *window) {
   }
 }
 
-static void trim(void *unused) {
-  (void)unused;
+static void trim(void *scenes) {
   gpu_renderer_trim(gpu.renderer);
+  if (scenes && gpu.context != EGL_NO_CONTEXT) {
+    android_scene3d_gpu_close();
+  }
 }
 
 static void close_all(void *unused) {
@@ -455,9 +457,9 @@ void android_gpu_submit(GpuScene *scene
   android_input_drop(old_input, dropped);
 }
 
-void android_gpu_trim(void) {
+void android_gpu_trim(int scenes) {
   pthread_mutex_lock(&gpu.life);
-  if (gpu.executor && zx_executor_call(gpu.executor, trim, NULL)) {
+  if (gpu.executor && zx_executor_call(gpu.executor, trim, scenes ? &gpu : NULL)) {
     fail("render executor rejected a trim");
   }
   pthread_mutex_unlock(&gpu.life);

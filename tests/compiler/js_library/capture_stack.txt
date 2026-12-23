@@ -1,0 +1,4 @@
+Failure: bad true name
+string true 0
+2 captureStackTrace
+true [object Array] function function

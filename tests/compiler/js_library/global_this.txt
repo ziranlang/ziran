@@ -1,0 +1,4 @@
+object true
+Error: told TypeError: typed
+undefined true
+2 true

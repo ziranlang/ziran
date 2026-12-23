@@ -807,6 +807,22 @@
     "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_functions.py."
   },
   {
+    "module": "javascript/encoding",
+    "source": "javascript/encoding.c",
+    "package": "ziran/javascript",
+    "entry": "encoding",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_library.py."
+  },
+  {
+    "module": "javascript/escape",
+    "source": "javascript/escape.c",
+    "package": "ziran/javascript",
+    "entry": "escape",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_library.py."
+  },
+  {
     "module": "javascript/async-disposable",
     "source": "javascript/async-disposable.c",
     "package": "ziran/javascript",

@@ -66,6 +66,17 @@ static ZxValue navigator_object(ZxRuntime *r) {
   put(r, fields, "unregisterProtocolHandler",
       zx_native_closure(r, protocol_handler, NULL, 0));
   put(r, fields, "userAgent", zx_utf8(r, "Ziran"));
+#if defined(_WIN32)
+  put(r, fields, "platform", zx_utf8(r, "Win32"));
+#elif defined(__APPLE__)
+  put(r, fields, "platform", zx_utf8(r, "MacIntel"));
+#elif defined(__x86_64__)
+  put(r, fields, "platform", zx_utf8(r, "Linux x86_64"));
+#elif defined(__aarch64__)
+  put(r, fields, "platform", zx_utf8(r, "Linux aarch64"));
+#else
+  put(r, fields, "platform", zx_utf8(r, "Linux"));
+#endif
   char *locale =
       zx_to_utf8(r, zx_call(r, zx_builtin(r, ZX_BUILTIN_HOST_LOCALE), NULL, 0));
   locale[strcspn(locale, ".@")] = 0;

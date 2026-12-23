@@ -1,0 +1,50 @@
+WeakRef {} Object <[Object: null prototype] {}> {} [ [class (anonymous)] ] [Function (anonymous)] { a: 1 } 0 [
+  1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n,
+  1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n,
+  1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n,
+  1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n,
+  1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n,
+  1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n,
+  1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n,
+  1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n, 1n,
+  1n, 1n, 1n, 1n,
+  ... 50 more items
+] Uint8Array(120) [
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0,
+  ... 20 more items
+]
+[ 1.5, <1 empty item>, 3 ] [ a: 1 ] [ [], {} ] Map(0) {} Set(0) {} Uint8Array(0) [] { a: { b: { c: {} } } } { a: { b: { c: [Map] } } } { a: { b: { c: 1970-01-01T00:00:00.000Z } } }
+<ref *1> { n: 1, self: [Circular *1], list: [ [Circular *1] ] }
+<ref *1> N { me: [Circular *1] }
+{
+  toString: [Function: toString],
+  a: [Getter],
+  b: [Setter],
+  c: [Getter/Setter]
+} m
+D2 [ { z: 1 } ]
+Foo(1) [Map] { 'a' => { b: 1 }, size2: 3 } Set(1) { 1, q: [ 1, 2 ] }
+[ 1, { a: 2 }, [length]: 2 ]
+{ a: 1 } Z {} { a: { b: { c: [Object] } } }
+[AggregateError: many] { [errors]: [ [RangeError: r] ] }
+[
+  'item0',  'item1',  'item2',
+  'item3',  'item4',  'item5',
+  'item6',  'item7',  'item8',
+  'item9',  'item10', 'item11',
+  'item12', 'item13', 'item14',
+  'item15', 'item16', 'item17',
+  'item18', 'item19', 'item20',
+  'item21', 'item22', 'item23',
+  'item24', 'item25', 'item26',
+  'item27', 'item28', 'item29'
+] [Object: null prototype] { a: 1 } [Array(1): null prototype] [ 1 ] [BigInt: 5n]
+false [String: 'abc'] [Number: 3] { a: 1 } [ undefined, null ] [ P2 { a: 1 } ] [AsyncGeneratorFunction: q]

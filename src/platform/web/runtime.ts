@@ -594,7 +594,11 @@ export class Runtime extends PageHost<ZxProgram> {
         hidden: realmPrototype,
         run: (initializer, kind) => this.closure(initializer)(kind),
         own: (kind) => this.ownParent(kind),
-        has: (parent, key) => key in parent || getProperty(parent, key) !== undefined
+        // The names count the members of the constructor too, as Error.captureStackTrace.
+        has: (parent, key) =>
+          key in parent ||
+          getProperty(parent, key) !== undefined ||
+          key in Object(getProperty(parent, "constructor"))
       });
     }
     realmFunctions.add(this.functionPrototype);
@@ -4161,6 +4165,8 @@ const stringMethods = new Set([
   "toWellFormed",
   "trim",
   "trimEnd",
+  "trimLeft",
+  "trimRight",
   "trimStart",
   "valueOf"
 ]);

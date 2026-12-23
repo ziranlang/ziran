@@ -1,0 +1,24 @@
+P { x: 1 } Q { x: 1 } [Object: null prototype] {} {} [ P { x: 1 } ] { p: { q: { r: [Object] } } } { p: { q: { r: [P] } } }
+1970-01-01T00:00:00.000Z [ 1970-01-01T00:00:00.000Z ] Invalid Date /a\/b/gi { r: /x/ } Uint8Array(2) [ 1, 2 ] Float32Array(2) [ 0, 0 ] ArrayBuffer { [Uint8Contents]: <00 00 00>, [byteLength]: 3 } DataView {
+  [byteLength]: 1,
+  [byteOffset]: 0,
+  [buffer]: ArrayBuffer { [Uint8Contents]: <00>, [byteLength]: 1 }
+}
+Promise { 5 } Promise { <pending> } WeakMap { <items unknown> } WeakSet { <items unknown> } [Number: 1] [String: 'ab'] [Boolean: true] [Symbol: Symbol(s)] Symbol(t) [GeneratorFunction (anonymous)] [AsyncFunction (anonymous)] [class A extends P] [class (anonymous)] Object [Math] {} Object [JSON] {}
+[Function: f] { a: 1 } [ 1, 2, k: 1 ] Map(1) { 1 => 2, z: 1 } /x/ { z: 1 } 1970-01-01T00:00:00.000Z { z: 2 }
+L(2) [ 1, 2 ] M(1) [Map] { 1 => 2 } Uint8Array(2) [ 0, 0 ] { a: 1, [Symbol(Symbol.toStringTag)]: 'Tag' } T [U] {}
+Error: boom
+    at here [
+  Error: boom
+      at here
+] {
+  e: Error: boom
+      at here
+}
+E1 [Error]: m
+    at x {
+  code: 5
+}
+[TypeError: q]
+[Error: c] { [cause]: 'why' }
+[Arguments] { '0': 1, '1': 2 } { a: 1 }

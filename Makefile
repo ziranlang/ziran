@@ -70,21 +70,14 @@ ZX_CORE += src/zx/async.c src/zx/fiber.c src/zx/context.c
 ZX_CORE += src/zx/pattern.c src/pcre2.c
 ZX_JSON_HOST := modules/json/host.c
 ZX_POSIX_HOST := src/platform/posix/host.c
-ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/context.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/series.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
+ZX_HEADERS := $(wildcard src/zx/*.h) src/numeric_text.h src/zx/instructions.def
 ZX_HEADERS += modules/crypto/sha256.h modules/json/host.h
 ZX_HEADERS += src/platform/image.h src/platform/image_file.h
-ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/platform/window.h src/zx/host_bindings.h
-ZX_HEADERS += src/zx/string_methods.h src/zx/string_case.h modules/text/case.h modules/text/unicode_lower.h modules/text/unicode_upper.h
+ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/platform/window.h
+ZX_HEADERS += modules/text/case.h modules/text/unicode_lower.h modules/text/unicode_upper.h
 ZX_HEADERS += modules/math/random.h modules/math/scalar.h modules/math/libm.h modules/math/decimal.h modules/math/bigint.h modules/math/digits.h modules/text/pattern.h modules/time/gregorian.h modules/time/zone.h modules/bytes/ieee754.h modules/json/lex.h
-ZX_HEADERS += src/zx/small_heap.h src/zx/packed_leaf.h
-ZX_HEADERS += src/zx/wire.h src/zx/descriptors.h src/zx/ssa.h src/zx/capabilities.h
-ZX_HEADERS += src/zx/signatures.h src/zx/intrinsics01.h src/zx/builtin_ids.h
 ZX_HEADERS += src/pcre2.h modules/pcre2/ziran/pcre2.h modules/pcre2/ziran/config.h
 ZX_HEADERS += modules/pcre2/src/pcre2.h.generic modules/pcre2/src/config.h.generic
-ZX_HEADERS += src/zx/trace_compiler.h src/zx/trace_llvm.h src/zx/llvm_code.h
-ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/step_tidy.h src/zx/trace_reduce.h src/zx/trace_fields.h
-ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops01.h src/zx/i32.h src/zx/typed.h src/zx/memory.h src/zx/read01.h
-ZX_HEADERS += src/zx/module_import.h src/zx/function_members.h src/zx/methods.h src/zx/uri.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/locale_data.h src/zx/exotic.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/zone_name.h
 
 # The standalone build and this SDK compile the same translation units.
 COMPILER_LIST := src/compiler/tools/sources.list

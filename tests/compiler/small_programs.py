@@ -29,6 +29,24 @@ A("a", "return a - 1")("5").then((v) => console.log(v));''', '4'),
         'console.log(Object.assign(true, { a: 1 }).valueOf());', 'true'),
     'symbol target of assign': (
         'console.log(Object.assign(Symbol("foo"), { a: 1 }).toString());', 'Symbol(foo)'),
+    'length of a view made by the engine': (
+        'const t = new Uint8Array([5, 1, 4, 2]);\n'
+        'console.log(t.length, t.subarray(1, 3).length);', '4 2'),
+    'class of the error for too many calls': (
+        '''function deep(n) { return n > 0 ? deep(n - 1) + 1 : 0; }
+try { deep(1e6); } catch (e) { console.log(typeof e, e instanceof RangeError, e.name); }''',
+        'object true RangeError'),
+    'method of all objects on a list': (
+        'console.log([1].hasOwnProperty(0), "a".hasOwnProperty("length"));', 'true true'),
+    'text of a class instance': (
+        'class Point { x = 1; }\nconsole.log(String(new Point()));', '[object Object]'),
+    'parents of a copied value': (
+        'const c = structuredClone(new Map([[1, [2]]]));\n'
+        'console.log(c instanceof Map, Array.isArray(c.get(1)));', 'true true'),
+    'tag of an iterator without its own': (
+        '''const it = [][Symbol.iterator](), p = Object.getPrototypeOf(it);
+delete p[Symbol.toStringTag];
+console.log(Object.prototype.toString.call(it));''', '[object Iterator]'),
     'symbol as a primitive': (
         'console.log(Symbol.iterator[Symbol.toPrimitive]() === Symbol.iterator);', 'true'),
 }

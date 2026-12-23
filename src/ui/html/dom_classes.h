@@ -3,6 +3,8 @@ static int call_node(ZxRuntime *, Node *, const char *, const ZxValue *, size_t,
                      ZxValue *);
 static ZxValue attr_method(ZxRuntime *, ZxValue, const char *, const ZxValue *, size_t);
 static ZxValue walk_method(ZxRuntime *, ZxValue, const char *, const ZxValue *, size_t);
+static ZxValue style_method(ZxRuntime *, ZxValue, const char *, const ZxValue *,
+                            size_t);
 static ZxValue attributes_method(ZxRuntime *, ZxValue, const char *, const ZxValue *,
                                  size_t);
 static ZxValue listener_method(ZxRuntime *, ZxValue, ZxValue, const char *);
@@ -94,6 +96,10 @@ static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (list >= 0 && list < STRING_MAP) {
     return (list == TOKEN_LIST ? token_method : list_method)(
         r, object, name, args[1].heap->items + 1, args[1].heap->length - 1);
+  }
+  if (list == STYLE_DECLARATION) {
+    return style_method(r, object, name, args[1].heap->items + 1,
+                        args[1].heap->length - 1);
   }
   if (list >= NAMED_NODE_MAP) {
     return (list == NAMED_NODE_MAP ? attributes_method

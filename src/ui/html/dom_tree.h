@@ -548,8 +548,12 @@ static int call_attributes(ZxRuntime *, Node *, const char *, const ZxValue *, s
 /* Calls the method NAME of NODE. Returns 0 for a method that read_node answers for. */
 static int call_node(ZxRuntime *r, Node *node, const char *name, const ZxValue *args,
                      size_t count, ZxValue *result) {
-  *result = zx_void();
-  if (!strncmp(name, "getElementsBy", 13)) {
+  if (call_place(r, node, name, args, count, result)) {
+    return 1;
+  }
+  if (!strcmp(name, "getHTML")) {
+    *result = read_node(r, node, "innerHTML", zx_void());
+  } else if (!strncmp(name, "getElementsBy", 13)) {
     *result = elements_by(r, node, name, args, count);
   } else if (element_in(node, "select") && token_in("add item namedItem", name)) {
     *result = list_method(r, collection(r, node, OPTIONS), name, args, count);

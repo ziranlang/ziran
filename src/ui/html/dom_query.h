@@ -683,12 +683,10 @@ static int selector_weight(const SelectorCompound *compound) {
   return weight;
 }
 
-/* The weight of the heaviest selector in the prelude TEXT of a style rule that matches
- * NODE, or its part PSEUDO; or -1. */
-static int rule_weight(ZxRuntime *r, Node *node, const char *pseudo, const char *text) {
-  SelectorReader reader = {.at = text};
-  selector_advance(&reader);
-  Selector *list = selector_list(&reader, 0, 0, CSS_TOKEN_EOF);
+/* The weight of the heaviest selector in LIST that matches NODE, or its part PSEUDO; or
+ * -1. */
+static int selectors_weight(ZxRuntime *r, Node *node, const char *pseudo,
+                            const Selector *list) {
   Matching matching = {r, tree_root(node), NULL, pseudo};
   int best = -1;
   for (; list; list = list->next) {
@@ -701,7 +699,6 @@ static int rule_weight(ZxRuntime *r, Node *node, const char *pseudo, const char 
       best = weight > best ? weight : best;
     }
   }
-  selector_free(&reader);
   return best;
 }
 

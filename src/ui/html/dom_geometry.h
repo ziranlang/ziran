@@ -1,14 +1,8 @@
-/* Geometry for display-independent documents. Use the same author cascade,
- * viewport and replaced-element sizes as getComputedStyle. */
+/* What a program learns of the places of elements, and scrolling. */
+
 typedef struct {
   double x, y, width, height;
 } ClientBox;
-
-typedef struct {
-  Node *target, *hit;
-  ClientBox bounds;
-  double x, y;
-} GeometryQuery;
 
 static int area_hit(Node *area, double x, double y) {
   const char *shape = attribute(area, "shape"), *coords = attribute(area, "coords");
@@ -79,139 +73,477 @@ static Node *image_map_target(Node *image, double x, double y) {
   return image;
 }
 
-static ClientBox measure_box(ZxRuntime *r, Node *node, double x, double y, double width,
-                             GeometryQuery *query, unsigned depth) {
-  ClientBox box = {x, y, 0, 0};
-  if (depth > 256) {
-    zx_error("geometry nesting limit exceeded");
-  }
-  if (node->html.type == HTML_TEXT) {
-    ZxValue text = collapsed_text(r, node);
-    box.width = text.heap->length * 8;
-    box.height = box.width > 0 ? 16 : 0;
-    return box;
-  }
-  if (node->html.type != HTML_ELEMENT) {
-    return box;
-  }
-  char css[512];
-  author_style(r, node, NULL, "display", css);
-  const char *display = *css ? css : default_display(node);
-  if (!strcmp(display, "none")) {
-    return box;
-  }
-  int block = token_in("block table flex grid list-item flow-root", display);
-  box.width = element_size(r, node, 1, 0);
-  box.height = element_size(r, node, 0, 0);
-  if (block && !box.width) {
-    box.width = width;
-  }
-  double available = box.width > 0 ? box.width : width;
-  if (element_in(node, "body")) {
-    author_style(r, node, NULL, "margin", css);
-    double margin = *css ? ascii_strtod(css, NULL) : 8;
-    if (isfinite(margin)) {
-      box.x += margin;
-      box.y += margin;
-      available = box.width = fmax(0, available - 2 * margin);
+/* Moves the corners of a box as `transform` of NODE and of those around it says. */
+static void transform_box(ZxRuntime *r, Node *node, ClientBox *at) {
+  double x[4] = {at->x, at->x + at->width, at->x, at->x + at->width},
+         y[4] = {at->y, at->y, at->y + at->height, at->y + at->height};
+  int moved = 0;
+  for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+    char value[CSS_VALUE], origin[CSS_VALUE], *next;
+    const LayoutBox *box = box_of(p);
+    if (!box || box->inline_level || style_is(r, p, "transform", "none")) {
+      continue;
     }
-  }
-  Node *prior = query->hit;
-  double line = 0, offset = 0, run = 0, widest = 0;
-  for (Node *child = first(node); child; child = next(child)) {
-    int new_line = 0;
-    if (child->html.type == HTML_ELEMENT) {
-      author_style(r, child, NULL, "display", css);
-      const char *style = *css ? css : default_display(child);
-      if (!strcmp(style, "none")) {
-        continue;
-      }
-      new_line = token_in("block table flex grid flow-root list-item", style);
+    computed_text(r, p, NULL, "transform", value);
+    computed_text(r, p, NULL, "transform-origin", origin);
+    double m[6], ox = box->x + ascii_strtod(origin, &next),
+                 oy = box->y + ascii_strtod(*next ? next + 2 : next, NULL);
+    const char *text = value + 7;
+    if (strncmp(value, "matrix(", 7)) {
+      continue;
     }
-    if (new_line || element_in(child, "br")) {
-      offset += element_in(child, "br") ? fmax(16, line) : line;
-      run = line = 0;
+    for (int i = 0; i < 6; i++) {
+      m[i] = ascii_strtod(text, &next);
+      text = next + (*next == ',');
     }
-    ClientBox child_box =
-        measure_box(r, child, box.x + run, box.y + offset, available, query, depth + 1);
-    widest = fmax(widest, run + child_box.width);
-    if (new_line) {
-      offset = child_box.y - box.y + child_box.height;
-    } else {
-      run += child_box.width;
-      line = fmax(line, child_box.height);
+    for (int i = 0; i < 4; i++) {
+      double dx = x[i] - ox, dy = y[i] - oy;
+      x[i] = m[0] * dx + m[2] * dy + m[4] + ox;
+      y[i] = m[1] * dx + m[3] * dy + m[5] + oy;
     }
+    moved = 1;
   }
-  if (!box.width && !block) {
-    box.width = widest;
+  if (moved) {
+    at->x = fmin(fmin(x[0], x[1]), fmin(x[2], x[3]));
+    at->y = fmin(fmin(y[0], y[1]), fmin(y[2], y[3]));
+    at->width = fmax(fmax(x[0], x[1]), fmax(x[2], x[3])) - at->x;
+    at->height = fmax(fmax(y[0], y[1]), fmax(y[2], y[3])) - at->y;
   }
-  if (!box.height || element_in(node, "html")) {
-    box.height = fmax(box.height, offset + line);
-  }
-  if (node == query->target) {
-    query->bounds = box;
-  }
-  if (!query->target && prior == query->hit && query->x >= box.x && query->y >= box.y &&
-      query->x < box.x + box.width && query->y < box.y + box.height &&
-      !outside_modal(node)) {
-    author_style(r, node, NULL, "pointer-events", css);
-    int pointer = strcmp(css, "none");
-    author_style(r, node, NULL, "visibility", css);
-    if (pointer && !token_in("hidden collapse", css)) {
-      query->hit = element_in(node, "img object")
-                       ? image_map_target(node, query->x - box.x, query->y - box.y)
-                       : node;
-    }
-  }
-  return box;
 }
 
-static double document_geometry(ZxRuntime *r, Node *doc, GeometryQuery *query) {
-  double height = 0;
-  for (Node *n = first(doc); n; n = next(n)) {
-    if (n->html.type == HTML_ELEMENT) {
-      ClientBox box = measure_box(r, n, 0, 0, viewport_size(r, doc, 1), query, 0);
-      height = fmax(height, box.y + box.height);
+/* The elements at a place of the document, the topmost first, or only that one. */
+static ZxValue hit_elements(ZxRuntime *r, Node *document, double x, double y, int all) {
+  ZxValue found = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &found, 1};
+  r->roots = &roots;
+  page_open();
+  layout(r, document);
+  int level = INT_MAX;
+  for (;;) {
+    int below = INT_MIN;
+    for (size_t i = 0; i < page.box_count; i++) {
+      if (page.boxes[i].level < level && page.boxes[i].level > below) {
+        below = page.boxes[i].level;
+      }
+    }
+    level = below;
+    for (size_t i = page.box_count; level > INT_MIN && i--;) {
+      Node *node = page.boxes[i].node;
+      if (page.boxes[i].level != level || outside_modal(node)) {
+        continue;
+      }
+      ClientBox place = {page.boxes[i].x, page.boxes[i].y, page.boxes[i].width,
+                         page.boxes[i].height},
+                *box = &place;
+      transform_box(r, node, box);
+      int root = element_in(node, "html"); /* It has all that is left of the window. */
+      if ((!root && (x < box->x || y < box->y || x >= box->x + box->width ||
+                     y >= box->y + box->height)) ||
+          style_is(r, node, "pointer-events", "none") ||
+          !style_is(r, node, "visibility", "visible")) {
+        continue;
+      }
+      if (element_in(node, "img object")) {
+        node = image_map_target(node, x - box->x, y - box->y);
+      }
+      push(r, found, node->self);
+      if (!all) {
+        level = INT_MIN;
+      }
+    }
+    if (level == INT_MIN) {
+      break;
     }
   }
-  return height;
+  page_close();
+  r->roots = roots.parent;
+  return found;
+}
+
+/* How far down the contents of a document reach. */
+static double document_height(ZxRuntime *r, Node *document) {
+  double height = 0;
+  page_open();
+  layout(r, document);
+  for (size_t i = 0; i < page.box_count; i++) {
+    const LayoutBox *box = &page.boxes[i];
+    if (!style_is(r, box->node, "position", "fixed")) {
+      double after = element_in(box->node, "body") ? fmax(0, box->after) : 0;
+      height = fmax(height, box->y + box->height + after);
+    }
+  }
+  page_close();
+  return ceil(height - 0.01);
+}
+
+static double finite_number(ZxRuntime *r, ZxValue value) {
+  double number = zx_call(r, zx_builtin(r, ZX_BUILTIN_NUMBER), &value, 1).number;
+  return isfinite(number) ? number : 0;
+}
+
+static ZxValue client_rect(ZxRuntime *r, double x, double y, double width,
+                           double height) {
+  ZxValue rect = zx_object(r, NULL, NULL, 0);
+  put(r, rect, "x", zx_number(x));
+  put(r, rect, "y", zx_number(y));
+  put(r, rect, "width", zx_number(width));
+  put(r, rect, "height", zx_number(height));
+  put(r, rect, "top", zx_number(y));
+  put(r, rect, "right", zx_number(x + width));
+  put(r, rect, "bottom", zx_number(y + height));
+  put(r, rect, "left", zx_number(x));
+  return rect;
 }
 
 static ZxValue geometry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                size_t count) {
   Node *node = unwrap(fn.heap->items[0]), *doc = tree_root(node);
   if (node->html.type == HTML_DOCUMENT) {
-    if (count < 2) {
-      dom_exception(r, "TypeError", "coordinates required");
-    }
-    double x = zx_call(r, zx_builtin(r, ZX_BUILTIN_NUMBER), args, 1).number;
-    double y = zx_call(r, zx_builtin(r, ZX_BUILTIN_NUMBER), args + 1, 1).number;
-    if (!isfinite(x) || !isfinite(y) || x < 0 || y < 0 ||
-        x >= viewport_size(r, doc, 1) || y >= viewport_size(r, doc, 0)) {
-      return zx_null();
-    }
-    GeometryQuery query = {.x = x, .y = y + doc->scroll_y};
-    document_geometry(r, doc, &query);
-    return handle(query.hit);
+    int all = zx_truth(fn.heap->items[1]);
+    need_arguments(r, "Document", all ? "elementsFromPoint" : "elementFromPoint", count,
+                   2);
+    double x = finite_number(r, args[0]), y = finite_number(r, args[1]);
+    ZxValue found =
+        x < 0 || y < 0 || x >= viewport_size(r, doc, 1) || y >= viewport_size(r, doc, 0)
+            ? zx_array(r, NULL, 0)
+            : hit_elements(r, doc, x, y + doc->scroll_y, all);
+    return all ? found : found.heap->length ? found.heap->items[0] : zx_null();
   }
-  GeometryQuery query = {.target = node};
-  if (doc->html.type == HTML_DOCUMENT) {
-    document_geometry(r, doc, &query);
-  }
-  ClientBox box = query.bounds;
-  if (box.width || box.height) {
+  page_open();
+  const LayoutBox *found = layout(r, node);
+  ClientBox box = {0};
+  if (found) {
+    box = (ClientBox){found->x, found->y, found->width, found->height};
+    transform_box(r, node, &box);
     box.y -= doc->scroll_y;
   }
-  ZxValue rect = zx_object(r, NULL, NULL, 0);
-  put(r, rect, "x", zx_number(box.x));
-  put(r, rect, "y", zx_number(box.y));
-  put(r, rect, "left", zx_number(box.x));
-  put(r, rect, "top", zx_number(box.y));
-  put(r, rect, "width", zx_number(box.width));
-  put(r, rect, "height", zx_number(box.height));
-  put(r, rect, "right", zx_number(box.x + box.width));
-  put(r, rect, "bottom", zx_number(box.y + box.height));
-  return rect;
+  page_close();
+  return client_rect(r, box.x, box.y, box.width, box.height);
+}
+
+/* Whether a program can scroll the contents of NODE. */
+static int scrolls(ZxRuntime *r, Node *node) {
+  return !style_is(r, node, "overflow-y", "visible clip") ||
+         !style_is(r, node, "overflow-x", "visible clip");
+}
+
+/* The element that offsetLeft and offsetTop count from. */
+static Node *offset_parent(ZxRuntime *r, Node *node) {
+  if (element_in(node, "html body") || !layout(r, node) ||
+      style_is(r, node, "position", "fixed")) {
+    return NULL;
+  }
+  int placed = box_of(node)->positioned;
+  for (Node *p = parent(node); p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+    const LayoutBox *box = box_of(p);
+    if ((box && box->positioned) || element_in(p, "body") ||
+        (!placed && element_in(p, "td th table"))) {
+      return p;
+    }
+  }
+  return NULL;
+}
+
+static double offset_of(ZxRuntime *r, Node *node, int horizontal) {
+  const LayoutBox *box = box_of(node);
+  Node *outer = offset_parent(r, node);
+  const LayoutBox *from = outer ? box_of(outer) : NULL;
+  if (!box || element_in(node, "body")) {
+    return 0;
+  }
+  double at = horizontal ? box->x : box->y;
+  if (from && (from->positioned || !element_in(outer, "body"))) {
+    at -= horizontal ? from->x + from->border[LEFT] : from->y + from->border[TOP];
+  } else if (!outer && style_is(r, node, "position", "fixed")) {
+    at -= horizontal ? 0 : tree_root(node)->scroll_y;
+  }
+  for (Node *p = parent(node); p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+    at += horizontal ? p->scroll_x : p->scroll_y;
+    if (p == outer) {
+      break;
+    }
+  }
+  return round(at);
+}
+
+/* The size of all that NODE holds. */
+static double scroll_size(ZxRuntime *r, Node *node, int horizontal) {
+  if (element_in(node, "html")) {
+    double window = viewport_size(r, tree_root(node), horizontal);
+    if (horizontal) {
+      return window;
+    }
+    double height = 0;
+    for (size_t i = 0; i < page.box_count; i++) {
+      height = fmax(height, page.boxes[i].y + page.boxes[i].height);
+    }
+    return fmax(window, round(height));
+  }
+  const LayoutBox *box = box_of(node);
+  double inner = horizontal ? box->width - box->border[LEFT] - box->border[RIGHT]
+                            : box->height - box->border[TOP] - box->border[BOTTOM];
+  return round(fmax(inner, horizontal ? box->right - box->x - box->border[LEFT]
+                                      : box->bottom - box->y - box->border[TOP]));
+}
+
+static double client_size(ZxRuntime *r, Node *node, int horizontal) {
+  if (element_in(node, "html")) {
+    return viewport_size(r, tree_root(node), horizontal);
+  }
+  const LayoutBox *box = box_of(node);
+  if (!box || box->inline_level) {
+    return 0;
+  }
+  return round(horizontal ? box->width - box->border[LEFT] - box->border[RIGHT]
+                          : box->height - box->border[TOP] - box->border[BOTTOM]);
+}
+
+/* offsetWidth and the others, or nothing for another name. */
+static ZxValue read_place(ZxRuntime *r, Node *node, const char *name) {
+  if (!token_in(
+          "clientWidth clientHeight clientTop clientLeft offsetWidth offsetHeight "
+          "offsetTop offsetLeft offsetParent scrollWidth scrollHeight scrollTop "
+          "scrollLeft",
+          name)) {
+    return zx_void();
+  }
+  int horizontal = strstr(name, "Width") || strstr(name, "Left");
+  page_open();
+  const LayoutBox *box = layout(r, node);
+  double value = 0;
+  ZxValue result = zx_void();
+  if (!strcmp(name, "offsetParent")) {
+    result = handle(offset_parent(r, node));
+  } else if (!strncmp(name, "scroll", 6) &&
+             (strstr(name, "Top") || strstr(name, "Left"))) {
+    value = !box                       ? 0
+            : element_in(node, "html") ? (horizontal ? 0 : tree_root(node)->scroll_y)
+            : horizontal               ? node->scroll_x
+                                       : node->scroll_y;
+  } else if (!box) {
+    value = 0;
+  } else if (token_in("clientTop clientLeft", name)) {
+    value = box->inline_level ? 0 : box->border[horizontal ? LEFT : TOP];
+  } else if (!strncmp(name, "client", 6)) {
+    value = client_size(r, node, horizontal);
+  } else if (!strncmp(name, "scroll", 6)) {
+    value = box->inline_level ? 0 : scroll_size(r, node, horizontal);
+  } else if (token_in("offsetWidth offsetHeight", name)) {
+    value = round(horizontal ? box->width : box->height);
+  } else {
+    value = offset_of(r, node, horizontal);
+  }
+  page_close();
+  return result.type == ZX_VOID ? zx_number(value) : result;
+}
+
+static ZxValue scroll_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)args;
+  (void)count;
+  Node *node = unwrap(fn.heap->items[0]);
+  node->scroll_pending = 0;
+  fire_event(r, node, "onscroll", 0, 0);
+  return zx_void();
+}
+
+/* Tells the program with the next picture that NODE has been scrolled. */
+static void scrolled(ZxRuntime *r, Node *node) {
+  if (!node->scroll_pending) {
+    node->scroll_pending = 1;
+    document_task(r, node->self, zx_native_closure(r, scroll_event, &node->self, 1),
+                  zx_array(r, NULL, 0), 1000.0 / 60, 0, 1);
+  }
+}
+
+/* Shows the page from TOP on, as far as it goes. */
+static void scroll_page(ZxRuntime *r, Node *doc, double top) {
+  double end = document_height(r, doc) - viewport_size(r, doc, 0),
+         y = fmin(fmax(0, end), fmax(0, top));
+  if (y != doc->scroll_y) {
+    doc->scroll_y = y;
+    scrolled(r, doc);
+  }
+}
+
+/* Scrolls the contents of NODE to X and Y; NAN leaves one as it is. */
+static void scroll_element(ZxRuntime *r, Node *node, double x, double y) {
+  if (element_in(node, "html")) {
+    if (isfinite(y)) {
+      scroll_page(r, tree_root(node), y);
+    }
+    return;
+  }
+  page_open();
+  double to_x = node->scroll_x, to_y = node->scroll_y;
+  if (layout(r, node) && scrolls(r, node)) {
+    double wide = scroll_size(r, node, 1) - client_size(r, node, 1),
+           high = scroll_size(r, node, 0) - client_size(r, node, 0);
+    to_x = isfinite(x) ? fmin(fmax(0, wide), fmax(0, x)) : to_x;
+    to_y = isfinite(y) ? fmin(fmax(0, high), fmax(0, y)) : to_y;
+  }
+  page_close();
+  if (to_x != node->scroll_x || to_y != node->scroll_y) {
+    node->scroll_x = to_x;
+    node->scroll_y = to_y;
+    scrolled(r, node);
+  }
+}
+
+/* The places that `scrollTo(x, y)` or `scrollTo({ left, top })` names. */
+static void scroll_places(ZxRuntime *r, const char *type, const char *name,
+                          const ZxValue *args, size_t count, double *x, double *y) {
+  *x = *y = NAN;
+  if (count == 1 && args[0].type != ZX_VOID && args[0].type != ZX_NULL) {
+    if (args[0].type != ZX_OBJECT) {
+      failed(r, "TypeError", type, name,
+             "The provided value is not of type 'ScrollToOptions'.");
+    }
+    ZxValue left = field(r, args[0], "left"), top = field(r, args[0], "top");
+    *x = left.type == ZX_VOID ? NAN : finite_number(r, left);
+    *y = top.type == ZX_VOID ? NAN : finite_number(r, top);
+  } else if (count > 1) {
+    *x = finite_number(r, args[0]);
+    *y = finite_number(r, args[1]);
+  }
+}
+
+/* Where an element of SIZE at AT goes in a window of ROOM: at its start or end, in its
+ * middle, or as near as it takes to be seen. */
+static double scroll_goal(const char *where, double at, double size, double room) {
+  if (!strcmp(where, "end")) {
+    return at + size - room;
+  }
+  if (!strcmp(where, "center")) {
+    return at + (size - room) / 2;
+  }
+  if (!strcmp(where, "nearest")) {
+    int before = at<0, after = at + size> room;
+    return before == after ? 0 : (size <= room) == before ? at : at + size - room;
+  }
+  return at;
+}
+
+static void scroll_into_view(ZxRuntime *r, Node *node, const ZxValue *args,
+                             size_t count) {
+  char block[64] = "start", across[64] = "nearest";
+  if (count && args[0].type == ZX_OBJECT) {
+    ZxValue value = field(r, args[0], "block");
+    if (value.type == ZX_STRING) {
+      member_name(value, block);
+    }
+    value = field(r, args[0], "inline");
+    if (value.type == ZX_STRING) {
+      member_name(value, across);
+    }
+  } else if (count && args[0].type != ZX_VOID && !zx_truth(args[0])) {
+    strcpy(block, "end");
+  }
+  Node *doc = tree_root(node);
+  for (Node *p = parent(node); p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+    if (element_in(p, "html body")) {
+      continue;
+    }
+    page_open();
+    const LayoutBox *box = layout(r, node), *outer = box ? box_of(p) : NULL;
+    double x = NAN, y = NAN;
+    if (outer && scrolls(r, p)) {
+      x = p->scroll_x + scroll_goal(across, box->x - outer->x - outer->border[LEFT],
+                                    box->width, client_size(r, p, 1));
+      y = p->scroll_y + scroll_goal(block, box->y - outer->y - outer->border[TOP],
+                                    box->height, client_size(r, p, 0));
+    }
+    page_close();
+    if (isfinite(y)) {
+      scroll_element(r, p, x, y);
+    }
+  }
+  page_open();
+  const LayoutBox *box = layout(r, node);
+  double y = !box ? NAN
+                  : doc->scroll_y + scroll_goal(block, box->y - doc->scroll_y,
+                                                box->height, viewport_size(r, doc, 0));
+  page_close();
+  if (isfinite(y)) {
+    scroll_page(r, doc, y);
+  }
+}
+
+static int element_visible(ZxRuntime *r, Node *node, ZxValue options) {
+  int opacity = 0, visibility = 0;
+  if (options.type == ZX_OBJECT) {
+    opacity = zx_truth(field(r, options, "opacityProperty")) ||
+              zx_truth(field(r, options, "checkOpacity"));
+    visibility = zx_truth(field(r, options, "visibilityProperty")) ||
+                 zx_truth(field(r, options, "checkVisibilityCSS"));
+  }
+  page_open();
+  int visible = layout(r, node) != NULL;
+  if (visible && visibility) {
+    visible = style_is(r, node, "visibility", "visible");
+  }
+  for (Node *p = node; visible && p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+    char value[CSS_VALUE];
+    style_value(r, p, "opacity", value);
+    visible = !(opacity && ascii_strtod(value, NULL) == 0) &&
+              !(p != node && style_is(r, p, "content-visibility", "hidden"));
+  }
+  page_close();
+  return visible;
+}
+
+static ZxValue rect_item(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  ZxValue rects = fn.heap->items[0];
+  double index = count ? collection_index(r, args[0]) : 0;
+  return index < (double)rects.heap->length ? rects.heap->items[(size_t)index]
+                                            : zx_null();
+}
+
+/* The methods of an element that need its place. Returns 0 for any other. */
+static int call_place(ZxRuntime *r, Node *node, const char *name, const ZxValue *args,
+                      size_t count, ZxValue *result) {
+  *result = zx_void();
+  if (node->html.type != HTML_ELEMENT) {
+    return 0;
+  }
+  if (!strcmp(name, "getClientRects")) {
+    ZxValue rects = zx_array(r, NULL, 0);
+    page_open();
+    const LayoutBox *found = layout(r, node);
+    int shown = found != NULL;
+    page_close();
+    if (shown) {
+      ZxValue self[] = {node->self, zx_boolean(0)};
+      push(r, rects,
+           geometry_method(r, zx_native_closure(r, geometry_method, self, 2), NULL, 0));
+    }
+    put(r, rects, "item", zx_native_closure(r, rect_item, &rects, 1));
+    *result = rects;
+  } else if (token_in("scroll scrollTo scrollBy", name)) {
+    double x, y;
+    scroll_places(r, "Element", name, args, count, &x, &y);
+    if (!strcmp(name, "scrollBy")) {
+      x += node->scroll_x;
+      y += element_in(node, "html") ? tree_root(node)->scroll_y : node->scroll_y;
+    }
+    scroll_element(r, node, x, y);
+  } else if (token_in("scrollIntoView scrollIntoViewIfNeeded", name)) {
+    scroll_into_view(r, node, args, count);
+  } else if (!strcmp(name, "checkVisibility")) {
+    *result = zx_boolean(element_visible(r, node, count ? args[0] : zx_void()));
+  } else if (token_in("setPointerCapture releasePointerCapture", name)) {
+    need_arguments(r, "Element", name, count, 1);
+    if (finite_number(r, args[0]) != 1) { /* The mouse is always there. */
+      failed(r, "NotFoundError", "Element", name,
+             "No active pointer with the given id is found.");
+    }
+  } else if (!strcmp(name, "hasPointerCapture")) {
+    need_arguments(r, "Element", name, count, 1);
+    *result = zx_boolean(0);
+  } else {
+    return 0;
+  }
+  return 1;
 }
 
 static void scroll_fragment(ZxRuntime *r, Node *doc) {
@@ -230,10 +562,12 @@ static void scroll_fragment(ZxRuntime *r, Node *doc) {
     }
   }
   if (target) {
-    GeometryQuery query = {.target = target};
-    double max_scroll =
-        fmax(0, document_geometry(r, doc, &query) - viewport_size(r, doc, 0));
-    doc->scroll_y = fmin(max_scroll, fmax(0, query.bounds.y));
+    page_open();
+    const LayoutBox *box = layout(r, target);
+    double y = box ? box->y : 0;
+    page_close();
+    doc->scroll_y =
+        fmin(fmax(0, document_height(r, doc) - viewport_size(r, doc, 0)), fmax(0, y));
   } else if (!*name || !strcasecmp(name, "top")) {
     doc->scroll_y = 0;
   }

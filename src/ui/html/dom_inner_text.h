@@ -43,7 +43,10 @@ static void render_text(ZxRuntime *r, Node *node, RenderedText *out, int preserv
   if (node->html.type == HTML_TEXT && !hidden) {
     for (size_t i = 0; i < node->html.data_length; i++) {
       char c = node->html.data[i];
-      if (!preserve && html_space((unsigned char)c)) {
+      if (preserve == 2 && c == '\n') {
+        out->space = 0;
+        rendered_run(out, c);
+      } else if (preserve != 1 && html_space((unsigned char)c)) {
         out->space = 1;
       } else {
         rendered_run(out, c);
@@ -69,12 +72,8 @@ static void render_text(ZxRuntime *r, Node *node, RenderedText *out, int preserv
   if (*css) {
     hidden = strcasecmp(css, "visible") != 0;
   }
-  author_style(r, node, NULL, "white-space", css);
-  if (*css) {
-    preserve = token_in("pre pre-wrap break-spaces", css);
-  } else if (element_in(node, "pre textarea xmp listing")) {
-    preserve = 1;
-  }
+  style_value(r, node, "white-space-collapse", css);
+  preserve = !strcmp(css, "preserve-breaks") ? 2 : strcmp(css, "collapse") != 0;
   if (element_in(node, "br") && !hidden) {
     rendered_run(out, '\n');
     return;
@@ -97,15 +96,18 @@ static ZxValue inner_text(ZxRuntime *r, Node *node) {
   if (tree_root(node)->html.type != HTML_DOCUMENT) {
     return text_content(r, node);
   }
+  page_open();
   for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
     char css[512];
     author_style(r, p, NULL, "display", css);
     if (!strcasecmp(*css ? css : default_display(p), "none")) {
+      page_close();
       return text_content(r, node);
     }
   }
   RenderedText out = {0};
   render_text(r, node, &out, 0, 0, 0);
+  page_close();
   ZxValue text = zx_utf8_bytes(r, out.bytes ? out.bytes : "", out.length);
   free(out.bytes);
   return text;
@@ -132,4 +134,17 @@ static void set_inner_text(ZxRuntime *r, Node *node, ZxValue value) {
     start = i + 1;
   }
   replace_children(r, node, fragment);
+}
+
+static void insert_beside(ZxRuntime *, Node *, const char *, const ZxValue *, size_t);
+
+/* Puts a text in the place of an element. */
+static void set_outer_text(ZxRuntime *r, Node *node, ZxValue value) {
+  Node *fragment = allocate_node(r, HTML_DOCUMENT_FRAGMENT);
+  ZxValue text = value.type == ZX_NULL ? zx_utf8(r, "") : zx_text(r, value);
+  set_inner_text(r, fragment, text);
+  if (!first(fragment)) {
+    append(r, fragment, text_node(r, text));
+  }
+  insert_beside(r, node, "replaceWith", &fragment->self, 1);
 }

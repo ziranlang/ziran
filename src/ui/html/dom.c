@@ -20,7 +20,8 @@ struct Node {
   ZxValue mutations;
   int printing, print_pending, mutation_pending, scroll_pending;
   ZxValue cookies;
-  double scroll_y;
+  double scroll_x, scroll_y;
+  size_t style_slot, box_slot; /* in the open page */
   ZxValue canvas;
   ZxValue top_layer, previous_focus, return_value, toggle_event;
   int modal, popover_open, closing, opening;
@@ -487,20 +488,21 @@ static Node *element_in_space(ZxRuntime *r, ZxValue space, ZxValue name) {
   return node;
 }
 
-/* IDL members implemented here are ASCII. Keep the spelling on the stack,
- * including when a property getter or method raises an exception. */
+/* The members of the host are ASCII. Keep the spelling on the stack, including when a
+ * property getter or method raises an exception. */
 static void member_name(ZxValue key, char name[64]) {
   if (zx_is_symbol(key)) {
     strcpy(name, "[symbol]"); /* No member of the host has one. */
     return;
   }
-  if (key.type != ZX_STRING || key.heap->length >= 64) {
-    zx_error("unsupported DOM member name");
+  if (key.type != ZX_STRING) {
+    zx_error("a member name must be a string");
   }
   for (size_t i = 0; i < key.heap->length; i++) {
     unsigned c = key.heap->text[i];
-    if (!c || c > 127) {
-      zx_error("unsupported DOM member name");
+    if (!c || c > 127 || i == 63) {
+      strcpy(name, "[other]"); /* nor one like this */
+      return;
     }
     name[i] = (char)c;
   }
@@ -603,9 +605,11 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_overlays.h"
 #include "dom_raster.h"
 #include "dom_style.h"
+#include "dom_layout.h"
+#include "dom_style_objects.h"
+#include "dom_geometry.h"
 #include "dom_inner_text.h"
 #include "dom_canvas.h"
-#include "dom_geometry.h"
 #include "dom_cookies.h"
 #include "dom_history.h"
 #include "dom_messages.h"
@@ -864,8 +868,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (!strcmp(name, "cookie")) {
       return document_cookies(r, node, NULL);
     }
-    if (!strcmp(name, "elementFromPoint")) {
-      return zx_native_closure(r, geometry_method, &node->self, 1);
+    if (token_in("elementFromPoint elementsFromPoint", name)) {
+      ZxValue pair[] = {node->self, zx_boolean(!strcmp(name, "elementsFromPoint"))};
+      return zx_native_closure(r, geometry_method, pair, 2);
     }
 
     static const struct {
@@ -1016,8 +1021,14 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (!strcmp(name, "getBoundingClientRect")) {
       return zx_native_closure(r, geometry_method, &node->self, 1);
     }
-    if (!strcmp(name, "innerText")) {
+    if (token_in("innerText outerText", name)) {
       return inner_text(r, node);
+    }
+    if (!strcmp(name, "prefix")) {
+      return text_or_null(r, node->prefix);
+    }
+    if (!strcmp(name, "currentCSSZoom")) {
+      return zx_number(1);
     }
     ZxValue overlay = read_overlay(r, node, name);
     if (overlay.type != ZX_VOID) {
@@ -1117,18 +1128,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       }
       return node->sheet;
     }
-    if (token_in("clientWidth clientHeight offsetWidth offsetHeight", name)) {
-      if (tree_root(node)->html.type != HTML_DOCUMENT) {
-        return zx_number(0);
-      }
-      for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
-        char display[512];
-        author_style(r, p, NULL, "display", display);
-        if (!strcmp(*display ? display : default_display(p), "none")) {
-          return zx_number(0);
-        }
-      }
-      return zx_number(round(element_size(r, node, strstr(name, "Width") != NULL, 0)));
+    ZxValue place = read_place(r, node, name);
+    if (place.type != ZX_VOID) {
+      return place;
     }
     if (!strcmp(name, "dataset")) {
       return dataset(r, node);
@@ -1290,6 +1292,14 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     write_attribute(r, node, aria, none ? zx_void() : zx_text(r, args[2]), none);
   } else if (!strcmp(name, "innerText") && node->html.type == HTML_ELEMENT) {
     set_inner_text(r, node, args[2]);
+  } else if (!strcmp(name, "outerText") && node->html.type == HTML_ELEMENT) {
+    set_outer_text(r, node, args[2]);
+  } else if (!strcmp(name, "style") && node->html.type == HTML_ELEMENT) {
+    zx_set(r, read_node(r, node, name, args[1]), zx_utf8(r, "cssText"), args[2]);
+  } else if (!strcmp(name, "scrollTop") && node->html.type == HTML_ELEMENT) {
+    scroll_element(r, node, NAN, finite_number(r, args[2]));
+  } else if (!strcmp(name, "scrollLeft") && node->html.type == HTML_ELEMENT) {
+    scroll_element(r, node, finite_number(r, args[2]), NAN);
   } else if (!strcmp(name, "outerHTML")) {
     insert_markup(r, node, NULL, args[2]);
   } else if (node->html.type == HTML_ELEMENT && token_list_named(node, name) >= 0) {
@@ -1350,7 +1360,11 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (!attr) {
       if (node->definition.type != ZX_FUNCTION &&
           read_node(r, node, name, args[1]).type != ZX_VOID) {
-        zx_error("unsupported DOM assignment %s", name);
+        char message[192];
+        snprintf(message, sizeof message,
+                 "Cannot set property %s of #<%s> which has only a getter", name,
+                 class_name_of(node));
+        dom_exception(r, "TypeError", message);
       }
       write_own(r, &node->self.heap->items[2], args[1], args[2]);
       return zx_void();

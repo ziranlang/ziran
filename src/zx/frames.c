@@ -243,7 +243,14 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
   }
   for (size_t i = 2; i < count; i += 5) {
     ZxValue result = callbacks[i + 2];
-    if (changed == ZX_FRAME_REBUILD || (result.type == ZX_BOOLEAN && !result.number)) {
+    if (changed == ZX_FRAME_REBUILD) {
+      /* The rebuild gives other values anew. A scroll place exists only here. */
+      if (result.type == ZX_OBJECT && events.heap == zx_ui.events.heap) {
+        zx_ui_scroll_frame((int)callbacks[i + 1].number, result);
+      }
+      continue;
+    }
+    if (result.type == ZX_BOOLEAN && !result.number) {
       continue;
     }
     if (result.type == ZX_OBJECT) {

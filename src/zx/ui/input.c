@@ -665,6 +665,24 @@ void zx_ui_input_reveal_line(Node *node, AppClip *box) {
   }
 }
 
+/* The focused field moved with its scroll box, and nothing else changed. */
+void zx_ui_input_follow(void) {
+  const Node *focused = zx_ui_input_node();
+  AppEditor *view = &zx_ui.bundle->scene.editor;
+  if (!focused || !view->visible) {
+    return;
+  }
+  for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) {
+    const AppButton *button = &zx_ui.bundle->scene.button[i];
+    if (button->kind == 3 && button->arg == focused - zx_ui.bundle->node) {
+      view->x = button->x;
+      view->y = button->y;
+      view->clip = focused->clip;
+      return;
+    }
+  }
+}
+
 void zx_ui_input_paint(void) {
   Node *focused = zx_ui_input_node();
   if (focused) {

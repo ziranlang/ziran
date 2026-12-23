@@ -107,8 +107,73 @@ static void dialog_scroll(void) {
   assert(node("title")->y >= 0 && node("actions")->h > 0);
 }
 
+/* Scroll with the wheel, then compare the moved picture with a full layout. */
+static void field_scroll(const char *id, int moves) {
+  const AppEditor *editor = &zx_ui.bundle->scene.editor;
+  if (moves >= 0) {
+    zx_ui_input_focus(ui_node_find(zx_ui.bundle, id));
+    zx_ui_update();
+    assert(editor->visible && editor->y == node(id)->y);
+  }
+  int editor_y = editor->y, below_y = node("below")->y;
+  unsigned long updates = zx_ui_update_count();
+  zx_ui_scroll_delta(0, 40);
+  zx_ui_scroll_delta(0, 30);
+  assert(zx_ui_update_count() == updates);
+  assert(node("below")->y == below_y - 70);
+  if (moves >= 0) {
+    assert(editor->y == editor_y - 70 * moves && editor->y == node(id)->y);
+  }
+  AppEditor kept = *editor;
+  zx_ui_update();
+  assert(node("below")->y == below_y - 70);
+  assert(editor->visible == kept.visible && editor->y == kept.y && editor->x == kept.x);
+  assert(!kept.visible || !memcmp(&editor->clip, &kept.clip, sizeof kept.clip));
+  zx_ui_scroll_delta(0, -70);
+  assert(node("below")->y == below_y && editor->y == editor_y);
+}
+
+/* A place that only the layout of the same frame makes reachable. */
+static void grow_checks(void) {
+  zx_ui_frame(1000);
+  assert(node("grow")->scroll->y == 700 && node("grow")->scroll->layout_y == 700);
+  zx_ui_frame(2000);
+  assert(node("grow")->scroll->y == 1100 && node("grow")->scroll->layout_y == 1100);
+  zx_ui_frame(3000);
+  assert(node("grow")->scroll->max_y == 1650 && node("grow")->scroll->y == 1650);
+}
+
+static void field_checks(void) {
+  grow_checks();
+  zx_ui.pointer.valid = 1;
+  zx_ui.pointer.x = 10;
+  zx_ui.pointer.y = node("box")->y + 10;
+  field_scroll("outside", 0);
+  field_scroll("inside", 1);
+  /* Text that still waits for its rebuild asks for the layout. */
+  zx_ui.editor_refresh_at = zx_frame_clock() + 180;
+  unsigned long updates = zx_ui_update_count();
+  zx_ui_scroll_delta(0, 40);
+  assert(zx_ui_update_count() > updates);
+  zx_ui_scroll_delta(0, -40);
+  zx_ui_input_focus(-1);
+  zx_ui_update();
+  /* The keyboard alone changes nothing; an outline it paints does. */
+  zx_ui.dialogs.keyboard = 1;
+  zx_ui_update();
+  assert(!zx_ui.dialogs.outlined);
+  field_scroll(NULL, -1);
+  ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, ui_node_find(zx_ui.bundle, "press"), 1);
+  zx_ui_update();
+  assert(zx_ui.dialogs.outlined);
+  updates = zx_ui_update_count();
+  zx_ui_scroll_delta(0, 40);
+  assert(zx_ui_update_count() > updates);
+}
+
 int main(int argc, char **argv) {
-  assert(argc == 2 || (argc == 3 && !strcmp(argv[2], "dialog")));
+  assert(argc == 2 ||
+         (argc == 3 && (!strcmp(argv[2], "dialog") || !strcmp(argv[2], "field"))));
   FILE *f = fopen(argv[1], "rb");
   assert(f);
   fseek(f, 0, SEEK_END);
@@ -121,6 +186,14 @@ int main(int argc, char **argv) {
   zx_load(&runtime, bytes, n);
   zx_start(&runtime);
   zx_ui_open(&runtime);
+  if (argc == 3 && !strcmp(argv[2], "field")) {
+    field_checks();
+    zx_ui_close();
+    zx_dispose(&runtime);
+    free(bytes);
+    puts("Native field scroll: a focused field moves with its box without a layout");
+    return 0;
+  }
   if (argc == 3) {
     dialog_scroll();
     zx_ui_close();

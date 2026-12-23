@@ -21,6 +21,7 @@ typedef struct {
   /* Whether the keyboard focus ring painted just past the overlay range on the
    * last full rebuild; the retained dialog scroll translates it too. */
   int ring_paint;
+  int outlined; /* The focus outline is a paint of its own, after the content. */
 } DialogState;
 
 int ui_dialog_sync(DialogState *, Bundle *);

@@ -165,9 +165,13 @@ void zx_ui_redraw(void) {
 
 enum Refresh { LAYOUT, REBUILD, RESTYLE };
 
+static int settled_surface(void) {
+  return !zx_ui.popovers.count && !zx_ui.dropdown.open && !zx_ui.pending_focus &&
+         !zx_ui.reveal_focus && !zx_ui_motion_pending();
+}
+
 static int stable_surface(void) {
-  return !zx_ui.popovers.count && !zx_ui.dropdown.open && !zx_ui.focused_input &&
-         !zx_ui.pending_focus && !zx_ui.reveal_focus && !zx_ui_motion_pending();
+  return !zx_ui.focused_input && settled_surface();
 }
 
 static int can_keep_scene(void) {
@@ -405,7 +409,9 @@ static void update_frame(double time, enum Refresh refresh) {
   shift_scene(zx_ui.bundle, -zx_ui.scroll_y);
   zx_ui_input_paint();
   select_paint(&zx_ui.dropdown, zx_ui.bundle);
+  int painted = zx_ui.bundle->scene.npaint;
   ui_dialog_focus_paint(&zx_ui.dialogs, zx_ui.bundle);
+  zx_ui.dialogs.outlined = zx_ui.bundle->scene.npaint > painted;
   if (zx_ui.dialogs.count) {
     DialogLayer *last = &zx_ui.dialogs.layers[zx_ui.dialogs.count - 1];
     zx_ui.dialogs.ring_paint = zx_ui.bundle->scene.npaint == last->paint_to.paint + 1 &&
@@ -727,7 +733,10 @@ static int retain_dialog_scroll(DialogLayer *layer, int previous) {
 static int retain_scrollport(void) {
   // Android dispatches ordinary finger scrolls while the pointer is down,
   // without a capture. Keep the fixed dialog and translate only its body.
-  if (!stable_surface() ||
+  // A focused field stays: its text and caret follow the box around it. Only an
+  // edit that waits for its rebuild, or a transformed field, needs a layout.
+  if (!settled_surface() || zx_ui.editor_refresh_at ||
+      (zx_ui.focused_input && zx_ui.bundle->scene.editor.transformed) ||
       (zx_ui.pointer.down && (zx_ui.pointer.capture || !zx_ui.pointer_type ||
                               strcmp(zx_ui.pointer_type, "touch")))) {
     return 0;
@@ -744,13 +753,14 @@ static int retain_scrollport(void) {
     }
     // A focus outline is painted separately, outside the moving commands.
     if (!ui_dialog_allows(bundle, box->index) ||
-        (zx_ui.dialogs.keyboard && focus >= 0 && focus != box->index &&
+        (zx_ui.dialogs.outlined && focus >= 0 && focus != box->index &&
          ui_node_contains(bundle, box->index, focus))) {
       return 0;
     }
   }
   ScrollBox *pan = ui_scroll_pan(bundle, &zx_ui.scrolling);
   if (pan) {
+    zx_ui_input_follow();
     bundle->scene.pan = pan;
     int presented = present_retained_scroll(0, (AppScrollPaint){0});
     bundle->scene.pan = NULL;
@@ -759,13 +769,15 @@ static int retain_scrollport(void) {
     }
     return presented;
   }
-  if (!can_retain_scroll()) {
+  if (zx_ui.pointer.down || zx_ui.dialogs.count || zx_ui.dialogs.outlined ||
+      layout_sticky(bundle, -1)) {
     return 0;
   }
   AppScrollPaint scrollport = {0};
   if (!ui_scroll_reposition(zx_ui.bundle, &zx_ui.scrolling, &scrollport)) {
     return 0;
   }
+  zx_ui_input_follow();
   if (!present_retained_scroll(0, scrollport)) {
     return 0;
   }
@@ -786,12 +798,27 @@ int zx_ui_scroll_frame(int index, ZxValue result) {
     zx_error("frame scrollY requires finite pixels on a scroll container");
   }
   ScrollBox *box = node->scroll;
-  int next = y.number < 0 ? 0 : y.number > box->max_y ? box->max_y : (int)y.number;
+  ZxValue changed = zx_ui_get(result, "changed");
+  int rebuild = changed.type == ZX_BOOLEAN && zx_truth(changed);
+  box->asked = 1;
+  box->asked_y = limit_scroll(y.number, INT_MAX);
+  int next = limit_scroll(y.number, box->max_y);
   if (next == box->y) {
-    return ZX_FRAME_IDLE;
+    return rebuild ? ZX_FRAME_REBUILD : ZX_FRAME_IDLE;
   }
   box->y = next;
-  return ZX_FRAME_SCROLL;
+  return rebuild ? ZX_FRAME_REBUILD : ZX_FRAME_SCROLL;
+}
+
+/* The limits belong to the last layout. When this frame makes a new one, that one
+ * decides how far its contents scroll. */
+void zx_ui_scroll_asked(int layout) {
+  for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    if (box->asked && layout) {
+      box->y = box->asked_y;
+    }
+    box->asked = 0;
+  }
 }
 
 int zx_ui_present_scroll_frame(void) {

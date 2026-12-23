@@ -1,4 +1,5 @@
 #include "text_layout.h"
+#include "bidi.h"
 #include "text_input.h"
 #include "../platform.h"
 #include <ctype.h>
@@ -41,24 +42,80 @@ int text_font_width(TextFont f, const char *text) {
   return platform_text_width(f.font, f.size, f.weight, f.italic, f.spacing, text);
 }
 
+/* U+200D, U+200F, U+202C, U+202D and U+202E. */
+#define JOINER "\xe2\x80\x8d"
+#define RTL_MARK "\xe2\x80\x8f"
+#define POP_DIRECTION "\xe2\x80\xac"
+#define FORCE_LTR "\xe2\x80\xad"
+#define FORCE_RTL "\xe2\x80\xae"
+
+enum { MARK = 3 };
+
+/* Whether a cut at AT goes through letters that connect. */
+static int cuts(const char *text, size_t at) {
+  if (!at || (unsigned char)text[at] < 0xd8) {
+    return 0;
+  }
+  size_t before = at;
+  uint32_t left, right = text_point(text, at);
+  do {
+    do {
+      before--;
+    } while (before && ((unsigned char)text[before] & 0xc0) == 0x80);
+    left = text_point(text, before);
+  } while (before && bidi_transparent(left));
+  while (bidi_transparent(right)) {
+    at = next_point(text, at);
+    right = text_point(text, at);
+  }
+  return bidi_connects(left, right);
+}
+
+int text_part_width(TextFont font, const char *text, size_t length) {
+  char room[256];
+  char *part = length + MARK < sizeof room ? room : malloc(length + MARK + 1);
+  if (!part) {
+    abort();
+  }
+  memcpy(part, text, length);
+  strcpy(part + length, cuts(text, length) ? JOINER : "");
+  const int width = text_font_width(font, part);
+  if (part != room) {
+    free(part);
+  }
+  return width;
+}
+
 static int range_width(TextLayout *layout, size_t start, size_t end, TextFont font) {
-  if (end == layout->length) {
+  if (layout->forced && start < end) {
+    size_t lead;
+    char *drawn =
+        text_layout_drawn(layout, start, end, layout->levels[start] & 1, &lead);
+    const int width = text_font_width(font, drawn);
+    free(drawn);
+    return width;
+  }
+  const int before = layout->levels && cuts(layout->text, start);
+  const int after = layout->levels && cuts(layout->text, end);
+  if (end == layout->length && !before) {
     return text_font_width(font, layout->text + start);
   }
   char local[128];
   size_t length = end - start;
   char *text = local;
-  if (length >= sizeof local) {
+  if (length + 2 * MARK >= sizeof local) {
     if (!layout->scratch) {
-      layout->scratch = malloc(layout->length + 1);
+      layout->scratch = malloc(layout->length + 2 * MARK + 1);
       if (!layout->scratch) {
         abort();
       }
     }
     text = layout->scratch;
   }
-  memcpy(text, layout->text + start, length);
-  text[length] = 0;
+  strcpy(text, before ? JOINER : "");
+  char *at = text + (before ? MARK : 0);
+  memcpy(at, layout->text + start, length);
+  strcpy(at + length, after ? JOINER : "");
   return text_font_width(font, text);
 }
 
@@ -615,6 +672,10 @@ int text_layout_minimum(const char *text, TextBreakMode mode, TextFont font,
 
 void text_layout_dispose(TextLayout *layout) {
   free(layout->scratch);
+  free(layout->levels);
+  if (layout->pieces != &layout->one) {
+    free(layout->pieces);
+  }
   if (layout->lines != &layout->first) {
     free(layout->lines);
   }
@@ -636,17 +697,397 @@ size_t text_layout_hit(TextLayout *layout, size_t row, int x, int *upstream) {
     row = layout->count - 1;
   }
   TextLine line = layout->lines[row];
-  size_t at = line.start;
-  int previous = 0;
-  while (at < line.end) {
-    size_t next = next_point(layout->text, at);
-    int width = text_layout_width(layout, line.start, next);
-    if (x < previous + (width - previous) / 2) {
-      break;
+  size_t at = line.start, count;
+  const TextPiece *pieces = text_layout_row_pieces(layout, row, &count);
+  /* The piece under the point, or the one at the end that it is past. */
+  size_t under = 0;
+  while (under + 1 < count && x >= pieces[under + 1].x) {
+    under++;
+  }
+  if (count) {
+    const TextPiece *piece = &pieces[under];
+    const int rtl = piece->rtl;
+    int width = 0, previous = 0;
+    at = piece->start;
+    while (at < piece->end) {
+      size_t next = next_point(layout->text, at);
+      const int left = text_layout_span(layout, piece, piece->start, next, &width);
+      const int middle = (width - previous) / 2;
+      if (rtl ? x >= left + middle : x < left + previous + middle) {
+        break;
+      }
+      at = next;
+      previous = width;
     }
-    at = next;
-    previous = width;
+    const int base = text_layout_rtl(layout, row);
+    if (rtl != base && (at == piece->start || at == piece->end)) {
+      /* Beside another direction the point belongs to the text that runs like the
+       * paragraph, and at the edge of a line to its start or end. */
+      const int right = (at == piece->start) == rtl;
+      const size_t beside = right ? under + 1 : under - 1;
+      if (beside >= count) {
+        at = right != base ? line.end : line.start;
+      } else if (pieces[beside].rtl == base) {
+        at = right != base ? pieces[beside].start : pieces[beside].end;
+      }
+    }
   }
   *upstream = at == line.end && row + 1 < layout->count && line.next == line.end;
   return at;
+}
+
+int text_layout_plain(const char *text, size_t length) {
+  for (size_t at = 0; at < length; at++) {
+    const unsigned char byte = (unsigned char)text[at];
+    /* Hebrew and Arabic begin at U+0590. Most of what is above has no order either. */
+    if (byte < 0xd6 || byte == 0xe1 || (byte >= 0xe3 && byte <= 0xee)) {
+      continue;
+    }
+    const BidiType type = bidi_type(text_point(text, at));
+    if (type == BIDI_R || type == BIDI_AL || type == BIDI_AN || type >= BIDI_LRE) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+int text_first_direction(const char *text, size_t length) {
+  for (size_t at = 0; at < length; at = next_point(text, at)) {
+    const BidiType type = bidi_type(text_point(text, at));
+    if (type <= BIDI_AL) {
+      return type == BIDI_L ? BIDI_LTR : BIDI_RTL;
+    }
+  }
+  return BIDI_AUTO;
+}
+
+enum { LEVEL = 127, FROM_RIGHT = 128 };
+
+typedef struct {
+  BidiCharacter *items;
+  size_t *places; /* Of the bytes, or SIZE_MAX for what a frame adds. */
+  size_t count, room;
+} Paragraph;
+
+static void put(Paragraph *text, uint32_t point, unsigned type, size_t place) {
+  if (text->count == text->room) {
+    text->room = text->room ? text->room * 2 : 64;
+    text->items = realloc(text->items, text->room * sizeof *text->items);
+    text->places = realloc(text->places, text->room * sizeof *text->places);
+    if (!text->items || !text->places) {
+      abort();
+    }
+  }
+  text->items[text->count] =
+      (BidiCharacter){.point = point, .type = (unsigned char)type};
+  text->places[text->count++] = place;
+}
+
+/* Opens the frames from OUTER, which is around INNER, to INNER. */
+static void open_frames(Paragraph *text, const TextFrame *frames, int outer,
+                        int inner) {
+  if (inner != outer) {
+    open_frames(text, frames, outer, frames[inner - 1].around);
+    put(text, 0, frames[inner - 1].opens, SIZE_MAX);
+  }
+}
+
+static int encloses(const TextFrame *frames, int outer, int inner) {
+  while (inner && inner != outer) {
+    inner = frames[inner - 1].around;
+  }
+  return inner == outer;
+}
+
+static void enter_frame(Paragraph *text, const TextFrame *frames, int from, int to) {
+  while (!encloses(frames, from, to)) {
+    const unsigned opened = frames[from - 1].opens;
+    put(text, 0, opened >= BIDI_LRI ? BIDI_PDI : BIDI_PDF, SIZE_MAX);
+    from = frames[from - 1].around;
+  }
+  open_frames(text, frames, from, to);
+}
+
+void text_layout_direct(TextLayout *layout, int direction, const TextFrame *frames,
+                        int whole) {
+  if (direction != BIDI_RTL && !frames &&
+      text_layout_plain(layout->text, layout->length)) {
+    return;
+  }
+  layout->levels = malloc(layout->length + 1);
+  if (!layout->levels) {
+    abort();
+  }
+  Paragraph text = {0};
+  size_t at = 0;
+  for (;;) {
+    int frame = 0;
+    text.count = 0;
+    size_t start = at;
+    while (at < layout->length && layout->text[at] != '\n') {
+      if (frames) {
+        const size_t run = text_layout_run(layout, at);
+        const int next = run < layout->run_count && layout->runs[run].frame
+                             ? layout->runs[run].frame
+                             : whole;
+        enter_frame(&text, frames, frame, next);
+        frame = next;
+        layout->forced |= next && (frames[next - 1].opens == BIDI_LRO ||
+                                   frames[next - 1].opens == BIDI_RLO);
+      }
+      const uint32_t point = text_point(layout->text, at);
+      const BidiType type = bidi_type(point);
+      layout->forced |= type == BIDI_LRO || type == BIDI_RLO;
+      put(&text, point, type, at);
+      at = next_point(layout->text, at);
+    }
+    const int base = bidi_resolve(text.items, text.count, direction);
+    const unsigned char side = base ? FROM_RIGHT : 0;
+    for (size_t i = text.count, ends = 0; i--;) { /* Rule L1 for tabs */
+      const unsigned type = text.items[i].type;
+      ends = type == BIDI_S || type == BIDI_B ||
+             (ends && (type == BIDI_WS || type == BIDI_BN || type >= BIDI_LRE));
+      if (ends && text.items[i].level != BIDI_REMOVED) {
+        text.items[i].level = (unsigned char)base;
+      }
+    }
+    unsigned char level = (unsigned char)base;
+    size_t byte = start;
+    for (size_t i = 0; i < text.count; i++) {
+      if (text.places[i] == SIZE_MAX) {
+        continue;
+      }
+      /* Characters without a level go with the one before them. */
+      level = text.items[i].level == BIDI_REMOVED ? level : text.items[i].level;
+      const size_t next = next_point(layout->text, text.places[i]);
+      while (byte < next) {
+        layout->levels[byte++] = level | side;
+      }
+    }
+    layout->levels[at] = (unsigned char)base | side;
+    if (at == layout->length) {
+      break;
+    }
+    at++;
+  }
+  free(text.items);
+  free(text.places);
+}
+
+int text_layout_rtl(const TextLayout *layout, size_t row) {
+  return layout->levels && layout->count &&
+         (layout->levels[layout->lines[row].start] & FROM_RIGHT) != 0;
+}
+
+int text_layout_turns(const TextLayout *layout, size_t offset) {
+  return layout->levels && (layout->levels[offset] & 1);
+}
+
+static TextPiece *add_piece(TextLayout *layout, TextPiece piece) {
+  if (!layout->pieces) {
+    layout->pieces = &layout->one;
+    layout->piece_capacity = 1;
+  } else if (layout->piece_count == layout->piece_capacity) {
+    TextPiece *old = layout->pieces == &layout->one ? NULL : layout->pieces;
+    layout->piece_capacity = old ? layout->piece_capacity * 2 : 4;
+    layout->pieces = realloc(old, layout->piece_capacity * sizeof *layout->pieces);
+    if (!layout->pieces) {
+      abort();
+    }
+    if (!old) {
+      layout->pieces[0] = layout->one;
+    }
+  }
+  layout->pieces[layout->piece_count] = piece;
+  return &layout->pieces[layout->piece_count++];
+}
+
+int text_layout_piece_width(TextLayout *layout, const TextPiece *piece) {
+  return piece->width >= 0 ? piece->width
+                           : text_layout_width(layout, piece->start, piece->end);
+}
+
+int text_layout_span(TextLayout *layout, const TextPiece *piece, size_t start,
+                     size_t end, int *width) {
+  const int before = text_layout_width(layout, piece->start, start);
+  const int after = end == piece->end ? text_layout_piece_width(layout, piece)
+                                      : text_layout_width(layout, piece->start, end);
+  *width = after - before;
+  return piece->x +
+         (piece->rtl ? text_layout_piece_width(layout, piece) - after : before);
+}
+
+/* Where the spaces and isolates at the end of a line begin, which stand as in the
+ * paragraph: rule L1. */
+static size_t line_words(const TextLayout *layout, size_t start, size_t end) {
+  while (end > start) {
+    size_t last = end;
+    do {
+      last--;
+    } while (last > start && ((unsigned char)layout->text[last] & 0xc0) == 0x80);
+    const BidiType type = bidi_type(text_point(layout->text, last));
+    if (type < BIDI_BN || type == BIDI_ON) {
+      break;
+    }
+    end = last;
+  }
+  return end;
+}
+
+const TextPiece *text_layout_pieces(TextLayout *layout, size_t start, size_t shown,
+                                    size_t end, size_t *count) {
+  layout->piece_count = 0;
+  const unsigned char *levels = layout->levels;
+  const int rtl = levels && (levels[start] & FROM_RIGHT);
+  const size_t words = levels ? line_words(layout, start, end) : end;
+  int highest = 0;
+  for (size_t at = start; at < end;) {
+    size_t stop = end;
+    unsigned char level = 0;
+    if (levels) {
+      level = at < words ? levels[at] & LEVEL : rtl;
+      stop = at < words && stop > words ? words : stop;
+      for (size_t i = at + 1; i < stop && at < words; i++) {
+        if ((levels[i] & LEVEL) != level) {
+          stop = i;
+        }
+      }
+    }
+    if (layout->run_count) {
+      const size_t run = text_layout_run(layout, at);
+      const size_t last = run < layout->run_count ? layout->runs[run].end : end;
+      stop = last < stop ? last : stop;
+    }
+    highest = level > highest ? level : highest;
+    add_piece(layout, (TextPiece){at, stop, 0, -1, level & 1, level});
+    at = stop;
+  }
+  TextPiece *pieces = layout->pieces;
+  for (int level = highest; level > 0; level--) { /* Rule L2 */
+    for (size_t i = 0; i < layout->piece_count; i++) {
+      size_t last = i;
+      while (last < layout->piece_count && pieces[last].level >= level) {
+        last++;
+      }
+      for (size_t a = i, b = last; a + 1 < b; a++) {
+        const TextPiece piece = pieces[a];
+        pieces[a] = pieces[--b];
+        pieces[b] = piece;
+      }
+      i = last;
+    }
+  }
+  size_t used = 0;
+  for (size_t i = 0; i < layout->piece_count; i++) {
+    TextPiece *last = used ? &pieces[used - 1] : NULL, piece = pieces[i];
+    /* Numbers have a level of their own, but follow the letters before them. */
+    if (last && last->rtl == piece.rtl && last->level != piece.level &&
+        (piece.rtl ? piece.end == last->start : last->end == piece.start) &&
+        text_layout_run(layout, last->start) == text_layout_run(layout, piece.start)) {
+      last->start = piece.rtl ? piece.start : last->start;
+      last->end = piece.rtl ? last->end : piece.end;
+      continue;
+    }
+    pieces[used++] = piece;
+  }
+  layout->piece_count = used;
+  int x = rtl && shown < end ? text_layout_width(layout, start, shown) -
+                                   text_layout_width(layout, start, end)
+                             : 0;
+  for (size_t i = 0; i < used; i++) {
+    pieces[i].x = x;
+    if (levels) {
+      /* Together they are as wide as the line, whose width is in whole pixels. */
+      pieces[i].width = text_layout_width(layout, start, pieces[i].end) -
+                        text_layout_width(layout, start, pieces[i].start);
+      x += pieces[i].width;
+    } else if (i + 1 < used) {
+      pieces[i].width = text_layout_width(layout, pieces[i].start, pieces[i].end);
+      x += pieces[i].width;
+    }
+  }
+  *count = used;
+  return pieces;
+}
+
+/* Where the spaces at which a line wrapped begin. */
+static size_t row_words(const TextLayout *layout, size_t row) {
+  const TextLine line = layout->lines[row];
+  size_t words = line.end;
+  while (row + 1 < layout->count && line.next == line.end && words > line.start &&
+         layout->text[words - 1] == ' ') {
+    words--;
+  }
+  return words;
+}
+
+const TextPiece *text_layout_row_pieces(TextLayout *layout, size_t row, size_t *count) {
+  const TextLine line = layout->lines[row];
+  return text_layout_pieces(layout, line.start, row_words(layout, row), line.end,
+                            count);
+}
+
+int text_layout_row_width(TextLayout *layout, size_t row) {
+  return text_layout_width(layout, layout->lines[row].start, row_words(layout, row));
+}
+
+int text_layout_caret(TextLayout *layout, size_t row, size_t offset) {
+  const TextLine line = layout->lines[row];
+  if (!layout->levels) {
+    return text_layout_width(layout, line.start, offset);
+  }
+  size_t count;
+  const TextPiece *pieces = text_layout_row_pieces(layout, row, &count);
+  const int base = text_layout_rtl(layout, row);
+  const TextPiece *last = count ? &pieces[count - 1] : NULL;
+  if (offset == line.start || offset == line.end) {
+    return !last                            ? 0
+           : (offset == line.start) != base ? pieces->x
+                                            : last->x + last->width;
+  }
+  /* Between two directions the caret stays with the text that runs like the paragraph.
+   */
+  const TextPiece *best = NULL;
+  for (size_t i = 0; i < count; i++) {
+    const TextPiece *piece = &pieces[i];
+    if (offset >= piece->start && offset <= piece->end &&
+        (!best || (best->rtl != base && piece->rtl == base))) {
+      best = piece;
+    }
+  }
+  int width;
+  const int x = text_layout_span(layout, best, best->start, offset, &width);
+  return best->rtl ? x : x + width;
+}
+
+char *text_layout_drawn(const TextLayout *layout, size_t start, size_t end, int rtl,
+                        size_t *lead) {
+  const char *text = layout->text;
+  const char *open = "", *close = "";
+  if (rtl) {
+    open = close = RTL_MARK;
+  }
+  /* What an override or a bdo element turns needs the same here. */
+  for (size_t at = start; layout->levels && at < end; at = next_point(text, at)) {
+    const BidiType type = bidi_type(text_point(text, at));
+    if (rtl ? type == BIDI_L || type == BIDI_EN || type == BIDI_AN
+            : type == BIDI_R || type == BIDI_AL) {
+      open = rtl ? FORCE_RTL : FORCE_LTR;
+      close = POP_DIRECTION;
+      break;
+    }
+  }
+  const int before = layout->levels && cuts(text, start);
+  const int after = layout->levels && cuts(text, end);
+  char *drawn = malloc(end - start + 4 * MARK + 1);
+  if (!drawn) {
+    abort();
+  }
+  strcpy(drawn, open);
+  strcat(drawn, before ? JOINER : "");
+  *lead = strlen(drawn);
+  memcpy(drawn + *lead, text + start, end - start);
+  strcpy(drawn + *lead + (end - start), after ? JOINER : "");
+  strcat(drawn + *lead + (end - start), close);
+  return drawn;
 }

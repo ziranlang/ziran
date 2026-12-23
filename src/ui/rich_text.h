@@ -25,7 +25,7 @@ static inline void rich_text_append(RichTextRuns *runs, size_t end, TextFont fon
     runs->items = items;
     runs->capacity = capacity;
   }
-  runs->items[runs->count++] = (TextRun){end, font, color, decoration, 0};
+  runs->items[runs->count++] = (TextRun){end, font, color, decoration, 0, 0};
 }
 
 static inline void rich_text_collect(Bundle *b, const Node *node, RichTextRuns *runs,

@@ -522,27 +522,15 @@ void select_paint(SelectMenu *menu, Bundle *b) {
     if (hot_row) {
       rectangle(b, menu->x + 1, y, menu->w - 2, menu->row, 0x2563eb, 0);
     }
-    if (b->scene.ntext >= MAX_TEXT) {
-      bundle_fatal("too many UI text lines");
-    }
-    int t = b->scene.ntext++;
-    b->scene.text[t] =
-        (AppText){.text = (char *)(group ? select_string(option, SEM_LABEL)
-                                         : option->option_label),
-                  .x = menu->x + 8,
-                  .y = y + (menu->row - height) / 2,
-                  .size = button->size,
-                  .font = button->font,
-                  .weight = group ? 1 : button->weight,
-                  .italic = button->italic,
-                  .color = option->select_disabled ? 0x888888
-                           : hot_row               ? 0xffffff
-                                                   : button->foreground,
-                  .clip_x = menu->x + 1,
-                  .clip_y = y,
-                  .clip_w = menu->w - 2,
-                  .clip_h = menu->row};
-    paint(b, PaintText, t);
+    layout_label(b, &b->style[field->style_id],
+                 group ? select_string(option, SEM_LABEL) : option->option_label,
+                 (TextFont){button->font, button->size, group ? 1 : button->weight,
+                            button->italic, 0},
+                 (AppClip){menu->x + 1, y, menu->w - 2, menu->row}, 7,
+                 y + (menu->row - height) / 2,
+                 option->select_disabled ? 0x888888
+                 : hot_row               ? 0xffffff
+                                         : button->foreground);
   }
   if (rows.count > visible && menu->w > 6) {
     int track = menu->h - 2, thumb = track * visible / rows.count;

@@ -20,8 +20,8 @@ typedef struct {
 
 /* What a line paints of a span. LINE is its place in the scene. */
 typedef struct {
-  int owner, line, inset, height;
-  size_t at, length;
+  int owner, line, inset, height, rtl;
+  size_t at, length, lead; /* LEAD bytes come before the text in what is drawn. */
 } Piece;
 
 static struct {
@@ -200,24 +200,10 @@ static void bounds(size_t *low, size_t *high) {
   *high = text->cursor < text->anchor ? text->anchor : text->cursor;
 }
 
-/* The width of LENGTH bytes from TEXT. */
-static int width(TextFont font, const char *text, size_t length) {
-  char room[256], *part = length < sizeof room ? room : malloc(length + 1);
-  if (!part) {
-    bundle_fatal("cannot measure the selection");
-  }
-  memcpy(part, text, length);
-  part[length] = 0;
-  int result = text_font_width(font, part);
-  if (part != room) {
-    free(part);
-  }
-  return result;
-}
-
-void ui_selection_piece(Bundle *b, int owner, size_t part, const char *text,
-                        size_t from, size_t length, int x, int y, int height, int top,
-                        TextFont font) {
+void ui_selection_piece(Bundle *b, int owner, size_t part, TextLayout *layout,
+                        const TextPiece *piece, size_t lead, int x, int y, int height,
+                        int top) {
+  const size_t from = piece->start, length = piece->end - piece->start;
   if (!selection.name || b != selection.bundle || !length) {
     return;
   }
@@ -244,14 +230,14 @@ void ui_selection_piece(Bundle *b, int owner, size_t part, const char *text,
   high = high > at ? high - at : 0;
   high = high < length ? high : length;
   if (low < high) {
-    int left = width(font, text + from, low);
-    layout_add_rect(b, x + left, y, width(font, text + from, high) - left, height,
-                    SELECTION_COLOR, 0, 0, 0);
+    int width;
+    const int left = text_layout_span(layout, piece, from + low, from + high, &width);
+    layout_add_rect(b, x + left - piece->x, y, width, height, SELECTION_COLOR, 0, 0, 0);
   }
   selection.pieces = grown(selection.pieces, selection.piece_count,
                            &selection.piece_room, sizeof *selection.pieces);
   selection.pieces[selection.piece_count++] =
-      (Piece){owner, b->scene.ntext, top, height, at, length};
+      (Piece){owner, b->scene.ntext, top, height, piece->rtl, at, length, lead};
 }
 
 static size_t after(const char *s, size_t at) {
@@ -259,6 +245,21 @@ static size_t after(const char *s, size_t at) {
     at++;
   } while (((unsigned char)s[at] & 0xc0) == 0x80 || (s[at] && text_joins(s, at)));
   return at;
+}
+
+static int line_width(const AppText *line) {
+  return text_font_width((TextFont){line->font, line->size, line->weight, line->italic,
+                                    line->letter_spacing},
+                         line->text);
+}
+
+/* Where the byte AT of a piece begins when WIDTH is that of all it draws. */
+static int place_x(const AppText *line, const Piece *piece, size_t at, int width) {
+  const TextFont font = {line->font, line->size, line->weight, line->italic,
+                         line->letter_spacing};
+  const int before =
+      at == piece->length ? width : text_part_width(font, line->text, piece->lead + at);
+  return line->x + (piece->rtl ? width - before : before);
 }
 
 /* The place between two characters nearest to X and Y, on a line at that height if
@@ -278,10 +279,7 @@ static size_t nearest(const Bundle *b, int x, int y, size_t *inside) {
       continue;
     }
     int top = line->y - piece->inset, bottom = top + piece->height;
-    int right =
-        line->x + text_font_width((TextFont){line->font, line->size, line->weight,
-                                             line->italic, line->letter_spacing},
-                                  line->text);
+    int right = line->x + line_width(line);
     long down = ly < top ? top - ly : ly >= bottom ? ly - bottom + 1 : 0;
     long aside = lx < line->x ? line->x - lx : lx > right ? lx - right : 0;
     long far = down * 100000 + aside;
@@ -296,23 +294,24 @@ static size_t nearest(const Bundle *b, int x, int y, size_t *inside) {
     return 0;
   }
   const AppText *line = &b->scene.text[found->line];
-  TextFont font = {line->font, line->size, line->weight, line->italic,
-                   line->letter_spacing};
+  const int whole = line_width(line), rtl = found->rtl;
+  const char *text = line->text + found->lead;
   size_t at = 0;
-  int left = line->x;
+  int from = place_x(line, found, 0, whole);
   *inside = found->at;
   while (at < found->length) {
-    size_t next = after(line->text, at);
-    int right = line->x + width(font, line->text, next);
+    size_t next = after(text, at);
+    next = next < found->length ? next : found->length;
+    const int to = place_x(line, found, next, whole), middle = from + (to - from) / 2;
     *inside = found->at + at;
-    if (found_x < left + (right - left) / 2) {
+    if (rtl ? found_x > middle : found_x < middle) {
       break;
     }
     at = next;
-    if (found_x < right) {
+    if (rtl ? found_x > to : found_x < to) {
       break;
     }
-    left = right;
+    from = to;
   }
   return found->at + at;
 }
@@ -396,9 +395,7 @@ static const Piece *piece_at(const Bundle *b, size_t at, int last) {
 
 static int piece_x(const Bundle *b, const Piece *piece, size_t at) {
   const AppText *line = &b->scene.text[piece->line];
-  TextFont font = {line->font, line->size, line->weight, line->italic,
-                   line->letter_spacing};
-  return line->x + width(font, line->text, at - piece->at);
+  return place_x(line, piece, at - piece->at, line_width(line));
 }
 
 int ui_selection_ends(const Bundle *b, SelectionEnd ends[2]) {

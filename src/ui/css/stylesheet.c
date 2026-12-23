@@ -2411,8 +2411,20 @@ void css_compute(const CssNode *node, Style *style) {
       style->flags |= STYLE_WEIGHT;
     }
     const char *direction = css_node_attribute(node, "dir");
-    if (direction && (!strcasecmp(direction, "rtl") || !strcasecmp(direction, "ltr"))) {
+    const int follows = css_direction_auto(node);
+    if (follows) {
+      style->text_direction = node->text_rtl;
+    } else if (direction &&
+               (!strcasecmp(direction, "rtl") || !strcasecmp(direction, "ltr"))) {
       style->text_direction = !strcasecmp(direction, "rtl");
+    }
+    if (!strcmp(node->tag, "bdo")) {
+      style->unicode_bidi = UNICODE_BIDI_ISOLATE_OVERRIDE;
+    } else if (follows && (!strcmp(node->tag, "input") || !strcmp(node->tag, "pre") ||
+                           !strcmp(node->tag, "textarea"))) {
+      style->unicode_bidi = UNICODE_BIDI_PLAINTEXT;
+    } else if (follows || direction) {
+      style->unicode_bidi = UNICODE_BIDI_ISOLATE;
     }
     if (!strcmp(node->tag, "ol")) {
       style->list_type = LIST_DECIMAL;

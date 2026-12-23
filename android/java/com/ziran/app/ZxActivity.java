@@ -2260,10 +2260,16 @@ public class ZxActivity extends ResultActivity {
             Math.round(Integer.parseInt(input[18]) * scale),
             Math.round(Integer.parseInt(input[19]) * scale),
             Math.round(Integer.parseInt(input[20]) * scale));
-        int align = Integer.parseInt(input[38]);
-        editor.setGravity((align == 1          ? android.view.Gravity.CENTER_HORIZONTAL
-                                  : align == 2 ? android.view.Gravity.END
-                                               : android.view.Gravity.START)
+        // TEXT_ALIGN_* and BIDI_* of the layout. The start and end follow each
+        // paragraph.
+        String[] align = input[38].split(" ");
+        final int[] sides = {android.view.Gravity.START,
+            android.view.Gravity.CENTER_HORIZONTAL, android.view.Gravity.RIGHT,
+            android.view.Gravity.LEFT, android.view.Gravity.END};
+        editor.setTextDirection(align[1].equals("1") ? View.TEXT_DIRECTION_RTL
+                : align[1].equals("0")               ? View.TEXT_DIRECTION_LTR
+                                       : View.TEXT_DIRECTION_FIRST_STRONG_LTR);
+        editor.setGravity(sides[Integer.parseInt(align[0])]
             | (input[11].equals("1") ? android.view.Gravity.TOP
                                      : android.view.Gravity.CENTER_VERTICAL));
         int x = Math.round(Integer.parseInt(input[4]) * scale + offsetX);

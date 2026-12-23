@@ -1,4 +1,5 @@
-/* Compile with src/ui/text_layout.c and src/ui/text_input.c, run from the root.
+/* Compile with src/ui/text_layout.c, src/ui/bidi.c and src/ui/text_input.c, run from
+ * the root.
  * Each line of line_breaks.txt has a text three times, with a broken bar where
  * Chromium 156 may end a line: word-break normal, break-all and keep-all. */
 #include "ui/text_layout.h"

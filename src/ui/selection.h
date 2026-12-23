@@ -41,9 +41,9 @@ void ui_selection_begin(Bundle *);
 /* Whether element INDEX lies in the element with the selection, or around it. */
 int ui_selection_touches(const Bundle *, int index);
 /* Records a piece of a line before it is painted, and paints what is behind it when it
- * is selected. OWNER and PART name the text, FROM and LENGTH the bytes of it. Y and
- * HEIGHT are the line's, and the text is drawn TOP below Y. */
-void ui_selection_piece(Bundle *, int owner, size_t part, const char *text, size_t from,
-                        size_t length, int x, int y, int height, int top,
-                        TextFont font);
+ * is selected. OWNER and PART name the text, and LEAD is that of text_layout_drawn().
+ * Y and HEIGHT are the line's, and the text is drawn TOP below Y. */
+void ui_selection_piece(Bundle *, int owner, size_t part, TextLayout *,
+                        const TextPiece *, size_t lead, int x, int y, int height,
+                        int top);
 #endif

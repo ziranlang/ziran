@@ -262,6 +262,16 @@ int css_tree_pseudo_valid(const char *name, size_t length, const char *argument)
   return 0;
 }
 
+static int one_direction(const char *value) {
+  return value && (!strcasecmp(value, "ltr") || !strcasecmp(value, "rtl"));
+}
+
+int css_direction_auto(const CssNode *node) {
+  const char *value = css_node_attribute(node, "dir");
+  return (value && !strcasecmp(value, "auto")) ||
+         (node->tag && !strcmp(node->tag, "bdi") && !one_direction(value));
+}
+
 int css_tree_pseudo_match(const CssNode *node, const char *name, size_t length,
                           const char *argument) {
   if (!css_tree_pseudo_valid(name, length, argument)) {
@@ -299,8 +309,12 @@ int css_tree_pseudo_match(const CssNode *node, const char *name, size_t length,
   if (named(name, length, "dir")) {
     const char *direction = "ltr";
     for (const CssNode *p = node; p; p = p->parent) {
+      if (css_direction_auto(p)) {
+        direction = p->text_rtl ? "rtl" : "ltr";
+        break;
+      }
       const char *value = css_node_attribute(p, "dir");
-      if (value && (!strcasecmp(value, "ltr") || !strcasecmp(value, "rtl"))) {
+      if (one_direction(value)) {
         direction = value;
         break;
       }

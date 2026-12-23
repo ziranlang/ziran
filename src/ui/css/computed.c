@@ -125,7 +125,8 @@ static int append_node(const CssNode *p, unsigned observed) {
   unsigned char position = css_cache_position(p);
   if (!append(&state, sizeof state) || !text(p->tag) || !text(id) ||
       !text(p->classes) || !text(p->inline_style) || !text(p->pseudo_element) ||
-      !append(&position, sizeof position)) {
+      !append(&position, sizeof position) ||
+      !append(&p->text_rtl, sizeof p->text_rtl)) {
     return 0;
   }
   if (css_indexed_positions() && (!append(&p->child_index, sizeof p->child_index) ||

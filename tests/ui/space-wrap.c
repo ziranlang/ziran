@@ -1,5 +1,5 @@
-/* Compile with src/ui/text_layout.c. Use deterministic cell advances so the
- * last word ends at the exact edge regardless of installed system fonts. */
+/* Compile with src/ui/text_layout.c and src/ui/bidi.c. Use deterministic cell advances
+ * so the last word ends at the exact edge regardless of installed system fonts. */
 #include "ui/text_layout.h"
 #include <assert.h>
 #include <stdio.h>

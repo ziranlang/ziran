@@ -220,7 +220,8 @@ typedef struct {
   int line_height;
   float letter_spacing;
   int padding_top, padding_right, padding_bottom, padding_left;
-  int align;
+  int align;     /* TEXT_ALIGN_* */
+  int direction; /* BIDI_LTR, BIDI_RTL or BIDI_AUTO */
   const char *text;
   size_t cursor, anchor;
   /* Active input-method composition: the underlined byte range inside text,
@@ -234,12 +235,14 @@ typedef struct {
   int paint_after;
 } AppEditor;
 
-static inline int app_editor_align_offset(int align, int space, int width) {
-  int spare = space - width;
-  if (spare <= 0 || align <= 0) {
-    return 0;
+/* How far text of a field is from the left when it is aligned to that SIDE: 0 left, 1
+ * center, 2 right. Longer text shows its start. */
+static inline int app_editor_align_offset(int side, int rtl, int space, int width) {
+  const int spare = space - width;
+  if (spare <= 0) {
+    return rtl ? spare : 0;
   }
-  return align == 1 ? spare / 2 : spare;
+  return side == 1 ? spare / 2 : side == 2 ? spare : 0;
 }
 
 enum { APP_IMAGE_TINT_CURRENT = 2 };

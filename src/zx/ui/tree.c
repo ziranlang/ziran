@@ -3,9 +3,11 @@
 #include "../events.h"
 #include "../styles.h"
 #include "../../ui/svg.h"
+#include "../../ui/bidi.h"
 #include "../../ui/scene3d.h"
 #include "../scene3d_values.h"
 #include "../../ui/css/internal.h"
+#include "../../ui/css/tree_selectors.h"
 #include "../../ui/layout/internal.h"
 #include "../../platform/compat.h"
 #include <stdlib.h>
@@ -2442,6 +2444,75 @@ static void finish_tree_styles(Bundle *b, int restyle_all) {
   css_cache_tree(0);
 }
 
+/* Whether what is inside an element has no part in the direction that the text around
+ * it gives. */
+static int own_direction(int index) {
+  const CssNode *node = &retained[index].css;
+  const int tag = zx_ui.bundle->node[index].tag;
+  const char *value = css_node_attribute(node, "dir");
+  return tag == UI_TAG_bdi || tag == UI_TAG_textarea || tag == UI_TAG_script ||
+         tag == UI_TAG_style ||
+         (value && (!strcasecmp(value, "ltr") || !strcasecmp(value, "rtl") ||
+                    !strcasecmp(value, "auto")));
+}
+
+/* The direction of the first letter inside element INDEX, or BIDI_AUTO. */
+static int first_direction(const Bundle *b, int index) {
+  const Node *node = &b->node[index];
+  if (text_field(node)) {
+    const char *value = attribute_text(node, SEM_VALUE);
+    value = value ? value : node->text ? node->text : "";
+    return text_first_direction(value, strlen(value));
+  }
+  size_t at = 0;
+  for (int i = 0; i <= node->nkids; i++) {
+    const Node *child = i < node->nkids ? &b->node[node->kids[i]] : NULL;
+    const size_t end = !child                 ? node->text_length
+                       : child->inline_offset ? child->inline_offset - 1
+                                              : child->parent_text_offset;
+    int found = at < end ? text_first_direction(node->text + at, end - at) : BIDI_AUTO;
+    if (found == BIDI_AUTO && child && !own_direction(node->kids[i])) {
+      found = first_direction(b, node->kids[i]);
+    }
+    if (found != BIDI_AUTO) {
+      return found;
+    }
+    at = !child || !child->inline_offset ? end
+         : child->inline_object          ? end + strlen("\xef\xbf\xbc")
+                                         : end + child->text_length;
+  }
+  return BIDI_AUTO;
+}
+
+static int automatic_directions; /* The tree has elements with dir="auto". */
+
+/* Their text is known once the tree is. */
+static void settle_directions(Bundle *b, int first, int end) {
+  for (int i = first; i < end && !automatic_directions; i++) {
+    automatic_directions = css_direction_auto(&retained[i].css);
+  }
+  if (!automatic_directions) {
+    return;
+  }
+  static unsigned char affected[BUNDLE_MAX_NODE];
+  css_cache_tree(1);
+  for (int i = 0; i < b->nnode; i++) {
+    const int parent = b->node[i].parent;
+    CssNode *css = &retained[i].css;
+    affected[i] = parent >= 0 && affected[parent];
+    if (css_direction_auto(css)) {
+      const unsigned char rtl = first_direction(b, i) == BIDI_RTL;
+      affected[i] |= rtl != css->text_rtl;
+      css->text_rtl = rtl;
+    }
+    if (affected[i]) {
+      apply_style(i);
+      b->style[b->node[i].style_id] = retained[i].base;
+    }
+  }
+  css_cache_tree(0);
+}
+
 /* Whether a selector anywhere could tell a rebuilt node from the one it
  * replaced. Attributes that no selector reads may change freely. */
 static int same_selector_inputs(const CssNode *old, const CssNode *next,
@@ -2718,6 +2789,7 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
     } else if (css_tree_info_needed()) {
       finish_binding_styles(b, index, mount.end_node);
     }
+    settle_directions(b, index, mount.end_node);
     styled_revision = css_revision();
     for (int i = 0; i < nodes; i++) {
       if (misplaced(i)) {
@@ -2857,6 +2929,8 @@ void zx_ui_tree_refresh(void) {
   if (css_tree_info_needed()) {
     finish_tree_styles(zx_ui.bundle, styles_before != zx_ui.stylesheet_count);
   }
+  automatic_directions = 0;
+  settle_directions(zx_ui.bundle, 0, zx_ui.bundle->nnode);
   styled_revision = css_revision();
   if (prior_count && !region_count && prior_age < REGION_LIFETIME &&
       styles_before == zx_ui.stylesheet_count) {

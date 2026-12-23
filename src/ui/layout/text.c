@@ -2,7 +2,9 @@
 #include "../tree.h"
 #include "../labels.h"
 #include "../selection.h"
+#include "../bidi.h"
 #include "../css/css.h"
+#include <limits.h>
 #include <stdint.h>
 #include "../../../modules/text/case.h"
 #include <math.h>
@@ -104,13 +106,20 @@ static char *copy_text(const char *source) {
   return text;
 }
 
+/* Adds a TEXT that the scene frees. */
+static void add_line(Bundle *b, int x, int y, TextFont font, unsigned long color,
+                     char *text) {
+  if (b->nlines >= MAX_TEXT + MAX_BUTTON) {
+    bundle_fatal("too many wrapped lines");
+  }
+  b->linepool[b->nlines++] = text;
+  layout_add_text(b, x, y, font.size, font.font, font.weight, font.italic, color, text);
+}
+
 void layout_append_line(Bundle *b, int x, int y, float size, int font, int weight,
                         int italic, unsigned long color, const char *line, int len) {
   char *buf;
 
-  if (b->nlines >= MAX_TEXT + MAX_BUTTON) {
-    bundle_fatal("too many wrapped lines");
-  }
   if (len < 0) {
     bundle_fatal("invalid line length");
   }
@@ -118,10 +127,48 @@ void layout_append_line(Bundle *b, int x, int y, float size, int font, int weigh
   if (!buf) {
     bundle_fatal("cannot allocate text line");
   }
-  b->linepool[b->nlines++] = buf;
   memcpy(buf, line, (size_t)len);
   buf[len] = 0;
-  layout_add_text(b, x, y, size, font, weight, italic, color, buf);
+  add_line(b, x, y, (TextFont){font, size, weight, italic, 0}, color, buf);
+}
+
+void layout_paint_row(Bundle *b, TextLayout *layout, size_t row, int x, int y,
+                      unsigned long color) {
+  size_t count, lead;
+  const TextPiece *pieces = text_layout_row_pieces(layout, row, &count);
+  for (size_t i = 0; i < count; i++) {
+    const TextPiece *piece = &pieces[i];
+    const size_t run = text_layout_run(layout, piece->start);
+    const TextRun part = run < layout->run_count
+                             ? layout->runs[run]
+                             : (TextRun){.font = layout->font, .color = color};
+    add_line(b, x + piece->x, y, part.font, part.color,
+             text_layout_drawn(layout, piece->start, piece->end, piece->rtl, &lead));
+    AppText *text = &b->scene.text[b->scene.ntext - 1];
+    text->letter_spacing = part.font.spacing;
+    text->decoration = part.decoration & 3;
+    text->decoration_color = part.color;
+  }
+}
+
+void layout_label(Bundle *b, const Style *style, const char *text, TextFont font,
+                  AppClip room, int inset, int y, unsigned long color) {
+  TextLayout layout;
+  text_layout_init(&layout, text, INT_MAX / 4, 0, font);
+  text_layout_direct(&layout, css_text_base(style), NULL, 0);
+  const int first = b->scene.ntext;
+  const int x = style->text_direction && room.w
+                    ? room.x + room.w - inset - text_layout_row_width(&layout, 0)
+                    : room.x + inset;
+  layout_paint_row(b, &layout, 0, x, y, color);
+  for (int i = first; room.w && i < b->scene.ntext; i++) {
+    AppText *part = &b->scene.text[i];
+    part->clip_x = room.x;
+    part->clip_y = room.y;
+    part->clip_w = room.w;
+    part->clip_h = room.h;
+  }
+  text_layout_dispose(&layout);
 }
 
 LayoutLine layout_line(TextFont font, int height) {
@@ -166,6 +213,7 @@ typedef struct {
   unsigned decoration;
   int owner, object, height, placed;
   int select; /* 0, 1, or 2 and the element that is selected as a whole. */
+  int frame;  /* See TextRun. */
   LayoutMark from, to;
 } InlineMeta;
 
@@ -173,7 +221,53 @@ typedef struct {
   TextRun *items;
   InlineMeta *meta;
   size_t count, capacity;
+  TextFrame *frames;
+  int frame_count, whole; /* The frame around all text. */
 } InlineRuns;
+
+static void dispose_runs(InlineRuns *runs) {
+  free(runs->meta);
+  free(runs->items);
+  free(runs->frames);
+}
+
+static int add_frame(InlineRuns *runs, int around, unsigned opens) {
+  runs->frames =
+      realloc(runs->frames, (size_t)(runs->frame_count + 1) * sizeof *runs->frames);
+  if (!runs->frames) {
+    bundle_fatal("cannot allocate inline text runs");
+  }
+  runs->frames[runs->frame_count++] = (TextFrame){around, (unsigned char)opens};
+  return runs->frame_count;
+}
+
+/* What an inline element in the frame AROUND does to the direction of its text. */
+static int inline_frame(InlineRuns *runs, const Style *style, int around) {
+  const int rtl = style->text_direction, kind = style->unicode_bidi;
+  if (kind == UNICODE_BIDI_NORMAL) {
+    return around;
+  }
+  if (kind == UNICODE_BIDI_EMBED) {
+    return add_frame(runs, around, rtl ? BIDI_RLE : BIDI_LRE);
+  }
+  if (kind != UNICODE_BIDI_OVERRIDE) {
+    around = add_frame(runs, around,
+                       kind == UNICODE_BIDI_PLAINTEXT ? BIDI_FSI
+                       : rtl                          ? BIDI_RLI
+                                                      : BIDI_LRI);
+  }
+  return kind == UNICODE_BIDI_OVERRIDE || kind == UNICODE_BIDI_ISOLATE_OVERRIDE
+             ? add_frame(runs, around, rtl ? BIDI_RLO : BIDI_LRO)
+             : around;
+}
+
+/* The frame around all text of a block. */
+static int block_frame(InlineRuns *runs, const Style *style) {
+  return style->unicode_bidi == UNICODE_BIDI_OVERRIDE ||
+                 style->unicode_bidi == UNICODE_BIDI_ISOLATE_OVERRIDE
+             ? add_frame(runs, 0, style->text_direction ? BIDI_RLO : BIDI_LRO)
+             : 0;
+}
 
 static void append_run(InlineRuns *runs, size_t end, TextFont font, unsigned long color,
                        InlineMeta meta) {
@@ -187,6 +281,7 @@ static void append_run(InlineRuns *runs, size_t end, TextFont font, unsigned lon
         previous->decoration == meta.decoration &&
         runs->meta[runs->count - 1].owner == meta.owner &&
         runs->meta[runs->count - 1].select == meta.select &&
+        runs->meta[runs->count - 1].frame == meta.frame &&
         runs->meta[runs->count - 1].background == meta.background) {
       previous->end = end;
       return;
@@ -203,7 +298,8 @@ static void append_run(InlineRuns *runs, size_t end, TextFont font, unsigned lon
     runs->capacity = capacity;
   }
   runs->meta[runs->count] = meta;
-  runs->items[runs->count++] = (TextRun){end, font, color, meta.decoration, 0};
+  runs->items[runs->count++] =
+      (TextRun){end, font, color, meta.decoration, 0, meta.frame};
 }
 
 /* The lines at the text of NODE: its own, and those of what it is a block in. */
@@ -257,6 +353,8 @@ static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t s
       next.background = style->bg;
     }
     next.decoration |= style->decoration;
+    next.frame =
+        child->inline_object ? meta.frame : inline_frame(runs, style, meta.frame);
     next.select = run_select(b, node->kids[i], meta.select);
     if (next.select != meta.select || child->event != 0xffff ||
         ui_node_web_link(child) || label_target(b, node->kids[i]) >= 0) {
@@ -385,24 +483,50 @@ int layout_text_width(const Node *node, const Style *style, TextFont font) {
   return width;
 }
 
-/* Find a fitting UTF-8 boundary without measuring every growing prefix. */
-static size_t fitting_end(TextLayout *layout, TextLine line, int width) {
-  size_t low = line.start, high = line.end;
-  while (low < high) {
-    size_t mid = low + (high - low + 1) / 2;
-    while (mid < line.end && ((unsigned char)layout->text[mid] & 0xc0) == 0x80) {
+/* Leaves the part of a piece that is at most WIDTH wide: its first characters, or its
+ * LAST ones. Doesn't measure every growing part. */
+static void fit_piece(TextLayout *layout, TextPiece *piece, int width, int last) {
+  size_t *cut = last ? &piece->start : &piece->end;
+  size_t fits = last ? piece->end : piece->start, not = *cut;
+  for (;;) {
+    const size_t low = fits < not ? fits : not, high = fits < not ? not : fits;
+    size_t mid = low + (high - low) / 2;
+    while (mid > low && ((unsigned char)layout->text[mid] & 0xc0) == 0x80) {
+      mid--;
+    }
+    while (mid <= low || (mid < high && (layout->text[mid] & 0xc0) == 0x80)) {
       mid++;
     }
-    if (text_layout_width(layout, line.start, mid) <= width) {
-      low = mid;
+    if (mid >= high) {
+      break;
+    }
+    *cut = mid;
+    if (text_layout_width(layout, piece->start, piece->end) <= width) {
+      fits = mid;
     } else {
-      do {
-        mid--;
-      } while (mid > low && ((unsigned char)layout->text[mid] & 0xc0) == 0x80);
-      high = mid;
+      not = mid;
     }
   }
-  return low;
+  *cut = fits;
+}
+
+/* Leaves the COUNT pieces of a line that show in WIDTH, from its start on. Returns how
+ * wide they are. */
+static int fit_line(TextLayout *layout, size_t count, int width, int rtl) {
+  int used = 0;
+  for (size_t i = 0; i < count; i++) {
+    TextPiece *piece = &layout->pieces[rtl ? count - 1 - i : i];
+    const int whole = text_layout_piece_width(layout, piece);
+    if (used + whole > width) {
+      const int right = piece->x + whole;
+      fit_piece(layout, piece, width - used, piece->rtl != rtl);
+      piece->width = text_layout_width(layout, piece->start, piece->end);
+      piece->x = rtl ? right - piece->width : piece->x;
+      width = 0; /* Nothing after it shows. */
+    }
+    used += text_layout_piece_width(layout, piece);
+  }
+  return used;
 }
 
 /* The line that the texts and boxes from START to END share: as high as the highest
@@ -447,11 +571,10 @@ static LayoutLine line_text(LayoutLine line, TextFont font) {
   return text;
 }
 
-static void paint_run(Bundle *b, int x, int y, const char *text, size_t length,
-                      TextFont font, unsigned long color, unsigned lines,
-                      const Style *style) {
-  layout_append_line(b, x, y, font.size, font.font, font.weight, font.italic, color,
-                     text, (int)length);
+/* Paints a TEXT that the scene frees. */
+static void paint_run(Bundle *b, int x, int y, char *text, TextFont font,
+                      unsigned long color, unsigned lines, const Style *style) {
+  add_line(b, x, y, font, color, text);
   b->scene.text[b->scene.ntext - 1].letter_spacing = font.spacing;
   /* Text decoration draws with the text color unless a color is declared. */
   if (lines) {
@@ -488,6 +611,7 @@ static char *flow_text(Bundle *b, const Node *node, size_t start, size_t end,
   if (source != node->text && text != source) {
     free(source);
   }
+  runs->whole = block_frame(runs, style);
   for (int i = 0; i < node->nkids; i++) {
     const Node *child = &b->node[node->kids[i]];
     if (child->inline_offset && (child->inline_object || child->text_length)) {
@@ -495,6 +619,7 @@ static char *flow_text(Bundle *b, const Node *node, size_t start, size_t end,
                    (InlineMeta){.background = STYLE_TRANSPARENT,
                                 .owner = -1,
                                 .select = run_select(b, (int)(node - b->node), 0),
+                                .frame = runs->whole,
                                 .decoration = layout_decoration(b, node)});
       break;
     }
@@ -546,8 +671,7 @@ void layout_text_runs(Bundle *b, int index, size_t start, size_t end,
     take(context, &run);
     run.from = run.to;
   }
-  free(runs.meta);
-  free(runs.items);
+  dispose_runs(&runs);
   if (text != node->text) {
     free(text);
   }
@@ -581,8 +705,7 @@ static int range_width(Bundle *b, const Node *node, size_t start, size_t end,
   int width = text_layout_minimum(
       text, sizing & SIZE_MINIMUM ? minimum_mode(style, text) : maximum_mode(text),
       font, runs.items, runs.count);
-  free(runs.meta);
-  free(runs.items);
+  dispose_runs(&runs);
   if (text != node->text) {
     free(text);
   }
@@ -617,6 +740,91 @@ static size_t shown_lines(const Style *style) {
              : style->line_clamp;
 }
 
+/* A line whose pieces are painted, from X and Y on. */
+typedef struct {
+  int x, y;
+  LayoutLine box;
+  /* Of the text of the block itself. */
+  TextFont font;
+  unsigned long color;
+  unsigned decoration;
+  const Style *style;
+} PaintedLine;
+
+/* What shows an element inside a line grows with each of its pieces. */
+static void cover_owner(Node *owner, int x, int y, int w, int h) {
+  if (!owner->h) {
+    owner->x = x;
+    owner->y = y;
+    owner->w = w;
+    owner->h = h;
+    return;
+  }
+  const int left = owner->x < x ? owner->x : x;
+  const int right = owner->x + owner->w > x + w ? owner->x + owner->w : x + w;
+  owner->x = left;
+  owner->w = right - left;
+  owner->h = y + h - owner->y;
+}
+
+/* The background of an inline element behind a piece of its text. */
+static void paint_behind(Bundle *b, TextLayout *layout, const InlineRuns *runs,
+                         const TextPiece *piece, const PaintedLine *line) {
+  const size_t at = text_layout_run(layout, piece->start);
+  const InlineMeta *meta = &runs->meta[at];
+  const int width = meta->object || meta->background == STYLE_TRANSPARENT
+                        ? 0
+                        : text_layout_piece_width(layout, piece);
+  if (width > 0) {
+    const LayoutLine place = line_text(line->box, runs->items[at].font);
+    layout_add_rect(b, line->x + piece->x, line->y + place.above, width, place.letters,
+                    meta->background, 0, 0, 0);
+  }
+}
+
+static void paint_piece(Bundle *b, const Node *node, size_t part, TextLayout *layout,
+                        const InlineRuns *runs, const TextPiece *piece,
+                        const PaintedLine *line) {
+  const int x = line->x + piece->x, y = line->y, height = line->box.height;
+  const int index = (int)(node - b->node);
+  const size_t at = text_layout_run(layout, piece->start);
+  const InlineMeta *meta = runs->count ? &runs->meta[at] : NULL;
+  Node *owner = meta && meta->owner >= 0 ? &b->node[meta->owner] : NULL;
+  const int linked = owner && (owner->event != 0xffff || ui_node_web_link(owner));
+  if (meta && meta->object) {
+    const int top = y + height - meta->height;
+    layout_scene_shift(b, meta->from, meta->to, x, top);
+    layout_shift_nodes(b, meta->object - 1, x, top);
+    runs->meta[at].placed = 1;
+    if (linked) {
+      layout_add_button(b, x, top, text_layout_piece_width(layout, piece), meta->height,
+                        0, NULL, owner->event, meta->owner, 9, 0, 0, 0, 0, 0, 0, 0);
+    }
+    return;
+  }
+  const TextRun *run = meta ? &runs->items[at] : NULL;
+  const TextFont font = run ? run->font : line->font;
+  const LayoutLine place = line_text(line->box, font);
+  const int width = owner ? text_layout_piece_width(layout, piece) : 0;
+  size_t lead;
+  char *text = text_layout_drawn(layout, piece->start, piece->end, piece->rtl, &lead);
+  ui_selection_piece(b, index, part, layout, piece, lead, x, y, height, place.top);
+  paint_run(b, x, y + place.top, text, font, run ? run->color : line->color,
+            run ? run->decoration : line->decoration, run ? NULL : line->style);
+  if (!owner || width <= 0) {
+    return;
+  }
+  if (linked) {
+    layout_add_button(b, x, y, width, height, 0, NULL, owner->event, meta->owner, 9, 0,
+                      0, 0, 0, 0, 0, 0);
+  }
+  if (label_target(b, meta->owner) >= 0) {
+    layout_add_button(b, x, y, width, height, 0, NULL, 0, meta->owner, 7, 0, 0, 0, 0, 0,
+                      0, 0);
+  }
+  cover_owner(owner, x, y, width, height);
+}
+
 int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int width,
                            const LayoutBox *box) {
   int y = box->content_y;
@@ -639,8 +847,7 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
   const unsigned lines = layout_decoration(b, node);
   if (!*text && (style->white_space == WHITE_SPACE_NORMAL ||
                  style->white_space == WHITE_SPACE_NOWRAP)) {
-    free(runs.meta);
-    free(runs.items);
+    dispose_runs(&runs);
     free(text);
     return y;
   }
@@ -674,6 +881,7 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
   TextLayout layout;
   text_layout_init_flow(&layout, text, width, mode, font, runs.items, runs.count,
                         box->first_line_advance);
+  text_layout_direct(&layout, css_text_base(style), runs.frames, runs.whole);
   size_t shown = !start && end == node->text_length ? shown_lines(style) : 0;
   shown = shown && shown < layout.count ? shown : layout.count;
   int keeps = style->white_space == WHITE_SPACE_PRE ||
@@ -691,102 +899,51 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
       line.end = words;
     }
     int advance_first = i ? 0 : box->first_line_advance;
-    const int align = css_text_align(style);
+    const int rtl = text_layout_rtl(&layout, i);
+    const int side = text_align_side(style->text_align, rtl);
     int x = box->content_x + (style->text_direction ? 0 : advance_first);
     int line_width = width - advance_first;
     int ellipsis = style->text_overflow == TEXT_OVERFLOW_ELLIPSIS &&
                    style->overflow_x != OVERFLOW_VISIBLE;
-    int text_width =
-        (align || ellipsis || cut) ? text_layout_width(&layout, line.start, words) : 0;
+    int text_width = (side || rtl || ellipsis || cut)
+                         ? text_layout_width(&layout, line.start, words)
+                         : 0;
     ellipsis = cut || (ellipsis && text_width > line_width);
     /* Truncation changes paint, not the line box's original font metrics. */
     const LayoutLine shared =
         shared_line(style, font, &runs, &layout, line.start, line.end);
     const int height = shared.height, top = line_text(shared, font).top;
-    int marker_width = ellipsis ? text_font_width(font, "…") : 0;
+    const int marker_width = ellipsis ? text_font_width(font, "…") : 0;
+    size_t count;
+    const TextPiece *pieces = text_layout_pieces(&layout, line.start, words,
+                                                 ellipsis ? words : line.end, &count);
+    /* In a line from right to left the places count from its left end, which is cut. */
+    int hidden = 0;
     if (ellipsis) {
-      line.end = fitting_end(&layout, line, line_width - marker_width);
-      text_width = text_layout_width(&layout, line.start, line.end);
+      const int shown_width = fit_line(&layout, count, line_width - marker_width, rtl);
+      hidden = rtl ? text_width - shown_width - marker_width : 0;
+      text_width = shown_width;
     }
-    if (align) {
-      int spare = line_width - text_width - marker_width;
-      if (ellipsis && spare < 0) {
-        spare = 0;
-      }
-      x += align == 1 ? spare / 2 : spare;
+    x += app_editor_align_offset(side, rtl, line_width, text_width + marker_width);
+    const PaintedLine painted = {x - hidden, y, shared, font, box->color, lines, style};
+    if (ellipsis && runs.count) {
+      /* Only letters give way to the mark, not what is behind them. */
+      pieces = text_layout_pieces(&layout, line.start, words, words, &count);
     }
-    int marker_x = x + text_width;
-    if (!runs.count) {
-      ui_selection_piece(b, (int)(node - b->node), start, text, line.start,
-                         line.end - line.start, x, y, height, top, font);
-      paint_run(b, x, y + top, text + line.start, line.end - line.start, font,
-                box->color, lines, style);
-    } else if (line.start < line.end) {
-      size_t first = text_layout_run(&layout, line.start);
-      size_t last = text_layout_run(&layout, line.end - 1);
-      size_t start = line.start;
-      for (size_t j = first; j <= last; j++) {
-        const TextRun *run = &runs.items[j];
-        size_t end = run->end < line.end ? run->end : line.end;
-        InlineMeta *meta = &runs.meta[j];
-        unsigned long background = meta->background;
-        int advance = j < last || background != STYLE_TRANSPARENT || meta->owner >= 0 ||
-                              meta->object
-                          ? text_layout_width(&layout, start, end)
-                          : 0;
-        if (meta->object) {
-          int dy = y + height - meta->height;
-          layout_scene_shift(b, meta->from, meta->to, x, dy);
-          layout_shift_nodes(b, meta->object - 1, x, dy);
-          meta->placed = 1;
-          Node *owner = meta->owner >= 0 ? &b->node[meta->owner] : NULL;
-          if (owner && (owner->event != 0xffff || ui_node_web_link(owner))) {
-            layout_add_button(b, x, dy, advance, meta->height, 0, NULL, owner->event,
-                              meta->owner, 9, 0, 0, 0, 0, 0, 0, 0);
-          }
-          x += advance;
-          start = end;
-          continue;
-        }
-        const LayoutLine place = line_text(shared, run->font);
-        if (advance > 0 && background != STYLE_TRANSPARENT) {
-          layout_add_rect(b, x, y + place.above, advance, place.letters, background, 0,
-                          0, 0);
-        }
-        ui_selection_piece(b, (int)(node - b->node), part, text, start, end - start, x,
-                           y, height, place.top, run->font);
-        paint_run(b, x, y + place.top, text + start, end - start, run->font, run->color,
-                  run->decoration, NULL);
-        if (meta->owner >= 0 && advance > 0) {
-          Node *owner = &b->node[meta->owner];
-          if (owner->event != 0xffff || ui_node_web_link(owner)) {
-            layout_add_button(b, x, y, advance, height, 0, NULL, owner->event,
-                              meta->owner, 9, 0, 0, 0, 0, 0, 0, 0);
-          }
-          if (label_target(b, meta->owner) >= 0) {
-            layout_add_button(b, x, y, advance, height, 0, NULL, 0, meta->owner, 7, 0,
-                              0, 0, 0, 0, 0, 0);
-          }
-          if (!owner->h) {
-            owner->x = x;
-            owner->y = y;
-            owner->w = advance;
-            owner->h = height;
-          } else {
-            int left = owner->x < x ? owner->x : x;
-            int right =
-                owner->x + owner->w > x + advance ? owner->x + owner->w : x + advance;
-            owner->x = left;
-            owner->w = right - left;
-            owner->h = y + height - owner->y;
-          }
-        }
-        x += advance;
-        start = end;
+    for (size_t j = 0; runs.count && j < count; j++) {
+      paint_behind(b, &layout, &runs, &pieces[j], &painted);
+    }
+    if (ellipsis && runs.count) {
+      fit_line(&layout, count, line_width - marker_width, rtl);
+    }
+    for (size_t j = 0; j < count; j++) {
+      if (pieces[j].start < pieces[j].end) {
+        paint_piece(b, node, part, &layout, &runs, &pieces[j], &painted);
       }
     }
     if (ellipsis) {
-      paint_run(b, marker_x, y + top, "…", strlen("…"), font, box->color, lines, style);
+      paint_run(b, rtl ? x : x + text_width, y + top, copy_text("…"), font, box->color,
+                lines, style);
     }
     y += height;
   }
@@ -800,8 +957,7 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
       layout_shift_nodes(b, meta->object - 1, -1000000, -1000000);
     }
   }
-  free(runs.meta);
-  free(runs.items);
+  dispose_runs(&runs);
   if (text != node->text) {
     free(text);
   }

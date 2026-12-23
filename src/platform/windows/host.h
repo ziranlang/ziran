@@ -21,6 +21,11 @@ int zx_windows_rename_handle(HANDLE file, HANDLE directory, const char *name);
 int zx_windows_executable(char *path, size_t size);
 void zx_windows_error_log(void);
 const void *zx_windows_map_file(const char *path, size_t *size);
+/* Addresses for SIZE bytes with no memory behind them, or NULL; commit gives
+ * memory to the bytes from FROM up to TO, and 0 when there is none. */
+void *zx_windows_reserve(size_t size);
+int zx_windows_commit(void *from, void *to);
+void zx_windows_release(void *span);
 FILE *zx_windows_open_regular(const char *path);
 int zx_windows_file_directory(FILE *file);
 FILE *zx_windows_open_beneath(int directory, const char *path);

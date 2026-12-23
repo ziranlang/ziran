@@ -320,6 +320,7 @@ void ui_dialog_layout(DialogState *state, Bundle *b, int document_scroll, int re
       if (b->scene.npaint >= MAX_PAINT) {
         bundle_fatal("too many paint commands");
       }
+      app_room(&b->scene, APP_ROOM_PAINT, b->scene.npaint + 1);
       b->scene.paint[b->scene.npaint++] =
           (AppPaint){.kind = PaintBackdrop, .index = (int)backdrop};
     }
@@ -385,6 +386,7 @@ void ui_dialog_focus_paint(const DialogState *state, Bundle *b) {
   if (b->scene.nrect >= MAX_RECT || b->scene.npaint >= MAX_PAINT) {
     bundle_fatal("too many focus rectangles");
   }
+  app_room(&b->scene, APP_ROOM_RECT, b->scene.nrect + 1);
   int groups = ui_node_transform_open(b, index);
   int rect = b->scene.nrect++;
   b->scene.rect[rect] = (AppRect){
@@ -404,6 +406,7 @@ void ui_dialog_focus_paint(const DialogState *state, Bundle *b) {
   if (b->scene.npaint >= MAX_PAINT) {
     bundle_fatal("too many focus rectangles");
   }
+  app_room(&b->scene, APP_ROOM_PAINT, b->scene.npaint + 1);
   b->scene.paint[b->scene.npaint++] =
       (AppPaint){.kind = PaintRect, .index = rect, .clipped = clipped, .clip = n->clip};
   ui_node_transform_close(b, groups);

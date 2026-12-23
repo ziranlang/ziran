@@ -181,6 +181,8 @@ static void rectangle(Bundle *b, int x, int y, int w, int h, unsigned long color
   if (b->scene.nrect == MAX_RECT || b->scene.npaint == MAX_PAINT) {
     bundle_fatal("too many range rectangles");
   }
+  app_room(&b->scene, APP_ROOM_RECT, b->scene.nrect + 1);
+  app_room(&b->scene, APP_ROOM_PAINT, b->scene.npaint + 1);
   int at = b->scene.nrect++;
   b->scene.rect[at] =
       (AppRect){.x = x, .y = y, .w = w, .h = h, .color = color, .radius = radius};
@@ -233,6 +235,7 @@ void range_paint(Bundle *b, Node *n, int x, int y, int w, int h, unsigned long c
   if (b->scene.nbutton == MAX_BUTTON) {
     bundle_fatal("too many range controls");
   }
+  app_room(&b->scene, APP_ROOM_BUTTON, b->scene.nbutton + 1);
   b->scene.button[b->scene.nbutton++] = (AppButton){
       .owner = b, .x = x, .y = y, .w = w, .h = h, .arg = (int)(n - b->node), .kind = 8};
 }

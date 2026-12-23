@@ -44,8 +44,10 @@ typedef struct {
   int font, weight, italic;
 } DeferredPosition;
 
-static DeferredPosition deferred[BUNDLE_MAX_NODE];
-static int ndef;
+/* Grows as a scene positions more elements, to at most BUNDLE_MAX_NODE. Entries
+ * are copied out before they are laid out, so they may move. */
+static DeferredPosition *deferred;
+static int ndef, deferred_size;
 static int cb_x, cb_y, cb_w, cb_h, cb_owner = -1;
 
 int layout_inset(const Style *st, int side, int extent) {
@@ -131,6 +133,24 @@ static void place_alone(const Bundle *b, const DeferredPosition *d, int across,
                        (over ? 0 : padding_of(outer, box, 2));
     *dy = top + layout_side(b, d->index, 1, bottom - top, align[1], turned[1]) - n->y;
   }
+}
+
+static int deferred_room(void) {
+  if (ndef < deferred_size) {
+    return 1;
+  }
+  if (deferred_size >= BUNDLE_MAX_NODE) {
+    return 0;
+  }
+  int size = deferred_size ? 2 * deferred_size : 64;
+  size = size < BUNDLE_MAX_NODE ? size : BUNDLE_MAX_NODE;
+  DeferredPosition *grown = realloc(deferred, (size_t)size * sizeof *grown);
+  if (!grown) {
+    bundle_fatal("out of memory");
+  }
+  deferred = grown;
+  deferred_size = size;
+  return 1;
 }
 
 static void layout_deferred(Bundle *b, const DeferredPosition *d) {
@@ -959,6 +979,8 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
                      (b->nnode > b->nstyle ? b->nnode : b->nstyle) + 1,
                      BUNDLE_MAX_NODE);
       }
+      app_room(&b->scene, APP_ROOM_NODE, b->nnode + 1);
+      app_room(&b->scene, APP_ROOM_STYLE, b->nstyle + 1);
       int id = b->nnode++;
       Node *item = &b->node[id];
       *item = (Node){.tag = UI_TAG_div,
@@ -1517,6 +1539,13 @@ static void restore_layout(Bundle *b, int index, const struct LayoutCache *cache
       count.lines > MAX_TEXT + MAX_BUTTON - from.lines) {
     bundle_fatal("retained layout exceeds scene capacity");
   }
+  App *scene = &b->scene;
+  app_room(scene, APP_ROOM_RECT, from.rect + count.rect);
+  app_room(scene, APP_ROOM_TEXT, from.text + count.text);
+  app_room(scene, APP_ROOM_BUTTON, from.button + count.button);
+  app_room(scene, APP_ROOM_IMAGE, from.image + count.image);
+  app_room(scene, APP_ROOM_PAINT, from.paint + count.paint);
+  app_room(scene, APP_ROOM_LINE, from.lines + count.lines);
   for (int i = 0; i < cache->nodes; i++) {
     Node *node = &b->node[index + i];
     const CachedGeometry *box = &cache->geometry[i];
@@ -1602,7 +1631,7 @@ int layout_node(Bundle *b, int index, int x, int y, int avail, unsigned long col
       b->overlay_root != index + 1) {
     /* Keep the element out of the parent flow; its parent paints it after
      * its in-flow content, ordered by z-index. */
-    if (ndef < (int)(sizeof deferred / sizeof deferred[0])) {
+    if (deferred_room()) {
       deferred[ndef++] = (DeferredPosition){.index = index,
                                             .parent = node->parent,
                                             .owner = cb_owner,

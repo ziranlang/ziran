@@ -305,7 +305,7 @@ WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
 # pins every file.
 WINDOWS_DLLTOOL := $(or $(ZIRAN_WINDOWS_DLLTOOL),x86_64-w64-mingw32-dlltool)
 WINDOWS_LIBRARIES := $(addprefix $(BUILD_DIR)/,av_libglesv2.dll sqlite3.dll libcurl-x64.dll windows/lib/libangle.a windows/lib/libsqlite3.a windows/lib/libcurl.a)
-.PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-text test-windows-gui test-host test-android-presentation
+.PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-text test-windows-gui test-windows-rows test-host test-android-presentation
 windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe
 compiler-windows: $(BUILD_DIR)/ziran-compile.exe $(WINDOWS_LIBRARIES)
 windows-toolchain:
@@ -329,6 +329,10 @@ test-windows-text: $(WINDOWS_LIBRARIES)
 # driven through tests/windows/gui.c with message-posted input only.
 test-windows-gui: windows windows-toolchain
 	python3 tests/windows/gui.py --toolchain $(WINDOWS_TOOLCHAIN) --build-dir $(BUILD_DIR)
+# A --target native exe whose scene doubles to 20,000 rows ends cleanly, and one
+# of ten rows is charged for little of the scene's tables (charge only on Windows).
+test-windows-rows: compiler-windows windows-toolchain
+	python3 tests/windows/rows.py --toolchain $(WINDOWS_TOOLCHAIN) --build-dir $(BUILD_DIR)
 # Android's GPU frame queue and window sizes, with EGL replaced by test functions.
 test-android-presentation:
 	python3 tests/android/presentation-queue.py

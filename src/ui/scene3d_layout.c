@@ -256,6 +256,7 @@ static void register_target(Layout *layout, int index) {
     if (b->scene.nbutton >= MAX_BUTTON) {
       scene3d_fail("too many interactive 3D objects");
     }
+    app_room(&b->scene, APP_ROOM_BUTTON, b->scene.nbutton + 1);
     at = b->scene.nbutton++;
   }
   b->scene.button[at] = (AppButton){.x = layout->x,
@@ -733,6 +734,8 @@ void scene3d_layout(Bundle *b, int index, int x, int y, int width, int height) {
   if (b->scene.nimage >= MAX_IMAGE || b->scene.npaint >= MAX_PAINT) {
     scene3d_fail("too many images in the scene");
   }
+  app_room(&b->scene, APP_ROOM_IMAGE, b->scene.nimage + 1);
+  app_room(&b->scene, APP_ROOM_PAINT, b->scene.npaint + 1);
   int at = b->scene.nimage++;
   b->scene.image[at] =
       (AppImage){.scene3d = scene, .x = x, .y = y, .w = width, .h = height};

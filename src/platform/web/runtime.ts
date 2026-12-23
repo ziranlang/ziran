@@ -311,6 +311,8 @@ if (
     configurable: true
   });
 }
+const tooDeepText = "stack overflow (function call depth exceeded)";
+const engineTooDeepText = "Maximum call stack size exceeded";
 // Node installs undici's fetch classes lazily. Evaluating them after program
 // code has poisoned the shared Array.prototype breaks the lazy loader, so
 // capture the constructors while the host is still untouched.
@@ -473,7 +475,17 @@ export class Runtime extends PageHost<ZxProgram> {
 
   tooDeep(): never {
     this.checkTrap();
-    throw RangeError("stack overflow (function call depth exceeded)");
+    throw RangeError(tooDeepText);
+  }
+
+  // What a program catches. The browser's stack can end before the runner's limit, and
+  // each engine says that in its own words.
+  private caught(error: any) {
+    const proto = typeof error === "object" && error && Object.getPrototypeOf(error);
+    return (proto === RangeError.prototype && error.message === engineTooDeepText) ||
+      (proto && proto === globalThis["InternalError"]?.prototype)
+      ? RangeError(tooDeepText)
+      : error;
   }
   jsxGeneration = 0;
   initialized = false;
@@ -1710,7 +1722,7 @@ export class Runtime extends PageHost<ZxProgram> {
             return [true, Reflect.apply(args[0], undefined, args.slice(1))];
           } catch (reason) {
             this.checkTrap();
-            return [false, reason];
+            return [false, this.caught(reason)];
           }
         case 57: {
           const [kind, operation, ...values] = args;
@@ -2414,6 +2426,7 @@ export class Runtime extends PageHost<ZxProgram> {
 
   // An error that nothing catches, in the program's own words if it has any.
   private described(error: unknown) {
+    error = this.caught(error);
     const describers = this.describers;
     this.describers = [];
     try {
@@ -2475,7 +2488,7 @@ export class Runtime extends PageHost<ZxProgram> {
       }
     } catch (error) {
       this.checkTrap();
-      promiseState(task.promise).settle({ ok: false, value: error });
+      promiseState(task.promise).settle({ ok: false, value: this.caught(error) });
     } finally {
       swapAsyncContext(previousContext);
       this.currentTask = previous;
@@ -2556,6 +2569,7 @@ export class Runtime extends PageHost<ZxProgram> {
         if (typeof catcher !== "function") {
           throw error;
         }
+        error = this.caught(error);
         this.linear?.restore(stack);
         tag = 5;
         // Native operations (e.g. Reflect.get on null) throw host errors.

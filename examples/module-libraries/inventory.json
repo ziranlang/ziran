@@ -374,6 +374,14 @@
     "limitations": "Validation only. Real import/export needs an interactive private picker fixture and selected files."
   },
   {
+    "module": "files/photos",
+    "source": "files/photos.ts",
+    "package": "ziran/files",
+    "entry": "photos",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
     "module": "files/workspace",
     "source": "files/workspace.ts",
     "package": "ziran/files",
@@ -966,6 +974,13 @@
     "source": "lua/coroutine.c",
     "package": "ziran/lua",
     "entry": "coroutine",
+    "example": true
+  },
+  {
+    "module": "marked/marked",
+    "source": "marked/marked.c",
+    "package": "ziran/marked",
+    "entry": "marked",
     "example": true
   },
   {
@@ -1871,13 +1886,6 @@
     "source": "text/format.c",
     "package": "ziran/text",
     "entry": "format",
-    "example": true
-  },
-  {
-    "module": "text/marked",
-    "source": "text/marked.c",
-    "package": "ziran/text",
-    "entry": "marked",
     "example": true
   },
   {

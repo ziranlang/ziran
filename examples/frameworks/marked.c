@@ -1,7 +1,7 @@
 #include <zx.h>
 
 #define REACT(name) zx_import("ziran/react", #name)
-#define MARKED(name) zx_import("ziran/text/marked", #name)
+#define MARKED(name) zx_import("ziran/marked", #name)
 #define element(tag, props, children)                                                  \
   zx_call(REACT(createElement), tag, props, children)
 

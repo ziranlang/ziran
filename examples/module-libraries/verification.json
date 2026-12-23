@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 302,
+  "library_entries": 303,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -40,7 +40,7 @@
     "services"
   ],
   "example_entries": 278,
-  "unexercised_entries": 24,
+  "unexercised_entries": 25,
   "matrix": {
     "python": {
       "passed": 273
@@ -30237,6 +30237,180 @@
       ]
     },
     {
+      "module": "marked/marked",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/marked_marked/main.c",
+      "source_sha256": "a541297551b942c4b229cae97698b37e05efd03e40aa80042cf07529b8738b92",
+      "runner_entry": "examples/module-libraries/entries/marked_marked/main.c",
+      "module_sha256": "6572488e0a423c43cf4de6c3411225cd68c3f29893df40899c4b435068f6c0b6",
+      "inputs": {
+        "examples/module-libraries/entries/marked_marked/main.c": "a541297551b942c4b229cae97698b37e05efd03e40aa80042cf07529b8738b92",
+        "examples/module-libraries/entries/marked_marked/binding.c": "eb91f68061bc8177b07f1f759bfbb7c63ea6ec54afe664801873548eb73cc1c7",
+        "examples/module-libraries/entries/marked_marked/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "c8be2fce5838861074c2c067866bb1f1e2fd341b8527f57f11ed549e11346262",
+      "runner_sha256": "f2025e6be59ea05e7a50cf7c32f408ccd91c1cd84b73ffec86fbfa62d847a23c",
+      "prepared_fixture": {},
+      "seconds": 19.026,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T00:50:13.872158+00:00",
+      "package": "ziran/marked",
+      "entry": "marked",
+      "module_source": "modules/marked/marked.c",
+      "assertions": 1,
+      "operations": [
+        "m.parseInline(\"**ZX**\")"
+      ]
+    },
+    {
+      "module": "marked/marked",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/marked_marked/Main.java",
+      "source_sha256": "74a40df8b65f96f8638f80ac1049d3d98f4d5841d67fee9f35eaafa15a9cd96c",
+      "runner_entry": "examples/module-libraries/entries/marked_marked/Main.java",
+      "module_sha256": "6572488e0a423c43cf4de6c3411225cd68c3f29893df40899c4b435068f6c0b6",
+      "inputs": {
+        "examples/module-libraries/entries/marked_marked/Main.java": "74a40df8b65f96f8638f80ac1049d3d98f4d5841d67fee9f35eaafa15a9cd96c",
+        "examples/module-libraries/entries/marked_marked/binding.c": "eb91f68061bc8177b07f1f759bfbb7c63ea6ec54afe664801873548eb73cc1c7",
+        "examples/module-libraries/entries/marked_marked/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "c8be2fce5838861074c2c067866bb1f1e2fd341b8527f57f11ed549e11346262",
+      "runner_sha256": "f2025e6be59ea05e7a50cf7c32f408ccd91c1cd84b73ffec86fbfa62d847a23c",
+      "prepared_fixture": {},
+      "seconds": 0.32,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T00:50:13.872573+00:00",
+      "package": "ziran/marked",
+      "entry": "marked",
+      "module_source": "modules/marked/marked.c",
+      "assertions": 1,
+      "operations": [
+        "m.parseInline(\"**ZX**\")"
+      ]
+    },
+    {
+      "module": "marked/marked",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/marked_marked/main.js",
+      "source_sha256": "107ec3f29067ab80e19b379f910676d95f6468072461440754226907b3bdb945",
+      "runner_entry": "examples/module-libraries/entries/marked_marked/main.js",
+      "module_sha256": "6572488e0a423c43cf4de6c3411225cd68c3f29893df40899c4b435068f6c0b6",
+      "inputs": {
+        "examples/module-libraries/entries/marked_marked/main.js": "107ec3f29067ab80e19b379f910676d95f6468072461440754226907b3bdb945",
+        "examples/module-libraries/entries/marked_marked/binding.c": "eb91f68061bc8177b07f1f759bfbb7c63ea6ec54afe664801873548eb73cc1c7",
+        "examples/module-libraries/entries/marked_marked/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "f046ed67e5394ea69ba3581859ca9038c8bee3c358300c2e2cb68c712f6dbd35",
+      "runner_sha256": "14860c6287171bc2a43a96533790cc05a9421d97ffebcda9d9dcb7c3f4705835",
+      "prepared_fixture": {},
+      "seconds": 0.427,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T00:50:13.872684+00:00",
+      "package": "ziran/marked",
+      "entry": "marked",
+      "module_source": "modules/marked/marked.c",
+      "assertions": 1,
+      "operations": [
+        "m.parseInline(\"**ZX**\")"
+      ]
+    },
+    {
+      "module": "marked/marked",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/marked_marked/main.lua",
+      "source_sha256": "a166bb2178ae0a4281b528c61fa09062c164a4e4f542a70f805b0bbd5c19ef93",
+      "runner_entry": "examples/module-libraries/entries/marked_marked/main.lua",
+      "module_sha256": "6572488e0a423c43cf4de6c3411225cd68c3f29893df40899c4b435068f6c0b6",
+      "inputs": {
+        "examples/module-libraries/entries/marked_marked/main.lua": "a166bb2178ae0a4281b528c61fa09062c164a4e4f542a70f805b0bbd5c19ef93",
+        "examples/module-libraries/entries/marked_marked/binding.c": "eb91f68061bc8177b07f1f759bfbb7c63ea6ec54afe664801873548eb73cc1c7",
+        "examples/module-libraries/entries/marked_marked/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "f046ed67e5394ea69ba3581859ca9038c8bee3c358300c2e2cb68c712f6dbd35",
+      "runner_sha256": "14860c6287171bc2a43a96533790cc05a9421d97ffebcda9d9dcb7c3f4705835",
+      "prepared_fixture": {},
+      "seconds": 1.38,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T00:50:13.872779+00:00",
+      "package": "ziran/marked",
+      "entry": "marked",
+      "module_source": "modules/marked/marked.c",
+      "assertions": 1,
+      "operations": [
+        "m.parseInline(\"**ZX**\")"
+      ]
+    },
+    {
+      "module": "marked/marked",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/marked_marked/main.py",
+      "source_sha256": "8057db7f08c26e4d0926c8474ec1eda731005d9b142e8633054e0d310450ea4d",
+      "runner_entry": "examples/module-libraries/entries/marked_marked/main.py",
+      "module_sha256": "6572488e0a423c43cf4de6c3411225cd68c3f29893df40899c4b435068f6c0b6",
+      "inputs": {
+        "examples/module-libraries/entries/marked_marked/main.py": "8057db7f08c26e4d0926c8474ec1eda731005d9b142e8633054e0d310450ea4d",
+        "examples/module-libraries/entries/marked_marked/binding.c": "eb91f68061bc8177b07f1f759bfbb7c63ea6ec54afe664801873548eb73cc1c7",
+        "examples/module-libraries/entries/marked_marked/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "f046ed67e5394ea69ba3581859ca9038c8bee3c358300c2e2cb68c712f6dbd35",
+      "runner_sha256": "14860c6287171bc2a43a96533790cc05a9421d97ffebcda9d9dcb7c3f4705835",
+      "prepared_fixture": {},
+      "seconds": 9.231,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T00:50:13.872867+00:00",
+      "package": "ziran/marked",
+      "entry": "marked",
+      "module_source": "modules/marked/marked.c",
+      "assertions": 1,
+      "operations": [
+        "m.parseInline(\"**ZX**\")"
+      ]
+    },
+    {
+      "module": "marked/marked",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/marked_marked/main.ts",
+      "source_sha256": "a89d5b2a981b4874ea15ecdbb656841294b7fd496512697aaa12782a377aab89",
+      "runner_entry": "examples/module-libraries/entries/marked_marked/main.ts",
+      "module_sha256": "6572488e0a423c43cf4de6c3411225cd68c3f29893df40899c4b435068f6c0b6",
+      "inputs": {
+        "examples/module-libraries/entries/marked_marked/main.ts": "a89d5b2a981b4874ea15ecdbb656841294b7fd496512697aaa12782a377aab89",
+        "examples/module-libraries/entries/marked_marked/binding.c": "eb91f68061bc8177b07f1f759bfbb7c63ea6ec54afe664801873548eb73cc1c7",
+        "examples/module-libraries/entries/marked_marked/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "f046ed67e5394ea69ba3581859ca9038c8bee3c358300c2e2cb68c712f6dbd35",
+      "runner_sha256": "14860c6287171bc2a43a96533790cc05a9421d97ffebcda9d9dcb7c3f4705835",
+      "prepared_fixture": {},
+      "seconds": 0.67,
+      "diagnostic": "",
+      "verified_at": "2026-12-23T00:50:13.872950+00:00",
+      "package": "ziran/marked",
+      "entry": "marked",
+      "module_source": "modules/marked/marked.c",
+      "assertions": 1,
+      "operations": [
+        "m.parseInline(\"**ZX**\")"
+      ]
+    },
+    {
       "module": "math/math",
       "language": "c99",
       "status": "passed",
@@ -57309,174 +57483,6 @@
       ]
     },
     {
-      "module": "text/marked",
-      "language": "c99",
-      "status": "passed",
-      "exit_code": 0,
-      "source": "examples/module-libraries/entries/text_marked/main.c",
-      "source_sha256": "6d395c5bb2850b4045bbeba6bc3c8ee5293a76b7d1f65e6ca027f84298b1fc8a",
-      "runner_entry": "examples/module-libraries/entries/text_marked/main.c",
-      "module_sha256": "27a9f3f8c668818af015f5a3f627e92127316bbe30f191d379111f750d345da4",
-      "inputs": {
-        "examples/module-libraries/entries/text_marked/main.c": "6d395c5bb2850b4045bbeba6bc3c8ee5293a76b7d1f65e6ca027f84298b1fc8a",
-        "examples/module-libraries/entries/text_marked/binding.c": "219cef35835fdd14819811e7395d01f889c68ba19f5f44a41359d1d4f65b1cab",
-        "examples/module-libraries/entries/text_marked/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
-      },
-      "compiler_sha256": "6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3",
-      "runner_sha256": "5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3",
-      "prepared_fixture": {},
-      "seconds": 0.327,
-      "diagnostic": "",
-      "package": "ziran/text",
-      "entry": "marked",
-      "module_source": "modules/text/marked.c",
-      "assertions": 1,
-      "operations": [
-        "m.parseInline(\"**ZX**\")"
-      ]
-    },
-    {
-      "module": "text/marked",
-      "language": "java",
-      "status": "passed",
-      "exit_code": 0,
-      "source": "examples/module-libraries/entries/text_marked/Main.java",
-      "source_sha256": "4e35ce47b68638c3d80cc0c9afbb30c01b71bf33ab82cfb7fc05fe41688351c0",
-      "runner_entry": "examples/module-libraries/entries/text_marked/Main.java",
-      "module_sha256": "27a9f3f8c668818af015f5a3f627e92127316bbe30f191d379111f750d345da4",
-      "inputs": {
-        "examples/module-libraries/entries/text_marked/Main.java": "4e35ce47b68638c3d80cc0c9afbb30c01b71bf33ab82cfb7fc05fe41688351c0",
-        "examples/module-libraries/entries/text_marked/binding.c": "219cef35835fdd14819811e7395d01f889c68ba19f5f44a41359d1d4f65b1cab",
-        "examples/module-libraries/entries/text_marked/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
-      },
-      "compiler_sha256": "6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3",
-      "runner_sha256": "5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3",
-      "prepared_fixture": {},
-      "seconds": 0.327,
-      "diagnostic": "",
-      "package": "ziran/text",
-      "entry": "marked",
-      "module_source": "modules/text/marked.c",
-      "assertions": 1,
-      "operations": [
-        "m.parseInline(\"**ZX**\")"
-      ]
-    },
-    {
-      "module": "text/marked",
-      "language": "js",
-      "status": "passed",
-      "exit_code": 0,
-      "source": "examples/module-libraries/entries/text_marked/main.js",
-      "source_sha256": "52030909538e6b76f953d3e4cae370509842081a5ed65a18cfc589e5ba296ec5",
-      "runner_entry": "examples/module-libraries/entries/text_marked/main.js",
-      "module_sha256": "27a9f3f8c668818af015f5a3f627e92127316bbe30f191d379111f750d345da4",
-      "inputs": {
-        "examples/module-libraries/entries/text_marked/main.js": "52030909538e6b76f953d3e4cae370509842081a5ed65a18cfc589e5ba296ec5",
-        "examples/module-libraries/entries/text_marked/binding.c": "219cef35835fdd14819811e7395d01f889c68ba19f5f44a41359d1d4f65b1cab",
-        "examples/module-libraries/entries/text_marked/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
-      },
-      "compiler_sha256": "6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3",
-      "runner_sha256": "5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3",
-      "prepared_fixture": {},
-      "seconds": 0.277,
-      "diagnostic": "",
-      "package": "ziran/text",
-      "entry": "marked",
-      "module_source": "modules/text/marked.c",
-      "assertions": 1,
-      "operations": [
-        "m.parseInline(\"**ZX**\")"
-      ]
-    },
-    {
-      "module": "text/marked",
-      "language": "lua",
-      "status": "passed",
-      "exit_code": 0,
-      "source": "examples/module-libraries/entries/text_marked/main.lua",
-      "source_sha256": "7f898c4600878072e02f8479bcf770141d861b14b0805351190d076b7943dfe4",
-      "runner_entry": "examples/module-libraries/entries/text_marked/main.lua",
-      "module_sha256": "27a9f3f8c668818af015f5a3f627e92127316bbe30f191d379111f750d345da4",
-      "inputs": {
-        "examples/module-libraries/entries/text_marked/main.lua": "7f898c4600878072e02f8479bcf770141d861b14b0805351190d076b7943dfe4",
-        "examples/module-libraries/entries/text_marked/binding.c": "219cef35835fdd14819811e7395d01f889c68ba19f5f44a41359d1d4f65b1cab",
-        "examples/module-libraries/entries/text_marked/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
-      },
-      "compiler_sha256": "6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3",
-      "runner_sha256": "5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3",
-      "prepared_fixture": {},
-      "seconds": 0.376,
-      "diagnostic": "",
-      "package": "ziran/text",
-      "entry": "marked",
-      "module_source": "modules/text/marked.c",
-      "assertions": 1,
-      "operations": [
-        "m.parseInline(\"**ZX**\")"
-      ]
-    },
-    {
-      "module": "text/marked",
-      "language": "python",
-      "status": "passed",
-      "exit_code": 0,
-      "source": "examples/module-libraries/entries/text_marked/main.py",
-      "source_sha256": "7a7ec42d546e49d2931333233853302c75c3bf63c47b8446c677d99027a6555a",
-      "runner_entry": "examples/module-libraries/entries/text_marked/main.py",
-      "module_sha256": "27a9f3f8c668818af015f5a3f627e92127316bbe30f191d379111f750d345da4",
-      "inputs": {
-        "examples/module-libraries/entries/text_marked/main.py": "7a7ec42d546e49d2931333233853302c75c3bf63c47b8446c677d99027a6555a",
-        "examples/module-libraries/entries/text_marked/binding.c": "219cef35835fdd14819811e7395d01f889c68ba19f5f44a41359d1d4f65b1cab",
-        "examples/module-libraries/entries/text_marked/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
-      },
-      "compiler_sha256": "6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3",
-      "runner_sha256": "5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3",
-      "prepared_fixture": {},
-      "seconds": 0.54,
-      "diagnostic": "",
-      "package": "ziran/text",
-      "entry": "marked",
-      "module_source": "modules/text/marked.c",
-      "assertions": 1,
-      "operations": [
-        "m.parseInline(\"**ZX**\")"
-      ]
-    },
-    {
-      "module": "text/marked",
-      "language": "ts",
-      "status": "passed",
-      "exit_code": 0,
-      "source": "examples/module-libraries/entries/text_marked/main.ts",
-      "source_sha256": "1ca6650a0315e40f06f30f16154f4d506a9367e9f95082e6bcd1571f6b43a60b",
-      "runner_entry": "examples/module-libraries/entries/text_marked/main.ts",
-      "module_sha256": "27a9f3f8c668818af015f5a3f627e92127316bbe30f191d379111f750d345da4",
-      "inputs": {
-        "examples/module-libraries/entries/text_marked/main.ts": "1ca6650a0315e40f06f30f16154f4d506a9367e9f95082e6bcd1571f6b43a60b",
-        "examples/module-libraries/entries/text_marked/binding.c": "219cef35835fdd14819811e7395d01f889c68ba19f5f44a41359d1d4f65b1cab",
-        "examples/module-libraries/entries/text_marked/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
-      },
-      "compiler_sha256": "6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3",
-      "runner_sha256": "5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3",
-      "prepared_fixture": {},
-      "seconds": 0.278,
-      "diagnostic": "",
-      "package": "ziran/text",
-      "entry": "marked",
-      "module_source": "modules/text/marked.c",
-      "assertions": 1,
-      "operations": [
-        "m.parseInline(\"**ZX**\")"
-      ]
-    },
-    {
       "module": "text/pattern",
       "language": "c99",
       "status": "passed",
@@ -65158,9 +65164,9 @@
     "javascript/promise",
     "mui/styles"
   ],
-  "updated_at": "2026-12-22T23:40:30.754987+00:00",
+  "updated_at": "2026-12-23T00:50:13.883461+00:00",
   "refreshed_modules": [
-    "lua/json"
+    "marked/marked"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

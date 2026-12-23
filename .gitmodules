@@ -430,3 +430,7 @@
 	path = modules/ocr
 	url = https://git.waozi.xyz/ziran/ocr.git
 	branch = master
+[submodule "modules/marked"]
+	path = modules/marked
+	url = https://git.waozi.xyz/ziran/marked.git
+	branch = master

@@ -355,7 +355,7 @@ compatibility totals.
 ## Marked
 
 `npm run coverage:marked` measures the portable C implementation in
-`modules/text/marked` against the pinned Marked package. The inventory derives
+`modules/marked` against the pinned Marked package. The inventory derives
 from runtime exports, the published class declarations, function properties and
 default option keys. Cases cover block and inline parsing, token streams, grammar
 rules, renderers, extensions and hooks. The [CommonMark 0.31.2 examples](https://spec.commonmark.org/0.31.2/)

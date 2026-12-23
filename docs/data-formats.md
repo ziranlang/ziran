@@ -36,7 +36,7 @@ const html = renderHtml(document);
 The document exposes block and inline nodes through `children`, with `kind`,
 `source`, `text` and syntax-specific `attributes`. Apps can traverse these nodes
 without adopting Marked's API. Existing Marked callers continue to import
-`ziran/text/marked`.
+`ziran/marked`.
 
 Keep [CommonMark](https://spec.commonmark.org/0.31.2/) and
 [GitHub Flavored Markdown](https://github.github.com/gfm/) profiles explicit.

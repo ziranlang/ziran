@@ -1,6 +1,6 @@
 #include "sampling.h"
 
-#define MARKED(name) zx_import("ziran/text/marked", #name)
+#define MARKED(name) zx_import("ziran/marked", #name)
 
 static int parse_edits(int incremental) {
   Value document = zx_call(MARKED(createDocument));

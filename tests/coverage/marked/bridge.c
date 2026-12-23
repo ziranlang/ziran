@@ -4,13 +4,19 @@ void emit(zx_value value) {
   zxv_print(zxv_json_stringify(zxv_list(value)));
 }
 
-static zx_value resolved(zx_value self, zx_value args) {
-  emit(zxv_get(args, zxv_number(0)));
+static zx_value resolved(zx_value data, zx_value value) {
+  emit(value);
+  return zxv_undefined();
+}
+
+static zx_value rejected(zx_value data, zx_value error) {
+  zxv_throw(error);
   return zxv_undefined();
 }
 
 void emit_async(zx_value value) {
-  zxv_method1(value, "then", zxv_bind(resolved, zxv_undefined()));
+  zxv_awaitable_react(value, zxv_callback(resolved), zxv_callback(rejected),
+                      zxv_undefined());
 }
 
 zx_value has(zx_value collection, zx_value key) {

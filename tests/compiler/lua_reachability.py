@@ -30,6 +30,7 @@ CASES = {
     "replace-print": ('local write=print; print=function(s) write("new",s) end; print("text")',
                       "new\ttext\n", True, False),
     "print": ("print(42)", "42\n", False, False),
+    "print-empty": ("print()", "\n", False, False),
     "print-branches": ('local n=3;if n>2 then print(n+1) else print(n+2) end', "4\n", False, False),
     "print-number-merge": ('local n=3;if n>2 then n=4 else n=5 end;print(n)', "4\n", False, False),
     "print-nested-merge": ('local n=1;if n<0 then n=2 elseif n>0 then n=3 else n=4 end;print(n)', "3\n", False, False),
@@ -248,6 +249,14 @@ def check(name, source, expected, base=None, math=None):
         assert ("base_globals_entry" in names) == base, (name, sorted(names))
     if math is not None:
         assert ("math_open" in names) == math, (name, sorted(names))
+    if name.startswith("print") and base is False:
+        chunks = [fn for fn in graph['functions'] if fn['name'] == 'main chunk']
+        assert len(chunks) == 1 and chunks[0]['captures'] == 0, (name, chunks)
+        assert not any(op['op'] in ('capture', 'closure')
+                       for block in chunks[0]['blocks'] for op in block['instructions']), name
+        if name == 'print-unicode-local':
+            assert any(op['op'] == 'debug.scope'
+                       for block in chunks[0]['blocks'] for op in block['instructions']), name
     assert image.read_bytes()[:4] == b"ZX01"
     actual = run(RUNNER, image).decode()
     assert actual == expected, (name, repr(actual), repr(expected))
@@ -368,6 +377,14 @@ def main():
         (work / "conf.lua").write_text('marker=42; math.abs=function() return 17 end\n')
         source.write_text('print(marker,math.abs(-42))\n')
         check("startup", source, "42\t17\n", True, True)
+        # A startup chunk can replace even the print of an otherwise closed
+        # scalar root. Keep the environment and call its replacement.
+        (work / "conf.lua").write_text(
+            'local original=print;print=function(...) original("changed",...) end\n')
+        source.write_text('print("plain text")\n')
+        check("startup-literal", source, "changed\tplain text\n", True)
+        source.write_text('local s="世界";print(s)\n')
+        check("startup-scalar", source, "changed\t世界\n", True)
         (work / "conf.lua").unlink()
 
         # Values and captured state cross the Lua/TS module boundary.

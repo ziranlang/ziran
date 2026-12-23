@@ -669,7 +669,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   }
 
   if (bgrect >= 0) {
-    b->scene.rect[bgrect].shadows = st->shadows;
+    b->scene.rect[bgrect].shadows = css_outer_shadows(st);
     b->scene.rect[bgrect].background_gradient = st->background_gradient;
   }
 
@@ -986,7 +986,8 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   }
   if ((style->border_css.radius_set || style->border_css.style_set ||
        style->border_css.current_color || style->border_css.shape_set ||
-       style->background_css.set) &&
+       style->background_css.set ||
+       css_outer_shadows(style).count < style->shadows.count) &&
       border_paint < b->scene.npaint) {
     AppPaint command = b->scene.paint[border_paint];
     if (command.kind == PaintRect) {

@@ -1594,7 +1594,7 @@ static int raster_draw(GpuBuilder *b, int kind, const AppRect *r,
  * size. A border style at zero width also marks a box for CSS painting. */
 static int plain_round_box(const AppRect *r, float *radius) {
   const CssBorderPaint *paint = &r->css_box;
-  if (r->background_gradient || r->shadows.count) {
+  if (r->background_gradient || r->shadows.count || paint->inset.count) {
     return 0;
   }
   for (int i = 0; i < 8; i++) {

@@ -44,7 +44,7 @@ int css_shadows(const char *value, BoxShadows *out, const Style *style,
     }
     BoxShadow shadow = {0};
     float lengths[4] = {0};
-    int count = 0, has_color = 0;
+    int count = 0, has_color = 0, parted = 0;
     while (*value && *value != ',') {
       while (isspace((unsigned char)*value)) {
         value++;
@@ -73,10 +73,18 @@ int css_shadows(const char *value, BoxShadows *out, const Style *style,
       int relative = 0;
       float px;
       if (length(token, &px, &relative)) {
-        if (count == 4) {
+        if (count == 4 || parted) {
           return 0;
         }
         lengths[count++] = px;
+        continue;
+      }
+      parted = count > 0;
+      if (!strcasecmp(token, "inset")) {
+        if (shadow.inset) {
+          return 0;
+        }
+        shadow.inset = 1;
       } else {
         if (has_color || !shadow_color(token, &shadow.color, style, parent)) {
           return 0;

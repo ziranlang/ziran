@@ -4,6 +4,17 @@
 #include <stdint.h>
 #include "background_types.h"
 
+/* Up to three CSS shadow layers. COLOR is ARGB. */
+typedef struct {
+  short x, y, blur, spread;
+  uint32_t color, inset;
+} BoxShadow;
+
+typedef struct {
+  unsigned char count;
+  BoxShadow layers[3];
+} BoxShadows;
+
 /* The corners of a shadow grow with it, but those of a square box stay square and those
  * of an almost square one stay almost square. */
 static inline float css_shadow_radius(float radius, float spread) {
@@ -39,5 +50,6 @@ typedef struct {
   uint32_t color[4];
   unsigned char style[4], active;
   CssBackgroundPaint background;
+  BoxShadows inset; /* between the background and the border */
 } CssBorderPaint;
 #endif

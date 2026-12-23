@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "images.h"
+#include "../css/border.h"
 #include <math.h>
 #include <string.h>
 
@@ -217,7 +218,7 @@ int layout_image(Bundle *b, int idx, const LayoutBox *box) {
   if (loaded && (filled || st->shadows.count || border)) {
     int rect = layout_add_rect(b, bx, by, iw, ih, filled ? st->bg : STYLE_TRANSPARENT,
                                radius, border, border_color);
-    b->scene.rect[rect].shadows = st->shadows;
+    b->scene.rect[rect].shadows = css_outer_shadows(st);
   }
   int hidden =
       n->image.tinted == APP_IMAGE_TINT_CURRENT && box->color == STYLE_TRANSPARENT;

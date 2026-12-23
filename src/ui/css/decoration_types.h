@@ -10,6 +10,6 @@ typedef struct {
 typedef struct {
   short offset[3][2], blur[3], spread[3];
   uint32_t color[3];
-  unsigned char count[4], none, current, set;
+  unsigned char count[5], none, current, set, inset; /* bits of the layers */
 } CssShadowValues;
 #endif

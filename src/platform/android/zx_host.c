@@ -1644,7 +1644,7 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
  * uploading tiles on every frame for solid cards, round buttons and dots. */
 static int canvas_box(const AppRect *rect) {
   const CssBorderPaint *css = &rect->css_box;
-  if (!css->active || rect->background_gradient) {
+  if (!css->active || rect->background_gradient || css->inset.count) {
     return 0;
   }
   float radius = css->radius[0], width = css->width[0];
@@ -1667,7 +1667,7 @@ static int canvas_box(const AppRect *rect) {
  * size of the container. Leave joins and complex edges to the CSS painter. */
 static int canvas_rule(const AppRect *rect) {
   const CssBorderPaint *css = &rect->css_box;
-  if (!css->active || rect->background_gradient) {
+  if (!css->active || rect->background_gradient || css->inset.count) {
     return -1;
   }
   int side = -1;
@@ -1694,7 +1694,8 @@ static int canvas_rule(const AppRect *rect) {
 static int gradient_strip_axis(const AppRect *rect) {
   const CssGradient *g = rect->background_gradient;
   const CssBorderPaint *css = &rect->css_box;
-  if (!g || g->kind || !css->active || (g->direction_x && g->direction_y)) {
+  if (!g || g->kind || !css->active || css->inset.count ||
+      (g->direction_x && g->direction_y)) {
     return -1;
   }
   int vertical = g->direction_y != 0;

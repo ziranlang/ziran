@@ -221,17 +221,6 @@ enum {
   ALIGN_STRETCH = 3,
 };
 
-/* Three CSS shadow layers: ARGB is used only for shadow compositing. */
-typedef struct {
-  short x, y, blur, spread;
-  unsigned int color;
-} BoxShadow;
-
-typedef struct {
-  unsigned char count;
-  BoxShadow layers[3];
-} BoxShadows;
-
 /* Clip shapes shared by styles and paint commands. A circle is inscribed
  * in its box; a rounded box clips its corners with radius arcs. */
 enum { APP_SHAPE_NONE = 0, APP_SHAPE_ROUND, APP_SHAPE_CIRCLE };

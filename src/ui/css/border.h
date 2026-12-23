@@ -7,6 +7,8 @@ int css_border_declaration(const char *, const char *, Style *, const Style *,
                            const CssNumericContext *);
 int css_border_width(const Style *, int side);
 void css_border_prepare(const Style *, int, int, unsigned long, CssBorderPaint *);
+/* The shadows around a box; the painter of its border draws those inside of it. */
+BoxShadows css_outer_shadows(const Style *);
 /* Sizes in CSS pixels become sizes in pixels of a denser display. */
 void css_border_scale(CssBorderPaint *, struct CssGradient *, float);
 struct AppRect;

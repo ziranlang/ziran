@@ -1,4 +1,5 @@
 #include "border.h"
+#include "inset_shadow.h"
 #include "internal.h"
 #include "gradient.h"
 #include "background.h"
@@ -510,6 +511,12 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
   out->active = s->border_css.radius_set || s->border_css.style_set ||
                 s->border_css.current_color || s->border_css.shape_set ||
                 s->background_css.set || s->background_gradient;
+  for (int i = 0; i < s->shadows.count; i++) {
+    if (s->shadows.layers[i].inset) {
+      out->inset.layers[out->inset.count++] = s->shadows.layers[i];
+      out->active = 1;
+    }
+  }
   /* Round only the final radius. A float scale turns a 99px radius on a
    * 28px circle into 13.999999px and defeats integral canvas drawing. */
   double factor = 1;
@@ -541,6 +548,16 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
   }
 }
 
+BoxShadows css_outer_shadows(const Style *s) {
+  BoxShadows outer = {0};
+  for (int i = 0; i < s->shadows.count; i++) {
+    if (!s->shadows.layers[i].inset) {
+      outer.layers[outer.count++] = s->shadows.layers[i];
+    }
+  }
+  return outer;
+}
+
 static void scale_length(CssNumeric *n, float s) {
   if (n->unit == CSS_NUM_PX) {
     n->value *= s;
@@ -569,6 +586,13 @@ void css_border_scale(CssBorderPaint *p, CssGradient *g, float s) {
     p->background.clip[i] = clip >= line && line > 0
                                 ? p->width[i] + roundf((clip - line) * s)
                                 : roundf(clip * s);
+  }
+  for (int i = 0; i < p->inset.count; i++) {
+    BoxShadow *shadow = &p->inset.layers[i];
+    short *lengths[] = {&shadow->x, &shadow->y, &shadow->blur, &shadow->spread};
+    for (int k = 0; k < 4; k++) {
+      *lengths[k] = (short)lroundf(*lengths[k] * s);
+    }
   }
   for (int i = 0; i < 2; i++) {
     p->background.origin[i] *= s;
@@ -658,6 +682,7 @@ typedef struct {
   const AppRect *rect;
   float clipped[8], inner[8];
   int premultiplied;
+  uint32_t inset; /* what the inset shadows add to this pixel */
 } Edge;
 
 /* One pixel from four samples. INTERIOR counts those that show the background alone. */
@@ -724,6 +749,7 @@ static uint32_t edge_pixel(const Edge *e, int x, int y, uint32_t bg, int *interi
         }
       } else {
         *interior += filled;
+        color = e->inset >> 24 ? over(e->inset, color) : color;
       }
       unsigned alpha = color >> 24;
       sums[3] += alpha;
@@ -741,6 +767,20 @@ static uint32_t edge_pixel(const Edge *e, int x, int y, uint32_t bg, int *interi
              << (8 * i);
   }
   return value;
+}
+
+/* The inset shadows on one pixel of the row, the first of them on top. */
+static uint32_t inset_color(const InsetShadows *s, int column) {
+  uint32_t color = 0;
+  for (int i = s->count - 1; i >= 0; i--) {
+    const InsetHole *hole = &s->holes[i];
+    float covered = 1 - inset_hole(hole, column, s->x + column + .5f, s->y);
+    uint32_t alpha = (uint32_t)lroundf((hole->color >> 24) * covered);
+    if (alpha) {
+      color = over(alpha << 24 | (hole->color & 0xffffffu), color);
+    }
+  }
+  return color;
 }
 
 /* Every pixel of a straight edge looks like the one before it, unless it has gaps. */
@@ -774,6 +814,7 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
     margin = fmaxf(margin, inset[i]);
     margin = fmaxf(margin, fmaxf(b->radius[2 * i], b->radius[2 * i + 1]));
   }
+  margin += inset_reach(b);
   uint32_t solid = covered_pixel(background, premultiplied);
   if (!has_gradient && x >= margin && y >= margin && (double)x + w <= r->w - margin &&
       (double)y + h <= r->h - margin) {
@@ -798,6 +839,10 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
     edge.inner[2 * i] = fmaxf(0, b->radius[2 * i] - b->width[i == 0 || i == 3 ? 3 : 1]);
     edge.inner[2 * i + 1] = fmaxf(0, b->radius[2 * i + 1] - b->width[i < 2 ? 0 : 2]);
   }
+  InsetShadows shadows;
+  if (!inset_open(&shadows, b, r->w, r->h, edge.inner, x, w)) {
+    return 0;
+  }
   int even = even_edge(b, 0) && even_edge(b, 2);
   for (unsigned row = 0; row < h; row++) {
     double top = (double)y + row, bottom = r->h - top - 1;
@@ -819,11 +864,17 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
       begin = (unsigned)fmin(w, fmax(0, ceilf(left) - (double)x));
       end = (unsigned)fmin(w, fmax(0, r->w - (double)x - ceilf(right)));
     }
-    if (has_gradient && !vertical) {
+    if ((has_gradient && !vertical) || shadows.count) {
+      inset_row(&shadows, y + row + .5f);
       for (unsigned col = 0; col < w; col++) {
-        uint32_t bg =
-            gradient_pixel(bgpaint, &gradient, background, x + col + .5, y + row + .5);
+        uint32_t bg = has_gradient ? gradient_pixel(bgpaint, &gradient, background,
+                                                    x + col + .5, y + row + .5)
+                                   : background;
         int interior = col >= begin && col < end;
+        edge.inset = inset_color(&shadows, (int)col);
+        if (interior && edge.inset >> 24) {
+          bg = over(edge.inset, bg);
+        }
         pixels[row * stride + col] =
             interior ? covered_pixel(bg, premultiplied)
                      : edge_pixel(&edge, x + (int)col, y + (int)row, bg, &interior);
@@ -863,5 +914,6 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
       line[col] = fill;
     }
   }
+  inset_close(&shadows);
   return 1;
 }

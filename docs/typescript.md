@@ -243,7 +243,7 @@ focus, focus-visible, focus-within, enabled, disabled and checked states,
 attribute selectors, scoped custom
 properties, width constraints, fractional flex factors, cursors and focus
 outlines, line height, letter spacing, text alignment, numeric font weights,
-three-layer box shadows and viewport width/height media queries. These are
+box shadows of up to three layers, outside or `inset`, and viewport width/height media queries. These are
 partial CSS implementations; the opt-in coverage suite
 records missing behavior separately.
 

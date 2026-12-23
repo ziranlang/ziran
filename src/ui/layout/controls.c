@@ -9,6 +9,7 @@
 #include <string.h>
 #include <strings.h>
 #include <stdlib.h>
+#include "../css/border.h"
 #include "../css/css.h"
 
 static const char *placeholder_text(const Node *n) {
@@ -99,7 +100,7 @@ static int layout_gauge(Bundle *b, Node *n, const LayoutBox *box, GaugeKind kind
   unsigned long fill = style->flags & STYLE_ACCENT ? style->accent : 0x40aa88;
   int rect = layout_add_rect(b, n->x, n->y, n->w, n->h, track, radius, box->border,
                              box->border_color);
-  b->scene.rect[rect].shadows = style->shadows;
+  b->scene.rect[rect].shadows = css_outer_shadows(style);
   if (native) {
     b->scene.rect[rect].appearance =
         (AppAppearance){AppNativeProgressTrack, n->control_state};
@@ -309,7 +310,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   layout_add_rect(b, bx, by, iw, ih, layout_field_background(st, color), radius, border,
                   border_color);
   AppRect *field = &b->scene.rect[b->scene.nrect - 1];
-  field->shadows = st->shadows;
+  field->shadows = css_outer_shadows(st);
   int native = native_appearance(st);
   if (native) {
     field->appearance = (AppAppearance){
@@ -519,7 +520,7 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
                     weight, italic, radius, border, border_color);
   b->scene.button[b->scene.nbutton - 1].foreground = color;
   b->scene.button[b->scene.nbutton - 1].letter_spacing = st->letter_spacing;
-  b->scene.button[b->scene.nbutton - 1].shadows = st->shadows;
+  b->scene.button[b->scene.nbutton - 1].shadows = css_outer_shadows(st);
   b->scene.button[b->scene.nbutton - 1].appearance = appearance;
   if (wrapped) {
     b->scene.button[b->scene.nbutton - 1].label = NULL;

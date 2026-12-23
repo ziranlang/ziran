@@ -162,18 +162,39 @@ interactive.script(
   "aclosedopentrue bclosedclosedfalse bclosedopentrue aopenclosedfalse aclosedopentrue bopenclosedfalse"
 );
 interactive.element(
-  "the-dialog-element",
-  "<dialog></dialog>",
-  "!el.open && el.returnValue==='yes'",
-  true,
-  "el.showModal();el.close('yes');"
-);
-interactive.element(
   "dialog-light-dismiss",
   "<div><dialog></dialog><dialog closedby=wrong></dialog><dialog closedby=NONE></dialog><dialog closedby=closerequest></dialog><dialog closedby=any></dialog></div>",
   "told",
   "none none none closerequest any|closerequest closerequest none closerequest any",
   "const all=[...el.children],by=()=>all.map(d=>d.closedBy).join(' ');all.forEach(d=>d.show());let told=by();all.forEach(d=>{d.close();d.showModal();});told+='|'+by();"
+);
+// What a dialog returns, and what an opening one focuses, modal and not.
+interactive.element(
+  "the-dialog-element",
+  "<div><button id=out>0</button><dialog id=d></dialog></div>",
+  "told.join()",
+  "a out a,a out a,b out b,a out a,d out d,false yes",
+  `const d = el.lastChild, told = [], at = () => document.activeElement.id || "body";
+    for (const markup of [
+      "<button id=a>1</button><button id=b>2</button>",
+      "<button id=a>1</button><input id=b>",
+      "<button id=a>1</button><button id=b autofocus>2</button>",
+      "<button disabled>1</button><p tabindex=-1 id=a>2</p><input id=b>",
+      "<p>Text</p>"
+    ]) {
+      d.innerHTML = markup;
+      el.firstChild.focus();
+      d.showModal();
+      let line = at();
+      d.close();
+      line += " " + at();
+      d.show();
+      told.push(line + " " + at());
+      d.close();
+    }
+    d.showModal();
+    d.close("yes");
+    told.push(d.open + " " + d.returnValue);`
 );
 interactive.element(
   "using-the-button-element-to-define-a-command commands facets-2",

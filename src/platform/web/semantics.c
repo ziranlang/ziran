@@ -355,7 +355,8 @@ static int keyboard_source(void) {
   if (select >= 0) {
     return select;
   }
-  return zx_ui.dialogs.keyboard ? ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle) : -1;
+  /* Also without a visible ring: a screen reader follows the focus of the page. */
+  return ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
 }
 
 EMSCRIPTEN_KEEPALIVE const char *zx_web_ui_editing(int *state) {

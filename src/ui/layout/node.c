@@ -119,7 +119,7 @@ static void place_alone(const Bundle *b, const DeferredPosition *d, int across,
   /* Yoga and a grid that is the reference itself measure from the border instead of the
    * contents. */
   const int over =
-      box->yoga || (display == STYLE_DISPLAY_GRID && d->owner == d->parent);
+      outer->yoga || (display == STYLE_DISPLAY_GRID && d->owner == d->parent);
   if (across) {
     const int left = d->x - (over ? padding_of(outer, box, 3) : 0),
               right = d->right + (over ? padding_of(outer, box, 1) : 0);
@@ -152,7 +152,7 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
   if (!d->fixed && d->owner >= 0) {
     const Node *o = &b->node[d->owner];
     const Style *os = &b->style[o->style_id];
-    if (os->yoga) {
+    if (o->yoga) {
       wide -= padding_of(o, os, 1) + padding_of(o, os, 3);
       high -= padding_of(o, os, 0) + padding_of(o, os, 2);
     }

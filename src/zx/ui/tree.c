@@ -1385,6 +1385,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
               node->submit_event = node->toggle_event = 0xffff;
   node->arg = id;
   node->parent = parent->arg;
+  node->yoga = (unsigned char)zx_truth(zx_ui_get(value, "yoga"));
   node->pinch_event = node->wheel_event = node->context_event = node->focus_event =
       node->blur_event = node->dismiss_event = node->error_event = 0xffff;
   node->scroll_phase_event = node->scroll_rules = node->pointer_yields = EVENT_ENTRY;

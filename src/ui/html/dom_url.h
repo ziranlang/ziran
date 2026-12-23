@@ -165,7 +165,7 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   member_name(args[1], key);
   if (doc && !token_in(location_members, key)) {
     if (count == 3) {
-      write_expando(r, fn, args[1], args[2]);
+      write_expando(r, fn, args[1], args[2], args[0]);
       return zx_void();
     }
     return zx_get(r, fn.heap->items[1], args[1]);

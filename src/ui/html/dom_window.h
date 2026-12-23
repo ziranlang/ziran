@@ -41,7 +41,8 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (count == 3) {
     write_expando(r, fn, args[1],
-                  token_in("name status", name) ? zx_text(r, args[2]) : args[2]);
+                  token_in("name status", name) ? zx_text(r, args[2]) : args[2],
+                  args[0]);
     return zx_void();
   }
   if (token_in("window self globalThis frames", name)) {
@@ -69,7 +70,10 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_number(viewport_size(r, doc, !strcmp(name, "innerWidth")));
   }
   ZxValue result = zx_get(r, fields, args[1]);
-  if (result.type == ZX_VOID && !zx_has(r, fields, args[1])) {
+  if (result.type == ZX_OBJECT) {
+    result = accessor_value(r, fn, args[1], result, args[0]);
+  } else if (result.type == ZX_VOID && !zx_has(r, fields, args[1]) &&
+             !(property_flags(r, fn.heap->items[2], args[1]) & PROPERTY_GONE)) {
     result = window_class(r, doc, name);
     if (result.type == ZX_VOID && !cross_origin_window(r, doc)) {
       result = make_member(r, doc, fn, args[1], name);
@@ -210,4 +214,11 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   init_node_classes(r, doc);
   init_storage(r, doc, fields, "localStorage");
   init_storage(r, doc, fields, "sessionStorage");
+  for (size_t i = 0; i < fields.heap->length; i++) {
+    ZxValue key = fields.heap->keys[i];
+    if (key.heap->length && key.heap->text[0] <= 'Z') {
+      /* Classes are not listed. */
+      zx_set(r, captures[2], key, zx_number(PROPERTY_WRITE | PROPERTY_CONFIG));
+    }
+  }
 }

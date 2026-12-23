@@ -21,6 +21,28 @@ function initial(q = () => 1) { return q.name; }
 const held: any = {}; held.none = () => 1;
 print(x, K, L, y, v, w, M, z, N, first, o.p, o.r, o.s, o.m, o.own, new S().t, new S().f, S.u, S, held.none, x.bind(null));
 print({ name: initial() }, () => 1, class {}, function () {});
+let asked = 0;
+const key = (text: any) => { asked++; return text; }, tag = Symbol("tag"), bare = Symbol(), literal = "lit";
+const c: any = { [key("a")]: () => 1, [key("b")]() {}, [key(tag)]: function () {}, [key(bare)]: () => 1,
+  [key(6)]: () => 1,
+  [key("c")]: class {}, [key("s")]: class { static name = "own"; }, [key("o")]: function other() {},
+  *[key("g")]() {}, async [key("w")]() {}, [Symbol.iterator]() {}, ["x"]: () => 1, [literal]() {} };
+print(c.a, c.b, c[tag], c[bare], c[6], c.c, c.s, c.o, c.g, c.w, c[Symbol.iterator], c.x, c.lit);
+const d: any = { get [key("p")]() { return 1; }, set [key("p")](v: any) {}, get q() { return 1; }, [key("r")]: () => 1,
+  v: () => 1, w: class {} };
+const get = (from: any, at: any) => Object.getOwnPropertyDescriptor(from, at)!;
+print(get(d, "p").get, get(d, "p").set, get(d, "q").get, d.r, d.v, d.w);
+class T { m() {} static n() {} [literal]() {} static [literal] = () => 1;
+  [Symbol.iterator]() { return [][Symbol.iterator](); } static get g() { return 1; } static set g(v: any) {}
+  #p = () => 1; #q() {} hidden(): any[] { return [this.#p, this.#q]; }
+  static async *[tag]() {} }
+const t: any = new T();
+print(t.m, T.n, t.lit, (T as any).lit, t[Symbol.iterator], get(T, "g").get, get(T, "g").set, ...t.hidden());
+print((T as any)[tag]);
+class Own { static name = "mine"; static length = 7; }
+class Called { static name() { return "called"; } }
+print(Own, { name: Own.length }, { name: (Called as any).name() }, { name: Object.keys(Own).join() });
+print({ name: asked });
 '''
 
 

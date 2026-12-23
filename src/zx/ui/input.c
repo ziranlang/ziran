@@ -157,19 +157,14 @@ void zx_ui_input_selection_request(int *token, int *anchor, int *caret) {
   }
 }
 
-// Selection changes alone never replace the display string. Passwords
-// have one mask byte per code point, regardless of the UTF-8 byte length.
+// Selection changes alone never replace the display string.
 static void input_display_selection(void) {
   AppEditor *view = &zx_ui.bundle->scene.editor;
   view->cursor = zx_ui.editor.cursor;
   view->anchor = zx_ui.editor.anchor;
   if (zx_ui.editor_display) {
-    for (size_t at = 0; at < zx_ui.editor.cursor || at < zx_ui.editor.anchor; at++) {
-      if (((unsigned char)zx_ui.editor.value[at] & 0xc0) == 0x80) {
-        view->cursor -= at < zx_ui.editor.cursor;
-        view->anchor -= at < zx_ui.editor.anchor;
-      }
-    }
+    view->cursor = text_input_masked(zx_ui.editor.value, zx_ui.editor.cursor);
+    view->anchor = text_input_masked(zx_ui.editor.value, zx_ui.editor.anchor);
   }
 }
 
@@ -622,13 +617,7 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
   free(masked);
   zx_ui.editor_preferred_x = -1;
   if (password) {
-    size_t byte = 0;
-    for (size_t i = 0; i < best && zx_ui.editor.value[byte]; i++) {
-      do {
-        byte++;
-      } while (((unsigned char)zx_ui.editor.value[byte] & 0xc0) == 0x80);
-    }
-    best = byte;
+    best = text_input_unmasked(zx_ui.editor.value, best);
   }
   if (clicks) {
     text_input_point(&zx_ui.editor, best, extend, unit);

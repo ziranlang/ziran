@@ -13,6 +13,7 @@ Short notes only. Older entries are in the git history.
 - Apps in a browser can choose files again, such as a key, a photo or a backup: since December 18 the page cancelled the click that opens the file chooser.
 - A list with absolutely placed parts in its rows scrolls without a new layout of the page, and a pending timer no longer holds up scrolling with the wheel.
 - Margins of blocks in an HTML page join as in Chromium, and headings, paragraphs and lists have its margins. `display: flow-root` works, and an empty list item keeps its line.
+- A hidden password shows dots everywhere, as on Android, instead of asterisks where the field isn't being edited.
 - `<hr>` follows its CSS, so a `Divider` has the color of the theme.
 - An HTML page has the look of Chromium where it sets none itself: Times, headings, links, `code`, `em`, `small`, `mark` and the like. `rem` follows the font size of `html`.
 - A dialog focuses its first text field, or itself on touch screens and without a field, so Enter never presses its close button unread. A held Enter or a quick second one no longer reaches what is behind a dialog that closed.

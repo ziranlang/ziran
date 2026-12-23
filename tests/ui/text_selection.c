@@ -103,16 +103,23 @@ static void check_password(ZxRuntime *r) {
   assert(!zx_ui_pending_text());
   assert(!strcmp(zx_ui_node_string(zx_ui_input_node(), SEM_VALUE), "a🙂三"));
   AppEditor *view = &zx_ui.bundle->scene.editor;
-  assert(view->visible && !strcmp(view->text, "***"));
-  assert(view->anchor == 3 && view->cursor == 3);
+  assert(view->visible && !strcmp(view->text, "•••"));
+  assert(view->anchor == 9 && view->cursor == 9);
   unsigned long before = zx_ui_update_count();
   zx_ui_selection(4, 4);
   zx_ui_selection(3, 1);
   int token, anchor, caret;
   zx_ui_input_selection_request(&token, &anchor, &caret);
   assert(anchor == 1 && caret == 3);
-  assert(!strcmp(view->text, "***") && view->anchor == 1 && view->cursor == 2);
+  assert(!strcmp(view->text, "•••") && view->anchor == 3 && view->cursor == 6);
   assert(zx_ui_update_count() == before);
+  // Every place in the mask leads back to the same character of the value.
+  const char *value = "a🙂三";
+  const size_t bytes[] = {0, 1, 5, 8};
+  for (size_t i = 0; i < 4; i++) {
+    assert(text_input_masked(value, bytes[i]) == i * 3);
+    assert(text_input_unmasked(value, i * 3) == bytes[i]);
+  }
 }
 
 static void check_activation(void) {

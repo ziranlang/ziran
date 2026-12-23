@@ -3,7 +3,8 @@
 Every line of tests/ui/page_look.html stands in a row of its own. In each row the text must
 begin and end where Chromium's does, be as high and have the same average color, which also
 tells a bold or marked text from a plain one. In tests/ui/page_flow.html every block has a
-color of its own and must have its place and size.
+color of its own and must have its place and size, and in tests/ui/page_inline.html blocks
+in links and spans and blocks that are inline.
 Run: python3 tests/ui/page_look.py [--shots DIRECTORY]. Set ZIRAN_RUN to use another runner.
 """
 import argparse
@@ -18,7 +19,7 @@ from box_shadows import RUNNER, in_chromium, pixels, private_display
 from snackbar import BUILD, ROOT
 
 PAGES = ROOT / 'tests/ui'
-ROW, WIDTH, FLOW_HEIGHT = 46, 480, 1900
+ROW, WIDTH = 46, 480
 BLOCKS = 'h1|h2|h3|p|ul|ol|li|blockquote|div|dl|dt|dd|pre|address|figure'
 
 
@@ -120,14 +121,17 @@ def places(raw):
     return found
 
 
-def differs(place, ours):
+def differs(place, ours, spare):
     """Heights and sides must agree within a pixel. Margins of parts of a pixel are rounded
-    here and add up in Chromium, so a block may stand two pixels higher or lower."""
+    here and add up in Chromium, so a block may stand two pixels higher or lower. Text may
+    SPARE a pixel in height, and a longer one may end a little elsewhere."""
     left, top, right, bottom = (a - b for a, b in zip(place, ours))
-    return max(abs(left), abs(right), abs(bottom - top)) > 1 or abs(top) > 2
+    wide = spare and (place[2] - place[0]) // 50
+    return (abs(left) > 1 or abs(right) > 1 + wide or abs(bottom - top) > 1 + spare
+            or abs(top) > 2)
 
 
-def flow(env, shots):
+def flow(env, shots, name, height, spare=0):
     names = []
 
     def colored(match):
@@ -137,15 +141,15 @@ def flow(env, shots):
             return f'<{match[1]}' + rest.replace('style="', f'style="{style}; ') + '>'
         return f'<{match[1]} style="{style}"{rest}>'
 
-    page = re.sub(rf'<({BLOCKS})( [^>]*)?>', colored, (PAGES / 'page_flow.html').read_text())
-    wanted, got = map(places, pictures('flow', page, (WIDTH, FLOW_HEIGHT), env, shots))
+    page = re.sub(rf'<({BLOCKS})( [^>]*)?>', colored, (PAGES / f'page_{name}.html').read_text())
+    wanted, got = map(places, pictures(name, page, (WIDTH, height), env, shots))
     wrong = []
-    for number, name in enumerate(names, 1):
+    for number, tag in enumerate(names, 1):
         place, ours = wanted.get(ink(number)), got.get(ink(number))
-        if place != ours and (not place or not ours or differs(place, ours)):
-            wrong.append(f'{number} {name}: {ours}, Chromium {place}')
+        if place != ours and (not place or not ours or differs(place, ours, spare)):
+            wrong.append(f'{number} {tag}: {ours}, Chromium {place}')
     assert not wrong, f'{len(wrong)} of {len(names)} blocks differ\n' + '\n'.join(wrong)
-    print(f'PASS {len(names)} blocks of a page stand where Chromium puts them')
+    print(f'PASS {name}: {len(names)} blocks of a page stand where Chromium puts them')
 
 
 def main():
@@ -157,7 +161,8 @@ def main():
     env.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT))
     with private_display('1280x2000') as env['DISPLAY']:
         look(env, options.shots)
-        flow(env, options.shots)
+        flow(env, options.shots, 'flow', 1900)
+        flow(env, options.shots, 'inline', 700, 1)
 
 
 if __name__ == '__main__':

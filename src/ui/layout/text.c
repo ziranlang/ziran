@@ -175,6 +175,18 @@ static void append_run(InlineRuns *runs, size_t end, TextFont font, unsigned lon
   runs->items[runs->count++] = (TextRun){end, font, color, meta.decoration, 0};
 }
 
+/* The lines at the text of NODE: its own, and those of what it is a block in. */
+static unsigned layout_decoration(const Bundle *b, const Node *node) {
+  for (unsigned lines = 0;; node = &b->node[node->parent]) {
+    const Style *style = &b->style[node->style_id];
+    lines |= style->decoration;
+    if (node->parent < 0 || node->inline_object || style->inline_box ||
+        layout_out_of_flow(style)) {
+      return lines;
+    }
+  }
+}
+
 static int run_select(const Bundle *b, int index, int outer) {
   int value = b->style[b->node[index].style_id].user_select;
   return value == USER_SELECT_NONE  ? 0
@@ -197,9 +209,14 @@ static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t s
       append_run(runs, offset, font, color, meta);
     }
     const Style *style = &b->style[child->style_id];
+    int margin, padding;
+    float size; /* a heading that is inline keeps its own */
+    layout_elem_defaults(child->tag, &margin, &padding, &size);
     TextFont child_font = {
         (style->flags & STYLE_FONT) ? style->font : font.font,
-        (style->flags & STYLE_SIZE) ? style->size : font.size,
+        (style->flags & STYLE_SIZE) ? style->size
+        : size                      ? size
+                                    : font.size,
         (style->flags & STYLE_WEIGHT) ? style->weight : font.weight,
         (style->flags & STYLE_ITALIC) ? style->italic : font.italic,
         (style->flags & STYLE_LETTER_SPACING) ? style->letter_spacing : font.spacing,
@@ -358,7 +375,7 @@ static size_t fitting_end(TextLayout *layout, TextLine line, int width) {
 }
 
 static void paint_run(Bundle *b, int x, int y, int height, const char *text,
-                      size_t length, TextFont font, unsigned long color,
+                      size_t length, TextFont font, unsigned long color, unsigned lines,
                       const Style *style) {
   int inset =
       (height - platform_text_height(font.font, font.size, font.weight, font.italic)) /
@@ -367,10 +384,10 @@ static void paint_run(Bundle *b, int x, int y, int height, const char *text,
                      color, text, (int)length);
   b->scene.text[b->scene.ntext - 1].letter_spacing = font.spacing;
   /* Text decoration draws with the text color unless a color is declared. */
-  if (style && style->decoration_set && style->decoration) {
-    b->scene.text[b->scene.ntext - 1].decoration = style->decoration;
+  if (lines) {
+    b->scene.text[b->scene.ntext - 1].decoration = lines;
     b->scene.text[b->scene.ntext - 1].decoration_color =
-        (style->decoration_color_set || style->decoration_color)
+        style && (style->decoration_color_set || style->decoration_color)
             ? style->decoration_color
             : color;
   }
@@ -408,7 +425,7 @@ static char *flow_text(Bundle *b, const Node *node, size_t start, size_t end,
                    (InlineMeta){.background = STYLE_TRANSPARENT,
                                 .owner = -1,
                                 .select = run_select(b, (int)(node - b->node), 0),
-                                .decoration = style->decoration});
+                                .decoration = layout_decoration(b, node)});
       break;
     }
   }
@@ -549,6 +566,7 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
   InlineRuns runs = {0};
   char *text = flow_text(b, node, start, end, font, box->color, &runs);
   TextBreakMode mode = layout_break_mode(style, text);
+  const unsigned lines = layout_decoration(b, node);
   if (!*text && (style->white_space == WHITE_SPACE_NORMAL ||
                  style->white_space == WHITE_SPACE_NOWRAP)) {
     free(runs.meta);
@@ -643,7 +661,7 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
       ui_selection_piece(b, (int)(node - b->node), start, text, line.start,
                          line.end - line.start, x, y, height, font);
       paint_run(b, x, y, height, text + line.start, line.end - line.start, font,
-                box->color, style);
+                box->color, lines, style);
     } else if (line.start < line.end) {
       size_t first = text_layout_run(&layout, line.start);
       size_t last = text_layout_run(&layout, line.end - 1);
@@ -679,9 +697,8 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
         }
         ui_selection_piece(b, (int)(node - b->node), part, text, start, end - start, x,
                            y, height, run->font);
-        Style decoration = {.decoration_set = 1, .decoration = run->decoration};
         paint_run(b, x, y, height, text + start, end - start, run->font, run->color,
-                  &decoration);
+                  run->decoration, NULL);
         if (meta->owner >= 0 && advance > 0) {
           Node *owner = &b->node[meta->owner];
           if (owner->event != 0xffff || ui_node_web_link(owner)) {
@@ -711,7 +728,8 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
       }
     }
     if (ellipsis) {
-      paint_run(b, marker_x, y, height, "…", strlen("…"), font, box->color, style);
+      paint_run(b, marker_x, y, height, "…", strlen("…"), font, box->color, lines,
+                style);
     }
     y += height;
   }

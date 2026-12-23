@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Page inline</title>
+    <style>
+      html {
+        line-height: 20px;
+        font-family: "Liberation Sans";
+      }
+      .menu li {
+        display: inline;
+      }
+      .words div,
+      .words p {
+        display: inline;
+      }
+      .late {
+        display: inline;
+      }
+      .corner {
+        position: relative;
+      }
+      .corner div {
+        position: absolute;
+        top: 2px;
+        left: 4px;
+        width: 9px;
+        height: 7px;
+      }
+    </style>
+  </head>
+  <body>
+    <a href="#"><div>Block in a link</div></a>
+    <a href="#">
+      <h3>Card title</h3>
+      <p>Card text</p>
+    </a>
+    <div>
+      <span
+        >before
+        <div>a block</div>
+        after</span
+      >
+    </div>
+    <div>
+      <b
+        ><i><p>Deep in two</p></i></b
+      >
+    </div>
+    <div>
+      One
+      <span class="corner"
+        >two
+        <div></div
+      ></span>
+      three
+    </div>
+    <ul class="menu">
+      <li>Home</li>
+      <li>News</li>
+      <li>About us</li>
+    </ul>
+    <div class="words">
+      Before
+      <div>inline div</div>
+      <p>inline paragraph</p>
+      after
+    </div>
+    <div>
+      <span style="display: block"><div>In a block span</div></span>
+      <span
+        ><ul>
+          <li>List in a span</li>
+        </ul></span
+      >
+    </div>
+    <div style="display: flex">
+      <div class="late">Flex item</div>
+      <a href="#"><div>Second item</div></a>
+    </div>
+    <div style="width: 150px" class="words">
+      <div>These inline words need more than one line</div>
+    </div>
+    <p>Last</p>
+  </body>
+</html>

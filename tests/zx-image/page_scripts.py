@@ -9,8 +9,8 @@ a undefined NaN undefined
 2
 1
 true
-listener true
 handler true
+listener true
 true true 4
 2 2 2 undefined
 3

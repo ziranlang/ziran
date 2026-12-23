@@ -1448,6 +1448,7 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         node->handlers = zx_object(r, NULL, NULL, 0);
       }
       store = node->handlers;
+      place_handler(r, node, zx_utf8(r, name + 2), callback.type == ZX_FUNCTION);
     }
     zx_set(r, store, args[1], callback);
   } else if (!strcmp(name, "returnValue") && element_in(node, "dialog")) {

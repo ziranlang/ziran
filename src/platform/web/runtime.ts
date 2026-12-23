@@ -480,10 +480,10 @@ export class Runtime extends PageHost<ZxProgram> {
 
   // What a program catches. The browser's stack can end before the runner's limit, and
   // each engine says that in its own words.
-  private caught(error: any) {
-    const proto = typeof error === "object" && error && Object.getPrototypeOf(error);
-    return (proto === RangeError.prototype && error.message === engineTooDeepText) ||
-      (proto && proto === globalThis["InternalError"]?.prototype)
+  private caught(error: unknown) {
+    const { InternalError } = globalThis as { InternalError?: typeof Error };
+    return (error instanceof RangeError && error.message === engineTooDeepText) ||
+      (InternalError && error instanceof InternalError)
       ? RangeError(tooDeepText)
       : error;
   }

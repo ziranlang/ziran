@@ -38,6 +38,17 @@ static struct {
   Glow end[2];
 } edge;
 
+/* Motions that the program asked for, one for a box at most. They run in display pixels
+ * and may aim beyond the end, which makes them come to it faster. */
+typedef struct Move {
+  struct Move *next;
+  ScrollBox *box;
+  int down, goal, started;
+  Glide curve;
+} Move;
+
+static Move *moves;
+
 static int lives(const ScrollBox *box) {
   for (const ScrollBox *s = zx_ui.scrolling.first; box && s; s = s->next) {
     if (s == box) {
@@ -51,8 +62,12 @@ static int box_lives(void) {
   return lives(pan.box);
 }
 
+static Node *node_of(const ScrollBox *box) {
+  return box ? &zx_ui.bundle->node[box->index] : NULL;
+}
+
 static Node *box_node(void) {
-  return pan.box ? &zx_ui.bundle->node[pan.box->index] : NULL;
+  return node_of(pan.box);
 }
 
 static ZxValue rule(const char *name) {
@@ -83,12 +98,12 @@ static int offset(void) {
 
 /* Tells the program. SPEED_X and SPEED_Y are in pixels a millisecond and grow with the
  * offset. Returns whether the page has to be built again. */
-static int tell(const char *phase, double speed_x, double speed_y) {
-  const Node *node = box_node();
+static int tell_of(ScrollBox *box, const char *phase, double speed_x, double speed_y) {
+  const Node *node = node_of(box);
   if (!node || node->scroll_phase_event == EVENT_ENTRY) {
     return 0;
   }
-  ZxValue values[] = {zx_ui_scroll_payload(pan.box), zx_void()};
+  ZxValue values[] = {zx_ui_scroll_payload(box), zx_void()};
   ZxRoots roots = {zx_ui.runtime->roots, values, 2};
   zx_ui.runtime->roots = &roots;
 
@@ -109,6 +124,10 @@ static int tell(const char *phase, double speed_x, double speed_y) {
   return result.type != ZX_BOOLEAN || zx_truth(result);
 }
 
+static int tell(const char *phase, double speed_x, double speed_y) {
+  return tell_of(pan.box, phase, speed_x, speed_y);
+}
+
 static void tell_now(const char *phase, double speed_x, double speed_y) {
   if (tell(phase, speed_x, speed_y)) {
     zx_ui_update();
@@ -116,7 +135,123 @@ static void tell_now(const char *phase, double speed_x, double speed_y) {
 }
 
 int zx_ui_panning(void) {
-  return pan.gliding || pan.waiting || edge.shown;
+  return pan.gliding || pan.waiting || edge.shown || moves;
+}
+
+void zx_ui_pan_density(float density) {
+  pan.density = density;
+}
+
+static float density(void) {
+  return pan.density > 0 ? pan.density : 1;
+}
+
+/* Takes the motions of BOX other than KEPT off the list and tells of their end. */
+static void end_moves(ScrollBox *box, const Move *kept) {
+  Move **at = &moves;
+  while (*at) {
+    Move *move = *at;
+    if (move->box != box || move == kept || (kept && !move->started)) {
+      at = &move->next;
+      continue;
+    }
+    int told = move->started;
+    *at = move->next;
+    free(move);
+    if (told && tell_of(box, "rest", 0, 0)) {
+      zx_ui_update();
+    }
+    if (!lives(box)) {
+      return;
+    }
+    at = &moves;
+  }
+}
+
+void zx_ui_pan_move(ScrollBox *box, int down, int goal) {
+  zx_ui_pan_stop(box);
+  Move *move = calloc(1, sizeof *move);
+  if (!move) {
+    zx_error("cannot allocate scroll motion");
+  }
+  move->box = box;
+  move->down = down;
+  move->goal = goal;
+  Move **end = &moves;
+  while (*end) {
+    end = &(*end)->next;
+  }
+  *end = move;
+}
+
+/* Starts MOVE where the contents are now. The contents have their size by then, which
+ * an effect that moves them may not know. Returns 0 if they are there already. */
+static int start_move(Move *move, double time) {
+  ScrollBox *box = move->box;
+  const Node *node = node_of(box);
+  int place = (int)lround((move->down ? box->y : box->x) * density());
+  double goal = move->goal == INT_MAX
+                    ? (move->down ? box->max_y + node->h : box->max_x + node->w)
+                    : move->goal;
+  int end = (int)fmin(goal * density(), INT_MAX / 2);
+  if (end == place) {
+    return 0;
+  }
+  /* Another one that still runs ends here. */
+  end_moves(box, move);
+  if (!lives(box)) {
+    return 0;
+  }
+  move->started = 1;
+  ui_glide_turn(&move->curve, time, place, end, PAGE_TIME);
+  double each = (double)((end - place) / PAGE_TIME) / density();
+  if (tell_of(box, "glide", move->down ? 0 : each, move->down ? each : 0)) {
+    zx_ui_update();
+  }
+  return 1;
+}
+
+/* Moves on what the program has set in motion. */
+static int run_moves(double time) {
+  int result = ZX_UI_UNCHANGED;
+  Move *move = moves;
+  while (move) {
+    ScrollBox *box = move->box;
+    int running = 0;
+    if (lives(box) && (move->started || start_move(move, time)) && lives(box)) {
+      running = ui_glide_move(&move->curve, time);
+      int place = (int)lround(move->curve.place / (double)density());
+      int shown = zx_ui_scroll_box(box, move->down, place);
+      result = shown == ZX_UI_UNCHANGED ? result : shown;
+      if (box == pan.box && shown != ZX_UI_UNCHANGED) {
+        pan.moved = 1;
+      }
+    }
+    /* The handlers of the program may have changed the list. */
+    Move **at = &moves;
+    while (*at && *at != move) {
+      at = &(*at)->next;
+    }
+    if (!*at) {
+      move = moves;
+      break;
+    }
+    Move *next = move->next;
+    if (!running) {
+      int told = move->started && lives(box);
+      *at = next;
+      free(move);
+      if (told && tell_of(box, "rest", 0, 0)) {
+        zx_ui_update();
+        result = ZX_UI_CHANGED;
+      }
+      if (told) {
+        break;
+      }
+    }
+    move = next;
+  }
+  return result;
 }
 
 /* The program or a wheel moves BOX, or anything if it is NULL. */
@@ -223,6 +358,15 @@ void zx_ui_pan_reset(void) {
   pan.box = NULL;
 }
 
+void zx_ui_pan_dispose(void) {
+  zx_ui_pan_reset();
+  while (moves) {
+    Move *move = moves;
+    moves = move->next;
+    free(move);
+  }
+}
+
 static int page_moves(void) {
   return zx_ui.scroll_max || zx_ui.dialogs.count || zx_ui.popovers.count;
 }
@@ -238,6 +382,9 @@ static void hold(int axis, ScrollBox *box) {
   pan.gliding = 0;
   pan.sum_x = pan.sum_y = 0;
   tell_now("drag", 0, 0);
+  if (box && lives(box)) {
+    end_moves(box, NULL);
+  }
 }
 
 int zx_ui_pan_touch(int x, int y) {
@@ -349,7 +496,7 @@ static void turn_page(int place, int speed, int goal, int page) {
   pan.page_goal = current * page;
   pan.gliding = pan.turning = pan.moved = 1;
   ui_glide_turn(&pan.curve, pan.now, place, pan.page_goal, PAGE_TIME);
-  double each = (double)(pan.page_goal - place) / PAGE_TIME / pan.density;
+  double each = (double)((pan.page_goal - place) / PAGE_TIME) / pan.density;
   tell_now("glide", pan.axis == ACROSS ? each : 0, pan.axis == DOWN ? each : 0);
 }
 
@@ -596,6 +743,10 @@ int zx_ui_pan_frame(double time) {
   int lit = glow(time);
   if (pan.gliding) {
     result = glide(time);
+  }
+  if (moves) {
+    int moved = run_moves(time);
+    result = moved == ZX_UI_UNCHANGED ? result : moved;
   }
   if (pan.waiting && time >= pan.look_at && box_lives()) {
     int looked = look(time);

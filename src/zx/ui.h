@@ -63,6 +63,8 @@ int zx_ui_pointer_yield(int x, int y, int dx, int dy);
 /* Contents show light at their ends, as on Android before 12. SCALE is the number of
  * display pixels in a pixel; zero shows none. */
 void zx_ui_edge_glow(float scale);
+/* The number of display pixels in one pixel of the layout, 1 unless a host says so. */
+void zx_ui_pan_density(float);
 /* A finger drags the contents under it by this many pixels. */
 void zx_ui_pan(int dx, int dy);
 /* It lets go of them at this speed, in display pixels a second in the direction in
@@ -80,6 +82,8 @@ int zx_ui_scroll_by(ZxRuntime *, int pixels);
 int zx_ui_scroll_element_by(ZxRuntime *, const char *id, int pixels);
 /* Moves an element's contents to a place. An axis without one stays where it is. */
 int zx_ui_scroll_element_to(ZxRuntime *, const char *id, const int *x, const int *y);
+/* The same in a visible motion. */
+int zx_ui_scroll_element_glide(ZxRuntime *, const char *id, const int *x, const int *y);
 void zx_ui_resize(int width, int height);
 void zx_ui_selection(int anchor, int caret);
 /* Pending focus caret request for system editors: token changes on each request. */

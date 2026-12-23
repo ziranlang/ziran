@@ -98,6 +98,12 @@ int zx_ui_pan_frame(double time);
 int zx_ui_panning(void);
 void zx_ui_pan_stop(const ScrollBox *);
 void zx_ui_pan_reset(void);
+void zx_ui_pan_dispose(void);
+/* Moves BOX to GOAL in the time and the way of an animated scrollTo on Android. INT_MAX
+ * stands for the end of its contents. */
+void zx_ui_pan_move(ScrollBox *, int down, int goal);
+/* Sets the place of a box along one axis, tells of it and draws it. */
+int zx_ui_scroll_box(ScrollBox *, int down, int place);
 /* Puts the light at the ends of contents into the scene. */
 void zx_ui_place_glow(App *);
 /* Whether a finger on an element moves something along one axis. */

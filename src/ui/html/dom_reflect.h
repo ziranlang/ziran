@@ -103,6 +103,8 @@ static ZxValue cached_getter(ZxRuntime *r, ZxValue target, ZxValue key) {
   return getter;
 }
 
+static int late_member(const char *);
+
 /* The object operations of a WindowProxy or Location. */
 static ZxValue window_operation(ZxRuntime *r, int operation, const ZxValue *args,
                                 size_t count) {
@@ -146,13 +148,17 @@ static ZxValue window_operation(ZxRuntime *r, int operation, const ZxValue *args
   }
   if (operation == ZX_OPERATION_HAS) {
     return zx_boolean(intrinsic || zx_has(r, fields, key) ||
-                      (window && zx_has(r, target, key)));
+                      (window && (late_member(name) || zx_has(r, target, key))));
   }
   int flags =
       intrinsic ? PROPERTY_ENUM : property_flags(r, accessor.heap->items[2], key);
   if (operation == ZX_OPERATION_OWN_PROPERTY) {
     if (!intrinsic && !zx_has(r, fields, key)) {
-      return zx_void();
+      if (!window || !late_member(name)) {
+        return zx_void();
+      }
+      value = zx_get(r, target, key); /* This makes it. */
+      flags = property_flags(r, accessor.heap->items[2], key);
     }
     ZxValue desc = zx_object(r, NULL, NULL, 0);
     if (intrinsic && !token_in("postMessage then toString toJSON", name)) {

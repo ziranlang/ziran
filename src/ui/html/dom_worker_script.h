@@ -23,7 +23,20 @@ static int javascript_mime(const char *type) {
   return 0;
 }
 
-static ZxValue script_source(ZxRuntime *r, ZxValue address) {
+/* The names of the language that are also members of the global object. */
+static const char language_names[] =
+    "Array ArrayBuffer Atomics BigInt BigInt64Array BigUint64Array Boolean DataView "
+    "Date "
+    "FinalizationRegistry Float32Array Float64Array Infinity Int16Array Int32Array "
+    "Int8Array Intl Iterator JSON Map Math NaN Number Object Promise Proxy Reflect "
+    "RegExp "
+    "Set SharedArrayBuffer String TextDecoder TextEncoder Uint16Array Uint32Array "
+    "Uint8Array Uint8ClampedArray WeakMap WeakRef WeakSet console decodeURI "
+    "decodeURIComponent encodeURI encodeURIComponent escape isFinite isNaN parseFloat "
+    "parseInt undefined unescape";
+
+/* The text of a script. Only a module must have the type of a script. */
+static ZxValue script_source(ZxRuntime *r, ZxValue address, int module) {
   char *url = zx_to_utf8(r, address);
   ZxValue source = zx_void();
   if (!strncasecmp(url, "blob:", 5)) {
@@ -31,7 +44,7 @@ static ZxValue script_source(ZxRuntime *r, ZxValue address) {
     BlobData *blob = zx_userdata_data(object, &blob_class);
     if (blob) {
       char *mime = zx_to_utf8(r, field(r, object, "type"));
-      if (javascript_mime(mime)) {
+      if (!module || javascript_mime(mime)) {
         source = zx_utf8_bytes(r, blob->bytes, blob->size);
       }
       free(mime);
@@ -40,7 +53,7 @@ static ZxValue script_source(ZxRuntime *r, ZxValue address) {
     char *comma = strchr(url + 5, ',');
     if (comma) {
       *comma++ = 0;
-      if (javascript_mime(url + 5)) {
+      if (!module || javascript_mime(url + 5)) {
         comma[strcspn(comma, "#")] = 0;
         size_t length = decode_percent(comma);
         source = zx_utf8_bytes(r, comma, length);
@@ -407,7 +420,7 @@ static ZxValue import_scripts(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     dom_exception(r, "TypeError", "module workers cannot import classic scripts");
   }
   for (size_t i = 0; i < count; i++) {
-    ZxValue script = script_source(r, zx_text(r, args[i]));
+    ZxValue script = script_source(r, zx_text(r, args[i]), 0);
     if (script.type != ZX_STRING) {
       dom_exception(r, "NetworkError", "cannot fetch worker script");
     }
@@ -425,8 +438,8 @@ static ZxValue import_scripts(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 /* The caller owns script fetching and the element's load/error events. The
  * document builtin selects the realm during evaluation. The frontend captures
  * its global object in each script closure for subsequent callbacks. */
-static inline int run_window_script(ZxRuntime *r, ZxValue window, ZxValue source,
-                                    int module, ZxValue *result) {
+static int run_script(ZxRuntime *r, ZxValue document, ZxValue source, int module,
+                      ZxValue *result) {
   ZxRuntime image = {0};
   if (!script_image(r, source, module, &image)) {
     zx_dispose(&image);
@@ -434,9 +447,8 @@ static inline int run_window_script(ZxRuntime *r, ZxValue window, ZxValue source
     return 0;
   }
   ZxValue entry = append_script(r, &image);
-  ZxValue document = window.heap->items[0].heap->items[0];
   ZxValue *active = host_state(r).heap->items;
-  ZxValue live[] = {active[0], entry, window};
+  ZxValue live[] = {active[0], entry, document};
   ZxRoots roots = {r->roots, live, 3};
   r->roots = &roots;
   active[0] = document;
@@ -444,4 +456,51 @@ static inline int run_window_script(ZxRuntime *r, ZxValue window, ZxValue source
   active[0] = live[0];
   r->roots = roots.parent;
   return ok;
+}
+
+static inline int run_window_script(ZxRuntime *r, ZxValue window, ZxValue source,
+                                    int module, ZxValue *result) {
+  return run_script(r, window.heap->items[0].heap->items[0], source, module, result);
+}
+
+/* The value that NAME, one of language_names, has in a script of DOCUMENT. */
+static ZxValue language_value(ZxRuntime *r, ZxValue document, ZxValue name) {
+  ZxValue result, source = zx_binary(r, 0, zx_utf8(r, "return "), name);
+  if (!run_script(r, document, source, 0, &result)) {
+    zx_throw(r, result);
+  }
+  return result;
+}
+
+/* Reads or writes a member of a worker's global object for the first time, which makes
+ * it an ordinary one. FN holds the object and the name. */
+static ZxValue language_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  ZxValue scope = fn.heap->items[0], name = fn.heap->items[1];
+  ZxValue value = zx_truth(fn.heap->items[2])
+                      ? (count ? args[0] : zx_void())
+                      : language_value(r, host_state(r).heap->items[0], name);
+  ZxRoots roots = {r->roots, &value, 1};
+  r->roots = &roots;
+  char text[64];
+  member_name(name, text);
+  define_hidden(r, scope, text, value, 1);
+  r->roots = roots.parent;
+  return value;
+}
+
+/* Gives a worker's global object the names of the language. */
+static void language_members(ZxRuntime *r, ZxValue scope) {
+  for (const char *at = language_names; *at;) {
+    size_t length = strcspn(at, " ");
+    ZxValue name = zx_utf8_bytes(r, at, length), desc = zx_object(r, NULL, NULL, 0);
+    ZxValue parts[] = {scope, name, zx_boolean(0)};
+    put(r, desc, "get", zx_native_closure(r, language_member, parts, 3));
+    parts[2] = zx_boolean(1);
+    put(r, desc, "set", zx_native_closure(r, language_member, parts, 3));
+    put(r, desc, "configurable", zx_boolean(1));
+    ZxValue args[] = {scope, name, desc};
+    zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), args, 3);
+    at += length + (at[length] == ' ');
+  }
 }

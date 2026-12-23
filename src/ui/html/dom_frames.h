@@ -112,11 +112,13 @@ static ZxValue window_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     doc->stream = zx_void();
     return zx_void();
   }
-  if (!strcmp(op, "confirm")) {
+  if (token_in("alert confirm prompt", op)) {
     if (doc->frame.type == ZX_USERDATA) {
       const char *tokens = attribute(unwrap(doc->frame), "sandbox");
       if (tokens && !token_in(tokens, "allow-modals")) {
-        return zx_boolean(0);
+        return !strcmp(op, "confirm")  ? zx_boolean(0)
+               : !strcmp(op, "prompt") ? zx_null()
+                                       : zx_void();
       }
     }
     zx_error("no dialog host available");

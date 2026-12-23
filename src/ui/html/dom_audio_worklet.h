@@ -58,7 +58,7 @@ static ZxValue audio_add_module(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (zx_has(r, ctx->modules, url)) {
     return zx_promise_resolve(r, promise, zx_void());
   }
-  ZxValue source = script_source(r, url);
+  ZxValue source = script_source(r, url, 1);
   if (source.type != ZX_STRING) {
     return zx_promise_reject(r, promise, zx_utf8(r, "cannot fetch audio module"));
   }

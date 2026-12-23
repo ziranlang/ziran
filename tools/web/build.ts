@@ -41,6 +41,7 @@ export async function buildWeb(
   const mode = process.env.ZIRAN_WEB_PREVIEW;
   const preview = !runner && (mode === "1" || mode === "prepare");
   const view = program.view >= 0 || runner;
+  const opens = runner || linked.features?.includes("opens-images");
   const cExecutor = useCExecutor(
     bindings,
     view || linked.features?.includes("c-executor"),
@@ -70,12 +71,14 @@ export async function buildWeb(
       ...new Set([
         // Only an engine that runs just this program can do without patterns.
         ...(linked.features ?? []).filter(
-          (feature) => feature !== "no-patterns" || (cExecutor && !runner && !preview)
+          (feature) =>
+            feature !== "opens-images" &&
+            (feature !== "no-patterns" || (cExecutor && !runner && !preview))
         ),
         ...nativeServices.flatMap((s) => s.native!.features),
-        // A runner receives its images later and needs the scheduler for any of them.
+        // An engine that receives images later needs the scheduler for any of them.
         ...(cExecutor ? ["c-executor"] : []),
-        ...(cExecutor && (runner || usesAsync(program, bindings)) ? ["async"] : []),
+        ...(cExecutor && (opens || usesAsync(program, bindings)) ? ["async"] : []),
         ...(view ? ["webgl2", "view"] : [])
       ])
     ],

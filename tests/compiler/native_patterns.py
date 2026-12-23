@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MESSAGE = 'built without text patterns'
+WAITING = 'awaitables are not available in this runner'
 PROGRAMS = {
     # name: (file, source, output, whether the program carries PCRE2)
     'console': ('main.js', 'console.log("plain");\n', 'plain\n', False),
@@ -43,6 +44,18 @@ def web():
             assert built.returncode == 0, (name, built.stderr[-2000:])
             engine = page.with_suffix('.wasm').read_bytes()
             assert (MESSAGE.encode() not in engine) == patterns, name
+            print(f'PASS {name} in a web page: {len(engine)} bytes')
+        # The images that these open can need patterns and waiting.
+        for name in 'console', 'opens installed applications', 'opens embedded applications':
+            file, text, _, everything = PROGRAMS[name]
+            page = Path(work) / name.replace(' ', '-')
+            (Path(work) / file).write_text(text)
+            built = run(ROOT / 'build/ziran-compile', 'build', Path(work) / file, '--target', 'web',
+                        '-o', page)
+            assert built.returncode == 0, (name, built.stderr[-2000:])
+            engine = page.with_suffix('.wasm').read_bytes()
+            missing = [text.encode() in engine for text in (MESSAGE, WAITING)]
+            assert missing == [not everything] * 2, (name, missing)
             print(f'PASS {name} in a web page: {len(engine)} bytes')
 
 

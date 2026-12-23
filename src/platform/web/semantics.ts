@@ -96,7 +96,8 @@ export interface SemanticsHost {
 const hostNode = Symbol.for("ziran.web.hostNode");
 
 function fromHost(event: Event) {
-  return event.target !== null && Reflect.get(event.target, hostNode) === true;
+  const target = event.target as (EventTarget & { [hostNode]?: boolean }) | null;
+  return target?.[hostNode] === true;
 }
 
 export function mountSemantics(
@@ -139,12 +140,16 @@ export function mountSemantics(
   };
   const create = (tag: string, parent: Element | undefined) => {
     if (tag === "svg" || parent instanceof SVGElement) {
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", tag) as Element as HTMLElement;
+      const svg = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        tag
+      ) as Element as HTMLElement;
       svg.setAttribute("data-ziran-node", "");
       return svg;
     }
     const element = document.createElement(tag && !replaced.has(tag) ? tag : "div");
-    const made = element instanceof HTMLUnknownElement ? document.createElement("div") : element;
+    const made =
+      element instanceof HTMLUnknownElement ? document.createElement("div") : element;
     made.setAttribute("data-ziran-node", "");
     return made;
   };
@@ -270,7 +275,10 @@ export function mountSemantics(
       if (element instanceof HTMLOptionElement) {
         element.selected = (bits & SELECTED) !== 0;
       }
-      if (element instanceof HTMLDialogElement || element instanceof HTMLDetailsElement) {
+      if (
+        element instanceof HTMLDialogElement ||
+        element instanceof HTMLDetailsElement
+      ) {
         element.open = true;
       }
       if (element instanceof HTMLAnchorElement || element instanceof HTMLImageElement) {
@@ -323,7 +331,13 @@ export function mountSemantics(
         target.setAttribute("tabindex", "-1");
       }
       target.focus({ preventScroll: true });
-    } else if (!target && changed && active && active !== root && root.contains(active)) {
+    } else if (
+      !target &&
+      changed &&
+      active &&
+      active !== root &&
+      root.contains(active)
+    ) {
       canvas.focus({ preventScroll: true });
     }
     const field = entries.get(current.source) ?? null;
@@ -536,7 +550,13 @@ export function mountSemantics(
       }
       const four = (names: string[]) => {
         const [t, r, b, l] = names.map((key) => style[key] ?? "");
-        return r === l ? (t === b ? (t === r ? t : `${t} ${r}`) : `${t} ${r} ${b}`) : `${t} ${r} ${b} ${l}`;
+        return r === l
+          ? t === b
+            ? t === r
+              ? t
+              : `${t} ${r}`
+            : `${t} ${r} ${b}`
+          : `${t} ${r} ${b} ${l}`;
       };
       const edges = ["top", "right", "bottom", "left"];
       if (name === "padding" || name === "margin") {
@@ -545,7 +565,11 @@ export function mountSemantics(
       if (name === "inset") {
         return four(edges);
       }
-      if (name === "border-width" || name === "border-style" || name === "border-color") {
+      if (
+        name === "border-width" ||
+        name === "border-style" ||
+        name === "border-color"
+      ) {
         const part = name.slice(7);
         return four(edges.map((edge) => `border-${edge}-${part}`));
       }
@@ -558,7 +582,9 @@ export function mountSemantics(
       }
       if (name === "overflow" || name === "gap") {
         const [first, second] =
-          name === "gap" ? [style["row-gap"], style["column-gap"]] : [style["overflow-x"], style["overflow-y"]];
+          name === "gap"
+            ? [style["row-gap"], style["column-gap"]]
+            : [style["overflow-x"], style["overflow-y"]];
         return first === second ? first : `${first} ${second}`;
       }
       return "";
@@ -584,7 +610,11 @@ export function mountSemantics(
   globals.ziranInspect = inspect;
   globals.ziranStyle = computed;
   function owner(target: EventTarget | null) {
-    for (let node = target as Node | null; node && node !== root; node = node.parentNode) {
+    for (
+      let node = target as Node | null;
+      node && node !== root;
+      node = node.parentNode
+    ) {
       const at = sources.get(node);
       if (at !== undefined) {
         return at;
@@ -651,7 +681,10 @@ function place(parent: HTMLElement, wanted: (HTMLElement | string)[]) {
     /* The mirror shares body with the host page: the canvas and any other
      * untagged elements the page itself holds stay put; the mirror only
      * reclaims the nodes it created. */
-    if (at instanceof Text || (at instanceof Element && at.hasAttribute("data-ziran-node"))) {
+    if (
+      at instanceof Text ||
+      (at instanceof Element && at.hasAttribute("data-ziran-node"))
+    ) {
       at.remove();
     }
     at = next;

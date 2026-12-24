@@ -131,7 +131,7 @@ int platform_text_width(int font, float size, int weight, int italic, float spac
                         const char *s) {
   char css[FAMILY_LENGTH + 32];
   web_gpu_font(css, sizeof css, family(NULL, font), size, weight, italic);
-  return (int)ceil(web_measure(css, spacing, s));
+  return (int)llround(web_measure(css, spacing, s));
 }
 
 static const Height *font_height(int font, float size, int weight, int italic) {

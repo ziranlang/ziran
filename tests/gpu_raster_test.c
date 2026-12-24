@@ -127,6 +127,11 @@ int __wrap_gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo,
       return result; /* the CPU draws no Three views */
     }
   }
+  for (size_t i = 0; i < s->texture_count; i++) {
+    if (s->textures[i].image && !s->textures[i].image->pixels) {
+      return result; /* a renewable image, whose pixels the upload gave away */
+    }
+  }
   int w, h;
   output_size(r, s, &w, &h);
   char error[128];
@@ -224,7 +229,7 @@ static void list_label(int x, int y, int font, unsigned long color, int clipped)
 
 /* A header, rows of cards with a border, a badge and three text columns, a faded
  * and a turned card, and a scrollbar: 400 x 300 layout units at 125 %. */
-static GpuScene *list_scene(int offset, const float *gamma) {
+static GpuScene *card_list_scene(int offset, const float *gamma) {
   memset(list, 0, sizeof *list);
   list->w = 400;
   list->h = 300;
@@ -265,7 +270,7 @@ static GpuScene *list_scene(int offset, const float *gamma) {
   return scene;
 }
 
-static void list_test(GpuRenderer *renderer) {
+static void card_list_test(GpuRenderer *renderer) {
   /* Factors of the kind DirectWrite's gamma 1.8 gives (dwrite_helpers.hlsl). */
   static const float gamma[4] = {.1494f, -.1166f, -.0337f, .0322f};
   char error[128];
@@ -273,7 +278,7 @@ static void list_test(GpuRenderer *renderer) {
   assert(raster);
   static const char *names[] = {"list masks", "list gray text", "list subpixel text"};
   for (list_kind = 0; list_kind < 3; list_kind++) {
-    GpuScene *s = list_scene(100, list_kind ? gamma : NULL);
+    GpuScene *s = card_list_scene(100, list_kind ? gamma : NULL);
     gpu_renderer_viewport(renderer, 500, 375);
     gpu_raster_viewport(raster, 500, 375);
     assert(__real_gpu_renderer_draw(renderer, s, 0, 1) == 1);
@@ -290,7 +295,7 @@ static void list_test(GpuRenderer *renderer) {
   list_kind = 2;
   int partial = 0;
   for (int step = 0; step < 6; step++) {
-    GpuScene *s = list_scene(107 + step * 7, gamma);
+    GpuScene *s = card_list_scene(107 + step * 7, gamma);
     assert(gpu_raster_draw(raster, s, 0) == 1);
     int rect[4];
     partial += gpu_raster_damage(raster, rect);
@@ -303,7 +308,7 @@ static void list_test(GpuRenderer *renderer) {
   }
   assert(partial == 6);
   /* The same scene again draws nothing. */
-  GpuScene *s = list_scene(135, gamma);
+  GpuScene *s = card_list_scene(135, gamma);
   assert(gpu_raster_draw(raster, s, 0) == 1);
   assert(gpu_raster_draw(raster, s, 0) == 0);
   gpu_scene_destroy(s);
@@ -350,7 +355,7 @@ int main(void) {
     fprintf(stderr, "create: %s\n", error);
     abort();
   }
-  list_test(renderer);
+  card_list_test(renderer);
   gpu_renderer_destroy(renderer);
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   eglDestroySurface(display, surface);

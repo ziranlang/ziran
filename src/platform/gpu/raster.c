@@ -193,22 +193,40 @@ static inline int distances_at(const Quad *q, int x, int y, float *d) {
                    q->lo[1] + q->lx[1] * X + q->ly[1] * Y, d);
 }
 
-/* The quad's own shape at pixel X, Y. The GPU takes the change of a distance per
- * pixel from the 2 x 2 pixels it shades together, so this does too: at the corner of
- * a box that change is longer than a pixel's. */
+/* The shader's boxCoverage(): AA is the box's own unit gradient at local point PX, PY
+ * carried through the change of the position per pixel, the same on every GL. */
+static float box_cover(const Quad *q, float px, float py, const float *b, float r) {
+  float vx = px - b[0] - b[2] * .5f, vy = py - b[1] - b[3] * .5f;
+  float qx = fabsf(vx) - b[2] * .5f + r, qy = fabsf(vy) - b[3] * .5f + r;
+  float ox = fmaxf(qx, 0), oy = fmaxf(qy, 0), l = sqrtf(ox * ox + oy * oy);
+  float gx = l > 0 ? ox / l : qx > qy ? 1 : 0, gy = l > 0 ? oy / l : qx > qy ? 0 : 1;
+  gx = vx < 0 ? -gx : gx;
+  gy = vy < 0 ? -gy : gy;
+  float aa = hypotf(gx * q->lx[0] + gy * q->lx[1], gx * q->ly[0] + gy * q->ly[1]);
+  return coverage(box_distance(px, py, b, r), aa);
+}
+
+/* The quad's own shape at pixel X, Y. Box and border hole as box_cover(); the ring's
+ * sweep takes the change of its distance from the 2 x 2 pixels the GPU shades
+ * together, so this does too. */
 static float shape_cover(const Pass *p, const Quad *q, int x, int y) {
-  float d[3], h0[3], h1[3], v1[3];
-  int n = distances_at(q, x, y, d);
-  /* Coarse derivatives, as ANGLE's Direct3D 11 takes them: one per 2 x 2 pixels,
-   * from its first pixel, whose pairs of rows count from the bottom as GL's do. */
-  int x0 = x & ~1, first = p->h - 1 - ((p->h - 1 - y) & ~1);
-  distances_at(q, x0, first, h0);
-  distances_at(q, x0 + 1, first, h1);
-  distances_at(q, x0, first - 1, v1);
-  float cover = 1;
-  for (int k = 0; k < n; k++) {
-    float c = coverage(d[k], hypotf(h1[k] - h0[k], v1[k] - h0[k]));
-    cover *= k == 1 && q->hole ? 1 - c : c;
+  float X = x + .5f, Y = y + .5f;
+  float px = q->lo[0] + q->lx[0] * X + q->ly[0] * Y;
+  float py = q->lo[1] + q->lx[1] * X + q->ly[1] * Y;
+  float cover = box_cover(q, px, py, q->v->box, q->r);
+  if (q->hole) {
+    cover *= 1 - box_cover(q, px, py, q->inner, q->r2);
+  }
+  if (q->sweep > 0) {
+    float d[3], h0[3], h1[3], v1[3];
+    int n = distances_at(q, x, y, d) - 1;
+    /* Coarse derivatives, as ANGLE's Direct3D 11 takes them: one per 2 x 2 pixels,
+     * from its first pixel, whose pairs of rows count from the bottom as GL's do. */
+    int x0 = x & ~1, first = p->h - 1 - ((p->h - 1 - y) & ~1);
+    distances_at(q, x0, first, h0);
+    distances_at(q, x0 + 1, first, h1);
+    distances_at(q, x0, first - 1, v1);
+    cover *= coverage(d[n], hypotf(h1[n] - h0[n], v1[n] - h0[n]));
   }
   return cover;
 }
@@ -875,7 +893,8 @@ int gpu_raster_draw(GpuRaster *r, const GpuScene *s, int force) {
   gpu_scene_span(s, span);
   float sx = w / span[0], sy = h / span[1];
   float changed[4], repair[4];
-  int partial = !force && changes(r, s, w, h, changed);
+  /* A stretched box shows its contents elsewhere than they were drawn. */
+  int partial = !force && !s->stretched && changes(r, s, w, h, changed);
   if (!partial) {
     changed[0] = changed[1] = 0;
     changed[2] = span[0];

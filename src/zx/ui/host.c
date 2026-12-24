@@ -798,6 +798,14 @@ int zx_ui_frame(double time) {
   int turned = zx_ui_wheel_show(), glided = zx_ui_pan_frame(time);
   int moved = turned == ZX_UI_CHANGED || !glided ? turned : glided;
   int changed = advance(time);
+  if (zx_ui.press_style_pending) {
+    zx_ui.press_style_pending = 0;
+    if (zx_ui.pointer.down && zx_ui.pointer.capture &&
+        zx_ui.press_style_revision == zx_ui_update_count()) {
+      zx_ui_update_pointer();
+      return ZX_UI_CHANGED;
+    }
+  }
   return changed == ZX_UI_CHANGED || !moved ? changed : moved;
 }
 
@@ -818,6 +826,7 @@ void zx_ui_close(void) {
   ui_popover_dispose(&zx_ui.popovers);
   ui_dialog_dispose(&zx_ui.dialogs);
   zx_ui.page = (PageGesture){0};
+  zx_ui.press_style_pending = 0;
   ui_pointer_dispose(&zx_ui.pointer);
   zx_ui_scroll_pending(0);
   zx_ui_pan_dispose();

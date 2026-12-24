@@ -807,7 +807,21 @@ static void css_test(GpuRenderer *renderer) {
   capture.scale = 2;
   GpuScene *dense = gpu_scene_capture(a, &capture, error, sizeof error);
   assert(dense && dense->textures[0].image->width == 80 &&
-         dense->textures[1].image->height == 80);
+         dense->textures[1].image->height == 80 &&
+         dense->textures[1].image->width == 1);
+  a->rect[1].css_box.active = 1;
+  CssBackgroundPaint *wash = &a->rect[1].css_box.background;
+  wash->size[0] = wash->area[0] = 20;
+  wash->size[1] = wash->area[1] = 40;
+  capture.scale = 2.75f;
+  GpuScene *column = gpu_scene_capture(a, &capture, error, sizeof error);
+  assert(column && column->textures[1].image->width == 1 &&
+         column->textures[1].image->height == 110);
+  gpu_scene_destroy(column);
+  wash->repeat[0] = 1;
+  column = gpu_scene_capture(a, &capture, error, sizeof error);
+  assert(column && column->textures[1].image->width == 55);
+  gpu_scene_destroy(column);
   capture.scale = -1;
   assert(!gpu_scene_capture(a, &capture, error, sizeof error));
   assert(!strcmp(error, "invalid capture scale"));

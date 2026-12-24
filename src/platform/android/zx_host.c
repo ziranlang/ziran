@@ -974,6 +974,7 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_CheckedRuntime_runtimeServiceFrame
 }
 
 static char window_state[16];
+
 /* No frame runs what waits in the background, so the pause gives it this long. */
 enum { PAUSE_TASKS_MS = 500 };
 
@@ -2867,7 +2868,9 @@ static void capture_prepared(const App *page) {
       zx_error("%s", error);
     }
     capture_trim();
-    gpu_scene_destroy(frame);
+    /* The scene keeps its picture references: the GPU view draws it offscreen
+     * while nobody visits the page. */
+    android_gpu_warm(frame);
   }
   scene = shown;
 }

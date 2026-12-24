@@ -9,6 +9,9 @@ void android_gpu_submit(GpuScene *, uint64_t input_frame);
 #else
 void android_gpu_submit(GpuScene *);
 #endif
+/* Rasters a page an app prepared while nobody sees it, offscreen. Takes the
+ * scene over and frees it, on the render thread. */
+void android_gpu_warm(GpuScene *);
 /* The time between two display frames, in milliseconds. */
 void android_gpu_interval(double);
 /* Views that OWNER drives stop until the next scene. Returns the moment they show. */

@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include "internal.h"
 #include "renderer.h"
 #include <GLES3/gl3.h>
@@ -7,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 /* From GL_EXT_blend_func_extended, whose header not every platform's SDK
  * carries. */
@@ -70,7 +72,7 @@ struct GpuRenderer {
   size_t kept_count;
   Texture *held; /* renewable images outside the scene that someone still holds */
   size_t held_count, held_capacity;
-  Target layers[GPU_MAX_GROUPS], three;
+  Target layers[GPU_MAX_GROUPS], three, warm;
   GpuQuad *previous;
   size_t previous_count, previous_capacity;
   Key *keys;
@@ -681,6 +683,7 @@ void gpu_renderer_destroy(GpuRenderer *r) {
     target_free(&r->layers[i]);
   }
   target_free(&r->three);
+  target_free(&r->warm);
   glDeleteBuffers(1, &r->buffer);
   glDeleteVertexArrays(1, &r->vao);
   glDeleteProgram(r->general.program);
@@ -969,7 +972,24 @@ static int touches(const float *a, const float *b) {
   return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 }
 
-int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
+static uint64_t timing_now(void) {
+  struct timespec time;
+  if (clock_gettime(CLOCK_MONOTONIC, &time)) {
+    return 0;
+  }
+  return (uint64_t)time.tv_sec * UINT64_C(1000000000) + (uint64_t)time.tv_nsec;
+}
+
+static int frame_timing(void) {
+  static int timing = -1;
+  if (timing < 0) {
+    const char *value = getenv("ZIRAN_FRAME_TIMING");
+    timing = value && !strcmp(value, "1");
+  }
+  return timing;
+}
+
+static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   if (!r || !s) {
     return -1;
   }
@@ -1027,16 +1047,22 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
     repair[2] = (float)(r->scissor[0] + r->scissor[2]) / sx;
     repair[3] = (float)(h - r->scissor[1]) / sy;
   }
-  if (r->host.damage_region) {
+  /* Only the picture the window shows reports damage to its host. */
+  if (fbo == 0 && r->host.damage_region) {
     r->host.damage_region(r->host.user, r->scissor);
   }
   if (!r->uploaded_id || r->uploaded_id != s->id) {
     r->uploaded_id = 0;
+    uint64_t upload_started = frame_timing() ? timing_now() : 0;
     if (upload(r, s, w, h) < 0) {
       r->previous_valid = r->history_count = 0;
       return -1;
     }
     r->uploaded_id = s->id;
+    if (upload_started) {
+      fprintf(stderr, "ZX_UPLOAD\t%llu\t%zu\n",
+              (unsigned long long)(timing_now() - upload_started), s->texture_count);
+    }
   }
   state(r, s, fbo, w, h);
   glClearColor(s->background[0], s->background[1], s->background[2], s->background[3]);
@@ -1141,4 +1167,35 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
   r->drawn_id = s->id;
   r->last_target = fbo;
   return 1;
+}
+
+int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
+  return draw(r, s, fbo, force);
+}
+
+/* Draws a scene nobody shows yet, offscreen: the shaders and uploads of the
+ * page an app prepared then exist before anyone visits it, so its first real
+ * picture starts without that work. */
+int gpu_renderer_warm(GpuRenderer *r, const GpuScene *s) {
+  if (!r || !s) {
+    return -1;
+  }
+  if (r->drawn_id && r->drawn_id == s->id) {
+    return 0;
+  }
+  const GpuCapture *capture = &s->capture;
+  int sized = capture->output_width > 0 && capture->output_height > 0;
+  int w = r->output_w ? r->output_w : sized ? capture->output_width : s->width;
+  int h = r->output_h ? r->output_h : sized ? capture->output_height : s->height;
+  uint64_t started = frame_timing() ? timing_now() : 0;
+  if (target(r, &r->warm, w, h, 0) < 0) {
+    return -1;
+  }
+  int result = draw(r, s, r->warm.framebuffer, 1);
+  target_free(&r->warm);
+  if (started) {
+    fprintf(stderr, "ZX_WARM\t%llu\t%d\n", (unsigned long long)(timing_now() - started),
+            result);
+  }
+  return result;
 }

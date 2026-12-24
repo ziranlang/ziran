@@ -243,6 +243,18 @@ public final class FrameSchedulingTest {
             "nonplayer retains ordinary runtime delay contract");
         t.scheduler.stop();
 
+        for (boolean changes : new boolean[] {false, true}) {
+            t = fresh(hz); t.cost = 5 * MS;
+            t.scheduler.launchPending = true;
+            t.scheduler.request(true);
+            t.nextChange = changes ? FRAME_PIXELS : 0;
+            t.start(); until(START + 100 * MS);
+            check(t.captures == 1 && t.firstCapture >= t.frameStarted + t.cost,
+                "custom launch publishes one scene after the initial update");
+            t.scheduler.request(true); t.nextChange = FRAME_PIXELS;
+            until(now + 100 * MS);
+            check(t.captures == 3 && t.layouts == 2, "later input keeps priority");
+        }
         t = fresh(hz); t.scheduler.request(true); t.start();
         t.nextChange = FRAME_PIXELS; until(START + 100 * MS);
         check(t.captures == 2 && t.layouts == 1, "input and later pixel update both capture");

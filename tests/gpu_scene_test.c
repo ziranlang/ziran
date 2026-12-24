@@ -1755,6 +1755,29 @@ static void background_test(GpuRenderer *renderer) {
   GpuScene *part = covered(0x336699, 0, 1);
   assert(part->vertex_count == 12);
   gpu_scene_destroy(part);
+  /* Square corners keep their whole cover wherever they fall in a 2x2 pixel quad. The
+   * rounded square sends the batch through the antialiasing program, whose
+   * derivatives across a corner's diagonal used to dim it on D3D11. */
+  for (int k = 0; k < 4; k++) {
+    App *a = calloc(1, sizeof *a);
+    assert(a);
+    a->w = a->h = 128;
+    a->bg = 0x123456;
+    int x = 32 + (k & 1), y = 32 + (k >> 1), w = 40, h = 40;
+    rect(a, x, y, w, h, 0, 0xffb7a5);
+    rect(a, 100, 100, 12, 12, 4, 0xff8000);
+    char error[128];
+    GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
+    assert(s && gpu_renderer_draw(renderer, s, 0, 1) == 1);
+    pixel(x, y, 255, 183, 165);
+    pixel(x + w - 1, y, 255, 183, 165);
+    pixel(x, y + h - 1, 255, 183, 165);
+    pixel(x + w - 1, y + h - 1, 255, 183, 165);
+    pixel(x - 1, y - 1, 0x12, 0x34, 0x56);
+    pixel(x + w, y + h, 0x12, 0x34, 0x56);
+    gpu_scene_destroy(s);
+    free(a);
+  }
   gpu_renderer_forget(renderer);
 }
 

@@ -1,6 +1,11 @@
 #include "../../../src/ui/css/syntax.h"
 #include <math.h>
 #include <stdio.h>
+#ifdef _WIN32
+#include <stdlib.h>
+#include <windows.h>
+#include <shellapi.h>
+#endif
 
 static void string(const char *text) {
   putchar('"');
@@ -17,6 +22,30 @@ static void string(const char *text) {
   putchar('"');
 }
 
+/* On Windows a MinGW main receives argv in the ANSI code page, which turns "é" into
+   the one byte 0xE9. Read the argument from the UTF-16 command line instead, so the
+   lexer sees the same UTF-8 as on other hosts. */
+static const char *argument(char **argv) {
+#ifdef _WIN32
+  (void)argv;
+  int count = 0;
+  WCHAR **wide = CommandLineToArgvW(GetCommandLineW(), &count);
+  char *text = NULL;
+  if (wide && count == 2) {
+    int size = WideCharToMultiByte(CP_UTF8, 0, wide[1], -1, NULL, 0, NULL, NULL);
+    text = size > 0 ? malloc((size_t)size) : NULL;
+    if (text && !WideCharToMultiByte(CP_UTF8, 0, wide[1], -1, text, size, NULL, NULL)) {
+      free(text);
+      text = NULL;
+    }
+  }
+  LocalFree(wide);
+  return text;
+#else
+  return argv[1];
+#endif
+}
+
 int main(int argc, char **argv) {
   if (argc != 2) {
     return 2;
@@ -25,7 +54,10 @@ int main(int argc, char **argv) {
                                 "string",     "bad-string", "url",        "bad-url",
                                 "delim",      "number",     "percentage", "dimension",
                                 "whitespace", "CDO",        "CDC"};
-  const char *cursor = argv[1];
+  const char *cursor = argument(argv);
+  if (!cursor) {
+    return 2;
+  }
   putchar('[');
   for (unsigned i = 0; i < 4096; i++) {
     CssLexeme token;

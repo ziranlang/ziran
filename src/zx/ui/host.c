@@ -668,6 +668,12 @@ static int frame_delay(int unchanged, int proved) {
       delay = remaining;
     }
   }
+  if (zx_ui.press_style_pending) {
+    int remaining = (int)fmax(0, ceil(zx_ui.press_style_at - zx_frame_clock()));
+    if (delay < 0 || remaining < delay) {
+      delay = remaining;
+    }
+  }
   int bars = zx_ui_bars_delay();
   if (bars >= 0 && (delay < 0 || bars < delay)) {
     delay = bars;
@@ -798,7 +804,7 @@ int zx_ui_frame(double time) {
   int turned = zx_ui_wheel_show(), glided = zx_ui_pan_frame(time);
   int moved = turned == ZX_UI_CHANGED || !glided ? turned : glided;
   int changed = advance(time);
-  if (zx_ui.press_style_pending) {
+  if (zx_ui.press_style_pending && time >= zx_ui.press_style_at) {
     zx_ui.press_style_pending = 0;
     if (zx_ui.pointer.down && zx_ui.pointer.capture &&
         zx_ui.press_style_revision == zx_ui_update_count()) {

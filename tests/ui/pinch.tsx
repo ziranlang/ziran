@@ -35,6 +35,7 @@ export default (
         <div
           id="gesture"
           style="width:400px;height:600px;touch-action:none"
+          pointerYields={true}
           onPinch={pinch}
           onPointerDown={down}
           onPointerMove={move}

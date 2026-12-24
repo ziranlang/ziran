@@ -43,7 +43,7 @@ int main(int argc, char **argv) {
   zx_start(&r);
   zx_ui_open(&r);
   /* A short touch has just one update. A held finger still gets its
-   * pressed style on the next frame, once, before any motion. */
+   * pressed style after the pan recognition interval. */
   unsigned long updates = zx_ui_update_count();
   assert(zx_ui_touch_down_on_frame(50, 100));
   assert(zx_ui_update_count() == updates && zx_ui.press_style_pending);
@@ -52,7 +52,13 @@ int main(int argc, char **argv) {
   zx_ui_frame(zx_frame_clock());
   assert(zx_ui_update_count() == updates + 1);
   assert(zx_ui_touch_down_on_frame(50, 100));
-  assert(zx_ui_frame(zx_frame_clock()) == ZX_UI_CHANGED);
+  double due = zx_ui.press_style_at;
+  zx_ui_frame(due - 1);
+  assert(zx_ui.press_style_pending && zx_ui_update_count() == updates + 1);
+  zx_ui_pointer_up(50, 100, 1);
+  assert(!zx_ui.press_style_pending && zx_ui_update_count() == updates + 1);
+  assert(zx_ui_touch_down_on_frame(50, 100));
+  assert(zx_ui_frame(zx_ui.press_style_at) == ZX_UI_CHANGED);
   assert(zx_ui_update_count() == updates + 2 && !zx_ui.press_style_pending);
   zx_ui_pointer_up(50, 100, 1);
   assert(!zx_ui.pointer.capture);

@@ -76,6 +76,7 @@ typedef struct {
   const char *pointer_type;
   int pointer_button;
   int press_style_pending;
+  double press_style_at;
   unsigned long press_style_revision;
 
   enum { BACKDROP_IDLE, BACKDROP_HELD, BACKDROP_CANCELLED } backdrop;

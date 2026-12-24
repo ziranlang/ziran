@@ -349,7 +349,7 @@ case " $SOURCES " in
     *' src/platform/android/tiny_png.c '*) LDFLAGS="$LDFLAGS -lz" ;;
 esac
 
-# Scalar data builtins and the SQLite provider are explicit requests for SQLite.
+# Scalar data, SQLite and storage transaction journals use SQLite.
 # Other hosts leave scalar data unavailable instead of linking an unused store.
 SQLITE_SOURCE=
 NEEDS_SQLITE=0
@@ -359,7 +359,7 @@ if [ "$RUNNER" = 1 ] || grep -q '^#define ZIRAN_APP_SCALAR_DATA 1$' "$BUILD/serv
 else
     CFLAGS="$CFLAGS -DZIRAN_NO_SCALAR_DATA"
 fi
-if grep -q 'zx_sqlite_register' "$BUILD/services.h"; then
+if grep -Eq 'zx_sqlite_register|zx_storage_prepare' "$BUILD/services.h"; then
     NEEDS_SQLITE=1
 fi
 if [ "$NEEDS_SQLITE" = 1 ]; then

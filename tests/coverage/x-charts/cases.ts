@@ -7,6 +7,15 @@ const drawing: Probe["read"] = (node) => {
   const round = (value: string | number | null) =>
     Math.round(Number(value ?? 0) * 100) / 100 + 0;
   const style = (globalThis as any).ziranStyle ?? getComputedStyle;
+  // The commands of a path with their numbers, quantized to a twentieth of a
+  // pixel, so that a curve of the original and ours compares by its geometry
+  // while a last digit of arithmetic stays forgiven.
+  const shape = (d: string) =>
+    (d.match(/[a-zA-Z]+|-?\d*\.?\d+(?:e[-+]?\d+)?/gi) ?? [])
+      .map((part) =>
+        /[a-zA-Z]/.test(part) ? part : Math.round(Number(part) * 20) / 20 + 0
+      )
+      .join(" ");
   const lines: string[] = [];
   const visit = (parent: Element, x: number, y: number) => {
     for (const child of parent.children) {
@@ -27,6 +36,25 @@ const drawing: Probe["read"] = (node) => {
       } else if (child.localName === "rect") {
         lines.push(
           `${kind} ${across("x")},${down("y")} ${round(get("width"))}x${round(get("height"))} ${get("fill")}`
+        );
+      } else if (child.localName === "path") {
+        lines.push(
+          [
+            kind,
+            shape(get("d") ?? ""),
+            get("fill") ?? "-",
+            get("stroke") ?? "-",
+            get("stroke-width") ?? "-",
+            get("filter") ?? "-",
+            ...[...child.attributes]
+              .filter((own) => own.name === "transform")
+              .map((own) => own.value)
+          ].join(" ")
+        );
+      } else if (child.localName === "circle") {
+        const fifth = (value: number) => Math.round(value * 20) / 20 + 0;
+        lines.push(
+          `${kind} ${fifth(Number(get("cx") ?? 0) + x)},${fifth(Number(get("cy") ?? 0) + y)} ${fifth(Number(get("r") ?? 0))} ${get("fill")} ${get("stroke")}`
         );
       } else if (child.localName === "text") {
         const turn = /rotate\(([^,]+)/.exec(get("transform") ?? "")?.[1];
@@ -77,6 +105,18 @@ function bars(feature: string, id: string, props: string, extra: Partial<Probe> 
   };
 }
 
+function lines(feature: string, id: string, props: string, extra: Partial<Probe> = {}) {
+  return {
+    id: `x-charts-${id}`,
+    feature,
+    materialImports: ["LineChart"],
+    source: `function App() { return <div id="probe"><LineChart ${/width=|height=/.test(props) ? "skipAnimation" : size} ${props} /></div>; }`,
+    read: drawing,
+    expected: [],
+    ...extra
+  };
+}
+
 const names = `xAxis={[{ data: ["One", "Two", "Three"] }]}`;
 const one = `series={[{ data: [4, 3, 5] }]}`;
 const two = `series={[{ data: [4, 3, 5] }, { data: [1, -6, 3] }]}`;
@@ -86,6 +126,11 @@ const values = (settings: string, series = two) =>
   `${series} ${names} yAxis={[{ ${settings} }]}`;
 const stack = (settings: string, more = "") =>
   `series={[{ data: [4, 3, 5], stack: "a", ${settings} }, { data: [1, -6, 3], stack: "a" }, { data: [2, 2, null], stack: "a" } ${more}]} ${names}`;
+const lineNames = `xAxis={[{ data: ["One", "Two", "Three"], scaleType: "point" }]}`;
+const lineValues = (settings: string) =>
+  `series={[{ data: [4, 3, 5] }, { data: [1, 6, 3] }]} ${lineNames} yAxis={[{ ${settings} }]}`;
+const lineStack = (area = "", more = "") =>
+  `series={[{ data: [4, 3, 5], stack: "a"${area}${more} }, { data: [1, 6, 3], stack: "a"${area} }, { data: [2, 2, null], stack: "a"${area} }]} ${lineNames}`;
 
 export const cases: Probe[] = [
   bars("BarChart", "bars", one),
@@ -414,5 +459,181 @@ export const cases: Probe[] = [
       return document.getElementById(chart.getAttribute("aria-describedby")!)!
         .textContent!;
     }
-  })
+  }),
+  lines("LineChart", "lines", `series={[{ data: [4, 3, 5] }]}`),
+  lines(
+    "LineChart.series",
+    "lines-two",
+    `series={[{ data: [4, 3, 5], label: "One" }, { data: [1, 6, 3], label: "Two" }]}`
+  ),
+  lines(
+    "LineChart.xAxis",
+    "lines-band",
+    `series={[{ data: [4, 3, 5] }]} xAxis={[{ data: ["A", "B", "C"], scaleType: "band" }]}`
+  ),
+  lines(
+    "LineChart.xAxis",
+    "lines-linear-x",
+    `series={[{ data: [4, 3, 5] }]} xAxis={[{ scaleType: "linear", min: 0, data: [10, 20, 30] }]}`
+  ),
+  lines(
+    "LineSeries.area",
+    "lines-area",
+    `series={[{ data: [4, 3, 5] }, { data: [1, 6, 3], area: true }]}`
+  ),
+  lines("LineSeries.stack", "lines-stacked", lineStack()),
+  lines("LineSeries.area", "lines-stacked-area", lineStack(", area: true")),
+  lines(
+    "LineSeries.stackOffset",
+    "lines-percent",
+    lineStack(", area: true", `, stackOffset: "expand"`)
+  ),
+  lines(
+    "LineSeries.stackOffset",
+    "lines-percent-lines",
+    lineStack("", `, stackOffset: "expand"`)
+  ),
+  lines(
+    "LineSeries.area",
+    "lines-area-false",
+    `series={[{ data: [4, 3, 5] }, { data: [1, 6, 3], area: false }]}`
+  ),
+  lines(
+    "LineSeries.stackOrder",
+    "lines-stack-order",
+    lineStack("", `, stackOrder: "descending"`)
+  ),
+  lines(
+    "LineSeries.data",
+    "lines-gap",
+    `series={[{ data: [4, null, 5] }]} xAxis={[{ data: ["A", "B", "C"], scaleType: "point" }]}`
+  ),
+  lines(
+    "LineSeries.connectNulls",
+    "lines-connected",
+    `series={[{ data: [4, null, 5], connectNulls: true }]} xAxis={[{ data: ["A", "B", "C"], scaleType: "point" }]}`
+  ),
+  lines(
+    "LineSeries.curve",
+    "lines-curve-linear",
+    `series={[{ data: [4, 3, 5], curve: "linear" }]}`
+  ),
+  lines(
+    "LineSeries.curve",
+    "lines-curve-step",
+    `series={[{ data: [4, 3, 5], curve: "step" }]}`
+  ),
+  lines(
+    "LineSeries.showMark",
+    "lines-marks",
+    `series={[{ data: [4, 3, 5], showMark: true }]}`
+  ),
+  lines(
+    "LineSeries.shape",
+    "lines-marks-square",
+    `series={[{ data: [4, 3, 5] }, { data: [1, 6, 3], showMark: true }]}`
+  ),
+  lines(
+    "LineSeries.baseline",
+    "lines-baseline",
+    `series={[{ data: [4, 3, 5], area: true, baseline: 2 }]}`
+  ),
+  lines(
+    "LineChart.dataset",
+    "lines-dataset",
+    `dataset={[{ n: "x", v: 1, w: 5 }, { n: "y", v: 2, w: 3 }]} xAxis={[{ dataKey: "n", scaleType: "point" }]} series={[{ dataKey: "v", label: "V" }, { dataKey: "w" }]}`
+  ),
+  lines(
+    "LineSeries.valueGetter",
+    "lines-getter",
+    `dataset={[{ v: 1 }, { v: 2 }]} xAxis={[{ data: ["A", "B"], scaleType: "point" }]} series={[{ valueGetter: (row) => row.v * 10 }]}`
+  ),
+  lines(
+    "LineChart.colors",
+    "lines-colors",
+    `series={[{ data: [4, 3, 5] }, { data: [1, 6, 3], area: true }]} colors={["#112233", "#445566"]}`
+  ),
+  lines(
+    "LineSeries.color",
+    "lines-color",
+    `series={[{ data: [4, 3, 5], color: "#abcdef" }, { data: [1, 6, 3] }]}`
+  ),
+  lines(
+    "LineChart.hideLegend",
+    "lines-legend",
+    `series={[{ data: [1, 2], label: "First" }, { data: [2, 1], label: "Second" }]}`,
+    { read: legend }
+  ),
+  lines(
+    "LineChart.hideLegend",
+    "lines-legend-hidden",
+    `hideLegend series={[{ data: [1, 2], label: "First" }]}`,
+    { read: legend }
+  ),
+  lines(
+    "LineChart.margin",
+    "lines-margin",
+    `series={[{ data: [4, 3, 5] }]} margin={{ left: 50, top: 5 }}`
+  ),
+  lines(
+    "LineChart.grid",
+    "lines-grid",
+    `series={[{ data: [4, 3, 5] }]} grid={{ horizontal: true, vertical: true }}`
+  ),
+  lines(
+    "LineChart.title",
+    "lines-title",
+    `title="Sales" series={[{ data: [4, 3, 5] }]}`,
+    {
+      read: (node) =>
+        node.querySelector(".MuiChartsLayerContainer-root")!.getAttribute("aria-label")!
+    }
+  ),
+  lines(
+    "LineChart.loading",
+    "lines-loading",
+    `loading series={[{ data: [4, 3, 5] }]}`,
+    {}
+  ),
+  lines(
+    "LineSeries.yAxisId",
+    "lines-second-axis",
+    `series={[{ data: [4, 3, 5] }, { data: [1000, 6000, 3000], yAxisId: "b" }]} xAxis={[{ data: ["A", "B", "C"], scaleType: "point" }]} yAxis={[{ id: "a" }, { id: "b", position: "right", width: 60 }]}`
+  ),
+  lines(
+    "LineSeries.xAxisId",
+    "lines-second-level",
+    `series={[{ data: [4, 3, 5] }, { data: [1, 6, 3], xAxisId: "b" }]} xAxis={[{ id: "a" }, { id: "b", position: "top", scaleType: "point", data: ["A", "B"] }]}`
+  ),
+  lines("LineSeries.type", "lines-type", `series={[{ type: "line", data: [4, 3] }]}`),
+  {
+    id: "x-charts-mixed",
+    feature: "LineSeries.type",
+    materialImports: [
+      "ChartsContainer",
+      "BarPlot",
+      "LinePlot",
+      "ChartsXAxis",
+      "ChartsYAxis",
+      "ChartsGrid"
+    ],
+    source: `function App() { return <div id="probe"><ChartsContainer width={500} height={300} skipAnimation series={[{ type: "bar", data: [4, 3, 5], label: "Bars" }, { type: "line", data: [1, 6, 3], label: "Line" }]} xAxis={[{ data: ["A", "B", "C"], scaleType: "band" }]}><ChartsGrid horizontal /><BarPlot /><LinePlot /><ChartsXAxis position="bottom" axisId="defaultized-x-axis-0" /><ChartsYAxis position="left" axisId="DEFAULT_Y_AXIS_KEY" /></ChartsContainer></div>; }`,
+    read: drawing,
+    expected: []
+  },
+  {
+    id: "x-charts-mixed-stacked",
+    feature: "LineSeries.stack",
+    materialImports: [
+      "ChartsContainer",
+      "BarPlot",
+      "LinePlot",
+      "AreaPlot",
+      "ChartsXAxis",
+      "ChartsYAxis"
+    ],
+    source: `function App() { return <div id="probe"><ChartsContainer width={500} height={300} skipAnimation series={[{ type: "bar", data: [4, 3, 5], stack: "s" }, { type: "bar", data: [1, 6, 3], stack: "s" }, { type: "line", data: [1, 6, 3], area: true, label: "Line" }]} xAxis={[{ data: ["A", "B", "C"], scaleType: "band" }]} yAxis={[{ max: 20 }]}><BarPlot /><AreaPlot /><LinePlot /><ChartsXAxis position="bottom" axisId="defaultized-x-axis-0" /><ChartsYAxis position="left" axisId="defaultized-y-axis-0" /></ChartsContainer></div>; }`,
+    read: drawing,
+    expected: []
+  }
 ];

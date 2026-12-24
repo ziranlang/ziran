@@ -41,7 +41,8 @@ enum {
 };
 
 struct SvgNode {
-  int kind, viewbox, paint_flags, rx_mode, ry_mode, anchor, placed, line, moved, crisp;
+  int kind, viewbox, stretch, paint_flags, rx_mode, ry_mode, anchor, placed, line,
+      moved, crisp;
   SvgMatrix matrix;
   int text_x, text_y, turned;
   float text_turn[6];
@@ -343,9 +344,12 @@ void svg_attribute(SvgNode *s, const char *name, const char *value) {
     }
     s->viewbox = 1;
   } else if (!strcmp(name, "preserveAspectRatio")) {
-    if (strcmp(value, "xMidYMid meet")) {
+    /* A mark that the charts draw stretches over its box instead of keeping
+     * the sides of its box together. */
+    if (strcmp(value, "xMidYMid meet") && strcmp(value, "none")) {
       bundle_fatal("unsupported SVG aspect ratio");
     }
+    s->stretch = !strcmp(value, "none");
 
   } else if (!strcmp(name, "points")) {
     s->path.count = 0;
@@ -840,9 +844,11 @@ void svg_layout(Bundle *b, int index, int x, int y, int width, int height,
   }
   SvgMatrix m = {1, 0, 0, 1, 0, 0};
   if (s->viewbox) {
-    m.a = m.d = fmin(width / s->box[2], height / s->box[3]);
+    /* A box that stretches fills the whole element, one side at a time. */
+    m.a = s->stretch ? width / s->box[2] : fmin(width / s->box[2], height / s->box[3]);
+    m.d = s->stretch ? height / s->box[3] : m.a;
     m.e = (width - s->box[2] * m.a) / 2 - s->box[0] * m.a;
-    m.f = (height - s->box[3] * m.a) / 2 - s->box[1] * m.a;
+    m.f = (height - s->box[3] * m.d) / 2 - s->box[1] * m.d;
   }
   s->image.paths = allocate(shape_count(b, root), sizeof *s->image.paths);
   const Style *root_style = &b->style[root->style_id];

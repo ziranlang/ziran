@@ -289,6 +289,11 @@ static int present(int force) {
 #endif
 #if ZIRAN_ANDROID_FRAME_TIMING
   uint64_t completed = frame_now();
+  if (gpu_renderer_damage(gpu.renderer, rect)) {
+    __android_log_print(ANDROID_LOG_INFO, "ZX_DAMAGE",
+                        "ZX_DAMAGE\t%" PRIu64 "\t%d\t%d\t%d\t%d", completed, rect[0],
+                        rect[1], rect[2], rect[3]);
+  }
   __android_log_print(ANDROID_LOG_INFO, "ZX_FRAME",
                       "ZX_FRAME\t%" PRIu64 "\t%" PRIu64 "\t%d", started, completed,
                       shown ? 1 : -1);

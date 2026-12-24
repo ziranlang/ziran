@@ -35,12 +35,11 @@ def queue(work):
         'JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeInputTimingEnd(',
     ))
     production = '\n'.join(function(gpu, signature) for signature in (
-        'static void draw(', 'static ZxExecutor *executor(',
+        'static void draw(void *unused) {', 'static ZxExecutor *executor(',
         'void android_gpu_submit(',
     ))
     prelude = r'''
 #include <stdarg.h>
-typedef struct { int value; } App;
 static const App *scene;
 static unsigned scene_generation;
 static AndroidInputTiming input_timing;
@@ -114,7 +113,7 @@ int __android_log_print(int priority, const char *tag, const char *format, ...) 
     executable = work / 'queue'
     run(['cc', '-std=c99', '-D_GNU_SOURCE', '-O2', '-Wall', '-Wextra', '-Werror',
          '-pthread', '-Isrc', '-I' + str(work), '-DZIRAN_ANDROID_INPUT_TIMING=1',
-         str(source), 'src/runtime/threading.c', '-o', str(executable)])
+         str(source), 'src/runtime/threading.c', 'src/platform/gpu/pace.c', '-lm', '-o', str(executable)])
     output = run([executable])
     collect = runpy.run_path(
         ROOT / 'tests/benchmarks/platform-runners/input_latency.py')['collect']
@@ -135,8 +134,14 @@ def native(work):
             path = 'src/platform/android/' + name
             current = (ROOT / path).read_text()
             # Compile both inputs from stdin so source-file identity is equal.
-            # This revision precedes the producer integration.
-            original = run(['git', 'show', '1c5a46a4c:' + path])
+            # Compare against the same renderer without the probes. A frozen
+            # pre-instrumentation commit also lacks later input and GPU fixes.
+            original = re.sub(r'^#if ZIRAN_ANDROID_INPUT_TIMING\n(.*?)^#endif\n',
+                              lambda m: m[1].partition('#else\n')[2], current,
+                              flags=re.M | re.S)
+            original = re.sub(r'^ +android_input_(publish|drop|submit)\(.*?\);\n',
+                              '', original, flags=re.M)
+            assert 'android_input_' not in original
             outputs = {}
             for label, source, enabled in (('baseline', original, 0),
                                             ('disabled', current, 0),

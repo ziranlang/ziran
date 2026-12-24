@@ -132,7 +132,12 @@ public final class FrameSchedulingTest {
     void runOnUiThread(Runnable run) { run.run(); }
     void updateSystemBars(int background) {}
     void applyEditor(String[] input, int revision) { layouts++; }
-    void notifySceneChanged() {}
+    static final class Build { static final class VERSION { static final int SDK_INT = 33; } }
+    int editorRevision;
+    void runtimeFrameInterval(double milliseconds) {}
+    String[] runtimeAutofill() { return new String[0]; }
+    void notifySceneChanged(String[] fields) {}
+    void showSelection() {}
 
     PRODUCTION
 

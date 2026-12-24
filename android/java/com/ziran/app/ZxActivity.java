@@ -485,11 +485,28 @@ public class ZxActivity extends ResultActivity {
     }
 
     private StartPicture startPicture;
+    private View launchLayout;
+
+    // Resolve the compiled resource ID directly. A development application ID
+    // can differ from the namespace used to link its Android resources.
+    private int launchResource() {
+        try {
+            Bundle metadata =
+                getPackageManager()
+                    .getApplicationInfo(getPackageName(), PackageManager.GET_META_DATA)
+                    .metaData;
+            return metadata == null ? 0 : metadata.getInt("com.ziran.app.launchLayout");
+        } catch (PackageManager.NameNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     void openProgram(Bundle state) {
-        startPicture = new StartPicture(this);
+        int layout = launchResource();
+        if (layout == 0)
+            startPicture = new StartPicture(this);
         CheckedRuntime.attach(this, null);
-        createView();
+        createView(layout);
         starting = true;
         CheckedRuntime.post(() -> {
             runtimeStart();
@@ -525,7 +542,7 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
-    private void createView() {
+    private void createView(int layout) {
         getWindow().setSoftInputMode(
             WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         // The root owns the union of IME, cutout and system bar insets. Do
@@ -535,6 +552,10 @@ public class ZxActivity extends ResultActivity {
         root = new FrameLayout(this);
         view = new SceneView();
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        if (layout != 0) {
+            launchLayout = getLayoutInflater().inflate(layout, root, false);
+            root.addView(launchLayout);
+        }
         root.setOnApplyWindowInsetsListener((content, insets) -> {
             applyContentInsets(content, insets);
             requestFrame();
@@ -546,7 +567,7 @@ public class ZxActivity extends ResultActivity {
     }
 
     final void showView() {
-        createView();
+        createView(0);
         try {
             nativeStart();
             started = true;
@@ -2318,6 +2339,10 @@ public class ZxActivity extends ResultActivity {
                 if (nativeGpuPresented(getWidth(), getHeight())) {
                     awaitingPresentation = false;
                     removeView(launchCover);
+                    if (launchLayout != null) {
+                        root.removeView(launchLayout);
+                        launchLayout = null;
+                    }
                     if (startPicture != null)
                         startPicture.end();
                     android.util.Log.i("ZXStartup",

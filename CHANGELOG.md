@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Android apps can show a custom launch layout while the first GPU frame is being prepared.
+
 - Vertical fades use a single texture column where possible, reducing first-swipe stalls on Android.
 
 - Android preloads small carousel layers alongside backgrounds and prioritizes them over speculative icons.

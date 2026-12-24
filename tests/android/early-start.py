@@ -42,11 +42,20 @@ public final class EarlyStartTest {
     final ArrayDeque<Runnable> ui = new ArrayDeque<>();
     final SceneView view = new SceneView();
     boolean starting, started, resumed = true, playbackEnabled;
-    void createView() { log.add("window"); }
+    int launchResource() { return 17; }
+    static final class StartPicture {
+        StartPicture(Object activity) { throw new AssertionError("blocked launch layout"); }
+    }
+    StartPicture startPicture;
+    void createView(int layout) {
+        if (layout != 17) throw new AssertionError("missing launch layout");
+        log.add("window");
+    }
     void runtimeStart() { log.add("start"); }
     void runtimeStop() { log.add("stop"); }
     void nativePause() { log.add("pause"); }
     void requestFrame() { log.add("frame"); }
+    void updateMotionScale() {}
     void updatePlaybackVisibility() {}
     void updatePlaybackFrame() {}
     void flushEditor() {}

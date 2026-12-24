@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Large documents use less memory when opened and saved on Android and Linux.
+
 - A prepared page warms its pictures on the graphics card before anyone shows it, so the first frame does not wait for shaders and uploads.
 
 - Mobile web apps can take photos without switching away from the browser.

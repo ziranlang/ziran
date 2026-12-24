@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- A prepared page warms its pictures on the graphics card before anyone shows it, so the first frame does not wait for shaders and uploads.
+
 - Mobile web apps can take photos without switching away from the browser.
 - Android apps can import 10- and 12-bit HEIC photos offline on older phones.
 - Windows apps commit memory as the window fills with content and release the scene tables when it closes.

@@ -87,7 +87,10 @@ product performance and use platform traces for scheduling/presentation work.
 With the same flag, the Android Three provider logs `ZX_THREE` with the GLES
 renderer and version on the first nonempty 3D draw per context. Each such draw
 logs monotonic nanoseconds, scene serial, target dimensions and mesh count.
-These include offscreen preparation and cached pictures. Correlate them with
+The `linked` line gives the mask of built-in materials compiled on the shader
+worker, its monotonic start in milliseconds and elapsed time. Count completed
+swaps during that interval to check that the window kept updating.
+Draws include offscreen preparation and cached pictures. Correlate them with
 `ZX_FRAME` intervals to distinguish presentation from preparation. A draw alone
 does not prove a swap or a visible change.
 

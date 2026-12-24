@@ -81,6 +81,38 @@ static unsigned char *gradient(const AppImage *image, int *w, int *h) {
   return rgba;
 }
 
+/* Link in the share group, then destroy the compiler context before drawing.
+ * The display context must still see every linked program and uniform. */
+static void prepare(ThreeSurface *surface, const Scene3d *scene) {
+  EGLDisplay display = eglGetCurrentDisplay();
+  EGLContext parent = eglGetCurrentContext();
+  EGLConfig config;
+  EGLint id, count;
+  const EGLint version[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+  unsigned mask = three_surface_missing_programs(surface, scene);
+  if (!mask || !eglQueryContext(display, parent, EGL_CONFIG_ID, &id) ||
+      !eglChooseConfig(display, (EGLint[]){EGL_CONFIG_ID, id, EGL_NONE}, &config, 1,
+                       &count) ||
+      !count) {
+    exit(1);
+  }
+  EGLContext compiler = eglCreateContext(display, config, parent, version);
+  if (!compiler || !eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, compiler)) {
+    exit(1);
+  }
+  ThreePrograms *programs = three_programs_compile(mask);
+  glFlush();
+  if (!eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, parent) ||
+      !eglDestroyContext(display, compiler)) {
+    exit(1);
+  }
+  three_surface_take_programs(surface, programs);
+  if (three_surface_missing_programs(surface, scene)) {
+    fprintf(stderr, "the drawing context did not take the shared program\n");
+    exit(1);
+  }
+}
+
 static void textured(unsigned char *pixels, int in_parts, int srgb) {
   static const float identity[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
   float positions[] = {-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0};
@@ -106,6 +138,7 @@ static void textured(unsigned char *pixels, int in_parts, int srgb) {
   memcpy(scene.camera_world, identity, sizeof identity);
   ThreeSurface *surface = three_surface_create(gradient);
   if (in_parts) {
+    prepare(surface, &scene);
     int steps = 0;
     while (!three_surface_ready(surface, &scene)) {
       steps += three_surface_step(surface);

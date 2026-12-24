@@ -29,6 +29,8 @@ extern void (*android_gpu_ask)(void);
 /* A 3D scene of the picture being drawn isn't complete: its textures are uploaded
  * between pictures, and then it is drawn again. Called on the render thread. */
 void android_gpu_unfinished(void);
+/* Called by the shader worker. Retry if the render queue is full. */
+int android_gpu_programs_ready(void);
 /* Frees the images and textures that no picture shows. */
 void android_gpu_trim(void);
 /* A page with 3D scenes was left: frees what they held, after the next picture. */

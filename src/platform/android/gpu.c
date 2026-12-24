@@ -352,6 +352,17 @@ static void step(void *unused) {
   }
 }
 
+static void programs_ready(void *unused) {
+  (void)unused;
+  present(1);
+}
+
+/* The shader worker is joined in destroy_context, before the executor goes
+ * away. Never wait on gpu.life here: the thread closing the window may hold it. */
+int android_gpu_programs_ready(void) {
+  return !zx_executor_submit(gpu.executor, (ZxTask){.run = programs_ready});
+}
+
 void android_gpu_unfinished(void) {
   if (!gpu.stepping) {
     gpu.stepping = 1;
@@ -530,7 +541,7 @@ static void close_all(void *unused) {
 
 static ZxExecutor *executor(void) {
   if (!gpu.executor) {
-    ZxExecutorConfig config = {.workers = 1, .capacity = 5, .name = "zx-gpu"};
+    ZxExecutorConfig config = {.workers = 1, .capacity = 6, .name = "zx-gpu"};
     gpu.executor = zx_executor_create(&config);
     if (!gpu.executor) {
       fail("cannot start the render executor");

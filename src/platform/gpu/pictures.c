@@ -417,6 +417,11 @@ static int nearer(const Job *a, const Job *b, double now) {
   if (a->prepared != b->prepared) {
     return !a->prepared;
   }
+  /* After mounted pictures, finish the pages requested by the current
+   * view before unrelated assets from the host's speculative icon scan. */
+  if (a->prepared && a->paged != b->paged) {
+    return a->paged;
+  }
   if (a->tiny != b->tiny) {
     return a->tiny;
   }
@@ -717,8 +722,12 @@ static int later(const AppImage *source, int mask, int awaited, int prepared, in
                  const Place *at) {
   Job *job = job_for(source->resource, mask);
   if (job) {
-    resize(job, source);
     pthread_mutex_lock(&work.lock);
+    if (job->state == Queued) {
+      job->source.w = source->w;
+      job->source.h = source->h;
+      job->paged |= app_page_image(source);
+    }
     job->awaited |= awaited;
     job->listener |= source->result != NULL;
     job->prepared &= prepared;

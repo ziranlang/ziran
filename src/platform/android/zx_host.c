@@ -1986,7 +1986,9 @@ static void prepare_page_preloads(void) {
       continue;
     }
     unsigned pixels = webp_canvas_pixels(resource, 2048);
-    if (pixels <= 512 * 512 || pixels > remaining) {
+    // Explicit hints also cover small transparent layers. The icon scan
+    // only handles small files and cannot guarantee these were queued.
+    if (!pixels || pixels > remaining) {
       continue;
     }
     if (!prepare_picture(id, 1)) {

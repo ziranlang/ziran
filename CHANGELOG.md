@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Android preloads small carousel layers alongside backgrounds and prioritizes them over speculative icons.
+
 - Large documents use less memory when opened and saved on Android and Linux.
 
 - A prepared page warms its pictures on the graphics card before anyone shows it, so the first frame does not wait for shaders and uploads.

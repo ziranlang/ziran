@@ -337,7 +337,17 @@ static void nearest(void) {
   assert(!results[12] && take() == 1 && gpu_pictures_collect());
   show(1, 1);
   assert(results[12] == -1 && results[9] == 1 && results[1] == 1);
-  /* The one that was prepared comes last. */
+  /* An explicit page layer has priority over the speculative icon, while
+   * both still wait for mounted content. */
+  File layer = red;
+  layer.color[0] = 77;
+  AppImage page_hint = hint;
+  page_hint.resource = 22;
+  page_hint.bytes = (const unsigned char *)&layer;
+  page_hint.mime = "image/webp";
+  page_hint.paged = 1;
+  assert(gpu_picture_prepare(&page_hint) && take() == 77);
+  /* The original speculative icon comes last. */
   assert(take() == 255 && !take() && !gpu_pictures_collect() && !queued);
 }
 

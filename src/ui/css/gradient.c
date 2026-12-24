@@ -448,8 +448,9 @@ int css_gradient_prepare(const CssGradient *g, double width, double height,
       p.axis_x = g->direction_x;
       p.axis_y = g->direction_y;
     } else {
-      double angle = fmod(g->angle, 360) * GRADIENT_PI / 180;
-      p.axis_x = sin(angle);
+      double degrees = fmod(g->angle, 360);
+      double angle = degrees * GRADIENT_PI / 180;
+      p.axis_x = fabs(degrees) == 180 ? 0 : sin(angle);
       p.axis_y = -cos(angle);
     }
     p.center_x = width / 2;

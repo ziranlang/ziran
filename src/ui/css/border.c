@@ -825,9 +825,15 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
     }
     return 1;
   }
+  // Snapping a box to device pixels can leave the background a fraction of
+  // a pixel narrower or wider. Test the actual sample centers in this tile.
+  // Repeat and round cover the entire row, even across a tile boundary.
+  double first = x + .5 - bgpaint->origin[0] - bgpaint->offset[0];
+  int repeat = bgpaint->repeat[0];
   int vertical = has_gradient && !gradient.gradient->kind && gradient.axis_x == 0 &&
-                 bgpaint->origin[0] == 0 && bgpaint->offset[0] == 0 &&
-                 bgpaint->size[0] == r->w && bgpaint->area[0] == bgpaint->size[0];
+                 (repeat == 0 || repeat == 2 ||
+                  (first >= 0 && first + w - 1 < bgpaint->size[0] &&
+                   (repeat != 3 || bgpaint->area[0] < 2 * bgpaint->size[0])));
   Edge edge = {.rect = r, .premultiplied = premultiplied};
   for (int i = 0; i < 4; i++) {
     edge.clipped[2 * i] =

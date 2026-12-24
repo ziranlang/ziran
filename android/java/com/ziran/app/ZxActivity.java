@@ -553,6 +553,7 @@ public class ZxActivity extends ResultActivity {
         view = new SceneView();
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
         if (layout != 0) {
+            view.frames.launchPending = true;
             launchLayout = getLayoutInflater().inflate(layout, root, false);
             root.addView(launchLayout);
         }
@@ -2361,6 +2362,7 @@ public class ZxActivity extends ResultActivity {
             private Handler loop;
             private final Runnable late = () -> doFrame(System.nanoTime());
             private boolean visible, pending, delayed, dirty, sync, overran;
+            private boolean launchPending;
             private long interval, began;
             private int unchanged;
 
@@ -2440,11 +2442,14 @@ public class ZxActivity extends ResultActivity {
                 // independent GPU worker before callbacks, async work or GC
                 // can delay presentation. A subsequent frame change still
                 // gets its own capture below.
-                boolean inputCapture = dirty;
+                // A custom launch layout still owns input. Publish the first scene
+                // once, after startup callbacks restore the local selection.
+                boolean inputCapture = dirty && !launchPending;
                 int background = inputCapture ? nativeGpuCapture(width, height) : -1;
                 dirty = false;
                 int change = advanceFrame(frameTimeNanos / 1_000_000.0);
-                boolean capture = dirty || change != 0;
+                boolean capture = launchPending || dirty || change != 0;
+                launchPending = false;
                 boolean layout = sync || (change != 0 && change != FRAME_PIXELS);
                 dirty = sync = false;
                 if (capture)

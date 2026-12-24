@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Android apps can show a custom launch layout while the first GPU frame is being prepared.
+- Android apps can keep a custom launch layout visible until the first updated screen is ready.
 
 - Vertical fades use a single texture column where possible, reducing first-swipe stalls on Android.
 

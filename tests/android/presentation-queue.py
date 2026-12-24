@@ -24,17 +24,23 @@ def function(source, signature):
 
 HARNESS = r"""
 #include "runtime/threading.h"
+#include "platform/gpu/pace.h"
 #include "platform/android/input_timing.h"
 #include <assert.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef struct { int id; } GpuScene;
+struct GpuScene { int id; };
 static struct {
   pthread_mutex_t life, lock;
   ZxExecutor *executor;
   GpuScene *pending, *current;
+  GpuQueue queue;
+  GpuPace pace;
+  GpuHold hold;
+  double interval;
+  int touched, asked;
   int queued;
   void *renderer;
 } gpu = {.life = PTHREAD_MUTEX_INITIALIZER, .lock = PTHREAD_MUTEX_INITIALIZER};
@@ -46,10 +52,20 @@ static void fail(const char *message) {
   fprintf(stderr, "%s\n", message);
   abort();
 }
-static void gpu_scene_destroy(GpuScene *scene) {
+void gpu_scene_destroy(GpuScene *scene) {
   if (scene) { destroyed[scene->id]++; free(scene); }
 }
 static void gpu_renderer_forget(void *renderer) { (void)renderer; abort(); }
+// Scenes in this fixture have no animations, textures or outstanding fences.
+double gpu_scene_time(const GpuScene *scene) { return scene->id; }
+double gpu_scene_moves_until(const GpuScene *scene, const GpuHold *hold) {
+  (void)scene; (void)hold; return 0;
+}
+int gpu_scene_move(GpuScene *scene, double time, const GpuHold *hold) {
+  (void)scene; (void)time; (void)hold; return 0;
+}
+static void watch(const GpuHold *hold) { (void)hold; }
+static void gpu_renderer_sweep(void *renderer) { (void)renderer; }
 static int present(int force) {
   (void)force;
   assert(zx_executor_is_owner(gpu.executor));
@@ -114,7 +130,7 @@ def main():
         subprocess.run([
             "cc", "-std=c99", "-D_GNU_SOURCE", "-O2", "-Wall", "-Wextra",
             "-Werror", "-pthread", "-Isrc", str(code),
-            "src/runtime/threading.c", "-o", str(binary),
+            "src/runtime/threading.c", "src/platform/gpu/pace.c", "-lm", "-o", str(binary),
         ], cwd=ROOT, check=True, timeout=30)
         subprocess.run([str(binary)], check=True, timeout=10)
 

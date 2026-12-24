@@ -1214,10 +1214,11 @@ static void open_display(void *payload) {
     XChangeProperty(x11.d, embed_parent,
                     XInternAtom(x11.d, "_ZIRAN_EMBED_WINDOW", False), XA_WINDOW, 32,
                     PropModeReplace, (unsigned char *)&window, 1);
-    long pid = (long)getpid();
-    XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_PID", False),
-                    XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&pid, 1);
   }
+  /* Window managers and apps need the owner even when Ziran is not embedded. */
+  long pid = (long)getpid();
+  XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_PID", False), XA_CARDINAL,
+                  32, PropModeReplace, (unsigned char *)&pid, 1);
   XMapWindow(x11.d, x11.win);
   WindowState state = {a->cursor, a->w, a->h, a->bg, (char *)a->title, 1};
   apply_window(&state);

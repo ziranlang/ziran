@@ -13,6 +13,7 @@ function pinch(e: PinchEvent) {
 
 function down(e: PointerEvent) {
   pan = e.clientX;
+  return false;
 }
 
 function move(e: PointerEvent) {

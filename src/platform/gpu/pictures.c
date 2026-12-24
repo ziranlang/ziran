@@ -911,7 +911,9 @@ static Picture *load(const AppImage *source, int mask, const Place *at) {
    * ready, as in React Native. */
   int lost = p && p->pixels && !resident(p);
   int now = !store.host.waits && !store.ahead && at->now <= 0;
-  int late = store.host.late && store.scenes > 1 && !p;
+  // Neighbouring pages join after the first display. A layer touching the
+  // viewport edge must not make capture wait for a worker or decode it here.
+  int late = (store.host.late || (page && store.host.wake)) && store.scenes > 1 && !p;
   if (now && !resident(p) && ((packaged && !late) || lost)) {
     Job *job = job_for(source->resource, mask);
     job = job ? job : job_add(source, mask);

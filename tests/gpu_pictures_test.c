@@ -585,6 +585,19 @@ static AppImage *page(int id, const File *file) {
 static void pages(void) {
   static const File art = {
       .w = 1024, .h = 1024, .color = {0, 0, 255, 255}, .left = 512, .right = 256};
+  restart(1 << 20);
+  gpu_pictures_open(&(GpuPictureHost){.decode = start, .wake = wake, .idle = 1 << 20});
+  page(1, &red);
+  show(2, 1);
+  assert(decoded == 1);
+  page(2, &green)->x = app->w;
+  show(2, 1);
+  assert(decoded == 1 && gpu_picture_known(2));
+  app->image[1].x = 0;
+  show(2, 1);
+  assert(decoded == 1 && take() == 0 && gpu_pictures_collect());
+  show(2, 1);
+  pixel(40, 40, 0, 255, 0);
   /* Two of the shown size with their margins cut off. */
   restart(2 * 4 * 66 * 256 + 100);
   AppImage hint = *page(1, &art);

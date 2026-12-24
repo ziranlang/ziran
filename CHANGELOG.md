@@ -6,7 +6,7 @@
 
 - Vertical fades use a single texture column where possible, reducing first-swipe stalls on Android.
 
-- Android preloads small carousel layers alongside backgrounds and prioritizes them over speculative icons.
+- Android decodes neighboring carousel layers off the UI thread and prioritizes them over speculative icons.
 
 - Large documents use less memory when opened and saved on Android and Linux.
 

@@ -1355,6 +1355,27 @@ static unsigned char *bytes_from_words(uint32_t *words, size_t count) {
   return bytes;
 }
 
+/* A full-width vertical wash has one distinct column. Keep the original
+ * CSS geometry for sampling and stretch only the texture on the GPU. */
+static int gradient_column(const CssGradient *g, const CssBorderPaint *box) {
+  if (g->kind || g->direction_x || (!g->direction_y && fmod(g->angle, 180) != 0)) {
+    return 0;
+  }
+  if (!box) {
+    return 1;
+  }
+  if (box->inset.count || box->background.repeat[0] != 0) {
+    return 0;
+  }
+  for (int i = 0; i < 4; i++) {
+    if (box->width[i] || box->radius[2 * i] || box->radius[2 * i + 1] ||
+        box->background.clip[i]) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 static GpuImage *box_raster(const RasterKey *key) {
   int w = key->pw, h = key->ph;
   AppRect local = {
@@ -1373,6 +1394,9 @@ static GpuImage *box_raster(const RasterKey *key) {
     return NULL;
   }
   local.background_gradient = key->gradient_set ? &gradient : NULL;
+  if (key->gradient_set && !key->tile.w && gradient_column(&gradient, &local.css_box)) {
+    w = 1;
+  }
   uint32_t *words = malloc((size_t)w * h * 4);
   for (int y = 0; words && y < h; y += RASTER_TILE) {
     for (int x = 0; words && x < w; x += RASTER_TILE) {
@@ -1395,6 +1419,9 @@ static GpuImage *gradient_raster(const RasterKey *key) {
         (size_t)w * h <= 16u * 1024 * 1024) ||
       !css_gradient_prepare(&key->gradient, key->w, key->h, &paint)) {
     return NULL;
+  }
+  if (gradient_column(&key->gradient, NULL)) {
+    w = 1;
   }
   double sx = (double)key->w / w, sy = (double)key->h / h;
   uint32_t *words = malloc((size_t)w * h * 4);

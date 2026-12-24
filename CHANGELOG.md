@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Vertical gradients render by row at fractional screen scales, reducing first-swipe stalls on Android.
+- Vertical fades use a single texture column where possible, reducing first-swipe stalls on Android.
 
 - Android preloads small carousel layers alongside backgrounds and prioritizes them over speculative icons.
 

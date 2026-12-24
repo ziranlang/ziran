@@ -36,5 +36,6 @@
   "typescript": {"passes": 2141, "backends": {"native": 1313, "portable": 1313, "reference": 704, "ziran": 704, "zx": 1313}, "known": []},
   "xlsx": {"passes": 11, "backends": {"typescript/zx-libspreadsheet": 11}, "known": []},
   "xml": {"passes": 120, "backends": {"c/native-dom": 120, "java/native-dom": 120, "javascript/native-dom": 120, "lua/native-dom": 120, "python/native-dom": 120, "typescript/native-dom": 120}, "known": []},
-  "xterm": {"passes": 773, "backends": {"c": 773, "lua": 773, "ts": 773}, "known": []}
+  "xterm": {"passes": 773, "backends": {"c": 773, "lua": 773, "ts": 773}, "known": []},
+  "x-charts": {"passes": 109, "backends": {"browser": 109, "compile": 109}, "known": []}
 }

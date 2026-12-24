@@ -1,0 +1,418 @@
+import type { Probe } from "../components/run.ts";
+
+// Everything a chart draws, in order, with its place, size and color. Both sides run
+// this in their page, so it can use nothing from here.
+const drawing: Probe["read"] = (node) => {
+  const svg = node.querySelector(".MuiChartsSvgLayer-root");
+  const round = (value: string | number | null) =>
+    Math.round(Number(value ?? 0) * 100) / 100 + 0;
+  const style = (globalThis as any).ziranStyle ?? getComputedStyle;
+  const lines: string[] = [];
+  const visit = (parent: Element, x: number, y: number) => {
+    for (const child of parent.children) {
+      const get = (name: string) => child.getAttribute(name);
+      const kind = /Mui\w+-(\w+)/.exec(
+        (get("class") ?? "").replace(/MuiCharts-\w+/g, "")
+      )?.[1];
+      const across = (name: string) => round(x + Number(get(name) ?? 0));
+      const down = (name: string) => round(y + Number(get(name) ?? 0));
+      if (child.localName === "g") {
+        const [, dx = 0, dy = 0] =
+          /^translate\(([^,]+),([^)]+)\)$/.exec(get("transform") ?? "") ?? [];
+        visit(child, x + Number(dx), y + Number(dy));
+      } else if (child.localName === "line") {
+        lines.push(
+          `${kind} ${across("x1")},${down("y1")} to ${across("x2")},${down("y2")}`
+        );
+      } else if (child.localName === "rect") {
+        lines.push(
+          `${kind} ${across("x")},${down("y")} ${round(get("width"))}x${round(get("height"))} ${get("fill")}`
+        );
+      } else if (child.localName === "text") {
+        const turn = /rotate\(([^,]+)/.exec(get("transform") ?? "")?.[1];
+        const css = style(child);
+        lines.push(
+          [
+            JSON.stringify(child.textContent),
+            across("x") + "," + down("y"),
+            get("text-anchor") ?? css.textAnchor,
+            get("dominant-baseline") ?? css.dominantBaseline,
+            css.fontSize,
+            ...(turn ? [turn + " degrees"] : [])
+          ].join(" ")
+        );
+      }
+    }
+  };
+  if (svg) {
+    visit(svg, 0, 0);
+  }
+  return `${svg?.getAttribute("viewBox")}\n${lines.join("\n")}`;
+};
+
+const legend: Probe["read"] = (node) =>
+  [...node.querySelectorAll("li")]
+    .map((item) => {
+      const mark = item.querySelector("rect");
+      return [
+        item.getAttribute("data-series"),
+        item.textContent,
+        mark?.getAttribute("fill"),
+        item.className
+      ].join(" ");
+    })
+    .join("\n") || "no legend";
+
+const size = "width={500} height={300} skipAnimation";
+
+function bars(feature: string, id: string, props: string, extra: Partial<Probe> = {}) {
+  return {
+    id: `x-charts-${id}`,
+    feature,
+    materialImports: ["BarChart"],
+    source: `function App() { return <div id="probe"><BarChart ${/width=|height=/.test(props) ? "skipAnimation" : size} ${props} /></div>; }`,
+    read: drawing,
+    expected: [],
+    ...extra
+  };
+}
+
+const names = `xAxis={[{ data: ["One", "Two", "Three"] }]}`;
+const one = `series={[{ data: [4, 3, 5] }]}`;
+const two = `series={[{ data: [4, 3, 5] }, { data: [1, -6, 3] }]}`;
+const axis = (settings: string, data = `["One", "Two", "Three"]`) =>
+  `${two} xAxis={[{ data: ${data}, ${settings} }]}`;
+const values = (settings: string, series = two) =>
+  `${series} ${names} yAxis={[{ ${settings} }]}`;
+const stack = (settings: string, more = "") =>
+  `series={[{ data: [4, 3, 5], stack: "a", ${settings} }, { data: [1, -6, 3], stack: "a" }, { data: [2, 2, null], stack: "a" } ${more}]} ${names}`;
+
+export const cases: Probe[] = [
+  bars("BarChart", "bars", one),
+  bars("BarChart.series", "bars-side-by-side", `${two} ${names}`),
+  bars("BarChart.layout", "bars-level", `${two} layout="horizontal"`),
+  bars(
+    "BarSeries.layout",
+    "bars-level-by-series",
+    `series={[{ data: [4, 3, 5], layout: "horizontal" }]} yAxis={[{ data: ["One", "Two", "Three"] }]}`
+  ),
+  bars("BarChart.width", "size", `width={333} height={210} ${two} ${names}`),
+  bars("BarChart.height", "size-high", `width={260} height={640} ${two} ${names}`),
+  bars("BarChart.margin", "margin", `${one} margin={{ left: 50, top: 5 }}`),
+  bars("BarChart.margin", "margin-number", `${one} margin={7}`),
+  bars(
+    "BarChart.grid",
+    "grid",
+    `${two} ${names} grid={{ horizontal: true, vertical: true }}`
+  ),
+  bars(
+    "BarChart.xAxis",
+    "axis-numbers-as-names",
+    `${one} xAxis={[{ data: [2019, 2020, 2021] }]}`
+  ),
+  bars(
+    "BarChart.yAxis",
+    "axis-second",
+    `series={[{ data: [4, 3, 5] }, { data: [1000, 6000, 3000], yAxisId: "b" }]} ${names} yAxis={[{ id: "a" }, { id: "b", position: "right", width: 60 }]}`
+  ),
+  bars(
+    "BarSeries.xAxisId",
+    "axis-second-level",
+    `layout="horizontal" series={[{ data: [4, 3, 5] }, { data: [10, 60, 30], xAxisId: "b" }]} xAxis={[{ id: "a" }, { id: "b", position: "top" }]}`
+  ),
+  bars(
+    "BarChart.dataset",
+    "dataset",
+    `dataset={[{ n: "x", v: 1, w: 5 }, { n: "y", v: 2, w: 3 }]} xAxis={[{ dataKey: "n" }]} series={[{ dataKey: "v" }, { dataKey: "w" }]}`
+  ),
+  bars(
+    "BarSeries.dataKey",
+    "dataset-missing-values",
+    `dataset={[{ n: "x", v: 1 }, { n: "y" }, { n: "z", v: 3 }]} xAxis={[{ dataKey: "n" }]} series={[{ dataKey: "v" }]}`
+  ),
+  bars(
+    "BarSeries.valueGetter",
+    "dataset-getter",
+    `dataset={[{ v: 1 }, { v: 2 }]} xAxis={[{ valueGetter: (row) => "n" + row.v }]} series={[{ valueGetter: (row) => row.v * 10 }]}`
+  ),
+  bars("BarChart.colors", "colors", `${two} colors={["#112233", "#445566"]}`),
+  bars(
+    "BarSeries.color",
+    "series-color",
+    `series={[{ data: [1], color: "#abcdef" }, { data: [2] }]}`
+  ),
+  bars(
+    "BarChart.hideLegend",
+    "legend",
+    `series={[{ data: [1], label: "First" }, { data: [2] }, { data: [3], label: "Third" }]}`,
+    { read: legend }
+  ),
+  bars(
+    "BarChart.hideLegend",
+    "legend-hidden",
+    `hideLegend series={[{ data: [1], label: "First" }]}`,
+    { read: legend }
+  ),
+  bars(
+    "BarSeries.label",
+    "legend-label-function",
+    `series={[{ data: [1], label: (place) => "In " + place }]}`,
+    { read: legend }
+  ),
+  bars(
+    "BarSeries.id",
+    "series-id",
+    `series={[{ data: [1], id: "mine", label: "First" }]}`,
+    { read: legend }
+  ),
+  bars("BarChart.loading", "loading", `loading ${one}`),
+  bars("BarSeries.data", "no-values", `series={[{ data: [] }]} xAxis={[{ data: [] }]}`),
+  bars("BarSeries.data", "one-value", `series={[{ data: [7] }]}`),
+  bars("BarSeries.data", "one-negative-value", `series={[{ data: [-7] }]}`),
+  bars("BarSeries.data", "nulls", `series={[{ data: [null, 2, null] }]}`),
+  bars("BarSeries.data", "all-zero", `series={[{ data: [0, 0] }]}`),
+  bars("BarSeries.data", "negative-only", `series={[{ data: [-4, -3.5, -5] }]}`),
+  bars(
+    "BarSeries.data",
+    "tiny-values",
+    `series={[{ data: [0.0012, 0.0034, 0.0021] }]}`
+  ),
+  bars(
+    "BarSeries.data",
+    "large-values",
+    `series={[{ data: [1234567, 2345678, 987654] }]} yAxis={[{ width: 80 }]}`
+  ),
+  bars("BarSeries.data", "decimals", `series={[{ data: [0.1, 0.25, 0.37] }]}`),
+  bars("BarSeries.stack", "stacked", stack("")),
+  bars(
+    "BarSeries.stack",
+    "stacked-groups",
+    stack(
+      "",
+      `, { data: [6, 1, 2], stack: "b" }, { data: [1, 1, 1], stack: "b" }, { data: [3, 3, 3] }`
+    )
+  ),
+  bars(
+    "BarSeries.stack",
+    "stacked-level",
+    stack("").replace("xAxis", `layout="horizontal" yAxis`)
+  ),
+  bars(
+    "BarSeries.stackOffset",
+    "stacked-percent",
+    `series={[{ data: [4, 3, 5], stack: "a", stackOffset: "expand" }, { data: [1, 6, 3], stack: "a" }]} ${names}`
+  ),
+  bars("BarSeries.stackOffset", "stacked-none", stack(`stackOffset: "none"`)),
+  bars(
+    "BarSeries.stackOffset",
+    "stacked-silhouette",
+    stack(`stackOffset: "silhouette"`)
+  ),
+  ...["none", "reverse", "ascending", "descending", "appearance", "insideOut"].map(
+    (order) =>
+      bars(
+        "BarSeries.stackOrder",
+        `stack-order-${order}`,
+        `series={[{ data: [4, 1, 5], stack: "a", stackOrder: "${order}" }, { data: [9, 6, 3], stack: "a" }, { data: [2, 2, 3], stack: "a" }, { data: [1, 8, 3], stack: "a" }]}`
+      )
+  ),
+  bars("BarSeries.baseline", "baseline", `series={[{ data: [4, 3, 5], baseline: 4 }]}`),
+  bars(
+    "BarSeries.baseline",
+    "baseline-min",
+    `series={[{ data: [4, 3, 5], baseline: "min" }]}`
+  ),
+  bars(
+    "BarSeries.baseline",
+    "baseline-max",
+    `series={[{ data: [4, 3, 5], baseline: "max" }]}`
+  ),
+  bars("BarSeries.baseline", "baseline-stacked", stack("baseline: 1")),
+  bars("BarSeries.baseline", "baseline-stacked-min", stack(`baseline: "min"`)),
+  bars(
+    "BarSeries.minBarSize",
+    "least-size",
+    `series={[{ data: [1000, 1, -1, 0], minBarSize: 10 }]}`
+  ),
+  bars(
+    "BarSeries.minBarSize",
+    "least-size-level",
+    `layout="horizontal" series={[{ data: [1000, 1, -1, 0], minBarSize: 10 }]}`
+  ),
+  bars(
+    "BarSeries.barLabel",
+    "labels",
+    `series={[{ data: [4, 0, -5], barLabel: "value" }]}`
+  ),
+  bars(
+    "BarSeries.barLabel",
+    "labels-function",
+    `series={[{ data: [4, 3, 5], barLabel: (item, { bar }) => bar.height > 150 ? item.value + "!" : null }]}`
+  ),
+  bars(
+    "BarSeries.barLabelPlacement",
+    "labels-outside",
+    `series={[{ data: [4, 3, -5], barLabel: "value", barLabelPlacement: "outside" }]}`
+  ),
+  bars(
+    "BarSeries.barLabelPlacement",
+    "labels-outside-level",
+    `layout="horizontal" series={[{ data: [4, 3, -5], barLabel: "value", barLabelPlacement: "outside" }]}`
+  ),
+  bars(
+    "BarSeries.yAxisId",
+    "axis-by-name",
+    `series={[{ data: [40, 30], yAxisId: "b" }]} yAxis={[{ id: "a", position: "none" }, { id: "b", position: "left" }]}`
+  ),
+  bars("BarSeries.type", "series-type", `series={[{ type: "bar", data: [4, 3] }]}`),
+  bars(
+    "XAxis.data",
+    "same-name-twice",
+    `${one} xAxis={[{ data: ["One", "Two", "One"] }]}`
+  ),
+  bars(
+    "XAxis.data",
+    "long-names",
+    `${one} xAxis={[{ data: ["A name that is much too long to stand under its own bar in any chart of this size", "B", "Another name that is far too long for the little room that is left to it here"] }]}`
+  ),
+  bars(
+    "XAxis.data",
+    "many-names",
+    `series={[{ data: Array.from({ length: 60 }, (_, i) => i % 7) }]} xAxis={[{ data: Array.from({ length: 60 }, (_, i) => "N" + i) }]}`,
+    {
+      // Which labels fit is up to the font. The first one always does.
+      read: (node) => {
+        const labels = [...node.querySelectorAll("text")].map(
+          (text) => text.textContent!
+        );
+        const shown = labels.filter((label) => label.startsWith("N"));
+        return `${shown[0]} ${shown.length > 10 && shown.length < 30}`;
+      }
+    }
+  ),
+  bars(
+    "XAxis.valueFormatter",
+    "names-formatted",
+    axis(
+      `valueFormatter: (value, { location }) => location === "tick" ? value[0] : value`
+    )
+  ),
+  bars(
+    "YAxis.valueFormatter",
+    "numbers-formatted",
+    values(`valueFormatter: (value, context) => context.defaultTickLabel + " kg"`)
+  ),
+  bars("XAxis.label", "title-x", axis(`label: "Names"`)),
+  bars("YAxis.label", "title-y", values(`label: "Amount"`)),
+  bars("YAxis.label", "title-y-right", values(`label: "Amount", position: "right"`)),
+  bars("XAxis.label", "title-x-top", axis(`label: "Names", position: "top"`)),
+  bars(
+    "XAxis.labelStyle",
+    "title-style",
+    axis(`label: "Names", labelStyle: { fontSize: 11, textAnchor: "start" }`)
+  ),
+  bars("XAxis.position", "axis-top", axis(`position: "top"`)),
+  bars("XAxis.position", "axis-none", axis(`position: "none"`)),
+  bars("YAxis.position", "axis-right", values(`position: "right"`)),
+  bars("XAxis.height", "axis-height", axis("height: 60")),
+  bars("YAxis.width", "axis-width", values("width: 90")),
+  bars("XAxis.reverse", "reverse-names", axis("reverse: true")),
+  bars("YAxis.reverse", "reverse-numbers", values("reverse: true")),
+  bars(
+    "YAxis.reverse",
+    "reverse-level",
+    `layout="horizontal" ${two} yAxis={[{ reverse: true }]} xAxis={[{ reverse: true }]}`.replace(
+      "yAxis={[{ ",
+      `yAxis={[{ data: ["One", "Two", "Three"], `
+    )
+  ),
+  bars("XAxis.categoryGapRatio", "gap-names", axis("categoryGapRatio: 0.5")),
+  bars("XAxis.barGapRatio", "gap-bars", axis("barGapRatio: 1")),
+  bars(
+    "XAxis.barGapRatio",
+    "gap-bars-none",
+    axis("barGapRatio: 0, categoryGapRatio: 0")
+  ),
+  bars("XAxis.tickPlacement", "ticks-middle", axis(`tickPlacement: "middle"`)),
+  bars("XAxis.tickPlacement", "ticks-start", axis(`tickPlacement: "start"`)),
+  bars("XAxis.tickPlacement", "ticks-end", axis(`tickPlacement: "end"`)),
+  bars(
+    "XAxis.tickLabelPlacement",
+    "labels-at-ticks",
+    axis(`tickLabelPlacement: "tick"`)
+  ),
+  bars("XAxis.tickInterval", "ticks-chosen", axis(`tickInterval: ["Two"]`)),
+  bars(
+    "XAxis.tickInterval",
+    "ticks-chosen-by-function",
+    axis("tickInterval: (value, index) => index > 0")
+  ),
+  bars(
+    "YAxis.tickInterval",
+    "ticks-chosen-numbers",
+    values("tickInterval: [0, 2.5, 5]")
+  ),
+  bars("XAxis.tickSpacing", "ticks-spaced", axis("tickSpacing: 200")),
+  bars(
+    "XAxis.tickLabelInterval",
+    "labels-chosen",
+    axis("tickLabelInterval: (value, index) => index !== 1")
+  ),
+  bars(
+    "YAxis.tickLabelInterval",
+    "labels-chosen-numbers",
+    values("tickLabelInterval: (value) => value >= 0")
+  ),
+  bars("XAxis.tickLabelMinGap", "labels-apart", axis("tickLabelMinGap: 200")),
+  bars(
+    "XAxis.tickLabelStyle",
+    "labels-turned",
+    axis(`height: 70, tickLabelStyle: { angle: 45, fontSize: 10 }`)
+  ),
+  bars(
+    "XAxis.tickLabelStyle",
+    "labels-turned-back",
+    axis(`height: 70, tickLabelStyle: { angle: -45, textAnchor: "end" }`)
+  ),
+  bars(
+    "YAxis.tickLabelStyle",
+    "labels-small",
+    values("tickLabelStyle: { fontSize: 9 }")
+  ),
+  bars("XAxis.tickSize", "ticks-long", axis("tickSize: 12, height: 40")),
+  bars("YAxis.tickSize", "ticks-long-numbers", values("tickSize: 12")),
+  bars("XAxis.disableTicks", "ticks-none", axis("disableTicks: true")),
+  bars(
+    "YAxis.disableLine",
+    "line-none",
+    values("disableLine: true, disableTicks: true")
+  ),
+  bars("YAxis.min", "least-number", values("min: -10")),
+  bars("YAxis.max", "greatest-number", values("max: 7.5")),
+  bars("YAxis.min", "least-number-beyond", values("min: 20", one)),
+  bars("YAxis.domainLimit", "numbers-strict", values(`domainLimit: "strict"`)),
+  bars("YAxis.tickNumber", "ticks-many", values("tickNumber: 20")),
+  bars("YAxis.tickNumber", "ticks-few", values("tickNumber: 2")),
+  bars("YAxis.tickMinStep", "steps-least", values("tickMinStep: 4")),
+  bars("YAxis.tickMaxStep", "steps-most", values("tickMaxStep: 0.5")),
+  bars("YAxis.scaleType", "scale-linear", values(`scaleType: "linear"`)),
+  bars("XAxis.scaleType", "scale-band", axis(`scaleType: "band"`)),
+  bars("XAxis.id", "axis-id", axis(`id: "names"`), {
+    read: (node) =>
+      node.querySelector(".MuiChartsAxis-bottom")!.getAttribute("data-axis-id")!
+  }),
+  bars("BarChart.className", "class-name", `className="mine" ${one}`, {
+    read: (node) => String(!!node.querySelector(".mine"))
+  }),
+  bars("BarChart.title", "title", `title="Sales" ${one}`, {
+    read: (node) =>
+      node.querySelector(".MuiChartsLayerContainer-root")!.getAttribute("aria-label")!
+  }),
+  bars("BarChart.desc", "description", `desc="By month" ${one}`, {
+    read: (node) => {
+      const chart = node.querySelector(".MuiChartsLayerContainer-root")!;
+      return document.getElementById(chart.getAttribute("aria-describedby")!)!
+        .textContent!;
+    }
+  })
+];

@@ -1,0 +1,2596 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "x-charts",
+  "sources": [
+    {
+      "name": "@mui/x-charts index.mjs",
+      "version": "9.20.0",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "sha256": "febd29f54f23ea662d65f377cf41fe80cd79704eb21e1d6793e3218ffebbf265",
+      "license": "MIT"
+    }
+  ],
+  "features": [
+    {
+      "id": "BarChart",
+      "name": "BarChart",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.apiRef",
+      "name": "BarChart.apiRef",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.axesGap",
+      "name": "BarChart.axesGap",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.axisHighlight",
+      "name": "BarChart.axisHighlight",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.borderRadius",
+      "name": "BarChart.borderRadius",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.brushConfig",
+      "name": "BarChart.brushConfig",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.children",
+      "name": "BarChart.children",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.className",
+      "name": "BarChart.className",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.colors",
+      "name": "BarChart.colors",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.dataset",
+      "name": "BarChart.dataset",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.desc",
+      "name": "BarChart.desc",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.disableAxisListener",
+      "name": "BarChart.disableAxisListener",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.disableKeyboardNavigation",
+      "name": "BarChart.disableKeyboardNavigation",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.experimentalFeatures",
+      "name": "BarChart.experimentalFeatures",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.focusItemOnClick",
+      "name": "BarChart.focusItemOnClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.grid",
+      "name": "BarChart.grid",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.height",
+      "name": "BarChart.height",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.hiddenItems",
+      "name": "BarChart.hiddenItems",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.hideLegend",
+      "name": "BarChart.hideLegend",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.highlightedAxis",
+      "name": "BarChart.highlightedAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.highlightedItem",
+      "name": "BarChart.highlightedItem",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.id",
+      "name": "BarChart.id",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.initialHiddenItems",
+      "name": "BarChart.initialHiddenItems",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.layout",
+      "name": "BarChart.layout",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.loading",
+      "name": "BarChart.loading",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.localeText",
+      "name": "BarChart.localeText",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.margin",
+      "name": "BarChart.margin",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.onAxisClick",
+      "name": "BarChart.onAxisClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.onHiddenItemsChange",
+      "name": "BarChart.onHiddenItemsChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.onHighlightChange",
+      "name": "BarChart.onHighlightChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.onHighlightedAxisChange",
+      "name": "BarChart.onHighlightedAxisChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.onItemClick",
+      "name": "BarChart.onItemClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.onTooltipAxisChange",
+      "name": "BarChart.onTooltipAxisChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.onTooltipItemChange",
+      "name": "BarChart.onTooltipItemChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.renderer",
+      "name": "BarChart.renderer",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.series",
+      "name": "BarChart.series",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.seriesConfig",
+      "name": "BarChart.seriesConfig",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.showToolbar",
+      "name": "BarChart.showToolbar",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.skipAnimation",
+      "name": "BarChart.skipAnimation",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.slotProps",
+      "name": "BarChart.slotProps",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.slots",
+      "name": "BarChart.slots",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.sx",
+      "name": "BarChart.sx",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.theme",
+      "name": "BarChart.theme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.title",
+      "name": "BarChart.title",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.tooltipAxis",
+      "name": "BarChart.tooltipAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.tooltipItem",
+      "name": "BarChart.tooltipItem",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.width",
+      "name": "BarChart.width",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.xAxis",
+      "name": "BarChart.xAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarChart.yAxis",
+      "name": "BarChart.yAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarChart"
+    },
+    {
+      "id": "BarSeries",
+      "name": "BarSeries",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.barLabel",
+      "name": "BarSeries.barLabel",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.barLabelPlacement",
+      "name": "BarSeries.barLabelPlacement",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.baseline",
+      "name": "BarSeries.baseline",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.color",
+      "name": "BarSeries.color",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.colorGetter",
+      "name": "BarSeries.colorGetter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.data",
+      "name": "BarSeries.data",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.dataKey",
+      "name": "BarSeries.dataKey",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.highlightScope",
+      "name": "BarSeries.highlightScope",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.id",
+      "name": "BarSeries.id",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.label",
+      "name": "BarSeries.label",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.labelMarkType",
+      "name": "BarSeries.labelMarkType",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.layout",
+      "name": "BarSeries.layout",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.minBarSize",
+      "name": "BarSeries.minBarSize",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.stack",
+      "name": "BarSeries.stack",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.stackOffset",
+      "name": "BarSeries.stackOffset",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.stackOrder",
+      "name": "BarSeries.stackOrder",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.type",
+      "name": "BarSeries.type",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.valueFormatter",
+      "name": "BarSeries.valueFormatter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.valueGetter",
+      "name": "BarSeries.valueGetter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.xAxisId",
+      "name": "BarSeries.xAxisId",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "BarSeries.yAxisId",
+      "name": "BarSeries.yAxisId",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "BarSeries"
+    },
+    {
+      "id": "LineChart",
+      "name": "LineChart",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.apiRef",
+      "name": "LineChart.apiRef",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.axesGap",
+      "name": "LineChart.axesGap",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.axisHighlight",
+      "name": "LineChart.axisHighlight",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.brushConfig",
+      "name": "LineChart.brushConfig",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.children",
+      "name": "LineChart.children",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.className",
+      "name": "LineChart.className",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.colors",
+      "name": "LineChart.colors",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.dataset",
+      "name": "LineChart.dataset",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.desc",
+      "name": "LineChart.desc",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.disableAxisListener",
+      "name": "LineChart.disableAxisListener",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.disableKeyboardNavigation",
+      "name": "LineChart.disableKeyboardNavigation",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.disableLineItemHighlight",
+      "name": "LineChart.disableLineItemHighlight",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.experimentalFeatures",
+      "name": "LineChart.experimentalFeatures",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.focusItemOnClick",
+      "name": "LineChart.focusItemOnClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.grid",
+      "name": "LineChart.grid",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.height",
+      "name": "LineChart.height",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.hiddenItems",
+      "name": "LineChart.hiddenItems",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.hideLegend",
+      "name": "LineChart.hideLegend",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.highlightedAxis",
+      "name": "LineChart.highlightedAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.highlightedItem",
+      "name": "LineChart.highlightedItem",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.id",
+      "name": "LineChart.id",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.initialHiddenItems",
+      "name": "LineChart.initialHiddenItems",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.loading",
+      "name": "LineChart.loading",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.localeText",
+      "name": "LineChart.localeText",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.margin",
+      "name": "LineChart.margin",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.onAreaClick",
+      "name": "LineChart.onAreaClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.onAxisClick",
+      "name": "LineChart.onAxisClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.onHiddenItemsChange",
+      "name": "LineChart.onHiddenItemsChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.onHighlightChange",
+      "name": "LineChart.onHighlightChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.onHighlightedAxisChange",
+      "name": "LineChart.onHighlightedAxisChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.onLineClick",
+      "name": "LineChart.onLineClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.onMarkClick",
+      "name": "LineChart.onMarkClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.onTooltipAxisChange",
+      "name": "LineChart.onTooltipAxisChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.onTooltipItemChange",
+      "name": "LineChart.onTooltipItemChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.series",
+      "name": "LineChart.series",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.seriesConfig",
+      "name": "LineChart.seriesConfig",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.showToolbar",
+      "name": "LineChart.showToolbar",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.skipAnimation",
+      "name": "LineChart.skipAnimation",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.slotProps",
+      "name": "LineChart.slotProps",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.slots",
+      "name": "LineChart.slots",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.sx",
+      "name": "LineChart.sx",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.theme",
+      "name": "LineChart.theme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.title",
+      "name": "LineChart.title",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.tooltipAxis",
+      "name": "LineChart.tooltipAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.tooltipItem",
+      "name": "LineChart.tooltipItem",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.width",
+      "name": "LineChart.width",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.xAxis",
+      "name": "LineChart.xAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineChart.yAxis",
+      "name": "LineChart.yAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineChart"
+    },
+    {
+      "id": "LineSeries",
+      "name": "LineSeries",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.area",
+      "name": "LineSeries.area",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.baseline",
+      "name": "LineSeries.baseline",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.color",
+      "name": "LineSeries.color",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.colorGetter",
+      "name": "LineSeries.colorGetter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.connectNulls",
+      "name": "LineSeries.connectNulls",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.curve",
+      "name": "LineSeries.curve",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.data",
+      "name": "LineSeries.data",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.dataKey",
+      "name": "LineSeries.dataKey",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.disableHighlight",
+      "name": "LineSeries.disableHighlight",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.highlightScope",
+      "name": "LineSeries.highlightScope",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.id",
+      "name": "LineSeries.id",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.label",
+      "name": "LineSeries.label",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.labelMarkType",
+      "name": "LineSeries.labelMarkType",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.shape",
+      "name": "LineSeries.shape",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.showMark",
+      "name": "LineSeries.showMark",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.stack",
+      "name": "LineSeries.stack",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.stackOffset",
+      "name": "LineSeries.stackOffset",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.stackOrder",
+      "name": "LineSeries.stackOrder",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.strictStepCurve",
+      "name": "LineSeries.strictStepCurve",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.type",
+      "name": "LineSeries.type",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.valueFormatter",
+      "name": "LineSeries.valueFormatter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.valueGetter",
+      "name": "LineSeries.valueGetter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.xAxisId",
+      "name": "LineSeries.xAxisId",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "LineSeries.yAxisId",
+      "name": "LineSeries.yAxisId",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "LineSeries"
+    },
+    {
+      "id": "PieChart",
+      "name": "PieChart",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.apiRef",
+      "name": "PieChart.apiRef",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.children",
+      "name": "PieChart.children",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.className",
+      "name": "PieChart.className",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.colors",
+      "name": "PieChart.colors",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.dataset",
+      "name": "PieChart.dataset",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.desc",
+      "name": "PieChart.desc",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.disableKeyboardNavigation",
+      "name": "PieChart.disableKeyboardNavigation",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.experimentalFeatures",
+      "name": "PieChart.experimentalFeatures",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.focusItemOnClick",
+      "name": "PieChart.focusItemOnClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.height",
+      "name": "PieChart.height",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.hiddenItems",
+      "name": "PieChart.hiddenItems",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.hideLegend",
+      "name": "PieChart.hideLegend",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.highlightedItem",
+      "name": "PieChart.highlightedItem",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.id",
+      "name": "PieChart.id",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.initialHiddenItems",
+      "name": "PieChart.initialHiddenItems",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.loading",
+      "name": "PieChart.loading",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.localeText",
+      "name": "PieChart.localeText",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.margin",
+      "name": "PieChart.margin",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.onHiddenItemsChange",
+      "name": "PieChart.onHiddenItemsChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.onHighlightChange",
+      "name": "PieChart.onHighlightChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.onItemClick",
+      "name": "PieChart.onItemClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.onTooltipItemChange",
+      "name": "PieChart.onTooltipItemChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.plugins",
+      "name": "PieChart.plugins",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.series",
+      "name": "PieChart.series",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.seriesConfig",
+      "name": "PieChart.seriesConfig",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.showToolbar",
+      "name": "PieChart.showToolbar",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.skipAnimation",
+      "name": "PieChart.skipAnimation",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.slotProps",
+      "name": "PieChart.slotProps",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.slots",
+      "name": "PieChart.slots",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.sx",
+      "name": "PieChart.sx",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.theme",
+      "name": "PieChart.theme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.title",
+      "name": "PieChart.title",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.tooltipItem",
+      "name": "PieChart.tooltipItem",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieChart.width",
+      "name": "PieChart.width",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieChart"
+    },
+    {
+      "id": "PieSeries",
+      "name": "PieSeries",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.arcLabel",
+      "name": "PieSeries.arcLabel",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.arcLabelMinAngle",
+      "name": "PieSeries.arcLabelMinAngle",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.arcLabelRadius",
+      "name": "PieSeries.arcLabelRadius",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.color",
+      "name": "PieSeries.color",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.colorGetter",
+      "name": "PieSeries.colorGetter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.cornerRadius",
+      "name": "PieSeries.cornerRadius",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.cx",
+      "name": "PieSeries.cx",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.cy",
+      "name": "PieSeries.cy",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.data",
+      "name": "PieSeries.data",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.endAngle",
+      "name": "PieSeries.endAngle",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.faded",
+      "name": "PieSeries.faded",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.highlightScope",
+      "name": "PieSeries.highlightScope",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.highlighted",
+      "name": "PieSeries.highlighted",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.id",
+      "name": "PieSeries.id",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.innerRadius",
+      "name": "PieSeries.innerRadius",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.labelMarkType",
+      "name": "PieSeries.labelMarkType",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.outerRadius",
+      "name": "PieSeries.outerRadius",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.paddingAngle",
+      "name": "PieSeries.paddingAngle",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.sortingValues",
+      "name": "PieSeries.sortingValues",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.startAngle",
+      "name": "PieSeries.startAngle",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.type",
+      "name": "PieSeries.type",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "PieSeries.valueFormatter",
+      "name": "PieSeries.valueFormatter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "PieSeries"
+    },
+    {
+      "id": "ScatterChart",
+      "name": "ScatterChart",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.apiRef",
+      "name": "ScatterChart.apiRef",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.axesGap",
+      "name": "ScatterChart.axesGap",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.axisHighlight",
+      "name": "ScatterChart.axisHighlight",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.brushConfig",
+      "name": "ScatterChart.brushConfig",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.children",
+      "name": "ScatterChart.children",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.className",
+      "name": "ScatterChart.className",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.colors",
+      "name": "ScatterChart.colors",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.dataset",
+      "name": "ScatterChart.dataset",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.desc",
+      "name": "ScatterChart.desc",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.disableAxisListener",
+      "name": "ScatterChart.disableAxisListener",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.disableClosestPoint",
+      "name": "ScatterChart.disableClosestPoint",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.disableHitArea",
+      "name": "ScatterChart.disableHitArea",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.disableKeyboardNavigation",
+      "name": "ScatterChart.disableKeyboardNavigation",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.disableVoronoi",
+      "name": "ScatterChart.disableVoronoi",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.experimentalFeatures",
+      "name": "ScatterChart.experimentalFeatures",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.focusItemOnClick",
+      "name": "ScatterChart.focusItemOnClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.grid",
+      "name": "ScatterChart.grid",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.height",
+      "name": "ScatterChart.height",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.hiddenItems",
+      "name": "ScatterChart.hiddenItems",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.hideLegend",
+      "name": "ScatterChart.hideLegend",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.highlightedItem",
+      "name": "ScatterChart.highlightedItem",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.hitAreaRadius",
+      "name": "ScatterChart.hitAreaRadius",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.id",
+      "name": "ScatterChart.id",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.initialHiddenItems",
+      "name": "ScatterChart.initialHiddenItems",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.loading",
+      "name": "ScatterChart.loading",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.localeText",
+      "name": "ScatterChart.localeText",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.margin",
+      "name": "ScatterChart.margin",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.onAxisClick",
+      "name": "ScatterChart.onAxisClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.onHiddenItemsChange",
+      "name": "ScatterChart.onHiddenItemsChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.onHighlightChange",
+      "name": "ScatterChart.onHighlightChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.onItemClick",
+      "name": "ScatterChart.onItemClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.onTooltipAxisChange",
+      "name": "ScatterChart.onTooltipAxisChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.onTooltipItemChange",
+      "name": "ScatterChart.onTooltipItemChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.renderer",
+      "name": "ScatterChart.renderer",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.series",
+      "name": "ScatterChart.series",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.seriesConfig",
+      "name": "ScatterChart.seriesConfig",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.showToolbar",
+      "name": "ScatterChart.showToolbar",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.skipAnimation",
+      "name": "ScatterChart.skipAnimation",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.slotProps",
+      "name": "ScatterChart.slotProps",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.slots",
+      "name": "ScatterChart.slots",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.sx",
+      "name": "ScatterChart.sx",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.theme",
+      "name": "ScatterChart.theme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.title",
+      "name": "ScatterChart.title",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.tooltipAxis",
+      "name": "ScatterChart.tooltipAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.tooltipItem",
+      "name": "ScatterChart.tooltipItem",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.width",
+      "name": "ScatterChart.width",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.xAxis",
+      "name": "ScatterChart.xAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.yAxis",
+      "name": "ScatterChart.yAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterChart.zAxis",
+      "name": "ScatterChart.zAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterChart"
+    },
+    {
+      "id": "ScatterSeries",
+      "name": "ScatterSeries",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.color",
+      "name": "ScatterSeries.color",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.colorAxisId",
+      "name": "ScatterSeries.colorAxisId",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.colorGetter",
+      "name": "ScatterSeries.colorGetter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.data",
+      "name": "ScatterSeries.data",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.datasetKeys",
+      "name": "ScatterSeries.datasetKeys",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.highlightScope",
+      "name": "ScatterSeries.highlightScope",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.id",
+      "name": "ScatterSeries.id",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.label",
+      "name": "ScatterSeries.label",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.labelMarkType",
+      "name": "ScatterSeries.labelMarkType",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.markerSize",
+      "name": "ScatterSeries.markerSize",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.preview",
+      "name": "ScatterSeries.preview",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.sizeAxisId",
+      "name": "ScatterSeries.sizeAxisId",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.type",
+      "name": "ScatterSeries.type",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.valueFormatter",
+      "name": "ScatterSeries.valueFormatter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.valueGetter",
+      "name": "ScatterSeries.valueGetter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.xAxisId",
+      "name": "ScatterSeries.xAxisId",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.yAxisId",
+      "name": "ScatterSeries.yAxisId",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "ScatterSeries.zAxisId",
+      "name": "ScatterSeries.zAxisId",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ScatterSeries"
+    },
+    {
+      "id": "RadarChart",
+      "name": "RadarChart",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.apiRef",
+      "name": "RadarChart.apiRef",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.children",
+      "name": "RadarChart.children",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.className",
+      "name": "RadarChart.className",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.colors",
+      "name": "RadarChart.colors",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.desc",
+      "name": "RadarChart.desc",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.disableAxisListener",
+      "name": "RadarChart.disableAxisListener",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.disableKeyboardNavigation",
+      "name": "RadarChart.disableKeyboardNavigation",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.divisions",
+      "name": "RadarChart.divisions",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.experimentalFeatures",
+      "name": "RadarChart.experimentalFeatures",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.focusItemOnClick",
+      "name": "RadarChart.focusItemOnClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.height",
+      "name": "RadarChart.height",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.hiddenItems",
+      "name": "RadarChart.hiddenItems",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.hideLegend",
+      "name": "RadarChart.hideLegend",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.highlight",
+      "name": "RadarChart.highlight",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.highlightedItem",
+      "name": "RadarChart.highlightedItem",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.id",
+      "name": "RadarChart.id",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.initialHiddenItems",
+      "name": "RadarChart.initialHiddenItems",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.loading",
+      "name": "RadarChart.loading",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.localeText",
+      "name": "RadarChart.localeText",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.margin",
+      "name": "RadarChart.margin",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.onAreaClick",
+      "name": "RadarChart.onAreaClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.onAxisClick",
+      "name": "RadarChart.onAxisClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.onHiddenItemsChange",
+      "name": "RadarChart.onHiddenItemsChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.onHighlightChange",
+      "name": "RadarChart.onHighlightChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.onMarkClick",
+      "name": "RadarChart.onMarkClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.onTooltipItemChange",
+      "name": "RadarChart.onTooltipItemChange",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.radar",
+      "name": "RadarChart.radar",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.series",
+      "name": "RadarChart.series",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.seriesConfig",
+      "name": "RadarChart.seriesConfig",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.shape",
+      "name": "RadarChart.shape",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.showToolbar",
+      "name": "RadarChart.showToolbar",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.skipAnimation",
+      "name": "RadarChart.skipAnimation",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.slotProps",
+      "name": "RadarChart.slotProps",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.slots",
+      "name": "RadarChart.slots",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.stripeColor",
+      "name": "RadarChart.stripeColor",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.sx",
+      "name": "RadarChart.sx",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.theme",
+      "name": "RadarChart.theme",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.title",
+      "name": "RadarChart.title",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.tooltipItem",
+      "name": "RadarChart.tooltipItem",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarChart.width",
+      "name": "RadarChart.width",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarChart"
+    },
+    {
+      "id": "RadarSeries",
+      "name": "RadarSeries",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarSeries"
+    },
+    {
+      "id": "RadarSeries.color",
+      "name": "RadarSeries.color",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarSeries"
+    },
+    {
+      "id": "RadarSeries.colorGetter",
+      "name": "RadarSeries.colorGetter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarSeries"
+    },
+    {
+      "id": "RadarSeries.data",
+      "name": "RadarSeries.data",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarSeries"
+    },
+    {
+      "id": "RadarSeries.fillArea",
+      "name": "RadarSeries.fillArea",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarSeries"
+    },
+    {
+      "id": "RadarSeries.hideMark",
+      "name": "RadarSeries.hideMark",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarSeries"
+    },
+    {
+      "id": "RadarSeries.highlightScope",
+      "name": "RadarSeries.highlightScope",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarSeries"
+    },
+    {
+      "id": "RadarSeries.id",
+      "name": "RadarSeries.id",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarSeries"
+    },
+    {
+      "id": "RadarSeries.label",
+      "name": "RadarSeries.label",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarSeries"
+    },
+    {
+      "id": "RadarSeries.labelMarkType",
+      "name": "RadarSeries.labelMarkType",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarSeries"
+    },
+    {
+      "id": "RadarSeries.type",
+      "name": "RadarSeries.type",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarSeries"
+    },
+    {
+      "id": "RadarSeries.valueFormatter",
+      "name": "RadarSeries.valueFormatter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "RadarSeries"
+    },
+    {
+      "id": "XAxis",
+      "name": "XAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.axis",
+      "name": "XAxis.axis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.barGapRatio",
+      "name": "XAxis.barGapRatio",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.categoryGapRatio",
+      "name": "XAxis.categoryGapRatio",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.className",
+      "name": "XAxis.className",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.classes",
+      "name": "XAxis.classes",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.colorMap",
+      "name": "XAxis.colorMap",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.constant",
+      "name": "XAxis.constant",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.data",
+      "name": "XAxis.data",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.dataKey",
+      "name": "XAxis.dataKey",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.disableLine",
+      "name": "XAxis.disableLine",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.disableTicks",
+      "name": "XAxis.disableTicks",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.domainLimit",
+      "name": "XAxis.domainLimit",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.domainSeries",
+      "name": "XAxis.domainSeries",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.groups",
+      "name": "XAxis.groups",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.height",
+      "name": "XAxis.height",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.hideTooltip",
+      "name": "XAxis.hideTooltip",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.id",
+      "name": "XAxis.id",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.ignoreTooltip",
+      "name": "XAxis.ignoreTooltip",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.label",
+      "name": "XAxis.label",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.labelStyle",
+      "name": "XAxis.labelStyle",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.max",
+      "name": "XAxis.max",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.min",
+      "name": "XAxis.min",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.offset",
+      "name": "XAxis.offset",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.ordinalTimeTicks",
+      "name": "XAxis.ordinalTimeTicks",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.position",
+      "name": "XAxis.position",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.reverse",
+      "name": "XAxis.reverse",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.scaleType",
+      "name": "XAxis.scaleType",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.slotProps",
+      "name": "XAxis.slotProps",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.slots",
+      "name": "XAxis.slots",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.sx",
+      "name": "XAxis.sx",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.tickInterval",
+      "name": "XAxis.tickInterval",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.tickLabelInterval",
+      "name": "XAxis.tickLabelInterval",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.tickLabelMinGap",
+      "name": "XAxis.tickLabelMinGap",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.tickLabelPlacement",
+      "name": "XAxis.tickLabelPlacement",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.tickLabelStyle",
+      "name": "XAxis.tickLabelStyle",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.tickMaxStep",
+      "name": "XAxis.tickMaxStep",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.tickMinStep",
+      "name": "XAxis.tickMinStep",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.tickNumber",
+      "name": "XAxis.tickNumber",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.tickPlacement",
+      "name": "XAxis.tickPlacement",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.tickSize",
+      "name": "XAxis.tickSize",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.tickSpacing",
+      "name": "XAxis.tickSpacing",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.valueFormatter",
+      "name": "XAxis.valueFormatter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.valueGetter",
+      "name": "XAxis.valueGetter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "XAxis.width",
+      "name": "XAxis.width",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "XAxis"
+    },
+    {
+      "id": "YAxis",
+      "name": "YAxis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.axis",
+      "name": "YAxis.axis",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.barGapRatio",
+      "name": "YAxis.barGapRatio",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.categoryGapRatio",
+      "name": "YAxis.categoryGapRatio",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.className",
+      "name": "YAxis.className",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.classes",
+      "name": "YAxis.classes",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.colorMap",
+      "name": "YAxis.colorMap",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.constant",
+      "name": "YAxis.constant",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.data",
+      "name": "YAxis.data",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.dataKey",
+      "name": "YAxis.dataKey",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.disableLine",
+      "name": "YAxis.disableLine",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.disableTicks",
+      "name": "YAxis.disableTicks",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.domainLimit",
+      "name": "YAxis.domainLimit",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.domainSeries",
+      "name": "YAxis.domainSeries",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.groups",
+      "name": "YAxis.groups",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.height",
+      "name": "YAxis.height",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.hideTooltip",
+      "name": "YAxis.hideTooltip",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.id",
+      "name": "YAxis.id",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.ignoreTooltip",
+      "name": "YAxis.ignoreTooltip",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.label",
+      "name": "YAxis.label",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.labelStyle",
+      "name": "YAxis.labelStyle",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.max",
+      "name": "YAxis.max",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.min",
+      "name": "YAxis.min",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.offset",
+      "name": "YAxis.offset",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.ordinalTimeTicks",
+      "name": "YAxis.ordinalTimeTicks",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.position",
+      "name": "YAxis.position",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.reverse",
+      "name": "YAxis.reverse",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.scaleType",
+      "name": "YAxis.scaleType",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.slotProps",
+      "name": "YAxis.slotProps",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.slots",
+      "name": "YAxis.slots",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.sx",
+      "name": "YAxis.sx",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.tickInterval",
+      "name": "YAxis.tickInterval",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.tickLabelInterval",
+      "name": "YAxis.tickLabelInterval",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.tickLabelPlacement",
+      "name": "YAxis.tickLabelPlacement",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.tickLabelStyle",
+      "name": "YAxis.tickLabelStyle",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.tickMaxStep",
+      "name": "YAxis.tickMaxStep",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.tickMinStep",
+      "name": "YAxis.tickMinStep",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.tickNumber",
+      "name": "YAxis.tickNumber",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.tickPlacement",
+      "name": "YAxis.tickPlacement",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.tickSize",
+      "name": "YAxis.tickSize",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.tickSpacing",
+      "name": "YAxis.tickSpacing",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.valueFormatter",
+      "name": "YAxis.valueFormatter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.valueGetter",
+      "name": "YAxis.valueGetter",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "YAxis.width",
+      "name": "YAxis.width",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "YAxis"
+    },
+    {
+      "id": "ChartsLegend",
+      "name": "ChartsLegend",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsLegend"
+    },
+    {
+      "id": "ChartsLegend.className",
+      "name": "ChartsLegend.className",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsLegend"
+    },
+    {
+      "id": "ChartsLegend.classes",
+      "name": "ChartsLegend.classes",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsLegend"
+    },
+    {
+      "id": "ChartsLegend.direction",
+      "name": "ChartsLegend.direction",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsLegend"
+    },
+    {
+      "id": "ChartsLegend.onItemClick",
+      "name": "ChartsLegend.onItemClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsLegend"
+    },
+    {
+      "id": "ChartsLegend.sx",
+      "name": "ChartsLegend.sx",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsLegend"
+    },
+    {
+      "id": "ChartsLegend.tabIndex",
+      "name": "ChartsLegend.tabIndex",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsLegend"
+    },
+    {
+      "id": "ChartsLegend.toggleVisibilityOnClick",
+      "name": "ChartsLegend.toggleVisibilityOnClick",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsLegend"
+    },
+    {
+      "id": "ChartsTooltip",
+      "name": "ChartsTooltip",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsTooltip"
+    },
+    {
+      "id": "ChartsTooltip.anchor",
+      "name": "ChartsTooltip.anchor",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsTooltip"
+    },
+    {
+      "id": "ChartsTooltip.classes",
+      "name": "ChartsTooltip.classes",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsTooltip"
+    },
+    {
+      "id": "ChartsTooltip.position",
+      "name": "ChartsTooltip.position",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsTooltip"
+    },
+    {
+      "id": "ChartsTooltip.slotProps",
+      "name": "ChartsTooltip.slotProps",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsTooltip"
+    },
+    {
+      "id": "ChartsTooltip.slots",
+      "name": "ChartsTooltip.slots",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsTooltip"
+    },
+    {
+      "id": "ChartsTooltip.sort",
+      "name": "ChartsTooltip.sort",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsTooltip"
+    },
+    {
+      "id": "ChartsTooltip.trigger",
+      "name": "ChartsTooltip.trigger",
+      "url": "https://cdn.jsdelivr.net/npm/@mui/x-charts@9.20.0/index.mjs",
+      "category": "ChartsTooltip"
+    }
+  ],
+  "excluded": []
+}

@@ -32,6 +32,8 @@ struct X11GpuView {
   char failure[256];
   pthread_mutex_t lock;
   GpuScene *pending, **discard;
+  GpuScene *warm;
+  int warm_queued;
   size_t discards, discard_capacity;
   GpuHold hold;
   int queued, force, failed, timing;
@@ -168,6 +170,35 @@ static void draw_render(void *payload) {
   pthread_mutex_unlock(&rendering);
 }
 
+static void warm_render(void *payload) {
+  pthread_mutex_lock(&rendering);
+  X11GpuView *view = payload;
+  uint64_t started = view->timing ? timing_now() : 0;
+  pthread_mutex_lock(&view->lock);
+  GpuScene *scene = view->warm;
+  view->warm = NULL;
+  view->warm_queued = 0;
+  pthread_mutex_unlock(&view->lock);
+  int result = -1;
+  if (!scene) {
+    pthread_mutex_unlock(&rendering);
+    return;
+  }
+  if (view->renderer) {
+    result = gpu_renderer_warm(view->renderer, scene);
+    if (result < 0) {
+      gpu_renderer_forget(view->renderer);
+    }
+    gpu_renderer_sweep(view->renderer);
+  }
+  gpu_scene_destroy(scene);
+  if (view->timing && started) {
+    fprintf(stderr, "ZX_WARM_VIEW\t%" PRIu64 "\t%" PRIu64 "\t%d\n", started,
+            timing_now(), result);
+  }
+  pthread_mutex_unlock(&rendering);
+}
+
 static void late_render(void *payload) {
   pthread_mutex_lock(&rendering);
   render(payload, 1);
@@ -180,6 +211,8 @@ static void close_view(X11GpuView *view) {
   pthread_mutex_lock(&view->lock);
   GpuScene *pending = view->pending;
   view->pending = NULL;
+  GpuScene *warm = view->warm;
+  view->warm = NULL;
   take_discards(view, &discard, &discards);
   pthread_mutex_unlock(&view->lock);
   if (view->renderer && view->render_close) {
@@ -188,6 +221,7 @@ static void close_view(X11GpuView *view) {
   gpu_renderer_destroy(view->renderer);
   gpu_scene_destroy(view->scene);
   gpu_scene_destroy(pending);
+  gpu_scene_destroy(warm);
   destroy_scenes(discard, discards);
   x11_gpu_close(view->context);
 }
@@ -329,6 +363,39 @@ int x11_gpu_view_draw(X11GpuView *view, const App *app, int exposed, char *error
     return -1;
   }
   return 1;
+}
+
+int x11_gpu_view_warm(X11GpuView *view, const App *app, char *error, size_t capacity) {
+  if (!view || !app) {
+    copy_error(error, capacity, "invalid GPU view or app");
+    return -1;
+  }
+  GpuScene *scene = x11_gpu_capture_scene(app, view->capture, error, capacity);
+  if (!scene) {
+    return -1;
+  }
+  pthread_mutex_lock(&view->lock);
+  /* A queued warm job takes whatever scene is newest when it runs. */
+  GpuScene *old = view->warm;
+  view->warm = scene;
+  int queued = view->warm_queued;
+  view->warm_queued = 1;
+  pthread_mutex_unlock(&view->lock);
+  if (queued) {
+    gpu_scene_destroy(old);
+    return 0;
+  }
+  if (zx_executor_submit(view->executor,
+                         (ZxTask){.run = warm_render, .payload = view})) {
+    pthread_mutex_lock(&view->lock);
+    view->warm = NULL;
+    view->warm_queued = 0;
+    pthread_mutex_unlock(&view->lock);
+    gpu_scene_destroy(scene);
+    copy_error(error, capacity, "GPU warm submission dispatch failed");
+    return -1;
+  }
+  return 0;
 }
 
 double x11_gpu_view_hold(X11GpuView *view, int owner) {

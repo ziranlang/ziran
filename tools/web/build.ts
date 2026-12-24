@@ -167,7 +167,7 @@ export async function buildWeb(
   const applicationEntry =
     (engineOnly
       ? `import {PageHost} from './src/platform/web/page-host.ts';\n`
-      : `import {decode} from './src/zx/format.ts';\nimport {Runtime,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n`) +
+      : `import {decodeWeb} from './src/zx/format.ts';\nimport {Runtime,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n`) +
     `import {pageErrors,pageInput} from './src/platform/web/input.ts';\n` +
     (preview ? `import {launchPreview} from './src/platform/web/preview.ts';\n` : "") +
     (hasLiveProvider
@@ -182,7 +182,7 @@ export async function buildWeb(
         s.c ? "" : `import {prepare as prepare${i}} from ${JSON.stringify(s.file)};\n`
       )
       .join("") +
-    `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
+    `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nlet bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
     (engineOnly
       ? ""
       : `const serviceHost=createServiceHost(program,()=>runtime,(module,index)=>${cExecutor ? "natives.export(module,index)" : "runtime.exportAt(module,index)"});\n`) +
@@ -247,7 +247,8 @@ export async function buildWeb(
     `}};}\n` +
     (preview
       ? `await launchPreview(bytes,prepare${view ? ",(app,failure)=>app.ui(document.body,failure)" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`
-      : `const app=await prepare(bytes,${engineOnly ? `{view:${program.view}}` : "decode(bytes)"});\n` +
+      : `const app=await prepare(bytes,${engineOnly ? `{view:${program.view}}` : "await decodeWeb(bytes)"});\n` +
+        (hasLiveProvider ? "" : "bytes=undefined;\n") +
         `addEventListener('pagehide',(e)=>{if(!e.persisted)app.dispose();});\n` +
         `try{await app.start();}catch(error){app.dispose();${program.view < 0 ? "app.errors.show(error);" : ""}throw error;}\n` +
         (view
@@ -305,6 +306,7 @@ export async function buildWeb(
   const fixedView = !!factory && !hosted.length && !hasNatives && !hasLiveProvider;
   // The reader travels with the host so a saved page and an editor preview
   // can reopen the same graph without a server or a second compiler.
+  const failed = runner ? "" : "pageErrors().show(error);";
   const bundle = await build({
     loader: { ".wasm": "binary" },
     define: {
@@ -318,10 +320,7 @@ export async function buildWeb(
     },
     absWorkingDir: root,
     stdin: {
-      contents:
-        (engineOnly ? engineSetup : readerSetup)(
-          runner ? "" : "pageErrors().show(error);"
-        ) + entry,
+      contents: (engineOnly ? engineSetup(failed) : readerSetup(failed, true)) + entry,
       resolveDir: root,
       sourcefile: "main.js"
     },

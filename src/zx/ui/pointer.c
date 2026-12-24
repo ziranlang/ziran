@@ -527,7 +527,8 @@ int zx_ui_page_frame(double time) {
   return 1;
 }
 
-static int pointer_press(int x, int y, const char *type, int refresh) {
+static int pointer_press(int x, int y, const char *type, int refresh, int defer_style) {
+  zx_ui.press_style_pending = 0;
   zx_ui.pointer_at = zx_frame_clock();
   pinch = (UiPinch){0};
   zx_ui.dialogs.keys = 0;
@@ -655,6 +656,13 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
         zx_ui_update();
       } else if (zx_ui.page.active) {
         zx_ui_present_page(node);
+      } else if (defer_style) {
+        /* Give a scroll gesture time to claim the finger before building a
+         * pressed scene which would immediately be thrown away on cancel. */
+        zx_ui.press_style_at =
+            zx_frame_clock() + (node->pointer_yields == EVENT_ENTRY ? 0 : 100);
+        zx_ui.press_style_pending = 1;
+        zx_ui.press_style_revision = zx_ui_update_count();
       } else {
         zx_ui_update_pointer();
       }
@@ -679,12 +687,20 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
   return 0;
 }
 
-int zx_ui_pointer_down(int x, int y, const char *type) {
+static int pointer_down(int x, int y, const char *type, int defer_style) {
   zx_ui_touch_begin(x, y);
   zx_ui_respond(TOUCH_START, x, y);
-  int captured = pointer_press(x, y, type, 1);
+  int captured = pointer_press(x, y, type, 1, defer_style);
   zx_ui_touch(TOUCH_START, x, y);
   return captured;
+}
+
+int zx_ui_pointer_down(int x, int y, const char *type) {
+  return pointer_down(x, y, type, 0);
+}
+
+int zx_ui_touch_down_on_frame(int x, int y) {
+  return pointer_down(x, y, "touch", 1);
 }
 
 /* The element whose click waits for the release of the mouse, because another one can
@@ -702,7 +718,7 @@ static char *waiting_click(int x, int y) {
 void zx_ui_press(int x, int y, const char *type) {
   zx_ui_touch_begin(x, y);
   zx_ui_respond(TOUCH_START, x, y);
-  int captured = pointer_press(x, y, type, 0);
+  int captured = pointer_press(x, y, type, 0, 0);
   zx_ui_touch(TOUCH_START, x, y);
   if (captured) {
     return;
@@ -941,6 +957,9 @@ void zx_ui_pointer_move(int x, int y) {
 }
 
 static void release_pointer(int x, int y, int cancelled, int published) {
+  int unseen = cancelled && zx_ui.press_style_pending &&
+               zx_ui.press_style_revision == zx_ui_update_count();
+  zx_ui.press_style_pending = 0;
   zx_ui_text_release();
   pinch = (UiPinch){0};
   Node *captured = pointer_capture();
@@ -996,13 +1015,18 @@ static void release_pointer(int x, int y, int cancelled, int published) {
                               value != zx_ui.ranges.start);
     }
   } else {
-    pointer_call(captured, cancelled ? 3 : 2, x, y);
+    if (pointer_call(captured, cancelled ? 3 : 2, x, y)) {
+      unseen = 0;
+    }
   }
   zx_ui.pointer_button = 0;
   free(zx_ui.pointer.capture);
   zx_ui.pointer.capture = NULL;
   int invoked;
   zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0, &invoked);
+  if (unseen && captured && !invoked) {
+    return;
+  }
   if (captured || invoked) {
     zx_ui_update();
   } else if (!published) {

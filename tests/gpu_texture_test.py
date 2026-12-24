@@ -49,6 +49,7 @@ def main():
         binary = str(Path(work) / "still")
         subprocess.run([
             "cc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-Isrc",
+            "-Wl,--wrap,glGenRenderbuffers", "-Wl,--wrap,glReadPixels",
             "tests/gpu_still_test.c", "modules/three/surface.c",
             "modules/three/renderer.c", "-o", binary, *flags, "-lm"],
             cwd=ROOT, check=True)

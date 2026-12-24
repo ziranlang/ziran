@@ -527,10 +527,13 @@ compile_source() {
        [ "${ZIRAN_ANDROID_STARTUP_TIMING:-0}" = 1 ]; then
         set -- "$@" -DZIRAN_ANDROID_STARTUP_TIMING=1
     fi
-    if [ "$source" = src/platform/android/gpu.c ] &&
-       [ "${ZIRAN_ANDROID_FRAME_TIMING:-0}" = 1 ]; then
-        set -- "$@" -DZIRAN_ANDROID_FRAME_TIMING=1
-    fi
+    case "$source" in
+        src/platform/android/gpu.c|modules/three/android.c)
+            if [ "${ZIRAN_ANDROID_FRAME_TIMING:-0}" = 1 ]; then
+                set -- "$@" -DZIRAN_ANDROID_FRAME_TIMING=1
+            fi
+            ;;
+    esac
     case "$source" in
         src/platform/android/gpu.c|src/platform/android/zx_host.c)
             if [ "${ZIRAN_ANDROID_INPUT_TIMING:-0}" = 1 ]; then
@@ -592,6 +595,7 @@ for abi in $ABIS; do
     case " $seen " in
         *" $abi "*) echo "duplicate Android ABI: $abi" >&2; exit 1 ;;
     esac
+    if [ "$abi_count" -eq 0 ]; then first_abi=$abi; fi
     seen="$seen $abi"
     abi_count=$((abi_count + 1))
 done
@@ -669,7 +673,22 @@ build_abi() (
     fi
     CRYPTO_PREFIX=$("$COMPILER_BUILD/ziran-android-crypto" "$abi" "$NDK" \
         "$BUILD/services.sources" "$BUILD/services.packages")
-    PACKAGE_FLAGS=$(sh android/packages.sh "$abi" "$BUILD/services.packages" "$CRYPTO_PREFIX")
+    packages=$BUILD/services.packages
+    if grep -Fxq libheif "$packages"; then
+        # A shared decoder stays replaceable and does not pull desktop codecs
+        # or a second copy of the C++ runtime into the host's static link.
+        heif=$(ZIRAN_BUILD_JOBS="$abi_jobs" sh android/heif.sh "$abi" "$NDK")
+        cp "$heif/lib/libziran_heif.so" "$out/"
+        if [ "$abi" = "$first_abi" ]; then
+            mkdir -p "$BUILD/assets/licenses/heif"
+            cp "$heif/licenses/"*.txt "$BUILD/assets/licenses/heif/"
+        fi
+        compile_flags="$compile_flags -I$heif/include"
+        LIBRARY_FLAGS="$LIBRARY_FLAGS -L$heif/lib -lziran_heif"
+        sed '/^libheif$/d' "$packages" >"$out/packages"
+        packages=$out/packages
+    fi
+    PACKAGE_FLAGS=$(sh android/packages.sh "$abi" "$packages" "$CRYPTO_PREFIX")
     # NDK system libraries come from the sysroot of the minimum API level.
     case $abi in
         armeabi-v7a) triple=arm-linux-androideabi ;;

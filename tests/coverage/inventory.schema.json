@@ -41,6 +41,7 @@
         "react",
         "react-native",
         "mui",
+        "x-charts",
         "cui",
         "marked",
         "xterm",

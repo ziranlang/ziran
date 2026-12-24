@@ -13,6 +13,7 @@ function pinch(e: PinchEvent) {
 
 function down(e: PointerEvent) {
   pan = e.clientX;
+  return false;
 }
 
 function move(e: PointerEvent) {
@@ -34,6 +35,7 @@ export default (
         <div
           id="gesture"
           style="width:400px;height:600px;touch-action:none"
+          pointerYields={true}
           onPinch={pinch}
           onPointerDown={down}
           onPointerMove={move}

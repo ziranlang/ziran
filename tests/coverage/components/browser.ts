@@ -15,7 +15,7 @@ export function verifyReference(reference: {
 }) {
   for (const source of reference.sources) {
     const [name, entry] = source.name.split(" ");
-    assert.ok(["react", "react-dom", "@mui/material"].includes(name));
+    assert.ok(["react", "react-dom", "@mui/material", "@mui/x-charts"].includes(name));
     const installed = path.join(root, "node_modules", name);
     const bytes = fs.readFileSync(path.join(installed, entry));
     assert.equal(createHash("sha256").update(bytes).digest("hex"), source.sha256);

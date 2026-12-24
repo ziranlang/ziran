@@ -2,12 +2,18 @@
 
 ## [Unreleased]
 
+- Large documents use less memory when opened and saved on Android and Linux.
+
+- A prepared page warms its pictures on the graphics card before anyone shows it, so the first frame does not wait for shaders and uploads.
+
+- Mobile web apps can take photos without switching away from the browser.
+- Android apps can import 10- and 12-bit HEIC photos offline on older phones.
 - Windows apps commit memory as the window fills with content and release the scene tables when it closes.
 - Windows builds package DLLs, icons and publisher details and reuse unchanged code.
 - Android saves pending edits on backgrounding and opens the right screen from a reminder.
-- Android builds reuse Java and native code. Large pictures and lists scroll more smoothly.
+- Android builds reuse Java and native code. Quick taps respond sooner and large lists scroll more smoothly.
 - Linux apps can exit safely during window creation. Dark controls stay readable on a light desktop.
-- Browser file choosers and downloads work again. Browser views handle right-click, wheel input and Escape.
+- Web apps start on older browsers and support file choosers, downloads, right-click, scrolling and Escape.
 - Web builds select the appropriate engine and explain when a page needs native modules.
 - Arabic and Hebrew text, mixed-direction selections and the caret follow Unicode bidirectional rules.
 - CSS grids, flex layouts, overflow, sticky positioning and text wrapping match browsers more closely.

@@ -15,6 +15,9 @@ typedef struct {
 
 GpuRenderer *gpu_renderer_create(const GpuRenderHost *, char *, size_t);
 int gpu_renderer_draw(GpuRenderer *, const GpuScene *, unsigned target, int force);
+/* Draws a prepared page offscreen, so its shaders and uploads exist before the
+ * app first shows it. */
+int gpu_renderer_warm(GpuRenderer *, const GpuScene *);
 void gpu_renderer_viewport(GpuRenderer *, int width, int height);
 void gpu_renderer_forget(GpuRenderer *);
 /* Frees the images of earlier scenes. Needs the context. */

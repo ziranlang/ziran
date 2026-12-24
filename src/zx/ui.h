@@ -31,6 +31,9 @@ void zx_ui_context_menu(int x, int y);
 /* The next press belongs to what the window showed at TIME, on the frame clock. */
 void zx_ui_press_time(double time);
 int zx_ui_pointer_down(int x, int y, const char *type);
+/* The host schedules a frame for every captured finger. A lift before that
+ * frame can then replace a pending style-only press. */
+int zx_ui_touch_down_on_frame(int x, int y);
 
 enum { TOUCH_START, TOUCH_MOVE, TOUCH_END, TOUCH_CANCEL };
 

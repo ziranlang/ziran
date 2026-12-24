@@ -1,4 +1,4 @@
-import { decode, hasMountedService, type ZxProgram } from "../../zx/format.ts";
+import { decodeWeb, hasMountedService, type ZxProgram } from "../../zx/format.ts";
 import type { Runtime } from "./runtime.ts";
 import { CompatibilityModuleUnavailable } from "./execution.ts";
 import type { SceneView } from "./ui.ts";
@@ -15,10 +15,10 @@ type App = {
 
 // A ZX edit can change which providers the browser package needs. Never start
 // it against a host built with a different set of bindings.
-function previewImage(bytes: Uint8Array) {
+async function previewImage(bytes: Uint8Array) {
   const natives = new Set<string>(),
     services = new Set<string>();
-  const program = decode(bytes, { natives, services });
+  const program = await decodeWeb(bytes, { natives, services });
   const host = JSON.stringify([
     program.view >= 0,
     hasMountedService(program),
@@ -72,7 +72,7 @@ export async function launchPreview(
     exportAt?: (module: number, index: number) => unknown
   ) => Promise<void>
 ) {
-  const { program: initial, host } = previewImage(bytes);
+  const { program: initial, host } = await previewImage(bytes);
   let active = await prepare(bytes, initial);
   let signals: Map<string, Signal[]>;
   let view: SceneView | undefined;
@@ -109,7 +109,7 @@ export async function launchPreview(
     if (update.kind !== "zx") {
       throw new CompatibilityModuleUnavailable(update.kind + ".reload");
     }
-    const { program, host: nextHost, services } = previewImage(update.image);
+    const { program, host: nextHost, services } = await previewImage(update.image);
     if (
       nextHost !== host ||
       attach ||

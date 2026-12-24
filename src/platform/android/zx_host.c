@@ -974,6 +974,7 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_CheckedRuntime_runtimeServiceFrame
 }
 
 static char window_state[16];
+
 /* No frame runs what waits in the background, so the pause gives it this long. */
 enum { PAUSE_TASKS_MS = 500 };
 
@@ -1082,11 +1083,11 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimePointer(
   jni = env;
   input_modifiers = (unsigned)modifiers;
   if (kind == 0) {
-    int taken = zx_ui_pointer_down(x, y,
-                                   tool == 1                  ? "touch"
-                                   : (tool == 2 || tool == 4) ? "pen"
-                                   : tool == 3                ? "mouse"
-                                                              : "");
+    int taken = tool == 1 ? zx_ui_touch_down_on_frame(x, y)
+                          : zx_ui_pointer_down(x, y,
+                                               (tool == 2 || tool == 4) ? "pen"
+                                               : tool == 3              ? "mouse"
+                                                                        : "");
     return taken ? 1 : zx_ui_touched() ? 2 : 0;
   }
   if (kind == 1) {
@@ -2867,7 +2868,9 @@ static void capture_prepared(const App *page) {
       zx_error("%s", error);
     }
     capture_trim();
-    gpu_scene_destroy(frame);
+    /* The scene keeps its picture references: the GPU view draws it offscreen
+     * while nobody visits the page. */
+    android_gpu_warm(frame);
   }
   scene = shown;
 }

@@ -31,6 +31,7 @@
 #include "gpu_view.h"
 #include "scale.h"
 #include "../dpi.h"
+#include "../../zx/ui.h"
 #include "../../runtime/threading.h"
 #include "../../ui/text_layout.h"
 #include <math.h>
@@ -1214,10 +1215,11 @@ static void open_display(void *payload) {
     XChangeProperty(x11.d, embed_parent,
                     XInternAtom(x11.d, "_ZIRAN_EMBED_WINDOW", False), XA_WINDOW, 32,
                     PropModeReplace, (unsigned char *)&window, 1);
-    long pid = (long)getpid();
-    XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_PID", False),
-                    XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&pid, 1);
   }
+  /* Window managers and apps need the owner even when Ziran is not embedded. */
+  long pid = (long)getpid();
+  XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_PID", False), XA_CARDINAL,
+                  32, PropModeReplace, (unsigned char *)&pid, 1);
   XMapWindow(x11.d, x11.win);
   WindowState state = {a->cursor, a->w, a->h, a->bg, (char *)a->title, 1};
   apply_window(&state);
@@ -1255,6 +1257,15 @@ void platform_use_fonts(const App *a) {
       x11_text_font_close(app.fonts[i].font);
     }
     memset(app.fonts, 0, sizeof app.fonts);
+  }
+}
+
+/* The GPU view rasters a page an app prepared while nobody sees it. A failure
+ * leaves the app on its own: the visit pays the work the warm draw skipped. */
+static void prepared(const App *page) {
+  char error[256];
+  if (x11_gpu_view_warm(app.gpu, page, error, sizeof error)) {
+    fprintf(stderr, "ziran: cannot warm the prepared page: %s\n", error);
   }
 }
 
@@ -1299,6 +1310,7 @@ int platform_open(const App *a) {
   if (!app.gpu) {
     die_x11("cannot open the GPU renderer: %s", error);
   }
+  zx_ui_prepared = prepared;
   pthread_mutex_lock(&pump.lock);
   pump.gpu = app.gpu;
   app_theme_text = x11_gpu_control_text;

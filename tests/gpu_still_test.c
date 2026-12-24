@@ -8,6 +8,22 @@
 #include <string.h>
 
 static GLuint target, color;
+static int buffers, reads;
+
+void __real_glGenRenderbuffers(GLsizei, GLuint *);
+
+void __wrap_glGenRenderbuffers(GLsizei count, GLuint *names) {
+  buffers += count;
+  __real_glGenRenderbuffers(count, names);
+}
+
+void __real_glReadPixels(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void *);
+
+void __wrap_glReadPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum format,
+                         GLenum type, void *pixels) {
+  reads++;
+  __real_glReadPixels(x, y, w, h, format, type, pixels);
+}
 
 static unsigned char *no_picture(const AppImage *image, int *w, int *h) {
   (void)image;
@@ -26,7 +42,12 @@ static int shown(ThreeSurface *surface, uint64_t serial, float red, int size) {
                             color);
   glClearColor(0, 1, 0, 1);
   glClear(GL_COLOR_BUFFER_BIT);
+  int before = reads;
   three_surface_draw_frame(surface, &scene, serial, target, size, size);
+  if (before != reads) {
+    fprintf(stderr, "compositing a 3D frame read pixels back to the CPU\n");
+    exit(1);
+  }
   unsigned char pixel[4];
   glBindFramebuffer(GL_READ_FRAMEBUFFER, target);
   glReadPixels(size - 1, size - 1, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
@@ -60,6 +81,38 @@ static unsigned char *gradient(const AppImage *image, int *w, int *h) {
   return rgba;
 }
 
+/* Link in the share group, then destroy the compiler context before drawing.
+ * The display context must still see every linked program and uniform. */
+static void prepare(ThreeSurface *surface, const Scene3d *scene) {
+  EGLDisplay display = eglGetCurrentDisplay();
+  EGLContext parent = eglGetCurrentContext();
+  EGLConfig config;
+  EGLint id, count;
+  const EGLint version[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+  unsigned mask = three_surface_missing_programs(surface, scene);
+  if (!mask || !eglQueryContext(display, parent, EGL_CONFIG_ID, &id) ||
+      !eglChooseConfig(display, (EGLint[]){EGL_CONFIG_ID, id, EGL_NONE}, &config, 1,
+                       &count) ||
+      !count) {
+    exit(1);
+  }
+  EGLContext compiler = eglCreateContext(display, config, parent, version);
+  if (!compiler || !eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, compiler)) {
+    exit(1);
+  }
+  ThreePrograms *programs = three_programs_compile(mask);
+  glFlush();
+  if (!eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, parent) ||
+      !eglDestroyContext(display, compiler)) {
+    exit(1);
+  }
+  three_surface_take_programs(surface, programs);
+  if (three_surface_missing_programs(surface, scene)) {
+    fprintf(stderr, "the drawing context did not take the shared program\n");
+    exit(1);
+  }
+}
+
 static void textured(unsigned char *pixels, int in_parts, int srgb) {
   static const float identity[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
   float positions[] = {-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0};
@@ -85,6 +138,7 @@ static void textured(unsigned char *pixels, int in_parts, int srgb) {
   memcpy(scene.camera_world, identity, sizeof identity);
   ThreeSurface *surface = three_surface_create(gradient);
   if (in_parts) {
+    prepare(surface, &scene);
     int steps = 0;
     while (!three_surface_ready(surface, &scene)) {
       steps += three_surface_step(surface);
@@ -136,7 +190,34 @@ int main(void) {
   glGenFramebuffers(1, &target);
   glGenRenderbuffers(1, &color);
   ThreeSurface *surface = three_surface_create(no_picture);
+  buffers = 0;
   expect(shown(surface, 1, 1, 64), 255, "first picture");
+  if (buffers != 2) {
+    fprintf(stderr, "expected only sample color and depth, got %d buffers\n", buffers);
+    return 1;
+  }
+  /* Switch between a compositor target and explicit pixels at the same size
+   * and after a resize. Each private resolve buffer must be created once. */
+  Scene3d scene = {.width = 64, .height = 64, .has_background = 1};
+  for (int size = 64; size >= 32; size /= 2) {
+    if (size == 32) {
+      buffers = 0;
+      expect(shown(surface, 90, 1, size), 255, "resized compositor");
+      if (buffers != 2) {
+        return 1;
+      }
+    }
+    scene.width = scene.height = size;
+    for (int pass = 0; pass < 2; pass++) {
+      scene.background[0] = pass;
+      three_surface_draw(surface, &scene);
+      expect(three_surface_pixels(surface)[0], pass * 255, "private resolve");
+      if (buffers != 3 || glGetError() != GL_NO_ERROR) {
+        fprintf(stderr, "private resolve failed or was allocated twice\n");
+        return 1;
+      }
+    }
+  }
   /* The scene differs only here, to tell a new picture from the kept one. */
   expect(shown(surface, 1, 0, 64), 0, "second picture, which is kept");
   expect(shown(surface, 1, 1, 64), 0, "third picture, the kept one");

@@ -9,6 +9,9 @@ void android_gpu_submit(GpuScene *, uint64_t input_frame);
 #else
 void android_gpu_submit(GpuScene *);
 #endif
+/* Rasters a page an app prepared while nobody sees it, offscreen. Takes the
+ * scene over and frees it, on the render thread. */
+void android_gpu_warm(GpuScene *);
 /* The time between two display frames, in milliseconds. */
 void android_gpu_interval(double);
 /* Views that OWNER drives stop until the next scene. Returns the moment they show. */
@@ -26,6 +29,8 @@ extern void (*android_gpu_ask)(void);
 /* A 3D scene of the picture being drawn isn't complete: its textures are uploaded
  * between pictures, and then it is drawn again. Called on the render thread. */
 void android_gpu_unfinished(void);
+/* Called by the shader worker. Retry if the render queue is full. */
+int android_gpu_programs_ready(void);
 /* Frees the images and textures that no picture shows. */
 void android_gpu_trim(void);
 /* A page with 3D scenes was left: frees what they held, after the next picture. */

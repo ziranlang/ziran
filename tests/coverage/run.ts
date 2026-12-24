@@ -137,10 +137,11 @@ const suiteNames = [
   "react",
   "react-native",
   "mui",
+  "x-charts",
   "cui",
   ...pyLibSuites
 ];
-const uiSuites = ["react", "react-native", "mui", "cui", "css"];
+const uiSuites = ["react", "react-native", "mui", "x-charts", "cui", "css"];
 if (![...suiteNames, "formats", "ui", "all", "publish"].includes(selected)) {
   throw Error(`Use ${suiteNames.join(", ")}, formats, ui, all or publish`);
 }
@@ -1218,6 +1219,7 @@ try {
       return reactNative(reference, env);
     },
     mui: (reference) => components(reference, scratch, env),
+    "x-charts": (reference) => components(reference, scratch, env),
     ...Object.fromEntries(
       pyLibSuites.map((lib) => [
         lib,

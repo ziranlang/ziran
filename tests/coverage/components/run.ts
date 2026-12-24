@@ -17,6 +17,7 @@ import type { Browser, Page } from "playwright-core";
 import { buildCompiler } from "../compiler.ts";
 import { cases as react } from "../react/cases.ts";
 import { cases as mui } from "../mui/cases.ts";
+import { cases as charts } from "../x-charts/cases.ts";
 
 type Step =
   | string
@@ -46,13 +47,22 @@ export type Probe = {
   ready?: string[];
   detached?: string[];
   read?: (node: HTMLElement) => string;
+  /** Empty for whatever the original gives, which has to be something. */
   expected: string[];
 };
 
 const modules = path.join(root, "modules");
 
+// The library a suite compares: our entry, the npm package and the cases.
+type Library = { entry: string; package: string; cases: Probe[] };
+const libraries: Record<string, Library | undefined> = {
+  mui: { entry: "mui/material", package: "@mui/material", cases: mui },
+  "x-charts": { entry: "charts/x-charts", package: "@mui/x-charts", cases: charts }
+};
+
 // Import the API under test first, before helpers that a compound view needs.
 function dependencies(probe: Probe, material: boolean) {
+  // Features of a chart are its properties, such as BarChart.grid.
   // An entry probe names its APIs itself. A member such as Children.map needs
   // its owner, and names from other packages come from their own entry points.
   const feature = probe.feature.split(".")[0];
@@ -60,7 +70,7 @@ function dependencies(probe: Probe, material: boolean) {
     !probe.run || (!probe.feature.includes("/") && !/^react-dom/.test(feature));
   const listed = Object.values(probe.entries ?? {}).flat();
   const hooks = material || !own || listed.includes(feature) ? [] : [feature];
-  const widgets = material ? [probe.feature] : [];
+  const widgets = material && !probe.feature.includes(".") ? [probe.feature] : [];
   return {
     hooks: [...new Set([...hooks, ...(probe.imports ?? [])])],
     widgets: [...new Set([...widgets, ...(probe.materialImports ?? [])])]
@@ -112,11 +122,11 @@ function entryProgram(probe: Probe, dir: string) {
     }`;
 }
 
-function program(probe: Probe, material: boolean, dir: string) {
+function program(probe: Probe, library: Library | undefined, dir: string) {
   if (probe.run) {
     return entryProgram(probe, dir);
   }
-  const { hooks, widgets } = dependencies(probe, material);
+  const { hooks, widgets } = dependencies(probe, Boolean(library));
   hooks.push("createRoot");
   if (probe.child) {
     hooks.push("component");
@@ -125,7 +135,7 @@ function program(probe: Probe, material: boolean, dir: string) {
     const relative = path.relative(dir, path.join(modules, entry));
     return `import { ${names.join(", ")} } from ${JSON.stringify(relative)};`;
   }
-  return `${material ? from(widgets, "mui/material") : ""}
+  return `${library ? from(widgets, library.entry) : ""}
     ${from(hooks, "react")}
     ${probe.child ? `const Row = component(${probe.child});` : ""}
     ${probe.source}
@@ -234,12 +244,12 @@ function nodeReferences(probes: Probe[]) {
   return JSON.parse(output) as Record<string, string>;
 }
 
-function referenceBundle(probes: Probe[], material: boolean) {
+function referenceBundle(probes: Probe[], library?: Library) {
   const cases = probes.map((probe) => {
-    const { hooks, widgets } = dependencies(probe, material);
+    const { hooks, widgets } = dependencies(probe, Boolean(library));
     return `${JSON.stringify(probe.id)}: () => {
       const { ${hooks.join(", ")} } = React;
-      ${material ? `const { ${widgets.join(", ")} } = Material;` : ""}
+      ${library ? `const { ${widgets.join(", ")} } = Library;` : ""}
       ${probe.child ? `const Row = ${probe.child};` : ""}
       ${probe.source}
       const root = createRoot(document.getElementById("root"));
@@ -251,7 +261,7 @@ function referenceBundle(probes: Probe[], material: boolean) {
       contents: `import * as React from "react";
       import { createRoot } from "react-dom/client";
       import { flushSync } from "react-dom";
-      ${material ? 'import * as Material from "@mui/material";' : ""}
+      ${library ? `import * as Library from ${JSON.stringify(library.package)};` : ""}
       const cases = {${cases.join(",\n")}};
       cases[new URLSearchParams(location.search).get("case")]();`,
       loader: "tsx",
@@ -296,13 +306,13 @@ async function observe(page: Page, probe: Probe, trace: string[] = []) {
   return trace;
 }
 
-async function references(browser: Browser, probes: Probe[], material: boolean) {
+async function references(browser: Browser, probes: Probe[], library?: Library) {
   const views = probes.filter((probe) => !probe.run);
   const entry = (development: boolean) =>
     probes.filter((p) => p.run && !p.node && Boolean(p.development) === development);
   const bundles: Record<string, Buffer> = {
-    view: Buffer.from(referenceBundle(views, material)),
-    ...(material
+    view: Buffer.from(referenceBundle(views, library)),
+    ...(library
       ? {}
       : {
           entry: entryBundle(entry(false), false, false),
@@ -345,7 +355,11 @@ async function references(browser: Browser, probes: Probe[], material: boolean) 
       assert.deepEqual(errors, []);
       const expected = await observe(page, probe);
       assert.deepEqual(errors, []);
-      assert.deepEqual(expected, probe.expected);
+      if (probe.expected.length) {
+        assert.deepEqual(expected, probe.expected);
+      } else {
+        assert.ok(expected.every(Boolean), "The original shows nothing");
+      }
       observations.set(probe.id, expected);
     } catch (error) {
       failures.push(`${probe.id}: ${errors.join(" ")} ${String(error).slice(0, 500)}`);
@@ -368,20 +382,20 @@ export async function components(
   /** Compare only these cases while working on one feature. */
   only?: RegExp
 ) {
-  const material = reference.suite === "mui";
+  const library = libraries[reference.suite];
   verifyReference(reference);
   buildCompiler();
   const browser = await launchBrowser(env);
   const results = [];
   try {
-    const probes = (material ? mui : react).filter(({ id }) => !only || only.test(id));
-    const observations = await references(browser, probes, material);
+    const probes = (library?.cases ?? react).filter(({ id }) => !only || only.test(id));
+    const observations = await references(browser, probes, library);
     for (const probe of probes) {
       const { id, feature } = probe;
       const expected = observations.get(id)!;
       const dir = fs.mkdtempSync(path.join(scratch, `${id}-`));
       const input = path.join(dir, "probe.tsx");
-      fs.writeFileSync(input, program(probe, material, dir));
+      fs.writeFileSync(input, program(probe, library, dir));
       const errors: string[] = [];
       const actual: string[] = [];
       let page: Page | undefined;

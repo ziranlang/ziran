@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Vertical gradients render by row at fractional screen scales, reducing first-swipe stalls on Android.
+
 - Android preloads small carousel layers alongside backgrounds and prioritizes them over speculative icons.
 
 - Large documents use less memory when opened and saved on Android and Linux.

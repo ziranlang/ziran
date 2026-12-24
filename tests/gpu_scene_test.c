@@ -2119,6 +2119,33 @@ static void shadow_test(void) {
   }
 }
 
+/* A 393px banner at Pixel density spans 1080.75 physical pixels. Snapping
+ * its edges must preserve both the gradient and gaps in spaced backgrounds. */
+static void snapped_gradient_test(void) {
+  CssGradient g = {.angle = 180, .count = 2};
+  g.stops[0].color = 0xffff0000;
+  g.stops[1].color = 0xff0000ff;
+  AppRect r = {
+      .w = 1081, .h = 8, .color = STYLE_TRANSPARENT, .background_gradient = &g};
+  CssBackgroundPaint *bg = &r.css_box.background;
+  bg->size[1] = bg->area[1] = 8;
+  bg->area[0] = 1080.75f;
+  uint32_t row[1081];
+  for (int repeat = 0; repeat < 4; repeat++) {
+    bg->repeat[0] = repeat;
+    bg->size[0] = repeat == 3 ? 500 : 1080.25f;
+    CssGradientPaint paint;
+    assert(css_gradient_prepare(&g, bg->size[0], 8, &paint) && paint.axis_x == 0);
+    assert(css_border_raster(&r, 0, 3, 1081, 1, row, 1081, 0));
+    for (int x = 0; x < 1081; x++) {
+      uint32_t pixel;
+      assert(css_border_raster(&r, x, 3, 1, 1, &pixel, 1, 0));
+      assert(row[x] == pixel);
+    }
+    assert(row[0] && (repeat != 1 || !row[1080]) && (repeat != 3 || !row[540]));
+  }
+}
+
 /* A box drawn at once has the pixels of the same box drawn in small tiles. */
 static void border_tile_test(void) {
   enum { W = 90, H = 60 };
@@ -2280,6 +2307,7 @@ int main(void) {
   cover_test();
   blur_test();
   shadow_test();
+  snapped_gradient_test();
   border_tile_test();
   figure_test(renderer);
   move_test(renderer);

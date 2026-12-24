@@ -8,7 +8,7 @@
 - Android saves pending edits on backgrounding and opens the right screen from a reminder.
 - Android builds reuse Java and native code. Large pictures and lists scroll more smoothly.
 - Linux apps can exit safely during window creation. Dark controls stay readable on a light desktop.
-- Browser file choosers and downloads work again. Browser views handle right-click, wheel input and Escape.
+- Web apps start on older browsers and support file choosers, downloads, right-click, scrolling and Escape.
 - Web builds select the appropriate engine and explain when a page needs native modules.
 - Arabic and Hebrew text, mixed-direction selections and the caret follow Unicode bidirectional rules.
 - CSS grids, flex layouts, overflow, sticky positioning and text wrapping match browsers more closely.

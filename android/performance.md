@@ -84,6 +84,13 @@ dedicated test package's process logs; `gfxinfo` UI-thread frames do not measure
 this SurfaceView renderer. Keep instrumented results separate from ordinary
 product performance and use platform traces for scheduling/presentation work.
 
+With the same flag, the Android Three provider logs `ZX_THREE` with the GLES
+renderer and version on the first nonempty 3D draw per context. Each such draw
+logs monotonic nanoseconds, scene serial, target dimensions and mesh count.
+These include offscreen preparation and cached pictures. Correlate them with
+`ZX_FRAME` intervals to distinguish presentation from preparation. A draw alone
+does not prove a swap or a visible change.
+
 For an actual device investigation, resolve the device and foreground package
 through the managed device inventory first. Record package version, installed
 APK/source identity, Android version, process ID and the active exercise. A

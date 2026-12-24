@@ -1,4 +1,4 @@
-import { decode, hasMountedService, type ZxProgram } from "../../zx/format.ts";
+import { decodeWeb, hasMountedService, type ZxProgram } from "../../zx/format.ts";
 import { Runtime, settle, serviceHost } from "./runtime.ts";
 import type { SceneView } from "./ui.ts";
 import { useCExecutor, webBindings } from "./execution.ts";
@@ -43,7 +43,7 @@ export async function openImage(
   engine: string[] = []
 ) {
   const bindings = webBindings();
-  const program = decode(bytes, bindings);
+  const program = await decodeWeb(bytes, bindings);
   const root = program.modules[program.root];
   const names = root.exports.map((e) => program.strings[e.name]);
   const cExecutor = useCExecutor(bindings, program.view >= 0, engine);

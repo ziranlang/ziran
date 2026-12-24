@@ -1,4 +1,4 @@
-import { readGraph, type NumericCore } from "./reader.ts";
+import { readGraph, readWebGraph, type NumericCore } from "./reader.ts";
 import { schema } from "./opcodes.ts";
 
 export { schema };
@@ -149,9 +149,20 @@ export function decode(
   bindings?: ZxBindings
 ): ZxProgram {
   const image = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  return decodeGraph(readGraph(image), bindings);
+}
+
+export async function decodeWeb(image: Uint8Array, bindings?: ZxBindings) {
+  return decodeGraph(await readWebGraph(image), bindings);
+}
+
+function decodeGraph(
+  graph: ReturnType<typeof readGraph>,
+  bindings?: ZxBindings
+): ZxProgram {
   // tools/web/reader.c constructs this private view only after the shared
   // verifier has checked the graph, imports, branch targets and operands.
-  const { memory, start, numeric } = readGraph(image);
+  const { memory, start, numeric } = graph;
   const words = new Uint32Array(memory);
   const bytes = new Uint8Array(memory);
   let at = start / 4;

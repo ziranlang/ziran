@@ -4,14 +4,14 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const compiler = process.argv[2] ?? path.join(root, "build/ziran-compile");
-const folder = mkdtempSync(path.join(tmpdir(), "strict-"));
+const inside = process.argv[2] === "--pages";
+const folder = inside ? process.argv[3] : mkdtempSync(path.join(root, "build/strict-"));
 const types = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -29,12 +29,27 @@ const server = createServer((request, response) => {
 });
 let browser;
 try {
-  writeFileSync(path.join(folder, "page.js"), 'console.log("started");\n');
-  execFileSync(
-    compiler,
-    ["build", "page.js", "--target", "web", "-o", path.join(folder, "page")],
-    { cwd: folder, env: { ...process.env, ZIRAN_ROOT: root } }
-  );
+  if (!inside) {
+    writeFileSync(path.join(folder, "page.js"), 'console.log("started");\n');
+    execFileSync(
+      compiler,
+      ["build", "page.js", "--target", "web", "-o", path.join(folder, "page")],
+      { cwd: folder, env: { ...process.env, ZIRAN_ROOT: root } }
+    );
+    const command = ["node", fileURLToPath(import.meta.url), "--pages", folder];
+    execFileSync(path.join(root, "tools/private-app"), command, { stdio: "inherit" });
+  } else {
+    await checkPage();
+  }
+} finally {
+  await browser?.close();
+  server.close();
+  if (!inside) {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+async function checkPage() {
   await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium"
@@ -42,6 +57,20 @@ try {
   const address = `http://127.0.0.1:${server.address().port}/page.html`;
   const page = await browser.newPage();
 
+  // Mobile Chrome restricts synchronous Wasm compilation and instantiation
+  // on the main thread. The browser entry must await both reader operations.
+  await page.addInitScript(() => {
+    for (const name of ["Module", "Instance"]) {
+      WebAssembly[name] = new Proxy(WebAssembly[name], {
+        construct(target, args) {
+          if (name === "Instance" || args[0].byteLength > 4096) {
+            throw new RangeError("Synchronous WebAssembly." + name);
+          }
+          return Reflect.construct(target, args);
+        }
+      });
+    }
+  });
   const printed = [];
   page.on("console", (message) => printed.push(message.text()));
   const modules = () =>
@@ -75,8 +104,4 @@ try {
   assert.equal(await page.locator("[role=alert]").count(), 0);
   assert.equal(await modules(), "allowed");
   console.log("PASS a page that forbids WebAssembly says so");
-} finally {
-  await browser?.close();
-  server.close();
-  rmSync(folder, { recursive: true, force: true });
 }

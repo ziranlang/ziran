@@ -153,7 +153,7 @@ const typedBuffer = Object.getOwnPropertyDescriptor(typed, "buffer").get;
 const bufferResizable = Object.getOwnPropertyDescriptor(
   ArrayBuffer.prototype,
   "resizable"
-).get;
+)?.get;
 const { values, entries, keys, fill, includes, with: withValue } = typed;
 const { from, of } = Uint8Array;
 
@@ -205,6 +205,10 @@ export function typedArrayExtent(value: unknown): number {
 }
 
 export function typedArrayResizable(value: unknown): boolean {
+  // Hosts without resizable ArrayBuffers can only create fixed buffers.
+  if (!bufferResizable) {
+    return false;
+  }
   if (Reflect.apply(typedName, value, []) === undefined) {
     return false;
   }

@@ -17,6 +17,30 @@ const equal = (actual: unknown, expected: unknown, what: string) => {
     throw Error(`${what}: ${actual}, not ${expected}`);
   }
 };
+// Older browsers lack the accessor entirely. Import a fresh module under
+// those conditions so a startup error cannot hide behind the module cache.
+const descriptor = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "resizable");
+try {
+  Reflect.deleteProperty(ArrayBuffer.prototype, "resizable");
+  const source = new URL("../../src/platform/web/views.ts?fixed", import.meta.url);
+  const fixed = await import(source.href);
+  const view = new Uint8Array(8);
+  equal(fixed.typedArrayResizable(view), false, "fixed buffer");
+  equal(fixed.typedArrayTracks(view), false, "fixed view");
+  equal(fixed.typedArrayExtent(view), 8, "fixed view length");
+} finally {
+  if (descriptor) {
+    Object.defineProperty(ArrayBuffer.prototype, "resizable", descriptor);
+  }
+}
+if (descriptor) {
+  const views = await import("../../src/platform/web/views.ts");
+  const buffer = new ArrayBuffer(8, { maxByteLength: 16 });
+  equal(views.typedArrayResizable(new Uint8Array(buffer)), true, "resizable buffer");
+  equal(views.typedArrayTracks(new Uint8Array(buffer)), true, "tracking view");
+  equal(views.typedArrayTracks(new Uint8Array(buffer, 0, 4)), false, "fixed length");
+}
+
 const check = (at: number, size: number) => {
   for (let address = at; address < at + size; address += 4) {
     equal(memory.loadValue(address), model.get(address) ?? 0, `address ${address}`);

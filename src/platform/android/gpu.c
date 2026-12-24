@@ -48,6 +48,8 @@ static struct {
   pthread_mutex_t life, lock;
   ZxExecutor *executor;
   GpuScene *pending, *current;
+  GpuScene *warm;
+  int warm_queued;
 #if ZIRAN_ANDROID_INPUT_TIMING
   uint64_t pending_input, current_input;
 #endif
@@ -384,6 +386,65 @@ static void late(void *unused) {
   watch(&hold);
 }
 
+/* Draws the scene of a page nobody sees yet, offscreen. A failure only drops
+ * what the warm draw built: the visit then pays the work again. */
+static void warm(void *unused) {
+  (void)unused;
+  pthread_mutex_lock(&gpu.lock);
+  GpuScene *scene = gpu.warm;
+  gpu.warm = NULL;
+  gpu.warm_queued = 0;
+  pthread_mutex_unlock(&gpu.lock);
+  if (!scene) {
+    return;
+  }
+  EGLint width = 0, height = 0;
+  if (gpu.surface == EGL_NO_SURFACE || !gpu.renderer ||
+      !eglQuerySurface(gpu.display, gpu.surface, EGL_WIDTH, &width) ||
+      !eglQuerySurface(gpu.display, gpu.surface, EGL_HEIGHT, &height) || width <= 0 ||
+      height <= 0) {
+    gpu_scene_destroy(scene);
+    return;
+  }
+  gpu_renderer_viewport(gpu.renderer, width, height);
+  int result = gpu_renderer_warm(gpu.renderer, scene);
+  if (result < 0) {
+    gpu_renderer_forget(gpu.renderer);
+  }
+  gpu_scene_destroy(scene);
+  gpu_renderer_sweep(gpu.renderer);
+}
+
+void android_gpu_warm(GpuScene *scene) {
+  if (!scene) {
+    return;
+  }
+  pthread_mutex_lock(&gpu.life);
+  if (!gpu.executor) {
+    gpu_scene_destroy(scene);
+    pthread_mutex_unlock(&gpu.life);
+    return;
+  }
+  pthread_mutex_lock(&gpu.lock);
+  GpuScene *old = gpu.warm;
+  gpu.warm = scene;
+  int queued = gpu.warm_queued;
+  gpu.warm_queued = 1;
+  pthread_mutex_unlock(&gpu.lock);
+  if (!queued && zx_executor_submit(gpu.executor, (ZxTask){.run = warm})) {
+    pthread_mutex_lock(&gpu.lock);
+    gpu.warm = NULL;
+    gpu.warm_queued = 0;
+    pthread_mutex_unlock(&gpu.lock);
+    gpu_scene_destroy(scene);
+    __android_log_print(ANDROID_LOG_WARN, "ZX GPU", "cannot warm the prepared page");
+  } else {
+    /* A queued task takes the newest scene when it runs. */
+    gpu_scene_destroy(old);
+  }
+  pthread_mutex_unlock(&gpu.life);
+}
+
 static void draw(void *unused) {
   (void)unused;
   gpu_queue_wait(&gpu.queue, gpu.pace.interval);
@@ -459,6 +520,9 @@ static void close_all(void *unused) {
   destroy_context(0);
   gpu_scene_destroy(gpu.current);
   gpu.current = NULL;
+  gpu_scene_destroy(gpu.warm);
+  gpu.warm = NULL;
+  gpu.warm_queued = 0;
 #if ZIRAN_ANDROID_INPUT_TIMING
   gpu.current_input = 0;
 #endif
@@ -611,6 +675,9 @@ void android_gpu_stop(void) {
   }
   gpu_scene_destroy(gpu.pending);
   gpu.pending = NULL;
+  gpu_scene_destroy(gpu.warm);
+  gpu.warm = NULL;
+  gpu.warm_queued = 0;
 #if ZIRAN_ANDROID_INPUT_TIMING
   uint64_t old_input = gpu.pending_input;
   uint64_t dropped = old_input ? android_input_now() : 0;

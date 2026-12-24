@@ -31,6 +31,7 @@
 #include "gpu_view.h"
 #include "scale.h"
 #include "../dpi.h"
+#include "../../zx/ui.h"
 #include "../../runtime/threading.h"
 #include "../../ui/text_layout.h"
 #include <math.h>
@@ -1259,6 +1260,15 @@ void platform_use_fonts(const App *a) {
   }
 }
 
+/* The GPU view rasters a page an app prepared while nobody sees it. A failure
+ * leaves the app on its own: the visit pays the work the warm draw skipped. */
+static void prepared(const App *page) {
+  char error[256];
+  if (x11_gpu_view_warm(app.gpu, page, error, sizeof error)) {
+    fprintf(stderr, "ziran: cannot warm the prepared page: %s\n", error);
+  }
+}
+
 int platform_open(const App *a) {
   if (a->ntext > MAX_TEXT || a->nbutton > MAX_BUTTON || a->nrect > MAX_RECT) {
     return 0;
@@ -1300,6 +1310,7 @@ int platform_open(const App *a) {
   if (!app.gpu) {
     die_x11("cannot open the GPU renderer: %s", error);
   }
+  zx_ui_prepared = prepared;
   pthread_mutex_lock(&pump.lock);
   pump.gpu = app.gpu;
   app_theme_text = x11_gpu_control_text;

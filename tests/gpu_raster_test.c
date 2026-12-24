@@ -128,7 +128,8 @@ int __wrap_gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo,
     }
   }
   for (size_t i = 0; i < s->texture_count; i++) {
-    if (s->textures[i].image && !s->textures[i].image->pixels) {
+    const GpuImage *image = s->textures[i].image;
+    if (image && image->renewable && !image->pixels) {
       return result; /* a renewable image, whose pixels the upload gave away */
     }
   }

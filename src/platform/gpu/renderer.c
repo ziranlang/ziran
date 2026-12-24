@@ -140,20 +140,32 @@ static const char *fragment_source =
      * diagonal edge over 1.41 pixels. */
     "float coverage(float d){float aa=max(length(vec2(dFdx(d),dFdy(d))),.001);"
     "return clamp(.5-d/aa,0.,1.);}"
-    "void main(){float cover=1.;for(int i=0;i<16;i++){if(i>=clips)break;vec4 "
+    /* A box's distance bends along the corner's diagonal, so its derivatives depend
+     * on which pixels of the 2x2 quad the GPU takes them from; D3D11 mixed both sides
+     * into a gradient of 1.41 and square corners lost 15% of their cover. The box's
+     * own unit gradient, carried through the position's derivatives, is the same on
+     * every GL. */
+    "vec2 boxGradient(vec2 p,vec4 b,float r){vec2 v=p-b.xy-b.zw*.5;vec2 "
+    "q=abs(v)-b.zw*.5+r;vec2 o=max(q,0.);float l=length(o);vec2 "
+    "s=vec2(v.x<0.?-1.:1.,v.y<0.?-1.:1.);return "
+    "s*(l>0.?o/l:q.x>q.y?vec2(1.,0.):vec2(0.,1.));}"
+    "float boxCoverage(vec2 p,vec4 b,float r,vec2 dx,vec2 dy){vec2 "
+    "g=boxGradient(p,b,r);float aa=max(length(vec2(dot(g,dx),dot(g,dy))),.001);"
+    "return clamp(.5-distanceBox(p,b,r)/aa,0.,1.);}"
+    "void main(){vec2 dx=dFdx(p),dy=dFdy(p);float cover=1.;for(int "
+    "i=0;i<16;i++){if(i>=clips)break;vec4 "
     "a=clipA[i],b=clipB[i],c=clipC[i];if(c.x<=0.||c.y<=0.)cover=0.;vec2 "
     "pt=vec2(a.x*screen.x+a.z*screen.y,a.y*screen.x+a.w*screen.y)+b.xy;vec4 "
-    "box=vec4(b.zw,c.xy);float d;if(c.w>1.5){vec2 "
+    "box=vec4(b.zw,c.xy);float k;if(c.w>1.5){vec2 "
     "e=max(box.zw,vec2(1e-6));vec2 "
     "q=(pt-box.xy-e*.5)/"
-    "(e*.5);d=(length(q)-1.)*min(e.x,e.y)*.5;}else{d=distanceBox(pt,"
-    "box,c.z);}"
-    "cover=min(cover,coverage(d));}"
-    "float "
-    "d=distanceBox(p,bounds,shape.x);cover*=coverage(d);if(shape.y>0.){vec4 "
+    "(e*.5);k=coverage((length(q)-1.)*min(e.x,e.y)*.5);}else{k=boxCoverage(pt,"
+    "box,c.z,dFdx(pt),dFdy(pt));}"
+    "cover=min(cover,k);}"
+    "cover*=boxCoverage(p,bounds,shape.x,dx,dy);if(shape.y>0.){vec4 "
     "inner=vec4(bounds.xy+shape.y,bounds.zw-2.*shape.y);if(inner.z>0.&&inner.w>"
     "0.)"
-    "cover*=1.-coverage(distanceBox(p,inner,max(0.,shape.x-shape.y)));}"
+    "cover*=1.-boxCoverage(p,inner,max(0.,shape.x-shape.y),dx,dy);}"
     /* A ring's sweep: from the top clockwise to the angle shape.w. The bisector
      * keeps the two edges from meeting again on the far side. */
     "if(shape.w>0.){vec2 v=p-bounds.xy-bounds.zw*.5;float h=shape.w*.5;float "

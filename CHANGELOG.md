@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Android apps can import 10- and 12-bit HEIC photos offline on older phones.
 - Windows apps commit memory as the window fills with content and release the scene tables when it closes.
 - Windows builds package DLLs, icons and publisher details and reuse unchanged code.
 - Android saves pending edits on backgrounding and opens the right screen from a reminder.

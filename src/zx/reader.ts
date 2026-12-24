@@ -139,23 +139,26 @@ function graphReader() {
       }
     }
   };
-  function read(instance: WebAssembly.Instance, bytes: Uint8Array) {
+  function initialize(instance: WebAssembly.Instance): NumericCore {
     wasm = instance.exports as unknown as GraphReader;
     wasm._initialize();
+    return {
+      shape: wasm.zx_numeric_shape,
+      start: wasm.zx_numeric_start,
+      apply: wasm.zx_numeric_apply
+    };
+  }
+  function read(instance: WebAssembly.Instance, bytes: Uint8Array) {
+    const numeric = initialize(instance);
     const at = wasm.malloc(bytes.length);
     if (!at) {
       throw Error("Cannot allocate ZX image");
     }
     new Uint8Array(wasm.memory.buffer, at, bytes.length).set(bytes);
     const start = wasm.read_graph(at, bytes.length);
-    const numeric: NumericCore = {
-      shape: wasm.zx_numeric_shape,
-      start: wasm.zx_numeric_start,
-      apply: wasm.zx_numeric_apply
-    };
     return { memory: wasm.memory.buffer, start, numeric };
   }
-  return { imports, read };
+  return { imports, read, initialize };
 }
 
 export function readGraph(bytes: Uint8Array) {
@@ -165,6 +168,14 @@ export function readGraph(bytes: Uint8Array) {
 
 export async function readWebGraph(bytes: Uint8Array) {
   const graph = graphReader();
-  const instance = await WebAssembly.instantiate(readerModule(), graph.imports);
-  return graph.read(instance, bytes);
+  const module = readerModule();
+  // Numeric exports keep their Wasm instance alive. Give them their own
+  // unexpanded memory so the verifier heap can be collected after decoding.
+  const math = graphReader();
+  const [instance, numeric] = await Promise.all([
+    WebAssembly.instantiate(module, graph.imports),
+    WebAssembly.instantiate(module, math.imports).then(math.initialize)
+  ]);
+  const { memory, start } = graph.read(instance, bytes);
+  return { memory, start, numeric };
 }

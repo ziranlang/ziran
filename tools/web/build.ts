@@ -182,7 +182,7 @@ export async function buildWeb(
         s.c ? "" : `import {prepare as prepare${i}} from ${JSON.stringify(s.file)};\n`
       )
       .join("") +
-    `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
+    `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nlet bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
     (engineOnly
       ? ""
       : `const serviceHost=createServiceHost(program,()=>runtime,(module,index)=>${cExecutor ? "natives.export(module,index)" : "runtime.exportAt(module,index)"});\n`) +
@@ -248,6 +248,7 @@ export async function buildWeb(
     (preview
       ? `await launchPreview(bytes,prepare${view ? ",(app,failure)=>app.ui(document.body,failure)" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`
       : `const app=await prepare(bytes,${engineOnly ? `{view:${program.view}}` : "await decodeWeb(bytes)"});\n` +
+        (hasLiveProvider ? "" : "bytes=undefined;\n") +
         `addEventListener('pagehide',(e)=>{if(!e.persisted)app.dispose();});\n` +
         `try{await app.start();}catch(error){app.dispose();${program.view < 0 ? "app.errors.show(error);" : ""}throw error;}\n` +
         (view

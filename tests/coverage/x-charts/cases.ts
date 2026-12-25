@@ -143,6 +143,23 @@ function pies(feature: string, id: string, props: string, extra: Partial<Probe> 
   };
 }
 
+function radars(
+  feature: string,
+  id: string,
+  props: string,
+  extra: Partial<Probe> = {}
+) {
+  return {
+    id: `x-charts-${id}`,
+    feature,
+    materialImports: ["RadarChart"],
+    source: `function App() { return <div id="probe"><RadarChart ${/width=|height=/.test(props) ? "skipAnimation" : size} ${props} /></div>; }`,
+    read: drawing,
+    expected: [],
+    ...extra
+  };
+}
+
 function lines(feature: string, id: string, props: string, extra: Partial<Probe> = {}) {
   return {
     id: `x-charts-${id}`,
@@ -992,5 +1009,131 @@ export const cases: Probe[] = [
     "PieSeries.data",
     "pie-whole",
     `series={[{ data: [{ value: 10, label: "All" }] }]}`
+  ),
+  radars(
+    "RadarChart",
+    "radar",
+    `radar={{ metrics: ["A", "B", "C"] }} series={[{ data: [4, 3, 5], label: "One" }, { data: [1, 6, 3], label: "Two", fillArea: true }]}`
+  ),
+  radars(
+    "RadarChart.width",
+    "radar-size",
+    `width={333} height={210} radar={{ metrics: ["A", "B", "C"] }} series={[{ data: [4, 3, 5] }]}`
+  ),
+  radars(
+    "RadarChart.margin",
+    "radar-margin",
+    `radar={{ metrics: ["A", "B", "C"] }} series={[{ data: [4, 3, 5] }]} margin={{ left: 20, top: 10 }}`
+  ),
+  radars(
+    "RadarChart.divisions",
+    "radar-divisions",
+    `radar={{ metrics: ["A", "B", "C"] }} series={[{ data: [4, 3, 5] }]} divisions={3}`
+  ),
+  radars(
+    "RadarChart.shape",
+    "radar-circular",
+    `radar={{ metrics: ["A", "B", "C"] }} series={[{ data: [4, 3, 5] }]} shape="circular"`
+  ),
+  radars(
+    "RadarChart.stripeColor",
+    "radar-stripes-none",
+    `radar={{ metrics: ["A", "B", "C"] }} series={[{ data: [4, 3, 5] }]} stripeColor={null}`
+  ),
+  radars(
+    "RadarChart.stripeColor",
+    "radar-stripes-own",
+    `radar={{ metrics: ["A", "B", "C"] }} series={[{ data: [4, 3, 5] }]} stripeColor={(index) => index === 1 ? "#ddeeff" : "none"}`
+  ),
+  radars(
+    "RadarChart.radar",
+    "radar-metrics",
+    `radar={{ metrics: [{ name: "A", min: 2, max: 6 }, { name: "B", max: 4 }, "C"] }} series={[{ data: [4, 3, 5] }]}`
+  ),
+  radars(
+    "RadarChart.radar",
+    "radar-start-angle",
+    `radar={{ metrics: ["A", "B", "C"], startAngle: 90, labelGap: 20 }} series={[{ data: [4, 3, 5] }]}`
+  ),
+  radars(
+    "RadarChart.radar",
+    "radar-labels",
+    `radar={{ metrics: ["Alpha", "Beta"], labelFormatter: (name) => name[0] }} series={[{ data: [4, 3] }]}`
+  ),
+  radars(
+    "RadarChart.radar",
+    "radar-max",
+    `radar={{ metrics: ["A", "B", "C"], max: 10 }} series={[{ data: [4, 3, 5] }, { data: [8, 2, 6] }]}`
+  ),
+  radars(
+    "RadarChart.colors",
+    "radar-colors",
+    `radar={{ metrics: ["A", "B", "C"] }} series={[{ data: [4, 3, 5] }, { data: [1, 6, 3] }]} colors={["#112233", "#445566"]}`
+  ),
+  radars(
+    "RadarChart.hideLegend",
+    "radar-legend",
+    `radar={{ metrics: ["A", "B", "C"] }} series={[{ data: [4, 3, 5], label: "One" }, { data: [1, 6, 3], label: "Two" }]}`,
+    { read: legend }
+  ),
+  radars(
+    "RadarChart.hideLegend",
+    "radar-legend-hidden",
+    `hideLegend radar={{ metrics: ["A", "B"] }} series={[{ data: [4, 3], label: "One" }]}`,
+    { read: legend }
+  ),
+  radars(
+    "RadarChart.title",
+    "radar-title",
+    `title="Sales" radar={{ metrics: ["A", "B"] }} series={[{ data: [4, 3] }]}`,
+    {
+      read: (node) =>
+        node.querySelector(".MuiChartsLayerContainer-root")!.getAttribute("aria-label")!
+    }
+  ),
+  radars(
+    "RadarChart.className",
+    "radar-class-name",
+    `className="mine" radar={{ metrics: ["A", "B"] }} series={[{ data: [4, 3] }]}`,
+    {
+      read: (node) => String(!!node.querySelector(".mine"))
+    }
+  ),
+  radars(
+    "RadarSeries.data",
+    "radar-one-metric",
+    `radar={{ metrics: ["A"] }} series={[{ data: [4] }]}`
+  ),
+  radars(
+    "RadarSeries.fillArea",
+    "radar-fill",
+    `radar={{ metrics: ["A", "B", "C"] }} series={[{ data: [4, 3, 5], fillArea: true }, { data: [1, 6, 3], fillArea: false }]}`
+  ),
+  radars(
+    "RadarSeries.hideMark",
+    "radar-no-marks",
+    `radar={{ metrics: ["A", "B", "C"] }} series={[{ data: [4, 3, 5], hideMark: true }]}`
+  ),
+  radars(
+    "RadarSeries.color",
+    "radar-color",
+    `radar={{ metrics: ["A", "B", "C"] }} series={[{ data: [4, 3, 5], color: "#abcdef" }, { data: [1, 6, 3] }]}`
+  ),
+  radars(
+    "RadarSeries.label",
+    "radar-label-function",
+    `radar={{ metrics: ["A", "B"] }} series={[{ data: [4, 3], label: (place) => "In " + place }]}`,
+    { read: legend }
+  ),
+  radars(
+    "RadarSeries.id",
+    "radar-series-id",
+    `radar={{ metrics: ["A", "B"] }} series={[{ data: [4, 3], id: "mine", label: "First" }]}`,
+    { read: legend }
+  ),
+  radars(
+    "RadarSeries.type",
+    "radar-series-type",
+    `radar={{ metrics: ["A", "B", "C"] }} series={[{ type: "radar", data: [4, 3, 5] }]}`
   )
 ];

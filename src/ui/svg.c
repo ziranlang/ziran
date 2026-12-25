@@ -7,6 +7,7 @@
 #include "tree.h"
 #include "layout/internal.h"
 #include "text_layout.h"
+#include "css/color.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
@@ -233,21 +234,15 @@ static uint32_t color(const char *s) {
   if (!strcmp(s, "currentColor")) {
     return 1; /* Resolved from inherited HTML color. */
   }
-  size_t n = strlen(s);
-  if (*s != '#' || (n != 4 && n != 7)) {
-    bundle_fatal("SVG paint requires #rgb, #rrggbb, none or currentColor");
+  /* Everything CSS reads, which the theme of the original writes: rgba() and
+   * transparent, beside the #hex the bundle keeps to. The parser refuses
+   * malformed, missing or endless numbers itself. */
+  unsigned rgb, opacity;
+  if (!css_color(s, NULL, NULL, &rgb, &opacity)) {
+    bundle_fatal("SVG paint requires #rgb, #rrggbb, none, currentColor, rgba() or "
+                 "transparent");
   }
-  uint32_t rgb = 0;
-  for (size_t i = 1; i < n; i++) {
-    int c = tolower((unsigned char)s[i]), digit = c >= '0' && c <= '9'   ? c - '0'
-                                                  : c >= 'a' && c <= 'f' ? c - 'a' + 10
-                                                                         : -1;
-    if (digit < 0) {
-      bundle_fatal("invalid SVG paint");
-    }
-    rgb = n == 4 ? (rgb << 8) | (unsigned)(digit * 17) : (rgb << 4) | (unsigned)digit;
-  }
-  return 0xff000000u | rgb;
+  return ((opacity & 255u) << 24) | (rgb & 0xffffffu);
 }
 
 SvgNode *svg_create(const char *tag) {

@@ -63,6 +63,8 @@ b.addEventListener('x', null) => undefined
 b.addEventListener('x') => TypeError: Failed to execute 'addEventListener' on 'EventTarget': 2 arguments required, but only 1 present.
 b.dispatchEvent() => TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': 1 argument required, but only 0 present.
 b.dispatchEvent({}) => TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'.
+b.dispatchEvent(null) => TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'.
+Object.getOwnPropertyDescriptor(Event.prototype, 'cancelBubble').set.call({}, true) => TypeError: Illegal invocation
 const e = new Event('x'); let m = ''; b.addEventListener('x', () => { try { b.dispatchEvent(e); } catch (x) { m = x.name + x.message; } }); b.dispatchEvent(e); m => InvalidStateErrorFailed to execute 'dispatchEvent' on 'EventTarget': The event is already being dispatched.
 const log = []; b.onclick = function (e) { log.push(this === b, e.type); return false; }; const e = new MouseEvent('click', { cancelable: true }); b.dispatchEvent(e); log.push(e.defaultPrevented, typeof b.onclick, b.onmousedown); log.join() => true,click,true,function,
 const log = []; b.addEventListener('x', () => log.push(1)); b.onx = () => log.push(2); b.dispatchEvent(new Event('x')); log.join() => 1

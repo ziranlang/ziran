@@ -37,6 +37,8 @@ const TESTS = [
   "b.addEventListener('x')",
   "b.dispatchEvent()",
   "b.dispatchEvent({})",
+  "b.dispatchEvent(null)",
+  "Object.getOwnPropertyDescriptor(Event.prototype, 'cancelBubble').set.call({}, true)",
   "const e = new Event('x'); let m = ''; b.addEventListener('x', () => { try { b.dispatchEvent(e); } catch (x) { m = x.name + x.message; } }); b.dispatchEvent(e); m",
   "const log = []; b.onclick = function (e) { log.push(this === b, e.type); return false; }; const e = new MouseEvent('click', { cancelable: true }); b.dispatchEvent(e); log.push(e.defaultPrevented, typeof b.onclick, b.onmousedown); log.join()",
   "const log = []; b.addEventListener('x', () => log.push(1)); b.onx = () => log.push(2); b.dispatchEvent(new Event('x')); log.join()",

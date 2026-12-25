@@ -542,10 +542,11 @@ static ZxValue target_dispatch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                size_t count) {
   static const char *const type = "EventTarget", *const method = "dispatchEvent";
   need_arguments(r, type, method, count, 1);
-  ZxValue state = event_state(r, args[0]), *values = state.heap->items;
+  ZxValue state = event_state(r, args[0]);
   if (state.type != ZX_ARRAY) {
     failed(r, "TypeError", type, method, "parameter 1 is not of type 'Event'.");
   }
+  ZxValue *values = state.heap->items;
   if (!zx_truth(values[EVENT_READY]) || zx_truth(values[EVENT_RUNNING])) {
     failed(r, "InvalidStateError", type, method,
            zx_truth(values[EVENT_RUNNING]) ? "The event is already being dispatched."

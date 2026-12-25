@@ -1693,12 +1693,20 @@ static void reversal_test(GpuRenderer *renderer) {
                                 .stopped = time + 40}}};
     Glide g;
     ui_glide_start(&g, time, 2, GLIDE_FRICTION, 2 * offset, speed, INT_MIN, INT_MAX, 0);
+    /* The captured rows reach 1.5 times the 80-point viewport. Even if
+     * another scene is late, neither the list nor its thumb may outrun it. */
+    int displayed = offset;
     for (int ms = 8; ms <= 48; ms += 8) {
       ui_glide_move(&g, time + (ms > 40 ? 40 : ms));
       gpu_scene_move(s, time + ms, &hold);
-      same_list(renderer, s, (int)lround(g.place / 2.0));
+      int place = (int)lround(g.place / 2.0);
+      displayed = place < offset - 120   ? offset - 120
+                  : place > offset + 120 ? offset + 120
+                                         : place;
+      same_list(renderer, s, displayed);
     }
-    offset = (int)lround(g.place / 2.0);
+    assert(abs(displayed - offset) == 120);
+    offset = displayed;
     gpu_scene_destroy(s);
   }
 }

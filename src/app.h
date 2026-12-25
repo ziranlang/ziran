@@ -431,8 +431,8 @@ typedef struct {
   int gesture; /* the finger's, or 0 without one */
   int down;    /* along the height */
   float finger, density;
-  int offset, most, way; /* WAY is -1 where contents are mirrored */
-  float friction;        /* of the glide when it lets go, or 0 for none */
+  int offset, least, most, way; /* WAY is -1 where contents are mirrored */
+  float friction;               /* of the glide when it lets go, or 0 for none */
 } AppFollow;
 
 /* Contents that glide on in a frame that stays where it is, such as the rows of a list.

@@ -1040,7 +1040,8 @@ static int slide_on(AppSlide *slide, AppPose *pose, const ScrollBox *box, int do
   if (!box->slides || box->x != box->layout_x || box->y != box->layout_y) {
     return 0;
   }
-  int start = down ? box->y : box->x, most = down ? box->max_y : box->max_x;
+  int start = down ? box->y : box->x;
+  int least = down ? box->ready_from : 0, most = down ? box->ready_to : box->max_x;
   int kept = 0;
   pose[0] = (AppPose){
       .time = zx_ui.scene_time, .transform = {1, 0, 0, 1, 0, 0}, .opacity = 1};
@@ -1052,7 +1053,7 @@ static int slide_on(AppSlide *slide, AppPose *pose, const ScrollBox *box, int do
     }
     running = ui_glide_move(&curve, pose[i].time);
     int place = start + way * ((int)lround(curve.place / (double)density()) - last);
-    place = place < 0 ? 0 : place > most ? most : place;
+    place = place < least ? least : place > most ? most : place;
     pose[i].transform[down ? 5 : 4] = (float)(start - place);
     if (pose[i].transform[down ? 5 : 4] != pose[i - 1].transform[down ? 5 : 4]) {
       kept = i;
@@ -1078,7 +1079,8 @@ static int slide_held(AppSlide *slide, AppPose *pose) {
                               .finger = down ? pan.finger_y : pan.finger_x,
                               .density = density(),
                               .offset = offset(),
-                              .most = down ? box->max_y : box->max_x,
+                              .least = down ? box->ready_from : 0,
+                              .most = down ? box->ready_to : box->max_x,
                               .way = way(),
                               .friction = pan.friction};
   return 1;

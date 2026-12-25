@@ -63,6 +63,7 @@ typedef struct {
   /* The scene says where this element will be next, so it keeps its own transform
    * and opacity group even in a place that needs none. */
   unsigned char ahead;
+  unsigned char virtual_gap; /* Unmounted rows in a virtual list. */
   AppShape outer_shape;
   float transform[6];
   SemAttr sem[BUNDLE_MAX_SEM];

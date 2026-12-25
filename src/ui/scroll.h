@@ -23,6 +23,7 @@ typedef struct ScrollBox {
   ScrollClip *clips;
   int clip_count, paint_clips, clip_capacity;
   int layout_x, layout_y;
+  int ready_from, ready_to; /* Vertical offsets covered by the mounted rows. */
   int reported_x, reported_y, reported_w, reported_h, observing;
   AppClip viewport;
   /* Its bar fades from BAR_UNTIL on and shows again when the place is another. */

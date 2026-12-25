@@ -902,6 +902,9 @@ static int retain_scrollport(void) {
     if (box->layout_x == box->x && box->layout_y == box->y) {
       continue;
     }
+    if (box->y < box->ready_from || box->y > box->ready_to) {
+      return 0;
+    }
     // A focus outline is painted separately, outside the moving commands.
     if (!ui_dialog_allows(bundle, box->index) ||
         (zx_ui.dialogs.outlined && focus >= 0 && focus != box->index &&

@@ -978,8 +978,16 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
+    private boolean serviceFrames;
+
+    /** An attached foreground service can keep timers alive without drawing. UI thread only. */
+    public void setServiceFrames(boolean active) {
+        serviceFrames = active;
+        updatePlaybackFrame();
+    }
+
     private void updatePlaybackFrame() {
-        playbackFrames.update(started && stopped && playbackEnabled);
+        playbackFrames.update(started && stopped && (playbackEnabled || serviceFrames));
     }
 
     private void dispatchPlaybackFrame() {

@@ -125,8 +125,8 @@ void zx_ui_scroll_note(void);
 int zx_ui_scroll_hold(ScrollBox *);
 /* Tells the elements around the element with the focus that it goes. */
 void zx_ui_focus_leaves(void);
-/* A contact begins, before the press that it may be. */
-void zx_ui_touch_begin(int x, int y);
+/* A contact begins, before the press that it may be. TYPE has to outlive it. */
+void zx_ui_touch_begin(int x, int y, const char *type);
 /* Asks the elements around a contact which one answers to it, before it presses. */
 void zx_ui_respond(int phase, int x, int y);
 /* Whether the element that answers to the contact keeps it from a list. */

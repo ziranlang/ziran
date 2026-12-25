@@ -9,6 +9,7 @@ typedef struct {
 
 typedef struct {
   PopoverLayer *layers;
+  char *picture_id, *picture_handle;
   size_t count, first_above_editor;
 } PopoverState;
 

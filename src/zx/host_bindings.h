@@ -21,6 +21,8 @@ static inline int zx_window_binding(const ZxHeap *name) {
           !memcmp(name->text, u"window.backgroundPlayback", name->length * 2)) ||
          (name->length == sizeof u"window.keepScreenOn" / 2 - 1 &&
           !memcmp(name->text, u"window.keepScreenOn", name->length * 2)) ||
+         (name->length == sizeof u"window.detachPopover" / 2 - 1 &&
+          !memcmp(name->text, u"window.detachPopover", name->length * 2)) ||
          (name->length == sizeof u"window.textSize" / 2 - 1 &&
           !memcmp(name->text, u"window.textSize", name->length * 2));
 }

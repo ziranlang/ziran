@@ -72,7 +72,8 @@ void platform_window_options(const PlatformWindowOptions *options) {
 
 static struct {
   Display *d;
-  Window win;
+  Window win, picture;
+  int picture_drag, grab_x, grab_y, origin_x, origin_y;
   XIM im;
   XIC ic;
   unsigned modifiers;
@@ -99,7 +100,9 @@ static struct {
   int nfontstacks;
   int fontstack_len[64];
   char fontstacks[64][8][64];
-  X11GpuView *gpu;
+  X11GpuView *gpu, *picture;
+  AppClip picture_box;
+  GpuCapture picture_capture;
   int opened, cursor, w, h;
   unsigned dpi; /* of the last size that the UI took */
   unsigned long background;
@@ -110,7 +113,11 @@ static struct {
 
 static _Noreturn void die_x11(const char *fmt, ...);
 
-enum { EVENT_SLOTS = 256 };
+enum {
+  EVENT_SLOTS = 256,
+  PlatformPictureExpose = 65536,
+  PlatformPictureInput = 131072
+};
 
 typedef struct {
   int mask, x, y;
@@ -238,7 +245,7 @@ static void queue(EventRecord event) {
   pthread_mutex_lock(&pump.lock);
   EventRecord *last =
       pump.count ? &pump.events[(pump.first + pump.count - 1) % EVENT_SLOTS] : NULL;
-  if (event.mask == PlatformMove && last && last->mask == PlatformMove) {
+  if ((event.mask & PlatformMove) && last && last->mask == event.mask) {
     last->x = event.x;
     last->y = event.y;
     last->modifiers = x11.modifiers;
@@ -1356,13 +1363,127 @@ int platform_apply(const App *a) {
 void x11_appearance_changed(void) {
   x11_gpu_controls_forget();
   x11_gpu_view_invalidate(app.gpu);
+  x11_gpu_view_invalidate(app.picture);
+}
+
+/* Xlib stays on the event thread. The UI thread owns the two GPU views,
+ * closing each renderer before destroying its X window. */
+typedef struct {
+  int width, height;
+  Window window;
+  char display[256];
+} PictureRequest;
+
+static void picture_window(void *payload) {
+  PictureRequest *request = payload;
+  Display *d = x11.d;
+  if (!request) {
+    XDestroyWindow(d, x11.picture);
+    x11.picture = None;
+    x11.picture_drag = 0;
+    XFlush(d);
+    return;
+  }
+  int w = request->width, h = request->height;
+  int create = !x11.picture;
+  if (create) {
+    int screen = DefaultScreen(d);
+    int left = DisplayWidth(d, screen) - w - 32;
+    int top = DisplayHeight(d, screen) - h - 80;
+    x11.picture =
+        XCreateSimpleWindow(d, RootWindow(d, screen), left > 0 ? left : 0,
+                            top > 0 ? top : 0, w, h, 0, 0, get_pixel(x11.background));
+    Window win = x11.picture;
+    XSelectInput(d, win,
+                 ExposureMask | ButtonPressMask | ButtonReleaseMask |
+                     PointerMotionMask | LeaveWindowMask | KeyPressMask);
+    XStoreName(d, win, x11.title);
+    XSetWMProtocols(d, win, &x11.wm_delete, 1);
+    Atom type = XInternAtom(d, "_NET_WM_WINDOW_TYPE_UTILITY", False);
+    XChangeProperty(d, win, XInternAtom(d, "_NET_WM_WINDOW_TYPE", False), XA_ATOM, 32,
+                    PropModeReplace, (unsigned char *)&type, 1);
+    Atom above = XInternAtom(d, "_NET_WM_STATE_ABOVE", False);
+    XChangeProperty(d, win, x11.wm_state, XA_ATOM, 32, PropModeReplace,
+                    (unsigned char *)&above, 1);
+    long pid = getpid();
+    XChangeProperty(d, win, XInternAtom(d, "_NET_WM_PID", False), XA_CARDINAL, 32,
+                    PropModeReplace, (unsigned char *)&pid, 1);
+  }
+  XSizeHints hints = {.flags = PMinSize | PMaxSize,
+                      .min_width = w,
+                      .max_width = w,
+                      .min_height = h,
+                      .max_height = h};
+  XSetWMNormalHints(d, x11.picture, &hints);
+  if (create) {
+    XMapRaised(d, x11.picture);
+  } else {
+    XResizeWindow(d, x11.picture, w, h);
+  }
+  XSync(d, False);
+  request->window = x11.picture;
+  snprintf(request->display, sizeof request->display, "%s", DisplayString(d));
+}
+
+static void start_picture_drag(void *unused) {
+  (void)unused;
+  if (x11.picture_drag == 1) {
+    x11.picture_drag = 2;
+  }
+}
+
+void platform_picture_drag(void) {
+  post(start_picture_drag, NULL);
+}
+
+static void close_picture(void) {
+  if (app.picture) {
+    x11_gpu_view_close(app.picture);
+    app.picture = NULL;
+    app.picture_box = (AppClip){0};
+    x11_call(picture_window, NULL);
+  }
+}
+
+static void draw_picture(const App *a) {
+  AppClip box = a->picture.box;
+  if (!box.w) {
+    close_picture();
+    return;
+  }
+  char error[256];
+  if (box.w != app.picture_box.w || box.h != app.picture_box.h ||
+      app.picture_capture.scale != app.dpi / 96.f) {
+    PictureRequest request = {.width = dpi_pixels(box.w, app.dpi),
+                              .height = dpi_pixels(box.h, app.dpi)};
+    x11_call(picture_window, &request);
+    app.picture_capture = *x11_gpu_capture(resolve_font);
+    app.picture_capture.picture = 1;
+    app.picture_capture.output_width = request.width;
+    app.picture_capture.output_height = request.height;
+    if (!app.picture) {
+      app.picture =
+          x11_gpu_view_open(request.display, request.window, &app.picture_capture,
+                            x11_gpu_render_host(), NULL, error, sizeof error);
+      if (!app.picture) {
+        die_x11("cannot open the picture renderer: %s", error);
+      }
+    }
+    x11_gpu_view_invalidate(app.picture);
+  }
+  app.picture_box = box;
+  if (x11_gpu_view_draw(app.picture, a, 0, error, sizeof error) < 0) {
+    die_x11("picture frame failed: %s", error);
+  }
 }
 
 void platform_redraw(const App *a) {
   /* Under a stream of events platform_poll never gets to wait for decoded images. */
   if (x11_gpu_images_collect()) {
     x11_gpu_view_invalidate(app.gpu);
+    x11_gpu_view_invalidate(app.picture);
   }
+  draw_picture(a);
   pthread_mutex_lock(&pump.lock);
   int hidden = pump.hidden;
   pthread_mutex_unlock(&pump.lock);
@@ -1569,6 +1690,49 @@ static void read_event(XEvent *e) {
   if (XFilterEvent(e, None)) {
     return;
   }
+  if (x11.picture && e->xany.window == x11.picture) {
+    if (e->type == Expose && !e->xexpose.count) {
+      emit(PlatformPictureExpose, 0, 0, 0, NULL);
+    } else if (e->type == ClientMessage &&
+               (Atom)e->xclient.data.l[0] == x11.wm_delete) {
+      emit(PlatformPictureClose, 0, 0, 0, NULL);
+    } else if (e->type == LeaveNotify) {
+      emit(PlatformLeave, 0, 0, 0, NULL);
+    } else if (e->type == MotionNotify) {
+      int x = e->xmotion.x, y = e->xmotion.y;
+      if (x11.picture_drag >= 2) {
+        /* Preserve the press coordinate space until release, even while the
+         * utility window follows the pointer. */
+        x = e->xmotion.x_root - x11.origin_x;
+        y = e->xmotion.y_root - x11.origin_y;
+        if (x11.picture_drag == 3 ||
+            abs(x - x11.grab_x) + abs(y - x11.grab_y) >= dpi_pixels(5, x11.dpi)) {
+          x11.picture_drag = 3;
+          XMoveWindow(x11.d, x11.picture, e->xmotion.x_root - x11.grab_x,
+                      e->xmotion.y_root - x11.grab_y);
+        }
+      }
+      emit_at(PlatformPictureInput | PlatformMove, x, y);
+    } else if ((e->type == ButtonPress || e->type == ButtonRelease) &&
+               e->xbutton.button == Button1) {
+      int pressed = e->type == ButtonPress;
+      int x = e->xbutton.x, y = e->xbutton.y;
+      if (pressed) {
+        x11.grab_x = x;
+        x11.grab_y = y;
+        x11.origin_x = e->xbutton.x_root - x;
+        x11.origin_y = e->xbutton.y_root - y;
+      } else if (x11.picture_drag == 3) {
+        x = e->xbutton.x_root - x11.origin_x;
+        y = e->xbutton.y_root - x11.origin_y;
+      }
+      x11.picture_drag = pressed;
+      emit_at(PlatformPictureInput | (pressed ? PlatformClick : PlatformRelease), x, y);
+    } else if (e->type == KeyPress && XLookupKeysym(&e->xkey, 0) == XK_Escape) {
+      emit(PlatformPictureClose, 0, 0, 0, NULL);
+    }
+    return;
+  }
   if (scale_event(e)) {
     rescale();
     return;
@@ -1747,6 +1911,20 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
   for (;;) {
     EventRecord record;
     if (pop(&record)) {
+      if (record.mask == PlatformPictureExpose) {
+        if (app.picture) {
+          x11_gpu_view_present(app.picture);
+        }
+        continue;
+      }
+      if (record.mask & PlatformPictureInput) {
+        if (!app.picture) {
+          continue;
+        }
+        record.mask &= ~PlatformPictureInput;
+        record.x += app.picture_box.x;
+        record.y += app.picture_box.y;
+      }
       app.modifiers = record.modifiers;
       app.event_time = record.time;
       if (record.mask & PlatformKey) {
@@ -1835,6 +2013,7 @@ void platform_close(void) {
   pthread_mutex_lock(&pump.lock);
   pump.gpu = NULL;
   pthread_mutex_unlock(&pump.lock);
+  close_picture();
   x11_gpu_view_close(app.gpu);
   x11_gpu_capture_close();
   for (int i = 0; i < MAX_FONTS; i++) {

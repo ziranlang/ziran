@@ -540,6 +540,10 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
   memcpy(state->glow, a->glow, sizeof a->glow);
   state->stretch = a->stretch;
   memcpy(state->bar, a->bar, sizeof a->bar);
+  if (state->picture) {
+    *out = full ? a->picture.box : app_clip_intersect(*out, a->picture.box);
+    return out->w > 0 && out->h > 0;
+  }
   if (full) {
     *out = (AppClip){0, 0, a->w, a->h};
   }

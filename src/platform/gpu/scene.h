@@ -34,6 +34,7 @@ typedef struct {
   int output_width, output_height;
   /* Factors of the text kinds' gamma correction; zeros leave coverage as it is. */
   float text_gamma[4];
+  int picture; /* Capture only the detached layer. */
 } GpuCapture;
 
 GpuScene *gpu_scene_capture(const App *, const GpuCapture *, char *, size_t);

@@ -504,6 +504,13 @@ typedef struct AppRoom {
   void (*grow)(struct AppRoom *, int kind, int count);
 } AppRoom;
 
+/* A detached layer keeps its own input space beside the main viewport. Both
+ * windows use the same scene, with disjoint ranges of paint commands. */
+typedef struct {
+  AppClip box;
+  int from, to;
+} AppPicture;
+
 typedef struct App {
   char *title;
   int w, h;
@@ -534,6 +541,7 @@ typedef struct App {
   const struct ScrollBox *pan;
   /* Borrowed until the next change of the scene. */
   const AppAhead *ahead;
+  AppPicture picture;
   AppRoom room;
 } App;
 

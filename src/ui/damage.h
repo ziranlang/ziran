@@ -11,6 +11,7 @@ typedef struct {
 
 typedef struct {
   int valid, width, height, count;
+  int picture;
   AppClip editor;
   AppGlow glow[2];
   AppScrollbar bar[APP_SCROLLBARS];

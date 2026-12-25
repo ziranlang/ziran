@@ -19,6 +19,7 @@ enum {
   PlatformMiddleRelease = 4096,
   PlatformWake = 8192,
   PlatformCompose = 16384,
+  PlatformPictureClose = 32768,
 };
 
 enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };
@@ -39,6 +40,9 @@ int platform_window_bounds(int x, int y, int width, int height);
 int platform_open(const App *a);
 #ifndef __ANDROID__
 void platform_raise_window(void);
+#if defined(__linux__)
+void platform_picture_drag(void);
+#endif
 void platform_open_url(const char *url);
 /* Map and raise (VISIBLE 1) or withdraw (0) the desktop window while the UI
    loop keeps running; returns 0 when the host cannot change its visibility. */

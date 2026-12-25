@@ -8,6 +8,14 @@ const stamp = native("test.stamp") as (page: number) => void;
 
 const slides = ["alpha", "bravo", "charlie", "delta", "echo"];
 
+let builds = 0;
+const fixed: any = (
+  <div id="tools">
+    <span id="label">{() => String(++builds)}</span>
+  </div>
+);
+fixed.nativeMemo = [];
+
 function view(index: number, active: boolean) {
   return (
     <div style="height:100%">
@@ -35,6 +43,7 @@ export default () => (
         }}
         render={view}
       />
+      {fixed}
     </main>
   </window>
 );

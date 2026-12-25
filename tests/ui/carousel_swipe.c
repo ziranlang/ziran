@@ -92,6 +92,7 @@ int main(int argc, char **argv) {
   zx_register_native(&r, "test.stamp", stamp);
   zx_start(&r);
   css_reset();
+  css_add_text("#measure-stage > div:last-child { color: #123456 }");
   zx_ui.runtime = &r;
   zx_ui.bundle = calloc(1, sizeof *zx_ui.bundle);
   assert(zx_ui.bundle);
@@ -102,10 +103,17 @@ int main(int argc, char **argv) {
          ZX_FRAME_REBUILD);
   zx_ui_tree_refresh();
   assert(node("mark-0") && node("mark-1") && node("mark-4"));
+  int builds = atoi(node("label")->text);
+  assert(builds > 0);
   double wall[4], cpu[4];
   for (int page = 1; page <= 4; page++) {
     swipe(&r, page, &wall[page - 1], &cpu[page - 1]);
+    assert(atoi(node("label")->text) == builds);
   }
+  css_add_text("#label { color: #345678 }");
+  zx_ui_tree_refresh();
+  assert(atoi(node("label")->text) > builds);
+  assert(zx_ui.bundle->style[node("label")->style_id].color == 0x345678);
   printf("carousel swipes, pointer callback and tree timing, fractional ms, "
          "excluding layout, GPU and animation: first release %.3f wall, "
          "%.3f CPU; later releases %.3f/%.3f/%.3f wall, %.3f/%.3f/%.3f CPU\n",

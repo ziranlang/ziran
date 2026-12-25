@@ -1276,6 +1276,8 @@ static void prepared(const App *page) {
   }
 }
 
+static void picture_drag(void);
+
 int platform_open(const App *a) {
   if (a->ntext > MAX_TEXT || a->nbutton > MAX_BUTTON || a->nrect > MAX_RECT) {
     return 0;
@@ -1318,6 +1320,7 @@ int platform_open(const App *a) {
     die_x11("cannot open the GPU renderer: %s", error);
   }
   zx_ui_prepared = prepared;
+  zx_ui_picture_drag = picture_drag;
   pthread_mutex_lock(&pump.lock);
   pump.gpu = app.gpu;
   app_theme_text = x11_gpu_control_text;
@@ -1432,7 +1435,7 @@ static void start_picture_drag(void *unused) {
   }
 }
 
-void platform_picture_drag(void) {
+static void picture_drag(void) {
   post(start_picture_drag, NULL);
 }
 
@@ -2007,6 +2010,7 @@ static void close_display(void *unused) {
 }
 
 void platform_close(void) {
+  zx_ui_picture_drag = NULL;
   if (!pump.started) {
     return;
   }

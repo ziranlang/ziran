@@ -303,6 +303,8 @@ declare namespace JSX {
     maximized?: boolean;
     fullscreen?: boolean;
     alwaysOnTop?: boolean;
+    /** Initial X11 window identity matching the desktop entry’s StartupWMClass. */
+    windowClass?: string;
     w?: number;
     h?: number;
     width?: number;

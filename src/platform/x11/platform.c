@@ -1127,6 +1127,11 @@ static void open_display(void *payload) {
                     (unsigned)x11.pixel_h, 0, CopyFromParent, InputOutput,
                     CopyFromParent, CWBackPixel | CWBitGravity | CWEventMask, &swa);
   x11.cursor = -1;
+  if (window_options.window_class) {
+    XClassHint hint = {window_options.window_class, window_options.window_class};
+    XSetClassHint(x11.d, x11.win, &hint);
+    window_options.window_class = NULL;
+  }
   x11_clipboard_open(x11.d, x11.win);
   /* An input method is an optional system service: a missing or wedged IM
    * server must not stop the window from opening. Degrade to direct keysym

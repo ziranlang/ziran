@@ -39,6 +39,9 @@ if __name__ == '__main__':
                            check=True)
             window = Children(image, display, temporary)
             try:
+                wm_class = subprocess.check_output(
+                    ['xprop', '-id', window.id, 'WM_CLASS'], env=window.env, text=True)
+                assert wm_class.strip() == 'WM_CLASS(STRING) = "window-children", "window-children"', wm_class
                 window.shot(options.shots, 'window-children.png')
                 boxes = list(window.state().values())[1:]
                 assert len(boxes) == 5 and all(box[2] and box[3] for box in boxes), boxes

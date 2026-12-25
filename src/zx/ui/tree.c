@@ -699,6 +699,18 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
     int parent = node->parent;
     int ancestor_changed = parent >= 0 && selectors[parent];
     selectors[i] = ancestor_changed || css_state_affects_descendants(css, changed);
+    /* A transient focus path can cross the entire screen. Keep the state
+     * for events, but preserve the initial style when no selector reads it. */
+    if (changed == CSS_FOCUS_WITHIN && !related_change && !selectors[i] &&
+        !(parent >= 0 && inherited[parent]) && !node->placeholder_style &&
+        !retained[i].base.native_appearance) {
+      CssNode probe = *css;
+      probe.state = CSS_FOCUS_WITHIN;
+      if (!css_cache_state(&probe)) {
+        css->state = node->control_state = state;
+        continue;
+      }
+    }
     if (related_change || changed || ancestor_changed ||
         (parent >= 0 && inherited[parent])) {
       Style previous = retained[i].base;
@@ -747,8 +759,11 @@ static int same_text(const char *a, const char *b) {
  * replaced. Attributes that no selector reads may change freely. */
 static int same_selector_inputs(const CssNode *old, const CssNode *next,
                                 const char *old_text, const char *next_text) {
-  if (old->state != next->state || !same_text(old->tag, next->tag) ||
-      !same_text(old->id, next->id) || !same_text(old->classes, next->classes) ||
+  unsigned changed = old->state ^ next->state;
+  if ((changed && (changed != CSS_FOCUS_WITHIN || (css_relative_states() & changed) ||
+                   css_cache_state(old) != css_cache_state(next))) ||
+      !same_text(old->tag, next->tag) || !same_text(old->id, next->id) ||
+      !same_text(old->classes, next->classes) ||
       css_text_is_empty(old_text) != css_text_is_empty(next_text)) {
     return 0;
   }
@@ -782,6 +797,18 @@ static int same_selector_inputs(const CssNode *old, const CssNode *next,
   }
 }
 
+/* A restored subtree can recover after an ancestor mismatch. Only record
+ * styles computed before linking siblings, without live frame overrides.
+ * Later structural and interaction passes invalidate them in apply_style. */
+static void initial_style(int id, const Node *node) {
+  StyleInput *input = &retained[id];
+  apply_style(id);
+  input->style_identity = css_cache_identity(&input->css);
+  input->first_pass = !building_bindings && !node->placeholder_style &&
+                      !node->dialog_open && !node->opener && !input->frame.moved &&
+                      !input->frame.faded;
+}
+
 /* Walk the previous sibling list in preorder. A different number of children
  * in one slide does not shift the candidates for the slides that follow it.
  * Only the computed style transfers. Producers, controls and handlers still
@@ -813,10 +840,7 @@ static void build_style(int id, Node *node) {
       }
     }
   }
-  apply_style(id);
-  input->style_identity = css_cache_identity(css);
-  input->first_pass = !building_bindings && !node->placeholder_style &&
-                      !node->dialog_open && !node->opener;
+  initial_style(id, node);
 }
 
 static int same_css(const StyleInput *a, const StyleInput *b) {
@@ -1100,7 +1124,7 @@ static int restore_region(ZxValue token, Node *parent) {
       css->text = NULL;
     }
     if (restyle) {
-      apply_style(i);
+      initial_style(i, node);
     } else {
       css->computed = &retained[i].base;
       if (matched) {

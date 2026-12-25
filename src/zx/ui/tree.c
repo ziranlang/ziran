@@ -750,6 +750,14 @@ static int same_selector_inputs(const CssNode *old, const CssNode *next,
     return 0;
   }
   size_t i = 0, j = 0;
+  /* Equal attributes need no selector lookup. Resume filtering at the first
+   * difference so unobserved attributes may still be added or removed. */
+  while (i < old->attribute_count && i < next->attribute_count &&
+         same_text(old->attributes[i].name, next->attributes[i].name) &&
+         same_text(old->attributes[i].value, next->attributes[i].value)) {
+    i++;
+  }
+  j = i;
   for (;;) {
     while (i < old->attribute_count &&
            !css_selector_observes_attribute(old->attributes[i].name)) {
@@ -1857,6 +1865,17 @@ static void save_refs(void) {
           (PriorRef){(int)node.number, zx_ui_get(entry, "ref")};
     }
   }
+}
+
+/* A failed ancestor check rules out every descendant. A structural or
+ * interaction pass can therefore leave no candidate in the whole page. */
+static int reusable_root(const Bundle *b) {
+  for (int i = 0; i < b->nrootkids; i++) {
+    if (retained[b->rootkids[i]].first_pass) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 static void save_styles(size_t count) {
@@ -3010,7 +3029,7 @@ void zx_ui_tree_refresh(void) {
   int keep = region_count != 0;
   /* A dormant memoized region already owns the other CSS arena. */
   style_count = paged_tree && (keep || !prior_count) && styles_settled &&
-                        styled_revision == css_revision()
+                        styled_revision == css_revision() && reusable_root(zx_ui.bundle)
                     ? zx_ui.bundle->nnode
                     : 0;
   paged_tree = next_root = 0;

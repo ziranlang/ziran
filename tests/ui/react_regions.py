@@ -108,7 +108,9 @@ def presses():
     def press(line):
         if line == 'ready':
             seen.append(column(200))
-            tool('mousemove', 200, 110, 'click', 1)
+            tool('mousemove', 200, 110, 'click', 3)
+        elif line == 'held b':
+            tool('click', 1)
         elif line == 'pressed b':
             time.sleep(.3)
             seen.append(column(200))
@@ -118,7 +120,7 @@ def presses():
             tool('key', 'Return')
 
     lines = run('focus-press', 'pressed c', press)
-    assert lines == ['ready', 'pressed b', 'pressed c'], lines
+    assert lines == ['ready', 'held b', 'pressed b', 'pressed c'], lines
     assert seen[0] == seen[1] != seen[2], seen
 
 
@@ -166,8 +168,11 @@ def regions():
 
 
 def inside():
-    fields()
     presses()
+    if '--presses' in sys.argv:
+        print('PASS secondary click, primary click and keyboard press')
+        return
+    fields()
     regions()
     inverted()
     nested()
@@ -183,4 +188,4 @@ else:
                           'DBUS_SESSION_BUS_ADDRESS')}
     env.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT))
     subprocess.run([ROOT / 'tools/private-display', '-s', '-screen 0 400x600x24',
-                    sys.executable, __file__, '--inside'], env=env, check=True, timeout=300)
+                    sys.executable, __file__, '--inside', *sys.argv[1:]], env=env, check=True, timeout=300)

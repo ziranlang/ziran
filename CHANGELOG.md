@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Wrapped rows keep their captions and images when earlier items stretch to match a taller neighbor.
+
 - Android scrollbars follow fast flings and reversals, and repeated touches no longer rewind a stopped list.
 
 - Refresh the Jungle Academy application benchmark for the current library: startup, first interaction, chapter-grid scrolling, total interaction and peak memory, measured for the interpreter and native AOT execution modes of the same compiler, and the same scenes on a Moto e6 play through the device AOT package.

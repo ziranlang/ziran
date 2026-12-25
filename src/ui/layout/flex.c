@@ -491,7 +491,10 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     }
   }
 
-  /* Cross alignment: stretch re-lays items against their line height. */
+  /* Restoring a line discards every later line's paint and owned text too.
+   * Rebuild that entire suffix in order, using fresh marks even on lines
+   * whose measured heights already fit. */
+  int rebuilding = 0;
   for (int line = 0; line < lines; line++) {
     int height = line_height[line];
     int stretch = 0;
@@ -499,10 +502,13 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       Style *cs = &b->style[b->node[kids[i]].style_id];
       stretch |= heights[i] != height && stretches(cs, align);
     }
-    if (!stretch) {
-      continue;
+    if (!rebuilding) {
+      if (!stretch) {
+        continue;
+      }
+      layout_scene_restore(b, marks[line_first[line]]);
+      rebuilding = 1;
     }
-    layout_scene_restore(b, marks[line_first[line]]);
     place_line(b, kids, st, widths, line_first[line], line_first[line + 1], gap, cw,
                offsets);
     for (int i = line_first[line]; i < line_first[line + 1]; i++) {
@@ -513,7 +519,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       layout_elem_defaults(child->tag, &dm, &dp, &ds);
       int margins = (cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2;
       int outside = heights[i] - child->h;
-      if (stretches(cs, align)) {
+      if (stretch && stretches(cs, align)) {
         cs->flags |= STYLE_HEIGHT;
         cs->height_mode = STYLE_BORDER_PX;
         cs->height =

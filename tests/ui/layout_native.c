@@ -179,9 +179,18 @@ int main(int argc, char **argv) {
   Node *step = find("step"), *number = find("step-number");
   assert(number->w > 0 && number->h > 32 && number->h < 48); /* Letters of size 32. */
   assert(abs(number->x + number->w / 2 - (step->x + 24)) <= 1);
+  /* Stretching rows one and three must preserve paint for rows two and four. */
+  assert(find("wrap-short")->h == 64);
+  int middle = 0, last = 0;
   int image = -1, text = -1;
   for (int i = 0; i < zx_ui.bundle->scene.npaint; i++) {
     const AppPaint *paint = &zx_ui.bundle->scene.paint[i];
+    if (paint->kind == PaintText) {
+      assert(paint->index >= 0 && paint->index < zx_ui.bundle->scene.ntext);
+      const char *caption = zx_ui.bundle->scene.text[paint->index].text;
+      middle += !strcmp(caption, "MiddleCaption");
+      last += !strcmp(caption, "FinalCaption");
+    }
     if (paint->kind == PaintImage && zx_ui.bundle->scene.image[paint->index].svg &&
         zx_ui.bundle->scene.image[paint->index].x == step->x &&
         zx_ui.bundle->scene.image[paint->index].y == step->y) {
@@ -192,6 +201,7 @@ int main(int argc, char **argv) {
     }
   }
   assert(image >= 0 && text > image);
+  assert(middle == 1 && last == 1);
 
   /* b and strong are bolder than the text around them, before the page's own rules. */
   const Style *styles = zx_ui.bundle->style;

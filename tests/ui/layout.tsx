@@ -343,6 +343,16 @@ export default (
       <p id="typed">{terminal.value}</p>
       <p id="row-typed">{row.value}</p>
       <p id="wheeled">{wheel.value}</p>
+      <div style="display:flex;flex-wrap:wrap;width:200px;align-items:stretch">
+        <div style="width:100px;height:64px" />
+        <div id="wrap-short" style="width:100px">
+          First
+        </div>
+        <div style="width:200px">MiddleCaption</div>
+        <div style="width:100px;height:64px" />
+        <div style="width:100px">Last</div>
+        <div style="width:200px">FinalCaption</div>
+      </div>
     </div>
   </window>
 );

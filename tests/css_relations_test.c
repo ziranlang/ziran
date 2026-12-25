@@ -241,6 +241,34 @@ static void baseline_uses_cache(void) {
   assert(hits[1] == NODES);
 }
 
+/* A partial tree refresh styles the changed children without styling the
+ * theme owner again. Its declarations can be larger than an ancestry key. */
+static void large_theme_reuse(void) {
+  css_reset();
+  css_add_text(".caption { color: var(--ink) }");
+  CssNode page = {.tag = "main", .id = "", .classes = ""};
+  CssNode child = {.tag = "p", .id = "", .classes = "caption", .parent = &page};
+  char theme[10000];
+  memset(theme, ' ', 9000);
+  memcpy(theme, "/*", 2);
+  memcpy(theme + 8998, "*/", 2);
+  page.inline_style = theme;
+  for (int i = 0; i < 24; i++) {
+    /* Reuse the same address and length, including after token eviction. */
+    unsigned color = 0x123400 + i;
+    sprintf(theme + 9000, "--ink:#%06x;", color);
+    unsigned long before = css_cache_hits();
+    for (int pass = 0; pass < 2; pass++) {
+      Style style;
+      css_cache_tree(1);
+      css_compute(&child, &style);
+      css_cache_tree(0);
+      assert(style.color == color);
+    }
+    assert(css_cache_hits() == before + 1);
+  }
+}
+
 static void random_compound(char *out, int depth) {
   static const char *const tags[] = {"", "", "", "*", "div", "DIV", "input", "body"};
   const char *tag = tags[roll(8)];
@@ -374,6 +402,7 @@ int main(void) {
     equal_styles(start * 7919u);
   }
   baseline_uses_cache();
+  large_theme_reuse();
   css_reset();
   puts("css relations: cached and uncached styles agree; baseline styles are reused; "
        "filtered rules match as the others do");

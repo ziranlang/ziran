@@ -1498,6 +1498,7 @@ static int html_constructor(ZxNative entry) {
                                           event_target,
                                           new_sheet,
                                           new_range,
+                                          new_rect,
                                           new_static_range,
                                           close_watcher,
                                           custom_construct,
@@ -1552,7 +1553,8 @@ void html_dom_install(ZxRuntime *r) {
                        zx_array(r, NULL, 0),
                        zx_void(),
                        zx_void(),
-                       zx_boolean(0)};
+                       zx_boolean(0),
+                       [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0)};
   ZxValue captured[] = {zx_array(r, initial, sizeof initial / sizeof *initial),
                         zx_void()};
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, document_call, captured, 2);

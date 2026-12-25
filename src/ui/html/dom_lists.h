@@ -226,10 +226,11 @@ static ZxValue list_items(ZxRuntime *r, ZxValue list) {
   if (list_class(list) == SHEET_LIST) {
     return tree_sheets(r, owner);
   }
-  if (kind == NAMED_CONTROLS || kind == NAMED_IN_ALL) {
+  if (kind == NAMED_CONTROLS || kind == NAMED_IN_ALL || kind == FORM_IMAGES) {
     char *name = zx_to_utf8(r, state[LIST_NAME]);
     ZxValue items = collect(r, owner,
-                            kind == NAMED_IN_ALL            ? ALL_ELEMENTS
+                            kind == FORM_IMAGES             ? FORM_IMAGES
+                            : kind == NAMED_IN_ALL          ? ALL_ELEMENTS
                             : element_in(owner, "fieldset") ? FIELDSET_ELEMENTS
                                                             : FORM_ELEMENTS,
                             name);

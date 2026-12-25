@@ -111,6 +111,7 @@ typedef enum {
   CLASSED,
   NAMED,
   NAMED_CONTROLS,
+  FORM_IMAGES,
   NAMED_IN_ALL,
   WORDS, /* of an attribute */
   FOUND  /* and never changing */
@@ -155,6 +156,8 @@ static int belongs(Node *node, Node *owner, CollectionKind kind) {
   switch (kind) {
   case FORM_ELEMENTS:
     return listed(node) && form_owner(node) == owner;
+  case FORM_IMAGES:
+    return element_in(node, "img") && ancestor(node, "form") == owner;
   case FIELDSET_ELEMENTS:
     return listed(node);
   case ALL_ELEMENTS:
@@ -408,8 +411,8 @@ static void set_select(ZxRuntime *r, Node *select, const char *name, ZxValue val
     if (!belongs(n, select, OPTIONS)) {
       continue;
     }
-    if (!match && (by_value ? zx_same_value(option_value(r, n), value)
-                            : index == position)) {
+    if (!match &&
+        (by_value ? zx_same_value(option_value(r, n), value) : index == position)) {
       match = n;
       n->option_dirty = 1;
     }
@@ -440,6 +443,7 @@ static double named_index(const char *name) {
 }
 
 #include "dom_lists.h"
+#include "dom_form_controls.h"
 #include "dom_dataset.h"
 
 static int will_validate(Node *node) {
@@ -639,6 +643,9 @@ static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
       node = label_control(node);
     }
     return node ? handle(form_owner(node)) : zx_null();
+  }
+  if (!strcmp(name, "length") && element_in(node, "form")) {
+    return zx_number(list_items(r, collection(r, node, FORM_ELEMENTS)).heap->length);
   }
   if (!strcmp(name, "elements") && element_in(node, "form fieldset")) {
     return collection(r, node,

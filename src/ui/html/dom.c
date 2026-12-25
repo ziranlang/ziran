@@ -14,8 +14,19 @@
  * The first member also lets the HTML serializer follow the live tree. */
 typedef struct Node Node;
 
+typedef struct FormNames FormNames;
+
+struct FormNames {
+  FormNames *previous, *next;
+  Node *form;
+  ZxValue entries;
+};
+
+static void forget_form_names(FormNames *);
+
 struct Node {
   HtmlNode html;
+  FormNames *past_names;
   ZxValue policy, fullscreen, window_listeners;
   ZxValue mutations, selection;
   int printing, print_pending, mutation_pending, scroll_pending, selection_pending;
@@ -74,6 +85,9 @@ static ZxValue handle(Node *node) {
 
 static void trace_node(void *data, void (*mark)(ZxValue)) {
   Node *node = data;
+  if (node->past_names) {
+    mark(node->past_names->entries);
+  }
   mark(node->policy);
   mark(node->fullscreen);
   mark(node->window_listeners);
@@ -130,6 +144,9 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
 
 static void free_node(void *data) {
   Node *node = data;
+  if (node->past_names) {
+    forget_form_names(node->past_names);
+  }
   html_document_free(node->attr_store);
   free(node->name);
   free(node->uri);
@@ -1248,6 +1265,14 @@ static int write_document(ZxRuntime *, Node *, const char *, ZxValue);
 static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   (void)fn;
+  /* HTMLFormElement overrides inherited members with named controls. */
+  if (count == 2 && !zx_is_symbol(args[1]) && element_in(unwrap(args[0]), "form")) {
+    ZxValue key = zx_text(r, args[1]);
+    ZxValue item = form_item(r, unwrap(args[0]), key, 1);
+    if (item.type != ZX_VOID || args[1].type == ZX_NUMBER) {
+      return item;
+    }
+  }
   if (count == 2 && args[1].type == ZX_NUMBER &&
       element_in(unwrap(args[0]), "select")) {
     return zx_get(r, collect(r, unwrap(args[0]), OPTIONS, NULL), args[1]);

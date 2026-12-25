@@ -310,6 +310,10 @@ static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
       *result = object_parent(r, args[0]);
       return result->type != ZX_VOID;
     }
+    Node *node = zx_userdata_data(args[0], &node_class);
+    if (element_in(node, "form")) {
+      return form_operation(r, node, operation, args, count, result);
+    }
     int list = list_class(args[0]);
     if (list == STYLE_DECLARATION) {
       return style_operation(r, operation, args, count, result);

@@ -739,11 +739,12 @@ static ZxValue event_setter(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
   (void)fn;
   (void)count;
-  ZxValue state = event_state(r, args[1].heap->items[0]), *values = state.heap->items;
+  ZxValue state = event_state(r, args[1].heap->items[0]);
   ZxValue value = args[1].heap->length > 1 ? args[1].heap->items[1] : zx_void();
   if (state.type != ZX_ARRAY) {
     dom_exception(r, "TypeError", "Illegal invocation");
   }
+  ZxValue *values = state.heap->items;
   if (args[0].type == ZX_NUMBER) {
     values[(size_t)args[0].number] = zx_text(r, value);
     return zx_void();

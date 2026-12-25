@@ -87,14 +87,14 @@ and uninstalled after measurement; hold the shared phone lock while it runs:
 
 ```sh
 flock -w 900 ~/.cache/harmony/moto.lock python3 -B \
-  tests/benchmarks/applications/jungle/android.py
+  tests/benchmarks/applications/jungle/android.py --review-dir "$TMPDIR/jungle-review"
 ```
 
 The Android package has one execution mode — the portable ZX image compiled to
 native AOT code for the device ABI — so the report has no interpreter
 participant and keeps `comparisonComputed: false`. Startup is the `am start
 -S -W` TotalTime of six launches with the first dropped. Three sessions replay
-the matched scenes (book chooser, Picture books shelf, Wild animals reader with
+the matched scenes (welcome, book chooser, Picture books shelf, Wild animals reader with
 narration paused and one page turn forward and back, Stories, the Mowgli
 chapter grid and one swipe scroll) and the response to every input is the
 first frame the app commits after it, read from `dumpsys SurfaceFlinger
@@ -104,8 +104,18 @@ the phone's accumulated suspend time, so each session anchors the clock with
 its own launch: `am start -W` returns when the first frame is drawn and the
 first commit row of the freshly created surface is that frame. Latencies
 include adb input injection and measure frame production, not display
-presentation. Every step of session 1 is captured as a screenshot and the
-scenes must match the walk; the run is failed otherwise.
+presentation. Review the first session screenshots before publishing. The harness
+stops if the app loses focus or an input produces no frame.
+
+[android.json](android.json) pins compiler `f5171b0f` through SDK `24306388`.
+[android-welcome.json](android-welcome.json) records compiler `3fde6ec2` and
+Jungle `bfcb4a4`, before the Picture books spacing change. With the new
+`tap-open-bookshelf` excluded, the median sum for the 11 shared events fell
+from 13819.5 to 11018.1 ms across three sessions per build. Stories fell
+from 1938.9 to 945.7 ms and the chapter grid from 2599.2 to 1267.5 ms.
+Picture books rose from 970.2 to 1156.0 ms and returning to that shelf from
+974.2 to 1185.0 ms. App and SDK changes, including smaller story previews,
+prevent assigning these differences to the compiler alone.
 
 ## Shelf input timing on the Moto
 

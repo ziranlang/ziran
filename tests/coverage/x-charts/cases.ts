@@ -648,6 +648,164 @@ export const cases: Probe[] = [
     read: drawing,
     expected: []
   },
+  bars(
+    "YAxis.data",
+    "level-names",
+    `layout="horizontal" series={[{ data: [4, 3, 5] }]} yAxis={[{ data: ["A", "B", "C"] }]}`,
+    {
+      read: (node) =>
+        node.querySelector(".MuiChartsAxis-left")!.getAttribute("data-axis-id")!
+    }
+  ),
+  bars(
+    "YAxis.dataKey",
+    "level-dataset",
+    `layout="horizontal" dataset={[{ n: "x", v: 1 }, { n: "y", v: 2 }]} yAxis={[{ dataKey: "n" }]} series={[{ dataKey: "v" }]}`
+  ),
+  bars(
+    "YAxis.valueGetter",
+    "level-getter",
+    `layout="horizontal" dataset={[{ v: 1 }, { v: 2 }]} yAxis={[{ valueGetter: (row) => "n" + row.v }]} series={[{ valueGetter: (row) => row.v * 10 }]}`,
+    {
+      read: (node) =>
+        [...node.querySelectorAll(".MuiChartsAxis-tickLabel")].some((text) =>
+          text.textContent!.startsWith("n")
+        ) + ""
+    }
+  ),
+  bars(
+    "YAxis.id",
+    "level-by-name",
+    `layout="horizontal" series={[{ data: [4, 3], yAxisId: "b" }]} yAxis={[{ id: "a", data: ["P", "Q"] }, { id: "b", data: ["A", "B"], position: "right" }]}`,
+    {
+      read: (node) =>
+        node.querySelector(".MuiChartsAxis-right")!.getAttribute("data-axis-id")!
+    }
+  ),
+  bars(
+    "YAxis.id",
+    "axes-both-sides",
+    `series={[{ data: [4, 3, 5], yAxisId: "a" }, { data: [400, 300, 500], yAxisId: "b" }]} ${names} yAxis={[{ id: "a" }, { id: "b", position: "right", label: "Deep" }]}`,
+    {
+      read: (node) =>
+        [
+          !!node.querySelector(".MuiChartsAxis-left"),
+          !!node.querySelector(".MuiChartsAxis-right"),
+          [...node.querySelectorAll(".MuiChartsAxis-right text")].map(
+            (text) => text.textContent
+          )
+        ].join(" ")
+    }
+  ),
+  bars(
+    "XAxis.id",
+    "axes-top-and-bottom",
+    `series={[{ data: [4, 3, 5], xAxisId: "a" }, { data: [40, 30, 50], xAxisId: "b" }]} xAxis={[{ id: "a", scaleType: "band", data: ["P", "Q", "R"] }, { id: "b", scaleType: "band", data: ["U", "V", "W"], position: "top", label: "Wide" }]} yAxis={[{ id: "shared" }]}`,
+    {
+      read: (node) =>
+        [
+          !!node.querySelector(".MuiChartsAxis-bottom"),
+          !!node.querySelector(".MuiChartsAxis-top"),
+          [...node.querySelectorAll(".MuiChartsAxis-top text")].map(
+            (text) => text.textContent
+          )
+        ].join(" ")
+    }
+  ),
+  bars(
+    "YAxis.labelStyle",
+    "level-title-style",
+    `layout="horizontal" series={[{ data: [4, 3, 5] }]} yAxis={[{ data: ["A", "B", "C"], label: "Names", labelStyle: { fontSize: 11, textAnchor: "start" } }]}`
+  ),
+  bars(
+    "YAxis.disableTicks",
+    "level-ticks-none",
+    `layout="horizontal" series={[{ data: [4, 3, 5] }]} yAxis={[{ data: ["A", "B", "C"], disableTicks: true }]}`
+  ),
+  bars(
+    "YAxis.tickPlacement",
+    "level-ticks-end",
+    `layout="horizontal" series={[{ data: [4, 3, 5] }]} yAxis={[{ data: ["A", "B", "C"], tickPlacement: "end" }]}`
+  ),
+  bars(
+    "YAxis.tickLabelPlacement",
+    "level-labels-at-ticks",
+    `layout="horizontal" series={[{ data: [4, 3, 5] }]} yAxis={[{ data: ["A", "B", "C"], tickLabelPlacement: "tick" }]}`
+  ),
+  bars(
+    "YAxis.tickSpacing",
+    "level-ticks-spaced",
+    `layout="horizontal" series={[{ data: Array.from({ length: 40 }, (_, i) => i % 5) }]} yAxis={[{ data: Array.from({ length: 40 }, (_, i) => "N" + i), tickSpacing: 200 }]}`,
+    {
+      read: (node) => {
+        const labels = [...node.querySelectorAll("text")].map(
+          (text) => text.textContent!
+        );
+        const shown = labels.filter((label) => label.startsWith("N"));
+        return `${shown[0]} ${shown.length > 2 && shown.length < 20}`;
+      }
+    }
+  ),
+  bars(
+    "YAxis.categoryGapRatio",
+    "level-gaps",
+    `layout="horizontal" series={[{ data: [4, 3, 5] }]} yAxis={[{ data: ["A", "B", "C"], categoryGapRatio: 0.5 }]}`
+  ),
+  bars(
+    "YAxis.barGapRatio",
+    "level-bar-gaps",
+    `layout="horizontal" series={[{ data: [4, 3, 5] }, { data: [1, 6, 3] }]} yAxis={[{ data: ["A", "B", "C"], barGapRatio: 1 }]}`
+  ),
+  lines(
+    "XAxis.dataKey",
+    "lines-x-dataset",
+    `dataset={[{ n: "A", v: 4 }, { n: "B", v: 3 }]} xAxis={[{ dataKey: "n", scaleType: "point" }]} series={[{ dataKey: "v" }]}`
+  ),
+  lines(
+    "XAxis.valueGetter",
+    "lines-x-getter",
+    `dataset={[{ v: 1 }, { v: 2 }]} xAxis={[{ data: ["A", "B"], scaleType: "point", valueGetter: (row) => "n" + row.v }]} series={[{ data: [4, 3] }]}`
+  ),
+  lines(
+    "XAxis.min",
+    "lines-x-min",
+    `series={[{ data: [4, 3, 5] }]} xAxis={[{ scaleType: "linear", data: [10, 20, 30], min: 12 }]}`
+  ),
+  lines(
+    "XAxis.max",
+    "lines-x-max",
+    `series={[{ data: [4, 3, 5] }]} xAxis={[{ scaleType: "linear", data: [10, 20, 30], max: 28 }]}`
+  ),
+  lines(
+    "XAxis.domainLimit",
+    "lines-x-strict",
+    `series={[{ data: [4, 3, 5] }]} xAxis={[{ scaleType: "linear", data: [10, 20, 30], domainLimit: "strict" }]}`
+  ),
+  lines(
+    "XAxis.tickNumber",
+    "lines-x-ticks",
+    `series={[{ data: [4, 3, 5] }]} xAxis={[{ scaleType: "linear", data: [10, 20, 30], tickNumber: 8 }]}`
+  ),
+  lines(
+    "XAxis.tickMinStep",
+    "lines-x-steps-least",
+    `series={[{ data: [4, 3, 5] }]} xAxis={[{ scaleType: "linear", data: [10, 20, 30], tickMinStep: 6 }]}`
+  ),
+  lines(
+    "XAxis.tickMaxStep",
+    "lines-x-steps-most",
+    `series={[{ data: [4, 3, 5] }]} xAxis={[{ scaleType: "linear", data: [10, 20, 30], tickMaxStep: 4 }]}`
+  ),
+  lines(
+    "XAxis.disableLine",
+    "lines-x-line-none",
+    `series={[{ data: [4, 3, 5] }]} xAxis={[{ data: ["A", "B", "C"], scaleType: "point", disableLine: true, disableTicks: true }]}`
+  ),
+  lines(
+    "XAxis.disableTicks",
+    "lines-x-ticks-none",
+    `series={[{ data: [4, 3, 5] }]} xAxis={[{ data: ["A", "B", "C"], scaleType: "point", disableTicks: true }]}`
+  ),
   pies(
     "PieChart",
     "pie",

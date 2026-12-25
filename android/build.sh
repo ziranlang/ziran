@@ -341,6 +341,13 @@ else
     GLUE=
 fi
 
+USES_AVIF=0
+if [ -n "$(find "$BUILD/assets" -type f -iname '*.avif' -print -quit)" ] ||
+    LC_ALL=C grep -aqF 'image/avif' "$IMAGE"; then
+    USES_AVIF=1
+    SOURCES="$SOURCES modules/avif/decode.c"
+fi
+
 # Canvas writes live RGBA frames into Android bitmaps. Three reads texture pixels.
 case " $SOURCES " in
     *' src/platform/android/zx_host.c '*|*' modules/three/android.c '*) LDFLAGS="$LDFLAGS -ljnigraphics" ;;
@@ -666,6 +673,15 @@ build_abi() (
     PACKAGE_FLAGS=
     LIBRARY_FLAGS=
     PNG_FLAGS=
+    if [ "$USES_AVIF" = 1 ]; then
+        avif=$(ZIRAN_BUILD_JOBS="$abi_jobs" sh android/avif.sh "$abi" "$NDK")
+        compile_flags="$compile_flags -DZIRAN_ANDROID_AVIF -I$avif/include"
+        LIBRARY_FLAGS="$LIBRARY_FLAGS $avif/lib/libavif.a $avif/lib/libdav1d.a"
+        if [ "$abi" = "$first_abi" ]; then
+            mkdir -p "$BUILD/assets/licenses"
+            cp "$avif/licenses.txt" "$BUILD/assets/licenses/avif.txt"
+        fi
+    fi
     if [ "$USES_THREE" = 1 ]; then
         png=$(sh android/png.sh "$abi" "$NDK")
         compile_flags="$compile_flags -I$png/include"

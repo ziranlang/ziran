@@ -31,6 +31,10 @@
 #include "../../ui/css/border.h"
 #include "svg.h"
 #include "tiny_png.h"
+#ifdef ZIRAN_ANDROID_AVIF
+#include "../../../modules/avif/decode.h"
+#include <avif/avif.h>
+#endif
 #include "text_mask.h"
 #include "gpu.h"
 #include "../gpu/pictures.h"
@@ -1733,10 +1737,49 @@ static int picture_tiny(int job, const AppImage *source) {
   return 1;
 }
 
-/* Java decodes all but the tiny pictures, right now on this thread or on its workers.
- */
+#ifdef ZIRAN_ANDROID_AVIF
+/* BitmapFactory cannot read packaged AVIF pictures on older Android versions. */
+static int picture_avif(const unsigned char *bytes, size_t length, const char *mime) {
+  return (!mime || strcmp(mime, ZX_PICTURE_FILE)) &&
+         avifPeekCompatibleFileType(&(avifROData){bytes, length});
+}
+
+static void decode_avif(int job, const unsigned char *bytes, size_t length) {
+  int w, h;
+  unsigned char *rgba = avif_decode_rgba(bytes, length, &w, &h);
+  int step = rgba ? gpu_picture_reduce(job, w, h) : 0;
+  if (!step) {
+    free(rgba);
+    gpu_picture_done(job, NULL);
+    return;
+  }
+  /* Compact into the same buffer and premultiply for the renderer. */
+  unsigned char *out = rgba;
+  for (int y = 0; y < h; y += step) {
+    for (int x = 0; x < w; x += step) {
+      const unsigned char *p = rgba + (y * w + x) * 4;
+      unsigned alpha = p[3];
+      for (int c = 0; c < 3; c++) {
+        *out++ = (unsigned char)((p[c] * alpha + 127) / 255);
+      }
+      *out++ = (unsigned char)alpha;
+    }
+  }
+  gpu_picture_take(job, rgba, (w + step - 1) / step, (h + step - 1) / step);
+}
+#endif
+
 static int picture_decode(int job, const AppImage *source, int now) {
   (void)now;
+#ifdef ZIRAN_ANDROID_AVIF
+  if (picture_avif(source->bytes, source->length, source->mime)) {
+    if (!gpu_picture_wanted(job)) {
+      return 0;
+    }
+    decode_avif(job, source->bytes, source->length);
+    return 1;
+  }
+#endif
   if (picture_tiny(job, source)) {
     return 1;
   }
@@ -1775,6 +1818,14 @@ JNIEXPORT jbyteArray JNICALL Java_com_ziran_app_ZxActivity_nativePictureNext(
     if (!next[0]) {
       return NULL;
     }
+#ifdef ZIRAN_ANDROID_AVIF
+    if (picture_avif(bytes, length, mime)) {
+      decode_avif(next[0], bytes, length);
+      gpu_picture_bytes_free(bytes, length);
+      (*env)->SetIntArrayRegion(env, job, 0, 2, next);
+      return NULL;
+    }
+#endif
     jbyteArray copy = java_picture(env, bytes, length, mime, &next[1]);
     gpu_picture_bytes_free(bytes, length);
     if (copy) {

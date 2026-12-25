@@ -1396,9 +1396,11 @@ public class ZxActivity extends ResultActivity {
     private void decodeNext() {
         int[] job = new int[2];
         byte[] bytes = nativePictureNext(job);
-        if (bytes == null)
+        if (job[0] == 0)
             return;
-        decodePicture(job[0], bytes, job[1] != 0);
+        // Native decoders finish the job without passing encoded bytes to Java.
+        if (bytes != null)
+            decodePicture(job[0], bytes, job[1] != 0);
         SceneView.RuntimeFrames frames = view.frames;
         CheckedRuntime.post(() -> {
             if (runtimePictures())

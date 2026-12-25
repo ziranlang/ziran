@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Packaged AVIF pictures now display on Android versions before Android 12.
+
 - Android scans new text and emoji images faster on ARM devices.
 - Lists reuse styles for unchanged rows when nearby content changes.
 - Android apps can keep a custom launch layout visible until the first updated screen is ready.

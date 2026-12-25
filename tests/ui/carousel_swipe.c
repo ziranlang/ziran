@@ -109,6 +109,16 @@ int main(int argc, char **argv) {
   for (int page = 1; page <= 4; page++) {
     swipe(&r, page, &wall[page - 1], &cpu[page - 1]);
     assert(atoi(node("label")->text) == builds);
+    int found = 0;
+    for (size_t i = 0; i < zx_ui.frames.count; i++) {
+      ZxUiFrame frame = zx_ui.frames.items[i];
+      if (frame.node == node("art")->arg) {
+        zx_event_call(&r, zx_ui.events.heap->items[frame.event], zx_number(page));
+        assert(stamped == 100 + page);
+        found++;
+      }
+    }
+    assert(found == 1);
   }
   css_add_text("#label { color: #345678 }");
   zx_ui_tree_refresh();

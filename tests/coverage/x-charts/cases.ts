@@ -54,7 +54,16 @@ const drawing: Probe["read"] = (node) => {
       } else if (child.localName === "circle") {
         const fifth = (value: number) => Math.round(value * 20) / 20 + 0;
         lines.push(
-          `${kind} ${fifth(Number(get("cx") ?? 0) + x)},${fifth(Number(get("cy") ?? 0) + y)} ${fifth(Number(get("r") ?? 0))} ${get("fill")} ${get("stroke")}`
+          [
+            kind,
+            `${fifth(Number(get("cx") ?? 0) + x)},${fifth(Number(get("cy") ?? 0) + y)}`,
+            fifth(Number(get("r") ?? 0)),
+            get("fill"),
+            get("stroke"),
+            ...[...child.attributes]
+              .filter((own) => own.name === "transform")
+              .map((own) => own.value)
+          ].join(" ")
         );
       } else if (child.localName === "text") {
         const turn = /rotate\(([^,]+)/.exec(get("transform") ?? "")?.[1];
@@ -99,6 +108,23 @@ function bars(feature: string, id: string, props: string, extra: Partial<Probe> 
     feature,
     materialImports: ["BarChart"],
     source: `function App() { return <div id="probe"><BarChart ${/width=|height=/.test(props) ? "skipAnimation" : size} ${props} /></div>; }`,
+    read: drawing,
+    expected: [],
+    ...extra
+  };
+}
+
+function scatters(
+  feature: string,
+  id: string,
+  props: string,
+  extra: Partial<Probe> = {}
+) {
+  return {
+    id: `x-charts-${id}`,
+    feature,
+    materialImports: ["ScatterChart"],
+    source: `function App() { return <div id="probe"><ScatterChart ${/width=|height=/.test(props) ? "skipAnimation" : size} ${props} /></div>; }`,
     read: drawing,
     expected: [],
     ...extra
@@ -805,6 +831,62 @@ export const cases: Probe[] = [
     "XAxis.disableTicks",
     "lines-x-ticks-none",
     `series={[{ data: [4, 3, 5] }]} xAxis={[{ data: ["A", "B", "C"], scaleType: "point", disableTicks: true }]}`
+  ),
+
+  scatters(
+    "ScatterChart",
+    "scatter",
+    `series={[{ label: "A", data: [{ x: 1, y: 4 }, { x: 2, y: 7 }, { x: 3, y: 5 }] }]}`
+  ),
+  scatters(
+    "ScatterSeries.data",
+    "scatter-two",
+    `series={[{ label: "A", data: [{ x: 1, y: 4 }] }, { label: "B", data: [{ x: 2, y: 7 }, { x: 3, y: 5 }] }]}`
+  ),
+  scatters(
+    "ScatterSeries.markerSize",
+    "scatter-bubbles",
+    `series={[{ label: "A", markerSize: 12, data: [{ x: 1, y: 4 }, { x: 2, y: 7 }] }, { label: "B", markerSize: 8, data: [{ x: 3, y: 5 }] }]}`
+  ),
+  scatters(
+    "ScatterChart.zAxis",
+    "scatter-z",
+    `zAxis={[{ id: "z", min: 0, max: 10 }]} series={[{ label: "A", markerSize: 12, data: [{ x: 1, y: 4, z: 2 }, { x: 2, y: 7, z: 8 }] }]}`
+  ),
+  scatters(
+    "ScatterChart.colors",
+    "scatter-colors",
+    `series={[{ label: "A", data: [{ x: 1, y: 4 }] }, { label: "B", data: [{ x: 2, y: 7 }] }]} colors={["#112233", "#445566"]}`
+  ),
+  scatters(
+    "ScatterSeries.color",
+    "scatter-color",
+    `series={[{ label: "A", color: "#abcdef", data: [{ x: 1, y: 4 }, { x: 2, y: 7 }] }]}`
+  ),
+  scatters(
+    "ScatterChart.hideLegend",
+    "scatter-legend",
+    `series={[{ label: "A", data: [{ x: 1, y: 4 }] }, { label: "B", data: [{ x: 2, y: 7 }] }]}`,
+    { read: legend }
+  ),
+  scatters(
+    "ScatterChart.xAxis",
+    "scatter-x-ends",
+    `series={[{ label: "A", data: [{ x: 1, y: 4 }, { x: 2, y: 7 }] }]} xAxis={[{ min: 0, max: 4 }]}`
+  ),
+  scatters(
+    "ScatterChart.grid",
+    "scatter-grid",
+    `series={[{ label: "A", data: [{ x: 1, y: 4 }, { x: 2, y: 7 }] }]} grid={{ horizontal: true, vertical: true }}`
+  ),
+  scatters(
+    "ScatterChart.title",
+    "scatter-title",
+    `title="Points" series={[{ label: "A", data: [{ x: 1, y: 4 }] }]}`,
+    {
+      read: (node) =>
+        node.querySelector(".MuiChartsLayerContainer-root")!.getAttribute("aria-label")!
+    }
   ),
   pies(
     "PieChart",

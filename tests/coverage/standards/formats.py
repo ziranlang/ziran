@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 
+import compression
 import office
 import spreadsheet
 
@@ -28,7 +29,7 @@ import site_coverage as site
 HERE = Path(__file__).with_name('formats')
 RFC = office.reference('csv')
 TSV = office.reference('tsv')
-SUITES = ('csv', 'tsv', *office.SPREADSHEETS, 'commonmark', 'gfm')
+SUITES = ('compression', 'csv', 'tsv', *office.SPREADSHEETS, 'commonmark', 'gfm')
 GFM = 'https://github.github.com/gfm/'
 
 
@@ -79,6 +80,8 @@ DELIMITED = {
 
 
 def fixtures(name):
+    if name == 'compression':
+        return compression.fixtures()
     if name in office.SPREADSHEETS:
         return office.inventory(name)
     if name in {'commonmark', 'gfm'}:
@@ -197,7 +200,7 @@ def execute(name, rows, scratch, tools, markdown_backends=False):
 
 def report(name, rows, results, *, expand=True):
     reference = office.reference(name) if name in office.OFFICE else {
-        'commonmark': 'https://spec.commonmark.org/0.31.2/', 'gfm': GFM}[name]
+        'compression': compression.SOURCES[0]['url'], 'commonmark': 'https://spec.commonmark.org/0.31.2/', 'gfm': GFM}[name]
     states = {r['feature']: r['status'] for r in results}
     if len(states) != len(results) or not states.keys() <= {r['id'] for r in rows}:
         raise ValueError(f'{name}: duplicate or unknown observation')
@@ -223,12 +226,15 @@ def report(name, rows, results, *, expand=True):
         paths += [office.PINS, Path(office.__file__)]
     if name in office.SPREADSHEETS:
         paths += spreadsheet.inputs(name)
+    elif name == 'compression':
+        paths += [Path(compression.__file__), *(compression.ZIP / f for f in compression.FILES)]
     else:
         if name in {'tsv', 'gfm'}:
             paths += [HERE / f'{name}.json']
         module = ROOT / 'modules' / ('csv' if name in {'csv', 'tsv'} else 'text')
         paths += [p for p in module.iterdir() if p.is_file() and p.suffix in {'.c', '.h', '.ts', '.json'}]
-    paths += [ROOT / 'src/compiler/frontends/c99/include/ziran_value.h']
+    if name != 'compression':
+        paths += [ROOT / 'src/compiler/frontends/c99/include/ziran_value.h']
     if name in {'csv', 'tsv'}:
         paths += [ROOT / 'modules/text/rope.h']
     if name == 'commonmark':
@@ -263,12 +269,14 @@ def report(name, rows, results, *, expand=True):
         if metadata and not item['modified'] and metadata['origin'].startswith('https://git.waozi.xyz/'):
             item['source_url'] = f'{metadata["origin"]}/src/commit/{metadata["commit"]}/{local}'
         inputs.append(item)
-    version = {'commonmark': 'CommonMark 0.31.2 examples',
+    version = {'compression': compression.VERSION, 'commonmark': 'CommonMark 0.31.2 examples',
                'gfm': 'GFM 0.29-gfm (2019-04-06), all 677 published examples',
                'csv': 'RFC 4180 §2', 'tsv': 'IANA TSV registration',
                'gnumeric': 'Gnumeric 1.12.57 · XML v10', 'ods': 'OpenDocument 1.2',
                'xlsx': 'ECMA-376 · 5th edition'}[name]
     inventory = 'office.py' if name in office.SPREADSHEETS else 'formats.py'
+    if name == 'compression':
+        inventory = 'compression.py'
     source = dict(name=('Complete pinned official example corpus (canonical JSON digest)' if name in {'commonmark', 'gfm'} else
                         'Selected fixture inventory (canonical JSON digest)'), version=version,
                   url=f'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/{inventory}', definitions=reference,
@@ -284,6 +292,9 @@ def report(name, rows, results, *, expand=True):
                               case_pass_percent=round(100*passed/len(results), 2) if results else 0,
                               inventory_complete=False,
                               backends=backends))
+    if name == 'compression':
+        suite['sources'] += compression.SOURCES
+        suite['summary'].update(inventory_complete=passed == len(rows), requirement_inventory_complete=False)
     if name in office.OFFICE:
         suite['sources'] = [office.SOURCES[key] for key in office.OFFICE[name]] + [source]
         suite['summary']['requirement_inventory_complete'] = False
@@ -321,7 +332,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='ziran-formats-') as directory:
         scratch = Path(directory)
         tools = {}
-        if not args.inventory_only:
+        if not args.inventory_only and set(args.suites) != {'compression'}:
             subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], cwd=ROOT, check=True)
             for key, filename in [('compiler', 'ziran-compile'), ('runner', 'ziran-run')]:
                 tools[key] = scratch / filename
@@ -332,7 +343,9 @@ def main():
             results, artifacts = [], {}
             execution = 'Inventory only. No behavior executed.'
             if not args.inventory_only:
-                if name in office.SPREADSHEETS:
+                if name == 'compression':
+                    results, artifacts, execution = compression.execute(rows, scratch)
+                elif name in office.SPREADSHEETS:
                     results, artifacts = spreadsheet.execute(name, rows, scratch, tools)
                     execution = 'TypeScript client on the C ZX interpreter with the Linux libspreadsheet 1.12.57 provider.'
                 else:

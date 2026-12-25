@@ -22,6 +22,7 @@
         "xml",
         "commonmark",
         "gfm",
+        "compression",
         "csv",
         "tsv",
         "gnumeric",

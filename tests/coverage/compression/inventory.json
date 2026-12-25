@@ -1,0 +1,237 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "compression",
+  "sources": [
+    {
+      "name": "Selected fixture inventory (canonical JSON digest)",
+      "version": "RFC 1951, 1950, 1952 and LZ4 block v1.10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/compression.py",
+      "definitions": "https://www.rfc-editor.org/rfc/rfc1951.txt",
+      "sha256": "312ebd8e6ae6bb456a590544a5fb192c8a992a8246d7d5f94700a6baae874f81",
+      "license": "See referenced specification and repository licenses"
+    },
+    {
+      "name": "DEFLATE",
+      "version": "1.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt",
+      "sha256": "5ebf4b5b7fe1c3a0c0ab9aa3ac8c0f3853a7dc484905e76e03b0b0f301350009",
+      "license": "See RFC copyright statement"
+    },
+    {
+      "name": "ZLIB",
+      "version": "3.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt",
+      "sha256": "8f0475a5c984657bf26277f73df9456c9b97f175084f0c1748f1eb1f0b9b10b9",
+      "license": "See RFC copyright statement"
+    },
+    {
+      "name": "GZIP",
+      "version": "4.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt",
+      "sha256": "164ef0897b4cbec63abf1b57f069f3599bd0fb7c72c2a4dee21bd7e03ec9af67",
+      "license": "See RFC copyright statement"
+    },
+    {
+      "name": "LZ4 block format",
+      "version": "1.10.0",
+      "license": "See LZ4 repository license",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md",
+      "sha256": "dce3c34a8738c44ed1dffb48c73e30297fca98ba7881408dc228865912c9a42e"
+    }
+  ],
+  "features": [
+    {
+      "id": "deflate-encode",
+      "name": "Encode empty, binary and repetitive inputs for independent decoding",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-decode",
+      "name": "Decode independently encoded empty, binary and repetitive inputs",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "zlib-encode",
+      "name": "Encode empty, binary and repetitive inputs for independent decoding",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-decode",
+      "name": "Decode independently encoded empty, binary and repetitive inputs",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "gzip-encode",
+      "name": "Encode empty, binary and repetitive inputs for independent decoding",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-decode",
+      "name": "Decode independently encoded empty, binary and repetitive inputs",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "lz4-encode",
+      "name": "Encode empty, binary and repetitive inputs for independent decoding",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-decode",
+      "name": "Decode independently encoded empty, binary and repetitive inputs",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "deflate-stored",
+      "name": "§3.2.4 Stored block with 65535 bytes and ignored alignment bits",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-fixed",
+      "name": "§3.2.6 Fixed Huffman codes with overlapping matches",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-dynamic",
+      "name": "§3.2.7 Dynamic Huffman codes and repeated lengths",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-window",
+      "name": "§3.2.5 Cross-block match at distance 32768, length 258",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-reserved",
+      "name": "§3.2.3 Reject reserved block type",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-length",
+      "name": "§3.2.4 Reject incorrect NLEN",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-distance",
+      "name": "§3.2.5 Reject distance before history",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-end",
+      "name": "§3.2.3 Reject missing final block",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-tree",
+      "name": "§3.2.7 Literal-only dynamic block with no distance codes",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "zlib-level",
+      "name": "§2.2 Accept all four FLEVEL hints",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-method",
+      "name": "§2.3 Reject unknown CM with valid FCHECK",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-window",
+      "name": "§2.2 Reject CINFO above seven with valid FCHECK",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-check",
+      "name": "§2.3 Reject incorrect FCHECK",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-adler",
+      "name": "§2.3 Reject incorrect Adler-32",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-dict",
+      "name": "§2.3 Reject unknown preset dictionary",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "gzip-members",
+      "name": "§2.2 Concatenated members including an empty member",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-optional",
+      "name": "§2.3.1 Extra subfield, filename, comment and header CRC",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-flags",
+      "name": "§2.3.1.2 Reject reserved flags",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-header",
+      "name": "§2.3.1 Reject incorrect FHCRC",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-crc",
+      "name": "§2.3.1 Reject incorrect CRC32",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-size",
+      "name": "§2.3.1 Reject incorrect ISIZE",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "lz4-literal",
+      "name": "Literal length extension at exactly 15 bytes",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-overlap",
+      "name": "Offset one with extended match length and five final literals",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-offset",
+      "name": "Reject zero match offset",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    }
+  ],
+  "excluded": []
+}

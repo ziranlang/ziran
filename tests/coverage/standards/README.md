@@ -143,3 +143,26 @@ memory. Those cases compare acceptance and rejection, including malformed
 conditional sections and text declarations. They do not load external URLs or
 measure DTD validity, schemas or other execution targets. The six historical
 character productions use representative XML names.
+
+## Compression
+
+Run `npm run coverage:compression -- --require-complete` on Linux with a C99
+compiler, Python zlib and `liblz4.so.1`. This builds only `codecs.c` and
+`deflate.c` in a temporary shared library. Each encoder row requires all four
+levels on all three inputs to decode byte-for-byte independently. Decoder rows
+use independent streams or explicit wire vectors. The LZ4 size prefix belongs
+to the API. Offset zero is invalid by specification even if liblz4 accepts it.
+The report records library versions, source hashes and the compiled artifact hash.
+
+The denominator is the selected wire checks in `compression.py`. The 100% gate
+applies to those checks only. It does not certify every RFC clause, ZIP archive
+containers, LZ4 frames, language bindings or other targets. Regenerate the
+inventory and verify all four publication hashes from the repository root with
+
+```sh
+(cd tests/coverage/standards && python3 -c "import refresh_formats; refresh_formats.refresh('compression')")
+python3 tests/coverage/standards/formats.py --suites compression --inventory-only --output "$TMPDIR/compression-inventory.json"
+```
+
+Inventory-only runs leave every row untested. For a saved measurement replace
+`--inventory-only` with `--site` and run the usual coverage site renderer.

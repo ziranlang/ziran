@@ -31,6 +31,7 @@
 #include "../../ui/css/border.h"
 #include "svg.h"
 #include "tiny_png.h"
+#include "text_mask.h"
 #include "gpu.h"
 #include "../gpu/pictures.h"
 #include "../../ui/svg.h"
@@ -2444,27 +2445,14 @@ static TextMask *text_render(const TextKey *key, const AppText *t, int kind, int
   if (!bitmap) {
     return NULL;
   }
-  int x0 = width, y0 = height, x1 = 0, y1 = 0, mono = 1;
-  for (int y = 0; y < height; y++) {
-    const unsigned char *row = pixels + (size_t)y * stride;
-    for (int x = 0; x < width; x++) {
-      const unsigned char *px = row + x * 4;
-      if (!px[3]) {
-        continue;
-      }
-      mono &= px[0] == px[3] && px[1] == px[3] && px[2] == px[3];
-      x0 = x < x0 ? x : x0;
-      y0 = y < y0 ? y : y0;
-      x1 = x >= x1 ? x + 1 : x1;
-      y1 = y >= y1 ? y + 1 : y1;
-    }
-  }
+  TextInk ink = text_ink(pixels, stride, width, height);
+  int x0 = ink.left, y0 = ink.top, x1 = ink.right, y1 = ink.bottom;
   TextMask *m = text_insert(key, t->text, hash);
   if (!m) {
     capture_release(bitmap);
     return NULL;
   }
-  if (white && !mono) {
+  if (white && !ink.mono) {
     m->colored = 1;
   } else if (x1 > x0 && y1 > y0) {
     int iw = x1 - x0, ih = y1 - y0;

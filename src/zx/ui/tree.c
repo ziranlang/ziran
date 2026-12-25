@@ -1498,6 +1498,13 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
       zx_set(zx_ui.runtime, zx_ui.events, zx_number(zx_ui.close_event), close);
     }
     zx_ui.window_options = (PlatformWindowOptions){.decorated = 1};
+    ZxValue identity = zx_ui_evaluate(zx_ui_get(props, "windowClass"));
+    if (identity.type != ZX_VOID) {
+      if (identity.type != ZX_STRING || !identity.heap->length) {
+        zx_error("windowClass requires a nonempty string");
+      }
+      zx_ui.window_options.window_class = zx_to_utf8(zx_ui.runtime, identity);
+    }
     static const char *const options[] = {"decorated", "maximized", "fullscreen",
                                           "alwaysOnTop"};
     int *values[] = {&zx_ui.window_options.decorated, &zx_ui.window_options.maximized,
@@ -2040,6 +2047,8 @@ static void clear_tree(int keep) {
     region_count = 0;
   }
   App *scene = &b->scene;
+  free(zx_ui.window_options.window_class);
+  zx_ui.window_options.window_class = NULL;
   free(scene->title);
   scene->title = NULL;
   scene->w = scene->h = scene->cursor = scene->nfontstacks = 0;

@@ -26,6 +26,7 @@ enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };
 
 typedef struct {
   int decorated, maximized, fullscreen, always_on_top;
+  char *window_class; /* Borrowed through platform_open. */
 } PlatformWindowOptions;
 
 /* Initial desktop window options; mobile hosts retain their window policy. */

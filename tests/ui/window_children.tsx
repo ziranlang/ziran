@@ -20,7 +20,7 @@ function frame(): boolean {
 }
 
 export default () => (
-  <window title="Window children" w={420} h={460}>
+  <window title="Window children" windowClass="window-children" w={420} h={460}>
     <div onFrame={frame} />
     <button id="button">Save</button>
     <input id="check" type="checkbox" />

@@ -92,3 +92,41 @@ first commit row of the freshly created surface is that frame. Latencies
 include adb input injection and measure frame production, not display
 presentation. Every step of session 1 is captured as a screenshot and the
 scenes must match the walk; the run is failed otherwise.
+
+## Shelf input timing on the Moto
+
+[shelf-input.json](shelf-input.json) compares original covers with 384 × 256
+previews. Both development builds used the same local Ziran checkout and
+`android/build.sh build` with `ZIRAN_ANDROID_ABIS=armeabi-v7a`,
+`ZIRAN_ANDROID_PACKAGE=xyz.waozi.jungle.speed.test`,
+`ZIRAN_ANDROID_INPUT_TIMING=1` and `ZIRAN_ANDROID_FRAME_TIMING=1`.
+The report records the checkout HEADs and hashes of the APKs and embedded
+`assets/app.zx` images. This measures an app change with one toolchain.
+
+Install each build fresh under the phone lock. For each of three sessions,
+force-stop and launch `com.ziran.app.ZxActivity` with `am start -S -W`.
+Wait three seconds after launch and after each `input tap` in portrait.
+Tap Stories (360, 986), Chapters (360, 280), then Mowgli (191, 700).
+Check foreground ownership before tapping. Verify each destination with a
+screenshot in the first session. Uninstall the test app after each build.
+The first baseline launch waited for the phone to wake. Launch times are
+excluded from all samples.
+
+Each [raw trace](shelf-input/) is named by build and session, in report order.
+Collect `ZX_INPUT` lines with `logcat -d --pid=PID -v raw -s ZX_INPUT:I` and
+parse each process separately with the [input timing collector](../../platform-runners/input-latency.md).
+`total` is the midpoint of the touch-up to first correlated successful EGL
+swap bounds, with half the interval given by `boundRadius`. `delivery` uses
+Android uptime from the event to receipt. `queue` ends at dispatch start.
+Phase medians are independent. These samples exclude host injection before
+touch-up and display scanout. They cannot be compared directly to `android.json`.
+
+| Median of three taps per build (ms) | Original | Preview | Dispatch end to submit, original → preview |
+| --- | ---: | ---: | ---: |
+| Stories | 1045 | 448 | 960 → 366 |
+| Chapters filter | 60 | 54 | 3 → 3 |
+| Mowgli grid | 1733 | 400 | 1572 → 241 |
+
+Most of the improvement came between dispatch return and GPU submission.
+Delivery took 14–17 ms across the six medians. The trace does not isolate
+image decoding from other frame preparation in that interval.

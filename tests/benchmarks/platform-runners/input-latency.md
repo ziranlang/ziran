@@ -2,8 +2,9 @@
 
 Build a development APK with `ZIRAN_ANDROID_INPUT_TIMING=1` to enable the
 Activity, checked-runtime publication and GPU queue diagnostic. The helper,
-collector and production integration have focused desktop coverage. No device
-latency has been measured with this path. The existing `ZX_FRAME` format remains
+collector and production integration have focused desktop coverage.
+See the [Jungle Moto measurements](../applications/jungle/README.md#shelf-input-timing-on-the-moto) for
+device results. The existing `ZX_FRAME` format remains
 independent and may be enabled separately.
 
 This path samples `SceneView` gesture-up delivery, including the native tap

@@ -72,3 +72,36 @@ row work and layout separately is still necessary.
 | 281 | `d99b15353753d1022a0d27ce31c2c87b437f1d91aa1dabd72a4e4c0701461d21` |
 | 282 | `ab253204a6d4c32732f7aa65cead3b14906dc7fd3543e0892e2375d0f206601d` |
 | 283 | `414d14dfc0dff5bea9b3cd34e011b8977e58c01df42bcc69bfd6a5248a8669ce` |
+
+## Retained style recovery on Moto
+
+[All 32 taps](style-recovery.csv) use the same fixture protocol above and
+portable image SHA-256 `f34255ef9f7dd11e37d9525c588aa81bd5634b9e0775a571a79984e326effc4a`.
+Build 284 measured the existing ordered style reuse. Build 285 recorded a
+fresh initial style after a restore miss. Build 286 also kept initial styles
+when interaction restyling crossed an unobserved focus path. Build 287
+applied the same focus test during tree comparison (`b006f3ad9`). All four
+included temporary tree counters. Only 286 and 287 timed layout and replay.
+Compare operation counts directly. Timing includes instrumentation and one
+launch per size, so small differences need replication.
+
+Each row joins the tap dispatch interval to one tree refresh and, when
+instrumented, one layout. `applied` counts style applications. Columns from
+`nosnapshot` through `descendant` group rejected descendants by the first
+failed reuse check. They sum with `matched` to `restored`. Layout hits count
+calls, including repeated passes over the same rows. `layout_nodes` counts
+aggregate nodes covered by those calls. Replay time is part of layout time.
+Empty fields indicate unmeasured values. Presentation and save bounds have
+the same limitations as in check-ins.csv.
+
+First taps went from 613 applications to 54 at 60 habits and 53 at 200.
+Both reused 402 of 421 restored styles. Later taps reused all 421. Across
+six later taps per build, median refresh was 26.18 ms in 284 and 24.87 ms
+in 287. Median dispatch was 62.32 and 61.25 ms. The corresponding median
+presentation upper bounds were 110.6 and 110.1 ms. The reduction in style
+work alone did not bring the first response under 100 ms.
+
+The final Linux random tree run made 1,086,210 style computations over 800
+edits. It passed the sanitized comparison and the 40,000-step memory check
+(144,868 to 151,216 KiB peak after 4,000 and 40,000 steps). An earlier
+recovery-only trial exceeded the 5% growth threshold at 5.92%.

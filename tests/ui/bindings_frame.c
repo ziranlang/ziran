@@ -219,6 +219,25 @@ int main(int argc, char **argv) {
     rotate_pages(&r);
     goto cleanup;
   }
+  /* Compare two disjoint mounts with an ordinary rebuild. Force a collection
+   * inside a producer while the release result is live. */
+  zx_ui_tree_refresh();
+  ZxValue ids = zx_array(&r, NULL, 0);
+  ZxRoots guard = {r.roots, &ids, 1};
+  r.roots = &guard;
+  zx_set(&r, ids, zx_number(0), zx_utf8(&r, "live"));
+  zx_set(&r, ids, zx_number(1), zx_utf8(&r, "second"));
+  unsigned initial_roots = root_calls;
+  zx_event_call(&r, zx_ui.events.heap->items[zx_ui.frames.items[0].event],
+                zx_number(12));
+  assert(zx_ui_refresh_targets(ids));
+  assert(root_calls == initial_roots);
+  uint64_t partial = snapshot();
+  zx_ui_tree_refresh();
+  assert(partial == snapshot());
+  zx_set(&r, ids, zx_number(0), zx_utf8(&r, "removed-target"));
+  assert(!zx_ui_refresh_targets(ids));
+  r.roots = guard.parent;
   FILE *reference_file = fopen(argv[2], recording ? "wb" : "rb");
   assert(reference_file);
   assert(steady_styles > 0);

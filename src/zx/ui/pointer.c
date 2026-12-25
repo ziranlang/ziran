@@ -382,7 +382,7 @@ ZxValue zx_ui_pointer_packet(int x, int y, int button, const char *type) {
   return packet;
 }
 
-static int pointer_call(Node *node, int kind, int x, int y) {
+static int pointer_event_result(Node *node, int kind, int x, int y, ZxValue *targets) {
   if (!node || node->pointer_event[kind] == 0xffff ||
       zx_ui_node_flag(node, SEM_DISABLED) || zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
     return 0;
@@ -390,7 +390,14 @@ static int pointer_call(Node *node, int kind, int x, int y) {
   ZxValue handler = zx_ui.events.heap->items[node->pointer_event[kind]];
   ZxValue packet = zx_ui_pointer_packet(x, y, zx_ui.pointer_button, zx_ui.pointer_type);
   ZxValue result = zx_event_call(zx_ui.runtime, handler, packet);
+  if (targets && result.type == ZX_OBJECT) {
+    *targets = zx_ui_get(result, "refreshBindings");
+  }
   return result.type != ZX_BOOLEAN || zx_truth(result);
+}
+
+static int pointer_call(Node *node, int kind, int x, int y) {
+  return pointer_event_result(node, kind, x, y, NULL);
 }
 
 void zx_ui_middle_press(int x, int y) {
@@ -1014,6 +1021,7 @@ static void release_pointer(int x, int y, int cancelled, int published) {
     }
     return;
   }
+  ZxValue targets = zx_void();
   if (captured && range_kind(captured)) {
     int lx, ly;
     if (!cancelled && !zx_ui_node_flag(captured, SEM_DISABLED) &&
@@ -1027,15 +1035,24 @@ static void release_pointer(int x, int y, int cancelled, int published) {
                               value != zx_ui.ranges.start);
     }
   } else {
-    if (pointer_call(captured, cancelled ? 3 : 2, x, y)) {
+    if (pointer_event_result(captured, cancelled ? 3 : 2, x, y,
+                             cancelled ? NULL : &targets)) {
       unseen = 0;
     }
   }
   zx_ui.pointer_button = 0;
   free(zx_ui.pointer.capture);
   zx_ui.pointer.capture = NULL;
+  ZxRoots roots = {zx_ui.runtime->roots, &targets, 1};
+  zx_ui.runtime->roots = &roots;
   int invoked;
   zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0, &invoked);
+  int targeted = !invoked && zx_ui_refresh_targets(targets);
+  zx_ui.runtime->roots = roots.parent;
+  if (targeted) {
+    zx_ui_update_targets();
+    return;
+  }
   if (unseen && captured && !invoked) {
     return;
   }

@@ -166,6 +166,13 @@ Use functions for changing values; values calculated while constructing the
 component remain snapshots. Structural changes use normal reconciliation.
 Changes outside this subtree still require the ordinary update result.
 
+A native `onPointerUp` handler can return
+`{refreshBindings: ["day-cell", "progress", "balance"]}` to refresh several
+independent mounts before one layout. Use stable, unique IDs and live producers.
+Include every affected control. A missing target, a changed element structure
+or an additional hover callback requests normal reconciliation. Leave the
+result unspecified when navigation, a dialog or another screen can change.
+
 A callback may return `{nextFrame: time + delay}` when it promises that no work
 is needed before that absolute monotonic timestamp. Combine `nextFrame` with
 `bindings`, `textRow` or another retained update when publishing work too.

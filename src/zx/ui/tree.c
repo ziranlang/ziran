@@ -2904,14 +2904,7 @@ int zx_ui_transform_frame(int index, ZxValue result) {
   return ZX_FRAME_PAINT;
 }
 
-int zx_ui_bindings_frame(int index, ZxValue result) {
-  ZxValue request = zx_ui_get(result, "bindings");
-  if (request.type == ZX_VOID) {
-    return -1;
-  }
-  if (request.type != ZX_BOOLEAN || !request.number) {
-    zx_error("frame bindings requires true");
-  }
+static int refresh_binding(int index, int batch) {
   Bundle *b = zx_ui.bundle;
   UiBinding mount = bindings[index];
   Node *original = &b->node[index];
@@ -2924,7 +2917,6 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
       return ZX_FRAME_REBUILD;
     }
   }
-  bindings_storage_advance();
   size_t count = (size_t)(mount.end_node - index);
   if (count > binding_capacity) {
     BindingBackup *grown = realloc(binding_backup, count * sizeof *grown);
@@ -3035,24 +3027,31 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
       dispose_node(&old->node);
       free((void *)old->input.css.inline_style);
     }
-    int restyle_all = styled_revision != css_revision();
-    if (restyle_all || (css_tree_info_needed() && !same_inputs)) {
-      finish_tree_styles(b, restyle_all);
-    } else if (css_tree_info_needed()) {
-      finish_binding_styles(b, index, mount.end_node);
-    }
-    settle_directions(b, index, mount.end_node);
-    styled_revision = css_revision();
-    for (int i = 0; i < nodes; i++) {
-      if (misplaced(i)) {
-        same = 0;
+    if (!batch) {
+      int restyle_all = styled_revision != css_revision();
+      if (restyle_all || (css_tree_info_needed() && !same_inputs)) {
+        finish_tree_styles(b, restyle_all);
+      } else if (css_tree_info_needed()) {
+        finish_binding_styles(b, index, mount.end_node);
       }
-      b->style[b->node[i].style_id] = retained[i].base;
+      settle_directions(b, index, mount.end_node);
+      styled_revision = css_revision();
+      for (int i = 0; i < nodes; i++) {
+        if (misplaced(i)) {
+          same = 0;
+        }
+        b->style[b->node[i].style_id] = retained[i].base;
+      }
     }
-    ui_scroll_sync(&zx_ui.scrolling, b);
-    zx_ui_scroll_start();
-    zx_ui_scroll_pending(1);
-    prepare_selects();
+    /* The retained picture of an enclosing row includes this subtree. Its
+     * old token no longer describes what the updated producers returned. */
+    for (int i = index; i >= 0; i = b->node[i].parent) {
+      if (regions[i].token.type == ZX_ARRAY) {
+        regions[i].revision = 0;
+        bundle_layout_cache_free(b->node[i].layout_cache);
+        b->node[i].layout_cache = NULL;
+      }
+    }
   } else {
     for (int i = index; i < built; i++) {
       dispose_node(&b->node[i]);
@@ -3073,6 +3072,69 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
   zx_frames_dispose(&next_frames);
   zx_ui.runtime->roots = guard.parent;
   return same ? ZX_FRAME_LAYOUT : ZX_FRAME_REBUILD;
+}
+
+static void finish_bindings(void) {
+  ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);
+  zx_ui_scroll_start();
+  zx_ui_scroll_pending(1);
+  prepare_selects();
+}
+
+int zx_ui_bindings_frame(int index, ZxValue result) {
+  ZxValue request = zx_ui_get(result, "bindings");
+  if (request.type == ZX_VOID) {
+    return -1;
+  }
+  if (request.type != ZX_BOOLEAN || !request.number) {
+    zx_error("frame bindings requires true");
+  }
+  if (prior_count) {
+    return ZX_FRAME_REBUILD;
+  }
+  bindings_storage_advance();
+  int mode = refresh_binding(index, 0);
+  if (mode == ZX_FRAME_LAYOUT) {
+    finish_bindings();
+  }
+  return mode;
+}
+
+/* A release may identify the independent mounts whose producers changed.
+ * Reconcile normally if a target disappeared or its structure changed. */
+int zx_ui_refresh_targets(ZxValue targets) {
+  if (targets.type != ZX_ARRAY || !targets.heap->length || prior_count ||
+      !styles_settled || styled_revision != css_revision()) {
+    return 0;
+  }
+  bindings_storage_advance();
+  for (size_t i = 0; i < targets.heap->length; i++) {
+    ZxValue key = targets.heap->items[i];
+    if (key.type != ZX_STRING) {
+      return 0;
+    }
+    char *id = zx_ui_text_value(key);
+    int index = *id ? ui_node_find(zx_ui.bundle, id) : -1;
+    free(id);
+    if (index < 0 || refresh_binding(index, 1) != ZX_FRAME_LAYOUT) {
+      return 0;
+    }
+  }
+  /* Resolve cross-target selectors once, after the final edit. */
+  Bundle *b = zx_ui.bundle;
+  int restyle_all = styled_revision != css_revision();
+  if (restyle_all || css_tree_info_needed()) {
+    finish_tree_styles(b, restyle_all);
+  }
+  settle_directions(b, 0, b->nnode);
+  styled_revision = css_revision();
+  for (int i = 0; i < b->nnode; i++) {
+    if (misplaced(i)) {
+      return 0;
+    }
+  }
+  finish_bindings();
+  return 1;
 }
 
 int zx_ui_tree_building(void) {

@@ -239,6 +239,8 @@ int zx_ui_tree_building(void);
 /* Runs or forgets the scroll commands that waited for the tree. */
 void zx_ui_scroll_pending(int apply);
 int zx_ui_scene3d_frame(int index, ZxValue result);
+int zx_ui_refresh_targets(ZxValue targets);
+void zx_ui_update_targets(void);
 int zx_ui_bindings_frame(int index, ZxValue result);
 /* Moves or fades one element in the finished scene, without layout if possible. */
 int zx_ui_transform_frame(int index, ZxValue result);

@@ -109,14 +109,6 @@ static ZxValue ui_monitor_bounds(ZxRuntime *r) {
   return zx_object(r, keys, values, 5);
 }
 
-void zx_ui_prepare(ZxRuntime *r) {
-  r->viewport = ui_viewport;
-  r->monitor_bounds = ui_monitor_bounds;
-#ifndef __EMSCRIPTEN__
-  r->hold_motion = platform_hold;
-#endif
-}
-
 static int ui_window_bounds(ZxRuntime *r, int x, int y, int width, int height) {
   (void)r;
   return platform_window_bounds(x, y, width, height);
@@ -450,6 +442,17 @@ static ZxValue text_size(ZxRuntime *r, ZxValue self, const ZxValue *args,
       2);
 }
 
+void zx_ui_prepare(ZxRuntime *r) {
+  /* The runner resolves cold native imports before the first frame. */
+  zx_register_native(r, "window.textSize", text_size);
+  zx_register_native(r, "window.detachPopover", detach_popover);
+  r->viewport = ui_viewport;
+  r->monitor_bounds = ui_monitor_bounds;
+#ifndef __EMSCRIPTEN__
+  r->hold_motion = platform_hold;
+#endif
+}
+
 #ifdef _WIN32
 void *zx_ui_reserve(size_t size) {
   return zx_windows_reserve(size);
@@ -616,10 +619,11 @@ void zx_ui_open(ZxRuntime *r) {
   if (!zx_ui.bundle) {
     zx_error("out of memory");
   }
-  zx_ui_prepare(r);
+  /* Standalone scenes can open without the runner's prelink phase. */
+  if (r->viewport != ui_viewport) {
+    zx_ui_prepare(r);
+  }
   r->window_bounds = ui_window_bounds;
-  zx_register_native(r, "window.textSize", text_size);
-  zx_register_native(r, "window.detachPopover", detach_popover);
   r->bounds = ui_bounds;
   r->dropped = ui_dropped;
   r->focus = ui_focus;

@@ -64,6 +64,7 @@ def check(directory, web):
     source = HERE / 'app.tsx'
     image = directory / 'app.zx'
     run('./ziran', 'build', source, '-o', image)
+    assert json.loads(run(runner, '--call', 'beforeOpen', '[]', image)) == [True, True]
     values = json.loads(run(runner, '--call', 'requests', '[]', image))
     assert len(values) == 6 and all(value is False for value in values), values
     for function, operation in [('tilt', 'tilt'), ('accessibility', 'accessibilityEnabled'),
@@ -87,13 +88,13 @@ def check(directory, web):
     unknown.write_text(source.read_text().replace('window.tilt', 'window.tiltExtra'))
     run('./ziran', 'build', unknown, '-o', image)
     run(runner, '--call', 'requests', '[]', '--config', config, image,
-        error='native window.tiltExtra is not linked into this program')
+        error='unlinked native window.tiltExtra)')
 
     headless = directory / 'headless.ts'
     headless.write_text(source.read_text().split('export default function App()')[0])
     run('./ziran', 'build', headless, '-o', image)
     run(runner, '--call', 'requests', '[]', image,
-        error='native window.pictureInPictureAvailable is not linked into this program')
+        error='unlinked native window.pictureInPictureAvailable)')
     print('Linux window requests, unsupported operations and strict prelink passed')
 
 

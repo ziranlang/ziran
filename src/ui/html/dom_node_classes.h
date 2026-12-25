@@ -129,6 +129,8 @@ static const struct {
      "replaceChildren"},
     {"ShadowRoot", "DocumentFragment", "", "setHTML setHTMLUnsafe"},
     {"MediaQueryList", "EventTarget", "", "addListener removeListener"},
+    {"DOMRectReadOnly", "", "", ""},
+    {"DOMRect", "DOMRectReadOnly", "", ""},
     /* The lists follow in the order of list_classes. */
     {"HTMLCollection", "", "", "item namedItem"},
     {"NodeList", "", "", "entries forEach item keys values"},
@@ -140,6 +142,7 @@ static const struct {
      "add contains entries forEach item keys remove replace supports toString toggle "
      "values"},
     {"DOMStringList", "", "", "contains item"},
+    {"DOMRectList", "", "", "item"},
     {"CSSRuleList", "", "", "item"},
     {"StyleSheetList", "", "", "item"},
     {"DOMStringMap", "", "", ""},
@@ -317,8 +320,11 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
                  : above < 0 ? class_prototype(r, fields, parent)
                              : node_prototype(r, document, above);
   ZxValue key = zx_utf8(r, name);
+  ZxValue rect_args[] = {document->self, zx_boolean(!strcmp(name, "DOMRect"))};
   ZxValue type =
-      token_in("Text Comment Document DocumentFragment", name)
+      token_in("DOMRect DOMRectReadOnly", name)
+          ? zx_native_closure(r, new_rect, rect_args, 2)
+      : token_in("Text Comment Document DocumentFragment", name)
           ? zx_native_closure(r, new_node, &key, 1)
       : !strcmp(name, "StaticRange") ? zx_native_closure(r, new_static_range, NULL, 0)
       : !strcmp(name, "Range") ? zx_native_closure(r, new_range, &document->self, 1)
@@ -336,8 +342,8 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
   }
   share_methods(r, proto, node_classes[number].methods);
   if ((!*parent || !strcmp(name, "CSSKeyframesRule")) &&
-      !token_in("AbstractRange Selection CSSRule DOMStringMap NodeIterator StyleSheet "
-                "TreeWalker",
+      !token_in("DOMRectReadOnly AbstractRange Selection CSSRule DOMStringMap "
+                "NodeIterator StyleSheet TreeWalker",
                 name)) {
     /* All lists can be walked, those without a method `values` as well. */
     ZxValue values = own_function(r, proto, zx_utf8(r, "values"));
@@ -348,7 +354,9 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
                     1, 0)};
     zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), walk, 3);
   }
-  if (!strcmp(name, "Node")) {
+  if (token_in("DOMRect DOMRectReadOnly", name)) {
+    rect_members(r, type, proto, !strcmp(name, "DOMRect"));
+  } else if (!strcmp(name, "Node")) {
     node_constants(r, type);
     node_constants(r, proto);
   } else if (!strcmp(name, "Range")) {

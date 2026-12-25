@@ -25,8 +25,15 @@ static double monotonic_ms(void) {
 /* Where the state keeps the object with the global names of a worker, and the custom
  * elements whose class is running: pairs of the class and its element. Then come what
  * the classes of events share, the event that listeners run for, and whether the page
- * is hearing of an error. */
-enum { HOST_SCOPE = 6, HOST_UPGRADES, HOST_EVENTS, HOST_EVENT, HOST_REPORTING };
+ * is hearing of an error. The last key identifies private rectangle state. */
+enum {
+  HOST_SCOPE = 6,
+  HOST_UPGRADES,
+  HOST_EVENTS,
+  HOST_EVENT,
+  HOST_REPORTING,
+  HOST_RECT_KEY
+};
 
 static int error_taken(ZxRuntime *, Node *, ZxValue);
 

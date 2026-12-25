@@ -181,18 +181,27 @@ static double finite_number(ZxRuntime *r, ZxValue value) {
   return isfinite(number) ? number : 0;
 }
 
-static ZxValue client_rect(ZxRuntime *r, double x, double y, double width,
-                           double height) {
-  ZxValue rect = zx_object(r, NULL, NULL, 0);
-  put(r, rect, "x", zx_number(x));
-  put(r, rect, "y", zx_number(y));
-  put(r, rect, "width", zx_number(width));
-  put(r, rect, "height", zx_number(height));
-  put(r, rect, "top", zx_number(y));
-  put(r, rect, "right", zx_number(x + width));
-  put(r, rect, "bottom", zx_number(y + height));
-  put(r, rect, "left", zx_number(x));
-  return rect;
+#include "dom_rect.h"
+
+/* A missing box gives an empty list but a zero bounding rectangle. */
+static ZxValue element_rect(ZxRuntime *r, Node *node, int bounding) {
+  Node *doc = tree_root(node);
+  page_open();
+  const LayoutBox *found = layout(r, node);
+  int shown = found != NULL;
+  ClientBox box = {0};
+  if (found) {
+    box = (ClientBox){found->x, found->y, found->width, found->height};
+    transform_box(r, node, &box);
+    box.y -= doc->scroll_y;
+  }
+  page_close();
+  if (!shown && !bounding) {
+    return zx_void();
+  }
+  ZxValue values[] = {zx_number(box.x), zx_number(box.y), zx_number(box.width),
+                      zx_number(box.height)};
+  return make_rect(r, active_document(r), 1, values);
 }
 
 static ZxValue geometry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -209,16 +218,7 @@ static ZxValue geometry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
             : hit_elements(r, doc, x, y + doc->scroll_y, all);
     return all ? found : found.heap->length ? found.heap->items[0] : zx_null();
   }
-  page_open();
-  const LayoutBox *found = layout(r, node);
-  ClientBox box = {0};
-  if (found) {
-    box = (ClientBox){found->x, found->y, found->width, found->height};
-    transform_box(r, node, &box);
-    box.y -= doc->scroll_y;
-  }
-  page_close();
-  return client_rect(r, box.x, box.y, box.width, box.height);
+  return element_rect(r, node, 1);
 }
 
 /* Whether a program can scroll the contents of NODE. */
@@ -495,13 +495,6 @@ static int element_visible(ZxRuntime *r, Node *node, ZxValue options) {
   return visible;
 }
 
-static ZxValue rect_item(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
-  ZxValue rects = fn.heap->items[0];
-  double index = count ? collection_index(r, args[0]) : 0;
-  return index < (double)rects.heap->length ? rects.heap->items[(size_t)index]
-                                            : zx_null();
-}
-
 /* The methods of an element that need its place. Returns 0 for any other. */
 static int call_place(ZxRuntime *r, Node *node, const char *name, const ZxValue *args,
                       size_t count, ZxValue *result) {
@@ -510,18 +503,9 @@ static int call_place(ZxRuntime *r, Node *node, const char *name, const ZxValue 
     return 0;
   }
   if (!strcmp(name, "getClientRects")) {
-    ZxValue rects = zx_array(r, NULL, 0);
-    page_open();
-    const LayoutBox *found = layout(r, node);
-    int shown = found != NULL;
-    page_close();
-    if (shown) {
-      ZxValue self[] = {node->self, zx_boolean(0)};
-      push(r, rects,
-           geometry_method(r, zx_native_closure(r, geometry_method, self, 2), NULL, 0));
-    }
-    put(r, rects, "item", zx_native_closure(r, rect_item, &rects, 1));
-    *result = rects;
+    ZxValue rect = element_rect(r, node, 0);
+    ZxValue rects = zx_array(r, &rect, rect.type != ZX_VOID);
+    *result = list_new(r, RECT_LIST, NULL, FOUND, zx_void(), zx_void(), rects);
   } else if (token_in("scroll scrollTo scrollBy", name)) {
     double x, y;
     scroll_places(r, "Element", name, args, count, &x, &y);

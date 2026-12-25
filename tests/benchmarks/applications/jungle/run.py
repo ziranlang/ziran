@@ -21,12 +21,21 @@ APP = ROOT.parent / 'waozi/jungle'
 
 # The four horizontal bands cover the illustrated part of each screen.
 EXPECTED = json.loads((HERE / 'regions.json').read_text())
-WALK = [('library', None), ('pictures', (220, 330)), ('landscapes', (825, 92)),
-        ('mountain', (120, 205)), ('snow', (900, 300)), ('landscapes', (30, 30)),
-        ('advanced', (950, 92)), ('library', (30, 30)), ('all', (1050, 330)),
-        ('fairy', (590, 92)), ('tale', (420, 300)), ('page2', (950, 325)),
-        ('fairy', (30, 30)), ('animals', (697, 91)), ('mowgli', (795, 90)),
-        ('chaptergrid', (640, 230)), ('chapterphone', (412, 850))]
+# (checkpoint, action, kind): 'settle' waits for the first library frame, 'tap'
+# clicks a card, chip or half of a reader page, 'scroll' wheels the Mowgli
+# chapter grid from its top, 'resize' reflows to the portrait phone size.
+WALK = [('library', None, 'settle'), ('pictures', (220, 330), 'tap'),
+        ('landscapes', (896, 88), 'tap'), ('animals', (265, 88), 'tap'),
+        ('book', (100, 250), 'tap'), ('page2', (960, 360), 'tap'),
+        ('page1', (200, 360), 'tap'), ('shelf', (30, 30), 'tap'),
+        ('chooser', (30, 30), 'tap'), ('stories', (1050, 330), 'tap'),
+        ('fairy', (576, 88), 'tap'), ('tale', (830, 270), 'tap'),
+        ('tale-page2', (960, 360), 'tap'), ('tale-page1', (200, 360), 'tap'),
+        ('back-stories', (30, 30), 'tap'), ('chapters', (826, 88), 'tap'),
+        ('chaptergrid', (640, 360), 'tap'),
+        ('chaptergrid-scrolled', ('wheel', 4), 'scroll'),
+        ('chapterphone', (412, 850), 'resize'),
+        ('chapterphone-scrolled', ('wheel', 2), 'scroll')]
 
 
 def digest(path):
@@ -60,6 +69,7 @@ def replay(package, config, env):
     with TemporaryDirectory() as profile:
         env = dict(env, XDG_DATA_HOME=profile, XDG_CONFIG_HOME=profile)
         started = monotonic()
+        launch_started = started
         with managed([package / 'ziran-ui', '--config', config], cwd=APP, env=env) as proc:
             def xdo(*args):
                 return sp.check_output(['xdotool', *map(str, args)], env=env,
@@ -76,14 +86,19 @@ def replay(package, config, env):
             xdo('windowmove', window, 0, 0)
             samples = []
             size = (1280, 720)
-            for name, action in WALK:
-                if action:
+            started = launch_started
+            for name, action, kind in WALK:
+                if kind != 'settle':
                     started = monotonic()
-                    if name == 'chapterphone':
-                        size = action
-                        xdo('windowsize', window, *size)
-                    else:
-                        xdo('mousemove', '--window', window, *action, 'mousedown', 1, 'mouseup', 1)
+                if kind == 'tap':
+                    xdo('mousemove', '--window', window, *action, 'mousedown', 1, 'mouseup', 1)
+                elif kind == 'resize':
+                    size = action
+                    xdo('windowsize', window, *size)
+                elif kind == 'scroll':
+                    xdo('mousemove', '--window', window, size[0] // 2, size[1] // 2)
+                    for _ in range(action[1]):
+                        xdo('click', '--window', window, 5)
                 while True:
                     error, values = check_frame(env['DISPLAY'], size, name)
                     elapsed = monotonic() - started
@@ -94,15 +109,15 @@ def replay(package, config, env):
                     sleep(.01)
                 status = Path(f'/proc/{proc.pid}/status').read_text().splitlines()
                 rss = int(next(s for s in status if s.startswith('VmHWM:')).split()[1])
-                samples.append(dict(screen=name, ms=round(elapsed * 1000, 2), peakKiB=rss,
-                                    maxChannelError=error))
+                samples.append(dict(screen=name, kind=kind, ms=round(elapsed * 1000, 2),
+                                    peakKiB=rss, maxChannelError=error))
             mapped = str(package / 'program.so') in Path(f'/proc/{proc.pid}/maps').read_text()
             if mapped != (config.stem == 'zx01-aot'):
                 raise RuntimeError('Unexpected native code mapping')
             db = Path(profile) / 'ziran/jungle/data.db'
             with sqlite3.connect(f'file:{db}?mode=ro', uri=True) as conn:
                 turns = dict(conn.execute("SELECT key,text FROM app_state WHERE key LIKE 'read.%'"))
-            if turns != {'read.first-mountain': '1', 'read.sweet-porridge': '1'}:
+            if turns != {'read.jungle': '1', 'read.town-musicians': '1'}:
                 raise RuntimeError(f'unexpected progress {turns}')
             return samples
 
@@ -141,8 +156,12 @@ def measure(package, options, revisions, build):
     metrics = []
     for key, label, unit, sample in [
         ('startup', 'Launch to illustrated library', 'ms', lambda s: s[0]['ms']),
+        ('first-interaction', 'First input to illustrated response', 'ms',
+         lambda s: s[1]['ms']),
+        ('scroll', 'Chapter-grid wheel scrolling', 'ms',
+         lambda s: round(sum(f['ms'] for f in s if f['kind'] == 'scroll'), 2)),
         ('walk', 'Total interaction latency', 'ms', lambda s: round(sum(f['ms'] for f in s[1:]), 2)),
-        ('memory', 'Peak resident memory', 'KiB', lambda s: s[-1]['peakKiB'])]:
+        ('memory', 'Peak resident memory', 'KiB', lambda s: max(f['peakKiB'] for f in s))]:
         metrics.append(dict(id=key, name=label, unit=unit, lowerIsBetter=True,
                             samples={m: [sample(s) for s in series] for m, series in runs.items()}))
     files = [image, package / 'program.so', package / 'ziran-ui', package / 'launch.json']

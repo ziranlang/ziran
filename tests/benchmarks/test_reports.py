@@ -36,11 +36,15 @@ class ReportIndex(unittest.TestCase):
                         self.assertEqual(len(runs), entry['alternating_pairs'])
                         metrics = {m['id']: m['samples'][mode] for m in report['metrics']}
                         for i, run in enumerate(runs):
-                            self.assertEqual(len(run), 17)
+                            self.assertEqual(len(run), 20)
                             self.assertTrue(all(f['maxChannelError'] <= 8 for f in run))
                             self.assertEqual(metrics['startup'][i], run[0]['ms'])
                             self.assertEqual(metrics['memory'][i], max(f['peakKiB'] for f in run))
                             self.assertAlmostEqual(metrics['walk'][i], sum(f['ms'] for f in run[1:]))
+                            self.assertAlmostEqual(metrics['scroll'][i],
+                                round(sum(f['ms'] for f in run if f['kind'] == 'scroll'), 2))
+                            self.assertTrue(all(f['kind'] in ('settle', 'tap', 'resize', 'scroll')
+                                                for f in run))
                 if name == 'shovey':
                     for key in ('configuration', 'speedup', 'verdict'):
                         self.assertEqual(report['performance'][key], entry[key])

@@ -1373,8 +1373,8 @@ int css_structural_target(const CssNode *node, const CssNames *names) {
   uint64_t path = relative_tags ? css_node_path_tags(node) : 0;
   uint64_t parent_classes = 0;
   const CssNode *parent = node->parent;
-  CssNames ancestors;
-  css_ancestors(node, &ancestors);
+  CssAncestors ancestors;
+  ancestors.pending = node;
   for (int n = structural_head; n; n = rules[n - 1].next_structural) {
     const Rule *rule = &rules[n - 1];
     if (rule->relative_tags && rule->relative_tags != UINT64_MAX &&
@@ -1856,8 +1856,8 @@ static int matching(const CssNode *node, Match *matches, int custom_properties_o
   int nm = 0;
   CssNodeFilter filter;
   css_filter_node(node, &filter);
-  CssNames ancestors;
-  css_ancestors(node, &ancestors);
+  CssAncestors ancestors;
+  ancestors.pending = node;
 
   for (int base = 0; base < nrules; base += 64) {
     const RuleIndex *block = &rule_index[base / 64];

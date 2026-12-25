@@ -7,6 +7,9 @@
 /* The element a finger came down on. Every element around it with a touch handler hears
  * of the whole contact, also when another one takes the press or a list the finger. */
 static char *touched;
+/* What touches it. The elements hear of a contact before its press sets the type of the
+ * pointer, which is still the one before, or none at all. */
+static const char *touched_by;
 
 int zx_ui_touched(void) {
   return touched != NULL;
@@ -16,9 +19,10 @@ static int listens(const Node *node, int responder) {
   return (responder ? node->responder_event : node->touch_event) != EVENT_ENTRY;
 }
 
-void zx_ui_touch_begin(int x, int y) {
+void zx_ui_touch_begin(int x, int y, const char *type) {
   free(touched);
   touched = NULL;
+  touched_by = type;
   int hit = ui_pointer_hit(zx_ui.bundle, x, y);
   for (int at = hit; at >= 0; at = zx_ui.bundle->node[at].parent) {
     const Node *node = &zx_ui.bundle->node[at];
@@ -63,7 +67,7 @@ static void contact(const char *phase, int x, int y, int responder) {
     }
   }
   if (values[0].heap->length) {
-    values[1] = zx_ui_pointer_packet(x, y, 0, zx_ui.pointer_type);
+    values[1] = zx_ui_pointer_packet(x, y, 0, touched_by);
     zx_set(r, values[1], zx_utf8(r, "phase"), zx_utf8(r, phase));
     if (tell(values[1], values[0])) {
       zx_ui_update();

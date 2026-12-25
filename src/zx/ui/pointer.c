@@ -534,6 +534,14 @@ int zx_ui_page_frame(double time) {
   return ZX_UI_PIXELS;
 }
 
+/* The lasting name of the type that a host gave. */
+static const char *contact_type(const char *type) {
+  return !strcmp(type, "touch")   ? "touch"
+         : !strcmp(type, "pen")   ? "pen"
+         : !strcmp(type, "mouse") ? "mouse"
+                                  : "";
+}
+
 static int pointer_press(int x, int y, const char *type, int refresh, int defer_style) {
   zx_ui.press_style_pending = 0;
   zx_ui.pointer_at = zx_frame_clock();
@@ -545,10 +553,7 @@ static int pointer_press(int x, int y, const char *type, int refresh, int defer_
   if (zx_ui.pointer_button == 1) {
     zx_ui_pointer_up(x, y, 1);
   }
-  const char *pointer_type = !strcmp(type, "touch")   ? "touch"
-                             : !strcmp(type, "pen")   ? "pen"
-                             : !strcmp(type, "mouse") ? "mouse"
-                                                      : "";
+  const char *pointer_type = contact_type(type);
   if (zx_ui.pointer_type && strcmp(zx_ui.pointer_type, pointer_type)) {
     zx_ui.pointer.click_count = 0;
   }
@@ -695,7 +700,7 @@ static int pointer_press(int x, int y, const char *type, int refresh, int defer_
 }
 
 static int pointer_down(int x, int y, const char *type, int defer_style) {
-  zx_ui_touch_begin(x, y);
+  zx_ui_touch_begin(x, y, contact_type(type));
   zx_ui_respond(TOUCH_START, x, y);
   int captured = pointer_press(x, y, type, 1, defer_style);
   zx_ui_touch(TOUCH_START, x, y);
@@ -723,7 +728,7 @@ static char *waiting_click(int x, int y) {
 }
 
 void zx_ui_press(int x, int y, const char *type) {
-  zx_ui_touch_begin(x, y);
+  zx_ui_touch_begin(x, y, contact_type(type));
   zx_ui_respond(TOUCH_START, x, y);
   int captured = pointer_press(x, y, type, 0, 0);
   zx_ui_touch(TOUCH_START, x, y);

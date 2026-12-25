@@ -42,6 +42,21 @@ int main(int argc, char **argv) {
   zx_load(&r, bytes, n);
   zx_start(&r);
   zx_ui_open(&r);
+  /* The first contact of all has no pointer before it whose type it could take. */
+  assert(!zx_ui.pointer_type);
+  assert(zx_ui_touch_down_on_frame(50, 100));
+  zx_ui_pointer_up(50, 100, 1);
+  zx_ui_update();
+  expect("touch ");
+  /* The same finger after a mouse, and a mouse after the finger. */
+  zx_ui_pointer_move(60, 110);
+  zx_ui_pointer_leave();
+  assert(zx_ui_touch_down_on_frame(50, 100));
+  zx_ui_pointer_up(50, 100, 1);
+  zx_ui_press(50, 100, "mouse");
+  zx_ui_pointer_up(50, 100, 1);
+  zx_ui_update();
+  expect("touch touch mouse ");
   /* A short touch has just one update. A held finger still gets its
    * pressed style after the pan recognition interval. */
   unsigned long updates = zx_ui_update_count();
@@ -95,5 +110,6 @@ int main(int argc, char **argv) {
   zx_ui_close();
   zx_dispose(&r);
   free(bytes);
-  puts("Native ZX01 UI pinch, reordered IDs, focal scale, lift-to-pan, cancel passed");
+  puts("Native ZX01 UI contact types, pinch, reordered IDs, focal scale, lift-to-pan, "
+       "cancel passed");
 }

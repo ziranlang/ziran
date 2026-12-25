@@ -435,7 +435,20 @@ static void unfinished_trees_settle(void) {
   assert(kept > again / 4 && again > kept / 20);
 }
 
+static void focus_on_unrelated_ancestor(void) {
+  css_reset();
+  css_add_text(".field.selected:focus-within {color: red}");
+  CssNode root = {.tag = "main", .classes = "field", .state = CSS_FOCUS_WITHIN};
+  assert(!css_cache_state(&root));
+  root.classes = "selected";
+  assert(!css_cache_state(&root));
+  root.classes = "selected field";
+  assert(css_cache_state(&root) == CSS_FOCUS_WITHIN);
+  css_reset();
+}
+
 int main(void) {
+  focus_on_unrelated_ancestor();
   filtered_selectors_match();
   unfinished_trees_settle();
   for (unsigned start = 1; start <= 12; start++) {

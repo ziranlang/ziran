@@ -33,3 +33,9 @@ with tempfile.TemporaryDirectory(prefix='ziran-bindings-frame-') as directory:
     for mode in ('record', 'compare'):
         subprocess.run([str(runner), str(image), str(reference), mode],
                        cwd=root, env=env, check=True, timeout=120)
+    carousel = Path(directory) / 'carousel.zx'
+    subprocess.run([str(root / 'build/ziran-compile'), 'build',
+                    'tests/ui/carousel_refresh.tsx', '-o', str(carousel)],
+                   cwd=root, env=env, check=True)
+    subprocess.run([str(runner), str(carousel), str(reference), 'carousel'],
+                   cwd=root, env=env, check=True, timeout=120)

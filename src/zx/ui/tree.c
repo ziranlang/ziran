@@ -20,6 +20,9 @@ typedef struct {
   CssNode css;
   Style base;
   FrameStyle frame;
+  int first_pass;
+  /* During build, the next old child to visit. In a snapshot, the subtree end. */
+  int next_child;
 } StyleInput;
 
 /* The tables of each element (retained, bindings, scene_bindings, regions) have
@@ -139,6 +142,12 @@ static NativeRegion *regions;
  * many slots, a power of two. */
 static Node *prior_nodes;
 static StyleInput *prior_styles;
+static size_t prior_style_capacity;
+static int paged_tree, style_count, next_root;
+/* Both builders style a node as they create it. Once the complete tree is
+ * linked, only structural selectors and inheritance can change those styles.
+ * A new stylesheet or viewport also invalidates nodes outside a binding. */
+static unsigned long styled_revision;
 static NativeRegion *prior_regions;
 
 static struct RegionSlot {
@@ -577,6 +586,9 @@ static void apply_style(int index) {
   Node *node = &zx_ui.bundle->node[index];
   CssNode *css = &retained[index].css;
   Style *base = &retained[index].base;
+  /* A linked-tree, direction or interaction pass can produce a different
+   * style from the one needed while attaching text in a new tree. */
+  retained[index].first_pass = 0;
   css->computed = NULL;
   css_compute(css, base);
   if (node->parent < 0 && flattens_text(node, base)) {
@@ -726,6 +738,71 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
 
 static int same_text(const char *a, const char *b) {
   return a == b || (a && b && !strcmp(a, b));
+}
+
+/* Whether a selector anywhere could tell a rebuilt node from the one it
+ * replaced. Attributes that no selector reads may change freely. */
+static int same_selector_inputs(const CssNode *old, const CssNode *next,
+                                const char *old_text, const char *next_text) {
+  if (old->state != next->state || !same_text(old->tag, next->tag) ||
+      !same_text(old->id, next->id) || !same_text(old->classes, next->classes) ||
+      css_text_is_empty(old_text) != css_text_is_empty(next_text)) {
+    return 0;
+  }
+  size_t i = 0, j = 0;
+  for (;;) {
+    while (i < old->attribute_count &&
+           !css_selector_observes_attribute(old->attributes[i].name)) {
+      i++;
+    }
+    while (j < next->attribute_count &&
+           !css_selector_observes_attribute(next->attributes[j].name)) {
+      j++;
+    }
+    if (i == old->attribute_count || j == next->attribute_count) {
+      return i == old->attribute_count && j == next->attribute_count;
+    }
+    if (!same_text(old->attributes[i].name, next->attributes[j].name) ||
+        !same_text(old->attributes[i].value, next->attributes[j].value)) {
+      return 0;
+    }
+    i++;
+    j++;
+  }
+}
+
+/* Walk the previous sibling list in preorder. A different number of children
+ * in one slide does not shift the candidates for the slides that follow it.
+ * Only the computed style transfers. Producers, controls and handlers still
+ * run, and a mismatch invalidates the whole descendant path. */
+static void build_style(int id, Node *node) {
+  StyleInput *input = &retained[id];
+  CssNode *css = &input->css;
+  input->next_child = -1;
+  if (!building_bindings && style_count && styled_revision == css_revision()) {
+    int *cursor = node->parent < 0 ? &next_root : &retained[node->parent].next_child;
+    int previous = *cursor;
+    if (previous >= 0 && previous < style_count) {
+      const StyleInput *old = &prior_styles[previous];
+      int end = old->next_child;
+      *cursor = end > previous && end < style_count &&
+                        prior_styles[end].css.parent == old->css.parent
+                    ? end
+                    : -1;
+      if (old->first_pass && old->css.child_index == css->child_index &&
+          same_text(old->css.inline_style, css->inline_style) &&
+          same_selector_inputs(&old->css, css, NULL, NULL)) {
+        input->next_child = previous + 1 < end ? previous + 1 : -1;
+        input->base = old->base;
+        input->first_pass = 1;
+        css->computed = &input->base;
+        return;
+      }
+    }
+  }
+  apply_style(id);
+  input->first_pass = !building_bindings && !node->placeholder_style &&
+                      !node->dialog_open && !node->opener;
 }
 
 static int same_css(const StyleInput *a, const StyleInput *b) {
@@ -972,6 +1049,8 @@ static int restore_region(ZxValue token, Node *parent) {
     transferred[previous] = 1;
     restore_inner(i, previous, styles, offset, event_offset);
     retained[i] = prior_styles[previous];
+    retained[i].first_pass = 0;
+    paged_tree |= node->page_artwork;
     zx_ui_ahead_keep(previous, i);
 
     CssNode *css = &retained[i].css;
@@ -1571,7 +1650,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     node->placeholder_style = ++zx_ui.bundle->nstyle;
   }
   node->dialog_open = node->tag == UI_TAG_dialog;
-  apply_style(id);
+  build_style(id, node);
   zx_ui.bundle->style[node->style_id] = retained[id].base;
   if (node->tag == UI_TAG_img) {
     zx_ui_image_properties(node, props);
@@ -1628,6 +1707,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     }
   }
   zx_ui_bind_events(node, props, id);
+  paged_tree |= node->page_artwork;
   bindings[id].end = zx_ui.events.heap->length;
   if (node->select_listed && node->tag == UI_TAG_optgroup) {
     const char *label = select_string(node, SEM_LABEL);
@@ -1779,32 +1859,40 @@ static void save_refs(void) {
   }
 }
 
+static void save_styles(size_t count) {
+  if (count > prior_style_capacity) {
+    free(prior_styles);
+    prior_style_capacity = count + count / 4;
+    prior_styles = malloc(prior_style_capacity * sizeof *prior_styles);
+    if (!prior_styles) {
+      zx_error("cannot retain UI styles");
+    }
+  }
+  memcpy(prior_styles, retained, count * sizeof *prior_styles);
+}
+
 static void save_prior_tree(void) {
   Bundle *b = zx_ui.bundle;
   const size_t count = (size_t)b->nnode;
   if (count > prior_capacity) {
     free(prior_nodes);
-    free(prior_styles);
     free(prior_regions);
     free(prior_region_index);
     prior_capacity = count + count / 4;
     for (region_slots = 16; region_slots < 2 * prior_capacity; region_slots *= 2) {
     }
     prior_nodes = malloc(prior_capacity * sizeof *prior_nodes);
-    prior_styles = malloc(prior_capacity * sizeof *prior_styles);
     prior_regions = malloc(prior_capacity * sizeof *prior_regions);
     prior_region_index = malloc(region_slots * sizeof *prior_region_index);
     free(prior_bindings);
     prior_bindings = malloc(prior_capacity * sizeof *prior_bindings);
-    if (!prior_nodes || !prior_styles || !prior_regions || !prior_region_index ||
-        !prior_bindings) {
+    if (!prior_nodes || !prior_regions || !prior_region_index || !prior_bindings) {
       zx_error("cannot retain native regions");
     }
   }
   if (count) {
     memset(transferred, 0, count);
     memcpy(prior_nodes, b->node, count * sizeof *prior_nodes);
-    memcpy(prior_styles, retained, count * sizeof *prior_styles);
     memcpy(prior_regions, regions, count * sizeof *prior_regions);
     memcpy(prior_bindings, bindings, count * sizeof *prior_bindings);
     memset(prior_region_index, 0, region_slots * sizeof *prior_region_index);
@@ -1832,7 +1920,9 @@ static void clear_tree(int keep) {
   }
   for (int i = 0; i < b->nnode; i++) {
     if (!keep) {
-      free((void *)retained[i].css.inline_style);
+      if (!style_count) {
+        free((void *)retained[i].css.inline_style);
+      }
       dispose_node(&b->node[i]);
     }
     memset(&retained[i].css, 0, sizeof retained[i].css);
@@ -2427,6 +2517,7 @@ void zx_ui_tree_clear(void) {
   free(prior_region_index);
   prior_nodes = NULL;
   prior_styles = NULL;
+  prior_style_capacity = style_count = paged_tree = 0;
   prior_regions = NULL;
   prior_region_index = NULL;
   prior_capacity = region_slots = 0;
@@ -2476,11 +2567,6 @@ static void sibling_info(const Bundle *b, const uint16_t *kids, int count) {
     retained[kids[i]].css.type_count = totals[b->node[kids[i]].tag];
   }
 }
-
-/* Both builders style a node as they create it. Once the complete tree is
- * linked, only structural selectors and inheritance can change those styles.
- * A new stylesheet or viewport also invalidates nodes outside a binding. */
-static unsigned long styled_revision;
 
 /* The names in this document and in the one before, whose rows it may keep. */
 static CssNames document_names(const Bundle *b) {
@@ -2601,37 +2687,6 @@ static void settle_directions(Bundle *b, int first, int end) {
   css_cache_tree(0);
 }
 
-/* Whether a selector anywhere could tell a rebuilt node from the one it
- * replaced. Attributes that no selector reads may change freely. */
-static int same_selector_inputs(const CssNode *old, const CssNode *next,
-                                const char *old_text, const char *next_text) {
-  if (old->state != next->state || !same_text(old->tag, next->tag) ||
-      !same_text(old->id, next->id) || !same_text(old->classes, next->classes) ||
-      css_text_is_empty(old_text) != css_text_is_empty(next_text)) {
-    return 0;
-  }
-  size_t i = 0, j = 0;
-  for (;;) {
-    while (i < old->attribute_count &&
-           !css_selector_observes_attribute(old->attributes[i].name)) {
-      i++;
-    }
-    while (j < next->attribute_count &&
-           !css_selector_observes_attribute(next->attributes[j].name)) {
-      j++;
-    }
-    if (i == old->attribute_count || j == next->attribute_count) {
-      return i == old->attribute_count && j == next->attribute_count;
-    }
-    if (!same_text(old->attributes[i].name, next->attributes[j].name) ||
-        !same_text(old->attributes[i].value, next->attributes[j].value)) {
-      return 0;
-    }
-    i++;
-    j++;
-  }
-}
-
 /* A binding update that leaves every selector input alone cannot change which
  * rules match outside the rebuilt nodes. Only those nodes, styled before their
  * siblings and children were linked, need the structural pass. */
@@ -2723,6 +2778,7 @@ int zx_ui_transform_frame(int index, ZxValue result) {
   int ahead = b->node[index].ahead, sent = zx_ui_ahead_read(index, result);
   Style moved = *style;
   apply_frame_style(&next, &moved);
+  retained[index].first_pass = 0;
   retained[index].frame = next;
   apply_frame_style(&next, &retained[index].base);
   if (ahead == b->node[index].ahead && !memcmp(&moved, style, sizeof moved)) {
@@ -2952,14 +3008,29 @@ void zx_ui_tree_refresh(void) {
         (struct FramePosition){key, node->image.frame_x, node->image.frame_y};
   }
   int keep = region_count != 0;
+  /* A dormant memoized region already owns the other CSS arena. */
+  style_count = paged_tree && (keep || !prior_count) && styles_settled &&
+                        styled_revision == css_revision()
+                    ? zx_ui.bundle->nnode
+                    : 0;
+  paged_tree = next_root = 0;
   if (keep) {
     forget_prior_tree();
     save_prior_tree();
   }
+  if (keep || style_count) {
+    save_styles(zx_ui.bundle->nnode);
+    for (int i = 0; i < style_count; i++) {
+      prior_styles[i].next_child = bindings[i].end_node;
+    }
+  }
   lookup_snapshot();
   zx_ui_ahead_rebuild();
   clear_tree(keep);
-  if (keep) {
+  /* IDs, classes and attributes live in the old CSS arena. Advancing leaves
+   * it intact through build(). Inline declarations are separately allocated
+   * and owned by the snapshot until the build or region transfer finishes. */
+  if (keep || style_count) {
     zx_css_storage_advance();
   } else {
     zx_css_storage_clear(0);
@@ -2983,6 +3054,12 @@ void zx_ui_tree_refresh(void) {
   build_place = (BuildPlace){0};
   build(zx_ui.runtime->root, NULL, 0, NULL);
   building_tree = 0;
+  if (!keep) {
+    for (int i = 0; i < style_count; i++) {
+      free((void *)prior_styles[i].css.inline_style);
+    }
+  }
+  style_count = 0;
   bundle_link_children(zx_ui.bundle);
   css_cache_tree(0);
   zx_ui_evaluations_close();

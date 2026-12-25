@@ -9,10 +9,15 @@
 #include <sys/resource.h>
 
 static int count_allocations;
-static unsigned steady_styles, outside_styles;
+static unsigned steady_styles, outside_styles, slide_styles, total_styles;
 void __real_css_compute(const CssNode *, Style *);
 
 void __wrap_css_compute(const CssNode *element, Style *style) {
+  total_styles++;
+  if (element->classes &&
+      (!strcmp(element->classes, "slide") || !strcmp(element->classes, "caption"))) {
+    slide_styles++;
+  }
   if (element->id && !strcmp(element->id, "steady")) {
     steady_styles++;
   }
@@ -127,11 +132,54 @@ static uint64_t snapshot(void) {
   return h;
 }
 
+static void rotate_pages(ZxRuntime *r) {
+  Bundle *b = zx_ui.bundle;
+  assert(zx_frames_call(&zx_ui.frames, b, r, zx_ui.events, 1) == ZX_FRAME_REBUILD);
+  zx_ui_tree_refresh();
+  for (int page = 1; page >= 0; page--) {
+    zx_event_call(
+        r,
+        zx_ui.events.heap->items[node(page ? "pages-next" : "pages-previous")->event],
+        zx_void());
+    total_styles = slide_styles = steady_styles = 0;
+    zx_ui_tree_refresh();
+    unsigned calls = total_styles;
+    assert(!strcmp(node("active")->text, page ? "Selected 1" : "Selected 0"));
+    assert(!!(node("entry")->control_state & CSS_DISABLED) == page);
+    assert(b->style[node("tone")->style_id].color == (page ? 0xabcdef : 0x123456));
+    zx_event_call(r, zx_ui.events.heap->items[node("action")->event], zx_void());
+    assert(clicked == page);
+    assert(!slide_styles && !steady_styles);
+    uint64_t rotated = snapshot();
+    /* Force a fresh cascade without changing any matching declarations. */
+    css_add_text(page ? ".unused1 { color: blue }" : ".unused2 { color: green }");
+    total_styles = slide_styles = 0;
+    zx_ui_tree_refresh();
+    assert(snapshot() == rotated);
+    assert(!!(node("direct")->control_state & CSS_DISABLED) == page);
+    printf("carousel page %d: %u CSS calls vs %u fresh\n", page, calls, total_styles);
+    assert(slide_styles == 6 && calls < total_styles);
+  }
+  css_add_text("#steady { color: #a13627 } #steady:hover { color: #010203 }"
+               ".slide > #active:nth-child(3) { color: #123456 }"
+               ".caption + #active { color: #654321 }");
+  zx_ui_tree_refresh();
+  assert(b->style[node("steady")->style_id].color == 0xa13627);
+  assert(b->style[node("active")->style_id].color == 0x123456);
+  int footer = node("steady")->arg;
+  zx_ui.pointer.state[footer] = CSS_HOVER;
+  zx_ui_tree_refresh();
+  assert(b->style[node("steady")->style_id].color == 0x010203);
+  zx_ui.pointer.state[footer] = 0;
+  zx_event_call(r, zx_ui.events.heap->items[node("pages-next")->event], zx_void());
+  zx_ui_tree_refresh();
+  assert(b->style[node("steady")->style_id].color == 0xa13627);
+  assert(b->style[node("active")->style_id].color == 0x654321);
+}
+
 int main(int argc, char **argv) {
   assert(argc == 4);
   int recording = !strcmp(argv[3], "record");
-  FILE *reference_file = fopen(argv[2], recording ? "wb" : "rb");
-  assert(reference_file);
   FILE *f = fopen(argv[1], "rb");
   assert(f);
   fseek(f, 0, SEEK_END);
@@ -152,6 +200,12 @@ int main(int argc, char **argv) {
   zx_ui.bundle = calloc(1, sizeof *zx_ui.bundle);
   assert(zx_ui.bundle);
   zx_ui_tree_refresh();
+  if (!strcmp(argv[3], "carousel")) {
+    rotate_pages(&r);
+    goto cleanup;
+  }
+  FILE *reference_file = fopen(argv[2], recording ? "wb" : "rb");
+  assert(reference_file);
   assert(steady_styles > 0);
   steady_styles = 0;
   size_t event_count = zx_ui.events.heap->length;
@@ -301,6 +355,7 @@ int main(int argc, char **argv) {
          collections, event_count);
   printf("VM live bytes: start=%zu end=%zu; native node=%zu style=%zu\n",
          allocated_before, r.allocation_bytes, sizeof(Node), sizeof(Style));
+cleanup:
   free(zx_ui.focused_input);
   zx_ui.focused_input = NULL;
   text_input_dispose(&zx_ui.editor);

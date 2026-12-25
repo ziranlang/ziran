@@ -114,7 +114,7 @@ static const struct {
      "adoptNode append captureEvents clear close createAttribute "
      "createAttributeNS createCDATASection createComment "
      "createDocumentFragment createElement createElementNS createEvent "
-     "createNodeIterator createProcessingInstruction createRange "
+     "createNodeIterator createProcessingInstruction createRange getSelection "
      "createTextNode createTreeWalker elementFromPoint elementsFromPoint "
      "evaluate execCommand "
      "exitFullscreen getElementById getElementsByClassName getElementsByName "
@@ -151,6 +151,20 @@ static const struct {
      "firstChild lastChild nextNode nextSibling parentNode previousNode "
      "previousSibling"},
     {"NodeIterator", "", "", "detach nextNode previousNode"},
+    {"AbstractRange", "", "", ""},
+    {"StaticRange", "AbstractRange", "", ""},
+    {"Range", "AbstractRange", "",
+     "setStart setEnd setStartBefore setStartAfter setEndBefore setEndAfter "
+     "selectNode selectNodeContents collapse cloneRange compareBoundaryPoints "
+     "comparePoint "
+     "isPointInRange intersectsNode toString detach createContextualFragment "
+     "cloneContents "
+     "deleteContents extractContents insertNode surroundContents"},
+    {"Selection", "", "",
+     "addRange removeRange getRangeAt removeAllRanges empty collapse setPosition "
+     "collapseToStart collapseToEnd setBaseAndExtent extend selectAllChildren "
+     "containsNode getComposedRanges "
+     "deleteFromDocument toString"},
     {"CSSStyleDeclaration", "", "",
      "getPropertyPriority getPropertyValue item removeProperty setProperty"},
     {"MediaList", "", "", "appendMedium deleteMedium item toString"},
@@ -291,6 +305,9 @@ static void node_constants(ZxRuntime *r, ZxValue object) {
   }
 }
 
+static ZxValue new_static_range(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue new_range(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
 /* The class with this number in the window of DOCUMENT. */
 static void make_node_class(ZxRuntime *r, Node *document, int number) {
   const char *name = node_classes[number].name, *parent = node_classes[number].parent;
@@ -300,11 +317,14 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
                  : above < 0 ? class_prototype(r, fields, parent)
                              : node_prototype(r, document, above);
   ZxValue key = zx_utf8(r, name);
-  ZxValue type = token_in("Text Comment Document DocumentFragment", name)
-                     ? zx_native_closure(r, new_node, &key, 1)
-                 : !strcmp(name, "CSSStyleSheet")
-                     ? zx_native_closure(r, new_sheet, NULL, 0)
-                     : zx_native_closure(r, element_constructor, NULL, 0);
+  ZxValue type =
+      token_in("Text Comment Document DocumentFragment", name)
+          ? zx_native_closure(r, new_node, &key, 1)
+      : !strcmp(name, "StaticRange") ? zx_native_closure(r, new_static_range, NULL, 0)
+      : !strcmp(name, "Range") ? zx_native_closure(r, new_range, &document->self, 1)
+      : !strcmp(name, "CSSStyleSheet")
+          ? zx_native_closure(r, new_sheet, NULL, 0)
+          : zx_native_closure(r, element_constructor, NULL, 0);
   give_prototype(r, type, key);
   define_hidden(r, fields, name, type, 1);
   ZxValue proto = field(r, type, "prototype");
@@ -316,7 +336,9 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
   }
   share_methods(r, proto, node_classes[number].methods);
   if ((!*parent || !strcmp(name, "CSSKeyframesRule")) &&
-      !token_in("CSSRule DOMStringMap NodeIterator StyleSheet TreeWalker", name)) {
+      !token_in("AbstractRange Selection CSSRule DOMStringMap NodeIterator StyleSheet "
+                "TreeWalker",
+                name)) {
     /* All lists can be walked, those without a method `values` as well. */
     ZxValue values = own_function(r, proto, zx_utf8(r, "values"));
     ZxValue walk[] = {
@@ -329,6 +351,13 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
   if (!strcmp(name, "Node")) {
     node_constants(r, type);
     node_constants(r, proto);
+  } else if (!strcmp(name, "Range")) {
+    const char *names[] = {"START_TO_START", "START_TO_END", "END_TO_END",
+                           "END_TO_START"};
+    for (int i = 0; i < 4; i++) {
+      define_hidden(r, type, names[i], zx_number(i), 0);
+      define_hidden(r, proto, names[i], zx_number(i), 0);
+    }
   } else if (!strcmp(name, "CSSRule")) {
     rule_constants(r, type);
     rule_constants(r, proto);

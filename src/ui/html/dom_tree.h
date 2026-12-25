@@ -411,6 +411,7 @@ static void normalize(ZxRuntime *r, Node *root) {
       ZxValue text = text_content(r, n);
       int joined = 0;
       for (Node *side = next(n); side && side->html.type == HTML_TEXT; side = next(n)) {
+        ranges_join(r, n, side, text.heap->length);
         text = zx_join_strings(r, text, text_content(r, side));
         detach(r, side);
         joined = 1;

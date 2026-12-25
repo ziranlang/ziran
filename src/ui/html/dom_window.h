@@ -202,6 +202,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   }
   put(r, fields, "isSecureContext", zx_boolean(0));
   put(r, fields, "crossOriginIsolated", zx_boolean(0));
+  put(r, fields, "getSelection", zx_native_closure(r, window_selection, &doc->self, 1));
   put(r, fields, "getComputedStyle", zx_native_closure(r, computed_style, NULL, 0));
   put(r, fields, "matchMedia", zx_native_closure(r, match_media, &doc->self, 1));
   canvas_globals(r, fields);

@@ -29,6 +29,10 @@ enum {
   ATTRIBUTE,
   TREE_WALKER,
   NODE_ITERATOR,
+  ABSTRACT_RANGE,
+  STATIC_RANGE,
+  DOM_RANGE,
+  DOM_SELECTION,
   STYLE_DECLARATION,
   MEDIA_LIST,
   STYLE_SHEET,
@@ -59,6 +63,7 @@ enum {
   LIST_CLASSES
 };
 
+static void free_range(void *);
 static void free_iterator(void *);
 
 static const ZxClass list_classes[LIST_CLASSES] = {
@@ -77,6 +82,10 @@ static const ZxClass list_classes[LIST_CLASSES] = {
     {"Attr", NULL, NULL},
     {"TreeWalker", NULL, NULL},
     {"NodeIterator", free_iterator, NULL},
+    {"AbstractRange", NULL, NULL},
+    {"StaticRange", NULL, NULL},
+    {"Range", free_range, NULL},
+    {"Selection", NULL, NULL},
     {"CSSStyleDeclaration", NULL, NULL},
     {"MediaList", NULL, NULL},
     {"StyleSheet", NULL, NULL},

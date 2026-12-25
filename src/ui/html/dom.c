@@ -17,8 +17,8 @@ typedef struct Node Node;
 struct Node {
   HtmlNode html;
   ZxValue policy, fullscreen, window_listeners;
-  ZxValue mutations;
-  int printing, print_pending, mutation_pending, scroll_pending;
+  ZxValue mutations, selection;
+  int printing, print_pending, mutation_pending, scroll_pending, selection_pending;
   ZxValue cookies;
   double scroll_x, scroll_y;
   size_t style_slot, box_slot; /* in the open page */
@@ -78,6 +78,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->fullscreen);
   mark(node->window_listeners);
   mark(node->mutations);
+  mark(node->selection);
   mark(node->cookies);
   mark(node->top_layer);
   mark(node->previous_focus);
@@ -173,6 +174,9 @@ static void remove_overlay(Node *, Node *);
 static void mutation_attribute(ZxRuntime *, Node *, const char *, ZxValue);
 static void mutation_children(ZxRuntime *, Node *, Node *, int, Node *, Node *);
 static void changes_begin(ZxRuntime *, Node *);
+static void ranges_child(ZxRuntime *r, Node *, int);
+static void ranges_text(ZxRuntime *r, Node *, size_t, size_t, size_t, Node *);
+static void ranges_join(ZxRuntime *r, Node *, Node *, size_t);
 static void iterators_leave(Node *);
 static void changes_end(ZxRuntime *);
 
@@ -188,6 +192,7 @@ static void detach(ZxRuntime *r, Node *node) {
   while (parent(root)) {
     root = parent(root);
   }
+  ranges_child(r, node, -1);
   iterators_leave(node);
   options_changed(owner, node);
   detach_overlays(root, node);
@@ -645,6 +650,7 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_text.h"
 #include "dom_attribute_nodes.h"
 #include "dom_walker.h"
+#include "dom_selection.h"
 #include "dom_document.h"
 #include "dom_window_members.h"
 #include "dom_window.h"
@@ -725,6 +731,9 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (!strcmp(method, "createDocumentFragment")) {
     return allocate_node(r, HTML_DOCUMENT_FRAGMENT)->self;
+  }
+  if (!strcmp(method, "getSelection")) {
+    return document_selection(r, node);
   }
   if (!strcmp(method, "createRange")) {
     return create_range(r, node);
@@ -852,9 +861,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return !strcmp(name, "hidden") ? zx_boolean(hidden)
                                      : zx_utf8(r, hidden ? "hidden" : "visible");
     }
-    if (token_in(
-            "createEvent createDocumentFragment createRange open close write writeln",
-            name)) {
+    if (token_in("createEvent createDocumentFragment createRange getSelection open "
+                 "close write writeln",
+                 name)) {
       return method(r, node, key);
     }
     if (!strcmp(name, "defaultView")) {
@@ -1326,7 +1335,10 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (!strcmp(name, "checked") && element_in(node, "input")) {
     set_checked(node, zx_truth(args[2]));
   } else if (has_data(node) && token_in("data nodeValue textContent", name)) {
-    set_data(r, node, args[2].type == ZX_NULL ? zx_utf8(r, "") : zx_text(r, args[2]));
+    ZxValue data = args[2].type == ZX_NULL ? zx_utf8(r, "") : zx_text(r, args[2]);
+    ranges_text(r, node, 0, text_content(r, node).heap->length, data.heap->length,
+                NULL);
+    set_data(r, node, data);
   } else if (!strcmp(name, "nodeValue") ||
              (!strcmp(name, "textContent") &&
               (node->html.type == HTML_DOCUMENT || node->html.type == HTML_DOCTYPE))) {
@@ -1460,6 +1472,8 @@ static int html_constructor(ZxNative entry) {
                                           event_constructor,
                                           event_target,
                                           new_sheet,
+                                          new_range,
+                                          new_static_range,
                                           close_watcher,
                                           custom_construct,
                                           new_registry,

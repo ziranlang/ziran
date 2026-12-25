@@ -923,6 +923,8 @@ void zx_ui_close(void) {
 }
 
 #ifndef __ANDROID__
+void (*zx_ui_picture_drag)(void);
+
 int zx_ui_run(ZxRuntime *r) {
   if (!zx_apps_listen(r)) {
     zx_error("could not activate the current installed application (already active or "
@@ -1007,13 +1009,12 @@ int zx_ui_run(ZxRuntime *r) {
     if (event & PlatformClick) {
       zx_ui_press_time(platform_event_time());
       zx_ui_press(x, y, "mouse");
-#if defined(__linux__) && !defined(__ANDROID__)
-      if (zx_ui.popovers.picture_handle && zx_ui.pointer.capture &&
+      if (zx_ui_picture_drag && zx_ui.popovers.picture_handle &&
+          zx_ui.pointer.capture &&
           app_clip_contains(zx_ui.bundle->scene.picture.box, x, y) &&
           !strcmp(zx_ui.popovers.picture_handle, zx_ui.pointer.capture)) {
-        platform_picture_drag();
+        zx_ui_picture_drag();
       }
-#endif
     }
     if (event & PlatformMiddlePress) {
       zx_ui_middle_press(x, y);

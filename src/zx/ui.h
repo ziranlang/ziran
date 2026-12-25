@@ -6,6 +6,8 @@ void zx_ui_update(void);
 /* Lets a host fill its caches from a page that is not shown. */
 struct App;
 extern void (*zx_ui_prepared)(const struct App *);
+/* Set by hosts with a separately draggable picture window. */
+extern void (*zx_ui_picture_drag)(void);
 /* Set by a host that can tell that input waits for the program. */
 extern int (*zx_ui_input_waiting)(void);
 

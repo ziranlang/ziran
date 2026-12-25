@@ -83,6 +83,7 @@ import java.util.LinkedHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Android drawing and native text editing for checked ZX applications. */
@@ -417,6 +418,7 @@ public class ZxActivity extends ResultActivity {
             CheckedRuntime.post(this::runtimePrepareIcons);
     };
     private ThreadPoolExecutor imageWorker;
+    private final AtomicBoolean picturesPending = new AtomicBoolean();
     private FrameLayout root;
     private SceneView view;
     private EditText editor;
@@ -980,7 +982,10 @@ public class ZxActivity extends ResultActivity {
 
     private boolean serviceFrames;
 
-    /** An attached foreground service can keep timers alive without drawing. UI thread only. */
+    /**
+     * An attached foreground service can keep timers alive without drawing. UI thread
+     * only.
+     */
     public void setServiceFrames(boolean active) {
         serviceFrames = active;
         updatePlaybackFrame();
@@ -1409,8 +1414,13 @@ public class ZxActivity extends ResultActivity {
         // Native decoders finish the job without passing encoded bytes to Java.
         if (bytes != null)
             decodePicture(job[0], bytes, job[1] != 0);
+        // One collection drains all completed images. Clear before collecting so a
+        // concurrent completion will either be drained or schedule another pass.
+        if (!picturesPending.compareAndSet(false, true))
+            return;
         SceneView.RuntimeFrames frames = view.frames;
         CheckedRuntime.post(() -> {
+            picturesPending.set(false);
             if (runtimePictures())
                 frames.request(false);
         });

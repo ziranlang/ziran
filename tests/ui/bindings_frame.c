@@ -227,14 +227,18 @@ int main(int argc, char **argv) {
   r.roots = &guard;
   zx_set(&r, ids, zx_number(0), zx_utf8(&r, "live"));
   zx_set(&r, ids, zx_number(1), zx_utf8(&r, "second"));
-  unsigned initial_roots = root_calls;
-  zx_event_call(&r, zx_ui.events.heap->items[zx_ui.frames.items[0].event],
-                zx_number(12));
-  assert(zx_ui_refresh_targets(ids));
-  assert(root_calls == initial_roots);
-  uint64_t partial = snapshot();
-  zx_ui_tree_refresh();
-  assert(partial == snapshot());
+  /* Stable names reuse the filter. Adding and removing .active changes
+   * the ancestor :has() rule that styles a sibling outside the batch. */
+  for (int tick = 12; tick <= 14; tick++) {
+    unsigned initial_roots = root_calls;
+    zx_event_call(&r, zx_ui.events.heap->items[zx_ui.frames.items[0].event],
+                  zx_number(tick));
+    assert(zx_ui_refresh_targets(ids));
+    assert(root_calls == initial_roots);
+    uint64_t partial = snapshot();
+    zx_ui_tree_refresh();
+    assert(partial == snapshot());
+  }
   zx_set(&r, ids, zx_number(0), zx_utf8(&r, "removed-target"));
   assert(!zx_ui_refresh_targets(ids));
   r.roots = guard.parent;

@@ -1,0 +1,789 @@
+{
+  "schema": 1,
+  "application": "jungle",
+  "measured": "2026-12-25T23:02:01.318780+00:00",
+  "platform": {
+    "id": "linux",
+    "os": "Linux",
+    "arch": "x86_64",
+    "execution": "native"
+  },
+  "host": "AMD Ryzen 9 9950X 16-Core Processor",
+  "inputs": {
+    "revisions": {
+      "ziran": {
+        "commit": "7d5b7609462d20056dced4230aa5e4e8bd6ad7cc",
+        "trackedDiffSha256": "85ac030a19cb854f87081e5c82f81ac54abdba57e60d9a7e89b2ca02a6f56822"
+      },
+      "jungle": {
+        "commit": "51ace5704366508d50ab91b9379ce670ea681b53",
+        "trackedDiffSha256": null
+      },
+      "compiler": {
+        "commit": "f09ee446ef4842f8317f34c7d7225e16a6165941",
+        "trackedDiffSha256": "f118f8a8a75a6fa458c322be1fdee34a9e1096bd13bdafffae9107f67ed523fd"
+      }
+    },
+    "lock": "417de77933e7224fe8be91f0c9391ad137ff4c9a28b47afee2ab479111fcb609",
+    "harness": "a283092b02b57ffa8a5084ea4f8256efd360175aac451209aee89d3f0dc87b0e",
+    "regions": "7ee285d938b8415e67a034a2e9b43f0dcf8239e3e2177beba57ea3fe3b30e2a7",
+    "afterPackage": {
+      "ziran": {
+        "commit": "68f6b57cc0b55ffd5262bfaa606dadf47179707b",
+        "trackedDiffSha256": "ae709e163cba86822670df3836cabfcb6d4aea203a4b4d9f3b417d90036a9dd3"
+      },
+      "jungle": {
+        "commit": "51ace5704366508d50ab91b9379ce670ea681b53",
+        "trackedDiffSha256": null
+      },
+      "compiler": {
+        "commit": "5764bb6edbb4165a0abd75207374d373089207a3",
+        "trackedDiffSha256": null
+      }
+    },
+    "assetsTree": "1efb888bb76a616efe276a4c96f4128c0e3f2b58",
+    "welcomeBlob": "d4f8f37c5b4bb376b5481407883455e838cd99f1",
+    "trackedChangesAtStart": {
+      "ziran": [
+        "modules/bytes",
+        "modules/camera",
+        "modules/formula",
+        "modules/gnumeric",
+        "modules/javascript",
+        "modules/numpy",
+        "modules/python",
+        "modules/react",
+        "modules/scroll",
+        "modules/spreadsheet",
+        "src/compiler",
+        "tests/zx-image/math-scalars.c",
+        "zx-runtime"
+      ],
+      "compiler": [
+        "codegen/lower.c",
+        "semantics/binding/bind.c"
+      ]
+    }
+  },
+  "participants": {
+    "zx01-aot": {
+      "label": "zx01-aot",
+      "status": "passed"
+    }
+  },
+  "build": {
+    "packageSeconds": 55.038
+  },
+  "artifacts": {
+    "app.zx": {
+      "bytes": 5952976,
+      "sha256": "4d6e6095289684de1d325a61ac2c19c7ca6455a0949510a8cb7c01b24c3ea952"
+    },
+    "program.so": {
+      "bytes": 8158032,
+      "sha256": "20a17a04d8da1d27799c14321c0a3f342802db47887d14e231f569c6665e3a98"
+    },
+    "ziran-ui": {
+      "bytes": 3019216,
+      "sha256": "2016080cea3f40b940baf46107bd7ffe764758456f6a4846336a894acc83619b"
+    },
+    "launch.json": {
+      "bytes": 2382,
+      "sha256": "df3fe0dc9b8995151d9a741b513462ec26040e088fa49a680517251fd79015e4"
+    },
+    "providers/96984d705dc6d3df5bf666bd067948c95493b192660423d38854a022fb68fb9d.so": {
+      "bytes": 39072,
+      "sha256": "6ade408b48f13e699a626e2326fda23e6c9b3602753f9a6bad4b8b60ed005ace"
+    },
+    "providers/58202d83e7b32a05075f2684e53a3d138c3c3dc03b1f0f403a7493fd836241c2.so": {
+      "bytes": 55480,
+      "sha256": "96553c8d8bcd113e69eed820594312210fd4c855634528c22b28f96d426c70e4"
+    },
+    "providers/10a9e1a042429694f407e04bc34ce4ba9820b6d4b08b2c615218e87bc65a9baa.so": {
+      "bytes": 16128,
+      "sha256": "a51ef8651d8aa253589d96a8236b0b34ee1934c542793c8c6351abb08ebf3c5e"
+    },
+    "providers/d013b302f2ae8b6df7f8acbf656f2048616a3cc5f81dd84aa56004fcfe25e82a.so": {
+      "bytes": 26392,
+      "sha256": "cc55e3a1f7caa118bc9c4110448e11ffa0e31989bb06cc6c4432855306c65281"
+    },
+    "providers/bf7fbb13ad57eb37842c410afdf1b21540a21f8abca7ca7d506cdab4736d9f4e.so": {
+      "bytes": 16776,
+      "sha256": "79123b5014520d1035d32b1652659b793e4d4024038e6eb73d0cb9adae20f9ac"
+    },
+    "providers/c107b2304be8e4da728881856a65c5ddb207d527b560dae673cc4c63879eed7e.so": {
+      "bytes": 87968,
+      "sha256": "ee427ed3220bb5e09cda4ab118eb1bab67610c652784f87e314d70321a1e84fa"
+    },
+    "providers/ff49fe6c7cd9786b26faf1217a3a4be835fa428d470a0f853f3af3b0acc50309.so": {
+      "bytes": 17248,
+      "sha256": "1efb566f85b9f60f4cb3478a3d523784d77ce5b0c7a75e8996d859efc5790788"
+    },
+    "providers/551ee98fd890bf8513262c8145801067547f36a375e7fb4dce48b1c84cb73469.so": {
+      "bytes": 88616,
+      "sha256": "c84dd9fcdb7603da4bdc2d57dbf8dfd3af165d6d7a03e1b8aac649fdaed269da"
+    },
+    "providers/8163adf65beeda33df44d7a678c45e7d46df5871d010fd73f3400f043cbf5f8e.so": {
+      "bytes": 21896,
+      "sha256": "4fa50e999d3536c1e10d8958566e06f26ebdac2236a879d9b16cb0d20ba9433b"
+    },
+    "providers/19056f0c2095b97fdc880d8e4d3ad1562a818777ddff79e6d84baa1b54ebcb14.so": {
+      "bytes": 71208,
+      "sha256": "d2896232ba6d12bcfbfefdc27a9205d35ea7daaefd3bc392097035cc3e12ee3c"
+    },
+    "providers/a6c0a441f945a3e3b392ef0dba855058ef1ee9c9f9f6ddb453ff29b18dd19dee.so": {
+      "bytes": 26320,
+      "sha256": "1b84878a634555657d82249bfa83255ca08b6c4d7558c93caeb50098c5a443d0"
+    },
+    "providers/f0ee14f371453d3f91d6d0a29cffa992997e14d4359b513d805d5bdbab83a4d3.so": {
+      "bytes": 40776,
+      "sha256": "b9844217ad5e76c50258f9dd9f4a419ca0b89273f91d0630012178f97f1250a2"
+    },
+    "providers/5bd7f982d2566d8c09594ff3ff9a0c4dc93598f4a076b45417bb1ad20e0c4662.so": {
+      "bytes": 29512,
+      "sha256": "67a2bb1cd14ad7bc1eaa66948eebd7d8b955b890b64bbb813c6d808424842f9b"
+    }
+  },
+  "metrics": [
+    {
+      "id": "startup",
+      "name": "Launch to tiger welcome",
+      "unit": "ms",
+      "lowerIsBetter": true,
+      "samples": {
+        "zx01-aot": [
+          349.18,
+          303.57,
+          288.1
+        ]
+      }
+    },
+    {
+      "id": "first-interaction",
+      "name": "Open bookshelf to chooser",
+      "unit": "ms",
+      "lowerIsBetter": true,
+      "samples": {
+        "zx01-aot": [
+          98.36,
+          74.44,
+          74.26
+        ]
+      }
+    },
+    {
+      "id": "scroll",
+      "name": "Chapter-grid wheel scrolling",
+      "unit": "ms",
+      "lowerIsBetter": true,
+      "samples": {
+        "zx01-aot": [
+          626.53,
+          625.79,
+          630.54
+        ]
+      }
+    },
+    {
+      "id": "walk",
+      "name": "Total interaction latency",
+      "unit": "ms",
+      "lowerIsBetter": true,
+      "samples": {
+        "zx01-aot": [
+          1588.35,
+          1445.31,
+          1414.34
+        ]
+      }
+    },
+    {
+      "id": "memory",
+      "name": "Peak resident memory",
+      "unit": "KiB",
+      "lowerIsBetter": true,
+      "samples": {
+        "zx01-aot": [
+          325928,
+          325920,
+          325332
+        ]
+      }
+    }
+  ],
+  "scenarios": {
+    "zx01-aot": [
+      [
+        {
+          "screen": "welcome",
+          "kind": "settle",
+          "ms": 349.18,
+          "peakKiB": 242356,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "library",
+          "kind": "tap",
+          "ms": 98.36,
+          "peakKiB": 259024,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "pictures",
+          "kind": "tap",
+          "ms": 78.92,
+          "peakKiB": 263332,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "kind": "tap",
+          "ms": 66.47,
+          "peakKiB": 274792,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "animals",
+          "kind": "tap",
+          "ms": 27.83,
+          "peakKiB": 274792,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "book",
+          "kind": "tap",
+          "ms": 80.85,
+          "peakKiB": 290096,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "page2",
+          "kind": "tap",
+          "ms": 105.97,
+          "peakKiB": 292964,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "page1",
+          "kind": "tap",
+          "ms": 26.31,
+          "peakKiB": 292968,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "shelf",
+          "kind": "tap",
+          "ms": 27.58,
+          "peakKiB": 294392,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "chooser",
+          "kind": "tap",
+          "ms": 25.94,
+          "peakKiB": 294392,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "stories",
+          "kind": "tap",
+          "ms": 65.25,
+          "peakKiB": 305144,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "kind": "tap",
+          "ms": 29.26,
+          "peakKiB": 305144,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "tale",
+          "kind": "tap",
+          "ms": 62.54,
+          "peakKiB": 305144,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "tale-page2",
+          "kind": "tap",
+          "ms": 60.47,
+          "peakKiB": 312732,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "tale-page1",
+          "kind": "tap",
+          "ms": 29.03,
+          "peakKiB": 312740,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "back-stories",
+          "kind": "tap",
+          "ms": 26.53,
+          "peakKiB": 312744,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "chapters",
+          "kind": "tap",
+          "ms": 24.42,
+          "peakKiB": 312752,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chaptergrid",
+          "kind": "tap",
+          "ms": 103.28,
+          "peakKiB": 322168,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chaptergrid-scrolled",
+          "kind": "scroll",
+          "ms": 415.39,
+          "peakKiB": 325928,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chapterphone",
+          "kind": "resize",
+          "ms": 22.81,
+          "peakKiB": 321760,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chapterphone-scrolled",
+          "kind": "scroll",
+          "ms": 211.14,
+          "peakKiB": 322140,
+          "maxChannelError": 1
+        }
+      ],
+      [
+        {
+          "screen": "welcome",
+          "kind": "settle",
+          "ms": 303.57,
+          "peakKiB": 241776,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "library",
+          "kind": "tap",
+          "ms": 74.44,
+          "peakKiB": 258968,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "pictures",
+          "kind": "tap",
+          "ms": 60.29,
+          "peakKiB": 262304,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "kind": "tap",
+          "ms": 41.3,
+          "peakKiB": 273512,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "animals",
+          "kind": "tap",
+          "ms": 25.65,
+          "peakKiB": 273512,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "book",
+          "kind": "tap",
+          "ms": 60.54,
+          "peakKiB": 290288,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "page2",
+          "kind": "tap",
+          "ms": 64.49,
+          "peakKiB": 292972,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "page1",
+          "kind": "tap",
+          "ms": 25.34,
+          "peakKiB": 292980,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "shelf",
+          "kind": "tap",
+          "ms": 29.92,
+          "peakKiB": 294428,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "chooser",
+          "kind": "tap",
+          "ms": 27.58,
+          "peakKiB": 294428,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "stories",
+          "kind": "tap",
+          "ms": 60.14,
+          "peakKiB": 306980,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "kind": "tap",
+          "ms": 22.68,
+          "peakKiB": 306980,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "tale",
+          "kind": "tap",
+          "ms": 58.58,
+          "peakKiB": 306980,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "tale-page2",
+          "kind": "tap",
+          "ms": 42.42,
+          "peakKiB": 313116,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "tale-page1",
+          "kind": "tap",
+          "ms": 26.52,
+          "peakKiB": 313116,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "back-stories",
+          "kind": "tap",
+          "ms": 25.4,
+          "peakKiB": 313120,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "chapters",
+          "kind": "tap",
+          "ms": 27.97,
+          "peakKiB": 313124,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chaptergrid",
+          "kind": "tap",
+          "ms": 120.2,
+          "peakKiB": 322048,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chaptergrid-scrolled",
+          "kind": "scroll",
+          "ms": 415.26,
+          "peakKiB": 325920,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chapterphone",
+          "kind": "resize",
+          "ms": 26.06,
+          "peakKiB": 321728,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chapterphone-scrolled",
+          "kind": "scroll",
+          "ms": 210.53,
+          "peakKiB": 322328,
+          "maxChannelError": 1
+        }
+      ],
+      [
+        {
+          "screen": "welcome",
+          "kind": "settle",
+          "ms": 288.1,
+          "peakKiB": 243036,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "library",
+          "kind": "tap",
+          "ms": 74.26,
+          "peakKiB": 260464,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "pictures",
+          "kind": "tap",
+          "ms": 60.04,
+          "peakKiB": 261548,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "kind": "tap",
+          "ms": 40.21,
+          "peakKiB": 274336,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "animals",
+          "kind": "tap",
+          "ms": 23.28,
+          "peakKiB": 274336,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "book",
+          "kind": "tap",
+          "ms": 55.77,
+          "peakKiB": 289700,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "page2",
+          "kind": "tap",
+          "ms": 52.02,
+          "peakKiB": 292396,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "page1",
+          "kind": "tap",
+          "ms": 22.11,
+          "peakKiB": 292396,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "shelf",
+          "kind": "tap",
+          "ms": 22.9,
+          "peakKiB": 293796,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "chooser",
+          "kind": "tap",
+          "ms": 21.82,
+          "peakKiB": 293796,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "stories",
+          "kind": "tap",
+          "ms": 56.65,
+          "peakKiB": 305396,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "kind": "tap",
+          "ms": 21.63,
+          "peakKiB": 305396,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "tale",
+          "kind": "tap",
+          "ms": 56.41,
+          "peakKiB": 305396,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "tale-page2",
+          "kind": "tap",
+          "ms": 54.29,
+          "peakKiB": 312084,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "tale-page1",
+          "kind": "tap",
+          "ms": 24.86,
+          "peakKiB": 312088,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "back-stories",
+          "kind": "tap",
+          "ms": 25.17,
+          "peakKiB": 312100,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "chapters",
+          "kind": "tap",
+          "ms": 25.42,
+          "peakKiB": 312112,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chaptergrid",
+          "kind": "tap",
+          "ms": 122.02,
+          "peakKiB": 321560,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chaptergrid-scrolled",
+          "kind": "scroll",
+          "ms": 416.75,
+          "peakKiB": 325332,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chapterphone",
+          "kind": "resize",
+          "ms": 24.94,
+          "peakKiB": 321936,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chapterphone-scrolled",
+          "kind": "scroll",
+          "ms": 213.79,
+          "peakKiB": 321948,
+          "maxChannelError": 1
+        }
+      ]
+    ]
+  },
+  "validation": {
+    "screens": 21,
+    "progress": true,
+    "referenceAvailable": false,
+    "comparisonComputed": false
+  },
+  "captions": {
+    "schema": 1,
+    "application": "jungle-captions",
+    "measured": "2026-12-25T23:02:23.331934+00:00",
+    "platform": {
+      "id": "linux",
+      "os": "Linux",
+      "arch": "x86_64",
+      "execution": "native"
+    },
+    "host": "AMD Ryzen 9 9950X 16-Core Processor",
+    "inputs": {
+      "revisions": {
+        "ziran": {
+          "commit": "7d5b7609462d20056dced4230aa5e4e8bd6ad7cc",
+          "trackedDiffSha256": "85ac030a19cb854f87081e5c82f81ac54abdba57e60d9a7e89b2ca02a6f56822"
+        },
+        "jungle": {
+          "commit": "51ace5704366508d50ab91b9379ce670ea681b53",
+          "trackedDiffSha256": null
+        },
+        "compiler": {
+          "commit": "f09ee446ef4842f8317f34c7d7225e16a6165941",
+          "trackedDiffSha256": "f118f8a8a75a6fa458c322be1fdee34a9e1096bd13bdafffae9107f67ed523fd"
+        }
+      },
+      "lock": "417de77933e7224fe8be91f0c9391ad137ff4c9a28b47afee2ab479111fcb609",
+      "harness": "bf543c781d8fad292dae48a5b13408ec3fb755e3651b074b6ad907ed7fe2d3ac",
+      "captions": "02c26ff08800df68b4ee33086211a369c659b8dc1ce3e8e9834c7914410ca185"
+    },
+    "mode": "zx01-aot",
+    "rounds": 4,
+    "build": {
+      "packageSeconds": 55.038
+    },
+    "stages": [
+      {
+        "stage": "arrival",
+        "captures": 4,
+        "titles": 5
+      },
+      {
+        "stage": "reopen",
+        "captures": 4,
+        "titles": 5
+      }
+    ],
+    "titleReads": 40,
+    "status": "passed"
+  },
+  "drawing": {
+    "measured": "2026-12-25T23:03:16.391533+00:00",
+    "mode": "zx01-aot",
+    "window": [
+      1280,
+      720
+    ],
+    "package": "20a17a04d8da1d27799c14321c0a3f342802db47887d14e231f569c6665e3a98",
+    "scenarios": [
+      [
+        {
+          "screen": "entry",
+          "ms": 154.95,
+          "peakKiB": 270128
+        },
+        {
+          "screen": "stroke",
+          "ms": 59.33,
+          "peakKiB": 275100
+        },
+        {
+          "screen": "return",
+          "ms": 27.42,
+          "peakKiB": 270576
+        }
+      ],
+      [
+        {
+          "screen": "entry",
+          "ms": 201.08,
+          "peakKiB": 270192
+        },
+        {
+          "screen": "stroke",
+          "ms": 144.83,
+          "peakKiB": 271624
+        },
+        {
+          "screen": "return",
+          "ms": 123.21,
+          "peakKiB": 267516
+        }
+      ],
+      [
+        {
+          "screen": "entry",
+          "ms": 319.0,
+          "peakKiB": 270488
+        },
+        {
+          "screen": "stroke",
+          "ms": 127.85,
+          "peakKiB": 276320
+        },
+        {
+          "screen": "return",
+          "ms": 43.22,
+          "peakKiB": 271808
+        }
+      ]
+    ],
+    "mediansMs": {
+      "entry": 201.08,
+      "stroke": 127.85,
+      "return": 43.22
+    },
+    "peakKiB": 276320
+  }
+}

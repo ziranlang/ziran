@@ -7,7 +7,7 @@
 - Vertical fades use a single texture column where possible, reducing first-swipe stalls on Android.
 
 - Controls re-enable correctly when a reactive disabled setting changes to false.
-- Carousel swipes skip duplicate frames. Background page preparation yields to touch and animation.
+- Carousel swipes skip duplicate frames and reuse styles across large themes. Background page preparation yields to touch and animation.
 - Android decodes neighboring carousel layers off the UI thread and prioritizes them over speculative icons.
 
 - Large documents use less memory when opened and saved on Android and Linux.

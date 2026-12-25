@@ -2224,12 +2224,20 @@ static int slide_begin(GpuBuilder *b, const App *a, int at, int depth, Slide *op
     float least[2] = {0, 0}, most[2] = {0, 0};
     const AppFollow *f = &s->follow;
     if (f->gesture) {
-      /* The next scene comes before the finger moves them farther than this. */
-      float far = 1.5f * (f->down ? s->port.h : s->port.w);
+      /* A long fling may outlast the captured commands. Keep the list and its
+       * thumb inside the same reach until a fresh scene takes over. */
+      int far = (int)(1.5f * (f->down ? s->port.h : s->port.w));
       b->scene->motions[open->motion].follows = 1;
-      b->scene->follow = *f;
-      least[f->down] = fmaxf(-far, (float)(f->offset - f->most));
-      most[f->down] = fminf(far, (float)f->offset);
+      AppFollow *captured = &b->scene->follow;
+      *captured = *f;
+      if (f->offset - f->least > far) {
+        captured->least = f->offset - far;
+      }
+      if (f->most - f->offset > far) {
+        captured->most = f->offset + far;
+      }
+      least[f->down] = (float)(f->offset - captured->most);
+      most[f->down] = (float)(f->offset - captured->least);
     }
     for (int j = 1; j < s->count; j++) {
       for (int k = 0; k < 2; k++) {

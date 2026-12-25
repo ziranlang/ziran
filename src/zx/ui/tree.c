@@ -1604,6 +1604,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     ui_bounds_probe(&zx_ui.measurements, css_id);
     zx_ui_reads++;
   }
+  node->virtual_gap =
+      node->tag == UI_TAG_div && zx_truth(zx_ui_get(props, "data-ziran-virtual-gap"));
   ZxValue key = zx_ui_evaluate(zx_ui_get(props, "key"));
   if (key.type != ZX_VOID && key.type != ZX_NULL) {
     node->key = zx_css_text(zx_ui.runtime, zx_ui_evaluate(key));

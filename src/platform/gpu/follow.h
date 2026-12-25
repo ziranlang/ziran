@@ -20,7 +20,7 @@ static inline const GpuFinger *follow_finger(const AppFollow *f, const GpuHold *
 }
 
 static inline int follow_limit(const AppFollow *f, int offset) {
-  return offset < 0 ? 0 : offset > f->most ? f->most : offset;
+  return offset < f->least ? f->least : offset > f->most ? f->most : offset;
 }
 
 /* Where the finger has moved the contents. */

@@ -21,6 +21,7 @@ static int clamp(int value, int maximum) {
 /* How far contents reach. */
 typedef struct {
   int left, right, bottom;
+  int top, base, offset, ready_from, ready_to;
 } Reach;
 
 static void extent(AppClip box, Reach *reach) {
@@ -40,8 +41,8 @@ static void extent(AppClip box, Reach *reach) {
 
 /* MATRIX maps the coordinates of a transformed ancestor's subtree into the
  * scrollport's, or is NULL outside one. */
-static void child_extent(const Bundle *b, int index, const float *matrix,
-                         Reach *reach) {
+static void child_extent(const Bundle *b, int index, const float *matrix, Reach *reach,
+                         int nested) {
   const Node *n = &b->node[index];
   const float *outer = matrix;
   float mapped[6];
@@ -64,8 +65,24 @@ static void child_extent(const Bundle *b, int index, const float *matrix,
         app_clip_intersect(box, space ? app_transform_bounds(space, n->clip) : n->clip);
   }
   extent(box, reach);
+  /* Gaps still contribute to the full scroll extent. Only the interval between
+   * the nearest ones may move without first asking for another row window. */
+  if (!nested && n->virtual_gap && box.h > 0) {
+    int above = box.y + box.h - reach->top, below = box.y - reach->base;
+    if (above <= reach->offset) {
+      if (above > reach->ready_from) {
+        reach->ready_from = above;
+      }
+    } else if (below >= reach->offset) {
+      if (below < reach->ready_to) {
+        reach->ready_to = below;
+      }
+    } else {
+      reach->ready_from = reach->ready_to = reach->offset;
+    }
+  }
   for (int i = 0; i < n->nkids; i++) {
-    child_extent(b, n->kids[i], matrix, reach);
+    child_extent(b, n->kids[i], matrix, reach, nested || n->scroll);
   }
 }
 
@@ -77,9 +94,15 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
   }
   const Style *s = &b->style[n->style_id];
   int border = (s->flags & STYLE_BORDER) ? s->border : 0;
-  Reach reach = {n->x + n->w - border, n->x + border, n->y + border};
+  Reach reach = {.left = n->x + n->w - border,
+                 .right = n->x + border,
+                 .bottom = n->y + border,
+                 .top = n->y + border,
+                 .base = n->y + n->h - border,
+                 .offset = scroll->y,
+                 .ready_to = INT_MAX};
   for (int i = 0; i < n->nkids; i++) {
-    child_extent(b, n->kids[i], NULL, &reach);
+    child_extent(b, n->kids[i], NULL, &reach, 0);
   }
   /* The scrollport can move these commands in place if their clip comes
    * entirely from its own viewport and the fixed ancestor clips. */
@@ -126,6 +149,8 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
   scroll->max_y = s->overflow_y >= OVERFLOW_HIDDEN
                       ? clamp(reach.bottom + pb - (n->y + n->h - border), INT_MAX)
                       : 0;
+  scroll->ready_from = clamp(reach.ready_from, scroll->max_y);
+  scroll->ready_to = clamp(reach.ready_to, scroll->max_y);
   if (scroll->max_y > 0 && s->overflow_y >= OVERFLOW_AUTO &&
       s->overflow_x != OVERFLOW_VISIBLE && content.from.paint < content.to.paint) {
     retained = SCROLL_PAN;

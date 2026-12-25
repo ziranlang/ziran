@@ -440,6 +440,35 @@ static void bar_checks(void) {
   zx_ui_scrollbars(0, 0);
 }
 
+/* A detached row kept for focus cannot extend the continuous painted range. */
+static void window_checks(void) {
+  zx_ui_pan_reset();
+  ScrollBox *box = node("windowed")->scroll;
+  box->y = 450;
+  zx_ui_update();
+  assert(box->ready_from == 300 && box->ready_to == 600 && box->max_y == 1440);
+  assert(!zx_ui_scroll_first(box, 1, 601) && !zx_ui_scroll_first(box, 1, 299));
+  assert(box->y == 450 && box->layout_y == 450);
+  for (int direction = -1; direction <= 1; direction += 2) {
+    const Node *n = node("windowed");
+    int x = n->x + 10, y = n->y + 40;
+    zx_ui_pointer_down(x, y, "touch");
+    zx_ui_pan_finger(7, x, y);
+    zx_ui_pan(0, direction);
+    const AppSlide *slide;
+    assert(zx_ui_pan_ahead(&slide) == 1);
+    assert(slide->follow.least == 300 && slide->follow.most == 600);
+    zx_ui.scene_time = zx_frame_clock();
+    zx_ui_pan_seen(zx_ui.scene_time);
+    zx_ui_pan_end(0, direction * 8000, 50, 1);
+    zx_ui_pointer_up(x, y, 0);
+    assert(zx_ui_pan_ahead(&slide) == 1);
+    int end = box->y - (int)slide->pose[slide->count - 1].transform[5];
+    assert(end == (direction < 0 ? 300 : 600));
+    zx_ui_pan_reset();
+  }
+}
+
 static void glide_checks(void) {
   /* android.widget.OverScroller at 160 pixels an inch: 2,000 pixels a second go
    * 647 pixels in 924 ms, 4,000 go 2,156 in 1,540. */
@@ -546,6 +575,7 @@ static void glide_checks(void) {
   assert(zx_ui_update_count() - updates <= 2);
   reader_checks();
   bar_checks();
+  window_checks();
 }
 
 /* Speed in display pixels a second at which plain contents glide by WAY of them. */

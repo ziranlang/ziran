@@ -654,6 +654,43 @@ static void pages(void) {
   assert(decoded == before);
 }
 
+/* A carousel: on to the adjacent page and back, twice, what is there serves both
+ * ways, without decoding again or another texture. */
+static void carousel(void) {
+  static const File shots[3] = {{.w = 600, .h = 600, .color = {255, 0, 0, 255}},
+                                {.w = 600, .h = 600, .color = {0, 255, 0, 255}},
+                                {.w = 600, .h = 600, .color = {0, 0, 255, 255}}};
+  restart(1 << 20);
+  gpu_pictures_open(&(GpuPictureHost){.decode = start, .wake = wake, .idle = 1 << 20});
+  int before = textures;
+  for (int i = 0; i < 3; i++) {
+    clear();
+    page(i + 1, &shots[i]);
+    show(2, 1);
+    take(); /* the first scene has its page at once, the others a worker has */
+    show(2, 1);
+    assert(decoded == i + 1); /* each page decodes once, by the time it shows */
+    pixel(40, 40, shots[i].color[0], shots[i].color[1], shots[i].color[2]);
+  }
+  int uploads = textures;
+  assert(uploads == before + 3);
+  assert(gpu_picture_known(1) && gpu_picture_known(2) && gpu_picture_known(3));
+  for (int round = 0; round < 2; round++) {
+    clear();
+    page(2, &shots[1]);
+    show(2, 1);
+    assert(!queued);
+    pixel(40, 40, 0, 255, 0);
+    clear();
+    page(1, &shots[0]);
+    show(2, 1);
+    assert(!queued);
+    pixel(40, 40, 255, 0, 0);
+  }
+  assert(decoded == 3 && textures == uploads);
+  assert(gpu_picture_known(1) && gpu_picture_known(2) && gpu_picture_known(3));
+}
+
 /* Small pictures that were prepared, used with and without a tint. */
 static void icons(void) {
   static const File icon = {
@@ -883,6 +920,7 @@ int main(void) {
   tiny_ones();
   appearing();
   pages();
+  carousel();
   icons();
   canvas();
   scarce();
@@ -895,7 +933,7 @@ int main(void) {
   free(app);
   puts("gpu_pictures_test: passed sizes, failures, far, nearest and gliding pictures, "
        "photos of "
-       "phones, pages, icons, canvas frames, low memory, a lost context, a host that "
-       "waits and a worker that is late");
+       "phones, pages, a carousel that returns, icons, canvas frames, low memory, a "
+       "lost context, a host that waits and a worker that is late");
   return 0;
 }

@@ -172,6 +172,14 @@
     "example": true
   },
   {
+    "module": "charts/x-charts",
+    "source": "charts/x-charts.tsx",
+    "package": "ziran/charts",
+    "entry": "x-charts",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
     "module": "clipboard/clipboard",
     "source": "clipboard/api.c",
     "package": "ziran/clipboard",
@@ -636,6 +644,14 @@
     "unexercised": "Linked by the compiler for the language feature; tested by tests/zxv/clone.js."
   },
   {
+    "module": "javascript/date-locale",
+    "source": "javascript/date-locale.c",
+    "package": "ziran/javascript",
+    "entry": "date-locale",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_library.py."
+  },
+  {
     "module": "javascript/date",
     "source": "javascript/date.c",
     "package": "ziran/javascript",
@@ -702,6 +718,14 @@
     "entry": "iterator",
     "example": false,
     "unexercised": "Linked by the compiler for the language feature; tested by tests/coverage/typescript/collections.ts."
+  },
+  {
+    "module": "javascript/arguments",
+    "source": "javascript/arguments.c",
+    "package": "ziran/javascript",
+    "entry": "arguments",
+    "example": false,
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_functions.py."
   },
   {
     "module": "javascript/collection-source",
@@ -776,6 +800,14 @@
     "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/object_statics.py."
   },
   {
+    "module": "javascript/parents",
+    "source": "javascript/parents.c",
+    "package": "ziran/javascript",
+    "entry": "parents",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
     "module": "javascript/array-async",
     "source": "javascript/array-async.c",
     "package": "ziran/javascript",
@@ -806,28 +838,11 @@
     "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/operators.py."
   },
   {
-    "module": "javascript/arguments",
-    "source": "javascript/arguments.c",
+    "module": "javascript/async-disposable",
+    "source": "javascript/async-disposable.c",
     "package": "ziran/javascript",
-    "entry": "arguments",
-    "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_functions.py."
-  },
-  {
-    "module": "javascript/date-locale",
-    "source": "javascript/date-locale.c",
-    "package": "ziran/javascript",
-    "entry": "date-locale",
-    "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_library.py."
-  },
-  {
-    "module": "javascript/encoding",
-    "source": "javascript/encoding.c",
-    "package": "ziran/javascript",
-    "entry": "encoding",
-    "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_library.py."
+    "entry": "async-disposable",
+    "example": true
   },
   {
     "module": "javascript/escape",
@@ -838,19 +853,12 @@
     "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_library.py."
   },
   {
-    "module": "javascript/async-disposable",
-    "source": "javascript/async-disposable.c",
+    "module": "javascript/encoding",
+    "source": "javascript/encoding.c",
     "package": "ziran/javascript",
-    "entry": "async-disposable",
-    "example": true
-  },
-  {
-    "module": "javascript/parents",
-    "source": "javascript/parents.c",
-    "package": "ziran/javascript",
-    "entry": "parents",
+    "entry": "encoding",
     "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/parents_script.py."
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_library.py."
   },
   {
     "module": "json/json",
@@ -1590,6 +1598,14 @@
     "unexercised": "Linked for texts in a Python program; tested by tests/compiler/python_values.py."
   },
   {
+    "module": "python/frames",
+    "source": "python/frames.c",
+    "package": "ziran/python",
+    "entry": "frames",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
     "module": "qr/qr",
     "source": "qr/qr.ts",
     "package": "ziran/qr",
@@ -1709,6 +1725,14 @@
     "example": true
   },
   {
+    "module": "react/window-state",
+    "source": "react/window-state.c",
+    "package": "ziran/react",
+    "entry": "window-state",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
     "module": "react/netinfo",
     "source": "react/netinfo.c",
     "package": "ziran/react",
@@ -1813,6 +1837,13 @@
     "entry": "server",
     "example": true,
     "limitations": "Validation only. Listener creation, accepting requests and sending responses are not exercised by this example."
+  },
+  {
+    "module": "spreadsheet/workbook",
+    "source": "spreadsheet/workbook.c",
+    "package": "ziran/spreadsheet",
+    "entry": "workbook",
+    "example": true
   },
   {
     "module": "sqlite/sqlite",

@@ -40,6 +40,7 @@ Habits, and UI components use the optional UI host.
 | `files/` | Optional system text-file import/export, bounded UTF-8 I/O and cancellation |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
 | `gnumeric/` | Native CSV, ODS, XLSX and Gnumeric import, CSV, ODS and Gnumeric save, plus the portable editing model using `csv` and `formula` |
+| `spreadsheet/` | Portable workbook engine with formulas, looks, undo, charts and file I/O of its own, using `csv`, `formula` and `zip` |
 | `host/` | Optional host-service registry and provider contract |
 | `http/` | Asynchronous UTF-8 HTTP, cancellation, bounded responses and configurable [MIME databases](http/MIME.md) |
 | `formula/` | Bounded integer expressions without eval, plus spreadsheet cell references in C: lookup, copy, structural edits, sheet renames, column names, decimal patterns and fifteen-digit number text |

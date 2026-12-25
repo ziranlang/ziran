@@ -103,6 +103,10 @@
 	path = modules/statistics
 	url = https://git.waozi.xyz/ziran/statistics.git
 	branch = master
+[submodule "modules/spreadsheet"]
+	path = modules/spreadsheet
+	url = https://git.waozi.xyz/ziran/spreadsheet.git
+	branch = master
 [submodule "modules/storage"]
 	path = modules/storage
 	url = https://git.waozi.xyz/ziran/storage.git

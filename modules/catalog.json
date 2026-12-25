@@ -17,6 +17,7 @@
     "records": "keymap.c",
     "rpc": "reply.c",
     "statistics": "moments.h",
+    "spreadsheet": "workbook.c",
     "text": "markdown_format.c",
     "time": "gregorian.h",
     "ui": "components.h",

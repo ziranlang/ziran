@@ -116,6 +116,7 @@ registry namespace. The SDK pins each one under `modules/`.
 | `modules/server` | [ziran/server](https://git.waozi.xyz/ziran/server) |
 | `modules/sqlite` | [ziran/sqlite](https://git.waozi.xyz/ziran/sqlite) |
 | `modules/statistics` | [ziran/statistics](https://git.waozi.xyz/ziran/statistics) |
+| `modules/spreadsheet` | [ziran/spreadsheet](https://git.waozi.xyz/ziran/spreadsheet) |
 | `modules/storage` | [ziran/storage](https://git.waozi.xyz/ziran/storage) |
 | `modules/sync` | [ziran/sync](https://git.waozi.xyz/ziran/sync) |
 | `modules/tasks` | [ziran/tasks](https://git.waozi.xyz/ziran/tasks) |

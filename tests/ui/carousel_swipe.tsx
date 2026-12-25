@@ -1,0 +1,40 @@
+/* A real Material carousel, for timing actual swipe releases. */
+import { native, signal } from "ziran";
+import { Carousel, carouselState } from "ziran/mui/carousel";
+
+const state = carouselState();
+const page = signal(0);
+const stamp = native("test.stamp") as (page: number) => void;
+
+const slides = ["alpha", "bravo", "charlie", "delta", "echo"];
+
+function view(index: number, active: boolean) {
+  return (
+    <div style="height:100%">
+      <span id={`mark-${index}`}>
+        {slides[index]} {active ? "shown" : "waiting"}
+      </span>
+    </div>
+  );
+}
+
+export default () => (
+  <window title="Carousel swipes" w={400} h={300}>
+    <main>
+      <Carousel
+        id="measure"
+        state={state}
+        label={() => "Measured slides"}
+        previousLabel={() => "Previous slide"}
+        nextLabel={() => "Next slide"}
+        index={() => page.value}
+        count={() => slides.length}
+        onChange={(next) => {
+          page.value = next;
+          stamp(next);
+        }}
+        render={view}
+      />
+    </main>
+  </window>
+);

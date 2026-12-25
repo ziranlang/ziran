@@ -1,6 +1,7 @@
 #include "images.h"
 #include "gpu_view.h"
 #include "../gpu/jpeg.h"
+#include "../gpu/rgba.h"
 #include "../gpu/pictures.h"
 #include "../../runtime/threading.h"
 #include "../../ui/layout/images.h"
@@ -155,33 +156,6 @@ void x11_image_decoder(const char *mime, X11ImageDecoder decode) {
   decoders[decoder_count++].decode = decode;
 }
 
-/* Raw straight RGBA from a module canvas: little-endian dimensions, then pixels. */
-static int rgba_dimensions(const AppImage *source, int *w, int *h) {
-  if (source->length < 8) {
-    return 0;
-  }
-  const unsigned char *b = source->bytes;
-  unsigned width = b[0] | b[1] << 8 | b[2] << 16 | (unsigned)b[3] << 24;
-  unsigned height = b[4] | b[5] << 8 | b[6] << 16 | (unsigned)b[7] << 24;
-  if (!dimensions(width, height) || source->length - 8 != (size_t)width * height * 4) {
-    return 0;
-  }
-  *w = (int)width;
-  *h = (int)height;
-  return 1;
-}
-
-static unsigned char *decode_rgba(const AppImage *source, int *w, int *h) {
-  if (!rgba_dimensions(source, w, h)) {
-    return NULL;
-  }
-  unsigned char *rgba = malloc(source->length - 8);
-  if (rgba) {
-    memcpy(rgba, source->bytes + 8, source->length - 8);
-  }
-  return rgba;
-}
-
 static unsigned char *decode(const AppImage *source, int *w, int *h, Whole *whole);
 
 static unsigned char *decode_file(const ZxPictureFile *place, int resource, int *w,
@@ -212,7 +186,7 @@ static unsigned char *decode(const AppImage *source, int *w, int *h, Whole *whol
                        whole);
   }
   if (!strcmp(source->mime, "image/x-ziran-rgba")) {
-    return decode_rgba(source, w, h);
+    return gpu_decode_rgba(source, w, h);
   }
   if (!strcmp(source->mime, "image/png")) {
     png_image png = {.version = PNG_IMAGE_VERSION};
@@ -329,7 +303,7 @@ static int measure(const AppImage *source, int *w, int *h) {
         entry->h = head.h;
       }
     } else if (!strcmp(source->mime, "image/x-ziran-rgba")) {
-      rgba_dimensions(source, &entry->w, &entry->h);
+      gpu_rgba_dimensions(source, &entry->w, &entry->h);
     } else {
       GdkPixbufLoader *loader =
           gdk_pixbuf_loader_new_with_mime_type(source->mime, NULL);

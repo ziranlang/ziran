@@ -1,4 +1,5 @@
 #include "three_snapshot.h"
+#include "rgba.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -220,7 +221,11 @@ static AppImage image(Snapshot *s, const AppImage *src, int srgb) {
                      loaded.decode_edge);
   if (!e && !s->failed) {
     int w = 0, h = 0;
-    unsigned char *rgba = s->cache->decode(&loaded, &w, &h);
+    /* Raster canvas handles already contain straight pixels. Platform image
+     * codecs only accept encoded files. */
+    unsigned char *rgba = loaded.mime && !strcmp(loaded.mime, "image/x-ziran-rgba")
+                              ? gpu_decode_rgba(&loaded, &w, &h)
+                              : s->cache->decode(&loaded, &w, &h);
     if (!rgba && w < 0) {
       s->pending = 1;
       return dst;

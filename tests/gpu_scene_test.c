@@ -269,6 +269,27 @@ static void snapshot_test(void) {
   gpu_three_frame_release(frame);
   picture_test(&original);
   cache = gpu_three_cache_create(decode);
+  /* A canvas is straight RGBA, including translucent lettering. It must
+   * never reach the encoded-image callback, even with a bad header. */
+  unsigned char canvas[] = {2, 0, 0, 0, 1, 0, 0, 0, 240, 30, 5, 64, 1, 2, 3, 0};
+  AppImage saved = material.map;
+  material.map = (AppImage){.mime = "image/x-ziran-rgba",
+                            .bytes = canvas,
+                            .length = sizeof canvas,
+                            .resource = 41};
+  Scene3d *painted = gpu_three_snapshot(cache, &original);
+  assert(painted);
+  p = gpu_three_snapshot_decode(&painted->draws[0].material->map, &w, &h);
+  assert(p && w == 2 && h == 1 && !memcmp(p, canvas + 8, 8));
+  free(p);
+  gpu_three_snapshot_destroy(painted);
+  material.map.length--;
+  assert(!gpu_three_snapshot(cache, &original));
+  material.map.length++;
+  material.map.resource++;
+  canvas[3] = 255;
+  assert(!gpu_three_snapshot(cache, &original));
+  material.map = saved;
   material.map.bytes = broken;
   assert(!gpu_three_snapshot(cache, &original));
   material.map.resource = -4;

@@ -105,3 +105,31 @@ The final Linux random tree run made 1,086,210 style computations over 800
 edits. It passed the sanitized comparison and the 40,000-step memory check
 (144,868 to 151,216 KiB peak after 4,000 and 40,000 steps). An earlier
 recovery-only trial exceeded the 5% growth threshold at 5.92%.
+
+## Named day updates on the Moto
+
+`day-bindings.csv` records four check-ins per size and build with the same
+`moto-habits.py` protocol. Build 290 uses Habits `2e1b3f0`, the Breeze changes
+in `640ebe71d`, and Ziran's named bindings in `58a7e1016`. Build 291 uses the
+same Habits code, Breeze `f20c19d21` and Ziran `26adfc277` with structural
+selector candidate reuse. Both include temporary Android timing probes. The
+later launcher username change was outside these measurements.
+
+- `mounted` includes hidden check images that keep the cell shape stable.
+  `refreshed` sums the producer ranges for the cell, wallet and progress
+  indicator. The runtime still visits other nodes for storage, styles and layout.
+- `patch_ms` measures `zx_ui_refresh_targets` from logcat's millisecond
+  timestamps (about 1 ms uncertainty). `pre_layout_ms` and `layout_ms` time
+  the binding frame before and during `bundle_layout_all` with CLOCK_MONOTONIC.
+  `ui_ms` sums these intervals. It excludes gesture processing, model updates,
+  rendering and presentation. Dispatch includes those UI intervals.
+- `received_to_dispatch_ms` starts at native receipt. Swap and presentation
+  bounds start at Android event time. The save bound uses the JSON observer.
+  Each size has one cold sample. Keep outliers in comparisons.
+
+Build 291 reduced the estimated first response from 133–135 to 115–117 ms
+at 60 habits and from 135–137 to 112–114 ms at 200. Both first swaps returned
+within 81 ms. The 100 ms presentation target remains open. In a separate
+60-habit run with build 289, settled screen captures alternated between
+2,085 and zero selected pixels on each tap. Those captures do not identify
+the first frame containing the change.

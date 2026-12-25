@@ -11,6 +11,14 @@ const slides = ["alpha", "bravo", "charlie", "delta", "echo"];
 let builds = 0;
 const fixed: any = (
   <div id="tools">
+    <img
+      id="art"
+      alt=""
+      onFrame={() => {
+        stamp(100 + page.value);
+        return false;
+      }}
+    />
     <span id="label">{() => String(++builds)}</span>
   </div>
 );

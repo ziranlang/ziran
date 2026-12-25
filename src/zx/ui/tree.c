@@ -150,6 +150,8 @@ static int paged_tree, style_count, next_root;
  * A new stylesheet or viewport also invalidates nodes outside a binding. */
 static unsigned long styled_revision;
 static NativeRegion *prior_regions;
+/* Frame entries hold indices only. Their handlers stay in prior_events. */
+static ZxUiFrames prior_frames;
 
 static struct RegionSlot {
   ZxHeap *token;
@@ -1030,6 +1032,15 @@ static int restore_region(ZxValue token, Node *parent) {
       !matched && (prior_age || css_tree_info_needed() || !same_ancestors(id, old_id));
   for (int i = id + 1; i < end; i++) {
     const Node *node = &prior_nodes[i - offset];
+    if (node->image.load) {
+      const ZxImageProvider *provider =
+          zx_image_provider_for(zx_ui.runtime, -node->image.resource);
+      if (prior_age || !provider || provider->load != node->image.load ||
+          provider->host != node->image.source ||
+          provider->result != node->image.result) {
+        return 0;
+      }
+    }
     if ((node->control_state & pointer) != zx_ui.pointer.state[i] ||
         (restyle &&
          (ui_elements[node->tag].kind == ELEM_INLINE || node->inline_offset)) ||
@@ -1103,6 +1114,23 @@ static int restore_region(ZxValue token, Node *parent) {
   for (size_t i = 0; i < events; i++) {
     append_value(zx_ui.events, prior_events.heap->items[region->first_event + i]);
   }
+  /* Preserve dispatch order while moving the region to its new page slot.
+   * Start each handler with the scheduling state of a fresh mount. */
+  for (size_t j = 0; j < prior_frames.count; j++) {
+    const ZxUiFrame *frame = &prior_frames.items[j];
+    if (frame->node <= old_id || frame->node >= region->end) {
+      continue;
+    }
+    /* A cached paint list would replay old sources and image owners. */
+    parent->retained_end = 0;
+    int types = frame->transition_types;
+    if (types != EVENT_ENTRY) {
+      types += event_offset;
+    }
+    zx_frames_add_transition(&zx_ui.frames, frame->node + offset,
+                             frame->event + event_offset, types, frame->background);
+    zx_ui.frames.items[zx_ui.frames.count - 1].tells = frame->tells;
+  }
   restore_refs(old_id + 1, region->end, offset);
   prior_region_index[slot].index = -1;
   regions[id] = (NativeRegion){token,
@@ -1116,14 +1144,21 @@ static int restore_region(ZxValue token, Node *parent) {
   return 1;
 }
 
-static int can_retain_region(int id) {
+static int can_retain_region(int id, size_t first_frame, int drawn) {
   Bundle *b = zx_ui.bundle;
+  /* Only an explicit memo can promise fixed image geometry and callbacks. */
+  for (size_t j = first_frame; j < zx_ui.frames.count; j++) {
+    if (drawn || b->node[zx_ui.frames.items[j].node].tag != UI_TAG_img) {
+      return 0;
+    }
+  }
   for (int i = id + 1; i < b->nnode; i++) {
     const Node *n = &b->node[i];
     if (!strcmp(retained[i].css.tag, "label") || n->child || n->dialog_open ||
         n->popover_open || n->placeholder_style || n->scene3d || n->option_label ||
-        n->option_value || n->range || n->image.load || choice_kind(n) || n->details ||
-        !strcmp(retained[i].css.tag, "select")) {
+        n->option_value || n->range ||
+        (n->image.load && (drawn || first_frame == zx_ui.frames.count)) ||
+        choice_kind(n) || n->details || !strcmp(retained[i].css.tag, "select")) {
       return 0;
     }
     if (regions[i].token.type == ZX_ARRAY) {
@@ -1174,12 +1209,12 @@ static void build_children(ZxValue element, Node *parent, int depth,
   size_t first_event = zx_ui.events.heap->length;
   build(children, parent, depth + 1, css);
   int id = parent->arg;
-  if (!zx_ui_interrupted() && frame_count == zx_ui.frames.count &&
-      revision == css_revision() && b->nstyle - style == b->nnode - id - 1 &&
-      (!drawn || reads == zx_ui_reads) && can_retain_region(id)) {
+  if (!zx_ui_interrupted() && revision == css_revision() &&
+      b->nstyle - style == b->nnode - id - 1 && (!drawn || reads == zx_ui_reads) &&
+      can_retain_region(id, frame_count, drawn)) {
     size_t end = zx_ui.events.heap->length;
     /* A drawn part gets a stored layout when it is kept for the first time. */
-    parent->retained_end = drawn ? 0 : b->nnode;
+    parent->retained_end = drawn || frame_count != zx_ui.frames.count ? 0 : b->nnode;
     regions[id] = (NativeRegion){
         token, revision, b->nnode, style, first_event, end, retain_region_token(token)};
     region_count++;
@@ -1932,6 +1967,19 @@ static void save_prior_tree(void) {
     memset(prior_region_index, 0, region_slots * sizeof *prior_region_index);
   }
   prior_binding_values = binding_values;
+  if (zx_ui.frames.count > prior_frames.capacity) {
+    zx_frames_dispose(&prior_frames);
+    prior_frames.items = malloc(zx_ui.frames.count * sizeof *prior_frames.items);
+    if (!prior_frames.items) {
+      zx_error("cannot retain image callbacks");
+    }
+    prior_frames.capacity = zx_ui.frames.count;
+  }
+  prior_frames.count = zx_ui.frames.count;
+  if (prior_frames.count) {
+    memcpy(prior_frames.items, zx_ui.frames.items,
+           prior_frames.count * sizeof *prior_frames.items);
+  }
   save_refs();
   for (int i = 0; i < b->nnode; i++) {
     if (prior_regions[i].token.type != ZX_ARRAY) {
@@ -2543,6 +2591,7 @@ void zx_ui_tree_clear(void) {
   free(document_css);
   document_css = NULL;
   forget_prior_tree();
+  zx_frames_dispose(&prior_frames);
   free(prior_nodes);
   free(prior_styles);
   free(prior_bindings);

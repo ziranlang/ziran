@@ -11,7 +11,7 @@
 - Android displays AVIF pictures and 3D textures on older devices and handles painted canvas labels without crashing.
 
 - Android scans new text and emoji images faster on ARM devices.
-- Lists reuse unchanged rows and can refresh individual controls together after a tap.
+- Lists reuse unchanged rows, text and styles when a tap updates individual controls.
 - Android apps can keep a custom launch layout visible until the first updated screen is ready.
 
 - Vertical fades use a single texture column where possible, reducing first-swipe stalls on Android.

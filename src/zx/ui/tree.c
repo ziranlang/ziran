@@ -2693,16 +2693,23 @@ static CssNames document_names(const Bundle *b) {
   return both;
 }
 
-/* The structural filter reads only tree links, tag, id and classes. A binding
- * batch preserving those can reuse the candidate set. Always match candidates
- * again, including relatives outside the batch, for state and attribute edits. */
-static void finish_tree_styles(Bundle *b, int restyle_all, int reuse_candidates) {
+static void link_siblings(Bundle *b) {
   sibling_info(b, b->rootkids, b->nrootkids);
   for (int i = 0; i < b->nnode; i++) {
     const Node *node = &b->node[i];
     if (node->nkids) {
       sibling_info(b, node->kids, node->nkids);
     }
+  }
+}
+
+/* The structural filter reads only tree links, tag, id and classes. A binding
+ * batch preserving those can reuse the candidate set. Always match candidates
+ * again, including relatives outside the batch, for state and attribute edits. */
+static void finish_tree_styles(Bundle *b, int restyle_all, int reuse_candidates,
+                               int linked) {
+  if (!linked || restyle_all) {
+    link_siblings(b);
   }
   /* The first pass already styled unrelated branches. Descendants of a
    * possible target still need inheritance and custom properties. */
@@ -2808,13 +2815,6 @@ static void settle_directions(Bundle *b, int first, int end) {
  * rules match outside the rebuilt nodes. Only those nodes, styled before their
  * siblings and children were linked, need the structural pass. */
 static void finish_binding_styles(Bundle *b, int first, int end) {
-  sibling_info(b, b->rootkids, b->nrootkids);
-  for (int i = 0; i < b->nnode; i++) {
-    const Node *node = &b->node[i];
-    if (node->nkids) {
-      sibling_info(b, node->kids, node->nkids);
-    }
-  }
   static unsigned char affected[BUNDLE_MAX_NODE];
   css_cache_tree(1);
   body_css.first_child = b->nrootkids ? &retained[b->rootkids[0]].css : NULL;
@@ -2837,6 +2837,9 @@ static void finish_binding_styles(Bundle *b, int first, int end) {
 /* Move every live arena reference before recycling the other arena. Memoized
  * rows own the other arena and therefore request ordinary reconciliation. */
 static void bindings_storage_advance(void) {
+  if (!zx_css_storage_compact()) {
+    return;
+  }
   zx_css_storage_advance();
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
     Node *node = &zx_ui.bundle->node[i];
@@ -2985,8 +2988,8 @@ static int refresh_binding(int index, int *same_names) {
     BindingBackup *old = &binding_backup[i - index];
     Node *a = &old->node, *next = &b->node[i];
     same = a->tag == next->tag && a->parent == next->parent &&
-           same_text(a->key, next->key) && a->nkids == next->nkids &&
-           a->style_id == next->style_id &&
+           a->opener == next->opener && same_text(a->key, next->key) &&
+           a->nkids == next->nkids && a->style_id == next->style_id &&
            a->placeholder_style == next->placeholder_style && !next->dialog_open &&
            !next->popover_open && (i != index || !next->inline_offset) &&
            old->binding.end - old->binding.first == bindings[i].end - bindings[i].first;
@@ -3038,6 +3041,18 @@ static int refresh_binding(int index, int *same_names) {
       bindings[i] = old->binding;
       /* The parents and counts are the same, so the child lists are too. */
       b->node[i].kids = old->node.kids;
+      /* Verified identical tags, parents, openers and child counts. The
+       * retained array has stable addresses. Only text has a new owner. */
+      CssNode *css = &retained[i].css;
+      const CssNode *prior = &old->input.css;
+      css->child_elements = prior->child_elements;
+      css->child_count = prior->child_count;
+      css->previous_sibling = prior->previous_sibling;
+      css->next_sibling = prior->next_sibling;
+      css->first_child = prior->first_child;
+      css->type_index = prior->type_index;
+      css->type_count = prior->type_count;
+      css->text = b->node[i].text;
       b->node[i].image.frame_x = old->node.image.frame_x;
       b->node[i].image.frame_y = old->node.image.frame_y;
       dispose_node(&old->node);
@@ -3046,7 +3061,7 @@ static int refresh_binding(int index, int *same_names) {
     if (!same_names) {
       int restyle_all = styled_revision != css_revision();
       if (restyle_all || (css_tree_info_needed() && !same_inputs)) {
-        finish_tree_styles(b, restyle_all, 0);
+        finish_tree_styles(b, restyle_all, 0, 1);
       } else if (css_tree_info_needed()) {
         finish_binding_styles(b, index, mount.end_node);
       }
@@ -3141,7 +3156,7 @@ int zx_ui_refresh_targets(ZxValue targets) {
   Bundle *b = zx_ui.bundle;
   int restyle_all = styled_revision != css_revision();
   if (restyle_all || css_tree_info_needed()) {
-    finish_tree_styles(b, restyle_all, same_names && !restyle_all);
+    finish_tree_styles(b, restyle_all, same_names && !restyle_all, 1);
   }
   settle_directions(b, 0, b->nnode);
   styled_revision = css_revision();
@@ -3285,7 +3300,7 @@ void zx_ui_tree_refresh(void) {
     free(positions[i].id);
   }
   if (css_tree_info_needed()) {
-    finish_tree_styles(zx_ui.bundle, styles_before != zx_ui.stylesheet_count, 0);
+    finish_tree_styles(zx_ui.bundle, styles_before != zx_ui.stylesheet_count, 0, 0);
   }
   automatic_directions = 0;
   settle_directions(zx_ui.bundle, 0, zx_ui.bundle->nnode);

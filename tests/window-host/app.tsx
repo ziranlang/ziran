@@ -39,6 +39,17 @@ export function accessibility() {
   return (native("window.accessibilityEnabled") as () => boolean)();
 }
 
+// Both operations must resolve before the runner opens a window.
+export function beforeOpen() {
+  const measure = native("window.textSize") as (
+    text: string,
+    size: number,
+    weight: number
+  ) => unknown;
+  const detach = native("window.detachPopover") as (id: string) => boolean;
+  return [measure("A", 14, 400) === undefined, typeof detach === "function"];
+}
+
 export function invalidPlayback() {
   return (native("window.backgroundPlayback") as () => boolean)();
 }

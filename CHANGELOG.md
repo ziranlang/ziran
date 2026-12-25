@@ -7,7 +7,7 @@
 - Fast swipes keep virtual lists within their painted rows while the next rows are prepared.
 - Refresh the Jungle Academy application benchmark for the current library: startup, first interaction, chapter-grid scrolling, total interaction and peak memory, measured for the interpreter and native AOT execution modes of the same compiler, and the same scenes on a Moto e6 play through the device AOT package.
 - The portable spreadsheet engine joins the SDK as `ziran/spreadsheet`, with formulas, looks, undo, charts and `.gnumeric`, `.xlsx`, `.ods` and CSV files.
-- Linux apps can show a persistent popover in its own movable, always-on-top window.
+- Linux apps can use floating popovers and text measurement without a missing window binding at startup.
 - Packaged AVIF pictures now display on Android versions before Android 12.
 
 - Android scans new text and emoji images faster on ARM devices.

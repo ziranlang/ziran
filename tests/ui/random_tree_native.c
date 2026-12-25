@@ -62,6 +62,7 @@ static void snapshot(ZxRuntime *r, uint64_t out[PARTS]) {
       out[CHILDREN] = number(out[CHILDREN], n->kids[j]);
     }
     out[CHILDREN] = number(text(out[CHILDREN], n->text), n->tag);
+    out[LAYOUT] = number(out[LAYOUT], b->style[n->style_id].color);
     const int box[] = {n->parent, n->nkids, n->x, n->y, n->w, n->h};
     out[LAYOUT] = bytes_hash(out[LAYOUT], box, sizeof box);
   }

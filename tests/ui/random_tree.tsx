@@ -4,6 +4,7 @@ import { native, signal } from "ziran";
 
 const stamp = native("test.stamp") as (value: number) => void;
 let seed = 7;
+
 function random(limit: number): number {
   seed = (seed * 1103515245 + 12345) % 2147483648;
   return Math.floor((seed / 2147483648) * limit);
@@ -15,6 +16,7 @@ interface Row {
   cells: number[];
   body: any;
 }
+
 const layouts = [
   "display:flex",
   "display:flex;flex-direction:column",
@@ -104,6 +106,7 @@ function change() {
   }
   version.value++;
 }
+
 for (let i = 0; i < 30; i++) {
   rows.push(makeRow());
 }
@@ -136,7 +139,8 @@ export default () => (
       {live()}
     </div>
     <p>after</p>
-    <main>
+    <style>{`main > div:nth-child(even) p { color: #245678 } #alternate li { color: #753210 }`}</style>
+    <main id={version.value % 3 === 0 ? "alternate" : "normal"}>
       {rows.map((row) => (
         <div key={"row" + row.id}>{body(row)}</div>
       ))}

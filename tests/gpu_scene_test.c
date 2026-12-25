@@ -1555,6 +1555,17 @@ static GpuScene *list_at(double time, int start, float scale, int gliding,
     a->paint[first].shape_count = rounded;
   }
   int to = a->npaint;
+  /* A short thumb, as on a long list. It travels the remaining 72 points. */
+  float rate = (port.h - 8.f) / (ROWS * HIGH - port.h);
+  a->bar[a->nbar++] = (AppScrollbar){.from = from,
+                                     .after = to,
+                                     .travel = {0, rate},
+                                     .x = port.x + port.w - 4,
+                                     .y = port.y + start * rate,
+                                     .w = 4,
+                                     .h = 8,
+                                     .clip = port,
+                                     .color = 0xff00ff};
   rect(a, 100, 0, 6, 128, 0, 0x00ffff);
   for (int i = 0; i <= STEPS; i++) {
     double at = time + 8 * i;
@@ -1644,12 +1655,52 @@ static void follow_test(GpuRenderer *renderer) {
   assert(gpu_scene_moves_until(s, &hold) == 1100);
   gpu_scene_move(s, 1300, &hold);
   same_list(renderer, s, (int)lround(g.place / 2.0));
+  /* A third contact displaces the first from the input history. A redraw of
+   * this scene must not return either the rows or the thumb to the start. */
+  hold.finger[1] = hold.finger[0];
+  hold.finger[0] = (GpuFinger){.gesture = 9, .y = 290, .time = 1320};
+  assert(!gpu_scene_move(s, 1330, &hold));
+  same_list(renderer, s, (int)lround(g.place / 2.0));
   /* A slow one stays, and so does a pager's page. */
   *finger = (GpuFinger){.gesture = 7, .released = 1, .y = 290, .time = 1400};
   finger->speed_y = finger->slowest = 100;
   gpu_scene_move(s, 1500, &hold);
   same_list(renderer, s, 105);
   gpu_scene_destroy(s);
+}
+
+/* Each new finger catches a fast fling and sends it back before it settles. */
+static void reversal_test(GpuRenderer *renderer) {
+  int offset = 200;
+  for (int i = 0; i < 12; i++) {
+    double time = 1000 + i * 50;
+    int speed = i % 2 ? -8000 : 8000;
+    AppFollow follow = {.gesture = i + 1,
+                        .down = 1,
+                        .finger = 120,
+                        .density = 2,
+                        .offset = offset,
+                        .most = 472,
+                        .way = 1,
+                        .friction = GLIDE_FRICTION};
+    GpuScene *s = list_at(time, offset, 1, 1, &follow);
+    GpuHold hold = {.finger = {{.gesture = i + 2, .time = time + 40},
+                               {.gesture = i + 1,
+                                .y = 120,
+                                .time = time,
+                                .released = 1,
+                                .speed_y = speed,
+                                .stopped = time + 40}}};
+    Glide g;
+    ui_glide_start(&g, time, 2, GLIDE_FRICTION, 2 * offset, speed, INT_MIN, INT_MAX, 0);
+    for (int ms = 8; ms <= 48; ms += 8) {
+      ui_glide_move(&g, time + (ms > 40 ? 40 : ms));
+      gpu_scene_move(s, time + ms, &hold);
+      same_list(renderer, s, (int)lround(g.place / 2.0));
+    }
+    offset = (int)lround(g.place / 2.0);
+    gpu_scene_destroy(s);
+  }
 }
 
 /* The window slides a list on to where the program would draw it: rows come into sight
@@ -2329,6 +2380,7 @@ int main(void) {
   for (rounded = 0; rounded < 2; rounded++) {
     list_test(renderer);
     follow_test(renderer);
+    reversal_test(renderer);
   }
   stretch_test(renderer);
   pace_test();

@@ -2113,14 +2113,12 @@ size_t gpu_scene_batch_count(const GpuScene *s) {
   return s ? s->batch_count : 0;
 }
 
-/* From here on the commands follow POSES through the coordinates OUTER. */
-static int motion_add(GpuBuilder *b, const AppPose *poses, int count, uint64_t owners,
-                      const float *outer, int fades) {
+/* From here on the commands follow the stored poses through the coordinates OUTER. */
+static int motion_range(GpuBuilder *b, int pose, int count, uint64_t owners,
+                        const float *outer, int fades) {
   GpuScene *s = b->scene;
   if (!grow((void **)&s->motions, &s->motion_capacity, s->motion_count + 1,
-            sizeof *s->motions) ||
-      !grow((void **)&s->poses, &s->pose_capacity, s->pose_count + count,
-            sizeof *s->poses)) {
+            sizeof *s->motions)) {
     fail(b, "motion allocation failed");
     return -1;
   }
@@ -2128,15 +2126,27 @@ static int motion_add(GpuBuilder *b, const AppPose *poses, int count, uint64_t o
   *m = (GpuMotion){.first = (int)s->batch_count,
                    .clips = b->state.clip_count,
                    .fade = fades ? (int)s->batch_count : -1,
-                   .pose = (int)s->pose_count,
+                   .pose = pose,
                    .count = count,
                    .owners = owners,
-                   .now = poses[0]};
+                   .now = s->poses[pose]};
   memcpy(m->outer, outer, sizeof m->outer);
-  memcpy(s->poses + s->pose_count, poses, count * sizeof *s->poses);
-  s->pose_count += count;
   b->split = 1;
   return (int)s->motion_count++;
+}
+
+static int motion_add(GpuBuilder *b, const AppPose *poses, int count, uint64_t owners,
+                      const float *outer, int fades) {
+  GpuScene *s = b->scene;
+  if (!grow((void **)&s->poses, &s->pose_capacity, s->pose_count + count,
+            sizeof *s->poses)) {
+    fail(b, "motion allocation failed");
+    return -1;
+  }
+  int pose = (int)s->pose_count;
+  memcpy(s->poses + pose, poses, count * sizeof *s->poses);
+  s->pose_count += count;
+  return motion_range(b, pose, count, owners, outer, fades);
 }
 
 /* Follow the group that OPEN begins, if the scene says where it goes. OUTER are its
@@ -2184,7 +2194,6 @@ static void slide_end(GpuBuilder *b, Slide *open) {
   b->sliding = 0;
   b->slide = NULL;
   b->state.clip_count -= open->clips;
-  open->slide = NULL;
 }
 
 /* Slides start at paint AT. Those in others are left to the program. */
@@ -2380,7 +2389,10 @@ static int motion_apply(GpuScene *s, GpuMotion *m, const AppPose *to) {
   compose(from, back, step);
   compose(next, step, step);
   compose(outer, step, step);
-  whole_step(s, m, to, step);
+  /* Bar geometry, unlike the list's rows, is recorded at fractional positions. */
+  if (!m->thumb[0] && !m->thumb[1]) {
+    whole_step(s, m, to, step);
+  }
   static const double rest[6] = {1, 0, 0, 1, 0, 0};
   if (to->opacity == m->now.opacity && !memcmp(step, rest, sizeof rest)) {
     m->now = *to; /* less than a pixel */
@@ -2495,7 +2507,17 @@ int gpu_scene_move(GpuScene *s, double time, const GpuHold *hold) {
     GpuMotion *m = &s->motions[i];
     AppPose to = app_motion_at(s->poses + m->pose, m->count, held(m, time, hold));
     if (m->follows) {
-      to.transform[s->follow.down ? 5 : 4] = follow_shift(&s->follow, hold, time);
+      const GpuFinger *finger = follow_finger(&s->follow, hold);
+      if (!finger) {
+        /* Later touches displaced this gesture. Keep its last displayed place. */
+        continue;
+      }
+      to.transform[s->follow.down ? 5 : 4] = follow_shift(&s->follow, finger, time);
+    }
+    if (m->thumb[0] || m->thumb[1]) {
+      /* The contents translate opposite to the scroll offset. */
+      to.transform[4] *= -m->thumb[0];
+      to.transform[5] *= -m->thumb[1];
     }
     if (to.opacity != m->now.opacity ||
         memcmp(to.transform, m->now.transform, sizeof to.transform)) {
@@ -2580,15 +2602,34 @@ static int paint(GpuBuilder *b, const App *a, const AppPaint *p) {
   }
 }
 
-static int bars(GpuBuilder *b, const App *a, int after) {
+static int bars(GpuBuilder *b, const App *a, int after, const Slide *ending) {
   for (int i = 0; i < a->nbar; i++) {
     const AppScrollbar *s = &a->bar[i];
     if (s->after != after) {
       continue;
     }
-    if (!gpu_builder_push(b, NULL, &s->clip) ||
-        !gpu_builder_round_fill(b, s->x, s->y, s->w, s->h, 0, s->color)) {
+    if (!gpu_builder_push(b, NULL, &s->clip)) {
       return 0;
+    }
+    /* Keep the track fixed. Only the thumb shares the closing list's glide or
+     * finger, including the moment a new touch stops it. */
+    int at = -1;
+    if (ending && ending->slide->from == s->from && (s->travel[0] || s->travel[1])) {
+      const GpuMotion *list = &b->scene->motions[ending->motion];
+      at = motion_range(b, list->pose, list->count, list->owners, b->state.matrix, 0);
+      if (at < 0) {
+        return 0;
+      }
+      GpuMotion *thumb = &b->scene->motions[at];
+      thumb->follows = b->scene->motions[ending->motion].follows;
+      memcpy(thumb->thumb, s->travel, sizeof thumb->thumb);
+    }
+    if (!gpu_builder_round_fill(b, s->x, s->y, s->w, s->h, 0, s->color)) {
+      return 0;
+    }
+    if (at >= 0) {
+      b->scene->motions[at].end = (int)b->scene->batch_count;
+      b->split = 1;
     }
     gpu_builder_pop(b);
   }
@@ -2703,12 +2744,18 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
       break;
     }
     int stretches = a->stretch.amount && a->stretch.from < a->stretch.to;
-    if (open.slide && open.slide->to == i) {
+    int ending = open.slide && open.slide->to == i;
+    if (ending) {
       slide_end(&b, &open);
     }
+    if (!picture && !bars(&b, a, i, ending ? &open : NULL)) {
+      break;
+    }
+    if (ending) {
+      open.slide = NULL;
+    }
     if (!picture &&
-        (!bars(&b, a, i) ||
-         (stretches && i == a->stretch.to && !stretch_end(&b, &a->stretch)) ||
+        ((stretches && i == a->stretch.to && !stretch_end(&b, &a->stretch)) ||
          !glows(&b, a, i) ||
          (stretches && i == a->stretch.from && !stretch_begin(&b, &a->stretch)) ||
          !slide_begin(&b, a, i, depth, &open))) {

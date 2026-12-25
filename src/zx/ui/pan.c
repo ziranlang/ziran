@@ -343,7 +343,9 @@ static void place_bar(App *scene, ScrollBox *box, double now) {
   /* The scenes are compared byte by byte, so what lies between the fields stays zero.
    */
   AppScrollbar *bar = &scene->bar[scene->nbar++];
+  bar->from = box->content.from.paint;
   bar->after = box->content.to.paint;
+  bar->travel[down] = (size - length) / most;
   bar->x = down ? node->x + node->w - BAR_SIZE : node->x + start;
   bar->y = down ? node->y + start : node->y + node->h - BAR_SIZE;
   bar->w = down ? BAR_SIZE : length;

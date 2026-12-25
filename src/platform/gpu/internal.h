@@ -55,8 +55,9 @@ typedef struct {
   float outer[6];  /* its enclosing coordinates */
   int pose, count; /* its places in GpuScene.poses */
   uint64_t owners;
-  int follows; /* a finger, as GpuScene.follow says */
-  AppPose now; /* the place its vertices have */
+  int follows;    /* a finger, as GpuScene.follow says */
+  float thumb[2]; /* for a scrollbar sharing the list's poses */
+  AppPose now;    /* the place its vertices have */
 } GpuMotion;
 
 /* Quads that appear from one moment to another. */

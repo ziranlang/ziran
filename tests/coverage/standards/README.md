@@ -149,7 +149,8 @@ character productions use representative XML names.
 Run `npm run coverage:compression -- --require-complete` on Linux with a C99
 compiler, Python zlib and `liblz4.so.1`. This builds only `codecs.c` and
 `deflate.c` in a temporary shared library. Each encoder row requires all four
-levels on all three inputs to decode byte-for-byte independently. Decoder rows
+levels on every input to decode byte-for-byte independently. LZ4 also tests
+65,535 and 65,536 bytes across the compact match table boundary. Decoder rows
 use independent streams or explicit wire vectors. The LZ4 size prefix belongs
 to the API. Offset zero is invalid by specification even if liblz4 accepts it.
 The report records library versions, source hashes and the compiled artifact hash.

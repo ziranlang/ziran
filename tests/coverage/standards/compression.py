@@ -80,7 +80,13 @@ def vectors(lz4):
         blocks.append((buf.raw[:size], data))
     yield (LZ4, 'decode'), blocks
     for fmt in range(4):
-        yield (fmt, 'encode'), [(data, data) for data in corpus]
+        inputs = corpus
+        if fmt == LZ4:
+            # Exercise both sides of the 16-bit position table cutoff, including
+            # matches near the end of a block after many distinct probes.
+            prefix = bytes((i * i // 257 + i) % 256 for i in range(65536))
+            inputs = corpus + [prefix[:n - 64] + prefix[32768:32832] for n in (65535, 65536)]
+        yield (fmt, 'encode'), [(data, data) for data in inputs]
 
     fixed = packed(run, -15, strategy=zlib.Z_FIXED)
     dynamic = packed(binary, -15)

@@ -1,7 +1,8 @@
 # Jungle Academy on Linux
 
 From Ziran with the sibling `../waozi/jungle` checkout and its assets available,
-run the following with Python 3.11+, Pillow with XCB, Xvfb and xdotool.
+run the following with Python 3.11+, Pillow with XCB, Xvfb, xdotool and
+tesseract with the eng language.
 
 ```sh
 tests/benchmarks/applications/run --app jungle --platform linux --output /tmp/jungle.json
@@ -44,9 +45,24 @@ checkpoint. All timings include dispatch, polling and readback on a private
 Xvfb display, and measure visible transitions, with no per-frame or hardware
 GPU claims. Wheel input is used because the shelves do not pan on a dragged
 mouse pointer; a touch device swipes the same scenes instead. The Picture
-dictionaries screen is outside the walk because some of its per-language card
-titles currently render as changing wrong glyphs; no measured screen shows
-that corruption. There is no stock React Native reference in this report.
+dictionaries screen is measured outside the timed walk, so the five metrics
+and linux.json stay untouched. [captions.py](captions.py) packages the app
+with the checkout compiler, runs only the native AOT participant on a private
+display with an isolated profile, opens the shelf from the chooser and reads
+the second row of English card titles — the titles the renderer corrupted —
+with tesseract. Each stage captures every card `rounds` times
+([captions-en.json](captions-en.json) holds the expected titles), once at
+arrival and once after a genuine reopen of a dictionary, and the run fails
+unless every capture reads the expected English words and every capture in a
+stage reads identically:
+
+```sh
+tests/benchmarks/applications/jungle/captions.py
+```
+
+Omitting `--json` writes [captions-linux.json](captions-linux.json); update
+its SHA-256 and measurement time in `../../suites/run-status.json` when
+publishing a run. There is no stock React Native reference in this report.
 
 # Jungle Academy on the Moto
 

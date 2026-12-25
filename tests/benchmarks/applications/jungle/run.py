@@ -21,10 +21,11 @@ APP = ROOT.parent / 'waozi/jungle'
 
 # The four horizontal bands cover the illustrated part of each screen.
 EXPECTED = json.loads((HERE / 'regions.json').read_text())
-# (checkpoint, action, kind): 'settle' waits for the first library frame, 'tap'
+# (checkpoint, action, kind): 'settle' waits for the first welcome frame, 'tap'
 # clicks a card, chip or half of a reader page, 'scroll' wheels the Mowgli
 # chapter grid from its top, 'resize' reflows to the portrait phone size.
-WALK = [('library', None, 'settle'), ('pictures', (220, 330), 'tap'),
+WALK = [('welcome', None, 'settle'), ('library', (175, 420), 'tap'),
+        ('pictures', (220, 330), 'tap'),
         ('landscapes', (896, 88), 'tap'), ('animals', (265, 88), 'tap'),
         ('book', (100, 250), 'tap'), ('page2', (960, 360), 'tap'),
         ('page1', (200, 360), 'tap'), ('shelf', (30, 30), 'tap'),
@@ -155,8 +156,8 @@ def measure(package, options, revisions, build):
                 print(mode, i + 1, runs[mode][-1][0], flush=True)
     metrics = []
     for key, label, unit, sample in [
-        ('startup', 'Launch to illustrated library', 'ms', lambda s: s[0]['ms']),
-        ('first-interaction', 'First input to illustrated response', 'ms',
+        ('startup', 'Launch to tiger welcome', 'ms', lambda s: s[0]['ms']),
+        ('first-interaction', 'Open bookshelf to chooser', 'ms',
          lambda s: s[1]['ms']),
         ('scroll', 'Chapter-grid wheel scrolling', 'ms',
          lambda s: round(sum(f['ms'] for f in s if f['kind'] == 'scroll'), 2)),
@@ -200,6 +201,8 @@ def main():
             diff = git('diff', '--binary', 'HEAD', '--', '.', ':(exclude)tests/benchmarks')
             revisions[repo.name] = dict(commit=git('rev-parse', 'HEAD').decode().strip(),
                                          trackedDiffSha256=hashlib.sha256(diff).hexdigest() if diff else None)
+        revisions['compiler'] = dict(commit=sp.check_output(
+            ['git', 'rev-parse', 'HEAD'], cwd=ROOT / 'src/compiler', text=True).strip())
         start = monotonic()
         sp.run([ROOT / 'ziran', 'package', 'app.tsx', '-o', package], cwd=APP, check=True)
         measure(package, options, revisions, {'packageSeconds': round(monotonic() - start, 3)})

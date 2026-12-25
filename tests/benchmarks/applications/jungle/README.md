@@ -24,22 +24,22 @@ generated code, host, launch configuration and providers. The report
 fingerprints tracked edits outside the benchmark directory in both working
 trees. Local untracked inputs are outside that fingerprint.
 
-Each run starts in the book chooser, opens the Picture books shelf, switches
+Each run starts at the tiger welcome, taps Open bookshelf, selects Picture books,
+switches
 the Animals and Landscapes filters, opens the Wild animals reader, turns one
 page forward and back, returns, opens the Stories shelf, exercises the Fairy
 tales and Chapters filters, opens a fairy tale, turns one page forward and
 back, opens the Mowgli chapter grid, wheel-scrolls it, reflows to the 412 × 850
-portrait size and wheel-scrolls again. The current bookshelf mode keeps the
-other activities disabled. The runner checks both saved reading positions in
-the fresh profile. The 20 checkpoints compare mean RGB in four equal columns
+portrait size and wheel-scrolls again. The runner checks both saved reading positions in
+the fresh profile. The 21 checkpoints compare mean RGB in four equal columns
 from 20% to 50% of the window height against [regions.json](regions.json),
 recorded from visually reviewed screens. Each channel may differ by up to 8.
 These checks detect wrong paintings and screens. Review typography separately.
 
-The report records five metrics. Launch-to-library is the startup time. The
-first shelf tap to its illustrated response is the first interaction. The two
+The report records five metrics. Launch-to-welcome is the startup time. The
+Open bookshelf tap to its illustrated response is the first interaction. The two
 chapter-grid wheel-scroll steps (four clicks at 1280 × 720, two at 412 × 850)
-are summed as the scrolling measurement. Total interaction latency sums the 19
+are summed as the scrolling measurement. Total interaction latency sums the 20
 input-to-image intervals, and peak memory is the largest VmHWM observed at any
 checkpoint. All timings include dispatch, polling and readback on a private
 Xvfb display, and measure visible transitions, with no per-frame or hardware
@@ -63,6 +63,20 @@ tests/benchmarks/applications/jungle/captions.py
 Omitting `--json` writes [captions-linux.json](captions-linux.json); update
 its SHA-256 and measurement time in `../../suites/run-status.json` when
 publishing a run. There is no stock React Native reference in this report.
+
+## Linux AOT across revisions
+
+[linux.json](linux.json) uses SDK `4fe070f1`, which pins compiler `f5171b0f`.
+[linux-welcome.json](linux-welcome.json) records compiler `3fde6ec2` explicitly.
+Use `python3 -B run.py --zx01-aot --runs 3 --json linux-welcome.json` here
+to repeat the newer measurement. The app, SDK and local edits also changed,
+so the differences cannot be attributed to the compiler alone.
+
+Exclude startup and entry to the chooser because the starting screen changed.
+For each AOT run, sum the 19 `ms` values from `pictures` through the final
+portrait scroll. The median fell from 1368.56 to 1219.73 ms (10.9%). The
+Picture books tap went from 47.42 to 51.20 ms and the two scrolls combined
+from 619.04 to 624.78 ms. These are medians of three runs per build.
 
 # Jungle Academy on the Moto
 

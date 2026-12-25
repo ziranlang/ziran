@@ -235,7 +235,12 @@ int main(int argc, char **argv) {
                   zx_number(tick));
     /* Repeat without a full build across multiple CSS arena rotations. */
     for (int repeat = 0; repeat < 64; repeat++) {
+      outside_styles = 0;
       assert(zx_ui_refresh_targets(ids));
+      if (repeat) {
+        /* Stable selector inputs cannot affect the unrelated navigation. */
+        assert(!outside_styles);
+      }
     }
     assert(root_calls == initial_roots);
     uint64_t partial = snapshot();

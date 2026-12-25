@@ -197,7 +197,10 @@ if (output && (output === root || output.startsWith(root + path.sep))) {
     "Write reports outside the source checkout (for example ~/.local/share/ziran/coverage/current.json)"
   );
 }
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-coverage-"));
+// Generate relative imports from the same physical directory the compiler sees.
+const scratch = fs.mkdtempSync(
+  path.join(fs.realpathSync.native(os.tmpdir()), "ziran-coverage-")
+);
 const env: NodeJS.ProcessEnv = {
   ...process.env,
   ZIRAN_ROOT: root,

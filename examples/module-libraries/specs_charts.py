@@ -56,3 +56,7 @@ for key, component, options in [
     ]
 
 FIXTURES = {key: ['examples/module-libraries/state.c'] for key in CASES if key != 'charts/lightweight-charts'}
+
+UNEXERCISED = {
+    'charts/x-charts': 'Requires a mounted chart, tested by tests/coverage/x-charts/cases.ts.',
+}

@@ -93,6 +93,7 @@ CASES = {
 UNEXERCISED = {
     'javascript/' + name: 'Linked by the compiler for the language feature; tested by ' + test + '.'
     for name, test in {
+        'parents': 'tests/zx-image/parents_script.py',
         'clone': 'tests/zxv/clone.js',
         'regexp': 'tests/zx-image/js_regexp.py',
         'temporal': 'tests/coverage/typescript/temporal.ts',
@@ -129,3 +130,4 @@ UNEXERCISED['python/json_errors'] = ("Linked for the errors of Python's json; "
                                      'tested by the programs in tests/coverage/python.')
 UNEXERCISED['lua/json'] = ('Lua only; reading a value is tested by '
                            'tests/compiler/lua_number_sharing.py.')
+UNEXERCISED['python/frames'] = 'Python stack inspection, tested by tests/coverage/python/programs/tracebacks.py.'

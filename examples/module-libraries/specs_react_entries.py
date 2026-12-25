@@ -43,3 +43,7 @@ FIXTURES = {
     'react/static': ['modules/react/jsx-runtime.c', 'examples/module-libraries/react-entries.ts'],
     'react/compiler-runtime': ['examples/module-libraries/react-entries.ts'],
 }
+
+UNEXERCISED = {
+    'react/window-state': 'Requires window lifecycle changes, tested by tests/android/window_state.py.',
+}

@@ -93,8 +93,11 @@ public final class FrameSchedulingTest {
     Resources getResources() { return new Resources(); }
     int gpuWidth = 1080, gpuHeight = 2400, textRevision;
     boolean started = true, playbackEnabled, pictureVisible;
+    static final int ZX_UI_CHANGED = 1;
     static final int FRAME_PIXELS = 2;
-    int frames, captures, layouts, services, viewportCalls, nextChange;
+    int frames, captures, layouts, autofills, services, viewportCalls, nextChange;
+    // Changes the runtime reports one frame at a time, ahead of the default.
+    final ArrayList<Integer> planned = new ArrayList<>();
     long cost = 2 * MS, lastTime = -1, maxGap, expectedDeadline, maxLateness;
     long firstCapture = -1, frameStarted = -1;
     boolean jitter, timerUpdates;
@@ -117,7 +120,9 @@ public final class FrameSchedulingTest {
         frames++; services++;
         now += jitter ? (new long[] {800_000, 3_700_000, 1_200_000, 2_300_000})[frames % 4]
                       : cost;
-        int change = timerUpdates ? FRAME_PIXELS : nextChange; nextChange = 0;
+        int change = !planned.isEmpty() ? planned.remove(0)
+            : timerUpdates ? FRAME_PIXELS : nextChange;
+        nextChange = 0;
         return change;
     }
     int nativeGpuCapture(int width, int height) {
@@ -136,7 +141,7 @@ public final class FrameSchedulingTest {
     int editorRevision;
     void runtimeFrameInterval(double milliseconds) {}
     String[] runtimeAutofill() { return new String[0]; }
-    void notifySceneChanged(String[] fields) {}
+    void notifySceneChanged(String[] fields) { autofills++; }
     void showSelection() {}
 
     PRODUCTION
@@ -258,6 +263,22 @@ public final class FrameSchedulingTest {
         t = fresh(hz); t.scheduler.request(true); t.start();
         t.nextChange = FRAME_PIXELS; until(START + 100 * MS);
         check(t.captures == 2 && t.layouts == 1, "input and later pixel update both capture");
+
+        // Pixel snaps that follow input capture every frame, and the editor and
+        // autofill wait for the final ZX_UI_CHANGED, which brings its own capture.
+        t = fresh(hz); t.playbackEnabled = t.pictureVisible = true;
+        t.delay = () -> 0; // the snaps keep the display cadence going
+        t.scheduler.request(true);
+        t.planned.addAll(java.util.Arrays.asList(
+            FRAME_PIXELS, FRAME_PIXELS, FRAME_PIXELS, ZX_UI_CHANGED));
+        t.start();
+        until(START + 100 * MS);
+        // Five captures: the input frame, the three snaps and the final change. Two
+        // synchronizations: the input and the final change, never a pixel snap.
+        check(t.captures == 5 && t.layouts == 2 && t.autofills == 2,
+            "consecutive pixel snaps advance the GPU without editor sync; "
+                + "the final UI change syncs the editor and autofill once");
+        t.scheduler.stop(); check(events.isEmpty(), "stop removes the snap callback");
     }
     static void inputBeforeDeferredWork(int hz) {
         for (boolean pixels : new boolean[] {false, true}) {

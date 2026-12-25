@@ -1018,11 +1018,16 @@ static int restore_region(ZxValue token, Node *parent) {
   }
   node_room(b, end);
   app_room(&b->scene, APP_ROOM_STYLE, first_style + end - id - 1);
-  /* Structural fields only exist after the sibling pass. Comparing them to
-     an unfinished tree made one :last-child anywhere disable all row reuse.
-     Recompute styles against the new ancestry, then run the normal sibling
-     pass. Inline text may already have been flattened into its parent. */
-  int restyle = prior_age || css_tree_info_needed() || !same_ancestors(id, old_id);
+  /* A paged rebuild can prove that the region still occupies the same
+   * selector path. Its initial styles are then just as reusable as those
+   * accepted by build_style. The normal linked-tree pass still runs for
+   * structural selectors. Never flatten text against a second-pass style. */
+  int matched = !prior_age && style_count && retained[id].next_child == old_id + 1;
+  for (int i = old_id + 1; matched && i < region->end; i++) {
+    matched = prior_styles[i].first_pass;
+  }
+  int restyle =
+      !matched && (prior_age || css_tree_info_needed() || !same_ancestors(id, old_id));
   for (int i = id + 1; i < end; i++) {
     const Node *node = &prior_nodes[i - offset];
     if ((node->control_state & pointer) != zx_ui.pointer.state[i] ||
@@ -1061,7 +1066,7 @@ static int restore_region(ZxValue token, Node *parent) {
     transferred[previous] = 1;
     restore_inner(i, previous, styles, offset, event_offset);
     retained[i] = prior_styles[previous];
-    retained[i].first_pass = 0;
+    retained[i].first_pass = matched;
     paged_tree |= node->page_artwork;
     zx_ui_ahead_keep(previous, i);
 
@@ -1069,6 +1074,7 @@ static int restore_region(ZxValue token, Node *parent) {
     /* Move immutable strings with the retained node into this frame's arena.
        The independently owned control value transfers with the node. */
     node->key = zx_css_copy_text(node->key);
+    node->image_url = zx_css_copy_text(node->image_url);
     for (int j = 0; j < node->nsem; j++) {
       SemAttr *attr = &node->sem[j];
       if (attr->type == SEM_STRING && attr->key != SEM_VALUE) {
@@ -1077,13 +1083,18 @@ static int restore_region(ZxValue token, Node *parent) {
     }
     zx_css_copy_node(css);
     css->parent = &retained[node->parent].css;
-    if (restyle) {
+    if (restyle || matched) {
       css->child_count = css->child_elements = css->type_count = css->type_index = 0;
       css->first_child = css->previous_sibling = css->next_sibling = NULL;
       css->text = NULL;
+    }
+    if (restyle) {
       apply_style(i);
     } else {
       css->computed = &retained[i].base;
+      if (matched) {
+        css_cache_reuse(css, retained[i].style_identity);
+      }
     }
     b->style[node->style_id] = retained[i].base;
   }
@@ -2748,6 +2759,7 @@ static void bindings_storage_advance(void) {
     Node *node = &zx_ui.bundle->node[i];
     zx_css_copy_node(&retained[i].css);
     node->key = zx_css_copy_text(node->key);
+    node->image_url = zx_css_copy_text(node->image_url);
     for (int j = 0; j < node->nsem; j++) {
       if (node->sem[j].type == SEM_STRING && node->sem[j].key != SEM_VALUE) {
         node->sem[j].str = zx_css_copy_text(node->sem[j].str);

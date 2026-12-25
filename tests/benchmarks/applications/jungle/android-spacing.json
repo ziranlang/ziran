@@ -1,0 +1,538 @@
+{
+ "schema": 1,
+ "application": "jungle",
+ "measured": "2026-12-25T23:08:32.667308+00:00",
+ "platform": {
+  "id": "android",
+  "os": "Android",
+  "arch": "armeabi-v7a",
+  "execution": "native AOT",
+  "device": "moto e6 play",
+  "api": 28
+ },
+ "host": "fiji",
+ "inputs": {
+  "lock": "417de77933e7224fe8be91f0c9391ad137ff4c9a28b47afee2ab479111fcb609",
+  "harness": "913d236499586679c0fb49609251301d1eb15b5f3c9b60050b8744ebf521ad0a",
+  "apkSha256": "fc496340353df25d6c03caf4fc8bb3c2a97d77ad0c28f235857a9f2191364e0a",
+  "afterWalk": {
+   "ziran": {
+    "commit": "d02ab118d7731d0f25ad163ff2a53eaffff64f6a",
+    "trackedDiffSha256": "08c920155fd0ed0ae2a6369c12c4aea148d14c14e2c8c87d107d50aa8faa9db9"
+   },
+   "jungle": {
+    "commit": "51ace5704366508d50ab91b9379ce670ea681b53",
+    "trackedDiffSha256": null
+   },
+   "compiler": {
+    "commit": "5764bb6edbb4165a0abd75207374d373089207a3",
+    "trackedDiffSha256": null
+   }
+  },
+  "buildStart": {
+   "ziran": {
+    "commit": "68f6b57cc0b55ffd5262bfaa606dadf47179707b",
+    "trackedDiffSha256": "ae709e163cba86822670df3836cabfcb6d4aea203a4b4d9f3b417d90036a9dd3",
+    "paths": [
+     "modules/bytes",
+     "modules/camera",
+     "modules/formula",
+     "modules/gnumeric",
+     "modules/javascript",
+     "modules/numpy",
+     "modules/python",
+     "modules/react",
+     "modules/scroll",
+     "modules/spreadsheet",
+     "src/compiler",
+     "tests/zx-image/math-scalars.c",
+     "zx-runtime"
+    ]
+   },
+   "jungle": {
+    "commit": "51ace5704366508d50ab91b9379ce670ea681b53",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "modules/bytes": {
+    "commit": "9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02",
+    "trackedDiffSha256": "598bd59d2dbdcce5f1ff020b848863df6bedb22ce79e581cbefa91d8bc6481be",
+    "paths": [
+     "utf8.h"
+    ]
+   },
+   "modules/camera": {
+    "commit": "7bea0740d6266b48f6e4c7d660e38ef065b0d224",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "modules/formula": {
+    "commit": "ecdaa502353e482c079a527af0ab0a1619e8671d",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "modules/gnumeric": {
+    "commit": "0c89254b6492086b4ac02c2be32311db80dd53cb",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "modules/javascript": {
+    "commit": "c529d69537828d94b186d0984ce76247b1324317",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "modules/numpy": {
+    "commit": "11356376a51e584e9a6381060415c543f3d1a4bc",
+    "trackedDiffSha256": "18c06a4351f875ba621016f0d4f5eb7db89d13ed926006998ea6a63b06c8b47e",
+    "paths": [
+     "numpy.d.ts",
+     "numpy_linalg.d.ts"
+    ]
+   },
+   "modules/python": {
+    "commit": "7e8288903fc81655bc4d409a2946b3a7fbc45b9e",
+    "trackedDiffSha256": "f840598f6ccd2871f49a7368a9f277888a925599f840068598bd405ce861f62e",
+    "paths": [
+     "system.d.ts"
+    ]
+   },
+   "modules/react": {
+    "commit": "22f8abfbe2dea598f70ced979a24527d57e21069",
+    "trackedDiffSha256": "8a4e7b017fee620dddd7ce5249ef649eb8c22aa0a576fd8121b6de83a8068d15",
+    "paths": [
+     "tests/components.tsx"
+    ]
+   },
+   "modules/scroll": {
+    "commit": "645b686f3f5a10cd63fdc5ceb4b5a0bf48f7622d",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "modules/spreadsheet": {
+    "commit": "d0ac01816a68d627e57a74b1a5efcad0357198cc",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "src/compiler": {
+    "commit": "5764bb6edbb4165a0abd75207374d373089207a3",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "zx-runtime": {
+    "commit": "8849569b05c2a36c28d7b9ed58405cbee19cb8a4",
+    "trackedDiffSha256": "951a072da2e9663d7eb99d74a6400ec7e1fcb06c970c4b68b184a2fa8746c6a9",
+    "paths": [
+     "src/zx/value.c"
+    ]
+   }
+  },
+  "buildEnd": {
+   "ziran": {
+    "commit": "75db20f02aec396e1eb3950ec67eba9cc6a4c2de",
+    "trackedDiffSha256": "de0b6cf38d83209b9200fe5f229441605f4e797542c3de3823977cf4dbbff298",
+    "paths": [
+     "modules/bytes",
+     "modules/camera",
+     "modules/formula",
+     "modules/gnumeric",
+     "modules/javascript",
+     "modules/numpy",
+     "modules/python",
+     "modules/react",
+     "modules/scroll",
+     "modules/spreadsheet",
+     "src/compiler",
+     "src/ui/html/dom_event_classes.h",
+     "src/ui/html/dom_event_target.h",
+     "tests/zx-image/math-scalars.c",
+     "tests/zx-image/page_events.py",
+     "tests/zx-image/page_events.ts",
+     "zx-runtime"
+    ]
+   },
+   "jungle": {
+    "commit": "51ace5704366508d50ab91b9379ce670ea681b53",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "modules/bytes": {
+    "commit": "9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02",
+    "trackedDiffSha256": "598bd59d2dbdcce5f1ff020b848863df6bedb22ce79e581cbefa91d8bc6481be",
+    "paths": [
+     "utf8.h"
+    ]
+   },
+   "modules/camera": {
+    "commit": "7bea0740d6266b48f6e4c7d660e38ef065b0d224",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "modules/formula": {
+    "commit": "ecdaa502353e482c079a527af0ab0a1619e8671d",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "modules/gnumeric": {
+    "commit": "0c89254b6492086b4ac02c2be32311db80dd53cb",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "modules/javascript": {
+    "commit": "c529d69537828d94b186d0984ce76247b1324317",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "modules/numpy": {
+    "commit": "11356376a51e584e9a6381060415c543f3d1a4bc",
+    "trackedDiffSha256": "18c06a4351f875ba621016f0d4f5eb7db89d13ed926006998ea6a63b06c8b47e",
+    "paths": [
+     "numpy.d.ts",
+     "numpy_linalg.d.ts"
+    ]
+   },
+   "modules/python": {
+    "commit": "7e8288903fc81655bc4d409a2946b3a7fbc45b9e",
+    "trackedDiffSha256": "f840598f6ccd2871f49a7368a9f277888a925599f840068598bd405ce861f62e",
+    "paths": [
+     "system.d.ts"
+    ]
+   },
+   "modules/react": {
+    "commit": "22f8abfbe2dea598f70ced979a24527d57e21069",
+    "trackedDiffSha256": "8a4e7b017fee620dddd7ce5249ef649eb8c22aa0a576fd8121b6de83a8068d15",
+    "paths": [
+     "tests/components.tsx"
+    ]
+   },
+   "modules/scroll": {
+    "commit": "645b686f3f5a10cd63fdc5ceb4b5a0bf48f7622d",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "modules/spreadsheet": {
+    "commit": "d0ac01816a68d627e57a74b1a5efcad0357198cc",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "src/compiler": {
+    "commit": "5764bb6edbb4165a0abd75207374d373089207a3",
+    "trackedDiffSha256": null,
+    "paths": []
+   },
+   "zx-runtime": {
+    "commit": "8849569b05c2a36c28d7b9ed58405cbee19cb8a4",
+    "trackedDiffSha256": "951a072da2e9663d7eb99d74a6400ec7e1fcb06c970c4b68b184a2fa8746c6a9",
+    "paths": [
+     "src/zx/value.c"
+    ]
+   }
+  },
+  "assetsTree": "1efb888bb76a616efe276a4c96f4128c0e3f2b58",
+  "welcomeBlob": "d4f8f37c5b4bb376b5481407883455e838cd99f1",
+  "imageSha256": "a521be1765e9abb20d8744a83ad64544c723a0bdf3e5fdf735421243e29b4d65"
+ },
+ "participants": {
+  "zx01-aot": {
+   "label": "zx01-aot (armeabi-v7a AOT)",
+   "status": "passed"
+  }
+ },
+ "metrics": [
+  {
+   "id": "startup",
+   "name": "Process start to first drawn frame (am -W TotalTime)",
+   "unit": "ms",
+   "lowerIsBetter": true,
+   "samples": {
+    "zx01-aot": [
+     875,
+     759,
+     763,
+     772,
+     775
+    ]
+   }
+  },
+  {
+   "id": "first-interaction",
+   "name": "Open bookshelf to chooser",
+   "unit": "ms",
+   "lowerIsBetter": true,
+   "samples": {
+    "zx01-aot": [
+     1076.8,
+     735.6,
+     731.5
+    ]
+   }
+  },
+  {
+   "id": "scroll",
+   "name": "Chapter-grid swipe to first scrolled frame",
+   "unit": "ms",
+   "lowerIsBetter": true,
+   "samples": {
+    "zx01-aot": [
+     1025.3,
+     891.1,
+     987.8
+    ]
+   }
+  },
+  {
+   "id": "memory",
+   "name": "Peak resident memory",
+   "unit": "KiB",
+   "lowerIsBetter": true,
+   "samples": {
+    "zx01-aot": [
+     193956,
+     203064,
+     206872
+    ]
+   }
+  }
+ ],
+ "scenarios": {
+  "session1": {
+   "offset": 660586.776094757,
+   "steps": [
+    {
+     "event": "tap-open-bookshelf",
+     "inputHost": 288322.743614065,
+     "responseCommit": 948910.596529405,
+     "latencyMs": 1076.8
+    },
+    {
+     "event": "tap-picture-books",
+     "inputHost": 288328.716882116,
+     "responseCommit": 948916.796745944,
+     "latencyMs": 1303.8
+    },
+    {
+     "event": "tap-wild-animals",
+     "inputHost": 288334.455954753,
+     "responseCommit": 948922.304156175,
+     "latencyMs": 1072.1
+    },
+    {
+     "event": "tap-pause",
+     "inputHost": 288340.444360971,
+     "responseCommit": 948928.192518406,
+     "latencyMs": 972.1
+    },
+    {
+     "event": "tap-page2",
+     "inputHost": 288345.754472532,
+     "responseCommit": 948935.050789637,
+     "latencyMs": 2520.2
+    },
+    {
+     "event": "tap-page1",
+     "inputHost": 288352.91558766,
+     "responseCommit": 948941.025790484,
+     "latencyMs": 1334.1
+    },
+    {
+     "event": "back-shelf",
+     "inputHost": 288358.785374709,
+     "responseCommit": 948946.429233638,
+     "latencyMs": 867.8
+    },
+    {
+     "event": "back-chooser",
+     "inputHost": 288363.506707662,
+     "responseCommit": 948951.399740561,
+     "latencyMs": 1116.9
+    },
+    {
+     "event": "tap-stories",
+     "inputHost": 288368.384440856,
+     "responseCommit": 948956.508786254,
+     "latencyMs": 1348.3
+    },
+    {
+     "event": "tap-chapters",
+     "inputHost": 288374.017737244,
+     "responseCommit": 948961.791054024,
+     "latencyMs": 997.2
+    },
+    {
+     "event": "tap-mowgli-grid",
+     "inputHost": 288378.937172822,
+     "responseCommit": 948967.038702408,
+     "latencyMs": 1325.4
+    },
+    {
+     "event": "swipe-grid",
+     "inputHost": 288385.125675533,
+     "responseCommit": 948972.927030947,
+     "latencyMs": 1025.3
+    }
+   ]
+  },
+  "session2": {
+   "offset": 660586.810223653,
+   "steps": [
+    {
+     "event": "tap-open-bookshelf",
+     "inputHost": 288400.223593033,
+     "responseCommit": 948987.769414179,
+     "latencyMs": 735.6
+    },
+    {
+     "event": "tap-picture-books",
+     "inputHost": 288404.775470346,
+     "responseCommit": 948992.791742872,
+     "latencyMs": 1206.0
+    },
+    {
+     "event": "tap-wild-animals",
+     "inputHost": 288409.268959866,
+     "responseCommit": 948997.086832179,
+     "latencyMs": 1007.6
+    },
+    {
+     "event": "tap-pause",
+     "inputHost": 288413.874856582,
+     "responseCommit": 949001.451182949,
+     "latencyMs": 766.1
+    },
+    {
+     "event": "tap-page2",
+     "inputHost": 288417.290651525,
+     "responseCommit": 949005.053484949,
+     "latencyMs": 952.6
+    },
+    {
+     "event": "tap-page1",
+     "inputHost": 288421.449587068,
+     "responseCommit": 949009.054140796,
+     "latencyMs": 794.3
+    },
+    {
+     "event": "back-shelf",
+     "inputHost": 288425.336628893,
+     "responseCommit": 949013.072203027,
+     "latencyMs": 925.4
+    },
+    {
+     "event": "back-chooser",
+     "inputHost": 288428.845194569,
+     "responseCommit": 949016.570502719,
+     "latencyMs": 915.1
+    },
+    {
+     "event": "tap-stories",
+     "inputHost": 288432.385170116,
+     "responseCommit": 949020.224849335,
+     "latencyMs": 1029.5
+    },
+    {
+     "event": "tap-chapters",
+     "inputHost": 288436.858152637,
+     "responseCommit": 949024.606478104,
+     "latencyMs": 938.1
+    },
+    {
+     "event": "tap-mowgli-grid",
+     "inputHost": 288440.436675255,
+     "responseCommit": 949029.057461566,
+     "latencyMs": 1810.6
+    },
+    {
+     "event": "swipe-grid",
+     "inputHost": 288445.616567408,
+     "responseCommit": 949033.317848335,
+     "latencyMs": 891.1
+    }
+   ]
+  },
+  "session3": {
+   "offset": 660586.8069716969,
+   "steps": [
+    {
+     "event": "tap-open-bookshelf",
+     "inputHost": 288458.474159904,
+     "responseCommit": 949046.012655413,
+     "latencyMs": 731.5
+    },
+    {
+     "event": "tap-picture-books",
+     "inputHost": 288462.935897686,
+     "responseCommit": 949051.589209644,
+     "latencyMs": 1846.3
+    },
+    {
+     "event": "tap-wild-animals",
+     "inputHost": 288468.147339771,
+     "responseCommit": 949056.144101337,
+     "latencyMs": 1189.8
+    },
+    {
+     "event": "tap-pause",
+     "inputHost": 288472.977600979,
+     "responseCommit": 949060.681563414,
+     "latencyMs": 897.0
+    },
+    {
+     "event": "tap-page2",
+     "inputHost": 288476.517770734,
+     "responseCommit": 949064.110712876,
+     "latencyMs": 786.0
+    },
+    {
+     "event": "tap-page1",
+     "inputHost": 288480.456456401,
+     "responseCommit": 949068.353826722,
+     "latencyMs": 1090.4
+    },
+    {
+     "event": "back-shelf",
+     "inputHost": 288484.667004636,
+     "responseCommit": 949072.545007261,
+     "latencyMs": 1071.0
+    },
+    {
+     "event": "back-chooser",
+     "inputHost": 288488.393245105,
+     "responseCommit": 949076.112648184,
+     "latencyMs": 912.4
+    },
+    {
+     "event": "tap-stories",
+     "inputHost": 288492.03625301,
+     "responseCommit": 949079.905574184,
+     "latencyMs": 1062.3
+    },
+    {
+     "event": "tap-chapters",
+     "inputHost": 288496.392685726,
+     "responseCommit": 949084.131292185,
+     "latencyMs": 931.6
+    },
+    {
+     "event": "tap-mowgli-grid",
+     "inputHost": 288500.042166855,
+     "responseCommit": 949088.132120954,
+     "latencyMs": 1283.0
+    },
+    {
+     "event": "swipe-grid",
+     "inputHost": 288504.71883322,
+     "responseCommit": 949092.513599493,
+     "latencyMs": 987.8
+    }
+   ]
+  }
+ },
+ "validation": {
+  "screens": 12,
+  "sessionScreensSaved": true,
+  "progress": false,
+  "referenceAvailable": false,
+  "comparisonComputed": false,
+  "note": "One execution mode on this device; no interpreter participant and no Linux cross-check. Latencies are frame-production times including adb input injection.",
+  "sessionOneReviewed": true
+ }
+}

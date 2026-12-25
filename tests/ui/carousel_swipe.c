@@ -20,6 +20,16 @@ static Node *node(const char *id) {
   return &zx_ui.bundle->node[index];
 }
 
+static int row_styles;
+void __real_css_compute(const CssNode *, Style *);
+
+void __wrap_css_compute(const CssNode *element, Style *style) {
+  if (element->id && !strcmp(element->id, "recovered")) {
+    row_styles++;
+  }
+  __real_css_compute(element, style);
+}
+
 static int stamped = -1;
 
 static ZxValue stamp(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
@@ -120,6 +130,28 @@ int main(int argc, char **argv) {
     }
     assert(found == 1);
   }
+  int shell = node("shell")->arg;
+  zx_ui.pointer.state[shell] = CSS_FOCUS_WITHIN;
+  zx_ui_tree_refresh();
+  assert(node("shell")->control_state & CSS_FOCUS_WITHIN);
+  assert(atoi(node("label")->text) == builds);
+  zx_ui.pointer.state[shell] = 0;
+  assert(zx_ui_tree_restyle(0) == ZX_RESTYLE_SAME);
+  zx_ui_tree_refresh();
+  assert(atoi(node("label")->text) == builds);
+  css_add_text("#shell:focus-within #label {color:#246813}");
+  zx_ui_tree_refresh();
+  zx_ui.pointer.state[shell] = CSS_FOCUS_WITHIN;
+  assert(zx_ui_tree_restyle(0) == ZX_RESTYLE_CHANGED);
+  assert(zx_ui.bundle->style[node("label")->style_id].color == 0x246813);
+  zx_ui.pointer.state[shell] = 0;
+  row_styles = 0;
+  zx_ui_tree_refresh();
+  assert(row_styles > 0);
+  row_styles = 0;
+  zx_ui_tree_refresh();
+  assert(row_styles == 0);
+  builds = atoi(node("label")->text);
   css_add_text("#label { color: #345678 }");
   zx_ui_tree_refresh();
   assert(atoi(node("label")->text) > builds);

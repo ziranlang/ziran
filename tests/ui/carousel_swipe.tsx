@@ -23,6 +23,12 @@ const fixed: any = (
   </div>
 );
 fixed.nativeMemo = [];
+const row: any = (
+  <div>
+    <div id="recovered" />
+  </div>
+);
+row.nativeMemo = [];
 
 function view(index: number, active: boolean) {
   return (
@@ -36,7 +42,7 @@ function view(index: number, active: boolean) {
 
 export default () => (
   <window title="Carousel swipes" w={400} h={300}>
-    <main>
+    <main id="shell">
       <Carousel
         id="measure"
         state={state}
@@ -52,6 +58,7 @@ export default () => (
         render={view}
       />
       {fixed}
+      {row}
     </main>
   </window>
 );

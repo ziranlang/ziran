@@ -70,6 +70,7 @@ SUITES = {
 }
 
 SUITES.update({
+    'compression': ('Compression', 'DEFLATE, zlib, gzip and LZ4', 'Selected wire-format checks for the zip C99 core. The goal is 100% of listed checks. Passing them does not establish full specification compliance. LZ4 uses raw blocks with the Ziran size prefix handled separately.'),
     'commonmark': ('CommonMark', 'CommonMark 0.31.2 sections and examples', 'Official specification examples compare the neutral Markdown core with exact specification HTML. Failures include serialization differences as well as behavior gaps; they do not all indicate different document semantics. Every example remains visible. This measures example behavior, not every prose requirement. Marked API expectations remain separate.'),
     'gfm': ('GFM', 'GFM sections and examples', 'All 677 examples from the published GFM 0.29-gfm specification compare exact HTML through the neutral Markdown core, using the upstream per-example extension protocol. This covers the complete published example corpus, not every prose requirement, one uniform all-extensions configuration or GitHub sanitization. Default-profile and mixed-document reference differences remain <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/MARKDOWN.md">separate evidence with recorded limits</a>.'),
     'csv': ('CSV', 'RFC 4180 rules and checks', 'Selected RFC 4180 section 2 ASCII ABNF and equal-width validation checks use independent fields and legal output bytes. API-only empty-input and roundtrip conventions earn no conformance credit. This is a strict selected profile of an Informational RFC, not full specification coverage; header semantics, MIME parameters and charset handling are unmeasured.'),
@@ -150,7 +151,7 @@ GROUPS = {
     'text': ('Text', ('re', 'marked', 'commonmark', 'gfm')),
     'numbers': ('Numbers & math', ('numpy', 'random')),
     'time': ('Dates & time', ('datetime',)),
-    'formats': ('Data formats', ('json', 'xml', 'csv', 'tsv', 'struct', *SPREADSHEET_FORMATS)),
+    'formats': ('Data formats', ('json', 'xml', 'csv', 'tsv', 'compression', 'struct', *SPREADSHEET_FORMATS)),
     'networking': ('Networking', ('requests',)),
     'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
     'ui': ('UI', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter',
@@ -176,6 +177,7 @@ REFERENCE_TAGS = {
     're': 'Python', 'pathlib': 'Python', 'collections': 'Python', 'datetime': 'Python',
     'struct': 'Python', 'random': 'Python', 'requests': 'Python', 'numpy': 'NumPy',
     'itertools': 'Python', 'argparse': 'Python', 'tkinter': 'Tcl/Tk',
+    'compression': 'RFC 1951 · 1950 · 1952 · LZ4',
     'commonmark': 'CommonMark', 'gfm': 'GFM', 'csv': 'RFC 4180', 'tsv': 'IANA TSV',
     'gnumeric': 'Gnumeric', 'ods': 'ODF', 'xlsx': 'ECMA-376',
     'android': 'Android', 'android-ndk': 'Android NDK', 'linux': 'Linux', 'windows': 'Windows',
@@ -192,6 +194,7 @@ def reference_tag_anchor(name, href, version):
 
 CORE_EXAMPLES = {
     'json': '/core/json',
+    'compression': '/core/zip',
     'csv': '/core/csv',
     'tsv': '/core/csv',
     'commonmark': '/core/text',
@@ -836,7 +839,7 @@ def card(name, suite, *, detail=False, heading=2):
     return scorecard(name, 'Inventory' if detail else label, counts,
                      reference=suite_reference(name, suite),
                      url=None if detail else f'/coverage/{name}', heading=heading,
-                     scope='' if detail else scope.get(name, SUITES[name][1] if name in {'commonmark', 'gfm', 'csv', 'tsv', 'marked'} else ''),
+                     scope='' if detail else scope.get(name, SUITES[name][1] if name in {'compression', 'commonmark', 'gfm', 'csv', 'tsv', 'marked'} else ''),
                      link=lambda state, text: evidence_ui.link(name, text, state=state))
 
 
@@ -1907,7 +1910,7 @@ def section(name, suite, measured):
         version, url = inventory_reference(name, suite)
         format_scope = (f'<p>The inventory combines schema declarations and file checks from <a href="{escape(url)}">{escape(version)}</a> '
                         f'on the Linux libspreadsheet service. {direction}</p>')
-    if name in {'csv', 'tsv', 'commonmark', 'gfm', *SPREADSHEET_FORMATS}:
+    if name in {'compression', 'csv', 'tsv', 'commonmark', 'gfm', *SPREADSHEET_FORMATS}:
         format_execution = ('<p>' + escape(measured.get('execution', 'Inventory only; no behavior executed')) + '</p>'
                             + ''.join(f'<p class="digest">Frozen {escape(key)} SHA-256 <code>{escape(value)}</code></p>'
                                       for key, value in measured.get('artifacts', {}).items()))

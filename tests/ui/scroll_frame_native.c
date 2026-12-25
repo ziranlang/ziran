@@ -405,6 +405,9 @@ static void bar_checks(void) {
   float length = 100.f * 100 / (100 + list->max_y), start = bar->y - n->y;
   assert(bar->w == 4 && bar->x == n->x + n->w - 4 && bar->h == fmaxf(length, 8));
   assert(fabsf(start - (100 - bar->h) * list->y / list->max_y) < 0.01f);
+  assert(bar->from == list->content.from.paint && bar->after == list->content.to.paint);
+  assert(!bar->travel[0] &&
+         fabsf(bar->travel[1] * list->max_y - (100 - bar->h)) < .01f);
   assert((bar->color & 0xffffff) == 0);
 
   unsigned long updates = zx_ui_update_count(), full = bar->color;

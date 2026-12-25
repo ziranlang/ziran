@@ -52,12 +52,9 @@ static inline double follow_until(const AppFollow *f, const GpuHold *hold) {
 }
 
 /* The shift from the place in the scene, at TIME. */
-static inline float follow_shift(const AppFollow *f, const GpuHold *hold, double time) {
-  const GpuFinger *finger = follow_finger(f, hold);
+static inline float follow_shift(const AppFollow *f, const GpuFinger *finger,
+                                 double time) {
   Glide g;
-  if (!finger) {
-    return 0;
-  }
   int offset = follow_offset(f, finger);
   time = finger->stopped > 0 ? fmin(time, finger->stopped) : time;
   if (time > finger->time && follow_glide(f, finger, &g)) {

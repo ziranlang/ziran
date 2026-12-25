@@ -373,7 +373,8 @@ typedef struct {
 
 /* A bar over a list that tells how far it is scrolled, after the first AFTER paints. */
 typedef struct {
-  int after;
+  int from, after; /* paint range of the list */
+  float travel[2]; /* thumb movement per unit of scroll offset */
   float x, y, w, h;
   AppClip clip;
   unsigned long color;

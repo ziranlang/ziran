@@ -2645,8 +2645,9 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
     return NULL;
   }
   s->id = __atomic_add_fetch(&scene_ids, 1, __ATOMIC_RELAXED);
-  s->width = a->w;
-  s->height = a->h;
+  int picture = capture && capture->picture;
+  s->width = picture ? a->picture.box.w : a->w;
+  s->height = picture ? a->picture.box.h : a->h;
   s->time = a->ahead ? a->ahead->time : 0;
   rgb(a->bg, s->background);
   if (capture) {
@@ -2689,8 +2690,14 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   int motion[GPU_MAX_GROUPS];
   int depth = 0;
   Slide open = {0};
-  for (int i = 0; i <= a->npaint && !b.failed; i++) {
-    if (a->editor.visible && i == a->editor.paint_after &&
+  if (picture) {
+    b.state.matrix[4] = -a->picture.box.x;
+    b.state.matrix[5] = -a->picture.box.y;
+  }
+  int first = picture ? a->picture.from : 0;
+  int limit = picture ? a->picture.to : a->npaint + 1;
+  for (int i = first; i < limit && !b.failed; i++) {
+    if (!picture && a->editor.visible && i == a->editor.paint_after &&
         (!s->capture.editor || !s->capture.editor(s->capture.user, &b, &a->editor))) {
       fail(&b, "editor provider failed or unavailable");
       break;
@@ -2699,15 +2706,19 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
     if (open.slide && open.slide->to == i) {
       slide_end(&b, &open);
     }
-    if (!bars(&b, a, i) ||
-        (stretches && i == a->stretch.to && !stretch_end(&b, &a->stretch)) ||
-        !glows(&b, a, i) ||
-        (stretches && i == a->stretch.from && !stretch_begin(&b, &a->stretch)) ||
-        !slide_begin(&b, a, i, depth, &open)) {
+    if (!picture &&
+        (!bars(&b, a, i) ||
+         (stretches && i == a->stretch.to && !stretch_end(&b, &a->stretch)) ||
+         !glows(&b, a, i) ||
+         (stretches && i == a->stretch.from && !stretch_begin(&b, &a->stretch)) ||
+         !slide_begin(&b, a, i, depth, &open))) {
       break;
     }
     if (i == a->npaint) {
       break;
+    }
+    if (!picture && i >= a->picture.from && i < a->picture.to) {
+      continue;
     }
     const AppPaint *p = &a->paint[i];
     AppPaint sliding;

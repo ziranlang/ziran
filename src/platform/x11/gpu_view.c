@@ -260,6 +260,7 @@ X11GpuView *x11_gpu_view_open(const char *display, Window window,
     return NULL;
   }
   view->capture = capture;
+  view->damage.picture = capture->picture;
   if (host) {
     view->host = *host;
   }

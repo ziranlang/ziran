@@ -102,6 +102,7 @@ void ui_popover_layout(PopoverState *state, DialogState *focus, Bundle *b,
                        int document_scroll, int reveal, int editor) {
   /* Both the scene and platform editors use this boundary. A field in a
    * popover sits above its own surface, but below any higher popovers. */
+  b->scene.picture = (AppPicture){0};
   state->first_above_editor = 0;
   b->scene.editor.paint_after = b->scene.npaint;
   for (size_t i = 0; i < state->count; i++) {
@@ -120,8 +121,22 @@ void ui_popover_layout(PopoverState *state, DialogState *focus, Bundle *b,
     if (target >= 0 && !ui_node_contains(b, at, target)) {
       target = -1;
     }
+    Node *node = &b->node[at];
+    int picture = state->picture_id && node->popover_persistent &&
+                  !strcmp(state->picture_id, layer->id);
+    int from = b->scene.npaint;
+    if (picture) {
+      /* Keep the main window interactive even under the detached layer. */
+      node->popover_point = 1;
+      node->popover_x = b->scene.w + 64;
+      node->popover_y = 0;
+    }
     layer->maximum =
         bundle_layout_popover(b, at, anchor, &layer->scroll, document_scroll, target);
+    if (picture && node->w > 0 && node->h > 0) {
+      b->scene.picture =
+          (AppPicture){{node->popover_x, 0, node->w, node->h}, from, b->scene.npaint};
+    }
     if (ui_node_contains(b, at, editor)) {
       state->first_above_editor = i + 1;
       b->scene.editor.paint_after = b->scene.npaint;
@@ -176,6 +191,8 @@ void ui_popover_dispose(PopoverState *state) {
     free(state->layers[i].id);
     free(state->layers[i].restore);
   }
+  free(state->picture_id);
+  free(state->picture_handle);
   free(state->layers);
   *state = (PopoverState){0};
 }

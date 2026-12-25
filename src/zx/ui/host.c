@@ -403,6 +403,29 @@ static void wait_for_view(ZxRuntime *r) {
 #endif
 }
 
+/* Select the persistent popover to present in a second desktop window. The
+ * layer owns its lifetime and its usual dismissal handler. */
+static ZxValue detach_popover(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                              size_t n) {
+  (void)self;
+  if ((n != 1 && n != 2) || args[0].type != ZX_STRING || args[0].heap->length > 128 ||
+      (n == 2 && (args[1].type != ZX_STRING || args[1].heap->length > 128))) {
+    zx_error(
+        "window.detachPopover requires a popover ID and an optional drag handle ID");
+  }
+#if defined(__linux__) && !defined(__ANDROID__)
+  char *id = zx_to_utf8_bytes(r, args[0], NULL);
+  free(zx_ui.popovers.picture_id);
+  zx_ui.popovers.picture_id = id;
+  free(zx_ui.popovers.picture_handle);
+  zx_ui.popovers.picture_handle = n == 2 ? zx_to_utf8_bytes(r, args[1], NULL) : NULL;
+  return zx_boolean(1);
+#else
+  (void)r;
+  return zx_boolean(0);
+#endif
+}
+
 /* window.textSize(text, size, weight): the width and height of a line in the window's
  * font, or void while there is no window yet. Layout events come after that. */
 static ZxValue text_size(ZxRuntime *r, ZxValue self, const ZxValue *args,
@@ -596,6 +619,7 @@ void zx_ui_open(ZxRuntime *r) {
   zx_ui_prepare(r);
   r->window_bounds = ui_window_bounds;
   zx_register_native(r, "window.textSize", text_size);
+  zx_register_native(r, "window.detachPopover", detach_popover);
   r->bounds = ui_bounds;
   r->dropped = ui_dropped;
   r->focus = ui_focus;
@@ -946,6 +970,14 @@ int zx_ui_run(ZxRuntime *r) {
     if (event & ~PlatformScroll) {
       zx_ui_wheel_show();
     }
+    if ((event & PlatformPictureClose) && zx_ui.bundle->scene.picture.box.w) {
+      int at = ui_node_find(zx_ui.bundle, zx_ui.popovers.picture_id);
+      if (at >= 0 && zx_ui.bundle->node[at].dismiss_event != 0xffff) {
+        zx_call(r, zx_ui.events.heap->items[zx_ui.bundle->node[at].dismiss_event], NULL,
+                0);
+        zx_ui_update();
+      }
+    }
     if (event & PlatformQuit) {
       zx_ui.close_requested = 1;
     }
@@ -971,6 +1003,13 @@ int zx_ui_run(ZxRuntime *r) {
     if (event & PlatformClick) {
       zx_ui_press_time(platform_event_time());
       zx_ui_press(x, y, "mouse");
+#if defined(__linux__) && !defined(__ANDROID__)
+      if (zx_ui.popovers.picture_handle && zx_ui.pointer.capture &&
+          app_clip_contains(zx_ui.bundle->scene.picture.box, x, y) &&
+          !strcmp(zx_ui.popovers.picture_handle, zx_ui.pointer.capture)) {
+        platform_picture_drag();
+      }
+#endif
     }
     if (event & PlatformMiddlePress) {
       zx_ui_middle_press(x, y);

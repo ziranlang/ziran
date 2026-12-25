@@ -191,6 +191,12 @@ static void click_list(int list, int option) {
   }
 }
 
+static int in_window(int x, int y) {
+  const App *scene = &zx_ui.bundle->scene;
+  return (x >= 0 && y >= 0 && x < scene->w && y < scene->h) ||
+         app_clip_contains(scene->picture.box, x, y);
+}
+
 void zx_ui_click(int x, int y) {
   zx_ui_text_tap(x, y);
   if (tap_dismisses) {
@@ -199,7 +205,7 @@ void zx_ui_click(int x, int y) {
     zx_ui_update();
     return;
   }
-  if (x < 0 || y < 0 || x >= zx_ui.bundle->scene.w || y >= zx_ui.bundle->scene.h) {
+  if (!in_window(x, y)) {
     return;
   }
   click_outside(x, y);
@@ -299,8 +305,7 @@ void zx_ui_click(int x, int y) {
 
 void zx_ui_context_menu(int x, int y) {
   zx_ui.pointer.click_count = 0;
-  if (zx_ui.pointer.down || tap_dismisses || x < 0 || y < 0 ||
-      x >= zx_ui.bundle->scene.w || y >= zx_ui.bundle->scene.h) {
+  if (zx_ui.pointer.down || tap_dismisses || !in_window(x, y)) {
     return;
   }
   int option = -1;

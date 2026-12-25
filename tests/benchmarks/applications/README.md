@@ -32,4 +32,5 @@ TMPDIR=/mnt/storage/Projects/tmp \
 - `shovey/` — Shovey: production ZX player versus stock LÖVE 11.5 (Linux
   first; other platforms are not measured yet).
 - [Jungle Academy](jungle/) measures the ZX01 interpreter and native AOT with
-  the same Linux package, bookshelf actions and saved progress checks.
+  the same Linux package, bookshelf actions and saved progress checks, and the
+  same scenes on a Moto e6 play through the device AOT package.

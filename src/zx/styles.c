@@ -18,6 +18,17 @@ typedef struct CssStorage {
 static CssStorage *css_storage[2], *css_storage_current;
 static unsigned css_frame;
 
+/* Match evaluated property names and values, never closures or VM pointers.
+ * A hit from the previous tree must move into this tree's arena before the
+ * old arena can be recycled. */
+typedef struct {
+  const char *text;
+  unsigned frame, length, bytes;
+  uint16_t units[ZX_SHORT_TEXT_LIMIT];
+} PropertyText;
+
+static PropertyText property_text[256];
+
 static struct {
   uint32_t hash;
   const char *text;
@@ -68,6 +79,11 @@ static void reset_storage(CssStorage **link, int release) {
 }
 
 void zx_css_storage_clear(int release) {
+  for (size_t i = 0; i < sizeof property_text / sizeof *property_text; i++) {
+    if (release || property_text[i].frame == css_frame) {
+      property_text[i].text = NULL;
+    }
+  }
   memset(css_text_cache, 0, sizeof css_text_cache);
   reset_storage(&css_storage[css_frame], release);
   if (release) {
@@ -103,6 +119,33 @@ void zx_css_copy_node(CssNode *node) {
   }
 }
 
+static const char *short_property(const ZxHeap *string) {
+  size_t n = string->length;
+  if (!n) {
+    return "";
+  }
+  const uint16_t *units = string->text;
+  unsigned bytes = string->builtin == ZX_HEAP_BYTES;
+  uint32_t hash = ((n * 31 + units[0]) * 31 + units[n / 2]) * 31 + units[n - 1];
+  PropertyText *entry = &property_text[(hash * UINT32_C(2654435761)) >> 24];
+  if (entry->text && entry->length == n && entry->bytes == bytes &&
+      !memcmp(entry->units, units, n * sizeof *units)) {
+    if (entry->frame != css_frame) {
+      entry->text = zx_css_copy_text(entry->text);
+      entry->frame = css_frame;
+    }
+    return entry->text;
+  }
+  char encoded[ZX_SHORT_TEXT_LIMIT * 3 + 1];
+  zx_encode_utf8(string, encoded);
+  entry->text = zx_css_copy_text(encoded);
+  entry->frame = css_frame;
+  entry->length = n;
+  entry->bytes = bytes;
+  memcpy(entry->units, units, n * sizeof *units);
+  return entry->text;
+}
+
 const char *zx_css_text(ZxRuntime *r, ZxValue value) {
   char small[192];
   if (value.type == ZX_NUMBER) {
@@ -112,6 +155,9 @@ const char *zx_css_text(ZxRuntime *r, ZxValue value) {
   } else {
     if (value.type != ZX_STRING) {
       value = zx_text(r, value);
+    }
+    if (value.heap->length <= ZX_SHORT_TEXT_LIMIT) {
+      return short_property(value.heap);
     }
     if (value.heap->length > (sizeof small - 1) / 3) {
       if (value.heap->length > (SIZE_MAX - 1) / 3) {

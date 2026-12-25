@@ -1,0 +1,301 @@
+{
+ "schema": 1,
+ "application": "jungle",
+ "measured": "2026-12-25T06:08:03.771416+00:00",
+ "platform": {
+  "id": "android",
+  "os": "Android",
+  "arch": "armeabi-v7a",
+  "execution": "native AOT",
+  "device": "moto e6 play",
+  "api": 28
+ },
+ "host": "fiji",
+ "inputs": {
+  "revisions": {
+   "ziran": {
+    "commit": "24306388b9ab7427274971f4911eb3bc8d627f10",
+    "trackedDiffSha256": "2dd87d3de64f44382a8816a21db2160c04c9ddded7d500d02c2419da7277dccb"
+   },
+   "jungle": {
+    "commit": "968cdec96d76b6f4351c1dbaf656e743c5ed2cd8",
+    "trackedDiffSha256": null
+   }
+  },
+  "lock": "417de77933e7224fe8be91f0c9391ad137ff4c9a28b47afee2ab479111fcb609",
+  "harness": "eb60d5e0075744faac74f01673049ae6509216c33c2aa184fb70c506651a7468",
+  "apkSha256": "8ae65d488f2971d952a0f9a398e40c2de9bc2442a3415d4b9350fc0efea58aca"
+ },
+ "participants": {
+  "zx01-aot": {
+   "label": "zx01-aot (armeabi-v7a AOT)",
+   "status": "passed"
+  }
+ },
+ "metrics": [
+  {
+   "id": "startup",
+   "name": "Process start to first drawn frame (am -W TotalTime)",
+   "unit": "ms",
+   "lowerIsBetter": true,
+   "samples": {
+    "zx01-aot": [
+     1134,
+     1082,
+     1019,
+     1014,
+     1022
+    ]
+   }
+  },
+  {
+   "id": "first-interaction",
+   "name": "Book chooser tap to first shelf frame",
+   "unit": "ms",
+   "lowerIsBetter": true,
+   "samples": {
+    "zx01-aot": [
+     1255.6,
+     968.1,
+     970.2
+    ]
+   }
+  },
+  {
+   "id": "scroll",
+   "name": "Chapter-grid swipe to first scrolled frame",
+   "unit": "ms",
+   "lowerIsBetter": true,
+   "samples": {
+    "zx01-aot": [
+     1201.5,
+     946.8,
+     936.5
+    ]
+   }
+  }
+ ],
+ "scenarios": {
+  "session1": {
+   "offset": 660755.752424554,
+   "steps": [
+    {
+     "event": "tap-picture-books",
+     "inputHost": 227112.808543888,
+     "responseCommit": 887869.816589228,
+     "latencyMs": 1255.6
+    },
+    {
+     "event": "tap-wild-animals",
+     "inputHost": 227118.51780291,
+     "responseCommit": 887875.479730459,
+     "latencyMs": 1209.5
+    },
+    {
+     "event": "tap-pause",
+     "inputHost": 227124.354048608,
+     "responseCommit": 887881.038999921,
+     "latencyMs": 932.5
+    },
+    {
+     "event": "tap-page2",
+     "inputHost": 227128.993798031,
+     "responseCommit": 887885.819146998,
+     "latencyMs": 1072.9
+    },
+    {
+     "event": "tap-page1",
+     "inputHost": 227134.067502108,
+     "responseCommit": 887890.910816614,
+     "latencyMs": 1090.9
+    },
+    {
+     "event": "back-shelf",
+     "inputHost": 227139.882019006,
+     "responseCommit": 887896.608668768,
+     "latencyMs": 974.2
+    },
+    {
+     "event": "back-chooser",
+     "inputHost": 227144.604069201,
+     "responseCommit": 887901.319405615,
+     "latencyMs": 962.9
+    },
+    {
+     "event": "tap-stories",
+     "inputHost": 227149.323298981,
+     "responseCommit": 887907.259767,
+     "latencyMs": 2184.0
+    },
+    {
+     "event": "tap-chapters",
+     "inputHost": 227156.262873583,
+     "responseCommit": 887912.957636385,
+     "latencyMs": 942.3
+    },
+    {
+     "event": "tap-mowgli-grid",
+     "inputHost": 227160.737428812,
+     "responseCommit": 887919.002068154,
+     "latencyMs": 2512.2
+    },
+    {
+     "event": "swipe-grid",
+     "inputHost": 227168.109593311,
+     "responseCommit": 887925.063529924,
+     "latencyMs": 1201.5
+    }
+   ]
+  },
+  "session2": {
+   "offset": 660755.8068992549,
+   "steps": [
+    {
+     "event": "tap-picture-books",
+     "inputHost": 227182.472609527,
+     "responseCommit": 887939.24760454,
+     "latencyMs": 968.1
+    },
+    {
+     "event": "tap-wild-animals",
+     "inputHost": 227186.441787844,
+     "responseCommit": 887943.35230831,
+     "latencyMs": 1103.6
+    },
+    {
+     "event": "tap-pause",
+     "inputHost": 227190.873517072,
+     "responseCommit": 887947.560813618,
+     "latencyMs": 880.4
+    },
+    {
+     "event": "tap-page2",
+     "inputHost": 227194.149530436,
+     "responseCommit": 887951.318865079,
+     "latencyMs": 1362.4
+    },
+    {
+     "event": "tap-page1",
+     "inputHost": 227198.237559405,
+     "responseCommit": 887954.938524849,
+     "latencyMs": 894.1
+    },
+    {
+     "event": "back-shelf",
+     "inputHost": 227201.932846388,
+     "responseCommit": 887958.731343772,
+     "latencyMs": 991.6
+    },
+    {
+     "event": "back-chooser",
+     "inputHost": 227205.261044289,
+     "responseCommit": 887962.02192108,
+     "latencyMs": 954.0
+    },
+    {
+     "event": "tap-stories",
+     "inputHost": 227208.571249005,
+     "responseCommit": 887966.317010003,
+     "latencyMs": 1938.9
+    },
+    {
+     "event": "tap-chapters",
+     "inputHost": 227213.276754459,
+     "responseCommit": 887969.988678619,
+     "latencyMs": 905.0
+    },
+    {
+     "event": "tap-mowgli-grid",
+     "inputHost": 227216.867932876,
+     "responseCommit": 887975.392045388,
+     "latencyMs": 2717.2
+    },
+    {
+     "event": "swipe-grid",
+     "inputHost": 227222.933442804,
+     "responseCommit": 887979.687123389,
+     "latencyMs": 946.8
+    }
+   ]
+  },
+  "session3": {
+   "offset": 660755.790993992,
+   "steps": [
+    {
+     "event": "tap-picture-books",
+     "inputHost": 227235.707171239,
+     "responseCommit": 887992.468388697,
+     "latencyMs": 970.2
+    },
+    {
+     "event": "tap-wild-animals",
+     "inputHost": 227239.852430843,
+     "responseCommit": 887996.763486313,
+     "latencyMs": 1120.1
+    },
+    {
+     "event": "tap-pause",
+     "inputHost": 227244.212800226,
+     "responseCommit": 888000.902685467,
+     "latencyMs": 898.9
+    },
+    {
+     "event": "tap-page2",
+     "inputHost": 227247.470258492,
+     "responseCommit": 888004.557011236,
+     "latencyMs": 1295.8
+    },
+    {
+     "event": "tap-page1",
+     "inputHost": 227251.512585768,
+     "responseCommit": 888008.107319006,
+     "latencyMs": 803.7
+    },
+    {
+     "event": "back-shelf",
+     "inputHost": 227255.074386703,
+     "responseCommit": 888011.83086116,
+     "latencyMs": 965.5
+    },
+    {
+     "event": "back-chooser",
+     "inputHost": 227258.364521946,
+     "responseCommit": 888015.208078391,
+     "latencyMs": 1052.6
+    },
+    {
+     "event": "tap-stories",
+     "inputHost": 227261.739885284,
+     "responseCommit": 888019.451201853,
+     "latencyMs": 1920.3
+    },
+    {
+     "event": "tap-chapters",
+     "inputHost": 227266.421457726,
+     "responseCommit": 888023.469133622,
+     "latencyMs": 1256.7
+    },
+    {
+     "event": "tap-mowgli-grid",
+     "inputHost": 227270.326577142,
+     "responseCommit": 888028.716745161,
+     "latencyMs": 2599.2
+    },
+    {
+     "event": "swipe-grid",
+     "inputHost": 227276.19768808,
+     "responseCommit": 888032.925229546,
+     "latencyMs": 936.5
+    }
+   ]
+  }
+ },
+ "validation": {
+  "screens": 11,
+  "sessionScreensReviewed": true,
+  "progress": false,
+  "referenceAvailable": false,
+  "comparisonComputed": false,
+  "note": "One execution mode on this device; no interpreter participant and no Linux cross-check. Latencies are frame-production times including adb input injection."
+ }
+}

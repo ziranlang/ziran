@@ -47,3 +47,32 @@ mouse pointer; a touch device swipes the same scenes instead. The Picture
 dictionaries screen is outside the walk because some of its per-language card
 titles currently render as changing wrong glyphs; no measured screen shows
 that corruption. There is no stock React Native reference in this report.
+
+# Jungle Academy on the Moto
+
+[android.py](android.py) measures the same scenes on the attached Moto e6 play
+(Android 9, armeabi-v7a) through the isolated test identity
+`xyz.waozi.jungle.test`, built from the Jungle checkout with `android/build.sh`
+and uninstalled after measurement; hold the shared phone lock while it runs:
+
+```sh
+flock -w 900 ~/.cache/harmony/moto.lock python3 -B \
+  tests/benchmarks/applications/jungle/android.py
+```
+
+The Android package has one execution mode — the portable ZX image compiled to
+native AOT code for the device ABI — so the report has no interpreter
+participant and keeps `comparisonComputed: false`. Startup is the `am start
+-S -W` TotalTime of six launches with the first dropped. Three sessions replay
+the matched scenes (book chooser, Picture books shelf, Wild animals reader with
+narration paused and one page turn forward and back, Stories, the Mowgli
+chapter grid and one swipe scroll) and the response to every input is the
+first frame the app commits after it, read from `dumpsys SurfaceFlinger
+--latency`. Commit timestamps use the device's CLOCK_MONOTONIC, which adb
+cannot read directly on Android 9 and which diverges from `/proc/uptime` by
+the phone's accumulated suspend time, so each session anchors the clock with
+its own launch: `am start -W` returns when the first frame is drawn and the
+first commit row of the freshly created surface is that frame. Latencies
+include adb input injection and measure frame production, not display
+presentation. Every step of session 1 is captured as a screenshot and the
+scenes must match the walk; the run is failed otherwise.

@@ -1020,7 +1020,7 @@ static int restore_region(ZxValue token, Node *parent) {
   }
   node_room(b, end);
   app_room(&b->scene, APP_ROOM_STYLE, first_style + end - id - 1);
-  /* A paged rebuild can prove that the region still occupies the same
+  /* A rebuild can prove that the region still occupies the same
    * selector path. Its initial styles are then just as reusable as those
    * accepted by build_style. The normal linked-tree pass still runs for
    * structural selectors. Never flatten text against a second-pass style. */
@@ -3092,8 +3092,9 @@ void zx_ui_tree_refresh(void) {
         (struct FramePosition){key, node->image.frame_x, node->image.frame_y};
   }
   int keep = region_count != 0;
-  /* A dormant memoized region already owns the other CSS arena. */
-  style_count = paged_tree && (keep || !prior_count) && styles_settled &&
+  /* Retained regions already save the previous styles. Paged trees without
+   * regions may also snapshot them unless a dormant region owns the arena. */
+  style_count = (keep || (paged_tree && !prior_count)) && styles_settled &&
                         styled_revision == css_revision() && reusable_root(zx_ui.bundle)
                     ? zx_ui.bundle->nnode
                     : 0;

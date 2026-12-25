@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Lists reuse styles for unchanged rows when nearby content changes.
 - Android apps can keep a custom launch layout visible until the first updated screen is ready.
 
 - Vertical fades use a single texture column where possible, reducing first-swipe stalls on Android.

@@ -1,0 +1,72 @@
+/* Compare Android text bounds with a pixel-by-pixel scan, including tails,
+ * transparent RGB, antialiasing, colored glyphs and padded bitmap strides. */
+#include "../../src/platform/android/text_mask.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+static TextInk reference(const unsigned char *pixels, size_t stride, int w, int h) {
+  TextInk ink = {w, h, 0, 0, 1};
+  for (int y = 0; y < h; y++) {
+    for (int x = 0; x < w; x++) {
+      const unsigned char *p = pixels + y * stride + 4 * x;
+      if (!p[3]) {
+        continue;
+      }
+      ink.mono &= p[0] == p[3] && p[1] == p[3] && p[2] == p[3];
+      ink.left = x < ink.left ? x : ink.left;
+      ink.top = y < ink.top ? y : ink.top;
+      ink.right = x >= ink.right ? x + 1 : ink.right;
+      ink.bottom = y >= ink.bottom ? y + 1 : ink.bottom;
+    }
+  }
+  return ink;
+}
+
+static unsigned char bitmap[64 * 1040];
+static volatile int result;
+
+static double measure(TextInk (*scan)(const unsigned char *, size_t, int, int), int w) {
+  clock_t start = clock();
+  for (int i = 0; i < 3000; i++) {
+    bitmap[1040 * 28 + 7] = (unsigned char)i;
+    TextInk b = scan(bitmap, 1040, w, 64);
+    result += b.left + b.top + b.right + b.bottom + b.mono;
+  }
+  return (clock() - start) * 1e6 / CLOCKS_PER_SEC / 3000;
+}
+
+int main(void) {
+  for (int w = 1; w <= 257; w++) {
+    for (int mode = 0; mode < 5; mode++) {
+      for (int y = 0; y < 64; y++) {
+        for (int x = 0; x < w; x++) {
+          unsigned char *p = bitmap + y * 1040 + 4 * x;
+          int inside = y >= 21 && y < 43 && x >= w / 6 && x < w - w / 6;
+          unsigned char a = mode == 0              ? 0
+                            : mode == 1            ? 255
+                            : inside && rand() % 3 ? (unsigned char)rand()
+                                                   : 0;
+          p[0] = p[1] = p[2] = p[3] = a;
+          if (!a || mode == 2) {
+            p[1] ^= 1;
+          }
+        }
+      }
+      TextInk a = reference(bitmap, 1040, w, 64), b = text_ink(bitmap, 1040, w, 64);
+      assert(a.left == b.left && a.top == b.top && a.right == b.right &&
+             a.bottom == b.bottom && a.mono == b.mono);
+    }
+  }
+  puts("1285 text masks match");
+  for (int w = 48; w <= 192; w *= 2) {
+    for (int i = 0; i < 3; i++) {
+      double before = measure(reference, w);
+      double after = measure(text_ink, w);
+      printf("%d x 64, microseconds per scan, scalar %.2f candidate %.2f\n", w, before,
+             after);
+    }
+  }
+  return 0;
+}

@@ -17,6 +17,8 @@ typedef struct CssStorage {
 
 static CssStorage *css_storage[2], *css_storage_current;
 static unsigned css_frame;
+static size_t storage_used, binding_start;
+static int binding_started;
 
 /* Match evaluated property names and values, never closures or VM pointers.
  * A hit from the previous tree must move into this tree's arena before the
@@ -59,6 +61,7 @@ static void *css_storage_allocate(size_t bytes) {
   CssStorage *block = *link;
   void *result = block->data + block->used;
   block->used += count;
+  storage_used += count * unit;
   return result;
 }
 
@@ -90,6 +93,18 @@ void zx_css_storage_clear(int release) {
     reset_storage(&css_storage[css_frame ^ 1], 1);
   }
   css_storage_current = NULL;
+  storage_used = 0;
+  binding_started = 0;
+}
+
+/* Small binding updates append to the live arena. Compact only after a
+ * block of new data, independent of how large the mounted tree is. */
+int zx_css_storage_compact(void) {
+  if (!binding_started) {
+    binding_start = storage_used;
+    binding_started = 1;
+  }
+  return storage_used - binding_start >= CSS_STORAGE_BLOCK;
 }
 
 void zx_css_storage_advance(void) {

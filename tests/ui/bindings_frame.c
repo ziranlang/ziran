@@ -233,7 +233,10 @@ int main(int argc, char **argv) {
     unsigned initial_roots = root_calls;
     zx_event_call(&r, zx_ui.events.heap->items[zx_ui.frames.items[0].event],
                   zx_number(tick));
-    assert(zx_ui_refresh_targets(ids));
+    /* Repeat without a full build across multiple CSS arena rotations. */
+    for (int repeat = 0; repeat < 64; repeat++) {
+      assert(zx_ui_refresh_targets(ids));
+    }
     assert(root_calls == initial_roots);
     uint64_t partial = snapshot();
     zx_ui_tree_refresh();

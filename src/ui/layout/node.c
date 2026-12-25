@@ -1032,7 +1032,12 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
                                 int italic) {
   Node *n = &b->node[idx];
   int kind = layout_node_kind(b, n);
-  Style *style = &b->style[n->style_id], saved = *style;
+  Style *style = &b->style[n->style_id];
+  short saved_padding[4];
+  memcpy(saved_padding, style->padding, sizeof saved_padding);
+  unsigned saved_flags = style->flags;
+  int saved_height = style->height;
+  unsigned char saved_height_mode = style->height_mode;
   if (n->select_rows) {
     const Style *parent =
         n->parent >= 0 ? &b->style[b->node[n->parent].style_id] : NULL;
@@ -1070,7 +1075,7 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   if (percent && parent_height >= 0) {
     style->height_mode = STYLE_BORDER_PX;
     style->height = layout_limit_height(
-        style, (int)((long long)parent_height * saved.height / 100) + edges_y, edges_y);
+        style, (int)((long long)parent_height * saved_height / 100) + edges_y, edges_y);
   }
   if ((style->flags & STYLE_HEIGHT) &&
       (style->height_mode == STYLE_PX || style->height_mode == STYLE_BORDER_PX)) {
@@ -1158,12 +1163,12 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     }
   }
   containing_height = outer_height;
-  memcpy(style->padding, saved.padding, sizeof style->padding);
+  memcpy(style->padding, saved_padding, sizeof style->padding);
   style->flags =
-      (style->flags & ~(unsigned)STYLE_PADDING) | (saved.flags & STYLE_PADDING);
+      (style->flags & ~(unsigned)STYLE_PADDING) | (saved_flags & STYLE_PADDING);
   if (percent) {
-    style->height_mode = saved.height_mode;
-    style->height = saved.height;
+    style->height_mode = saved_height_mode;
+    style->height = saved_height;
   }
   if (style->position == POSITION_STICKY && layout_node_visible(b, idx)) {
     if (nsticky == (int)(sizeof sticky / sizeof *sticky)) {

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Refresh the Jungle Academy application benchmark for the current library: startup, first interaction, chapter-grid scrolling, total interaction and peak memory, measured for the interpreter and native AOT execution modes of the same compiler.
 - The portable spreadsheet engine joins the SDK as `ziran/spreadsheet`, with formulas, looks, undo, charts and `.gnumeric`, `.xlsx`, `.ods` and CSV files.
 - Linux apps can show a persistent popover in its own movable, always-on-top window.
 - Packaged AVIF pictures now display on Android versions before Android 12.

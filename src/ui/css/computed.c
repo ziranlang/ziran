@@ -20,6 +20,19 @@ static size_t key_length;
 static uint64_t key_hash, last_identity;
 static const CssNode *key_node;
 
+/* A partial style pass can reach the same unstyled ancestor from many
+ * branches. Keep large inline themes out of the bounded ancestry key. The
+ * cache owns the bytes, since the UI's string arena rotates between trees. */
+enum { LONG_TEXT_SLOTS = 8, LONG_TEXT_LIMIT = 65536 };
+
+static struct {
+  char *data;
+  size_t length;
+  uint64_t identity;
+} long_text[LONG_TEXT_SLOTS];
+
+static uint64_t last_text;
+
 typedef struct {
   const CssNode *node;
   const Style *computed;
@@ -74,6 +87,11 @@ void css_cache_clear(void) {
     buckets[i] = NULL;
   }
   bytes = key_length = 0;
+  for (size_t i = 0; i < LONG_TEXT_SLOTS; i++) {
+    free(long_text[i].data);
+  }
+  memset(long_text, 0, sizeof long_text);
+  last_text = 0;
   last_identity = 0;
   key_node = NULL;
   oldest = newest = NULL;
@@ -114,7 +132,34 @@ static int append(const void *data, size_t length) {
 
 static int text(const char *value) {
   size_t length = value ? strlen(value) : 0;
-  return append(&length, sizeof length) && append(value ? value : "", length);
+  if (length <= 512) {
+    return append(&length, sizeof length) && append(value ? value : "", length);
+  }
+  if (length > LONG_TEXT_LIMIT) {
+    return 0;
+  }
+  /* Length distinguishes a token from literal bytes. Never recycle a token
+   * while an entry using it might still be in the computed style cache. */
+  size_t slot = 0;
+  while (slot < LONG_TEXT_SLOTS && (long_text[slot].length != length ||
+                                    memcmp(long_text[slot].data, value, length))) {
+    slot++;
+  }
+  if (slot == LONG_TEXT_SLOTS) {
+    if (last_text == UINT64_MAX) {
+      return 0;
+    }
+    slot = last_text % LONG_TEXT_SLOTS;
+    char *data = realloc(long_text[slot].data, length);
+    if (!data) {
+      return 0;
+    }
+    long_text[slot].data = memcpy(data, value, length);
+    long_text[slot].length = length;
+    long_text[slot].identity = ++last_text;
+  }
+  return append(&length, sizeof length) &&
+         append(&long_text[slot].identity, sizeof long_text[slot].identity);
 }
 
 static int append_node(const CssNode *p, unsigned observed) {

@@ -402,9 +402,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>45</strong><span>entries</span></div>
+            <div><strong>46</strong><span>entries</span></div>
             <div><strong>9</strong><span>categories</span></div>
-            <div><strong>37</strong><span>references</span></div>
+            <div><strong>38</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -446,6 +446,7 @@
               <option>NumPy</option>
               <option>ODF</option>
               <option>Python</option>
+              <option>RFC 1951 · 1950 · 1952 · LZ4</option>
               <option>RFC 4180</option>
               <option>RFC 8259</option>
               <option>React</option>
@@ -464,7 +465,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >45 entries</output
+            >46 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -1124,7 +1125,7 @@
         </section>
         <section class="catalog-group" id="formats">
           <h2 class="coverage-category">
-            Data formats<span aria-label="8 entries">8</span>
+            Data formats<span aria-label="9 entries">9</span>
           </h2>
           <div class="catalog-grid">
             <article
@@ -1449,6 +1450,91 @@
                   href="/core/csv"
                   title="Runnable examples in six languages"
                   aria-label="TSV examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="compression-card"
+              class="standard-card catalog-card"
+              data-category="Data formats"
+              data-tags="RFC 1951 · 1950 · 1952 · LZ4"
+              data-search="compression compression data formats rfc 1951 · 1950 · 1952 · lz4 deflate, zlib, gzip and lz4"
+            >
+              <div class="card-heading">
+                <h3 id="compression-card-title">Compression</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.rfc-editor.org/rfc/rfc1951.txt"
+                  title="reference: RFC 1951 · 1950 · 1952 · LZ4 · Compression RFC 1951, 1950, 1952 and LZ4 block v1.10.0"
+                  aria-label="reference: RFC 1951 · 1950 · 1952 · LZ4 · Compression RFC 1951, 1950, 1952 and LZ4 block v1.10.0"
+                  ><span class="tag-prefix">reference:</span> RFC 1951 · 1950 · 1952 ·
+                  LZ4<span class="tag-arrow" aria-hidden="true">↗</span></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="compression-diagram-title"
+              >
+                <title id="compression-diagram-title">
+                  Compression · 32 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Compression">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/compression?state=pass#compression-features"
+                      >32</a
+                    ></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>DEFLATE, zlib, gzip and LZ4</small
+                ><a
+                  class="card-details"
+                  href="/coverage/compression"
+                  aria-label="Compression details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/zip"
+                  title="Runnable examples in six languages"
+                  aria-label="Compression examples in six languages"
                   >Examples</a
                 >
               </div>

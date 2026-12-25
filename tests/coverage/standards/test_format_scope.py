@@ -16,7 +16,7 @@ import spreadsheet
 class FormatScope(unittest.TestCase):
     def test_group_boundary(self):
         groups = formats.site.GROUPS
-        self.assertEqual(groups['formats'][1], ('json', 'xml', 'csv', 'tsv', 'struct', *office.SPREADSHEETS))
+        self.assertEqual(groups['formats'][1], ('json', 'xml', 'csv', 'tsv', 'compression', 'struct', *office.SPREADSHEETS))
         for name in office.OFFICE:
             self.assertIn(name, formats.site.REPORTS)
             self.assertEqual(sum(name in members for _, members in groups.values()), 1)
@@ -25,6 +25,31 @@ class FormatScope(unittest.TestCase):
         self.assertNotIn('implementation-formats', groups)
         for _, names in groups.values():
             self.assertNotIn('workbook', names)
+
+    def test_compression_missing_and_failing_checks(self):
+        rows = formats.fixtures('compression')
+        suite, _ = formats.report('compression', rows, [])
+        self.assertEqual(suite['summary']['untested_features'], len(rows))
+        self.assertFalse(suite['summary']['inventory_complete'])
+        failure = dict(id=rows[0]['id'], feature=rows[0]['id'], status='fail')
+        suite, _ = formats.report('compression', rows, [failure])
+        self.assertEqual(suite['summary']['failed'], 1)
+        self.assertEqual(suite['summary']['untested_features'], len(rows) - 1)
+        self.assertFalse(suite['summary']['inventory_complete'])
+        self.assertFalse(suite['summary']['requirement_inventory_complete'])
+
+    def test_compression_snapshot(self):
+        site = formats.site
+        data = site.read_snapshot('compression')
+        suite = data['compression']
+        site.validation.expand_inventory(suite)
+        self.assertEqual(set(suite['categories']), {'DEFLATE', 'ZLIB', 'GZIP', 'LZ4 block format'})
+        self.assertFalse(suite['summary']['requirement_inventory_complete'])
+        self.assertEqual(site.examples_link('compression'), '/core/zip')
+        self.assertIn('href="/coverage/compression"', (site.SITE / 'coverage.html').read_text())
+        self.assertIn('/coverage/compression</loc>', (site.SITE / 'sitemap.xml').read_text())
+        paths = {item['path'] for item in data['measurements']['compression']['inputs']}
+        self.assertTrue({'modules/zip/codecs.c', 'modules/zip/deflate.c'} <= paths)
 
     def test_generated_navigation(self):
         site = formats.site.SITE
@@ -36,7 +61,7 @@ class FormatScope(unittest.TestCase):
                         self.fail(f'Stale Workbook target in {page.name}')
 
     def test_published_format_digests_use_wrapping_markup(self):
-        for name in (*office.OFFICE, 'commonmark', 'gfm'):
+        for name in (*office.OFFICE, 'commonmark', 'gfm', 'compression'):
             page = (formats.site.SITE / 'coverage' / f'{name}.html').read_text()
             measured = formats.site.read_snapshot(name)['measurements'][name]
             for key, digest in measured['artifacts'].items():

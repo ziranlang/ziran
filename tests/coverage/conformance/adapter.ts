@@ -196,9 +196,16 @@ export function runtimeAdapter({
     const fixture = upstream
       ? { id, ...(reference ? { reference } : {}) }
       : { id, source };
+    // A reference to createRealm retains the entire isolated global library.
+    // Strict SameValue tests exclude eval. Keep the host for identifier escapes
+    // as well as direct uses of $262, including aliases and computed members.
+    const host =
+      source.includes("$262") || source.includes("\\u")
+        ? "const $262 = {evalScript: eval, createRealm() {return {global: createRealm()};}};"
+        : "";
     const body = upstream
       ? `"use strict";
-      const $262 = {evalScript: eval, createRealm() {return {global: createRealm()};}};
+      ${host}
       let __checks = 0;
       const assert = {sameValue(a, b, message) {
         if (!Object.is(a,b)) throw new Error('SameValue mismatch');

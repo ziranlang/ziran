@@ -2706,6 +2706,10 @@ static void link_siblings(Bundle *b) {
 /* The structural filter reads only tree links, tag, id and classes. A binding
  * batch preserving those can reuse the candidate set. Always match candidates
  * again, including relatives outside the batch, for state and attribute edits. */
+static unsigned char structural_candidate[BUNDLE_MAX_NODE];
+static uint16_t structural_order[BUNDLE_MAX_NODE];
+static int structural_count;
+
 static void finish_tree_styles(Bundle *b, int restyle_all, int reuse_candidates,
                                int linked) {
   if (!linked || restyle_all) {
@@ -2713,29 +2717,31 @@ static void finish_tree_styles(Bundle *b, int restyle_all, int reuse_candidates,
   }
   /* The first pass already styled unrelated branches. Descendants of a
    * possible target still need inheritance and custom properties. */
-  static unsigned char affected[BUNDLE_MAX_NODE];
   css_cache_tree(1);
   body_css.first_child = b->nrootkids ? &retained[b->rootkids[0]].css : NULL;
   body_css.child_elements = b->nrootkids;
   body_css.child_count = b->nrootkids;
   static int root_affected;
   if (!reuse_candidates) {
+    structural_count = 0;
     CssNames names = document_names(b);
     root_affected = restyle_all || css_structural_target(&html_css, &names) ||
                     css_structural_target(&body_css, &names);
     for (int i = 0; i < b->nnode; i++) {
       int parent = b->node[i].parent;
-      affected[i] = root_affected || (parent >= 0 && affected[parent]) ||
-                    css_structural_target(&retained[i].css, &names);
+      structural_candidate[i] = root_affected ||
+                                (parent >= 0 && structural_candidate[parent]) ||
+                                css_structural_target(&retained[i].css, &names);
+      if (structural_candidate[i]) {
+        structural_order[structural_count++] = (uint16_t)i;
+      }
     }
   }
   if (root_affected) {
     compute_document_styles(1);
   }
-  for (int i = 0; i < b->nnode; i++) {
-    if (!affected[i]) {
-      continue;
-    }
+  for (int j = 0; j < structural_count; j++) {
+    int i = structural_order[j];
     apply_style(i);
     b->style[b->node[i].style_id] = retained[i].base;
   }
@@ -2815,17 +2821,9 @@ static void settle_directions(Bundle *b, int first, int end) {
  * rules match outside the rebuilt nodes. Only those nodes, styled before their
  * siblings and children were linked, need the structural pass. */
 static void finish_binding_styles(Bundle *b, int first, int end) {
-  static unsigned char affected[BUNDLE_MAX_NODE];
   css_cache_tree(1);
-  body_css.first_child = b->nrootkids ? &retained[b->rootkids[0]].css : NULL;
-  body_css.child_elements = b->nrootkids;
-  body_css.child_count = b->nrootkids;
-  CssNames names = document_names(b);
   for (int i = first; i < end; i++) {
-    int parent = b->node[i].parent;
-    affected[i] = (parent >= first && affected[parent]) ||
-                  css_structural_target(&retained[i].css, &names);
-    if (!affected[i]) {
+    if (!structural_candidate[i]) {
       continue;
     }
     apply_style(i);
@@ -2917,7 +2915,11 @@ int zx_ui_transform_frame(int index, ZxValue result) {
   return ZX_FRAME_PAINT;
 }
 
-static int refresh_binding(int index, int *same_names) {
+typedef struct {
+  int same_names, same_inputs;
+} BindingBatch;
+
+static int refresh_binding(int index, BindingBatch *batch) {
   Bundle *b = zx_ui.bundle;
   UiBinding mount = bindings[index];
   Node *original = &b->node[index];
@@ -3023,11 +3025,13 @@ static int refresh_binding(int index, int *same_names) {
     int same_inputs = 1;
     for (int i = index; i < mount.end_node; i++) {
       BindingBackup *old = &binding_backup[i - index];
-      if (same_names) {
+      if (batch) {
         const CssNode *a = &old->input.css, *next = &retained[i].css;
-        *same_names &= same_text(a->tag, next->tag) && same_text(a->id, next->id) &&
-                       same_text(a->classes, next->classes);
-      } else {
+        batch->same_names &= same_text(a->tag, next->tag) &&
+                             same_text(a->id, next->id) &&
+                             same_text(a->classes, next->classes);
+      }
+      if (!batch || batch->same_inputs) {
         same_inputs =
             same_inputs && same_selector_inputs(&old->input.css, &retained[i].css,
                                                 old->node.text, b->node[i].text);
@@ -3058,7 +3062,15 @@ static int refresh_binding(int index, int *same_names) {
       dispose_node(&old->node);
       free((void *)old->input.css.inline_style);
     }
-    if (!same_names) {
+    if (batch) {
+      /* Settle unchanged selector inputs locally. If a later edit can affect
+       * another mount, the final pass revisits all candidates in tree order. */
+      batch->same_inputs &= same_inputs;
+      if (batch->same_inputs && css_tree_info_needed() &&
+          styled_revision == css_revision()) {
+        finish_binding_styles(b, index, mount.end_node);
+      }
+    } else {
       int restyle_all = styled_revision != css_revision();
       if (restyle_all || (css_tree_info_needed() && !same_inputs)) {
         finish_tree_styles(b, restyle_all, 0, 1);
@@ -3139,7 +3151,7 @@ int zx_ui_refresh_targets(ZxValue targets) {
     return 0;
   }
   bindings_storage_advance();
-  int same_names = 1;
+  BindingBatch batch = {1, 1};
   for (size_t i = 0; i < targets.heap->length; i++) {
     ZxValue key = targets.heap->items[i];
     if (key.type != ZX_STRING) {
@@ -3148,15 +3160,15 @@ int zx_ui_refresh_targets(ZxValue targets) {
     char *id = zx_ui_text_value(key);
     int index = *id ? ui_node_find(zx_ui.bundle, id) : -1;
     free(id);
-    if (index < 0 || refresh_binding(index, &same_names) != ZX_FRAME_LAYOUT) {
+    if (index < 0 || refresh_binding(index, &batch) != ZX_FRAME_LAYOUT) {
       return 0;
     }
   }
   /* Resolve cross-target selectors once, after the final edit. */
   Bundle *b = zx_ui.bundle;
   int restyle_all = styled_revision != css_revision();
-  if (restyle_all || css_tree_info_needed()) {
-    finish_tree_styles(b, restyle_all, same_names && !restyle_all, 1);
+  if (restyle_all || (css_tree_info_needed() && !batch.same_inputs)) {
+    finish_tree_styles(b, restyle_all, batch.same_names && !restyle_all, 1);
   }
   settle_directions(b, 0, b->nnode);
   styled_revision = css_revision();

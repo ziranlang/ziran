@@ -56,6 +56,7 @@ typedef struct {
   int hidden;        /* the page is in the background: nothing is drawn */
   int preparing;     /* a page is built that nobody sees yet */
   int interrupted;   /* somebody touched the window meanwhile: leave that page */
+  double paint_at;   /* most recent retained animation update */
   double pointer_at; /* the latest press or release */
   int html_input;    /* web pages: focus, Escape and touch scrolling follow HTML */
   unsigned form_submission;

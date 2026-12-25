@@ -1,7 +1,7 @@
 # Changelog
 
 ## [Unreleased]
-
+- Android foreground services can keep app timers running while the window is hidden.
 - Desktop apps keep running when an update replaces their native libraries.
 - Wrapped rows keep their captions and images when earlier items stretch to match a taller neighbor.
 - Android scrollbars follow fast flings and reversals, and repeated touches no longer rewind a stopped list.

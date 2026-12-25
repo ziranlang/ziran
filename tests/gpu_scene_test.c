@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 static int draws, uploads, textures, deleted, retained, released, three_draws,
     three_width;
@@ -743,6 +744,78 @@ static void glyph_image_test(GpuRenderer *renderer) {
   for (int i = 0; i < 3; i++) {
     assert(glyphs[i]->references == 1);
     gpu_image_release(glyphs[i]);
+  }
+}
+
+/* Refill a sliding window with one distinct label and seven repeated masks per
+ * row. Each occurrence still has its own geometry and tint. */
+static int row_text(void *user, GpuBuilder *b, const AppText *t) {
+  GpuImage **images = user;
+  return gpu_builder_glyph_image(b, images[t->font], t->x, t->y, 40, 20, t->color, 0, 0,
+                                 1, 1);
+}
+
+static void refill_test(void) {
+  enum { Total = 200, Rows = 32, Cells = 8, Steps = Total - Rows };
+
+  GpuImage *images[Total + Cells - 1];
+  unsigned char mask[40 * 20];
+  for (int i = 0; i < Total + Cells - 1; i++) {
+    memset(mask, i + 1, sizeof mask);
+    images[i] = gpu_image_create(&(GpuPixels){mask, 40, 20, 40, GPU_MASK});
+    assert(images[i]);
+  }
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = 320;
+  a->h = 240;
+  a->npaint = a->ntext = Rows * Cells;
+  AppPose poses[] = {{.transform = {1, 0, 0, 1, 0, 0}, .opacity = 1},
+                     {.time = 400, .transform = {1, 0, 0, 1, 0, -400}, .opacity = 1}};
+  AppSlide slide = {
+      .to = a->npaint, .port = {0, 0, 320, 240}, .count = 2, .pose = poses};
+  AppAhead ahead = {.slides = 1, .slide = &slide};
+  a->ahead = &ahead;
+  GpuCapture capture = {.text = row_text, .user = images};
+  clock_t elapsed = 0;
+  int height = 0;
+  for (int step = 0; step <= Steps * 2; step++) {
+    int first = Steps - abs(Steps - step);
+    int reverse = step > Steps;
+    poses[1].transform[5] = reverse ? 400 : -400;
+    for (int i = 0; i < a->npaint; i++) {
+      int col = i % Cells, row = i / Cells;
+      a->paint[i] = (AppPaint){.kind = PaintText, .index = i};
+      a->text[i] = (AppText){.text = "row",
+                             .x = col * 40,
+                             .y = row * 20 - reverse * 400,
+                             .font = col ? Total + col - 1 : first + row,
+                             .size = 16,
+                             .color = row};
+    }
+    char error[128];
+    clock_t start = clock();
+    GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+    elapsed += clock() - start;
+    assert(s && s->texture_count == 1 && s->vertex_count == Rows * Cells * 6);
+    height = s->textures[0].height;
+    /* 24 padded masks across, 39 distinct masks on two shelves. */
+    assert(height == 44);
+    const GpuImage *page = s->textures[0].image;
+    for (int i = 0; i < a->npaint; i++) {
+      const GpuVertex *v = &s->vertices[i * 6];
+      int x = lroundf(v->uv[0] * page->width), y = lroundf(v->uv[1] * height);
+      assert(x > 0 && x < page->width && y > 0 && y < height);
+      assert(page->pixels[y * page->width + x] == a->text[i].font + 1);
+    }
+    gpu_scene_destroy(s);
+  }
+  printf("Sliding list: %d captures, %d atlas rows, %.2f ms CPU\n", Steps * 2 + 1,
+         height, 1000.0 * elapsed / CLOCKS_PER_SEC);
+  free(a);
+  for (int i = 0; i < Total + Cells - 1; i++) {
+    assert(images[i]->references == 1);
+    gpu_image_release(images[i]);
   }
 }
 
@@ -2396,6 +2469,7 @@ int main(void) {
   gauge_test(renderer);
   button_test(renderer);
   glyph_image_test(renderer);
+  refill_test();
   clip_test(renderer);
   background_test(renderer);
   cover_test();

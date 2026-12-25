@@ -80,6 +80,7 @@ static struct {
 static uint64_t image_ids, scene_ids;
 
 enum {
+  GLYPH_SLOTS = 256,
   SCENE_POOL = 4,
   SCENE_POOL_VERTICES = 65536,
   SCENE_POOL_BATCHES = 4096,
@@ -101,6 +102,7 @@ struct GpuBuilder {
   int failed;
   Atlas atlas[2], glyphs;
   Placement *placed;
+  unsigned glyph_slot[GLYPH_SLOTS];
   size_t placed_count, placed_capacity;
   State pushed[4];
   int push_count;
@@ -1119,29 +1121,39 @@ int gpu_builder_glyph_image(GpuBuilder *b, GpuImage *mask, float x, float y, flo
                     (color == STYLE_TRANSPARENT ? 0 : style_background_alpha(color));
     return gpu_builder_image(b, mask, x, y, w, h, 0, tint, u0, v0, u1, v1);
   }
-  Atlas *a = &b->glyphs;
-  int pw = mask->width + 2, ph = mask->height + 2;
-  int bytes = (int)gpu_pixel_bytes(mask->mask);
-  if (!shelf(a, pw, ph) ||
-      gpu_pixel_bytes(b->scene->textures[a->page].mask) != (size_t)bytes) {
-    glyph_page_close(b);
-    if (b->failed) {
-      return 0;
-    }
-    a->page = texture_add(b, NULL, GPU_ATLAS_EDGE, GPU_ATLAS_EDGE, mask->mask);
-    if (a->page < 0) {
-      return 0;
-    }
-    a->x = a->y = a->row = 0;
-  }
-  if (!grow((void **)&b->placed, &b->placed_capacity, b->placed_count + 1,
-            sizeof *b->placed)) {
-    return fail(b, "glyph placement allocation failed");
-  }
-  gpu_image_retain(mask);
-  b->placed[b->placed_count++] = (Placement){mask, a->x, a->y};
+  /* Android supplies cached label masks. Keep one placement per repeated mask
+   * on the open page. A collision or a page change is harmless since we check
+   * the current page's retained image before using its coordinates. */
+  unsigned *slot = &b->glyph_slot[mask->id % GLYPH_SLOTS];
   int tx, ty;
-  advance(a, pw, ph, &tx, &ty);
+  Atlas *a = &b->glyphs;
+  if (*slot < b->placed_count && b->placed[*slot].image == mask) {
+    tx = b->placed[*slot].x + 1;
+    ty = b->placed[*slot].y + 1;
+  } else {
+    int pw = mask->width + 2, ph = mask->height + 2;
+    int bytes = (int)gpu_pixel_bytes(mask->mask);
+    if (!shelf(a, pw, ph) ||
+        gpu_pixel_bytes(b->scene->textures[a->page].mask) != (size_t)bytes) {
+      glyph_page_close(b);
+      if (b->failed) {
+        return 0;
+      }
+      a->page = texture_add(b, NULL, GPU_ATLAS_EDGE, GPU_ATLAS_EDGE, mask->mask);
+      if (a->page < 0) {
+        return 0;
+      }
+      a->x = a->y = a->row = 0;
+    }
+    if (!grow((void **)&b->placed, &b->placed_capacity, b->placed_count + 1,
+              sizeof *b->placed)) {
+      return fail(b, "glyph placement allocation failed");
+    }
+    gpu_image_retain(mask);
+    *slot = (unsigned)b->placed_count;
+    b->placed[b->placed_count++] = (Placement){mask, a->x, a->y};
+    advance(a, pw, ph, &tx, &ty);
+  }
   float uv[4] = {(tx + u0 * mask->width) / GPU_ATLAS_EDGE, ty + v0 * mask->height,
                  (tx + u1 * mask->width) / GPU_ATLAS_EDGE, ty + v1 * mask->height};
   b->source = mask->id;
@@ -2722,6 +2734,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   b.error_size = capacity;
   b.failed = 0;
   b.atlas[0].page = b.atlas[1].page = b.glyphs.page = -1;
+  memset(b.glyph_slot, 0, sizeof b.glyph_slot);
   b.placed = s->placed;
   b.placed_count = 0;
   b.placed_capacity = s->placed_capacity;

@@ -5,7 +5,7 @@
 - Desktop apps keep running when an update replaces their native libraries.
 - Wrapped rows keep their captions and images when earlier items stretch to match a taller neighbor.
 - Android scrollbars follow fast flings and reversals, and repeated touches no longer rewind a stopped list.
-- Fast swipes keep virtual lists within their painted rows while the next rows are prepared.
+- Fast swipes stay within painted rows and reuse repeated text masks when virtual lists refill.
 - Refresh the Jungle Academy application benchmark for the current library: startup, first interaction, chapter-grid scrolling, total interaction and peak memory, measured for the interpreter and native AOT execution modes of the same compiler, and the same scenes on a Moto e6 play through the device AOT package.
 - The portable spreadsheet engine joins the SDK as `ziran/spreadsheet`, with formulas, looks, undo, charts and `.gnumeric`, `.xlsx`, `.ods` and CSV files.
 - Linux apps can use floating popovers and text measurement without a missing window binding at startup.

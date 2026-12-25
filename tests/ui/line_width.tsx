@@ -2,7 +2,7 @@ import { bounds, print, signal } from "ziran";
 
 // tests/ui/borders.py gives the markup inside main to Chromium as HTML.
 // Boxes that are as wide as their longest line: every letter of this font is 9 px wide.
-const count = 40;
+const count = 48;
 const frames = signal(0);
 
 function frame(): boolean {
@@ -183,6 +183,38 @@ export default () => (
           half
         </div>
         <b id="b39" style="width: 7px; height: 5px"></b>
+      </div>
+      <div style="display: flex; width: 120px; gap: 4px">
+        <div id="b40" style="width: 76px; min-width: 0">
+          longlabel
+        </div>
+        <div id="b41" style="width: 40px; flex-shrink: 0">
+          day
+        </div>
+      </div>
+      <div style="display: flex; width: 120px; justify-content: center">
+        <div id="b42" style="width: 40px">
+          one
+        </div>
+        <div id="b43" style="width: 40px">
+          two
+        </div>
+      </div>
+      <div style="display: flex; width: 120px">
+        <div id="b44" style="width: 40px; flex-grow: 1">
+          one
+        </div>
+        <div id="b45" style="width: 40px">
+          two
+        </div>
+      </div>
+      <div style="display: flex; width: 120px">
+        <div id="b46" style="width: 100px; min-width: 0">
+          longlabel
+        </div>
+        <div id="b47" style="width: 40px; flex-shrink: 0">
+          day
+        </div>
       </div>
     </main>
   </window>

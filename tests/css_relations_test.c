@@ -350,6 +350,27 @@ static void random_selector(char *out) {
   }
 }
 
+static void lazy_ancestor_filter(void) {
+  CssNode parent = {.tag = "main", .classes = "list"};
+  CssNode child = {.tag = "span", .parent = &parent};
+  CssAncestors ancestors;
+  ancestors.pending = &child;
+  CssNodeFilter own;
+  css_filter_node(&child, &own);
+  const char *rules[] = {"span", ".list button", ".list span", ".other span",
+                         "main span"};
+  int expected[] = {1, 0, 1, 0, 1};
+  for (size_t i = 0; i < sizeof rules / sizeof *rules; i++) {
+    CssFilter filter;
+    CssSelector *selector = css_selector_compile(rules[i], &filter);
+    int spec = 0;
+    assert(css_selector_match_filtered(selector, &child, NULL, &own, &ancestors,
+                                       &spec) == expected[i]);
+    assert(ancestors.pending == (i < 2 ? &child : NULL));
+    css_selector_free(selector);
+  }
+}
+
 static void filtered_selectors_match(void) {
   size_t matches = 0, left_out = 0, pairs = 0;
   css_reset();
@@ -370,9 +391,9 @@ static void filtered_selectors_match(void) {
       CssNode node = items[i].css;
       node.pseudo_element = round % 3 ? NULL : "before";
       CssNodeFilter own;
-      CssNames ancestors;
+      CssAncestors ancestors;
       css_filter_node(&node, &own);
-      css_ancestors(&node, &ancestors);
+      ancestors.pending = &node;
       int plain = 0, filtered = 0;
       int applies = css_selector_match(selector, &node, NULL, &plain);
       int found = css_selector_match_filtered(selector, &node, NULL, &own, &ancestors,
@@ -449,6 +470,7 @@ static void focus_on_unrelated_ancestor(void) {
 
 int main(void) {
   focus_on_unrelated_ancestor();
+  lazy_ancestor_filter();
   filtered_selectors_match();
   unfinished_trees_settle();
   for (unsigned start = 1; start <= 12; start++) {

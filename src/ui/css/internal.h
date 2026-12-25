@@ -80,6 +80,12 @@ typedef struct {
   uint64_t bits[CSS_NAME_BITS / 64];
 } CssNames;
 
+/* Shared by the candidate rules for one element. */
+typedef struct {
+  const CssNode *pending;
+  CssNames names;
+} CssAncestors;
+
 unsigned css_pseudo(const char *, size_t);
 int css_functional_pseudo(const char *, size_t);
 int css_match(const char *, const CssNode *, int *);
@@ -96,11 +102,10 @@ int css_selector_observes_id(const char *);
 int css_selector_observes_attribute(const char *);
 int css_selector_match(const CssSelector *, const CssNode *, const CssNode *, int *);
 int css_selector_match_filtered(const CssSelector *, const CssNode *, const CssNode *,
-                                const CssNodeFilter *, const CssNames *, int *);
-void css_ancestors(const CssNode *, CssNames *);
+                                const CssNodeFilter *, CssAncestors *, int *);
 void css_names_add(const CssNode *, CssNames *);
 int css_selector_structural_target(const CssSelector *, const CssNodeFilter *,
-                                   const CssNames *, const CssNames *);
+                                   CssAncestors *, const CssNames *);
 unsigned css_observed_states(const char *, int custom_properties);
 int css_tree_info_needed(void);
 int css_sibling_info_needed(void);

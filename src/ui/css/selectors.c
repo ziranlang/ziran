@@ -1468,13 +1468,6 @@ void css_names_add(const CssNode *node, CssNames *out) {
   }
 }
 
-void css_ancestors(const CssNode *node, CssNames *out) {
-  memset(out, 0, sizeof *out);
-  for (const CssNode *p = node->parent; p; p = p->parent) {
-    css_names_add(p, out);
-  }
-}
-
 static int has_name(const CssNames *names, uint16_t name) {
   return names->bits[(name - 1u) / 64] >> ((name - 1u) % 64) & 1;
 }
@@ -1533,9 +1526,18 @@ static void require_ancestors(CssSelector *selector) {
   }
 }
 
-static int ancestors_allow(const CssSelector *selector, const CssNames *ancestors) {
+static int ancestors_allow(const CssSelector *selector, CssAncestors *ancestors) {
+  /* Most rules fail the target filter or need no named ancestor. Only clear
+   * the 1 KiB bitset and walk the path once a surviving rule needs it. */
+  if (selector->ancestors[0] && ancestors->pending) {
+    memset(&ancestors->names, 0, sizeof ancestors->names);
+    for (const CssNode *p = ancestors->pending->parent; p; p = p->parent) {
+      css_names_add(p, &ancestors->names);
+    }
+    ancestors->pending = NULL;
+  }
   for (int i = 0; i < ANCESTOR_NAMES && selector->ancestors[i]; i++) {
-    if (!has_name(ancestors, selector->ancestors[i])) {
+    if (!has_name(&ancestors->names, selector->ancestors[i])) {
       return 0;
     }
   }
@@ -2035,7 +2037,7 @@ int css_selector_match(const CssSelector *selector, const CssNode *node,
  * the element or its ancestors rule out by their names. */
 int css_selector_match_filtered(const CssSelector *selector, const CssNode *node,
                                 const CssNode *scope, const CssNodeFilter *filter,
-                                const CssNames *ancestors, int *best_spec) {
+                                CssAncestors *ancestors, int *best_spec) {
   int matched = 0, best = 0;
   for (; selector; selector = selector->next) {
     int spec = 0;
@@ -2058,8 +2060,8 @@ int css_selector_match_filtered(const CssSelector *selector, const CssNode *node
  * was matched while the tree was being built. `names` holds those of every
  * element: a :has() that looks for another one was and stays false. */
 int css_selector_structural_target(const CssSelector *selector,
-                                   const CssNodeFilter *filter,
-                                   const CssNames *ancestors, const CssNames *names) {
+                                   const CssNodeFilter *filter, CssAncestors *ancestors,
+                                   const CssNames *names) {
   for (; selector; selector = selector->next) {
     if (selector->structural &&
         (!selector->looks_for || has_name(names, selector->looks_for)) &&

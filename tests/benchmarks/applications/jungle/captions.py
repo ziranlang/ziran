@@ -179,6 +179,8 @@ def verify(package, options, revisions, build):
                     return dict(stage=name, captures=SPEC['rounds'],
                                 titles=len(wanted))
 
+                settle_region('welcome')
+                tap((175, 420))
                 settle_region('library')
                 tap(SPEC['shelfCard'])
                 stages = [check_stage('arrival')]

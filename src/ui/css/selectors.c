@@ -1640,7 +1640,15 @@ void css_selector_free(CssSelector *selector) {
 
 static unsigned char selector_ids[512], selector_attributes[512];
 static int observe_all_ids, observe_all_attributes;
-static unsigned pointer_states, class_states[64], position_flags;
+static unsigned pointer_states, position_flags;
+
+/* Keep the complete class filter. Sharing one hash bit with a focused control
+ * must not normally invalidate the computed styles of an entire app. */
+static struct {
+  uint64_t required;
+  unsigned states;
+} class_states[64][8];
+
 static int indexed_positions, full_sibling_chain;
 static CssFilter sibling_targets;
 
@@ -1691,7 +1699,7 @@ int css_indexed_positions(void) {
 
 /* A focus change on the root should not invalidate every descendant's
  * cached style if only specific controls use :focus-within. Index each
- * compound by one required class bit. Collisions only retain extra state.
+ * compound by its first required bit, then check all required bits.
  * Functional selectors can test another element, so keep their states on
  * every node, as well as any state that has no required class. */
 static void observe_pointer_states(const Compound *compound) {
@@ -1705,7 +1713,17 @@ static void observe_pointer_states(const Compound *compound) {
   if (!part.classes || strchr(compound->text, '(')) {
     pointer_states |= states;
   } else {
-    class_states[__builtin_ctzll(part.classes)] |= states;
+    unsigned slot = __builtin_ctzll(part.classes);
+    for (size_t i = 0; i < 8; i++) {
+      if (!class_states[slot][i].required ||
+          class_states[slot][i].required == part.classes) {
+        class_states[slot][i].required = part.classes;
+        class_states[slot][i].states |= states;
+        return;
+      }
+    }
+    /* A full bucket may overestimate dependencies but must never lose one. */
+    pointer_states |= states;
   }
 }
 
@@ -1717,7 +1735,16 @@ unsigned css_cache_state(const CssNode *node) {
     CssNodeFilter filter;
     css_filter_node(node, &filter);
     for (uint64_t bits = filter.classes; bits; bits &= bits - 1) {
-      observed |= class_states[__builtin_ctzll(bits)];
+      unsigned slot = __builtin_ctzll(bits);
+      for (size_t i = 0; i < 8; i++) {
+        uint64_t required = class_states[slot][i].required;
+        if (!required) {
+          break;
+        }
+        if ((filter.classes & required) == required) {
+          observed |= class_states[slot][i].states;
+        }
+      }
     }
   }
   return node->state & observed;

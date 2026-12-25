@@ -28,6 +28,7 @@ static void insert_fragment(ZxRuntime *r, Node *owner, Node *before, Node *fragm
     }
     child->html.next_sibling = &before->html;
     before->previous = child;
+    ranges_child(r, child, 1);
     options_changed(owner, child);
     mutation_children(r, owner, child, 1, child->previous, next(child));
   }
@@ -85,37 +86,6 @@ static void insert_markup(ZxRuntime *r, Node *node, const char *position,
     custom_tree(r, node, 0);
   }
   custom_tree(r, owner, 0);
-}
-
-static ZxValue range_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                            size_t count) {
-  if (count != 1) {
-    zx_error("range method needs one argument");
-  }
-  ZxValue state = fn.heap->items[0];
-  if (zx_truth(fn.heap->items[1])) {
-    Node *context = unwrap(state.heap->items[0]);
-    if (context->html.type == HTML_TEXT || context->html.type == HTML_COMMENT) {
-      context = parent(context);
-    }
-    return parse_fragment(r, context, args[0])->self;
-  }
-  Node *target = unwrap(args[0]);
-  if (target->html.type == HTML_DOCTYPE) {
-    zx_error("a doctype has no selectable content");
-  }
-  state.heap->items[0] = target->self;
-  return zx_void();
-}
-
-static ZxValue create_range(ZxRuntime *r, Node *document) {
-  ZxValue state = zx_array(r, &document->self, 1);
-  ZxValue select[] = {state, zx_boolean(0)}, parse[] = {state, zx_boolean(1)};
-  ZxValue keys[] = {zx_utf8(r, "selectNodeContents"),
-                    zx_utf8(r, "createContextualFragment")};
-  ZxValue values[] = {zx_native_closure(r, range_action, select, 2),
-                      zx_native_closure(r, range_action, parse, 2)};
-  return zx_object(r, keys, values, 2);
 }
 
 static Node *title_element(Node *document) {

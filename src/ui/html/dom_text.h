@@ -58,6 +58,8 @@ static ZxValue edit_text(ZxRuntime *r, Node *node, const char *name,
   if (splits && parent(node)) {
     insert_node(r, parent(node), created, next(node), NULL);
   }
+  ranges_text(r, node, from, to, rest.heap->length - (splits ? 0 : length - to),
+              created);
   set_data(r, node, zx_join_strings(r, text_slice(r, text, 0, from), rest));
   return splits ? created->self : zx_void();
 }

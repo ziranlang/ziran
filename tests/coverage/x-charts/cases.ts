@@ -105,6 +105,18 @@ function bars(feature: string, id: string, props: string, extra: Partial<Probe> 
   };
 }
 
+function pies(feature: string, id: string, props: string, extra: Partial<Probe> = {}) {
+  return {
+    id: `x-charts-${id}`,
+    feature,
+    materialImports: ["PieChart"],
+    source: `function App() { return <div id="probe"><PieChart ${/width=|height=/.test(props) ? "skipAnimation" : size} ${props} /></div>; }`,
+    read: drawing,
+    expected: [],
+    ...extra
+  };
+}
+
 function lines(feature: string, id: string, props: string, extra: Partial<Probe> = {}) {
   return {
     id: `x-charts-${id}`,
@@ -635,5 +647,110 @@ export const cases: Probe[] = [
     source: `function App() { return <div id="probe"><ChartsContainer width={500} height={300} skipAnimation series={[{ type: "bar", data: [4, 3, 5], stack: "s" }, { type: "bar", data: [1, 6, 3], stack: "s" }, { type: "line", data: [1, 6, 3], area: true, label: "Line" }]} xAxis={[{ data: ["A", "B", "C"], scaleType: "band" }]} yAxis={[{ max: 20 }]}><BarPlot /><AreaPlot /><LinePlot /><ChartsXAxis position="bottom" axisId="defaultized-x-axis-0" /><ChartsYAxis position="left" axisId="defaultized-y-axis-0" /></ChartsContainer></div>; }`,
     read: drawing,
     expected: []
-  }
+  },
+  pies(
+    "PieChart",
+    "pie",
+    `series={[{ data: [{ id: "a", value: 10, label: "A" }, { id: "b", value: 15, label: "B" }, { id: "c", value: 7, label: "C" }] }]}`
+  ),
+  pies(
+    "PieSeries.data",
+    "pie-two",
+    `series={[{ data: [{ value: 4, label: "X" }, { value: 6, label: "Y" }] }]}`
+  ),
+  pies(
+    "PieSeries.innerRadius",
+    "pie-ring",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B" }], innerRadius: 40 }]}`
+  ),
+  pies(
+    "PieSeries.innerRadius",
+    "pie-ring-part",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B" }], innerRadius: "50%" }]}`
+  ),
+  pies(
+    "PieSeries.outerRadius",
+    "pie-outer",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B" }], outerRadius: 100 }]}`
+  ),
+  pies(
+    "PieSeries.paddingAngle",
+    "pie-padding",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B" }, { value: 7, label: "C" }], paddingAngle: 8 }]}`
+  ),
+  pies(
+    "PieSeries.startAngle",
+    "pie-start",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B" }], startAngle: 90 }]}`
+  ),
+  pies(
+    "PieSeries.endAngle",
+    "pie-arc",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B" }], endAngle: 180 }]}`
+  ),
+  pies(
+    "PieSeries.arcLabel",
+    "pie-labels",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B" }], arcLabel: "label" }]}`
+  ),
+  pies(
+    "PieSeries.arcLabel",
+    "pie-labels-value",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B" }], arcLabel: "value" }]}`
+  ),
+  pies(
+    "PieSeries.arcLabelRadius",
+    "pie-label-radius",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B" }], arcLabel: "value", arcLabelRadius: 60 }]}`
+  ),
+  pies(
+    "PieSeries.valueFormatter",
+    "pie-formatter",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B" }], arcLabel: "formattedValue", valueFormatter: (item) => item.value + "!" }]}`
+  ),
+  pies(
+    "PieChart.colors",
+    "pie-colors",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B" }] }]} colors={["#112233", "#445566"]}`
+  ),
+  pies(
+    "PieSeries.color",
+    "pie-color",
+    `series={[{ data: [{ value: 10, label: "A", color: "#abcdef" }, { value: 15, label: "B" }] }]}`
+  ),
+  pies(
+    "PieSeries.cx",
+    "pie-center",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B" }], cx: 120, cy: "70%" }]}`
+  ),
+  pies(
+    "PieChart.hideLegend",
+    "pie-legend-hidden",
+    `hideLegend series={[{ data: [{ value: 10, label: "A" }] }]}`
+  ),
+  pies(
+    "PieChart.hideLegend",
+    "pie-legend",
+    `series={[{ data: [{ value: 10, label: "A" }, { value: 15, label: "B", color: "#abcdef" }] }]}`,
+    { read: legend }
+  ),
+  pies(
+    "PieChart.margin",
+    "pie-margin",
+    `series={[{ data: [{ value: 10, label: "A" }] }]} margin={{ left: 40, top: 30 }}`
+  ),
+  pies(
+    "PieChart.title",
+    "pie-title",
+    `title="Shares" series={[{ data: [{ value: 10, label: "A" }] }]}`,
+    {
+      read: (node) =>
+        node.querySelector(".MuiChartsLayerContainer-root")!.getAttribute("aria-label")!
+    }
+  ),
+  pies(
+    "PieSeries.data",
+    "pie-whole",
+    `series={[{ data: [{ value: 10, label: "All" }] }]}`
+  )
 ];

@@ -26,7 +26,7 @@ EXPECTED = json.loads((HERE / 'regions.json').read_text())
 # chapter grid from its top, 'resize' reflows to the portrait phone size.
 WALK = [('welcome', None, 'settle'), ('library', (175, 420), 'tap'),
         ('pictures', (220, 330), 'tap'),
-        ('landscapes', (896, 88), 'tap'), ('animals', (265, 88), 'tap'),
+        ('landscapes', (940, 90), 'tap'), ('animals', (340, 90), 'tap'),
         ('book', (100, 250), 'tap'), ('page2', (960, 360), 'tap'),
         ('page1', (200, 360), 'tap'), ('shelf', (30, 30), 'tap'),
         ('chooser', (30, 30), 'tap'), ('stories', (1050, 330), 'tap'),

@@ -2691,7 +2691,10 @@ static CssNames document_names(const Bundle *b) {
   return both;
 }
 
-static void finish_tree_styles(Bundle *b, int restyle_all) {
+/* The structural filter reads only tree links, tag, id and classes. A binding
+ * batch preserving those can reuse the candidate set. Always match candidates
+ * again, including relatives outside the batch, for state and attribute edits. */
+static void finish_tree_styles(Bundle *b, int restyle_all, int reuse_candidates) {
   sibling_info(b, b->rootkids, b->nrootkids);
   for (int i = 0; i < b->nnode; i++) {
     const Node *node = &b->node[i];
@@ -2706,16 +2709,21 @@ static void finish_tree_styles(Bundle *b, int restyle_all) {
   body_css.first_child = b->nrootkids ? &retained[b->rootkids[0]].css : NULL;
   body_css.child_elements = b->nrootkids;
   body_css.child_count = b->nrootkids;
-  CssNames names = document_names(b);
-  int root_affected = restyle_all || css_structural_target(&html_css, &names) ||
-                      css_structural_target(&body_css, &names);
+  static int root_affected;
+  if (!reuse_candidates) {
+    CssNames names = document_names(b);
+    root_affected = restyle_all || css_structural_target(&html_css, &names) ||
+                    css_structural_target(&body_css, &names);
+    for (int i = 0; i < b->nnode; i++) {
+      int parent = b->node[i].parent;
+      affected[i] = root_affected || (parent >= 0 && affected[parent]) ||
+                    css_structural_target(&retained[i].css, &names);
+    }
+  }
   if (root_affected) {
     compute_document_styles(1);
   }
   for (int i = 0; i < b->nnode; i++) {
-    int parent = b->node[i].parent;
-    affected[i] = root_affected || (parent >= 0 && affected[parent]) ||
-                  css_structural_target(&retained[i].css, &names);
     if (!affected[i]) {
       continue;
     }
@@ -2904,7 +2912,7 @@ int zx_ui_transform_frame(int index, ZxValue result) {
   return ZX_FRAME_PAINT;
 }
 
-static int refresh_binding(int index, int batch) {
+static int refresh_binding(int index, int *same_names) {
   Bundle *b = zx_ui.bundle;
   UiBinding mount = bindings[index];
   Node *original = &b->node[index];
@@ -3010,9 +3018,15 @@ static int refresh_binding(int index, int batch) {
     int same_inputs = 1;
     for (int i = index; i < mount.end_node; i++) {
       BindingBackup *old = &binding_backup[i - index];
-      same_inputs =
-          same_inputs && same_selector_inputs(&old->input.css, &retained[i].css,
-                                              old->node.text, b->node[i].text);
+      if (same_names) {
+        const CssNode *a = &old->input.css, *next = &retained[i].css;
+        *same_names &= same_text(a->tag, next->tag) && same_text(a->id, next->id) &&
+                       same_text(a->classes, next->classes);
+      } else {
+        same_inputs =
+            same_inputs && same_selector_inputs(&old->input.css, &retained[i].css,
+                                                old->node.text, b->node[i].text);
+      }
       for (size_t j = 0; j < old->binding.end - old->binding.first; j++) {
         zx_set(zx_ui.runtime, events, zx_number((double)(old->binding.first + j)),
                roots[1].heap->items[bindings[i].first + j]);
@@ -3027,10 +3041,10 @@ static int refresh_binding(int index, int batch) {
       dispose_node(&old->node);
       free((void *)old->input.css.inline_style);
     }
-    if (!batch) {
+    if (!same_names) {
       int restyle_all = styled_revision != css_revision();
       if (restyle_all || (css_tree_info_needed() && !same_inputs)) {
-        finish_tree_styles(b, restyle_all);
+        finish_tree_styles(b, restyle_all, 0);
       } else if (css_tree_info_needed()) {
         finish_binding_styles(b, index, mount.end_node);
       }
@@ -3093,7 +3107,7 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
     return ZX_FRAME_REBUILD;
   }
   bindings_storage_advance();
-  int mode = refresh_binding(index, 0);
+  int mode = refresh_binding(index, NULL);
   if (mode == ZX_FRAME_LAYOUT) {
     finish_bindings();
   }
@@ -3108,6 +3122,7 @@ int zx_ui_refresh_targets(ZxValue targets) {
     return 0;
   }
   bindings_storage_advance();
+  int same_names = 1;
   for (size_t i = 0; i < targets.heap->length; i++) {
     ZxValue key = targets.heap->items[i];
     if (key.type != ZX_STRING) {
@@ -3116,7 +3131,7 @@ int zx_ui_refresh_targets(ZxValue targets) {
     char *id = zx_ui_text_value(key);
     int index = *id ? ui_node_find(zx_ui.bundle, id) : -1;
     free(id);
-    if (index < 0 || refresh_binding(index, 1) != ZX_FRAME_LAYOUT) {
+    if (index < 0 || refresh_binding(index, &same_names) != ZX_FRAME_LAYOUT) {
       return 0;
     }
   }
@@ -3124,7 +3139,7 @@ int zx_ui_refresh_targets(ZxValue targets) {
   Bundle *b = zx_ui.bundle;
   int restyle_all = styled_revision != css_revision();
   if (restyle_all || css_tree_info_needed()) {
-    finish_tree_styles(b, restyle_all);
+    finish_tree_styles(b, restyle_all, same_names && !restyle_all);
   }
   settle_directions(b, 0, b->nnode);
   styled_revision = css_revision();
@@ -3268,7 +3283,7 @@ void zx_ui_tree_refresh(void) {
     free(positions[i].id);
   }
   if (css_tree_info_needed()) {
-    finish_tree_styles(zx_ui.bundle, styles_before != zx_ui.stylesheet_count);
+    finish_tree_styles(zx_ui.bundle, styles_before != zx_ui.stylesheet_count, 0);
   }
   automatic_directions = 0;
   settle_directions(zx_ui.bundle, 0, zx_ui.bundle->nnode);

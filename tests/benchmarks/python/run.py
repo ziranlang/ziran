@@ -10,7 +10,6 @@ import re
 import runpy
 import shutil
 import statistics
-import struct
 import subprocess
 import sys
 import tempfile
@@ -72,8 +71,7 @@ def cached_image(path):
             offset = end + 65
         offset += 1
     image = payload[offset:]
-    magic, revision, size, flags = struct.unpack('<4sIII', image[:16])
-    if magic != b'ZX01' or revision not in (1, 2) or size != len(image) or flags != 7:
+    if not shared['valid_image_header'](image[:16], len(image)):
         raise RuntimeError('Invalid cached ZX01 header')
     return image
 

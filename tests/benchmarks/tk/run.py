@@ -27,14 +27,22 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def valid_image_header(header, length):
+    if len(header) != 16:
+        return False
+    magic, revision, size, flags = struct.unpack('<4sIII', header)
+    # ZX01 requires compact instructions, blocks and text. Parents and Lines are optional.
+    return (magic == b'ZX01' and revision in (1, 2) and size == length
+            and flags & ~(16 | 32) == 7)
+
+
 def build_image(compiler, source, work):
     image = work / 'ZX01.zx'
     subprocess.run([compiler, 'build', source, '--target', 'zx', '-o', image],
                    stdout=subprocess.DEVNULL, check=True)
     with image.open('rb') as stream:
         header = stream.read(16)
-    magic, revision, size, flags = struct.unpack('<4sIII', header)
-    if magic != b'ZX01' or revision not in (1, 2) or size != image.stat().st_size or flags != 7:
+    if not valid_image_header(header, image.stat().st_size):
         raise RuntimeError(f'Invalid ZX01 header for {source}')
     return image
 

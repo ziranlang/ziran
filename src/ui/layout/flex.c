@@ -268,20 +268,49 @@ static int item_minimum(Bundle *b, int index, int cw, float size, int font, int 
   return minimum;
 }
 
+/* Line breaking already measured these minima, including zero. */
+static int minimum_measured(const Style *style) {
+  return (style->flags & STYLE_MIN_WIDTH) || style->basis_mode == STYLE_PX ||
+         style->basis_mode == STYLE_PERCENT;
+}
+
+static double line_factor(const Style *style, int grow) {
+  if (grow) {
+    return (style->flags & STYLE_GROW) ? style->grow : 0;
+  }
+  return (style->flags & STYLE_SHRINK) ? style->shrink : 1;
+}
+
 /* Fill one line's main-axis sizes: grow into free space or shrink under deficit,
  * within each item's minimum and maximum. MINIMUM starts as what the line was broken
  * with. */
 static void fit_line(Bundle *b, const int *kids, int count, int gap, int cw,
                      int *widths, int *minimum, float size, int font, int weight,
                      int italic) {
-  double *factors = layout_items(count, 2 * sizeof *factors),
-         *weights = factors + count;
-  int *maximum = layout_items(count, sizeof *maximum);
   int remaining = cw - gap * (count - 1);
   for (int i = 0; i < count; i++) {
     remaining -= widths[i] > minimum[i] ? widths[i] : minimum[i];
   }
   int grow = remaining > 0;
+  /* A row of fixed cells often fits exactly. With space left, only a grow
+   * factor or a minimum can change a width. At exact fit the shrink pass
+   * can still discover an unmeasured automatic minimum. */
+  if (remaining >= 0) {
+    int i = 0;
+    for (; i < count; i++) {
+      const Style *cs = &b->style[b->node[kids[i]].style_id];
+      if (widths[i] < minimum[i] ||
+          ((grow || !minimum_measured(cs)) && line_factor(cs, grow))) {
+        break;
+      }
+    }
+    if (i == count) {
+      return;
+    }
+  }
+  double *factors = layout_items(count, 2 * sizeof *factors),
+         *weights = factors + count;
+  int *maximum = layout_items(count, sizeof *maximum);
   remaining = cw - gap * (count - 1);
   for (int i = 0; i < count; i++) {
     const Node *node = &b->node[kids[i]];
@@ -292,9 +321,8 @@ static void fit_line(Bundle *b, const int *kids, int count, int gap, int cw,
     maximum[i] =
         layout_limit_width(cs, INT_MAX / 2, cw, layout_box_edges_x(cs, dp, 1)) +
         ((cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2);
-    factors[i] = grow ? ((cs->flags & STYLE_GROW) ? cs->grow : 0)
-                      : ((cs->flags & STYLE_SHRINK) ? cs->shrink : 1);
-    if (!grow && factors[i] && !minimum[i]) {
+    factors[i] = line_factor(cs, grow);
+    if (!grow && factors[i] && !minimum_measured(cs)) {
       minimum[i] = item_minimum(b, kids[i], cw, size, font, weight, italic);
     }
     if (minimum[i] > maximum[i]) {
@@ -400,7 +428,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     Node *child = &b->node[kids[i]];
     Style *cs = &b->style[child->style_id];
     unsigned limited = cs->flags & STYLE_MIN_WIDTH;
-    if (limited || cs->basis_mode == STYLE_PX || cs->basis_mode == STYLE_PERCENT) {
+    if (minimum_measured(cs)) {
       minimum[i] = item_minimum(b, kids[i], cw, size, font, weight, italic);
     }
     /* An item grows or shrinks from its own size, whatever its minimum is. */

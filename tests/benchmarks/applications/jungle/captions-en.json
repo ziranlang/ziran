@@ -1,0 +1,20 @@
+{
+  "window": [1280, 720],
+  "shelfCard": [640, 330],
+  "reopenCard": [129, 260],
+  "backButton": [30, 30],
+  "rounds": 4,
+  "readerMarker": "Encyclopedia",
+  "rows": [
+    {
+      "titles": [
+        "Personal care",
+        "Nature",
+        "Weather",
+        "Outdoors",
+        "In the vegetable garden"
+      ],
+      "band": [610, 658]
+    }
+  ]
+}

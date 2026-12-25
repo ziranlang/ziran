@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "application": "jungle-captions",
+  "measured": "2026-12-25T13:52:11.370933+00:00",
+  "platform": {
+    "id": "linux",
+    "os": "Linux",
+    "arch": "x86_64",
+    "execution": "native"
+  },
+  "host": "AMD Ryzen 9 9950X 16-Core Processor",
+  "inputs": {
+    "revisions": {
+      "ziran": {
+        "commit": "a1976f80e4e071755d54bd556d6b9cf081513aa3",
+        "trackedDiffSha256": "52636b9cf795ba0465b8458ad742598fd2f8efa116e48f9feb0fcc6a1ec386b8"
+      },
+      "jungle": {
+        "commit": "d66a96c7ba5d335a9f0f81f6dd36c66009f74a48",
+        "trackedDiffSha256": null
+      }
+    },
+    "lock": "417de77933e7224fe8be91f0c9391ad137ff4c9a28b47afee2ab479111fcb609",
+    "harness": "3d2a122854414d23ae4fa9c86dec069c75b6a20df1edd67de012625b9666b136",
+    "captions": "02c26ff08800df68b4ee33086211a369c659b8dc1ce3e8e9834c7914410ca185"
+  },
+  "mode": "zx01-aot",
+  "rounds": 4,
+  "build": {
+    "packageSeconds": 8.603
+  },
+  "stages": [
+    {
+      "stage": "arrival",
+      "captures": 4,
+      "titles": 5
+    },
+    {
+      "stage": "reopen",
+      "captures": 4,
+      "titles": 5
+    }
+  ],
+  "titleReads": 40,
+  "status": "passed"
+}

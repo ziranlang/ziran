@@ -89,7 +89,16 @@
       "measured": "2026-12-25T04:59:35.471144+00:00",
       "metrics": 5,
       "alternating_pairs": 3,
-      "summary": "tests/benchmarks/applications/jungle/README.md"
+      "summary": "tests/benchmarks/applications/jungle/README.md",
+      "captions": {
+        "report": "tests/benchmarks/applications/jungle/captions-linux.json",
+        "sha256": "9f08be2329767e4ab2cb0e5a029df6bcb48e410e997e25ce3aaf458f8f7e3b8f",
+        "measured": "2026-12-25T13:52:11.370933+00:00",
+        "titles": 5,
+        "rounds": 4,
+        "titleReads": 40,
+        "status": "passed"
+      }
     },
     "shovey": {
       "report": "site/assets/shovey-benchmarks-linux.json",

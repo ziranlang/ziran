@@ -20,8 +20,7 @@ Linux cross-check on this device, so the report keeps
 
 Startup is the `am start -S -W` TotalTime of six launches of the installed
 app with warm caches; the first launch is dropped. Three measured sessions
-then replay the matched bookshelf scenes: book chooser -> Picture books shelf
-(first interaction), Wild animals reader with narration paused and one page
+then replay the matched bookshelf scenes: welcome -> book chooser -> Picture books shelf, Wild animals reader with narration paused and one page
 turn forward and back, Stories -> Chapters filter -> Mowgli chapter grid, and
 one swipe scroll of the grid. The response to every input is the first frame
 the app commits after the input, read from
@@ -30,8 +29,7 @@ CLOCK_MONOTONIC, which adb cannot read directly on Android 9 and which
 diverges from /proc/uptime by the phone's accumulated suspend time, so each
 session anchors the clock with its own launch: `am start -W` returns when the
 first frame is drawn and the first commit row of the freshly created surface
-is that frame. Session 1 captures every step's screen for review; the scenes
-must match the walk before the report is written. Latencies include adb input
+is that frame. Use --review-dir to inspect each scene in the first session before publishing. Latencies include adb input
 injection and measure frame production, not display presentation.
 """
 import argparse, hashlib, json, re, subprocess as sp, time
@@ -51,6 +49,7 @@ SESSIONS = 3
 # the narration before the page turns and the rest of the walk so idle
 # narration frames never answer for the UI.
 WALK = [
+    ('tap-open-bookshelf', 'tap', (360, 520), 2.5),
     ('tap-picture-books', 'tap', (191, 590), 2.5),
     ('tap-wild-animals', 'tap', (180, 660), 2.5),
     ('tap-pause', 'tap', (261, 1411), 1.8),
@@ -68,7 +67,7 @@ REVIEW_STEPS = {step[0] for step in WALK}
 
 def adb(*args, timeout=300):
     return sp.run(['adb', '-s', SERIAL, *args], capture_output=True, text=True,
-                  timeout=timeout).stdout
+                  timeout=timeout, check=True).stdout
 
 
 def commits():
@@ -88,7 +87,7 @@ def commits():
 
 def screencap(name):
     got = sp.run(['adb', '-s', SERIAL, 'exec-out', 'screencap', '-p'],
-                 capture_output=True, timeout=30)
+                 capture_output=True, timeout=30, check=True)
     return got.stdout
 
 
@@ -96,14 +95,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apk', type=Path, default=APP / 'build/jungle-bench.apk')
     parser.add_argument('--runs', type=int, default=SESSIONS)
-    parser.add_argument('--json', type=Path, default=HERE / 'android.json')
+    parser.add_argument('--json', type=Path, default=HERE / 'android-welcome.json')
     parser.add_argument('--review-dir', type=Path, default=None,
-                        help='keep per-step screenshots instead of comparing in memory')
+                        help='save first-session screenshots for visual review')
     options = parser.parse_args()
     if options.runs < 1:
         parser.error('positive run count required')
 
-    print('install:', adb('install', '-r', '-g', str(options.apk)).strip(), flush=True)
+    with options.apk.open('rb') as apk:
+        digest = hashlib.file_digest(apk, 'sha256').hexdigest()
+    installed = adb('shell', 'pm', 'path', PKG).strip().removeprefix('package:')
+    if not installed or adb('shell', 'sha256sum', installed).split()[0] != digest:
+        print('install:', adb('install', '-r', '-g', str(options.apk)).strip(), flush=True)
+    previous = adb('shell', 'settings', 'get', 'global', 'stay_on_while_plugged_in').strip()
+    try:
+        measure(options, digest)
+    finally:
+        adb('shell', 'settings', 'put', 'global', 'stay_on_while_plugged_in', previous)
+        adb('shell', 'am', 'force-stop', PKG)
+
+
+def measure(options, digest):
     print('clear:', adb('shell', 'pm', 'clear', PKG).strip(), flush=True)
     adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
     adb('shell', 'svc', 'power', 'stayon', 'true')
@@ -136,6 +148,8 @@ def main():
         time.sleep(4.5)
         steps = []
         for name, kind, args, settle in WALK:
+            if PKG not in adb('shell', 'dumpsys window windows | grep mCurrentFocus'):
+                raise RuntimeError(f'Jungle lost focus before {name}')
             started = time.monotonic()
             if kind == 'tap':
                 adb('shell', 'input', 'tap', str(args[0]), str(args[1]))
@@ -151,8 +165,10 @@ def main():
                 if seen and time.monotonic() + offset - seen[-1] > 0.5:
                     break
                 time.sleep(0.06)
-            commit = seen[0] if seen else None
-            latency = None if commit is None else round((commit - base) * 1000, 1)
+            if not seen:
+                raise RuntimeError(f'No frame for {name}')
+            commit = seen[0]
+            latency = round((commit - base) * 1000, 1)
             steps.append(dict(event=name, inputHost=started, responseCommit=commit,
                               latencyMs=latency))
             print(session, name, latency, flush=True)
@@ -167,7 +183,7 @@ def main():
         time.sleep(1)
 
     revisions = {}
-    for repo in (ROOT, APP):
+    for repo in (ROOT, APP, ROOT / 'src/compiler'):
         def git(*args):
             return sp.check_output(['git', *args], cwd=repo)
         diff = git('diff', '--binary', 'HEAD', '--', '.', ':(exclude)tests/benchmarks')
@@ -181,13 +197,13 @@ def main():
                   inputs=dict(revisions=revisions,
                               lock=hashlib.sha256((APP / 'ziran.lock').read_bytes()).hexdigest(),
                               harness=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                              apkSha256=hashlib.sha256(options.apk.read_bytes()).hexdigest()),
+                              apkSha256=digest),
                   participants={'zx01-aot': dict(label='zx01-aot (armeabi-v7a AOT)', status='passed')},
                   metrics=[
                       dict(id='startup', name='Process start to first drawn frame (am -W TotalTime)',
                            unit='ms', lowerIsBetter=True,
                            samples={'zx01-aot': [s['totalMs'] for s in startups[1:]]}),
-                      dict(id='first-interaction', name='Book chooser tap to first shelf frame',
+                      dict(id='first-interaction', name='Open bookshelf to chooser',
                            unit='ms', lowerIsBetter=True,
                            samples={'zx01-aot': [s['steps'][0]['latencyMs']
                                                  for s in sessions.values()]}),
@@ -197,7 +213,7 @@ def main():
                                                  for s in sessions.values()]}),
                   ],
                   scenarios=sessions,
-                  validation=dict(screens=len(WALK), sessionScreensReviewed=options.runs >= 1,
+                  validation=dict(screens=len(WALK), sessionScreensSaved=options.review_dir is not None,
                                   progress=False, referenceAvailable=False,
                                   comparisonComputed=False,
                                   note='One execution mode on this device; no interpreter '

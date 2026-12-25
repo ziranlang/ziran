@@ -35,6 +35,7 @@
     "coverage:formats": "node tests/coverage/run.ts formats",
     "coverage:commonmark": "node tests/coverage/run.ts commonmark",
     "coverage:gfm": "node tests/coverage/run.ts gfm",
+    "coverage:compression": "node tests/coverage/run.ts compression",
     "coverage:csv": "node tests/coverage/run.ts csv",
     "coverage:tsv": "node tests/coverage/run.ts tsv",
     "coverage:gnumeric": "node tests/coverage/run.ts gnumeric",

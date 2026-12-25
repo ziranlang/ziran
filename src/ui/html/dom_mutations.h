@@ -190,6 +190,9 @@ static void changes_end(ZxRuntime *r) {
 static void mutation_children(ZxRuntime *r, Node *parent, Node *child, int added,
                               Node *previous, Node *following) {
   tree_version++;
+  if (child->html.type == HTML_ELEMENT) {
+    prune_form_names(parent, added ? NULL : child);
+  }
   if (parent != together.target) {
     if (mutation_watched(r)) {
       ZxValue nodes = zx_array(r, &child->self, 1);
@@ -216,6 +219,9 @@ static void mutation_children(ZxRuntime *r, Node *parent, Node *child, int added
 static void mutation_attribute(ZxRuntime *r, Node *node, const char *name,
                                ZxValue old) {
   tree_version++;
+  if (!strcasecmp(name, "id") || !strcasecmp(name, "form")) {
+    prune_form_names(node, NULL);
+  }
   mutation_report(r, &(Change){.type = "attributes",
                                .target = node,
                                .name = attribute_key(r, node, name),

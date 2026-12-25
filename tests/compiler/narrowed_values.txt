@@ -246,3 +246,11 @@ let x: number | string = 1; const f = () => { x = "s"; }; x = 1; for (const n of
 = let x: number | string = 1; x = 1; const r = "a,b".split(",").join("-").toUpperCase(); return [r, x + 1];
 = let x: number | string = 1; x = 1; const m = new Map([["a", 1]]); m.set("b", 2); const n = m.get("b"); return [n, x + 1];
 = let x: number | string = 1; x = 1; const r = Object.keys({ a: 1, b: 2 }).length; return [r, x + 1];
+
+# A callback can invalidate a private write, a loop exit guard or a pre-yield assignment.
+class A { #v: number | string = "a"; f() { this.#v = 1; run(() => { this.#v = "x"; }); return this.#v + 1; } } return new A().f();
+let x: number | null = c ? 1 : null; while (true) { if (x != null) break; x = 2; } run(() => { x = null; }); return [x === null, x + 1];
+let x: number | null = c ? 1 : null; for (;;) { if (x !== null) break; x = 2; } run(() => { x = null; }); return [x === null, x + 1];
+const y: { a: number | null } = { a: c ? 1 : null }; let x: number | null = null; while (x === null || y.a === null) { x = 3; y.a = 4; } run(() => { x = null; y.a = null; }); return [x === null, y.a === null, x + y.a];
+function* g() { let v: number | string = "a"; v = 1; run(() => { v = "x"; }); yield v + 1; } return [...g()];
+class A { #v: number | string = "a"; f() { let obj: A = this; obj.#v = 1; run(() => { obj = new A(); }); return obj.#v + 1; } } return new A().f();

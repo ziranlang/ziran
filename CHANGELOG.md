@@ -5,7 +5,7 @@
 - Packaged AVIF pictures now display on Android versions before Android 12.
 
 - Android scans new text and emoji images faster on ARM devices.
-- Lists reuse styles for unchanged rows when nearby content changes.
+- Lists reuse unchanged rows and can refresh individual controls together after a tap.
 - Android apps can keep a custom launch layout visible until the first updated screen is ready.
 
 - Vertical fades use a single texture column where possible, reducing first-swipe stalls on Android.

@@ -256,7 +256,7 @@ void zx_ui_redraw(void) {
   platform_redraw(scene);
 }
 
-enum Refresh { LAYOUT, REBUILD, RESTYLE };
+enum Refresh { LAYOUT, REBUILD, RESTYLE, BINDINGS };
 
 static int settled_surface(void) {
   return !zx_ui.popovers.count && !zx_ui.dropdown.open && !zx_ui.pending_focus &&
@@ -302,8 +302,9 @@ static void update_frame(double time, enum Refresh refresh) {
      * leaves computed styles and the already sampled scene untouched. */
     int keep_scene = sampled && !zx_ui.dialogs.count && !zx_ui.popovers.count;
     ZxRestyle style = ZX_RESTYLE_REBUILD;
-    if (refresh == RESTYLE) {
-      int keep_published = pass == 0 && (keep_dialog || can_keep_scene());
+    if (refresh == RESTYLE || refresh == BINDINGS) {
+      int keep_published =
+          refresh == RESTYLE && pass == 0 && (keep_dialog || can_keep_scene());
       style = zx_ui_tree_restyle(keep_scene || keep_published);
       if (keep_published && style == ZX_RESTYLE_SAME) {
         App *scene = &zx_ui.bundle->scene;
@@ -321,7 +322,7 @@ static void update_frame(double time, enum Refresh refresh) {
         break;
       }
     }
-    if (refresh == REBUILD || (refresh == RESTYLE && style == ZX_RESTYLE_REBUILD)) {
+    if (refresh == REBUILD || (refresh != LAYOUT && style == ZX_RESTYLE_REBUILD)) {
       ui_bounds_begin(&zx_ui.measurements, zx_ui.scroll_y);
       css_viewport(zx_ui.viewport_w > 0 ? zx_ui.viewport_w : zx_ui.bundle->scene.w,
                    zx_ui.viewport_h > 0 ? zx_ui.viewport_h : zx_ui.bundle->scene.h);
@@ -603,6 +604,10 @@ void zx_ui_update_frame(double time, int refresh) {
 
 void zx_ui_update(void) {
   update_frame(zx_frame_clock(), REBUILD);
+}
+
+void zx_ui_update_targets(void) {
+  update_frame(zx_frame_clock(), BINDINGS);
 }
 
 void zx_ui_update_pointer(void) {

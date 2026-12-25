@@ -547,7 +547,12 @@ enum { PREPARE_QUIET = 1000 };
 /* Focus, dialogs, scroll offsets and running animations belong to the elements on
  * screen, which building another page removes. */
 static int can_prepare(double time) {
-  if ((zx_ui.pointer_at && time - zx_ui.pointer_at < PREPARE_QUIET) || zx_ui.hidden ||
+  // A quiet tick between two animated images is not idle time. Building a
+  // hidden page also rebuilds the visible one before input can resume.
+  if ((zx_ui_input_waiting && zx_ui_input_waiting()) ||
+      (zx_ui.paint_at && time >= zx_ui.paint_at &&
+       time - zx_ui.paint_at < PREPARE_QUIET) ||
+      (zx_ui.pointer_at && time - zx_ui.pointer_at < PREPARE_QUIET) || zx_ui.hidden ||
       zx_ui.preparing || zx_ui.pointer.down || zx_ui.pointer.capture ||
       zx_ui.page.active || zx_ui.page.snapping || zx_ui.dialogs.count ||
       zx_ui.popovers.count || zx_ui.dropdown.open || zx_ui.focused_input ||

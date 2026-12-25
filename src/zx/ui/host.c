@@ -782,6 +782,7 @@ static int advance(double time) {
     return zx_ui_present_scroll_frame();
   }
   if (changed == ZX_FRAME_PAINT) {
+    zx_ui.paint_at = time;
     zx_ui_redraw();
     return ZX_UI_PIXELS;
   }
@@ -790,7 +791,8 @@ static int advance(double time) {
   ZxRuntime *r = zx_ui.runtime;
   size_t limit = r->next_collection_bytes;
   if (limit && r->allocation_bytes >= limit - limit / 5 && !zx_ui.pointer.down &&
-      !zx_ui.pointer.capture && !zx_ui.page.active && !ui_work_pending()) {
+      !zx_ui.pointer.capture && !zx_ui.page.active && !ui_work_pending() &&
+      !(zx_ui_input_waiting && zx_ui_input_waiting())) {
     zx_collect(r);
   }
   return ZX_UI_UNCHANGED;
@@ -875,6 +877,7 @@ void zx_ui_close(void) {
   zx_ui.selection_request_token = 0;
   zx_ui.selection_asked = 0;
   ui_bounds_dispose(&zx_ui.measurements);
+  zx_ui.paint_at = 0;
   zx_ui.page_preloads = NULL;
   zx_ui.runtime = NULL;
   free(zx_ui.paste_target);

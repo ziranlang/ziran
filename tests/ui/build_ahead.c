@@ -148,6 +148,33 @@ int main(int argc, char **argv) {
   touches = waiting = 0;
   assert(frame(0));
 
+  /* A queued touch must prevent even the first call to show(). Intermittent
+   * retained animation frames also leave no room for speculative layout. */
+  waiting = 1;
+  assert(!frame(0));
+  waiting = 0;
+  zx_ui.paint_at = zx_frame_clock();
+  assert(!frame(100));
+  assert(frame(1100));
+  zx_ui.paint_at = 0;
+
+  /* Settle a retained page in the existing scrollport. Only the commit
+   * rebuilds controls. Sampling the same offset again needs no capture. */
+  int list = find("list");
+  Node *stage = &zx_ui.bundle->node[list];
+  stage->swipe_threshold = 40;
+  assert(stage->scroll && stage->scroll->retained == SCROLL_PAN);
+  zx_ui.pointer.capture = ui_capture_name(zx_ui.bundle, list);
+  zx_ui.page = (PageGesture){
+      .active = 1, .snapping = 1, .started = 100, .duration = 100, .to = 200};
+  int prior = applied;
+  assert(zx_ui_frame(100) == ZX_UI_UNCHANGED);
+  assert(zx_ui_frame(150) == ZX_UI_PIXELS && stage->scroll->layout_x == 175);
+  assert(zx_ui_frame(150.01) == ZX_UI_UNCHANGED && applied == prior + 1);
+  assert(zx_ui_frame(200) == ZX_UI_PIXELS && stage->scroll->layout_x == 200);
+  assert(zx_ui_frame(216) == ZX_UI_CHANGED && !zx_ui.page.active);
+  assert(!zx_ui.pointer.capture && applied == prior + 3);
+
   /* Not within a second of a touch, nor under a dialog. */
   click("motion-button");
   assert(!frame(0) && !frame(500));

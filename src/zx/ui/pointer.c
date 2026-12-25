@@ -518,13 +518,20 @@ int zx_ui_page_frame(double time) {
   double t = (time - page->started) / page->duration;
   if (node->scroll->layout_x == page->to || t >= 1.25) {
     finish_page();
-  } else if (t >= 1) {
-    move_page(node, page->to);
-  } else if (t > 0) {
-    double k = 1 - t;
-    move_page(node, page->to + (int)lround((page->from - page->to) * k * k * k));
+    return ZX_UI_CHANGED;
   }
-  return 1;
+  // The retained scroll moves the existing scene until the release callback
+  // commits a new page. Rounding can leave successive samples at one pixel.
+  if (t <= 0) {
+    return ZX_UI_UNCHANGED;
+  }
+  double k = t >= 1 ? 0 : 1 - t;
+  int offset = page->to + (int)lround((page->from - page->to) * k * k * k);
+  if (offset == node->scroll->x) {
+    return ZX_UI_UNCHANGED;
+  }
+  move_page(node, offset);
+  return ZX_UI_PIXELS;
 }
 
 static int pointer_press(int x, int y, const char *type, int refresh, int defer_style) {

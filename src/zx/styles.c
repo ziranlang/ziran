@@ -363,6 +363,10 @@ CssAttribute *zx_css_attributes(ZxRuntime *r, ZxValue props, size_t *count) {
       continue;
     }
     ZxValue value = zx_ui_evaluate(props.heap->items[i]);
+    /* Match the disabled state used by the control and :disabled. */
+    if (value.type == ZX_FUNCTION && !strcmp(key, "disabled")) {
+      value = zx_ui_evaluate(value);
+    }
     if (value.type != ZX_STRING && value.type != ZX_NUMBER &&
         value.type != ZX_BOOLEAN) {
       continue;

@@ -419,6 +419,12 @@ void zx_ui_semantics(Node *node, ZxValue props) {
   while ((field = zx_ui_next_field(&cursor, props, index, fields, count))) {
     int key = field->key;
     ZxValue value = zx_ui_evaluate(zx_ui_get(props, field->name));
+    /* A reactive property can itself produce a getter. Resolve disabled
+     * before choosing the semantic type, or false becomes the string "false"
+     * and the control stays disabled. */
+    if (key == SEM_DISABLED && value.type == ZX_FUNCTION) {
+      value = zx_ui_evaluate(value);
+    }
     if (key == SEM_VALUE && node->tag == UI_TAG_select && value.type == ZX_ARRAY) {
       value = select_values(node, value);
     }

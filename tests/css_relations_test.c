@@ -269,6 +269,46 @@ static void large_theme_reuse(void) {
   }
 }
 
+/* A reused parent may move in the node array when a preceding slide grows.
+ * Its children should still hit the entries from the original full build. */
+static void moved_parent_identity(void) {
+  load(".slide p { color: var(--ink) }");
+  Style base, result;
+  CssNode parent = {.tag = "section",
+                    .classes = "slide",
+                    .inline_style = "--ink:#123456",
+                    .computed = &base};
+  CssNode child = {.tag = "p", .parent = &parent};
+  css_cache_tree(1);
+  css_compute(&parent, &base);
+  uint64_t identity = css_cache_identity(&parent);
+  assert(identity);
+  css_compute(&child, &result);
+  assert(result.color == 0x123456);
+  css_cache_tree(0);
+
+  CssNode moved = parent;
+  Style retained = base;
+  moved.computed = &retained;
+  child.parent = &moved;
+  css_cache_tree(1);
+  unsigned long before = css_cache_hits();
+  css_cache_reuse(&moved, identity);
+  css_compute(&child, &result);
+  assert(css_cache_hits() == before + 1 && result.color == 0x123456);
+  css_cache_tree(0);
+
+  css_cache_clear();
+  css_cache_tree(1);
+  parent.inline_style = "--ink:#abcdef";
+  css_compute(&parent, &base);
+  assert(css_cache_identity(&parent) != identity);
+  child.parent = &parent;
+  css_compute(&child, &result);
+  assert(result.color == 0xabcdef);
+  css_cache_tree(0);
+}
+
 static void random_compound(char *out, int depth) {
   static const char *const tags[] = {"", "", "", "*", "div", "DIV", "input", "body"};
   const char *tag = tags[roll(8)];
@@ -403,6 +443,7 @@ int main(void) {
   }
   baseline_uses_cache();
   large_theme_reuse();
+  moved_parent_identity();
   css_reset();
   puts("css relations: cached and uncached styles agree; baseline styles are reused; "
        "filtered rules match as the others do");

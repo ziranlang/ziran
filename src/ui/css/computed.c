@@ -17,7 +17,9 @@ static Entry *oldest, *newest;
 static size_t bytes;
 static char key[8192];
 static size_t key_length;
-static uint64_t key_hash, last_identity;
+static uint64_t key_hash;
+/* A retained tree may outlive the cache. Never reissue its identities. */
+static uint64_t last_identity;
 static const CssNode *key_node;
 
 /* A partial style pass can reach the same unstyled ancestor from many
@@ -40,9 +42,9 @@ typedef struct {
 } Ancestor;
 
 /* Keep a token for a verified ancestry, never a pointer into the LRU. A
- * token is unique until the entire cache is cleared, including after the
- * entry that supplied it is evicted. Only reuse node addresses within a
- * tree pass, where ancestors have already been styled and are immutable. */
+ * token stays unique even after the entry that supplied it is evicted.
+ * Node addresses are only valid within a single tree pass, where ancestors
+ * have already been styled and are immutable. */
 static Ancestor ancestors[512];
 static int cache_tree;
 static unsigned long hits;
@@ -75,6 +77,20 @@ static void remember_ancestor(const Entry *entry, const Style *computed) {
   }
 }
 
+/* A builder that verified the same selector inputs, ancestry and stylesheet
+ * can carry this identity with the computed style across tree passes. This
+ * keeps a changed child's key identical to the one from the initial build. */
+uint64_t css_cache_identity(const CssNode *node) {
+  const Ancestor *saved = ancestor_slot(node);
+  return saved->node == node && saved->computed == node->computed ? saved->identity : 0;
+}
+
+void css_cache_reuse(const CssNode *node, uint64_t identity) {
+  if (cache_tree && identity) {
+    *ancestor_slot(node) = (Ancestor){node, node->computed, identity};
+  }
+}
+
 void css_cache_clear(void) {
   clear_ancestors();
   for (size_t i = 0; i < 512; i++) {
@@ -92,7 +108,6 @@ void css_cache_clear(void) {
   }
   memset(long_text, 0, sizeof long_text);
   last_text = 0;
-  last_identity = 0;
   key_node = NULL;
   oldest = newest = NULL;
 }
@@ -288,7 +303,6 @@ void css_cache_put(const Style *style) {
     return;
   }
   if (last_identity == UINT64_MAX) {
-    css_cache_clear();
     return;
   }
   size_t size = sizeof(Entry) + key_length;

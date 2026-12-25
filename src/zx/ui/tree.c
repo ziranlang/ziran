@@ -20,6 +20,7 @@ typedef struct {
   CssNode css;
   Style base;
   FrameStyle frame;
+  uint64_t style_identity;
   int first_pass;
   /* During build, the next old child to visit. In a snapshot, the subtree end. */
   int next_child;
@@ -804,11 +805,14 @@ static void build_style(int id, Node *node) {
         input->base = old->base;
         input->first_pass = 1;
         css->computed = &input->base;
+        input->style_identity = old->style_identity;
+        css_cache_reuse(css, input->style_identity);
         return;
       }
     }
   }
   apply_style(id);
+  input->style_identity = css_cache_identity(css);
   input->first_pass = !building_bindings && !node->placeholder_style &&
                       !node->dialog_open && !node->opener;
 }

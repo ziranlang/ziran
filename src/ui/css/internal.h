@@ -146,6 +146,8 @@ int css_container_size_matches(const char *, int, int, int);
 int css_media_configure(const char *, const char *);
 int css_media_matches(const char *, int, int);
 int css_viewport_extent(int vertical);
+uint64_t css_cache_identity(const CssNode *);
+void css_cache_reuse(const CssNode *, uint64_t);
 int css_cache_get(const CssNode *, Style *);
 void css_cache_put(const Style *);
 void css_root_font_size(double);

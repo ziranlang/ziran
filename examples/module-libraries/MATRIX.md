@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-279 example entries / 308 manifest library entries outside the Python compatibility inventory.
+280 example entries / 312 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -30,6 +30,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/charts:values` | [charts/values.tsx](../../modules/charts/values.tsx) | P | P | P | P | P | P |
 | `ziran/charts:lightweight-charts` | [charts/lightweight-charts.ts](../../modules/charts/lightweight-charts.ts) | P | P | P | P | P | P |
 | `ziran/charts:candles` | [charts/candles.tsx](../../modules/charts/candles.tsx) | P | P | P | P | P | P |
+| `ziran/charts:x-charts` | [charts/x-charts.tsx](../../modules/charts/x-charts.tsx) | U | U | U | U | U | U |
 | `ziran/clipboard:clipboard` | [clipboard/api.c](../../modules/clipboard/api.c) | P | P | P | P | P | P |
 | `ziran/clipboard:timed` | [clipboard/timed.ts](../../modules/clipboard/timed.ts) | P | P | P | P | P | P |
 | `ziran/color:rgb` | [color/rgb.ts](../../modules/color/rgb.ts) | P | P | P | P | P | P |
@@ -95,6 +96,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/javascript:math` | [javascript/math.c](../../modules/javascript/math.c) | P | P | P | P | P | P |
 | `ziran/javascript:json` | [javascript/json.c](../../modules/javascript/json.c) | P | P | P | P | P | P |
 | `ziran/javascript:clone` | [javascript/clone.c](../../modules/javascript/clone.c) | U | U | U | U | U | U |
+| `ziran/javascript:date-locale` | [javascript/date-locale.c](../../modules/javascript/date-locale.c) | U | U | U | U | U | U |
 | `ziran/javascript:date` | [javascript/date.c](../../modules/javascript/date.c) | P | P | P | P | P | P |
 | `ziran/javascript:regexp` | [javascript/regexp.c](../../modules/javascript/regexp.c) | U | U | U | U | U | U |
 | `ziran/javascript:temporal` | [javascript/temporal.c](../../modules/javascript/temporal.c) | U | U | U | U | U | U |
@@ -104,6 +106,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/javascript:proxy` | [javascript/proxy.c](../../modules/javascript/proxy.c) | P | P | P | P | P | P |
 | `ziran/javascript:promise` | [javascript/promise.c](../../modules/javascript/promise.c) | P | P | P | P | P | P |
 | `ziran/javascript:iterator` | [javascript/iterator.c](../../modules/javascript/iterator.c) | U | U | U | U | U | U |
+| `ziran/javascript:arguments` | [javascript/arguments.c](../../modules/javascript/arguments.c) | U | U | U | U | U | U |
 | `ziran/javascript:collection-source` | [javascript/collection-source.c](../../modules/javascript/collection-source.c) | U | U | U | U | U | U |
 | `ziran/javascript:collections` | [javascript/collections.c](../../modules/javascript/collections.c) | U | U | U | U | U | U |
 | `ziran/javascript:number-methods` | [javascript/number-methods.c](../../modules/javascript/number-methods.c) | U | U | U | U | U | U |
@@ -113,11 +116,14 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/javascript:function-prototype` | [javascript/function-prototype.c](../../modules/javascript/function-prototype.c) | U | U | U | U | U | U |
 | `ziran/javascript:string-number` | [javascript/string-number.c](../../modules/javascript/string-number.c) | U | U | U | U | U | U |
 | `ziran/javascript:object-statics` | [javascript/object-statics.c](../../modules/javascript/object-statics.c) | U | U | U | U | U | U |
+| `ziran/javascript:parents` | [javascript/parents.c](../../modules/javascript/parents.c) | U | U | U | U | U | U |
 | `ziran/javascript:array-async` | [javascript/array-async.c](../../modules/javascript/array-async.c) | P | P | P | P | P | P |
 | `ziran/javascript:disposable` | [javascript/disposable.c](../../modules/javascript/disposable.c) | P | P | P | P | P | P |
 | `ziran/javascript:operands` | [javascript/operands.c](../../modules/javascript/operands.c) | U | U | U | U | U | U |
 | `ziran/javascript:operators` | [javascript/operators.c](../../modules/javascript/operators.c) | U | U | U | U | U | U |
 | `ziran/javascript:async-disposable` | [javascript/async-disposable.c](../../modules/javascript/async-disposable.c) | P | P | P | P | P | P |
+| `ziran/javascript:escape` | [javascript/escape.c](../../modules/javascript/escape.c) | U | U | U | U | U | U |
+| `ziran/javascript:encoding` | [javascript/encoding.c](../../modules/javascript/encoding.c) | U | U | U | U | U | U |
 | `ziran/json:json` | [json/json.ts](../../modules/json/json.ts) | P | P | P | P | P | P |
 | `ziran/json:members` | [json/members.ts](../../modules/json/members.ts) | P | P | P | P | P | P |
 | `ziran/json:patch` | [json/patch.ts](../../modules/json/patch.ts) | P | P | P | P | P | P |
@@ -220,6 +226,9 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/python:asyncio` | [python/asyncio.c](../../modules/python/asyncio.c) | U | U | U | U | U | U |
 | `ziran/python:asyncio_sync` | [python/asyncio_sync.py](../../modules/python/asyncio_sync.py) | U | U | U | U | U | U |
 | `ziran/python:format` | [python/format.c](../../modules/python/format.c) | U | U | U | U | U | U |
+| `ziran/python:json_errors` | [python/json_errors.c](../../modules/python/json_errors.c) | U | U | U | U | U | U |
+| `ziran/python:strings` | [python/strings.c](../../modules/python/strings.c) | U | U | U | U | U | U |
+| `ziran/python:frames` | [python/frames.c](../../modules/python/frames.c) | U | U | U | U | U | U |
 | `ziran/qr:qr` | [qr/qr.ts](../../modules/qr/qr.ts) | P | P | P | P | P | P |
 | `ziran/qr:encode` | [qr/encode.ts](../../modules/qr/encode.ts) | P | P | P | P | P | P |
 | `ziran/qr:frame` | [qr/frame.ts](../../modules/qr/frame.ts) | P | P | P | P | P | P |
@@ -237,6 +246,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/react:compiler-runtime` | [react/compiler-runtime.c](../../modules/react/compiler-runtime.c) | P | P | P | P | P | P |
 | `ziran/react:native` | [react/native.c](../../modules/react/native.c) | P | P | P | P | P | P |
 | `ziran/react:async-storage` | [react/async-storage.c](../../modules/react/async-storage.c) | P | P | P | P | P | P |
+| `ziran/react:window-state` | [react/window-state.c](../../modules/react/window-state.c) | U | U | U | U | U | U |
 | `ziran/react:netinfo` | [react/netinfo.c](../../modules/react/netinfo.c) | P | P | P | P | P | P |
 | `ziran/react:sound` | [react/sound.c](../../modules/react/sound.c) | P | P | P | P | P | P |
 | `ziran/react:safe-area` | [react/safe-area.c](../../modules/react/safe-area.c) | P | P | P | P | P | P |
@@ -252,6 +262,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/rpc:reply` | [rpc/reply.ts](../../modules/rpc/reply.ts) | P | P | P | P | P | P |
 | `ziran/scroll:index` | [scroll/index.ts](../../modules/scroll/index.ts) | P | P | P | P | P | P |
 | `ziran/server:server` | [server/server.ts](../../modules/server/server.ts) | P | P | P | P | P | P |
+| `ziran/spreadsheet:workbook` | [spreadsheet/workbook.c](../../modules/spreadsheet/workbook.c) | P | P | P | P | P | P |
 | `ziran/sqlite:sqlite` | [sqlite/sqlite.ts](../../modules/sqlite/sqlite.ts) | P | P | P | P | P | P |
 | `ziran/statistics:samples` | [statistics/samples.ts](../../modules/statistics/samples.ts) | P | P | P | P | P | P |
 | `ziran/storage:accounts` | [storage/accounts.ts](../../modules/storage/accounts.ts) | P | P | P | P | P | P |
@@ -308,6 +319,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 279}; ts {'passed': 279}; js {'passed': 279}; lua {'passed': 279}; c99 {'passed': 279}; java {'passed': 279}.
+Per frontend: python {'passed': 280}; ts {'passed': 280}; js {'passed': 280}; lua {'passed': 280}; c99 {'passed': 280}; java {'passed': 280}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

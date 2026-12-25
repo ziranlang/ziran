@@ -1,0 +1,304 @@
+{
+  "device": "Moto e6 play, Android 9, armeabi-v7a",
+  "package": "xyz.waozi.jungle.speed.test",
+  "ziranHead": "2557ae5873df397aaaaad66e90566c8325427057",
+  "metric": "Touch release to first correlated successful EGL swap return, ms. Midpoint of uptime bounds. Excludes scanout.",
+  "builds": {
+    "before": {
+      "jungle": "d66a96c7ba5d335a9f0f81f6dd36c66009f74a48",
+      "version": "0.1.41",
+      "apkSha256": "d17cac077dee3e30cead6e69cd5125e0f394dab7ae29b737fb0e90b1d468f89b",
+      "imageSha256": "656e20ed06715f0ea0c71a64f1ec14af5873f87e0e3fba63f3298bc0a5306736",
+      "medianMs": {
+        "stories": {
+          "total": 1045.112,
+          "boundRadius": 1.004,
+          "delivery": 15,
+          "queue": 13.672,
+          "dispatch": 41.709,
+          "dispatchEndToSubmit": 959.653,
+          "submitToSwapStart": 16.727,
+          "swap": 1.769
+        },
+        "chaptersFilter": {
+          "total": 59.777,
+          "boundRadius": 1.005,
+          "delivery": 16,
+          "queue": 17.218,
+          "dispatch": 17.941,
+          "dispatchEndToSubmit": 2.954,
+          "submitToSwapStart": 4.16,
+          "swap": 2.165
+        },
+        "chapterGrid": {
+          "total": 1732.879,
+          "boundRadius": 1.005,
+          "delivery": 15,
+          "queue": 7.287,
+          "dispatch": 101.298,
+          "dispatchEndToSubmit": 1571.632,
+          "submitToSwapStart": 34.957,
+          "swap": 3.016
+        }
+      },
+      "runs": [
+        {
+          "pid": 11073,
+          "logSha256": "61864cfe91ce2a0b4fa4d92cf2fefccf74ef16a91ec20253f85362c54238564a",
+          "taps": {
+            "stories": {
+              "total": 1159.365,
+              "boundRadius": 1.005,
+              "delivery": 21,
+              "queue": 13.672,
+              "dispatch": 56.199,
+              "dispatchEndToSubmit": 1005.188,
+              "submitToSwapStart": 59.557,
+              "swap": 3.744
+            },
+            "chaptersFilter": {
+              "total": 61.22,
+              "boundRadius": 1.004,
+              "delivery": 17,
+              "queue": 17.218,
+              "dispatch": 17.765,
+              "dispatchEndToSubmit": 3.0,
+              "submitToSwapStart": 4.205,
+              "swap": 2.028
+            },
+            "chapterGrid": {
+              "total": 1725.909,
+              "boundRadius": 1.004,
+              "delivery": 13,
+              "queue": 7.093,
+              "dispatch": 115.597,
+              "dispatchEndToSubmit": 1556.613,
+              "submitToSwapStart": 31.94,
+              "swap": 1.66
+            }
+          }
+        },
+        {
+          "pid": 11407,
+          "logSha256": "04f7b2a675499b7824227141101bcb424e6c3c9801f3989de96950594b8dd250",
+          "taps": {
+            "stories": {
+              "total": 1041.786,
+              "boundRadius": 1.004,
+              "delivery": 14,
+              "queue": 11.056,
+              "dispatch": 38.598,
+              "dispatchEndToSubmit": 959.653,
+              "submitToSwapStart": 16.727,
+              "swap": 1.748
+            },
+            "chaptersFilter": {
+              "total": 58.391,
+              "boundRadius": 1.005,
+              "delivery": 14,
+              "queue": 17.077,
+              "dispatch": 17.97,
+              "dispatchEndToSubmit": 2.948,
+              "submitToSwapStart": 4.16,
+              "swap": 2.232
+            },
+            "chapterGrid": {
+              "total": 1736.003,
+              "boundRadius": 1.005,
+              "delivery": 15,
+              "queue": 7.287,
+              "dispatch": 101.298,
+              "dispatchEndToSubmit": 1571.632,
+              "submitToSwapStart": 37.764,
+              "swap": 3.016
+            }
+          }
+        },
+        {
+          "pid": 11542,
+          "logSha256": "dc64879f61e029c8dc5d5dc5bd0948799c4cd317342550bf697a99051cbac20f",
+          "taps": {
+            "stories": {
+              "total": 1045.112,
+              "boundRadius": 1.003,
+              "delivery": 15,
+              "queue": 16.014,
+              "dispatch": 41.709,
+              "dispatchEndToSubmit": 958.661,
+              "submitToSwapStart": 11.956,
+              "swap": 1.769
+            },
+            "chaptersFilter": {
+              "total": 59.777,
+              "boundRadius": 1.005,
+              "delivery": 16,
+              "queue": 17.398,
+              "dispatch": 17.941,
+              "dispatchEndToSubmit": 2.954,
+              "submitToSwapStart": 3.314,
+              "swap": 2.165
+            },
+            "chapterGrid": {
+              "total": 1732.879,
+              "boundRadius": 1.005,
+              "delivery": 15,
+              "queue": 8.023,
+              "dispatch": 99.849,
+              "dispatchEndToSubmit": 1571.826,
+              "submitToSwapStart": 34.957,
+              "swap": 3.219
+            }
+          }
+        }
+      ]
+    },
+    "after": {
+      "jungle": "8b0216b05cd0ec3a689fcb17b00b90fc34064100",
+      "version": "0.1.41",
+      "apkSha256": "e8d0decf2c28c0850dfe005bda21490b34eb601a4aaa4bfb88589c2032800025",
+      "imageSha256": "352742f8f7aefc1a471ee9244642880772aaa34c9fcfa02e3affe6bce2347e76",
+      "medianMs": {
+        "stories": {
+          "total": 448.077,
+          "boundRadius": 1.004,
+          "delivery": 16,
+          "queue": 10.132,
+          "dispatch": 41.17,
+          "dispatchEndToSubmit": 366.09,
+          "submitToSwapStart": 14.39,
+          "swap": 1.642
+        },
+        "chaptersFilter": {
+          "total": 54.238,
+          "boundRadius": 1.006,
+          "delivery": 14,
+          "queue": 17.072,
+          "dispatch": 16.477,
+          "dispatchEndToSubmit": 2.685,
+          "submitToSwapStart": 2.54,
+          "swap": 2.035
+        },
+        "chapterGrid": {
+          "total": 400.213,
+          "boundRadius": 1.005,
+          "delivery": 17,
+          "queue": 7.321,
+          "dispatch": 105.655,
+          "dispatchEndToSubmit": 240.837,
+          "submitToSwapStart": 28.797,
+          "swap": 1.838
+        }
+      },
+      "runs": [
+        {
+          "pid": 12307,
+          "logSha256": "f88b208c5ffaf5a7c6c1b599b72fcd9b77650c739a4319c77903c6ef4d46f902",
+          "taps": {
+            "stories": {
+              "total": 465.468,
+              "boundRadius": 1.005,
+              "delivery": 17,
+              "queue": 10.138,
+              "dispatch": 44.936,
+              "dispatchEndToSubmit": 373.405,
+              "submitToSwapStart": 18.343,
+              "swap": 1.642
+            },
+            "chaptersFilter": {
+              "total": 54.238,
+              "boundRadius": 1.006,
+              "delivery": 14,
+              "queue": 17.072,
+              "dispatch": 16.477,
+              "dispatchEndToSubmit": 2.685,
+              "submitToSwapStart": 2.268,
+              "swap": 1.73
+            },
+            "chapterGrid": {
+              "total": 398.803,
+              "boundRadius": 1.005,
+              "delivery": 14,
+              "queue": 7.8,
+              "dispatch": 105.655,
+              "dispatchEndToSubmit": 240.837,
+              "submitToSwapStart": 28.797,
+              "swap": 1.709
+            }
+          }
+        },
+        {
+          "pid": 12439,
+          "logSha256": "4a2608e23c214bced60c73766d93b4cf29370beb1cc92026c8da1c097f476dd1",
+          "taps": {
+            "stories": {
+              "total": 448.077,
+              "boundRadius": 1.004,
+              "delivery": 15,
+              "queue": 10.132,
+              "dispatch": 41.17,
+              "dispatchEndToSubmit": 365.709,
+              "submitToSwapStart": 14.39,
+              "swap": 1.671
+            },
+            "chaptersFilter": {
+              "total": 59.478,
+              "boundRadius": 1.006,
+              "delivery": 16,
+              "queue": 17.819,
+              "dispatch": 17.832,
+              "dispatchEndToSubmit": 2.831,
+              "submitToSwapStart": 2.823,
+              "swap": 2.167
+            },
+            "chapterGrid": {
+              "total": 401.857,
+              "boundRadius": 1.005,
+              "delivery": 17,
+              "queue": 7.321,
+              "dispatch": 110.34,
+              "dispatchEndToSubmit": 241.9,
+              "submitToSwapStart": 22.034,
+              "swap": 3.258
+            }
+          }
+        },
+        {
+          "pid": 12553,
+          "logSha256": "e0b6b5dce5224f6600afe33fde941177e954849f2bb3490ca122e2c7eda480ab",
+          "taps": {
+            "stories": {
+              "total": 444.597,
+              "boundRadius": 1.004,
+              "delivery": 16,
+              "queue": 8.715,
+              "dispatch": 41.069,
+              "dispatchEndToSubmit": 366.09,
+              "submitToSwapStart": 11.346,
+              "swap": 1.373
+            },
+            "chaptersFilter": {
+              "total": 54.058,
+              "boundRadius": 1.005,
+              "delivery": 14,
+              "queue": 16.535,
+              "dispatch": 16.272,
+              "dispatchEndToSubmit": 2.671,
+              "submitToSwapStart": 2.54,
+              "swap": 2.035
+            },
+            "chapterGrid": {
+              "total": 400.213,
+              "boundRadius": 1.006,
+              "delivery": 18,
+              "queue": 6.243,
+              "dispatch": 100.189,
+              "dispatchEndToSubmit": 240.061,
+              "submitToSwapStart": 33.877,
+              "swap": 1.838
+            }
+          }
+        }
+      ]
+    }
+  }
+}

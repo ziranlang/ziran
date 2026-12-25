@@ -177,7 +177,7 @@
     "package": "ziran/charts",
     "entry": "x-charts",
     "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "unexercised": "Requires a mounted chart, tested by tests/coverage/x-charts/cases.ts."
   },
   {
     "module": "clipboard/clipboard",
@@ -805,7 +805,7 @@
     "package": "ziran/javascript",
     "entry": "parents",
     "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/parents_script.py."
   },
   {
     "module": "javascript/array-async",
@@ -1603,7 +1603,7 @@
     "package": "ziran/python",
     "entry": "frames",
     "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "unexercised": "Python stack inspection, tested by tests/coverage/python/programs/tracebacks.py."
   },
   {
     "module": "qr/qr",
@@ -1730,7 +1730,7 @@
     "package": "ziran/react",
     "entry": "window-state",
     "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "unexercised": "Requires window lifecycle changes, tested by tests/android/window_state.py."
   },
   {
     "module": "react/netinfo",

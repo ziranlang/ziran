@@ -8,6 +8,14 @@
 #include <string.h>
 #include <sys/resource.h>
 
+static unsigned encodings;
+size_t __real_zx_encode_utf8(const ZxHeap *, char *);
+
+size_t __wrap_zx_encode_utf8(const ZxHeap *string, char *out) {
+  encodings++;
+  return __real_zx_encode_utf8(string, out);
+}
+
 static int count_allocations;
 static unsigned steady_styles, outside_styles, slide_styles, total_styles;
 void __real_css_compute(const CssNode *, Style *);
@@ -133,6 +141,11 @@ static uint64_t snapshot(void) {
 }
 
 static void rotate_pages(ZxRuntime *r) {
+  /* Same length and sampled units, different full contents. Eviction must
+   * leave the first result intact for other nodes in this tree. */
+  const char *first = zx_css_text(r, zx_utf8(r, "a1bcd"));
+  assert(!strcmp(zx_css_text(r, zx_utf8(r, "a2bcd")), "a2bcd"));
+  assert(!strcmp(first, "a1bcd"));
   Bundle *b = zx_ui.bundle;
   assert(zx_frames_call(&zx_ui.frames, b, r, zx_ui.events, 1) == ZX_FRAME_REBUILD);
   zx_ui_tree_refresh();
@@ -141,9 +154,9 @@ static void rotate_pages(ZxRuntime *r) {
         r,
         zx_ui.events.heap->items[node(page ? "pages-next" : "pages-previous")->event],
         zx_void());
-    total_styles = slide_styles = steady_styles = 0;
+    encodings = total_styles = slide_styles = steady_styles = 0;
     zx_ui_tree_refresh();
-    unsigned calls = total_styles;
+    unsigned calls = total_styles, converted = encodings;
     assert(!strcmp(node("active")->text, page ? "Selected 1" : "Selected 0"));
     assert(!!(node("entry")->control_state & CSS_DISABLED) == page);
     assert(b->style[node("tone")->style_id].color == (page ? 0xabcdef : 0x123456));
@@ -153,10 +166,12 @@ static void rotate_pages(ZxRuntime *r) {
     uint64_t rotated = snapshot();
     /* Force a fresh cascade without changing any matching declarations. */
     css_add_text(page ? ".unused1 { color: blue }" : ".unused2 { color: green }");
-    total_styles = slide_styles = 0;
+    encodings = total_styles = slide_styles = 0;
     zx_ui_tree_refresh();
     assert(snapshot() == rotated);
     assert(!!(node("direct")->control_state & CSS_DISABLED) == page);
+    assert(converted < encodings);
+    printf("UTF8 %u vs %u fresh\n", converted, encodings);
     printf("carousel page %d: %u CSS calls vs %u fresh\n", page, calls, total_styles);
     assert(slide_styles == 6 && calls < total_styles);
   }

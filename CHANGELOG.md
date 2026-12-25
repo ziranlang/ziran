@@ -8,7 +8,7 @@
 - Refresh the Jungle Academy application benchmark for the current library: startup, first interaction, chapter-grid scrolling, total interaction and peak memory, measured for the interpreter and native AOT execution modes of the same compiler, and the same scenes on a Moto e6 play through the device AOT package.
 - The portable spreadsheet engine joins the SDK as `ziran/spreadsheet`, with formulas, looks, undo, charts and `.gnumeric`, `.xlsx`, `.ods` and CSV files.
 - Linux apps can use floating popovers and text measurement without a missing window binding at startup.
-- Packaged AVIF pictures and 3D textures now display on Android versions before Android 12.
+- Android displays AVIF pictures and 3D textures on older devices and handles painted canvas labels without crashing.
 
 - Android scans new text and emoji images faster on ARM devices.
 - Lists reuse unchanged rows and can refresh individual controls together after a tap.

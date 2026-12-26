@@ -192,26 +192,32 @@ def opened(conn, app, previous):
     raise TimeoutError('first frame')
 
 
+def launch(stack, conn, env, kind, path):
+    if kind == "A":
+        env["XDG_CACHE_HOME"] = os.environ.get("XDG_CACHE_HOME", str(Path.home()/".cache"))
+        env["SQLITE_HOME"] = str(Path.home()/".local/sqlite3")
+        env["PKG_CONFIG_PATH"] = sp.check_output(["sh", ROOT/"tools/native-env", "--print-pkg-config-path"], text=True)
+        env["ZIRAN_ROOT"] = str(ROOT)
+        env["BUILD_DIR"] = str(ROOT/"build")
+    command = {'A': ['../../ziran/ziran', 'run', 'build/workbook.zx', '--', path],
+               'B': [HOST, '--app', 'workbook'], 'C': [HOST, '--app', 'calculator'],
+               'D': [HOST, '--app', 'calendar']}[kind]
+    previous = {w.id for w in conn.screen().root.query_tree().children}
+    start = time.monotonic()
+    proc = stack.enter_context(process(command, env=env, cwd=A if kind == 'A' else B))
+    return dict(proc=proc, path=path, env=env, start=start), previous
+
+
 def scenario(order, run, ledger, *, after_close=None):
     with tempfile.TemporaryDirectory() as tmp, server() as (name, conn), ExitStack() as stack:
         active = {}
         for i, kind in enumerate(order):
             arm = kind if kind not in active else kind+'2'
             env = profile(Path(tmp)/arm, name)
-            if kind == "A":
-                env["XDG_CACHE_HOME"] = os.environ.get("XDG_CACHE_HOME", str(Path.home()/".cache"))
-                env["SQLITE_HOME"] = str(Path.home()/".local/sqlite3")
-                env["PKG_CONFIG_PATH"] = sp.check_output(["sh", ROOT/"tools/native-env", "--print-pkg-config-path"], text=True)
-                env["ZIRAN_ROOT"] = str(ROOT)
-                env["BUILD_DIR"] = str(ROOT/"build")
             path = fixture(env, kind, 17+i) if kind in 'AB' else None
-            command = {'A': ['../../ziran/ziran', 'run', 'build/workbook.zx', '--', path],
-                       'B': [HOST, '--app', 'workbook'], 'C': [HOST, '--app', 'calculator'],
-                       'D': [HOST, '--app', 'calendar']}[kind]
-            previous = {w.id for w in conn.screen().root.query_tree().children}
-            start = time.monotonic()
-            proc = stack.enter_context(process(command, env=env, cwd=A if kind == 'A' else B))
-            app = active[arm] = dict(proc=proc, path=path, env=env, start=start, value=41+i)
+            app, previous = launch(stack, conn, env, kind, path)
+            active[arm] = app
+            app['value'] = 41+i
             time.sleep(.012)
             checkpoint(run, active, 'launch-'+arm, ledger)
             opened(conn, app, previous)

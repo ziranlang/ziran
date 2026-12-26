@@ -98,7 +98,7 @@ def fixtures(output, current=False):
                                       for k in ('checking', 'reject')}))
 
 
-def measure(case, output, shared):
+def measure(case, output, shared, profile=None):
     app = H['APPS'][case]
     paths = [WORK / mode / 'control' for mode in MODES]
     ids = [json.loads((p.parent / 'identity.json').read_text()) for p in paths]
@@ -121,12 +121,16 @@ def measure(case, output, shared):
                                     for p in packages.rglob('*') if p.is_file()})
 
             result['package_hash'] = package_hash()
-        for pair in range(9):
+        for pair in range(10 if profile else 9):
             for i in (pair % 2, 1 - pair % 2):
                 metered = pair == 8
                 binary = paths[i].with_name("metered") if metered else paths[i]
                 row = dict(pair=pair, mode=MODES[i], metered=metered)
-                result['rows'].append(row)
+                if pair == 9:
+                    binary = paths[i].with_name('profile')
+                    result.setdefault('profiles', []).append(row)
+                else:
+                    result['rows'].append(row)
                 with tempfile.TemporaryDirectory(dir=WORK) as tmp:
                     work = Path(tmp)
                     env = P['environment'](work)
@@ -146,13 +150,16 @@ def measure(case, output, shared):
                         report = work / 'arena.json'
                         env['ZIRAN_ALLOCATION_REPORT'] = str(report)
                     start = time.perf_counter_ns()
-                    command([binary, 'build', app / 'app.tsx', '--target', 'zx', '-o', image],
-                            app, env, row)
+                    log = command([binary, 'build', app / 'app.tsx', '--target', 'zx', '-o', image],
+                                  app, env, row)
                     row['wall_ns'] = time.perf_counter_ns() - start
                     if metered:
                         meter = A['validate'](json.loads(report.read_text()), binary)
                         row['meter_sha256'] = digest(binary)
                         row['arena'] = {k: meter[k] for k in ('largest_used', 'largest_capacity', 'attributed')}
+                    if pair == 9:
+                        row['profile_sha256'] = digest(binary)
+                        row['rounds'] = profile(log)
                     row['image'] = digest(image)
                     row['bytes'] = image.stat().st_size
                     if shared:

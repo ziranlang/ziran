@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 T = runpy.run_path(str(HERE / 'type-layout.py'))
 HEADER = 'src/compiler/semantics/checking/held_types.h'
 
-def freeze_pair():
+def freeze_pair(baseline='2465546', instrument=None):
     # Recreate the baseline with the same frontend archives as the candidate.
     h, root, work, digest = (T[k] for k in ('H', 'ROOT', 'WORK', 'digest'))
     archive = h['CACHE'] / h['PROJECT'] / 'compiler/compiler.a'
@@ -32,7 +32,7 @@ def freeze_pair():
     if len(set(members)) != len(members) or any(Path(n).name != n for n in members):
         raise ValueError('unexpected archive structure')
     repo = root / 'src/compiler'
-    old = sp.check_output(['git', '-C', repo, 'show', '2465546:semantics/checking/held_types.h'])
+    old = sp.check_output(['git', '-C', repo, 'show', f'{baseline}:semantics/checking/held_types.h'])
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         sp.run(['ar', 'x', archive], cwd=tmp, check=True)
         objects = [Path(tmp) / name for name in members]
@@ -50,15 +50,22 @@ def freeze_pair():
                 sp.run([*cc, '-o', binary, *extra, *objects, *libraries, '-lm'], cwd=root, check=True, timeout=60)
                 if folder == candidate and digest(binary) != digest(candidate / mode):
                     raise ValueError('candidate link mismatch')
+            if instrument:
+                # Keep profiles separate from both the control and the arena meter.
+                source = (root / unit).read_bytes().split(b'#include "held_types.h"')[0] + instrument(header.decode())
+                sp.run([*cc, '-iquote', str(Path(unit).parent), '-include', '/dev/stdin', '-c', unit, '-o', check],
+                       input=source, cwd=root, check=True, timeout=60)
+                sp.run([*cc, '-o', folder / 'profile', *objects, *libraries, '-lm'],
+                       cwd=root, check=True, timeout=60)
     if digest(archive) != metadata['digest'] or digest(T['BIN']) != identity['binary']:
         raise ValueError('production drift')
     identity.update(binary=digest(original / 'control'), header=hashlib.sha256(old).hexdigest())
     T['A']['publish'](original / 'identity.json', identity)
 
 
-def calls(output):
+def calls(output, fixture='held-lazy-calls.ts', expected='v2\nv!\nv2\nfixed\n'):
     data = {}
-    source = HERE / 'held-lazy-calls.ts'
+    source = HERE / fixture
     for mode in T['MODES']:
         binary = T['WORK'] / mode / 'control'
         with tempfile.TemporaryDirectory(dir=T['WORK']) as tmp:
@@ -68,7 +75,7 @@ def calls(output):
             T['command']([binary, 'build', source, '--target', 'zx', '-o', image], T['ROOT'], env, {})
             T['command']([binary, 'inspect', image], T['ROOT'], env, {})
             actual = sp.check_output([T['BIN'].parent / 'ziran-run', image], env=env, text=True, timeout=30)
-            if actual != 'v2\nv!\nv2\nfixed\n':
+            if actual != expected:
                 raise ValueError(actual)
             data[mode] = dict(image=T['digest'](image), output=actual)
     if data['original'] != data['candidate']:

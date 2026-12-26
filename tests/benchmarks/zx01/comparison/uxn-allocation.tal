@@ -1,0 +1,20 @@
+( Allocate a 256-short frame in a LIFO arena, write it, sum it and release it. )
+|0000 @sum $2 @i $2 @j $2 @base $2 @top $2
+|0100
+#8000 .top STZ2
+;rounds LDA2 #0000 EQU2 ;print-sum JCN2
+@loop
+.top LDZ2 DUP2 .base STZ2 #0200 ADD2 .top STZ2
+#0000 .j STZ2
+@fill
+.i LDZ2 .j LDZ2 ADD2 .j LDZ2 #10 SFT2 .base LDZ2 ADD2 STA2
+.j LDZ2 INC2 DUP2 .j STZ2 #0100 LTH2 ;fill JCN2
+.base LDZ2
+@reduce
+DUP2 LDA2 .sum LDZ2 ADD2 .sum STZ2
+INC2 INC2 DUP2 .top LDZ2 LTH2 ;reduce JCN2
+POP2 .base LDZ2 .top STZ2
+.i LDZ2 INC2 DUP2 .i STZ2 ;rounds LDA2 LTH2 ;loop JCN2
+;print-sum JMP2
+~uxn-output.tal
+@rounds 0000

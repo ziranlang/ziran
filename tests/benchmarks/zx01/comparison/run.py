@@ -23,11 +23,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 BUILD = ROOT / 'build'
 CASES = ['hello', 'integer', 'float', 'control', 'calls', 'strings',
-         'collections', 'io', 'allocation']
+         'collections', 'io', 'allocation', 'uxn16']
 INPUT = bytes(range(256)) * 16
 ROUNDS = 2000
 RUNTIMES = ['c', 'zx01', 'uxn', 'wasm-node', 'lua', 'luajit', 'jvm', 'dis']
-UXN_CASES = {'hello', 'integer', 'control', 'calls', 'strings', 'collections', 'io'}
+UXN_CASES = {'hello', 'integer', 'control', 'calls', 'strings', 'collections', 'io', 'allocation', 'uxn16'}
 
 
 def sha(path):
@@ -127,13 +127,15 @@ def oracle(kind, n, data=INPUT):
         value %= 65536
     elif kind == 7:
         value = sum(data) % 65536
-    else:
+    elif kind == 8:
         value = (256 * n * (n - 1) // 2 + n * 255 * 256 // 2) % 65536
+    else:
+        raise ValueError('Expected a general comparison case')
     return f'{value}\n'.encode()
 
 
 def uxn_source(case, rounds):
-    if case not in UXN_CASES or not 0 <= rounds <= 65535:
+    if case == 'uxn16' or case not in UXN_CASES or not 0 <= rounds <= 65535:
         raise ValueError('Unsupported Uxn contract or 16-bit round count')
     name = 'hello.tal' if case == 'hello' else f'uxn-{case}.tal'
     return (HERE / name).read_text().replace('@rounds 0000', f'@rounds {rounds:04x}')
@@ -462,11 +464,14 @@ def main():
         report['versions']['luajit-pkg-config'] = run(
             ['pkg-config', '--modversion', 'luajit']).decode().strip()
 
+    uxn_inputs = {str(p): sha(p) for p in (HERE.parent / 'uxn').iterdir() if p.is_file()}
     spec = importlib.util.spec_from_file_location('official_uxn', HERE.parent / 'uxn/run.py')
     official = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(official)
     uxn = official if enabled and official.MANIFEST.exists() else None
     if uxn:
+        for path in (uxn.ASSEMBLER, uxn.HOST, uxn.MANIFEST):
+            uxn_inputs[str(path)] = sha(path)
         report['uxn_provenance'] = uxn.tools(False)
     if args.pairs:
         build([tools['cc'], '-std=c99', '-O2', HERE.parent / 'uxn/resource.c',
@@ -477,13 +482,16 @@ def main():
         for runtime in RUNTIMES:
             cell = dict(status='unmeasured', reason='Discovery only', samples=[])
             report['matrix'][case][runtime] = cell
+            if case == 'uxn16' and runtime == 'lua':
+                cell.update(status='unsupported', reason='The scalar Lua port requires LuaJIT bit operations')
+                continue
             if runtime == 'dis':
                 cell.update(status='unavailable' if not tools['emu'] else 'unmeasured',
                             reason='No Dis contract implemented; Limbo/Inferno tools absent from PATH'
                             if not tools['emu'] else 'Dis executable discovered; equivalence not established')
                 continue
             if runtime == 'uxn' and case not in UXN_CASES:
-                cell.update(status='unsupported', reason='No equivalent Uxntal float or allocation '
+                cell.update(status='unsupported', reason='No equivalent Uxntal f64 '
                             'contract implemented; no emulation or substitute selected')
                 continue
             if runtime == 'uxn' and not uxn:
@@ -502,23 +510,30 @@ def main():
             if runtime == 'jvm' and not tools['javac']:
                 cell.update(status='unavailable', reason='javac absent; cannot build fresh class reference')
                 continue
-            if runtime == 'wasm-node' and (kind == 8 or not tools['clang-19']):
-                cell.update(status='unsupported', reason='No guest allocator contract in freestanding Wasm path')
+            if runtime == 'wasm-node' and not tools['clang-19']:
+                cell.update(status='unavailable', reason='clang-19 absent; cannot build fresh Wasm guest')
                 continue
             if not enabled:
                 continue
             cell.update(reason=None, variants={})
-            for variant, n in [('startup', 0), ('workload', ROUNDS)]:
-                expected = oracle(kind, n)
+            rounds = 60000 if case == 'uxn16' else ROUNDS
+            for variant, n in [('startup', 0), ('workload', rounds)]:
+                expected = official.reference(n) if case == 'uxn16' else oracle(kind, n)
                 data = INPUT if kind == 7 else b''
                 stem = BUILD / f'zx01-comparison-{case}-{variant}'
                 try:
                     if runtime in ('c', 'zx01', 'wasm-node'):
-                        source = stem.with_suffix('.c')
-                        template = 'hello-wasm.c' if kind == 0 and runtime == 'wasm-node' else 'hello.c' if kind == 0 else 'workload.c'
-                        source.write_text((HERE / template).read_text().replace(
-                            '#define BENCH_CASE 0', f'#define BENCH_CASE {kind}').replace(
-                            '#define BENCH_ROUNDS 20000', f'#define BENCH_ROUNDS {n}'))
+                        if case == 'uxn16' and runtime != 'wasm-node':
+                            source = official.HERE / ('startup.c' if n == 0 else 'program.c')
+                        else:
+                            source = stem.with_suffix('.wasm.c' if runtime == 'wasm-node' else '.c')
+                            template = 'hello.c' if case == 'hello' else 'workload.c'
+                            if runtime == 'wasm-node':
+                                template = {'hello': 'hello-wasm.c', 'allocation': 'allocation-wasm.c',
+                                            'uxn16': 'xorshift-wasm.c'}.get(case, template)
+                            source.write_text((HERE / template).read_text().replace(
+                                '#define BENCH_CASE 0', f'#define BENCH_CASE {kind}').replace(
+                                '#define BENCH_ROUNDS 20000', f'#define BENCH_ROUNDS {n}'))
                         if runtime == 'c':
                             artifact = stem.with_suffix('.native')
                             build([executable, '-std=c99', '-O2', '-g0', source, '-o', artifact])
@@ -529,7 +544,7 @@ def main():
                             command = [executable, artifact]
                         else:
                             artifact = stem.with_suffix('.wasm')
-                            export = 'hello' if kind == 0 else 'input' if kind == 7 else 'workload'
+                            export = {'hello': 'hello', 'io': 'input', 'uxn16': 'xorshift'}.get(case, 'workload')
                             build([tools['clang-19'], '--target=wasm32', '-std=c99', '-O2',
                                    '-nostdlib', '-Wl,--no-entry', '-Wl,--allow-undefined',
                                    '-Wl,--export=' + export,
@@ -537,18 +552,22 @@ def main():
                             command = [executable, HERE / 'wasm.mjs', artifact, kind]
                     elif runtime == 'uxn':
                         artifact = stem.with_suffix('.rom')
-                        source = stem.with_suffix('.tal')
-                        source.write_text(uxn_source(case, n))
-                        build([uxn.ASSEMBLER, source, artifact], cwd=HERE)
+                        if case == 'uxn16':
+                            source = official.HERE / (variant + '.tal')
+                        else:
+                            source = stem.with_suffix('.tal')
+                            source.write_text(uxn_source(case, n))
+                        build([uxn.ASSEMBLER, source, artifact], cwd=official.HERE if case == 'uxn16' else HERE)
                         command = [executable, artifact]
                     elif runtime == 'jvm':
                         classname = 'Zx01Comparison' + case.title() + variant.title()
                         source = BUILD / (classname + '.java')
-                        java = (HERE / 'Workload.java').read_text()
+                        template = 'Xorshift' if case == 'uxn16' else 'Workload'
+                        java = (HERE / (template + '.java')).read_text()
                         if kind == 0:
                             java = 'public class Workload { public static void main(String[] args) { System.out.println("Hello, world!"); } }\n'
                         source.write_text(java.replace(
-                            'public class Workload', 'public class ' + classname).replace(
+                            'public class ' + template, 'public class ' + classname).replace(
                             'Integer.parseInt(args[0])', str(kind)).replace(
                             'Integer.parseInt(args[1])', str(n)))
                         artifact = source.with_suffix('.class')
@@ -557,6 +576,8 @@ def main():
                     else:
                         artifact = stem.with_suffix('.lua')
                         lua = 'io.write("Hello, world!\\n")\n' if kind == 0 else (HERE / 'workload.lua').read_text()
+                        if case == 'uxn16':
+                            lua = (HERE / 'xorshift.lua').read_text().replace('tonumber(arg[2])', str(n))
                         artifact.write_text(lua.replace('tonumber(arg[1]), tonumber(arg[2])', f'{kind}, {n}'))
                         command = [executable, artifact, kind, n]
                     actual = run(command, data)
@@ -576,44 +597,6 @@ def main():
                 cell.update(status='verified', reason='Untimed output checked against independent Python oracle')
             print(case, runtime, cell['status'], flush=True)
     # A current ZX claim also requires agreement with native C for both variants.
-    if enabled and uxn is not None:
-        cells = {r: dict(status='unsupported', reason='Separate actual Uxntal scalar contract; '
-                         'port not implemented for this runtime', samples=[]) for r in RUNTIMES}
-        report['matrix']['uxn16'] = cells
-        for runtime in ('c', 'zx01', 'uxn'):
-            cell = cells[runtime]
-            if runtime == 'zx01' and not receipt:
-                cell.update(status='unmeasured', reason='Awaiting fresh SDK build receipt')
-                continue
-            cell['variants'] = {}
-            for variant, rounds in [('startup', 0), ('workload', 60000)]:
-                source = HERE.parent / 'uxn' / ('startup.c' if variant == 'startup' else 'program.c')
-                stem = BUILD / ('zx01-comparison-uxn16-' + variant)
-                if runtime == 'c':
-                    artifact = stem.with_suffix('.native')
-                    build([tools['cc'], '-std=c99', '-O2', source, '-o', artifact])
-                    command = [artifact]
-                elif runtime == 'zx01':
-                    artifact = stem.with_suffix('.zx')
-                    build([BUILD / 'ziran-compile', 'encode', source, '-o', artifact])
-                    command = [BUILD / 'zx-core', artifact]
-                else:
-                    artifact = stem.with_suffix('.rom')
-                    tal = HERE.parent / 'uxn' / ('startup.tal' if variant == 'startup' else 'workload.tal')
-                    build([uxn.ASSEMBLER, tal, artifact], cwd=tal.parent)
-                    command = [uxn.HOST, artifact]
-                expected = uxn.reference(rounds)
-                try:
-                    if run(command) != expected:
-                        raise ValueError('Uxn scalar output differs: ' + runtime)
-                except (sp.SubprocessError, ValueError, OSError) as error:
-                    abort_capture(report, args.output, error, phase='preparation validation',
-                                  case='uxn16', runtime=runtime, variant=variant)
-                cell['variants'][variant] = dict(artifact=footprint(artifact),
-                    reference_stdout=expected.decode(), command=list(map(str, command)), rounds=rounds)
-                commands['uxn16', runtime, variant] = (command, expected, b'')
-            cell.update(status='verified', reason='Actual host output checked against independent Python oracle')
-            print('uxn16', runtime, cell['status'], flush=True)
     for case, cells in report['matrix'].items():
         if cells['zx01']['status'] == 'verified' and cells['c']['status'] != 'verified':
             abort_capture(report, args.output, ValueError('Native C reference missing: ' + case),
@@ -634,13 +617,11 @@ def main():
                 process_time='measured' if args.pairs and cell['status'] == 'verified' else 'unmeasured',
                 execution_only='unmeasured', allocation_counts='unmeasured',
                 peak_rss='measured via Linux wait4' if args.pairs and cell['status'] == 'verified' else 'unmeasured')
-    frozen = {str(p): sha(p) for p in HERE.iterdir() if p.is_file()}
+    frozen = {str(HERE / name): digest for name, digest in report['sources'].items()}
     for row in report['saved_evidence'].values():
         if 'sha256' in row:
             frozen[str(ROOT / row['path'])] = row['sha256']
-    for p in (HERE.parent / 'uxn').iterdir():
-        if p.is_file():
-            frozen[str(p)] = sha(p)
+    frozen.update(uxn_inputs)
     for cells in report['matrix'].values():
         for cell in cells.values():
             for v in cell.get('variants', {}).values():

@@ -20,6 +20,8 @@ const instance = await WebAssembly.instantiate(module, {
 });
 if (kind === 0) {
   instance.exports.hello();
+} else if (kind === 9) {
+  instance.exports.xorshift();
 } else if (kind === 7) {
   console.log(instance.exports.input() >>> 0);
 } else {

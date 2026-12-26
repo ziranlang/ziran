@@ -1,0 +1,21 @@
+# Covers: stdlib.calendar
+# Calls: stdlib.calendar.Calendar stdlib.calendar.Calendar.getfirstweekday stdlib.calendar.Calendar.itermonthdates stdlib.calendar.Calendar.itermonthdays stdlib.calendar.Calendar.itermonthdays2 stdlib.calendar.Calendar.itermonthdays3 stdlib.calendar.Calendar.itermonthdays4 stdlib.calendar.Calendar.iterweekdays stdlib.calendar.Calendar.monthdatescalendar stdlib.calendar.Calendar.monthdays2calendar stdlib.calendar.Calendar.monthdayscalendar stdlib.calendar.Calendar.setfirstweekday stdlib.calendar.Calendar.yeardatescalendar stdlib.calendar.Calendar.yeardays2calendar stdlib.calendar.Calendar.yeardayscalendar stdlib.calendar.HTMLCalendar stdlib.calendar.HTMLCalendar.getfirstweekday stdlib.calendar.HTMLCalendar.itermonthdates stdlib.calendar.HTMLCalendar.itermonthdays stdlib.calendar.HTMLCalendar.itermonthdays2 stdlib.calendar.HTMLCalendar.itermonthdays3 stdlib.calendar.HTMLCalendar.itermonthdays4 stdlib.calendar.HTMLCalendar.iterweekdays stdlib.calendar.HTMLCalendar.monthdatescalendar stdlib.calendar.HTMLCalendar.monthdays2calendar stdlib.calendar.HTMLCalendar.monthdayscalendar stdlib.calendar.HTMLCalendar.setfirstweekday stdlib.calendar.HTMLCalendar.yeardatescalendar stdlib.calendar.HTMLCalendar.yeardays2calendar stdlib.calendar.HTMLCalendar.yeardayscalendar stdlib.calendar.LocaleHTMLCalendar stdlib.calendar.LocaleHTMLCalendar.getfirstweekday stdlib.calendar.LocaleHTMLCalendar.itermonthdates stdlib.calendar.LocaleHTMLCalendar.itermonthdays stdlib.calendar.LocaleHTMLCalendar.itermonthdays2 stdlib.calendar.LocaleHTMLCalendar.itermonthdays3 stdlib.calendar.LocaleHTMLCalendar.itermonthdays4 stdlib.calendar.LocaleHTMLCalendar.iterweekdays stdlib.calendar.LocaleHTMLCalendar.monthdatescalendar stdlib.calendar.LocaleHTMLCalendar.monthdays2calendar stdlib.calendar.LocaleHTMLCalendar.monthdayscalendar stdlib.calendar.LocaleHTMLCalendar.setfirstweekday stdlib.calendar.LocaleHTMLCalendar.yeardatescalendar stdlib.calendar.LocaleHTMLCalendar.yeardays2calendar stdlib.calendar.LocaleHTMLCalendar.yeardayscalendar stdlib.calendar.LocaleTextCalendar stdlib.calendar.LocaleTextCalendar.getfirstweekday stdlib.calendar.LocaleTextCalendar.itermonthdates stdlib.calendar.LocaleTextCalendar.itermonthdays stdlib.calendar.LocaleTextCalendar.itermonthdays2 stdlib.calendar.LocaleTextCalendar.itermonthdays3 stdlib.calendar.LocaleTextCalendar.itermonthdays4 stdlib.calendar.LocaleTextCalendar.iterweekdays stdlib.calendar.LocaleTextCalendar.monthdatescalendar stdlib.calendar.LocaleTextCalendar.monthdays2calendar stdlib.calendar.LocaleTextCalendar.monthdayscalendar stdlib.calendar.LocaleTextCalendar.setfirstweekday stdlib.calendar.LocaleTextCalendar.yeardatescalendar stdlib.calendar.LocaleTextCalendar.yeardays2calendar stdlib.calendar.LocaleTextCalendar.yeardayscalendar stdlib.calendar.TextCalendar stdlib.calendar.TextCalendar.getfirstweekday stdlib.calendar.TextCalendar.itermonthdates stdlib.calendar.TextCalendar.itermonthdays stdlib.calendar.TextCalendar.itermonthdays2 stdlib.calendar.TextCalendar.itermonthdays3 stdlib.calendar.TextCalendar.itermonthdays4 stdlib.calendar.TextCalendar.iterweekdays stdlib.calendar.TextCalendar.monthdatescalendar stdlib.calendar.TextCalendar.monthdays2calendar stdlib.calendar.TextCalendar.monthdayscalendar stdlib.calendar.TextCalendar.setfirstweekday stdlib.calendar.TextCalendar.yeardatescalendar stdlib.calendar.TextCalendar.yeardays2calendar stdlib.calendar.TextCalendar.yeardayscalendar
+import calendar as c
+
+for cal in (c.Calendar(), c.TextCalendar(), c.HTMLCalendar(),
+            c.LocaleTextCalendar(locale='C'), c.LocaleHTMLCalendar(locale='C')):
+    cal.setfirstweekday(6)
+    print(cal.getfirstweekday(), list(cal.iterweekdays()))
+    print([str(x) for x in cal.itermonthdates(2024, 2)])
+    print(list(cal.itermonthdays(2024, 2)))
+    print(list(cal.itermonthdays2(2024, 2)))
+    print(list(cal.itermonthdays3(2024, 2)))
+    print(list(cal.itermonthdays4(2024, 2)))
+    days = cal.monthdatescalendar(2024, 2)
+    print(len(days), str(days[0][0]), str(days[-1][-1]))
+    print(cal.monthdayscalendar(2024, 2))
+    print(cal.monthdays2calendar(2024, 2))
+    dates = cal.yeardatescalendar(2024, 5)
+    print(len(dates), len(dates[-1]), str(dates[-1][-1][-1][-1]))
+    print(cal.yeardayscalendar(2024, 4)[0][1])
+    print(cal.yeardays2calendar(2024, 3)[-1][-1])

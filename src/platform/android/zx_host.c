@@ -2542,32 +2542,36 @@ static TextMask *text_render(const TextKey *key, const AppText *t, int kind, int
   }
   TextInk ink = text_ink(pixels, stride, width, height);
   int x0 = ink.left, y0 = ink.top, x1 = ink.right, y1 = ink.bottom;
-  TextMask *m = text_insert(key, t->text, hash);
-  if (!m) {
-    capture_release(bitmap);
-    return NULL;
-  }
-  if (white && !ink.mono) {
-    m->colored = 1;
-  } else if (x1 > x0 && y1 > y0) {
-    int iw = x1 - x0, ih = y1 - y0;
+  int colored = white && !ink.mono;
+  int iw = x1 - x0, ih = y1 - y0;
+  GpuImage *image = NULL;
+  if (!colored && iw > 0 && ih > 0) {
     const unsigned char *origin = pixels + (size_t)y0 * stride + (size_t)x0 * 4;
-    unsigned char *alpha = white ? malloc((size_t)iw * ih) : NULL;
-    if (alpha) {
-      for (int y = 0; y < ih; y++) {
-        for (int x = 0; x < iw; x++) {
-          alpha[(size_t)y * iw + x] = origin[(size_t)y * stride + (size_t)x * 4 + 3];
-        }
+    if (white) {
+      unsigned char *alpha = malloc((size_t)iw * ih);
+      if (alpha) {
+        text_alpha(alpha, origin, stride, iw, ih);
+        image = gpu_image_take(alpha, iw, ih, 1);
       }
+    } else {
+      /* Color pixels belong to the reusable Canvas bitmap. */
+      image = gpu_image_create(&(GpuPixels){origin, iw, ih, stride, 0});
     }
-    GpuPixels p = white ? (GpuPixels){alpha, iw, ih, (size_t)iw, 1}
-                        : (GpuPixels){origin, iw, ih, stride, 0};
-    m->image = !white || alpha ? gpu_image_create(&p) : NULL;
-    free(alpha);
-    if (!m->image) {
+    if (!image) {
       capture_release(bitmap);
       return NULL;
     }
+  }
+  capture_release(bitmap);
+  /* A failed allocation must not cache a visible label as empty. */
+  TextMask *m = text_insert(key, t->text, hash);
+  if (!m) {
+    gpu_image_release(image);
+    return NULL;
+  }
+  m->colored = colored;
+  if (image) {
+    m->image = image;
     m->mask = white;
     m->left = x0 - ox;
     m->top = y0 - oy;
@@ -2576,7 +2580,6 @@ static TextMask *text_render(const TextKey *key, const AppText *t, int kind, int
     m->bytes = (size_t)iw * ih * (white ? 1 : 4);
     capture.text_bytes += m->bytes;
   }
-  capture_release(bitmap);
   return m;
 }
 

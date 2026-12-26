@@ -45,11 +45,24 @@ def check(runner, image):
             expected.extend([f'visibilitychange {flag} {name} true true false true',
                              'handler ' + name, 'window ' + flag, 'frame ' + name])
             wait()
+
+        for width, height, matches, changed in [
+            (300, 130, 'true', True), (320, 130, 'true', False),
+            (320, 160, 'true', False), (299, 160, 'false', True),
+        ]:
+            window.configure(width=width, height=height)
+            db.sync()
+            expected.append(f'resize {width} {height} {matches} true true')
+            if changed:
+                expected.append(f'change {matches} (min-width: 300px) true true')
+            expected.append('animation ' + matches)
+            wait()
     finally:
         app.kill()
         app.wait()
         db.close()
     print('PASS document visibility on unmap, remap, minimize and restore')
+    print('PASS native resize, matchMedia changes and animation frame ordering')
 
 
 if __name__ == '__main__':

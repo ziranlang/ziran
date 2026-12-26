@@ -600,6 +600,16 @@ static void glide_checks(void) {
   zx_ui_frame(zx_frame_clock() + 200);
   assert(list->y == 40 && !zx_ui_panning());
 
+  /* A new drag outside a scrollable area cannot borrow the last list. */
+  n = node("locked");
+  int fixed_x = n->x + 10, fixed_y = n->y + 10;
+  zx_ui_pointer_down(fixed_x, fixed_y, "touch");
+  zx_ui_pan(0, -10);
+  zx_ui_pan(0, -10);
+  zx_ui_pan_end(0, -2000, 50, 1);
+  zx_ui_pointer_up(fixed_x, fixed_y + 20, 0);
+  assert(list->y == 40 && !zx_ui_panning());
+
   /* Contents upside down follow the finger; their offset runs the other way. */
   ScrollBox *mirrored = node("mirrored")->scroll;
   mirrored->y = 3000;

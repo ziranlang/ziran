@@ -678,8 +678,11 @@ void zx_ui_pan(int dx, int dy) {
     dx -= down ? 0 : taken;
   }
   int pixels = down ? dy : dx, before = offset();
-  zx_ui_draw_first = pan.gesture && pan.box && pan.box->slides;
-  int handled = zx_ui_pan_by(down ? 0 : dx, pan.axis == ACROSS ? 0 : dy, pan.box);
+  /* The previous box may still owe a rest callback. Only a direction
+   * claimed by this drag authorizes routing deltas directly to that box. */
+  ScrollBox *target = down || pan.axis == ACROSS ? pan.box : NULL;
+  zx_ui_draw_first = pan.gesture && target && target->slides;
+  int handled = zx_ui_pan_by(down ? 0 : dx, pan.axis == ACROSS ? 0 : dy, target);
   if (zx_ui_draw_first == 2 && !pan.untold) {
     pan.untold = 2; /* The next frame draws, and the one after it tells. */
   }

@@ -581,7 +581,6 @@ static void sliding_grid_test(void) {
   }
   GpuScene *s =
       gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
-  free(a);
   assert(s && s->vertex_count == 6 * (Total + 1));
   for (int row = 0; row <= 40; row += 5) {
     if (row) {
@@ -606,6 +605,40 @@ static void sliding_grid_test(void) {
   pixel(96, 20, 0, 0, 255);
   assert(vertex_bytes == Visible * 6 * sizeof(GpuVertex));
   gpu_scene_destroy(s);
+
+  /* A release can cross several screens before the next layout arrives.
+   * Check both edges of a centered capture, and both ends of the grid. */
+  const int from[] = {20, 20, 1, 39}, to[] = {36, 4, 32, 8};
+  slide.count = 1;
+  for (int i = 0; i < 4; i++) {
+    int offset = from[i] * 32;
+    slide.follow = (AppFollow){.gesture = 7,
+                               .down = 1,
+                               .density = 2,
+                               .offset = offset,
+                               .most = 1280,
+                               .way = 1,
+                               .friction = GLIDE_FRICTION};
+    for (int j = 0; j < Total; j++) {
+      a->image[j].y = 2 + 32 * (j / Columns) - offset;
+    }
+    s = gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
+    GpuHold hold = {.finger = {{.gesture = 7,
+                                .time = 100,
+                                .released = 1,
+                                .speed_y = to[i] > from[i] ? 8000 : -8000}}};
+    assert(s && gpu_scene_move(s, 600, &hold));
+    assert(s->motions[0].now.transform[5] == offset - to[i] * 32);
+    assert(gpu_scene_next_change(s, &hold, 600) == 900);
+    int start = draws;
+    assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+    assert(draws - start == Visible + 1 &&
+           vertex_bytes == (Visible + 1) * 6 * sizeof(GpuVertex));
+    pixel(16, 16, 255, 80 * ((to[i] * Columns) % 3), 0);
+    pixel(112, 112, 255, 80 * (((to[i] + 3) * Columns + 3) % 3), 0);
+    gpu_scene_destroy(s);
+  }
+  free(a);
   gpu_renderer_destroy(renderer);
   for (int i = 0; i < 3; i++) {
     gpu_image_release(strip[i]);
@@ -2072,14 +2105,13 @@ static void follow_test(GpuRenderer *renderer) {
   gpu_scene_destroy(s);
 }
 
-/* A mounted list near either end can spend the remaining reach on the
- * opposite side. It must stop waking the renderer when those rows run out. */
+/* Stop waking the renderer when the mounted rows run out. */
 static void reach_test(GpuRenderer *renderer) {
   for (int i = 0; i < 4; i++) {
     int reverse = i & 1;
     int offset = reverse ? 452 : 20;
     int least = i == 3 ? 320 : 0, most = i == 2 ? 175 : 472;
-    int target = reverse ? (i == 3 ? least : 232) : (i == 2 ? most : 240);
+    int target = reverse ? least : most;
     AppFollow f = {.gesture = 7,
                    .down = 1,
                    .finger = 120,
@@ -2096,19 +2128,19 @@ static void reach_test(GpuRenderer *renderer) {
                                 .released = 1,
                                 .speed_y = reverse ? -8000 : 8000}}};
     assert(gpu_scene_next_change(s, &hold, 1000) == 1000);
-    assert(gpu_scene_move(s, 1080, &hold));
+    assert(gpu_scene_move(s, 1180, &hold));
     same_list(renderer, s, target);
-    assert(gpu_scene_moves_until(s, &hold) > 1080);
-    assert(isinf(gpu_scene_next_change(s, &hold, 1080)));
-    assert(!gpu_scene_move(s, 1110, &hold));
+    assert(gpu_scene_moves_until(s, &hold) > 1180);
+    assert(isinf(gpu_scene_next_change(s, &hold, 1180)));
+    assert(!gpu_scene_move(s, 1210, &hold));
     /* A later release at a different point still needs the first frame. */
-    hold.finger[0].time = 1109;
-    assert(gpu_scene_next_change(s, &hold, 1110) == 1110);
-    assert(gpu_scene_move(s, 1110, &hold));
+    hold.finger[0].time = 1209;
+    assert(gpu_scene_next_change(s, &hold, 1210) == 1210);
+    assert(gpu_scene_move(s, 1210, &hold));
     gpu_scene_destroy(s);
     /* A recycled scene must not keep solving the old finger's glide. */
-    s = list_at(1110, offset, 1, 0, NULL);
-    assert(!s->follow.gesture && !gpu_scene_move(s, 1120, &hold));
+    s = list_at(1210, offset, 1, 0, NULL);
+    assert(!s->follow.gesture && !gpu_scene_move(s, 1220, &hold));
     gpu_scene_destroy(s);
   }
 }
@@ -2124,7 +2156,8 @@ static void reversal_test(GpuRenderer *renderer) {
                         .finger = 120,
                         .density = 2,
                         .offset = offset,
-                        .most = 472,
+                        .least = offset - 120,
+                        .most = offset + 120,
                         .way = 1,
                         .friction = GLIDE_FRICTION};
     GpuScene *s = list_at(time, offset, 1, 1, &follow);
@@ -2137,8 +2170,7 @@ static void reversal_test(GpuRenderer *renderer) {
                                 .stopped = time + 40}}};
     Glide g;
     ui_glide_start(&g, time, 2, GLIDE_FRICTION, 2 * offset, speed, INT_MIN, INT_MAX, 0);
-    /* The captured rows reach 1.5 times the 80-point viewport. Even if
-     * another scene is late, neither the list nor its thumb may outrun it. */
+    /* Neither the list nor its thumb may outrun the mounted rows. */
     int displayed = offset;
     const GpuMotion *list = &s->motions[0];
     assert(list->axis == 5 && list->offset == offset && list->least == offset - 120 &&

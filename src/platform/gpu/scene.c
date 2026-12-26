@@ -2251,6 +2251,25 @@ static void slide_end(GpuBuilder *b, Slide *open) {
   b->state.clip_count -= open->clips;
 }
 
+/* Allow a drag and the first part of a fast fling in either direction while
+ * layout catches up. Shift the whole window at an end of the mounted rows.
+ * The list, its thumb and paint culling must all use the same interval. */
+static AppFollow slide_window(const AppSlide *slide) {
+  AppFollow f = slide->follow;
+  int64_t radius = 4LL * (f.down ? slide->port.h : slide->port.w);
+  if ((int64_t)f.most - f.least > 2 * radius) {
+    int64_t start = f.offset - radius;
+    if (start < f.least) {
+      start = f.least;
+    } else if (start + 2 * radius > f.most) {
+      start = f.most - 2 * radius;
+    }
+    f.least = (int)start;
+    f.most = (int)(start + 2 * radius);
+  }
+  return f;
+}
+
 /* Slides start at paint AT. Those in others are left to the program. */
 static int slide_begin(GpuBuilder *b, const App *a, int at, int depth, Slide *open) {
   for (int i = 0; a->ahead && i < a->ahead->slides && !open->slide; i++) {
@@ -2277,31 +2296,15 @@ static int slide_begin(GpuBuilder *b, const App *a, int at, int depth, Slide *op
     b->sliding = 1;
     b->slide = s;
     float least[2] = {0, 0}, most[2] = {0, 0};
+    GpuMotion *list = &b->scene->motions[open->motion];
     const AppFollow *f = &s->follow;
     if (f->gesture) {
-      /* A long fling may outlast the captured commands. Keep the list and its
-       * thumb inside the same reach until a fresh scene takes over. */
-      int64_t far = (int64_t)(1.5 * (f->down ? s->port.h : s->port.w));
-      b->scene->motions[open->motion].follows = 1;
-      AppFollow *captured = &b->scene->follow;
-      *captured = *f;
-      /* Near one end, spend the unused part of the three-view capture on
-       * mounted rows in the other direction. Keep the total reach bounded. */
-      int64_t before = (int64_t)f->offset - f->least;
-      int64_t after = (int64_t)f->most - f->offset;
-      int64_t back = far + (after < far ? far - after : 0);
-      int64_t forward = far + (before < far ? far - before : 0);
-      if (before > back) {
-        captured->least = (int)(f->offset - back);
-      }
-      if (after > forward) {
-        captured->most = (int)(f->offset + forward);
-      }
-      least[f->down] = (float)(f->offset - captured->most);
-      most[f->down] = (float)(f->offset - captured->least);
-      f = captured;
+      list->follows = 1;
+      b->scene->follow = slide_window(s);
+      f = &b->scene->follow;
+      least[f->down] = (float)(f->offset - f->most);
+      most[f->down] = (float)(f->offset - f->least);
     }
-    GpuMotion *list = &b->scene->motions[open->motion];
     list->axis = f->down ? 5 : 4;
     list->offset = f->offset;
     list->least = f->least;

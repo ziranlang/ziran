@@ -457,6 +457,18 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   }
   line_first[lines] = nk;
 
+  /* A definite single line already has its final cross size. Give stretched
+   * items that size immediately, including percentage-sized descendants.
+   * Measuring them at auto height first would discard the entire row. */
+  int dm, dp;
+  float ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
+  int edges_y = layout_box_edges_y(st, dp, 0);
+  int definite = !wrap && fixed_h >= 0;
+  int inner = definite ? layout_limit_height(st, fixed_h, edges_y) - padding : 0;
+  if (inner < 0) {
+    inner = 0;
+  }
   for (int line = 0; line < lines; line++) {
     int first = line_first[line];
     fit_line(b, kids + first, line_first[line + 1] - first, gap, cw, widths + first,
@@ -472,6 +484,14 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       float ds;
       layout_elem_defaults(child->tag, &dm, &dp, &ds);
       int margins = (cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2;
+      if (definite && stretches(cs, align)) {
+        int outside =
+            (cs->flags & STYLE_MARGIN) ? cs->margin[0] + cs->margin[2] : dm * 2;
+        cs->flags |= STYLE_HEIGHT;
+        cs->height_mode = STYLE_BORDER_PX;
+        cs->height = layout_limit_height(cs, inner > outside ? inner - outside : 0,
+                                         layout_box_edges_y(cs, dp, 1));
+      }
       cs->flags |= STYLE_WIDTH;
       cs->width_mode = STYLE_BORDER_PX;
       cs->width = widths[i] > margins ? widths[i] - margins : 0;
@@ -495,10 +515,6 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   /* A nowrap container has one line spanning its used inner cross size.
    * Center/end alignment and stretching must use that space, including a
    * definite height or a min/max-height constraint, rather than item height. */
-  int dm, dp;
-  float ds;
-  layout_elem_defaults(n->tag, &dm, &dp, &ds);
-  int edges_y = layout_box_edges_y(st, dp, 0);
   if (!wrap) {
     int height = layout_limit_height(
         st, fixed_h >= 0 ? fixed_h : line_height[0] + padding, edges_y);
@@ -523,7 +539,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
    * Rebuild that entire suffix in order, using fresh marks even on lines
    * whose measured heights already fit. */
   int rebuilding = 0;
-  for (int line = 0; line < lines; line++) {
+  for (int line = 0; !definite && line < lines; line++) {
     int height = line_height[line];
     int stretch = 0;
     for (int i = line_first[line]; i < line_first[line + 1]; i++) {

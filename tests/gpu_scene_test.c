@@ -1834,6 +1834,43 @@ static void follow_test(GpuRenderer *renderer) {
   gpu_scene_destroy(s);
 }
 
+/* A mounted list near either end can spend the remaining reach on the
+ * opposite side. It must stop waking the renderer when those rows run out. */
+static void reach_test(GpuRenderer *renderer) {
+  for (int i = 0; i < 4; i++) {
+    int reverse = i & 1;
+    int offset = reverse ? 452 : 20;
+    int least = i == 3 ? 320 : 0, most = i == 2 ? 175 : 472;
+    int target = reverse ? (i == 3 ? least : 232) : (i == 2 ? most : 240);
+    AppFollow f = {.gesture = 7,
+                   .down = 1,
+                   .finger = 120,
+                   .density = 2,
+                   .offset = offset,
+                   .least = least,
+                   .most = most,
+                   .way = 1,
+                   .friction = GLIDE_FRICTION};
+    GpuScene *s = list_at(1000, offset, 1, 1, &f);
+    GpuHold hold = {.finger = {{.gesture = 7,
+                                .y = 120,
+                                .time = 1000,
+                                .released = 1,
+                                .speed_y = reverse ? -8000 : 8000}}};
+    assert(gpu_scene_next_change(s, &hold, 1000) == 1000);
+    assert(gpu_scene_move(s, 1080, &hold));
+    same_list(renderer, s, target);
+    assert(gpu_scene_moves_until(s, &hold) > 1080);
+    assert(isinf(gpu_scene_next_change(s, &hold, 1080)));
+    assert(!gpu_scene_move(s, 1110, &hold));
+    /* A later release at a different point still needs the first frame. */
+    hold.finger[0].time = 1109;
+    assert(gpu_scene_next_change(s, &hold, 1110) == 1110);
+    assert(gpu_scene_move(s, 1110, &hold));
+    gpu_scene_destroy(s);
+  }
+}
+
 /* Each new finger catches a fast fling and sends it back before it settles. */
 static void reversal_test(GpuRenderer *renderer) {
   int offset = 200;
@@ -2698,6 +2735,7 @@ int main(void) {
   for (rounded = 0; rounded < 2; rounded++) {
     list_test(renderer);
     follow_test(renderer);
+    reach_test(renderer);
     reversal_test(renderer);
   }
   stretch_test(renderer);

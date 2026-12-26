@@ -41,13 +41,27 @@ static inline int follow_glide(const AppFollow *f, const GpuFinger *finger, Glid
   return 1;
 }
 
-static inline double follow_until(const AppFollow *f, const GpuHold *hold) {
+static inline double follow_until(const AppFollow *f, const GpuHold *hold, double shown,
+                                  float shift) {
   const GpuFinger *finger = follow_finger(f, hold);
   Glide g;
   if (!finger) {
     return 0;
   }
-  double until = follow_glide(f, finger, &g) ? g.since + g.duration : finger->time;
+  double until = finger->time;
+  if (follow_glide(f, finger, &g)) {
+    until = g.since + g.duration;
+    /* A released glide is monotonic. Once it has drawn the last captured row,
+     * sleep until fresh rows or input arrive. Verify the release position too:
+     * a new sample can pull away from a previously displayed edge. */
+    int edge = g.first_speed > 0 ? f->most : f->least;
+    if (shown > g.since && shown < until && shift == (float)(f->offset - edge)) {
+      ui_glide_move(&g, shown);
+      if (follow_limit(f, (int)lround(g.place / (double)f->density)) == edge) {
+        until = shown;
+      }
+    }
+  }
   return finger->stopped > 0 ? fmin(until, finger->stopped) : until;
 }
 

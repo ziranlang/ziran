@@ -2261,15 +2261,21 @@ static int slide_begin(GpuBuilder *b, const App *a, int at, int depth, Slide *op
     if (f->gesture) {
       /* A long fling may outlast the captured commands. Keep the list and its
        * thumb inside the same reach until a fresh scene takes over. */
-      int far = (int)(1.5f * (f->down ? s->port.h : s->port.w));
+      int64_t far = (int64_t)(1.5 * (f->down ? s->port.h : s->port.w));
       b->scene->motions[open->motion].follows = 1;
       AppFollow *captured = &b->scene->follow;
       *captured = *f;
-      if (f->offset - f->least > far) {
-        captured->least = f->offset - far;
+      /* Near one end, spend the unused part of the three-view capture on
+       * mounted rows in the other direction. Keep the total reach bounded. */
+      int64_t before = (int64_t)f->offset - f->least;
+      int64_t after = (int64_t)f->most - f->offset;
+      int64_t back = far + (after < far ? far - after : 0);
+      int64_t forward = far + (before < far ? far - before : 0);
+      if (before > back) {
+        captured->least = (int)(f->offset - back);
       }
-      if (f->most - f->offset > far) {
-        captured->most = f->offset + far;
+      if (after > forward) {
+        captured->most = (int)(f->offset + forward);
       }
       least[f->down] = (float)(f->offset - captured->most);
       most[f->down] = (float)(f->offset - captured->least);
@@ -2361,20 +2367,24 @@ static double held(const GpuMotion *m, double time, const GpuHold *hold) {
   return time;
 }
 
-static double motion_until(const GpuScene *s, const GpuHold *hold) {
+static double motion_until(const GpuScene *s, const GpuHold *hold, double shown) {
   double until = 0;
   for (size_t i = 0; i < s->motion_count; i++) {
     const GpuMotion *m = &s->motions[i];
-    until =
-        fmax(until, m->follows ? follow_until(&s->follow, hold)
-                               : held(m, s->poses[m->pose + m->count - 1].time, hold));
+    if (!m->follows) {
+      until = fmax(until, held(m, s->poses[m->pose + m->count - 1].time, hold));
+    } else if (m->axis) {
+      /* The thumb follows this same list and ends at the same instant. */
+      until =
+          fmax(until, follow_until(&s->follow, hold, shown, m->now.transform[m->axis]));
+    }
   }
   return until;
 }
 
 /* Sleep through a scrollbar's hold time unless another view is still moving. */
 double gpu_scene_next_change(const GpuScene *s, const GpuHold *hold, double shown) {
-  if (motion_until(s, hold) > shown) {
+  if (motion_until(s, hold, shown) > shown) {
     return shown;
   }
   double next = INFINITY;
@@ -2387,7 +2397,7 @@ double gpu_scene_next_change(const GpuScene *s, const GpuHold *hold, double show
 }
 
 double gpu_scene_moves_until(const GpuScene *s, const GpuHold *hold) {
-  double until = motion_until(s, hold);
+  double until = motion_until(s, hold, -INFINITY);
   for (size_t i = 0; i < s->fade_count; i++) {
     until = fmax(until, s->fades[i].to);
   }
@@ -2604,17 +2614,19 @@ static void regroup(GpuScene *s) {
 
 int gpu_scene_move(GpuScene *s, double time, const GpuHold *hold) {
   int moved = 0;
+  /* One finger controls both the list and its thumb. Solve the glide once. */
+  const GpuFinger *finger = follow_finger(&s->follow, hold);
+  float shift = finger ? follow_shift(&s->follow, finger, time) : 0;
   /* Inner groups come later and move within the place their outer one still has. */
   for (size_t i = s->motion_count; i-- > 0;) {
     GpuMotion *m = &s->motions[i];
     AppPose to = app_motion_at(s->poses + m->pose, m->count, held(m, time, hold));
     if (m->follows) {
-      const GpuFinger *finger = follow_finger(&s->follow, hold);
       if (!finger) {
         /* Later touches displaced this gesture. Keep its last displayed place. */
         continue;
       }
-      to.transform[s->follow.down ? 5 : 4] = follow_shift(&s->follow, finger, time);
+      to.transform[s->follow.down ? 5 : 4] = shift;
     }
     if (m->thumb[0] || m->thumb[1]) {
       /* The contents translate opposite to the scroll offset. */

@@ -47,7 +47,6 @@ function keyword(name: string, flag: boolean) {
 
 const win = lib("PureWindowsPath", "C:/Apps", "./Logs/log.txt"),
   unc = lib("PureWindowsPath", "//server/share/folder/notes");
-const pure = lib("PurePosixPath", "/srv/archive.tar.gz");
 const mode = (name: string) => field(method(path(name), "stat"), "st_mode");
 
 function lexical(type: string) {
@@ -86,6 +85,104 @@ function lexical(type: string) {
         method(x, "full_match", "/data/*.gz"),
         method(x, "full_match", "**/quarter [0-9].tar.gz"),
         method(x, "full_match", "**/*.GZ", keyword("case_sensitive", false))
+      )
+    )
+  ];
+}
+
+function posixNames(type: "PurePosixPath" | "PurePath" | "PosixPath") {
+  const pure = lib(type, "/srv/archive.tar.gz");
+  return [
+    ...["name", "parent"].map((k) =>
+      probe(type + "." + k, k === "name" ? field(pure, k) : posix(field(pure, k)))
+    ),
+    ...["joinpath", "relative_to", "with_name", "with_suffix"].map((k, i) =>
+      probe(
+        type + "." + k,
+        posix(method(pure, k, ["data", "/srv", "final.txt", ".xz"][i]))
+      )
+    ),
+    probe(
+      type + ".match",
+      array(
+        method(pure, "match", "*.tar.gz"),
+        method(pure, "match", "*.txt"),
+        method(pure, "match", "/*.gz"),
+        method(pure, "match", "/srv/[a-c]*.gz")
+      )
+    )
+  ];
+}
+
+function windowsNames() {
+  const make = (...parts: string[]) => lib("PureWindowsPath", ...parts);
+  const x = make("D:\\Documents", ".\\Sales", "April 1.tar.gz");
+  const local = make("D:relative.txt");
+  const rooted = make("\\logs");
+  const f = (k: string, v: Expr) => probe("PureWindowsPath." + k, v);
+  return [
+    ...["name", "stem", "suffix", "suffixes"].map((k) => f(k, field(x, k))),
+    ...["drive", "root", "anchor", "parts"].map((k) =>
+      f(k, array(...[x, local, rooted, unc].map((p) => field(p, k))))
+    ),
+    f("as_posix", array(posix(x), posix(unc), posix(local))),
+    f("as_uri", array(method(x, "as_uri"), method(unc, "as_uri"))),
+    f(
+      "is_absolute",
+      array(...[x, local, rooted, unc].map((p) => method(p, "is_absolute")))
+    ),
+    f(
+      "is_relative_to",
+      array(
+        method(x, "is_relative_to", "d:/documents"),
+        method(x, "is_relative_to", "C:/Documents"),
+        method(unc, "is_relative_to", "//SERVER/share")
+      )
+    ),
+    f(
+      "is_reserved",
+      array(
+        ...["LPT1.txt", "CoN", "notes.", "COM10.csv"].map((p) =>
+          method(make(p), "is_reserved")
+        )
+      )
+    ),
+    f("parent", array(posix(field(x, "parent")), posix(field(local, "parent")))),
+    f(
+      "parents",
+      array(
+        posix(index(field(unc, "parents"), 1)),
+        posix(index(field(x, "parents"), 2))
+      )
+    ),
+    f(
+      "joinpath",
+      array(
+        posix(method(x, "joinpath", "\\today")),
+        posix(method(x, "joinpath", "E:/new"))
+      )
+    ),
+    f("relative_to", posix(method(x, "relative_to", "d:/DOCUMENTS"))),
+    f(
+      "with_segments",
+      posix(method(x, "with_segments", "//server/share", "logs", "archive"))
+    ),
+    f("with_stem", posix(method(x, "with_stem", "updated"))),
+    f("with_name", posix(method(unc, "with_name", "update.md"))),
+    f("with_suffix", posix(method(x, "with_suffix", ".xz"))),
+    f(
+      "match",
+      array(
+        method(x, "match", "sales/*.GZ"),
+        method(x, "match", "sales/*.GZ", keyword("case_sensitive", true))
+      )
+    ),
+    f(
+      "full_match",
+      array(
+        method(x, "full_match", "d:/documents/**/*.GZ"),
+        method(x, "full_match", "D:/Documents/*.gz"),
+        method(x, "full_match", "**/April [0-9].tar.gz")
       )
     )
   ];
@@ -206,23 +303,15 @@ export const pathlibCases = [
   ]),
   ...lexical("Path"),
   ...lexical("PurePosixPath"),
-  ...["name", "parent"].map((k) =>
-    probe("PurePosixPath." + k, k === "name" ? field(pure, k) : posix(field(pure, k)))
-  ),
-  ...["joinpath", "relative_to", "with_name", "with_suffix"].map((k, i) =>
-    probe(
-      "PurePosixPath." + k,
-      posix(method(pure, k, ["data", "/srv", "final.txt", ".xz"][i]))
-    )
-  ),
+  ...posixNames("PurePosixPath"),
+  ...lexical("PurePath"),
+  ...posixNames("PurePath"),
+  ...lexical("PosixPath"),
+  ...posixNames("PosixPath"),
+  ...windowsNames(),
   probe(
-    "PurePosixPath.match",
-    array(
-      method(pure, "match", "*.tar.gz"),
-      method(pure, "match", "*.txt"),
-      method(pure, "match", "/*.gz"),
-      method(pure, "match", "/srv/[a-c]*.gz")
-    )
+    "UnsupportedOperation.args",
+    field(lib("UnsupportedOperation", "not available", 42), "args")
   ),
   probe(
     "Path.relative_to",

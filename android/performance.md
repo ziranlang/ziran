@@ -84,6 +84,13 @@ dedicated test package's process logs; `gfxinfo` UI-thread frames do not measure
 this SurfaceView renderer. Keep instrumented results separate from ordinary
 product performance and use platform traces for scheduling/presentation work.
 
+`ZX_UI_WORK` records the phase name and monotonic start and end in nanoseconds.
+`tree` and `layout` repeat for measured passes. `submit` is a redraw request.
+`capture` covers scene preparation after paint indexing up to GPU submission.
+`frame` covers the runtime callback and can enclose tree and layout work.
+Compare these spans with the corresponding `ZX_INPUT` event and first
+presented scene. Overlapping spans must be counted only once.
+
 With the same flag, the Android Three provider logs `ZX_THREE` with the GLES
 renderer and version on the first nonempty 3D draw per context. Each such draw
 logs monotonic nanoseconds, scene serial, target dimensions and mesh count.

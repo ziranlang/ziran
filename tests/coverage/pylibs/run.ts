@@ -335,7 +335,12 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
     throw Error(`${name}: reference modules differ from the pinned inventory inputs`);
   }
   const featureSet = new Set(reference.features.map((f) => f.id));
+  const caseIds = new Set<string>();
   for (const probe of spec.probes) {
+    if (!probe.id || caseIds.has(probe.id)) {
+      throw Error(`Empty or duplicate ${name} case ID: ${probe.id}`);
+    }
+    caseIds.add(probe.id);
     if (!featureSet.has(probe.feature)) {
       throw Error(
         `Probe ${probe.id} references unknown feature ${probe.feature} in ${name}`

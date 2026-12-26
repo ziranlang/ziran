@@ -140,7 +140,7 @@ const flat = field(matrix, "flat");
 const advanceFlat = step({ ...method(val, "next"), py: "next(val)" });
 export const subclassCases = [
   ...["nin", "nout", "identity"].map((k) =>
-    probe("ufunc." + k, field(member("np", "add"), k))
+    probe("ufunc." + k, field(member("np", "add"), k), [], "ufunc-add-" + k)
   ),
   probe("flatiter.base", values(field(flat, "base"))),
   probe("flatiter.copy", values(method(flat, "copy"))),

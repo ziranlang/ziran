@@ -418,12 +418,14 @@ def digest(path):
 
 def javascript_inputs():
     # Query the compiler's existing dependency target and preprocess the exact
-    # headless runner source list with its production flags. DOM/CSS parsers
-    # linked into ziran-run remain inputs; display/layout providers do not.
+    # runner and its dynamically loaded HTML provider with their production flags.
     runner_rule = ("coverage-javascript-inputs:\n"
                    "\t@$(CC) -std=gnu11 -O2 -Isrc $(ZX_RUN_FLAGS) "
                    "$(shell pkg-config --cflags libxml-2.0) -MM -MT coverage-javascript "
-                   "$(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST)\n"
+                   "$(ZX_RUN_SRCS) $(ZX_POSIX_HOST)\n"
+                   "\t@$(CC) -std=gnu11 -O2 -Isrc $(ZX_RUN_FLAGS) -pthread -fPIC -shared "
+                   "$(shell pkg-config --cflags libxml-2.0) -MM -MT coverage-javascript-html "
+                   "$(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS)\n"
                    "\t@$(CC) $(COMPILER_FLAGS) -MM -MT coverage-javascript-native "
                    "$(ZX_CORE) src/zx/execute.c src/zx/compiled.c src/zx/compiled_main.c $(ZX_POSIX_HOST)\n")
     paths = set()
@@ -552,7 +554,7 @@ def capture(name):
     if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript"}:
         paths.add("tests/coverage/portable.ts")
     if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript", "three"}:
-        paths.add("tests/coverage/native.ts")
+        paths.update({"tests/coverage/native.ts", "zx-runtime/portable.mk", "zx-runner/desktop.mk"})
     if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript", "html"}:
         paths.add("tools/compiler-cache.py")
         paths.update(f"modules/host/{file}" for file in ("services.c", "services.h", "c_service.c", "c_service.h"))
@@ -2087,7 +2089,8 @@ def validated_capture(suite):
         "ip": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
         "json": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
         "xml": {"compiler", "reference"},
-        "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime", "native_headers"},
+        "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime",
+                       "native_headers", "zx-html.so", "web_worker", "web_module", "web_wasm"},
         "python": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-http.so"},
         "raygui": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "raylib": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},

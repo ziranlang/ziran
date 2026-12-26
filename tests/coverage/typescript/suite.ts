@@ -1,3 +1,4 @@
+import { symbols } from "./symbols.ts";
 import { dom } from "./dom.ts";
 import { promises, errorsAndDisposal } from "./async.ts";
 import { objects, functions, decorators } from "./objects.ts";
@@ -13,6 +14,7 @@ export function suite() {
   const probes = new Probes();
   syntax(probes);
   dom(probes);
+  symbols(probes);
   promises(probes);
   errorsAndDisposal(probes);
   objects(probes);

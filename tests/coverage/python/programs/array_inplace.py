@@ -1,4 +1,5 @@
 # Covers: stdlib.array
+# Calls: stdlib.array.array.fromlist
 from array import array
 
 v = array('b', [1, 2, 3])

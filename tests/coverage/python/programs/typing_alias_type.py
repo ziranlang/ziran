@@ -1,4 +1,5 @@
 # Covers: stdlib._typing stdlib.typing TypeAlias
+# Calls: stdlib.typing.TypeAliasType
 from typing import TypeAliasType, TypeVar, get_args, get_origin
 import _typing
 

@@ -1,4 +1,5 @@
 # Covers: stdlib.decimal stdlib._decimal stdlib._pydecimal
+# Calls: stdlib.decimal.Decimal.as_tuple stdlib.decimal.Decimal.copy_abs stdlib.decimal.Decimal.copy_negate stdlib.decimal.Decimal.copy_sign stdlib.decimal.Decimal.is_finite stdlib.decimal.Decimal.is_infinite stdlib.decimal.Decimal.is_nan stdlib.decimal.Decimal.is_qnan stdlib.decimal.Decimal.is_signed stdlib.decimal.Decimal.is_snan stdlib.decimal.Decimal.is_zero
 import decimal, _decimal, _pydecimal
 
 print(decimal.Decimal is _decimal.Decimal, decimal.Decimal is _pydecimal.Decimal)

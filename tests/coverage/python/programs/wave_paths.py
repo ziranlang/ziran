@@ -1,4 +1,5 @@
 # Covers: stdlib.wave builtin.open
+# Calls: stdlib.pathlib.Path stdlib.wave.Wave_read stdlib.wave.Wave_read.getframerate stdlib.wave.Wave_read.getnchannels stdlib.wave.Wave_read.getnframes stdlib.wave.Wave_read.getparams stdlib.wave.Wave_read.getsampwidth stdlib.wave.Wave_read.readframes stdlib.wave.Wave_read.setpos stdlib.wave.Wave_write.getframerate stdlib.wave.Wave_write.getnframes stdlib.wave.Wave_write.getparams stdlib.wave.Wave_write.setcomptype stdlib.wave.Wave_write.setframerate stdlib.wave.Wave_write.setnchannels stdlib.wave.Wave_write.setsampwidth stdlib.wave.Wave_write.writeframes stdlib.wave.Wave_write.writeframesraw stdlib.wave.open
 import wave
 from pathlib import Path
 

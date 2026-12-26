@@ -1,4 +1,5 @@
 # Covers: stdlib.tomllib
+# Calls: stdlib.tomllib.load
 import tomllib
 from io import BytesIO
 

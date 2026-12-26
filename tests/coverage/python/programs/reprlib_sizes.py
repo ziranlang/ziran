@@ -1,4 +1,5 @@
 # Covers: stdlib.reprlib
+# Calls: stdlib.reprlib.Repr stdlib.reprlib.Repr.repr stdlib.reprlib.Repr.repr1
 from reprlib import Repr
 
 r = Repr(maxlevel=2, maxdict=2, maxlist=2, maxtuple=1, maxstring=10, maxlong=8,

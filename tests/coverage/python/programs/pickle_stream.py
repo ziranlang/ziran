@@ -1,4 +1,5 @@
 # Covers: stdlib.pickle stdlib._pickle stdlib.io
+# Calls: stdlib.pickle.Pickler stdlib.pickle.dump stdlib.pickle.load
 import pickle, _pickle, io
 
 stream = io.BytesIO()

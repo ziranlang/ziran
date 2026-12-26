@@ -1,4 +1,5 @@
 # Covers: stdlib.xml stdlib._elementtree stdlib.pathlib
+# Calls: stdlib.xml.etree.ElementTree.Comment stdlib.xml.etree.ElementTree.ElementTree stdlib.xml.etree.ElementTree.ProcessingInstruction stdlib.xml.etree.ElementTree.TreeBuilder.close stdlib.xml.etree.ElementTree.TreeBuilder.data stdlib.xml.etree.ElementTree.TreeBuilder.end stdlib.xml.etree.ElementTree.TreeBuilder.start stdlib.xml.etree.ElementTree.parse
 import xml.etree.ElementTree as ET
 from _elementtree import TreeBuilder
 from pathlib import Path

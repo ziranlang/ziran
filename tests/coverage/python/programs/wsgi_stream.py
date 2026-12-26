@@ -1,4 +1,5 @@
 # Covers: stdlib.wsgiref stdlib.io
+# Calls: stdlib.wsgiref.util.FileWrapper
 import wsgiref.util
 from io import BytesIO
 from wsgiref import util

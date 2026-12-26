@@ -1,4 +1,5 @@
 # Covers: stdlib.shutil stdlib.pathlib
+# Calls: stdlib.shutil.copy stdlib.shutil.copyfile stdlib.shutil.copytree stdlib.shutil.ignore_patterns stdlib.shutil.move stdlib.shutil.rmtree
 import shutil
 from pathlib import Path
 

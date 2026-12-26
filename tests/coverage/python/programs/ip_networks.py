@@ -1,4 +1,5 @@
 # Covers: stdlib.ipaddress
+# Calls: stdlib.ipaddress.IPv4Network.hosts stdlib.ipaddress.IPv6Network stdlib.ipaddress.IPv6Network.hosts
 from ipaddress import ip_network, ip_address, IPv4Network, IPv6Network
 
 for text in ['192.0.2.7/24', '172.16.2.3/255.255.255.0', '198.51.100.113/0.0.0.15', '2001:db8::ff/63', '::/0']:

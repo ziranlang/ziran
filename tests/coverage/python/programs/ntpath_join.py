@@ -1,4 +1,5 @@
 # Covers: stdlib.ntpath
+# Calls: stdlib.ntpath.abspath stdlib.ntpath.commonprefix stdlib.ntpath.ismount stdlib.ntpath.realpath
 from ntpath import join, commonpath, commonprefix, relpath, abspath, realpath, ismount
 
 for parts in [('C:', 'folder', 'test.py'), ('C:/a', 'c:abc'), ('C:/a', 'D:file'), ('C:/a', '/root'),

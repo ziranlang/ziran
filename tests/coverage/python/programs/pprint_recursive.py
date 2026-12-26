@@ -1,4 +1,5 @@
 # Covers: stdlib.pprint
+# Calls: stdlib.pprint.isreadable stdlib.pprint.isrecursive stdlib.pprint.saferepr
 from pprint import isrecursive, isreadable, saferepr, PrettyPrinter
 
 x = []

@@ -1,4 +1,5 @@
 # Covers: stdlib.ipaddress
+# Calls: stdlib.ipaddress.IPv4Network.address_exclude stdlib.ipaddress.IPv4Network.compare_networks stdlib.ipaddress.IPv4Network.subnets stdlib.ipaddress.IPv4Network.supernet_of stdlib.ipaddress.IPv6Network.address_exclude stdlib.ipaddress.IPv6Network.compare_networks stdlib.ipaddress.IPv6Network.subnets stdlib.ipaddress.IPv6Network.supernet_of stdlib.ipaddress.collapse_addresses stdlib.ipaddress.ip_address stdlib.ipaddress.ip_network stdlib.ipaddress.summarize_address_range
 from ipaddress import ip_address, ip_network, summarize_address_range, collapse_addresses
 
 for a, b in [('192.0.2.3', '192.0.2.21'), ('2001:db8::2', '2001:db8::10')]:

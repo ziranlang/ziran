@@ -1,4 +1,5 @@
 # Covers: stdlib.random
+# Calls: stdlib.fractions.Fraction stdlib.random.betavariate stdlib.random.choice stdlib.random.choices stdlib.random.expovariate stdlib.random.gauss stdlib.random.getrandbits stdlib.random.normalvariate stdlib.random.random stdlib.random.randrange stdlib.random.sample stdlib.random.shuffle stdlib.random.triangular stdlib.random.uniform stdlib.statistics.NormalDist stdlib.statistics.NormalDist.cdf stdlib.statistics.NormalDist.inv_cdf stdlib.statistics.NormalDist.pdf stdlib.statistics.NormalDist.zscore stdlib.statistics.correlation stdlib.statistics.covariance stdlib.statistics.fmean stdlib.statistics.geometric_mean stdlib.statistics.harmonic_mean stdlib.statistics.linear_regression stdlib.statistics.mean stdlib.statistics.median stdlib.statistics.median_grouped stdlib.statistics.mode stdlib.statistics.pstdev stdlib.statistics.pvariance stdlib.statistics.quantiles stdlib.statistics.stdev stdlib.statistics.variance
 import random as r, statistics as s
 def t(n, f):
     try: print(n, f())

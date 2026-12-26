@@ -1,4 +1,5 @@
 # Covers: stdlib.tarfile stdlib.io
+# Calls: stdlib.io.BytesIO stdlib.io.BytesIO.seek stdlib.io.BytesIO.tell stdlib.tarfile.TarFile.addfile stdlib.tarfile.TarFile.extractfile stdlib.tarfile.TarFile.getmember stdlib.tarfile.TarFile.getnames stdlib.tarfile.TarInfo stdlib.tarfile.TarInfo.isdir stdlib.tarfile.TarInfo.isfile stdlib.tarfile.TarInfo.isreg stdlib.tarfile.is_tarfile stdlib.tarfile.open
 import tarfile
 from io import BytesIO
 

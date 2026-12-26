@@ -1,4 +1,5 @@
 # Covers: stdlib.plistlib stdlib.datetime
+# Calls: stdlib.datetime.timezone
 from datetime import datetime, timezone, timedelta
 import plistlib
 

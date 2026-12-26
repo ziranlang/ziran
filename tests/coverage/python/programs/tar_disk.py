@@ -1,4 +1,5 @@
 # Covers: stdlib.tarfile stdlib.pathlib
+# Calls: stdlib.tarfile.TarFile.add stdlib.tarfile.TarFile.getmembers stdlib.tarfile.TarInfo.replace
 import tarfile
 from pathlib import Path
 

@@ -1,4 +1,5 @@
 # Covers: stdlib.abc
+# Calls: stdlib.abc.ABCMeta
 from abc import ABC, ABCMeta, abstractmethod
 
 class Named(ABC):

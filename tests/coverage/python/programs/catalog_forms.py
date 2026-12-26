@@ -1,4 +1,5 @@
 # Covers: stdlib.gettext
+# Calls: stdlib.gettext.NullTranslations stdlib.gettext.NullTranslations.charset stdlib.gettext.NullTranslations.gettext stdlib.gettext.NullTranslations.info stdlib.gettext.NullTranslations.ngettext stdlib.gettext.NullTranslations.pgettext
 from gettext import c2py, NullTranslations
 
 for expr in ['n != 1', 'n==1 ? 0 : n==2 ? 1 : 2', 'n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2', '!(n==0 || n>2)', 'n==0 ? 0 : 17 / n', '(n + 2) * 3 % 5']:

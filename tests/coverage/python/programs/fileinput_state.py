@@ -1,4 +1,5 @@
 # Covers: stdlib.fileinput
+# Calls: stdlib.fileinput.close stdlib.fileinput.filelineno stdlib.fileinput.filename stdlib.fileinput.fileno stdlib.fileinput.hook_encoded stdlib.fileinput.input stdlib.fileinput.isfirstline stdlib.fileinput.isstdin stdlib.fileinput.lineno stdlib.fileinput.nextfile
 import fileinput as fi
 from pathlib import Path
 

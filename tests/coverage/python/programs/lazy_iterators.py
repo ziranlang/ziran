@@ -1,4 +1,5 @@
 # Covers: builtin.zip builtin.enumerate builtin.map builtin.filter builtin.reversed stdlib.itertools
+# Calls: stdlib.collections.OrderedDict.items stdlib.itertools.chain stdlib.itertools.combinations stdlib.itertools.combinations_with_replacement stdlib.itertools.count stdlib.itertools.groupby stdlib.itertools.islice stdlib.itertools.permutations stdlib.itertools.product stdlib.itertools.repeat stdlib.itertools.tee
 from collections import OrderedDict, defaultdict, deque, Counter, namedtuple
 import itertools as I
 def t(f):

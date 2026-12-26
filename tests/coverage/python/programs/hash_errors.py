@@ -1,4 +1,5 @@
 # Covers: stdlib.hashlib stdlib.hmac builtin.ValueError builtin.TypeError
+# Calls: stdlib.hashlib.new stdlib.hashlib.sha1 stdlib.hashlib.sha256 stdlib.hashlib.sha512
 import hashlib
 import hmac
 

@@ -1,4 +1,5 @@
 # Covers: builtin.open stdlib.io stdlib._io stdlib._pyio
+# Calls: stdlib.io.BufferedRandom.flush stdlib.io.BufferedRandom.readable stdlib.io.BufferedRandom.seekable stdlib.io.BufferedRandom.writable stdlib.io.BufferedRandom.write stdlib.io.BufferedReader.read stdlib.io.BufferedReader.seek stdlib.io.BufferedWriter.write stdlib.io.TextIOWrapper.close stdlib.io.TextIOWrapper.read stdlib.io.TextIOWrapper.readable stdlib.io.TextIOWrapper.readline stdlib.io.TextIOWrapper.seek stdlib.io.TextIOWrapper.tell stdlib.io.TextIOWrapper.writable stdlib.io.TextIOWrapper.write stdlib.io.open
 import io
 import _io
 import _pyio

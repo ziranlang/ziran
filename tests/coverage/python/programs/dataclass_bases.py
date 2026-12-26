@@ -1,4 +1,5 @@
 # Covers: stdlib.dataclasses
+# Calls: stdlib.dataclasses.asdict stdlib.dataclasses.astuple stdlib.dataclasses.dataclass stdlib.dataclasses.field stdlib.dataclasses.fields stdlib.dataclasses.is_dataclass stdlib.dataclasses.replace
 from dataclasses import dataclass, field, asdict, astuple, replace, fields, is_dataclass, InitVar, KW_ONLY
 from typing import ClassVar
 from functools import total_ordering

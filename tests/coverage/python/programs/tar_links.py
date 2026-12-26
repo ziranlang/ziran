@@ -1,4 +1,5 @@
 # Covers: stdlib.tarfile stdlib.io
+# Calls: stdlib.tarfile.TarInfo.isdev stdlib.tarfile.TarInfo.islnk stdlib.tarfile.TarInfo.issym
 import tarfile
 from io import BytesIO
 

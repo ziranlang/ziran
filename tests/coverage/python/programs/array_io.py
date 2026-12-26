@@ -1,4 +1,5 @@
 # Covers: stdlib.array
+# Calls: stdlib.array.array.byteswap stdlib.array.array.fromfile stdlib.array.array.tobytes stdlib.array.array.tofile stdlib.copy.copy stdlib.copy.deepcopy
 from array import array
 from io import BytesIO
 from copy import copy, deepcopy

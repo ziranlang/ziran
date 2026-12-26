@@ -1,4 +1,5 @@
 # Covers: stdlib.sys
+# Calls: stdlib.sys.get_int_max_str_digits stdlib.sys.getdefaultencoding stdlib.sys.getfilesystemencoding stdlib.sys.is_finalizing
 import sys, math
 print(sys.argv[1:], len(sys.argv), type(sys.argv), sys.version_info >= (3, 8), sys.version.split()[0], hex(sys.hexversion), sys.maxsize, sys.byteorder)
 print(sys.getdefaultencoding(), sys.getfilesystemencoding(), sys.hash_info.modulus, sys.hash_info.inf, sys.int_info.bits_per_digit, sys.float_repr_style, sys.is_finalizing(), sys.get_int_max_str_digits())

@@ -1,4 +1,5 @@
 # Covers: stdlib.wave stdlib.io
+# Calls: stdlib.wave.Wave_read.getcompname stdlib.wave.Wave_read.getcomptype stdlib.wave.Wave_read.rewind stdlib.wave.Wave_read.tell stdlib.wave.Wave_write.setparams stdlib.wave.Wave_write.tell
 import wave
 from io import BytesIO
 

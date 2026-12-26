@@ -1,4 +1,5 @@
 # Covers: stdlib.mimetypes
+# Calls: stdlib.mimetypes.MimeTypes stdlib.mimetypes.MimeTypes.add_type stdlib.mimetypes.MimeTypes.guess_all_extensions stdlib.mimetypes.MimeTypes.guess_extension stdlib.mimetypes.MimeTypes.guess_file_type stdlib.mimetypes.MimeTypes.read stdlib.mimetypes.MimeTypes.readfp stdlib.mimetypes.guess_type stdlib.mimetypes.init stdlib.mimetypes.read_mime_types
 import mimetypes as m
 import io
 

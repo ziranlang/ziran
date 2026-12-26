@@ -1,4 +1,5 @@
 # Covers: stdlib.secrets stdlib.random stdlib.hmac stdlib.base64
+# Calls: stdlib.base64.urlsafe_b64decode stdlib.secrets.compare_digest stdlib.secrets.token_bytes stdlib.secrets.token_hex stdlib.secrets.token_urlsafe
 import base64
 import hmac
 import random

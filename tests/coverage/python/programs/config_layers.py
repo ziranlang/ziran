@@ -1,4 +1,5 @@
 # Covers: stdlib.configparser
+# Calls: stdlib.configparser.ConfigParser.read_file
 from configparser import ConfigParser, DuplicateOptionError
 
 p = ConfigParser()

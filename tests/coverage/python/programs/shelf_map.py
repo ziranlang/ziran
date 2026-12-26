@@ -1,4 +1,5 @@
 # Covers: stdlib.shelve stdlib.pickle
+# Calls: stdlib.pickle.loads stdlib.shelve.Shelf stdlib.shelve.Shelf.clear stdlib.shelve.Shelf.get stdlib.shelve.Shelf.items stdlib.shelve.Shelf.keys stdlib.shelve.Shelf.pop stdlib.shelve.Shelf.setdefault stdlib.shelve.Shelf.sync
 from shelve import Shelf
 from pickle import loads
 

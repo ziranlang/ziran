@@ -1,4 +1,5 @@
 # Covers: stdlib.ntpath
+# Calls: stdlib.ntpath.expandvars stdlib.ntpath.isreserved
 import ntpath as nt
 
 for name in ['.', '..', 'ok', 'a.', 'x ', 'a:b', 'foo:stream', 'LPT1.txt', 'nul .log', 'CONIN$', 'console', 'com0', 'COM¹', 'com10.txt', 'C:/aux/data', 'folder/a|b', 'C:/x/*']:

@@ -1,4 +1,5 @@
 # Covers: stdlib._abc stdlib.abc
+# Calls: stdlib.abc.get_cache_token
 import _abc
 import abc
 

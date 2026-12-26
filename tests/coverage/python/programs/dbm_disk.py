@@ -1,4 +1,5 @@
 # Covers: stdlib.dbm stdlib.pathlib
+# Calls: stdlib.dbm.open stdlib.dbm.whichdb
 import dbm.dumb
 from pathlib import Path
 

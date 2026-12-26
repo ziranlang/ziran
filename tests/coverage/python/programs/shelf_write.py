@@ -1,4 +1,5 @@
 # Covers: stdlib.dbm stdlib.shelve stdlib.pickle
+# Calls: stdlib.dbm.dumb.open stdlib.shelve.DbfilenameShelf.close stdlib.shelve.DbfilenameShelf.items stdlib.shelve.open
 import dbm.dumb
 import shelve
 import pickle

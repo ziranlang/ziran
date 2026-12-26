@@ -1,4 +1,5 @@
 # Covers: stdlib.xml stdlib.pyexpat
+# Calls: stdlib.pyexpat.ErrorString stdlib.pyexpat.ParserCreate stdlib.xml.parsers.expat.ParserCreate
 import pyexpat
 from xml.parsers import expat
 

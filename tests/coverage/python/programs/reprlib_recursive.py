@@ -1,4 +1,5 @@
 # Covers: stdlib.reprlib
+# Calls: stdlib.reprlib.recursive_repr
 from reprlib import recursive_repr, Repr
 
 class Link:

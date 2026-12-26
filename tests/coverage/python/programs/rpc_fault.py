@@ -1,4 +1,5 @@
 # Covers: stdlib.xmlrpc
+# Calls: stdlib.xmlrpc.client.Fault
 from xmlrpc.client import Fault, Error, loads, dumps, ResponseError
 
 fault=Fault(42, "a&b <failed>")

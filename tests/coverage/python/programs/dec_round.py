@@ -1,4 +1,5 @@
 # Covers: stdlib.decimal stdlib._decimal
+# Calls: stdlib.decimal.Decimal.quantize stdlib.decimal.Decimal.to_integral_value
 from decimal import Decimal as D, localcontext, getcontext
 from _decimal import ROUND_05UP, ROUND_CEILING, ROUND_FLOOR, ROUND_UP, ROUND_DOWN, ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND_HALF_DOWN
 

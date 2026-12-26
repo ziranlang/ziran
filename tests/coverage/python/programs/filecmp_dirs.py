@@ -1,4 +1,5 @@
 # Covers: stdlib.filecmp
+# Calls: stdlib.filecmp.dircmp stdlib.filecmp.dircmp.report_full_closure
 from filecmp import dircmp
 from pathlib import Path
 

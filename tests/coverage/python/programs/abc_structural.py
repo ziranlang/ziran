@@ -1,4 +1,5 @@
 # Covers: stdlib._collections_abc
+# Calls: stdlib.abc.ABCMeta.register
 from _collections_abc import Iterable, Sized, Container, Collection, Sequence, Reversible, Callable
 
 class Bag:

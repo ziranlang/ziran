@@ -1,4 +1,5 @@
 # Covers: builtin.float stdlib._opcode
+# Calls: stdlib.datetime.timedelta stdlib.json.dumps stdlib.pickle.dumps stdlib.plistlib.dumps stdlib.plistlib.loads
 import _opcode
 import statistics
 import datetime

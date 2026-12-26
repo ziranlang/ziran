@@ -1,4 +1,5 @@
 # Covers: stdlib.hashlib stdlib.io stdlib.hmac builtin.open
+# Calls: stdlib.hashlib.file_digest
 from hashlib import file_digest, sha256
 from io import BytesIO
 import hmac

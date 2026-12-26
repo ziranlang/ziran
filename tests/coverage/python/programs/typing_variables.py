@@ -1,4 +1,5 @@
 # Covers: stdlib.typing
+# Calls: stdlib.typing.assert_type
 from typing import NewType, TypeVar, Literal, assert_type, TYPE_CHECKING, get_args
 
 UserId = NewType('UserId', int)

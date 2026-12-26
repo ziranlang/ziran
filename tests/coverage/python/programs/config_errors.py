@@ -1,4 +1,5 @@
 # Covers: stdlib.configparser
+# Calls: stdlib.configparser.ConfigParser.getboolean
 import configparser as cp
 
 for text in ['name=value\n', '[a]\nkey=1\nKEY=2\n', '[test]\n[test]\n', '[a]\ninvalid\nanother\n', '[a]\nnovalue\n  extra\n']:

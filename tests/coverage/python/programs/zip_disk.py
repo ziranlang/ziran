@@ -1,4 +1,5 @@
 # Covers: stdlib.zipfile stdlib.pathlib
+# Calls: stdlib.zipfile.ZipFile.write
 from pathlib import Path
 import zipfile
 

@@ -1,4 +1,5 @@
 # Covers: stdlib.decimal
+# Calls: stdlib.decimal.Context.clear_flags stdlib.decimal.Context.clear_traps
 from decimal import Decimal as D, localcontext, Overflow, Underflow, Inexact, Subnormal, Rounded, Clamped
 
 with localcontext(prec=3, Emin=-3, Emax=3) as c:

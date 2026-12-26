@@ -1,4 +1,5 @@
 # Covers: stdlib.xml
+# Calls: stdlib.xml.etree.ElementTree.Element.find stdlib.xml.etree.ElementTree.QName stdlib.xml.etree.ElementTree.fromstring stdlib.xml.etree.ElementTree.register_namespace
 import xml.etree.ElementTree
 from xml.etree.ElementTree import fromstring, tostring, register_namespace, QName, SubElement
 

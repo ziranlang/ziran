@@ -1,4 +1,5 @@
 # Covers: stdlib.time
+# Calls: stdlib.time.struct_time
 import time
 
 x = time.struct_time((2001, 9, 9, 1, 46, 40, 6, 252, 0), {'tm_gmtoff': 3600, 'tm_zone': 'CET'})

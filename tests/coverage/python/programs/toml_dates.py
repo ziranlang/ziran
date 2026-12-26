@@ -1,4 +1,5 @@
 # Covers: stdlib.tomllib
+# Calls: stdlib.datetime.date.isoformat stdlib.datetime.datetime.isoformat stdlib.datetime.time.isoformat stdlib.tomllib.loads
 import tomllib
 
 values = tomllib.loads('''date = 2024-02-29

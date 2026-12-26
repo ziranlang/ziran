@@ -1,4 +1,5 @@
 # Covers: stdlib.tokenize stdlib.token
+# Calls: stdlib.tokenize.TokenInfo
 from tokenize import generate_tokens, untokenize, TokenInfo
 from token import NAME, OP, STRING, NEWLINE, ENDMARKER
 from io import StringIO

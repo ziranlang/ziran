@@ -1,4 +1,5 @@
 # Covers: stdlib.linecache
+# Calls: stdlib.linecache.checkcache stdlib.linecache.clearcache stdlib.linecache.getline stdlib.linecache.lazycache
 from linecache import lazycache, checkcache, getlines, getline, cache, clearcache
 
 class Loader:

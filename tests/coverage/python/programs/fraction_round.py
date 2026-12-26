@@ -1,4 +1,5 @@
 # Covers: stdlib.fractions
+# Calls: stdlib.fractions.Fraction.limit_denominator
 from fractions import Fraction
 
 for q in (Fraction(5, 2), Fraction(-7, 2), Fraction(1, 8), Fraction(-3, 8), Fraction(345, 10)):

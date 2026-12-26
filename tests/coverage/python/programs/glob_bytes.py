@@ -1,4 +1,5 @@
 # Covers: stdlib.glob
+# Calls: stdlib.glob.escape stdlib.glob.glob stdlib.glob.iglob
 import glob
 from pathlib import Path
 

@@ -1,4 +1,5 @@
 # Covers: stdlib.shlex
+# Calls: stdlib.shlex.join stdlib.shlex.quote stdlib.shlex.split
 import shlex
 from shlex import join, quote
 

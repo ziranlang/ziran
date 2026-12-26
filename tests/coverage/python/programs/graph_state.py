@@ -1,4 +1,5 @@
 # Covers: stdlib.graphlib
+# Calls: stdlib.graphlib.TopologicalSorter stdlib.graphlib.TopologicalSorter.add stdlib.graphlib.TopologicalSorter.done stdlib.graphlib.TopologicalSorter.get_ready stdlib.graphlib.TopologicalSorter.is_active stdlib.graphlib.TopologicalSorter.prepare
 from graphlib import TopologicalSorter
 
 s = TopologicalSorter({'end': ['task']})

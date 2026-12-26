@@ -1,4 +1,5 @@
 # Covers: stdlib.os stdlib.posixpath stdlib.urllib stdlib.argparse
+# Calls: stdlib.argparse.ArgumentParser stdlib.argparse.ArgumentParser.add_argument stdlib.argparse.ArgumentParser.parse_args stdlib.os.path.join stdlib.posixpath.basename stdlib.urllib.parse.parse_qs stdlib.urllib.parse.quote
 import argparse
 import os.path
 import posixpath

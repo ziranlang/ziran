@@ -1,4 +1,5 @@
 # Covers: stdlib.shutil stdlib.io
+# Calls: stdlib.shutil.copyfileobj
 import shutil
 from io import BytesIO, StringIO
 

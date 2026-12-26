@@ -1,4 +1,5 @@
 # Covers: stdlib.time
+# Calls: stdlib.time.asctime stdlib.time.gmtime stdlib.time.time_ns
 import time
 
 for stamp in [-2208988800, -86401, -1.01, -0.01, 0, 1.25, 951827696, 1709251199, 2147483648, 4107542400]:

@@ -1,4 +1,5 @@
 # Covers: stdlib.time stdlib._strptime
+# Calls: stdlib.datetime.datetime.weekday stdlib.time.strptime
 from time import strftime, strptime
 from _strptime import _strptime_datetime
 from datetime import datetime

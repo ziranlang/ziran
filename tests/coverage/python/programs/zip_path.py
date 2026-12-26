@@ -1,4 +1,5 @@
 # Covers: stdlib.zipfile
+# Calls: stdlib.zipfile.Path
 from zipfile import ZipFile, Path
 from io import BytesIO
 

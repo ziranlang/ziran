@@ -1,4 +1,5 @@
 # Covers: stdlib.hmac stdlib.hashlib stdlib._hashlib
+# Calls: stdlib.hmac.HMAC.copy stdlib.hmac.HMAC.digest stdlib.hmac.HMAC.hexdigest stdlib.hmac.HMAC.update stdlib.hmac.compare_digest stdlib.hmac.digest stdlib.hmac.new
 import hmac
 import hashlib
 import _hashlib

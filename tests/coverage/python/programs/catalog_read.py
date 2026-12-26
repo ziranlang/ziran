@@ -1,4 +1,5 @@
 # Covers: stdlib.gettext stdlib.io stdlib.struct
+# Calls: stdlib.gettext.GNUTranslations stdlib.gettext.GNUTranslations.charset stdlib.gettext.GNUTranslations.gettext stdlib.gettext.GNUTranslations.info stdlib.gettext.GNUTranslations.ngettext stdlib.gettext.GNUTranslations.npgettext stdlib.gettext.GNUTranslations.pgettext
 from gettext import GNUTranslations
 from io import BytesIO
 from struct import pack

@@ -1,4 +1,5 @@
 # Covers: stdlib.xmlrpc stdlib.datetime stdlib.io
+# Calls: stdlib.datetime.datetime stdlib.xmlrpc.client.Binary stdlib.xmlrpc.client.Binary.encode stdlib.xmlrpc.client.DateTime stdlib.xmlrpc.client.DateTime.encode stdlib.xmlrpc.client.DateTime.timetuple stdlib.xmlrpc.client.dumps stdlib.xmlrpc.client.loads
 from xmlrpc.client import DateTime, Binary, dumps, loads
 from datetime import datetime
 from io import StringIO

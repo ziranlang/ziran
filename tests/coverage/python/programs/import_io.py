@@ -1,4 +1,5 @@
 # Covers: stdlib.io stdlib._io stdlib._pyio
+# Calls: stdlib.io.BytesIO.getvalue stdlib.io.BytesIO.read stdlib.io.BytesIO.truncate stdlib.io.BytesIO.write stdlib.io.StringIO.read stdlib.io.StringIO.readline stdlib.io.StringIO.tell stdlib.io.StringIO.truncate stdlib.io.StringIO.write
 import io
 from _io import StringIO
 from _pyio import BytesIO

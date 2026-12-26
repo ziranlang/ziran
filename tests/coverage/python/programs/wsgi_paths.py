@@ -1,4 +1,5 @@
 # Covers: stdlib.wsgiref
+# Calls: stdlib.wsgiref.util.application_uri stdlib.wsgiref.util.is_hop_by_hop stdlib.wsgiref.util.request_uri stdlib.wsgiref.util.setup_testing_defaults stdlib.wsgiref.util.shift_path_info
 import wsgiref.util as util
 from wsgiref.util import application_uri, request_uri, shift_path_info
 

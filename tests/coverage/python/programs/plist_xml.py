@@ -1,4 +1,5 @@
 # Covers: stdlib.plistlib stdlib.io
+# Calls: stdlib.plistlib.load
 import plistlib as pl
 from io import BytesIO
 

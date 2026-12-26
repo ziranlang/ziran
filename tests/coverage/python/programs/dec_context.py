@@ -1,4 +1,5 @@
 # Covers: stdlib.decimal stdlib._decimal
+# Calls: stdlib.decimal.Context stdlib.decimal.Context.Etiny stdlib.decimal.Context.Etop stdlib.decimal.Context.add stdlib.decimal.Context.create_decimal stdlib.decimal.Context.divide stdlib.decimal.Context.multiply stdlib.decimal.Decimal stdlib.decimal.Decimal.is_normal stdlib.decimal.Decimal.is_subnormal stdlib.decimal.Decimal.number_class stdlib.decimal.Decimal.same_quantum stdlib.decimal.Decimal.to_eng_string stdlib.decimal.getcontext stdlib.decimal.localcontext stdlib.decimal.setcontext
 from decimal import Decimal, Context, localcontext, ROUND_HALF_UP, ROUND_FLOOR, getcontext, setcontext
 import _decimal
 

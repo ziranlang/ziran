@@ -1,4 +1,5 @@
 # Covers: stdlib.graphlib
+# Calls: stdlib.graphlib.TopologicalSorter.static_order
 from graphlib import TopologicalSorter
 
 sorter = TopologicalSorter({'link': ['compile', 'assets'], 'compile': ['source']})

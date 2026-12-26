@@ -1,4 +1,5 @@
 # Covers: stdlib.copyreg stdlib.copy
+# Calls: stdlib.copyreg.add_extension stdlib.copyreg.clear_extension_cache stdlib.copyreg.pickle stdlib.copyreg.remove_extension
 import copy
 import copyreg
 from copyreg import add_extension as register

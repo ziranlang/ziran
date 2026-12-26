@@ -1,4 +1,5 @@
 # Covers: stdlib.reprlib
+# Calls: stdlib.reprlib.repr
 import reprlib
 
 print(reprlib.__all__, reprlib.__name__)

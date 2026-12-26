@@ -1,4 +1,5 @@
 # Covers: stdlib.abc
+# Calls: stdlib.abc.update_abstractmethods
 from abc import ABC, abstractmethod, update_abstractmethods
 
 class Operation(ABC):

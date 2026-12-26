@@ -1,4 +1,5 @@
 # Covers: stdlib.functools
+# Calls: stdlib.functools.partial stdlib.functools.partialmethod
 import functools
 from functools import partial
 def f(a, b=2, *c, k=0, **kw): return (a, b, c, k, sorted(kw.items()))

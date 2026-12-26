@@ -1,4 +1,5 @@
 # Covers: stdlib.enum
+# Calls: stdlib.enum.Enum stdlib.enum.auto stdlib.enum.member stdlib.enum.nonmember
 from enum import Enum, unique, auto, member, nonmember
 
 Status = Enum('Status', 'WAITING, READY DONE', start=3)

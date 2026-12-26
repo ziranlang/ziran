@@ -1,4 +1,5 @@
 # Covers: stdlib.types
+# Calls: stdlib.types.GenericAlias stdlib.types.MappingProxyType stdlib.types.MethodType stdlib.types.ModuleType stdlib.types.SimpleNamespace stdlib.types.new_class
 import math
 def f(): pass
 class A:

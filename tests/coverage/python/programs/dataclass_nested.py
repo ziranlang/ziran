@@ -1,4 +1,5 @@
 # Covers: stdlib.dataclasses
+# Calls: stdlib.copy.replace
 import dataclasses as dc
 import copy
 

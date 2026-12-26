@@ -1,4 +1,5 @@
 # Covers: stdlib.plistlib stdlib.io
+# Calls: stdlib.plistlib.UID stdlib.plistlib.dump
 from plistlib import dump, loads, UID, FMT_BINARY
 from io import BytesIO
 

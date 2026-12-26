@@ -1,4 +1,5 @@
 # Covers: stdlib.wsgiref
+# Calls: stdlib.wsgiref.headers.Headers stdlib.wsgiref.headers.Headers.add_header stdlib.wsgiref.headers.Headers.get stdlib.wsgiref.headers.Headers.get_all stdlib.wsgiref.headers.Headers.items stdlib.wsgiref.headers.Headers.keys stdlib.wsgiref.headers.Headers.setdefault stdlib.wsgiref.headers.Headers.values
 from wsgiref.headers import Headers
 
 pairs = [('X', 'first'), ('x', 'second'), ('Empty', '')]

@@ -1,4 +1,5 @@
 # Covers: stdlib.uuid
+# Calls: stdlib.uuid.uuid4
 import uuid
 
 one, two = uuid.uuid4(), uuid.uuid4()

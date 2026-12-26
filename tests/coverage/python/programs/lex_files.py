@@ -1,4 +1,5 @@
 # Covers: stdlib.tokenize stdlib.tabnanny stdlib.tokenize.open
+# Calls: stdlib.io.TextIOWrapper.readlines stdlib.io.TextIOWrapper.seekable stdlib.tabnanny.check
 import tokenize
 import tabnanny
 from pathlib import Path

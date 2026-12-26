@@ -1,4 +1,5 @@
 # Covers: stdlib.xml stdlib._elementtree stdlib.io
+# Calls: stdlib.xml.etree.ElementTree.XMLParser.close stdlib.xml.etree.ElementTree.XMLParser.feed stdlib.xml.etree.ElementTree.XMLPullParser stdlib.xml.etree.ElementTree.XMLPullParser.close stdlib.xml.etree.ElementTree.XMLPullParser.feed stdlib.xml.etree.ElementTree.XMLPullParser.read_events stdlib.xml.etree.ElementTree.fromstringlist stdlib.xml.etree.ElementTree.iterparse
 import xml.etree.ElementTree as ET
 from _elementtree import XMLParser, TreeBuilder
 from io import BytesIO

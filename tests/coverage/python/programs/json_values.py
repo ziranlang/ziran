@@ -1,4 +1,5 @@
 # Covers: stdlib.json
+# Calls: stdlib.json.JSONEncoder stdlib.json.dump stdlib.json.load stdlib.json.loads
 import json, io
 class P: pass
 def t(f):

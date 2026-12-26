@@ -1,4 +1,5 @@
 # Covers: stdlib.types
+# Calls: stdlib.types.EllipsisType stdlib.types.NoneType stdlib.types.NotImplementedType
 from types import GenericAlias, UnionType, NoneType, EllipsisType, NotImplementedType
 
 print(type(list[int]) is GenericAlias, type(str | int) is UnionType)

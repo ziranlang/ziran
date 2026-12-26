@@ -1,4 +1,5 @@
 # Covers: stdlib.configparser
+# Calls: stdlib.configparser.ConfigParser.read
 from configparser import ConfigParser
 
 parser = ConfigParser()

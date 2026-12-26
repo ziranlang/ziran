@@ -1,4 +1,5 @@
 # Covers: stdlib.difflib
+# Calls: stdlib.difflib.SequenceMatcher.find_longest_match stdlib.difflib.SequenceMatcher.get_grouped_opcodes stdlib.difflib.SequenceMatcher.get_matching_blocks stdlib.difflib.SequenceMatcher.get_opcodes stdlib.difflib.SequenceMatcher.quick_ratio stdlib.difflib.SequenceMatcher.ratio stdlib.difflib.SequenceMatcher.real_quick_ratio stdlib.difflib.SequenceMatcher.set_seq1 stdlib.difflib.SequenceMatcher.set_seq2 stdlib.difflib.SequenceMatcher.set_seqs
 from difflib import SequenceMatcher, get_close_matches
 
 print(get_close_matches('appel', ['ape', 'apple', 'apply', 'appel', 'maple']))

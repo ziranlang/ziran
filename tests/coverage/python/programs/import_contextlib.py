@@ -1,4 +1,5 @@
 # Covers: stdlib.contextlib With
+# Calls: stdlib.contextlib.ExitStack stdlib.contextlib.ExitStack.callback stdlib.contextlib.ExitStack.close stdlib.contextlib.ExitStack.enter_context stdlib.contextlib.ExitStack.pop_all stdlib.contextlib.closing
 from contextlib import closing, nullcontext, suppress, ExitStack
 
 

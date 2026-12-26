@@ -1,4 +1,5 @@
 # Covers: stdlib.tarfile
+# Calls: stdlib.tarfile.TarInfo.tobuf
 import tarfile as tar
 
 for fmt in [tar.USTAR_FORMAT, tar.GNU_FORMAT, tar.PAX_FORMAT]:

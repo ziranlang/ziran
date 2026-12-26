@@ -1,4 +1,5 @@
 # Covers: stdlib.textwrap stdlib.textwrap.TextWrapper stdlib.textwrap.dedent stdlib.textwrap.fill stdlib.textwrap.indent stdlib.textwrap.shorten stdlib.textwrap.wrap
+# Calls: stdlib.textwrap.TextWrapper.fill stdlib.textwrap.TextWrapper.wrap
 import textwrap
 
 for text in ['Hello  world!', 'word-with-hyphens and--dashes here', 'abcdefghijk xyz',

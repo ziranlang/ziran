@@ -1,4 +1,5 @@
 # Covers: stdlib.typing
+# Calls: stdlib.typing.Counter stdlib.typing.ForwardRef stdlib.typing.List stdlib.typing.NamedTuple stdlib.typing.NewType stdlib.typing.TypeVar stdlib.typing.TypedDict stdlib.typing.assert_never stdlib.typing.cast stdlib.typing.get_args stdlib.typing.get_origin stdlib.typing.get_overloads stdlib.typing.get_protocol_members stdlib.typing.get_type_hints stdlib.typing.is_protocol stdlib.typing.is_typeddict stdlib.typing.runtime_checkable
 from typing import NamedTuple, TypedDict, Protocol, runtime_checkable, overload, Callable, Iterable, Iterator, Sequence, Mapping, Generic, TypeVar, Optional, Union, Any, List, Dict, Tuple, Deque, DefaultDict, Counter, OrderedDict, Required, NotRequired, ReadOnly, Annotated, Literal
 import typing
 def t(n, f):

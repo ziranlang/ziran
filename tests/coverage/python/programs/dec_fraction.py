@@ -1,4 +1,5 @@
 # Covers: stdlib.decimal stdlib.fractions stdlib.numbers
+# Calls: stdlib.decimal.Decimal.as_integer_ratio stdlib.decimal.Decimal.conjugate
 from decimal import Decimal as D
 from fractions import Fraction as F
 from math import floor, ceil, trunc

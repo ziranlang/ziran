@@ -1,4 +1,5 @@
 # Covers: stdlib.nturl2path
+# Calls: stdlib.nturl2path.pathname2url stdlib.nturl2path.url2pathname
 import nturl2path as paths
 from nturl2path import url2pathname, pathname2url
 

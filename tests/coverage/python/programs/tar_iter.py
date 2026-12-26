@@ -1,4 +1,5 @@
 # Covers: stdlib.tarfile stdlib.tokenize stdlib.zipfile stdlib.io
+# Calls: stdlib.tarfile.TarFile.next
 import io, tarfile, zipfile, tokenize
 from pathlib import Path
 

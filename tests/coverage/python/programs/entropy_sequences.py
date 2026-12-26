@@ -1,4 +1,5 @@
 # Covers: stdlib.secrets stdlib.random builtin.range builtin.KeyError builtin.TypeError
+# Calls: stdlib.random.Random.choice stdlib.random.Random.randbytes stdlib.random.SystemRandom.getrandbits stdlib.random.SystemRandom.randbytes stdlib.random.SystemRandom.seed stdlib.random.SystemRandom.setstate stdlib.secrets.SystemRandom stdlib.secrets.choice
 import random
 from collections import deque
 from secrets import choice, SystemRandom

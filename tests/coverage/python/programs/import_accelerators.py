@@ -1,4 +1,5 @@
 # Covers: stdlib._collections stdlib._heapq stdlib._bisect stdlib._random
+# Calls: stdlib.collections.deque.pop
 from _collections import deque
 from _heapq import heapify, heappop
 from _bisect import bisect_left

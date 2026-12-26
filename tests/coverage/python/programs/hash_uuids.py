@@ -1,4 +1,5 @@
 # Covers: stdlib.uuid stdlib.hashlib
+# Calls: stdlib.uuid.UUID stdlib.uuid.uuid3 stdlib.uuid.uuid5
 from uuid import uuid3, uuid5, NAMESPACE_DNS, NAMESPACE_URL, UUID
 import hashlib
 

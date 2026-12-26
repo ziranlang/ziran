@@ -1,4 +1,5 @@
 # Covers: stdlib.fractions
+# Calls: stdlib.fractions.Fraction.conjugate
 from fractions import Fraction as F
 from math import ceil, floor
 

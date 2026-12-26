@@ -1,4 +1,5 @@
 # Covers: stdlib.xml
+# Calls: stdlib.xml.etree.ElementTree.Element.iterfind stdlib.xml.etree.ElementTree.XML
 from xml.etree.ElementTree import XML
 
 r = XML('<r><a id="1"><a id="2"><x>value</x></a><b id="3"/></a><a id="4"/><b id="5"><x>last</x></b></r>')

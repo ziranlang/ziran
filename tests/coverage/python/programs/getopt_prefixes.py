@@ -1,4 +1,5 @@
 # Covers: stdlib.getopt
+# Calls: stdlib.getopt.GetoptError stdlib.getopt.getopt stdlib.getopt.gnu_getopt
 import getopt as cli
 
 print(cli.getopt(['--mode=test', '--mocha', '--moch'], '', ('mode=', 'mocha', 'model')))

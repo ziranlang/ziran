@@ -1,4 +1,5 @@
 # Covers: stdlib.configparser
+# Calls: stdlib.configparser.ConfigParser stdlib.configparser.ConfigParser.add_section stdlib.configparser.ConfigParser.items stdlib.configparser.ConfigParser.read_dict stdlib.configparser.ConfigParser.remove_option stdlib.configparser.ConfigParser.remove_section stdlib.configparser.ConfigParser.set stdlib.configparser.ConfigParser.write stdlib.configparser.RawConfigParser stdlib.configparser.RawConfigParser.items stdlib.configparser.RawConfigParser.read_file stdlib.configparser.RawConfigParser.sections stdlib.configparser.SectionProxy.items stdlib.configparser.SectionProxy.keys stdlib.io.StringIO stdlib.io.StringIO.getvalue stdlib.io.StringIO.seek
 from configparser import ConfigParser, RawConfigParser
 from io import StringIO
 

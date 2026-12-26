@@ -1,4 +1,5 @@
 # Covers: stdlib.array
+# Calls: stdlib.array.array.fromunicode stdlib.array.array.tounicode
 from array import *
 
 for code, items in [('q', [-2**63, 2**63 - 1]), ('Q', [2**64 - 1, 2**53 + 1]),

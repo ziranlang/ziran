@@ -1,4 +1,5 @@
 # Covers: stdlib.enum
+# Calls: stdlib.enum.IntEnum
 from enum import Enum, IntEnum, unique, auto
 class Planet(Enum):
     MERCURY = (3.303e+23, 2.4397e6)

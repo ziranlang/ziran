@@ -1,4 +1,5 @@
 # Covers: stdlib.configparser
+# Calls: stdlib.configparser.BasicInterpolation stdlib.configparser.ExtendedInterpolation stdlib.configparser.RawConfigParser.get stdlib.configparser.RawConfigParser.read_string
 import configparser as cp
 
 p = cp.ConfigParser(interpolation=cp.ExtendedInterpolation())

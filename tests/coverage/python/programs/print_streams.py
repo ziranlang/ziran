@@ -1,4 +1,5 @@
 # Covers: builtin.print stdlib.io stdlib.contextlib
+# Calls: stdlib.contextlib.redirect_stdout
 from contextlib import redirect_stdout
 from io import StringIO
 

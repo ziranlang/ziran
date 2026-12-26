@@ -1,4 +1,5 @@
 # Covers: stdlib.filecmp
+# Calls: stdlib.filecmp.clear_cache stdlib.filecmp.cmp stdlib.filecmp.cmpfiles
 import filecmp
 from pathlib import Path
 

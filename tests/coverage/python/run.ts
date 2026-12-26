@@ -50,7 +50,9 @@ for node in nodes:
 if not targets or set(targets) - found or len(targets) != len(set(targets)):
     raise ValueError(f'Invalid coverage targets: {set(targets) - found} in {sys.argv[1]}')
 receiver = None
-if len(lines) > 1 and lines[1].startswith('# Observe: '):
+if len(lines) > 1 and lines[1].startswith('# Calls: '):
+    receiver = '@stdlib'
+elif len(lines) > 1 and lines[1].startswith('# Observe: '):
     receiver = lines[1].removeprefix('# Observe: ')
     if not receiver.isidentifier() or 'tkinter' not in modules:
         raise ValueError(f'Invalid Tk receiver in {sys.argv[1]}')

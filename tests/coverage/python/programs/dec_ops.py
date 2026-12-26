@@ -1,4 +1,5 @@
 # Covers: stdlib.decimal stdlib._pydecimal
+# Calls: stdlib.decimal.Decimal.adjusted stdlib.decimal.Decimal.fma stdlib.decimal.Decimal.normalize stdlib.decimal.Decimal.scaleb
 import decimal, _pydecimal
 
 for module in (decimal, _pydecimal):

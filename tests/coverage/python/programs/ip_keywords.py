@@ -1,4 +1,5 @@
 # Covers: stdlib.ipaddress
+# Calls: stdlib.ipaddress.IPv4Address stdlib.ipaddress.IPv4Network stdlib.ipaddress.IPv6Address stdlib.ipaddress.IPv6Interface stdlib.ipaddress.get_mixed_type_key stdlib.ipaddress.ip_interface stdlib.ipaddress.v4_int_to_packed
 import ipaddress as ip
 
 print(ip.__name__, ip.__version__, ip.IPV4LENGTH, ip.IPV6LENGTH)

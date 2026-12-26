@@ -1,4 +1,4 @@
-"""Exercise direct-call attribution using Tcl and a private Tk display."""
+"""Exercise direct-call attribution using real standard library calls and a private Tk display."""
 import json
 import os
 from pathlib import Path
@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-from observe import observe
+from observe import observe, verified_calls
 
 
 class ObservationTests(unittest.TestCase):
@@ -73,6 +73,60 @@ root.destroy()
                 'stdlib.tkinter.ttk.LabelFrame.winfo_name',
                 'stdlib.tkinter.ttk.Labelframe.winfo_name',
                 'stdlib.tkinter.ttk.Panedwindow.winfo_name'])
+
+    def test_library_dispatch(self):
+        source = '''
+import array as numbers
+import os.path
+from collections import Counter as Frequencies
+from io import BytesIO
+from statistics import mean as average
+
+values = numbers.array('i', [1, 2])
+values.append(3)
+values.reverse
+if False:
+    values.clear()
+buffer = BytesIO()
+buffer.write(b'input')
+counts = Frequencies('abc')
+counts.update('b')
+counts.get('b')
+assert average(values) == 2
+assert os.path.join('a', 'b') == 'a/b'
+'''
+        self.assertEqual(observe(source, 'library.py', '@stdlib'), [
+            'stdlib.array.array', 'stdlib.array.array.append', 'stdlib.collections.Counter',
+            'stdlib.collections.Counter.get', 'stdlib.collections.Counter.update',
+            'stdlib.io.BytesIO', 'stdlib.io.BytesIO.write', 'stdlib.os.path.join',
+            'stdlib.statistics.mean'])
+
+    def test_no_credit_for_shadowed_modules_or_lookalikes(self):
+        source = '''
+import statistics as stats
+from statistics import mean
+from types import SimpleNamespace
+
+class Counter:
+    def update(self, value):
+        return value
+
+def check(stats, mean):
+    stats.mean([1, 2])
+    mean([3, 4])
+    data = Counter()
+    data.update('a')
+
+check(SimpleNamespace(mean=mean), sum)
+'''
+        self.assertEqual(observe(source, 'shadows.py', '@stdlib'), ['stdlib.types.SimpleNamespace'])
+
+    def test_missing_duplicate_and_unexecuted_calls_fail(self):
+        for claim in ('', 'stdlib.array', 'stdlib.array.array.append',
+                      'stdlib.array.array stdlib.array.array'):
+            with self.subTest(claim=claim), self.assertRaisesRegex(ValueError, 'Invalid or unexecuted'):
+                verified_calls('# Covers: stdlib.array\n# Calls: ' + claim,
+                               'targets.py', ['stdlib.array.array'])
 
     def test_no_credit_for_loaded_methods(self):
         with self.assertRaisesRegex(ValueError, 'No calls observed'):

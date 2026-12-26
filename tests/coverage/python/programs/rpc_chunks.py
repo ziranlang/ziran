@@ -1,4 +1,5 @@
 # Covers: stdlib.xmlrpc stdlib.decimal
+# Calls: stdlib.xmlrpc.client.ExpatParser.close stdlib.xmlrpc.client.ExpatParser.feed stdlib.xmlrpc.client.Marshaller stdlib.xmlrpc.client.Unmarshaller.close stdlib.xmlrpc.client.Unmarshaller.getmethodname stdlib.xmlrpc.client.getparser
 from xmlrpc.client import getparser, loads, Marshaller
 from decimal import Decimal
 

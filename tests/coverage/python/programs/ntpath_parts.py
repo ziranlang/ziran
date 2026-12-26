@@ -1,4 +1,5 @@
 # Covers: stdlib.ntpath
+# Calls: stdlib.ntpath.dirname stdlib.ntpath.isabs stdlib.ntpath.splitdrive
 import ntpath as nt
 
 print(nt.sep, nt.altsep, nt.curdir, nt.pardir, nt.pathsep, nt.defpath, nt.extsep, nt.devnull, nt.supports_unicode_filenames)

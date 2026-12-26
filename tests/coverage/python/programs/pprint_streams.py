@@ -1,4 +1,5 @@
 # Covers: stdlib.pprint
+# Calls: stdlib.pprint.PrettyPrinter stdlib.pprint.PrettyPrinter.format stdlib.pprint.PrettyPrinter.isreadable stdlib.pprint.PrettyPrinter.isrecursive stdlib.pprint.PrettyPrinter.pprint stdlib.pprint.pformat stdlib.pprint.pp stdlib.pprint.pprint
 from pprint import PrettyPrinter, pprint, pp, pformat
 from io import StringIO
 

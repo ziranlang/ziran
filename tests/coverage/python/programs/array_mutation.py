@@ -1,4 +1,5 @@
 # Covers: stdlib.array
+# Calls: stdlib.array.array stdlib.array.array.append stdlib.array.array.clear stdlib.array.array.count stdlib.array.array.extend stdlib.array.array.index stdlib.array.array.insert stdlib.array.array.pop stdlib.array.array.remove stdlib.array.array.reverse stdlib.array.array.tolist
 from array import array
 
 v = array('i', [1, -2, 3])

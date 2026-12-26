@@ -1,4 +1,5 @@
 # Covers: stdlib.secrets builtin.IndexError builtin.ValueError
+# Calls: stdlib.secrets.randbelow stdlib.secrets.randbits
 from secrets import choice, randbits, randbelow, token_bytes
 
 print(choice(('only',)), choice('x'), choice([1, 2, 3]) in [1, 2, 3])

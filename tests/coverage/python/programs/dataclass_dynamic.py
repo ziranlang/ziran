@@ -1,4 +1,5 @@
 # Covers: stdlib.dataclasses
+# Calls: stdlib.dataclasses.make_dataclass
 from dataclasses import make_dataclass, field, fields, Field, asdict
 
 Row = make_dataclass('Row', ['key', ('count', int, field(default=2))],

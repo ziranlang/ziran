@@ -1,4 +1,5 @@
 # Covers: stdlib.codecs stdlib._codecs stdlib.encodings
+# Calls: stdlib.codecs.decode stdlib.codecs.encode stdlib.encodings.normalize_encoding
 import codecs
 import _codecs
 import encodings

@@ -1,4 +1,5 @@
 # Covers: AsyncWith stdlib.contextlib
+# Calls: stdlib.asyncio.run stdlib.contextlib.AsyncExitStack stdlib.contextlib.AsyncExitStack.aclose stdlib.contextlib.AsyncExitStack.callback stdlib.contextlib.AsyncExitStack.enter_async_context stdlib.contextlib.AsyncExitStack.enter_context stdlib.contextlib.AsyncExitStack.pop_all stdlib.contextlib.AsyncExitStack.push_async_callback stdlib.contextlib.aclosing stdlib.contextlib.nullcontext stdlib.contextlib.suppress
 import asyncio
 from contextlib import AsyncExitStack, aclosing, asynccontextmanager, nullcontext, suppress
 

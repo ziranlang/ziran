@@ -1,4 +1,5 @@
 # Covers: stdlib.pickle stdlib.pickletools
+# Calls: stdlib.pickletools.genops
 from pickle import dumps, loads
 from pickletools import genops
 

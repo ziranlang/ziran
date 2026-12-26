@@ -1,4 +1,5 @@
 # Covers: stdlib.xml stdlib.io
+# Calls: stdlib.xml.etree.ElementTree.Element.findall stdlib.xml.etree.ElementTree.Element.findtext stdlib.xml.etree.ElementTree.ElementTree.find stdlib.xml.etree.ElementTree.ElementTree.getroot stdlib.xml.etree.ElementTree.ElementTree.iter stdlib.xml.etree.ElementTree.ElementTree.write stdlib.xml.etree.ElementTree.XMLID
 from xml.etree import ElementTree as ET
 from io import BytesIO, StringIO
 

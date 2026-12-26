@@ -1,4 +1,5 @@
 # Covers: stdlib.sched
+# Calls: stdlib.sched.scheduler stdlib.sched.scheduler.cancel stdlib.sched.scheduler.empty stdlib.sched.scheduler.enter stdlib.sched.scheduler.enterabs stdlib.sched.scheduler.run
 from sched import scheduler, Event
 
 clock=[2]

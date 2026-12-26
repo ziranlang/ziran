@@ -1,4 +1,5 @@
 # Covers: stdlib.wave
+# Calls: stdlib.wave.Wave_write stdlib.wave.Wave_write.close
 from io import BytesIO
 import wave
 

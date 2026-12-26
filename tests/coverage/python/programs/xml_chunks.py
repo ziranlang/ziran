@@ -1,4 +1,5 @@
 # Covers: stdlib.xml stdlib.pyexpat
+# Calls: stdlib.xml.etree.ElementTree.XMLParser
 from xml.etree import ElementTree as ET
 import pyexpat
 

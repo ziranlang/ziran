@@ -1,4 +1,5 @@
 # Covers: stdlib.operator
+# Calls: stdlib.sys.exc_info stdlib.sys.getrecursionlimit stdlib.sys.intern
 import operator as o, sys
 from operator import *
 class V:

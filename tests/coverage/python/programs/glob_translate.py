@@ -1,4 +1,5 @@
 # Covers: stdlib.glob
+# Calls: stdlib.glob.translate
 import glob
 
 for p in ['*', '**', 'a/*/b.txt', '**/*.py', 'dir/**/x?', 'a/**/**/b', '.*/[a-z]*.md', '*a*b*', 'a//b', 'a[.].?']:

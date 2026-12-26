@@ -167,6 +167,55 @@ static const File green = {.w = 400, .h = 400, .color = {0, 255, 0, 255}};
 static const File blue = {.w = 400, .h = 400, .color = {0, 0, 255, 255}};
 static const File broken = {.w = 10, .h = 10, .broken = 1};
 
+static void replace_picture(AppImage *image, int resource, const File *file) {
+  gpu_picture_gone(image->resource);
+  image->resource = resource;
+  image->bytes = (const unsigned char *)file;
+  show(1, 1);
+  pixel(32, 32, file->color[0], file->color[1], file->color[2]);
+}
+
+/* The next row is waiting for upload. A live reference protects the first
+ * picture until it is released, then a new picture can reuse its storage. */
+static void recycling(void) {
+  restart(0);
+  AppPose pose[] = {{100, {1, 0, 0, 1, 0, 0}, 1}, {800, {1, 0, 0, 1, 0, -150}, 1}};
+  AppSlide slide = {.to = 2,
+                    .port = {0, 0, 128, 128},
+                    .count = 2,
+                    .pose = pose,
+                    .follow = {.down = 1, .most = 150}};
+  AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
+  app->ahead = &ahead;
+  AppImage *front = add(1, &red, 0, 0, 64);
+  add(2, &blue, 0, 150, 64);
+  show(1, 1);
+  work_off();
+  show(1, 1);
+  assert(scene->texture_count == 2 && scene->textures[1].image->pixels);
+  pixel(32, 32, 255, 0, 0);
+  GpuImage *held = scene->textures[0].image;
+  gpu_image_retain(held);
+  int before = textures;
+  replace_picture(front, 3, &green);
+  assert(textures == before + 1 && gpu_image_usable(held));
+
+  gpu_image_release(held);
+  gpu_renderer_sweep(renderer);
+  replace_picture(front, 4, &blue);
+  assert(textures == before + 1);
+
+  File narrow = green;
+  narrow.w = 80;
+  replace_picture(front, 5, &narrow);
+  assert(textures == before + 2);
+  gpu_renderer_trim(renderer);
+  replace_picture(front, 6, &red);
+  assert(textures == before + 3);
+  clear();
+  show(1, 1);
+}
+
 /* Pictures of the program are there at once, others when a worker has them, and a
  * sharper one replaces what shows without a gap. */
 static void sizes(void) {
@@ -965,6 +1014,7 @@ int main(void) {
   open_context();
   app = calloc(1, sizeof *app);
   assert(app);
+  recycling();
   sizes();
   failures();
   far();
@@ -987,7 +1037,8 @@ int main(void) {
   gpu_pictures_close();
   close_context();
   free(app);
-  puts("gpu_pictures_test: passed sizes, failures, far, nearest and gliding pictures, "
+  puts("gpu_pictures_test: passed recycling, sizes, failures, far, nearest and gliding "
+       "pictures, "
        "photos of "
        "phones, pages, a carousel that returns, icons, canvas frames, low memory, a "
        "lost context, a host that waits and a worker that is late");

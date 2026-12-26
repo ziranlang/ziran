@@ -57,7 +57,17 @@ first paint. The site theme and exported Material UI theme are independent.
   show absent exports as failing. Exposed names and declarations without behavioral evidence stay untested. Select either card for the names. Related checks belong
   in the individual reports. Keep overlapping samples out of inventory totals.
 - Each language card shows the reference and date from its saved measurement. Refreshing
-  an individual library leaves the language measurement unchanged.
+  an individual library leaves the language measurement unchanged. The language
+  updater formats the selected detail page and rebuilds the overview from the
+  saved language reports. Keep the detail page, result shards and index together.
+  Run only complete suites for the public cards. For example, run
+  `npm run coverage:typescript -- --output "$TMPDIR/typescript-report.json"`
+  then `python3 scripts/site_coverage.py update --report "$TMPDIR/typescript-report.json"`.
+  If the compiler changed after a TypeScript, JavaScript or Python run froze its
+  tools, `update --archive` can publish an explicitly historical measurement.
+  It checks the harness and publisher against the captured commit and requires
+  unchanged test cases, SDK inputs, C99 headers and web sources. Rerun the
+  suite to measure the new compiler.
 - To measure [MUI X Charts](coverage/x-charts.html), run
   `node --experimental-transform-types tests/coverage/run.ts x-charts --output "$TMPDIR/chart-report.json"`
   and `python3 scripts/site_coverage.py update --report "$TMPDIR/chart-report.json"`.

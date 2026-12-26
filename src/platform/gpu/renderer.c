@@ -127,7 +127,8 @@ struct GpuRenderer {
   Texture *held; /* renewable images outside the scene that someone still holds */
   size_t held_count, held_capacity;
   Spare spare[SPARES];
-  size_t spare_count, moving_tiles, thumbnail_slot;
+  size_t spare_count, thumbnail_count, thumbnail_slot;
+  int moving;
   Target layers[GPU_MAX_GROUPS], three, warm;
   VisibleQuad *previous, *next;
   uint64_t previous_capture;
@@ -848,7 +849,7 @@ void gpu_renderer_sweep(GpuRenderer *r) {
      * During motion, keep room for the next row even if this draw used
      * the last pending tile. A memory trim always clears the pool. */
     size_t limit = r->deferred_count;
-    sweep(r, r->moving_tiles > limit ? r->moving_tiles : limit);
+    sweep(r, r->moving && r->thumbnail_count > limit ? r->thumbnail_count : limit);
   }
 }
 
@@ -945,14 +946,14 @@ static int match_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
   reuse_textures(s, next, wanted, r->kept, r->kept_count);
   reuse_textures(s, next, wanted, r->held, r->held_count);
   r->deferred_count = 0;
-  r->moving_tiles = r->thumbnail_slot = 0;
+  r->thumbnail_count = r->thumbnail_slot = 0;
   /* The table includes decoded tiles around the viewport. Measure their
    * common size here, before a glide can outrun the visible pictures. */
   int matches = 0, width = 0, height = 0;
   for (size_t i = 0; i < s->texture_count; i++) {
     const GpuTexture *t = &s->textures[i];
-    if (s->motion_count && r->moving_tiles < SPARES && can_recycle(t->image)) {
-      r->moving_tiles++;
+    if (r->thumbnail_count < SPARES && can_recycle(t->image)) {
+      r->thumbnail_count++;
       if (width != t->width || height != t->height) {
         width = t->width;
         height = t->height;
@@ -1041,7 +1042,7 @@ static GLuint create_texture(const GpuTexture *t, int w, int h,
  * retire. On a moving frame with no transfers, prepare at most one empty
  * slot for a repeated thumbnail size. Leave clipped pixels on the CPU. */
 static int reserve_thumbnail(GpuRenderer *r, const GpuScene *s) {
-  if (!r->thumbnail_slot || r->spare_count >= r->moving_tiles ||
+  if (!r->moving || !r->thumbnail_slot || r->spare_count >= r->thumbnail_count ||
       r->previous_capture != s->capture_id || s->fade_base) {
     return 1;
   }
@@ -1190,9 +1191,8 @@ static int finish_textures(GpuRenderer *r, const GpuScene *s, int head) {
  * stretched layers also need every row beyond the scrolling clip. */
 static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
   int same = same_textures(r, s, w, h);
-  if (!s->motion_count) {
-    r->moving_tiles = 0;
-  }
+  /* Motion can start or stop without replacing the texture table. */
+  r->moving = s->motion_count != 0;
 #if ZIRAN_ANDROID_FRAME_TIMING
   if (same) {
     /* A retained scene has no retirement work. Clear every boundary even

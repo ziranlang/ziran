@@ -19,6 +19,7 @@ import sys
 import tempfile
 
 import compression
+import markdown_sections
 import office
 import spreadsheet
 
@@ -248,8 +249,10 @@ def execute(name, rows, scratch, tools, markdown_backends=False):
                  backends={'typescript/zx': 'pass' if value == r['expected'] else 'fail'},
                  **({} if value == r['expected'] else {'detail': f'Expected {r["expected"]!r}; observed {value!r}'}))
             for r, value in zip(rows, actual)]
-    if name in DELIMITED:
+    if name in DELIMITED or markdown:
         for row, value, result in zip(rows, actual, results):
+            if markdown and row.get('category') != 'Specification sections':
+                continue
             result['detail'] = (f'Input {json.dumps(row["input"], ensure_ascii=False)}\n'
                                 f'Expected {json.dumps(row["expected"], ensure_ascii=False)}\n'
                                 f'Observed {json.dumps(value, ensure_ascii=False)}')
@@ -314,6 +317,7 @@ def report(name, rows, results, *, expand=True):
         paths += [HERE.parent.parent / 'marked/commonmark.json', HERE.parent.parent / 'marked/inventory.json']
     if name in {'commonmark', 'gfm'}:
         paths = [p for p in paths if not (p.parent == module and p.name.startswith('html')) and p.name != 'zx-package.json']
+        paths.append(Path(markdown_sections.__file__))
         paths += [HERE / 'markdown-pins.json', Path(__file__).with_name('markdown_fixtures.py'), Path(__file__).with_name('markdown_paths.ts')]
         paths += list((HERE / 'upstream').iterdir())
     tracked = set(site.git('ls-files').splitlines())
@@ -350,10 +354,12 @@ def report(name, rows, results, *, expand=True):
     inventory = 'office.py' if name in office.SPREADSHEETS else 'formats.py'
     if name == 'compression':
         inventory = 'compression.py'
+    # The pinned corpus digest covers only official numbered examples.
+    corpus = [r for r in rows if r['id'].startswith('example-')] if name in {'commonmark', 'gfm'} else rows
     source = dict(name=('Complete pinned official example corpus (canonical JSON digest)' if name in {'commonmark', 'gfm'} else
                         'Selected fixture inventory (canonical JSON digest)'), version=version,
                   url=f'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/{inventory}', definitions=reference,
-                  sha256=hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest(),
+                  sha256=hashlib.sha256(json.dumps(corpus, sort_keys=True).encode()).hexdigest(),
                   license='See referenced specification and repository licenses')
     suite = dict(name=name, inventory_version=source['version'], sources=[source],
                  excluded=([dict(name='API conventions', url=RFC, count=4, reason='Empty input as zero records, zero-field array rejection and roundtrip identity are API choices; no RFC 4180 credit.')] if name == 'csv' else
@@ -375,6 +381,12 @@ def report(name, rows, results, *, expand=True):
         upstream = json.loads((HERE.parent.parent / 'marked/inventory.json').read_text())
         suite['sources'] += [item for item in upstream['sources'] if item['url'] == 'https://spec.commonmark.org/0.31.2/spec.json']
     if name in {'commonmark', 'gfm'}:
+        if expand and name == 'commonmark':
+            inventory = json.loads((HERE.parent.parent / name / 'inventory.json').read_text())
+            suite['sources'] += [item for item in inventory['sources'] if item['url'] == reference]
+        suite['summary']['section_protocol'] = (
+            'One authored HTML comparison per heading. Introductory and algorithm sections sample observable '
+            'behavior only. These checks do not establish full prose conformance or internal parsing strategy.')
         suite['summary']['example_corpus_complete'] = True
         suite['summary']['requirement_inventory_complete'] = False
         suite['summary']['example_protocol'] = 'CommonMark 0.31.2 official HTML' if name == 'commonmark' else 'GFM 0.29-gfm published HTML with explicit upstream example extension flags'
@@ -415,6 +427,9 @@ def main():
                 shutil.copy2(ROOT / 'build' / filename, tools[key])
         for name in args.suites:
             rows = fixtures(name)
+            # Refresh and the uniform GFM differential consume only the published corpus.
+            if name in {'commonmark', 'gfm'}:
+                rows.extend(markdown_sections.sections(name, rows))
             before = report(name, rows, [])[1]['inputs']
             results, artifacts = [], {}
             execution = 'Inventory only. No behavior executed.'

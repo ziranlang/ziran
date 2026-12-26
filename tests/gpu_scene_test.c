@@ -447,6 +447,77 @@ static GpuScene *strip_scene(const int *which, int count) {
   return s;
 }
 
+/* All three rows belong to the same slide, but only one is inside its clip.
+ * The other two are still on screen geometrically. A reveal must upload the
+ * new row before drawing and a reversal can reuse the row already drawn. */
+static void sliding_images_test(void) {
+  char error[128];
+  GpuRenderer *renderer = gpu_renderer_create(NULL, error, sizeof error);
+  App *a = calloc(1, sizeof *a);
+  assert(renderer && a);
+  a->w = a->h = 128;
+  strip[0] = plain(255, 0, 0);
+  strip[1] = plain(0, 255, 0);
+  strip[2] = plain(0, 0, 255);
+  AppPose poses[4];
+  const int rows[] = {1, 2, 1, 0}, expected[] = {1, 2, 2, 3};
+  for (int i = 0; i < 4; i++) {
+    poses[i] = (AppPose){.time = 100 + i * 20,
+                         .transform = {1, 0, 0, 1, 0, 32 * (1 - rows[i])},
+                         .opacity = 1};
+  }
+  AppSlide slide = {.from = 0,
+                    .to = 3,
+                    .port = {8, 46, 32, 32},
+                    .count = 4,
+                    .pose = poses,
+                    .follow = {.down = 1}};
+  AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
+  a->ahead = &ahead;
+  for (int i = 0; i < 3; i++) {
+    gpu_image_renewable(strip[i]);
+    a->image[a->nimage++] = (AppImage){
+        .bytes = encoded, .resource = i, .x = 12, .y = 18 + 32 * i, .w = 24, .h = 24};
+    a->paint[a->npaint++] =
+        (AppPaint){.kind = PaintImage, .index = i, .clipped = 1, .clip = slide.port};
+  }
+  GpuScene *s =
+      gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
+  assert(s && s->texture_count == 3 && s->motion_count == 1);
+  int before = textures;
+  for (int i = 0; i < 4; i++) {
+    if (i) {
+      assert(gpu_scene_move(s, poses[i].time, NULL));
+    }
+    assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+    int row = rows[i];
+    pixel(24, 62, row == 0 ? 255 : 0, row == 1 ? 255 : 0, row == 2 ? 255 : 0);
+    assert(textures - before == expected[i]);
+    assert(!strip[row]->pixels && gpu_scene_usable(s));
+  }
+  gpu_scene_destroy(s);
+  /* A new capture replaces a hidden image. Explicit warm draws should
+   * prepare it even when the same scene has already appeared on screen. */
+  gpu_image_release(strip[0]);
+  strip[0] = plain(255, 255, 0);
+  gpu_image_renewable(strip[0]);
+  s = gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
+  free(a);
+  assert(s && gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  assert(strip[0]->pixels && textures == before + 3);
+  assert(gpu_renderer_warm(renderer, s) == 1 && !strip[0]->pixels);
+  before = textures;
+  assert(gpu_scene_move(s, poses[3].time, NULL));
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1 && textures == before);
+  pixel(24, 62, 255, 255, 0);
+  gpu_scene_destroy(s);
+  gpu_renderer_destroy(renderer);
+  for (int i = 0; i < 3; i++) {
+    gpu_image_release(strip[i]);
+    strip[i] = NULL;
+  }
+}
+
 /* The pixels of images that can be made again go once the GPU has them, and the texture
  * lives as long as anyone holds the image. */
 static void renewable_test(void) {
@@ -2846,6 +2917,7 @@ int main(void) {
   queue_test();
   queue_recovery_test();
   gpu_renderer_destroy(renderer);
+  sliding_images_test();
   renewable_test();
   distance_test();
   damage_test();

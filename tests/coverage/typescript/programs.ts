@@ -1,0 +1,208 @@
+import fs from "node:fs";
+import path from "node:path";
+import { availableParallelism } from "node:os";
+import { Worker, workerData, parentPort, isMainThread } from "node:worker_threads";
+import { spawnSync } from "node:child_process";
+import { decode } from "../../../src/zx/format.ts";
+import { webBindings } from "../../../src/platform/web/execution.ts";
+import { webArguments } from "../freeze.ts";
+import { nativeLinker } from "../native.ts";
+import type { Program } from "./probes.ts";
+
+type Artifacts = {
+  root: string;
+  directory: string;
+  compiler: string;
+  runner: string;
+  worker: string;
+  engine: Parameters<typeof webArguments>[2];
+};
+type Result = {
+  id: string;
+  feature: string;
+  status: "pass" | "fail";
+  backends: Record<string, string>;
+  detail?: string;
+};
+
+// Keep result order independent of completion order. Share only frozen inputs.
+export async function runPrograms(
+  artifacts: Artifacts,
+  env: NodeJS.ProcessEnv,
+  programs: Program[],
+  expected: Record<string, string>
+) {
+  const jobs = Number(env.ZIRAN_COVERAGE_JOBS ?? 1);
+  if (!Number.isSafeInteger(jobs) || jobs < 1 || jobs > availableParallelism()) {
+    throw Error("ZIRAN_COVERAGE_JOBS must be between 1 and the number of processors");
+  }
+  const count = Math.min(jobs, programs.length);
+  const results: Result[] = new Array(programs.length);
+  const workers: Worker[] = [];
+  let done = 0;
+  try {
+    await Promise.all(
+      Array.from(
+        { length: count },
+        (_, index) =>
+          new Promise<void>((resolve, reject) => {
+            const batch = programs
+              .filter((_, i) => i % count === index)
+              .map(({ id, feature, tsx }) => ({ id, feature, tsx }));
+            const task = new Worker(new URL(import.meta.url), {
+              env,
+              workerData: {
+                ...artifacts,
+                output: path.join(artifacts.directory, `cases-${index}`),
+                programs: batch,
+                expected: Object.fromEntries(batch.map(({ id }) => [id, expected[id]]))
+              }
+            });
+            workers.push(task);
+            let next = index;
+            task.on("message", (result: Result) => {
+              if (
+                programs[next]?.id !== result.id ||
+                programs[next].feature !== result.feature
+              ) {
+                reject(Error(`Unexpected TypeScript worker result ${result.id}`));
+                return;
+              }
+              results[next] = result;
+              next += count;
+              done++;
+              if (
+                result.status === "fail" ||
+                done % 100 === 0 ||
+                done === programs.length
+              ) {
+                process.stderr.write(
+                  `TypeScript ${done}/${programs.length} ${result.id}: ${result.status} ${result.detail ?? ""}\n`
+                );
+              }
+            });
+            task.once("error", reject);
+            task.once("exit", (code) => {
+              if (code || next < programs.length) {
+                reject(Error(`TypeScript worker ${index} exited early (${code})`));
+              } else {
+                resolve();
+              }
+            });
+          })
+      )
+    );
+    return results;
+  } finally {
+    await Promise.all(workers.map((task) => task.terminate()));
+  }
+}
+
+if (!isMainThread) {
+  const {
+    root,
+    directory,
+    compiler,
+    runner,
+    worker,
+    engine,
+    programs,
+    expected,
+    output
+  } = workerData;
+  fs.mkdirSync(output);
+  // The HTML executable uses $ORIGIN to locate the measured provider.
+  fs.symlinkSync(path.join(directory, "zx-html.so"), path.join(output, "zx-html.so"));
+  function requireCommand(executable: string, args: string[]) {
+    const result = spawnSync(executable, args, {
+      cwd: root,
+      input: "",
+      encoding: "utf8",
+      timeout: 60000,
+      maxBuffer: 4 * 1024 * 1024
+    });
+    if (result.error) {
+      throw result.error;
+    }
+    if (result.signal) {
+      throw Error(`${executable} terminated by ${result.signal}`);
+    }
+    if (result.status !== 0) {
+      throw Error(
+        `${executable} ${args.join(" ")}\n${result.stderr.slice(-3000)}${result.stdout.slice(-3000)}`
+      );
+    }
+    return result.stdout;
+  }
+  const include = path.join(directory, "include/src"),
+    runtime = path.join(directory, "runtime.o");
+  const standalone = nativeLinker(output, requireCommand, compiler, include, runtime);
+  const html = nativeLinker(
+    output,
+    requireCommand,
+    compiler,
+    include,
+    runtime,
+    undefined,
+    [],
+    true
+  );
+  const native = (image: string) =>
+    webBindings(decode(fs.readFileSync(image))).natives.has("html.document")
+      ? html(image)
+      : standalone(image);
+  const describe = (error: unknown) =>
+    String(error)
+      .replaceAll(directory + "/", "")
+      .replaceAll(root + "/", "")
+      .replace(/[ \t]+\n/g, "\n")
+      .trim()
+      .slice(0, 700);
+  for (const { id, feature, tsx } of programs) {
+    const source = path.join(directory, id + (tsx ? ".tsx" : ".ts"));
+    const image = path.join(output, id + ".zx");
+    try {
+      requireCommand(compiler, ["source", source, "-o", image]);
+    } catch (error) {
+      parentPort!.postMessage({
+        id,
+        feature,
+        status: "fail",
+        backends: { compile: "fail" },
+        detail: describe(error)
+      });
+      continue;
+    }
+    const backends: Record<string, string> = {};
+    const failures: string[] = [];
+    function observe(name: string, run: () => string) {
+      try {
+        const output = run();
+        if (output !== expected[id]) {
+          throw Error(
+            `expected ${JSON.stringify(expected[id])}, observed ${JSON.stringify(output)}`
+          );
+        }
+        backends[name] = "pass";
+      } catch (error) {
+        backends[name] = "fail";
+        failures.push(`${name}: ${describe(error)}`);
+      }
+    }
+    observe("zx", () => requireCommand(runner, [image]).replace(/\n$/, ""));
+    observe("portable", () =>
+      requireCommand(process.execPath, webArguments(image, [worker], engine)).replace(
+        /\n$/,
+        ""
+      )
+    );
+    observe("native", () => requireCommand(native(image), []).replace(/\n$/, ""));
+    parentPort!.postMessage({
+      id,
+      feature,
+      status: failures.length ? "fail" : "pass",
+      backends,
+      ...(failures.length ? { detail: failures.join("; ") } : {})
+    });
+  }
+}

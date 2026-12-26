@@ -19,7 +19,7 @@ import { programs as htmlPrograms } from "./html/platform.ts";
 import { suite as tsSuite } from "./typescript/suite.ts";
 import { referenceEngine } from "./conformance/adapter.ts";
 import { oracle as tsOracle } from "./typescript/oracle.ts";
-import { freeze, freezeWebEngine, webArguments } from "./freeze.ts";
+import { freeze, freezeWebEngine } from "./freeze.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaMeasurement } from "./lua/measurement.ts";
 import { luaOracle } from "./lua/oracle.ts";
@@ -800,7 +800,7 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     command,
     referenceEngine("node", requireCommand)
   );
-  const { compiler, runner, worker, native, addArtifacts, finish } = freeze(
+  const { compiler, runner, worker, addArtifacts, finish } = freeze(
     "typescript",
     root,
     directory,
@@ -822,53 +822,15 @@ async function typescript(reference: Inventory): Promise<Result[]> {
       .replace(/[ \t]+\n/g, "\n")
       .trim()
       .slice(0, 700);
-  for (const { id, feature, tsx } of probes.programs) {
-    const source = path.join(directory, id + (tsx ? ".tsx" : ".ts"));
-    const image = path.join(directory, id + ".zx");
-    try {
-      requireCommand(compiler, ["source", source, "-o", image]);
-    } catch (error) {
-      results.push({
-        id,
-        feature,
-        status: "fail",
-        backends: { compile: "fail" },
-        detail: describe(error)
-      });
-      continue;
-    }
-    const backends: Record<string, string> = {};
-    const failures: string[] = [];
-    async function observe(name: string, run: () => string | Promise<string>) {
-      try {
-        const output = await run();
-        if (output !== expected[id]) {
-          throw Error(
-            `expected ${JSON.stringify(expected[id])}, observed ${JSON.stringify(output)}`
-          );
-        }
-        backends[name] = "pass";
-      } catch (error) {
-        backends[name] = "fail";
-        failures.push(`${name}: ${describe(error)}`);
-      }
-    }
-    await observe("zx", () => requireCommand(runner, [image]).replace(/\n$/, ""));
-    await observe("portable", () =>
-      requireCommand(process.execPath, webArguments(image, [worker], engine)).replace(
-        /\n$/,
-        ""
-      )
-    );
-    await observe("native", () => requireCommand(native(image), []).replace(/\n$/, ""));
-    results.push({
-      id,
-      feature,
-      status: failures.length ? "fail" : "pass",
-      backends,
-      ...(failures.length ? { detail: failures.join("; ") } : {})
-    });
-  }
+  const { runPrograms } = await import("./typescript/programs.ts");
+  results.push(
+    ...(await runPrograms(
+      { root, directory, compiler, runner, worker, engine },
+      env,
+      probes.programs,
+      expected
+    ))
+  );
   function check(filename: string) {
     const result = command(compiler, ["check", path.join(directory, filename)]);
     return result.ok

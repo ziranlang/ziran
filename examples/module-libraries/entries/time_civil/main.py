@@ -4,6 +4,10 @@ from binding import _record
 def add(a, b):
     return a + b
 
+assert m.dayOfYear(20240229) == 60, "m.dayOfYear(20240229)"
+assert m.julianDayNumber(19700101) == 2440588, "m.julianDayNumber(19700101)"
+assert m.julianDate(19700101) == 19691219, "m.julianDate(19700101)"
+assert m.buddhistDate(19700101) == 25130101, "m.buddhistDate(19700101)"
 assert m.addDays(20240228, 1) == 20240229, "m.addDays(20240228, 1)"
 assert m.addMonths(20240131, 1) == 20240229, "m.addMonths(20240131, 1)"
 assert m.isoWeekDate(20210101) == 2020535, "m.isoWeekDate(20210101)"

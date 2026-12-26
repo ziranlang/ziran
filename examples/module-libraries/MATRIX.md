@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-286 example entries / 318 manifest library entries outside the Python compatibility inventory.
+287 example entries / 319 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -299,6 +299,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/time:duration` | [time/duration.ts](../../modules/time/duration.ts) | P | P | P | P | P | P |
 | `ziran/time:month` | [time/month.ts](../../modules/time/month.ts) | P | P | P | P | P | P |
 | `ziran/time:picker` | [time/picker.ts](../../modules/time/picker.ts) | P | P | P | P | P | P |
+| `ziran/time:recurrence` | [time/recurrence.c](../../modules/time/recurrence.c) | P | P | P | P | P | P |
 | `ziran/time:rfc3339` | [time/rfc3339.ts](../../modules/time/rfc3339.ts) | P | P | P | P | P | P |
 | `ziran/time:sky` | [time/sky.ts](../../modules/time/sky.ts) | P | P | P | P | P | P |
 | `ziran/time:time` | [time/time.ts](../../modules/time/time.ts) | P | P | P | P | P | P |
@@ -325,6 +326,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 286}; ts {'passed': 286}; js {'passed': 286}; lua {'passed': 286}; c99 {'passed': 286}; java {'passed': 286}.
+Per frontend: python {'passed': 287}; ts {'passed': 287}; js {'passed': 287}; lua {'passed': 287}; c99 {'passed': 287}; java {'passed': 287}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

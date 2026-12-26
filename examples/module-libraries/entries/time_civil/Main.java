@@ -4,6 +4,18 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Library.dayOfYear(20240229), 60))) {
+            throw new RuntimeException("Library.dayOfYear(20240229)");
+        };
+        if (!(Values.equal(Library.julianDayNumber(19700101), 2440588))) {
+            throw new RuntimeException("Library.julianDayNumber(19700101)");
+        };
+        if (!(Values.equal(Library.julianDate(19700101), 19691219))) {
+            throw new RuntimeException("Library.julianDate(19700101)");
+        };
+        if (!(Values.equal(Library.buddhistDate(19700101), 25130101))) {
+            throw new RuntimeException("Library.buddhistDate(19700101)");
+        };
         if (!(Values.equal(Library.addDays(20240228, 1), 20240229))) {
             throw new RuntimeException("Library.addDays(20240228, 1)");
         };

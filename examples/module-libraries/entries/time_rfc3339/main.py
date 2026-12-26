@@ -4,6 +4,8 @@ from binding import _record
 def add(a, b):
     return a + b
 
+assert m.normalizeRfc3339("2016-12-31T23:59:60.123456789Z") == "2016-12-31T23:59:60.123456789Z", "m.normalizeRfc3339(\"2016-12-31T23:59:60.123456789Z\")"
+assert m.normalizeIxdtf("2024-03-01T00:01:00+01:00[Europe/Paris]") == "2024-02-29T23:01:00Z", "m.normalizeIxdtf(\"2024-03-01T00:01:00+01:00[Europe/Paris]\")"
 assert m.parseRfc3339("1970-01-01T01:00:00+01:00") == 0, "m.parseRfc3339(\"1970-01-01T01:00:00+01:00\")"
 assert m.parseRfc3339("1970-01-01T00:00:01.234Z") == 1234, "m.parseRfc3339(\"1970-01-01T00:00:01.234Z\")"
 print("PASS time/rfc3339 -> modules/time/rfc3339.ts")

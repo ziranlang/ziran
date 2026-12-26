@@ -8,6 +8,18 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  if (!zx_equal(zx_call(zx_import("ziran/time/rfc3339", "normalizeRfc3339"),
+                        "2016-12-31T23:59:60.123456789Z"),
+                "2016-12-31T23:59:60.123456789Z")) {
+    zxv_print(zx("FAIL time/rfc3339: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/time/rfc3339", "normalizeIxdtf"),
+                        "2024-03-01T00:01:00+01:00[Europe/Paris]"),
+                "2024-02-29T23:01:00Z")) {
+    zxv_print(zx("FAIL time/rfc3339: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_call(zx_import("ziran/time/rfc3339", "parseRfc3339"),
                         "1970-01-01T01:00:00+01:00"),
                 0)) {

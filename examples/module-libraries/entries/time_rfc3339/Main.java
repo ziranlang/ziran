@@ -4,14 +4,27 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Library.normalizeRfc3339("2016-12-31T23:59:60.123456789Z"),
+                "2016-12-31T23:59:60.123456789Z"))) {
+            throw new RuntimeException(("Library.normalizeRfc3339(\"2016-12-3"
+                + "1T23:59:60.123456789Z\")"));
+        };
+        if (!(Values.equal(Library.normalizeIxdtf(("2024-03-01T00:01:00+01:00[Euro"
+                               + "pe/Paris]")),
+                "2024-02-29T23:01:00Z"))) {
+            throw new RuntimeException((("Library.normalizeIxdtf(\"2024-03-01T"
+                                            + "00:01:00+")
+                + "01:00[Europe/Paris]\")"));
+        };
         if (!(Values.equal(Library.parseRfc3339("1970-01-01T01:00:00+01:00"), 0))) {
-            throw new RuntimeException(
-                "Library.parseRfc3339(\"1970-01-01T01:00:00+01:00\")");
+            throw new RuntimeException(("Library.parseRfc3339(\"1970-01-01T01"
+                + ":00:00+01:00\")"));
         };
         if (!(Values.equal(Library.parseRfc3339("1970-01-01T00:00:01.234Z"), 1234))) {
-            throw new RuntimeException(
-                "Library.parseRfc3339(\"1970-01-01T00:00:01.234Z\")");
+            throw new RuntimeException(("Library.parseRfc3339(\"1970-01-01T00"
+                + ":00:01.234Z\")"));
         };
-        System.out.println("PASS time/rfc3339 -> modules/time/rfc3339.ts");
+        System.out.println(("PASS time/rfc3339 -> modules/t"
+            + "ime/rfc3339.ts"));
     }
 }

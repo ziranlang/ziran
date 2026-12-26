@@ -1,5 +1,6 @@
-"""Time validated x86-64 NDK math comparisons, including startup and output."""
+"""Time validated x86-64 NDK math and libc comparisons, including startup and output."""
 
+import argparse
 import json
 from pathlib import Path
 import platform
@@ -12,9 +13,15 @@ from ndk_behavior import measure
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--report', type=Path, help='Save behavior evidence from the timed build')
+    args = parser.parse_args()
     report = measure(inventory('android-ndk', symbols=True), samples=9)
     if report['failed']:
         raise SystemExit(f"{report['failed']} NDK mismatches. No timings saved.")
+    if args.report:
+        evidence = {key: value for key, value in report.items() if key != 'benchmark'}
+        args.report.write_text(json.dumps(evidence, separators=(',', ':')) + '\n')
     rows = report.pop('results')
     report['calls'] = sum(len(row.get('arguments', [])) for row in rows)
     report['host'] = platform.platform()

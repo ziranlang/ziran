@@ -1,4 +1,4 @@
-"""Compare finite C99 math calls with the NDK's x86-64 static implementations."""
+"""Compare C99 math and libc calls with the NDK's x86-64 static implementations."""
 
 from hashlib import sha256
 import math
@@ -30,7 +30,76 @@ MULTI = {name + suffix for name in COMPLEX + ['frexp', 'modf', 'remquo']
          for suffix in ('', 'f', 'l')}
 
 
+CTYPE = ('isalnum isalpha isblank iscntrl isdigit isgraph islower isprint ispunct '
+         'isspace isupper isxdigit tolower toupper').split()
+
+
+def libc_cases():
+    # Report C expressions as inputs. Normalize predicates and comparison
+    # signs since C specifies neither the true value nor the magnitude.
+    for name in CTYPE:
+        test = '!!' if name.startswith('is') else ''
+        yield name, [f'{test}{name}({code})' for code in (0, 9, 32, 33, 55, 65, 102, 122, 127, 255)]
+    for name in ('abs', 'labs', 'llabs'):
+        yield name, [f'{name}({x})' for x in (-319, 0, 477)]
+    for name in ('div', 'ldiv', 'lldiv'):
+        yield name, [f'{name}({x}, {y}).{part}' for x, y in ((-17, 3), (19, -4), (6, 2))
+                     for part in ('quot', 'rem')]
+    for prefix, mem, literal, buf in [('str', 'mem', '', 'text'), ('wcs', 'wmem', 'L', 'wide')]:
+        def strings(*values):
+            return [literal + '"' + value + '"' for value in values]
+
+        yield prefix + 'len', [f'{prefix}len({x})' for x in strings('', 'q', 'abracadabra')]
+        for op in ('cmp', 'coll', 'ncmp'):
+            limit = ', 3' if op == 'ncmp' else ''
+            yield prefix + op, [f'sign({prefix}{op}({literal}"abc", {x}{limit}))'
+                                for x in strings('abd', 'abc', 'ab')]
+        for op in ('spn', 'cspn'):
+            yield prefix + op, [f'{prefix}{op}({buf}, {x})' for x in strings('ab', 'r', 'xyz')]
+        for op in ('chr', 'rchr'):
+            yield prefix + op, [f'{prefix}{op}({buf}, {x}) == {where}'
+                                for x, where in [('97', buf + (' + 4' if op == 'rchr' else '')),
+                                                 ('0', buf + ' + 5'), ('120', 'NULL')]]
+        yield prefix + 'pbrk', [f'{prefix}pbrk({buf}, {x}) == {where}'
+                                for x, where in zip(strings('rb', 'r', 'xy'), [buf + ' + 1', buf + ' + 2', 'NULL'])]
+        yield mem + 'cmp', [f'sign({mem}cmp({buf}, {x}, 3))' for x in strings('abc', 'abr', 'xyz')]
+        yield mem + 'chr', [f'{mem}chr({buf}, 114, {n}) == {where}'
+                            for n, where in [(0, 'NULL'), (2, 'NULL'), (3, buf + ' + 2')]]
+        for op in ('cpy', 'ncpy', 'cat', 'ncat'):
+            limit = ', 2' if op.startswith('n') else ''
+            yield prefix + op, [f'{prefix}{op}({buf}, {x}{limit})'
+                                for x in strings('', 'q', 'xyz')]
+    yield 'wmemset', [f'wmemset(wide, 937, {n})' for n in (0, 1, 4)]
+    yield 'wcsstr', ['wcsstr(wide, L"ra") == NULL', 'wcsstr(wide, L"br") == wide + 1',
+                     'wcsstr(wide, L"") == wide']
+
+
+LIBC = dict(libc_cases())
+
+
+def libc_statement(name, expression):
+    wide = name.startswith('w')
+    text = 'wide' if wide else 'text'
+    kind, literal = ('wchar_t', 'L') if wide else ('char', '')
+    if not name.startswith(('str', 'mem', 'wcs', 'wmem')):
+        return f'  emit({expression});'
+    declare = f'{kind} {text}[12] = {literal}"abrba";'
+    if width(name) == 13:
+        # Include the returned pointer, terminator, padding and untouched tail.
+        return (f'  {{ {declare} emit({expression} == {text}); '
+                f'for (int i = 0; i < 12; i++) emit({text}[i]); }}')
+    return f'  {{ {declare} emit({expression}); }}'
+
+
+def width(name):
+    if name in LIBC and name.endswith(('cpy', 'cat', 'set')):
+        return 13
+    return 2 if name in MULTI else 1
+
+
 def cases():
+    for name, expressions in LIBC.items():
+        yield name, expressions, 0
     # Dyadic inputs are represented exactly at all three precisions. Compare
     # long double results after conversion to double (ZX uses binary64).
     for names, arguments in [
@@ -58,6 +127,12 @@ def cases():
 
 def program():
     lines = ['#include <math.h>', '#include <complex.h>', '#include <stdio.h>',
+             '#include <stdlib.h>', '#include <string.h>', '#include <wchar.h>',
+             # Bionic's ctype.h defines static inlines. Request the real
+             # external functions and require relocations for every call.
+             '#ifdef __ANDROID__', *[f'extern int {name}(int);' for name in CTYPE],
+             '#else', '#include <ctype.h>', '#endif',
+             'static int sign(int n) { return (n > 0) - (n < 0); }',
              'static void emit(double x) {',
              '  union { double value; unsigned words[2]; } u;',
              '  u.value = x;',
@@ -68,7 +143,9 @@ def program():
     for name, args, _ in cases():
         lines.append(f'  printf("{name}");')
         for arg in args:
-            if name.startswith(('frexp', 'modf', 'remquo')):
+            if name in LIBC:
+                lines.append(libc_statement(name, arg))
+            elif name.startswith(('frexp', 'modf', 'remquo')):
                 kind = {'modf': 'double', 'modff': 'float', 'modfl': 'long double'}.get(name, 'int')
                 lines.append(f'  {{ {kind} out = 0; emit({name}({arg}, &out)); emit(out); }}')
             elif name in MULTI:
@@ -89,19 +166,29 @@ def digest(path):
 
 def reference(tools, archive, source, directory):
     # The .so files in the sysroot are link stubs. Resolve every tested call
-    # from libm.a before adding Linux process startup and stdout support.
+    # from NDK archives before adding Linux process startup and stdout support.
     obj = directory / 'calls.o'
     resolved = directory / 'resolved.o'
     executable = directory / 'reference'
     command(tools / 'bin/clang', '--target=' + ABI + '35', '-std=c99', '-O2',
             '-fno-builtin', '-c', source, '-o', obj)
-    # Bionic exports double ldexp from libc. Pull only its implementation,
-    # leaving stdout to the host and avoiding any Android process startup.
-    ldexp = directory / 's_scalbn.o'
-    ldexp.write_bytes(subprocess.check_output([tools / 'bin/llvm-ar', 'p',
-                                              archive.with_name('libc.a'), ldexp.name]))
-    command(tools / 'bin/ld.lld', '-r', obj, ldexp, archive,
-            tools / BUILTINS, '-o', resolved)
+    # Extract the exact defining members, leaving process startup and stack
+    # protection to the host. Double ldexp is a libc export on this ABI.
+    libc = archive.with_name('libc.a')
+    symbols_by_member = command(tools / 'bin/llvm-nm', '-A', '--defined-only', libc)
+    members = {}
+    for line in symbols_by_member.splitlines():
+        path, _, tail = line.rpartition(':')
+        fields = tail.split()
+        if len(fields) == 3 and fields[1] == 'T' and (fields[2] in LIBC or fields[2] == 'ldexp'):
+            members[fields[2]] = path.rsplit(':', 1)[1]
+    if set(members) != {*LIBC, 'ldexp'}:
+        raise ValueError('Missing NDK libc archive members')
+    # memcmp uses cache-size data from the NDK. Discard unrelated init functions.
+    objects = sorted({*members.values(), 'libc_init_common.o'})
+    subprocess.run([tools / 'bin/llvm-ar', 'x', libc, *objects], cwd=directory, check=True)
+    command(tools / 'bin/ld.lld', '-r', '--gc-sections', '-u', 'main', obj, *[directory / name for name in objects],
+            archive, tools / BUILTINS, '-o', resolved)
 
     def symbols(file, flag):
         return set(command(tools / 'bin/llvm-nm', '--format=just-symbols', flag, file).splitlines())
@@ -121,13 +208,13 @@ def reference(tools, archive, source, directory):
 def parse(output):
     rows = output.splitlines()
     if len(rows) != len(list(cases())):
-        raise ValueError('Incomplete NDK math output')
+        raise ValueError('Incomplete NDK behavior output')
     result = {}
     for row, (name, args, _) in zip(rows, cases()):
         key, *values = row.split()
-        count = len(args) * (2 if name in MULTI else 1)
+        count = len(args) * width(name)
         if key != name or len(values) != 2 * count or key in result:
-            raise ValueError(f'Unexpected NDK math row: {row}')
+            raise ValueError(f'Unexpected NDK behavior row: {row}')
         result[key] = list(struct.unpack(f'<{count}d', struct.pack(f'<{2*count}I', *map(int, values))))
     return result
 
@@ -136,9 +223,12 @@ def compare(inventory, outputs):
     checks = {}
     for name, args, tolerance in cases():
         expected = outputs['reference'][name]
-        count = len(args) * (2 if name in MULTI else 1)
+        count = len(args) * width(name)
         if len(expected) != count or not all(map(math.isfinite, expected)):
             raise ValueError(f'Invalid NDK reference for {name}')
+        if name in LIBC and (width(name) == 13 or ' == ' in args[0]):
+            if any(value != 1 for value in expected[::width(name)]):
+                raise ValueError(f'Unexpected NDK pointer result for {name}')
         results = {}
         for target in ('zx', 'native'):
             actual = outputs[target][name]
@@ -153,7 +243,7 @@ def compare(inventory, outputs):
     for entry in inventory['symbols']:
         group, symbol = entry.split(':', 1)
         name = symbol.split('@@', 1)[0]
-        lib = 'libc.so' if name == 'ldexp' else 'libm.so'
+        lib = 'libc.so' if name == 'ldexp' or name in LIBC else 'libm.so'
         check = checks.pop(name, None) if group == f'{ABI}/{lib}' else None
         rows.append(dict(id=entry, **(check or {'status': 'untested'})))
     if checks or len(rows) != inventory['total']:
@@ -163,18 +253,19 @@ def compare(inventory, outputs):
 
 def measure(inventory, samples=0):
     if platform.system() != 'Linux' or platform.machine() != 'x86_64':
-        raise RuntimeError('NDK math requires a Linux x86-64 host')
+        raise RuntimeError('NDK behavior requires a Linux x86-64 host')
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     release = inventory['version'].split()[0]
     tools = sdk / 'ndk' / release / 'toolchains/llvm/prebuilt/linux-x86_64'
     archive = tools / 'sysroot/usr/lib' / ABI / 'libm.a'
     command('make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run')
+    headers = ROOT / 'src/compiler/frontends/c99/include'
     inputs = [archive, archive.with_name('libc.a'), tools / BUILTINS, COMPILER, RUNNER,
-              Path(__file__), HERE / 'native.py', ROOT / 'src/compiler/frontends/c99/include/math.h',
-              ROOT / 'src/compiler/frontends/c99/include/complex.h']
+              Path(__file__), HERE / 'native.py', *[headers / name for name in (
+                  'math.h', 'complex.h', 'stdlib.h', 'ctype.h', 'wchar.h', 'string.h', '__string_ops.h')]]
     before = {p.name: digest(p) for p in inputs}
     if any(before[name] != digest for name, digest in ARCHIVES.items()):
-        raise ValueError('NDK math archive differs from the pinned implementation')
+        raise ValueError('NDK archive differs from the pinned implementation')
     with tempfile.TemporaryDirectory(prefix='ndk-math-') as scratch:
         directory = Path(scratch)
         source, image, binary = (directory / f'calls{ext}' for ext in ('.c', '.zx', ''))
@@ -204,7 +295,7 @@ def measure(inventory, samples=0):
     report = {key: value for key, value in inventory.items() if key != 'symbols'}
     report.update(verified=passed, failed=failed, untested=len(rows) - passed - failed,
                   missing=len(rows) - passed, results=rows, inputs=before, artifacts=artifacts,
-                  scope='Linux host, x86_64 NDK static libm and libc finite results converted to double. '
+                  scope='Linux host, x86_64 NDK static libm and libc. Finite math results converted to double. '
                         'No Android device, dynamic linking or other ABIs measured.')
     if samples and not failed:
         report['benchmark'] = dict(samples_ns=timings, median_ns={k: median(v) for k, v in timings.items()})

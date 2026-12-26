@@ -1,4 +1,4 @@
-"""Validate the measured API 35 inventory and render the native math checks."""
+"""Validate the measured API 35 inventory and render the native API checks."""
 
 from collections import Counter, defaultdict
 from hashlib import sha256
@@ -63,7 +63,8 @@ def content(report, scorecard):
         abi, symbol = row['id'].split('/', 1)
         groups[abi][row['status']] += 1
         if row['status'] != 'untested':
-            args = ' · '.join(f'({escape(value)})' for value in row['arguments'])
+            args = ' · '.join(escape(value) if row['relative_tolerance'] == 0 else f'({escape(value)})'
+                              for value in row['arguments'])
             results = ''.join('<td>' + ('Passed' if row['executors'][key]['passed'] else 'Failed') + '</td>'
                               for key in ('zx', 'native'))
             details.append(f'<tr><th scope="row">{escape(symbol)}</th><td>{args}</td>{results}</tr>')
@@ -73,8 +74,8 @@ def content(report, scorecard):
     return (f'<section id="android-ndk"><h1>Android NDK</h1><div class="standards-grid">{card}</div>'
             '<p>The inventory counts each symbol per library and ABI at API 35. '
             'On Linux x86-64, the ZX interpreter and native compiler each run the same C99 program '
-            'as the static NDK math reference. These checks cover selected finite results converted '
-            'to double. Device behavior and dynamic linking remain untested.</p>'
+            'as the static NDK reference. Checks cover character classification, strings, memory, '
+            'integer arithmetic and finite math results converted to double. Device behavior and dynamic linking remain untested.</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th>ABI</th><th>Passed</th>'
             f'<th>Failing</th><th>Untested</th></tr></thead><tbody>{summary}</tbody></table></div>'
             '<h2 id="android-ndk-features">Measured functions</h2><div class="table-wrap">'

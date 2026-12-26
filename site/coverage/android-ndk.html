@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Measured Android NDK math behavior on x86-64." />
+    <meta
+      name="description"
+      content="Measured Android NDK math and libc behavior on x86-64."
+    />
     <link rel="canonical" href="https://ziran-lang.org/coverage/android-ndk" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <title>Android NDK API coverage · Ziran</title>
@@ -180,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 228 passed, 0 failing, 18,225 untested
+                Android NDK · 280 passed, 0 failing, 18,173 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -188,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="3.41586 276.46015"
+                stroke-dasharray="4.19492 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -197,22 +200,22 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-3.41586"
+                stroke-dashoffset="-4.19492"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">1.2%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">1.5%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i>Passed<strong>228</strong>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong>280</strong>
               </li>
               <li>
                 <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >18,225</strong
+                  >18,173</strong
                 >
               </li>
             </ul>
@@ -222,8 +225,9 @@
         <p>
           The inventory counts each symbol per library and ABI at API 35. On Linux
           x86-64, the ZX interpreter and native compiler each run the same C99 program
-          as the static NDK math reference. These checks cover selected finite results
-          converted to double. Device behavior and dynamic linking remain untested.
+          as the static NDK reference. Checks cover character classification, strings,
+          memory, integer arithmetic and finite math results converted to double. Device
+          behavior and dynamic linking remain untested.
         </p>
         <div class="table-wrap">
           <table class="inventory">
@@ -256,9 +260,9 @@
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>228</td>
+                <td>280</td>
                 <td>0</td>
-                <td>4,348</td>
+                <td>4,296</td>
               </tr>
             </tbody>
           </table>
@@ -276,8 +280,486 @@
             </thead>
             <tbody>
               <tr>
+                <th scope="row">libc.so:abs@@LIBC</th>
+                <td>abs(-319) · abs(0) · abs(477)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:div@@LIBC</th>
+                <td>
+                  div(-17, 3).quot · div(-17, 3).rem · div(19, -4).quot · div(19,
+                  -4).rem · div(6, 2).quot · div(6, 2).rem
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:isalnum@@LIBC</th>
+                <td>
+                  !!isalnum(0) · !!isalnum(9) · !!isalnum(32) · !!isalnum(33) ·
+                  !!isalnum(55) · !!isalnum(65) · !!isalnum(102) · !!isalnum(122) ·
+                  !!isalnum(127) · !!isalnum(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:isalpha@@LIBC</th>
+                <td>
+                  !!isalpha(0) · !!isalpha(9) · !!isalpha(32) · !!isalpha(33) ·
+                  !!isalpha(55) · !!isalpha(65) · !!isalpha(102) · !!isalpha(122) ·
+                  !!isalpha(127) · !!isalpha(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:isblank@@LIBC</th>
+                <td>
+                  !!isblank(0) · !!isblank(9) · !!isblank(32) · !!isblank(33) ·
+                  !!isblank(55) · !!isblank(65) · !!isblank(102) · !!isblank(122) ·
+                  !!isblank(127) · !!isblank(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:iscntrl@@LIBC</th>
+                <td>
+                  !!iscntrl(0) · !!iscntrl(9) · !!iscntrl(32) · !!iscntrl(33) ·
+                  !!iscntrl(55) · !!iscntrl(65) · !!iscntrl(102) · !!iscntrl(122) ·
+                  !!iscntrl(127) · !!iscntrl(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:isdigit@@LIBC</th>
+                <td>
+                  !!isdigit(0) · !!isdigit(9) · !!isdigit(32) · !!isdigit(33) ·
+                  !!isdigit(55) · !!isdigit(65) · !!isdigit(102) · !!isdigit(122) ·
+                  !!isdigit(127) · !!isdigit(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:isgraph@@LIBC</th>
+                <td>
+                  !!isgraph(0) · !!isgraph(9) · !!isgraph(32) · !!isgraph(33) ·
+                  !!isgraph(55) · !!isgraph(65) · !!isgraph(102) · !!isgraph(122) ·
+                  !!isgraph(127) · !!isgraph(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:islower@@LIBC</th>
+                <td>
+                  !!islower(0) · !!islower(9) · !!islower(32) · !!islower(33) ·
+                  !!islower(55) · !!islower(65) · !!islower(102) · !!islower(122) ·
+                  !!islower(127) · !!islower(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:isprint@@LIBC</th>
+                <td>
+                  !!isprint(0) · !!isprint(9) · !!isprint(32) · !!isprint(33) ·
+                  !!isprint(55) · !!isprint(65) · !!isprint(102) · !!isprint(122) ·
+                  !!isprint(127) · !!isprint(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:ispunct@@LIBC</th>
+                <td>
+                  !!ispunct(0) · !!ispunct(9) · !!ispunct(32) · !!ispunct(33) ·
+                  !!ispunct(55) · !!ispunct(65) · !!ispunct(102) · !!ispunct(122) ·
+                  !!ispunct(127) · !!ispunct(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:isspace@@LIBC</th>
+                <td>
+                  !!isspace(0) · !!isspace(9) · !!isspace(32) · !!isspace(33) ·
+                  !!isspace(55) · !!isspace(65) · !!isspace(102) · !!isspace(122) ·
+                  !!isspace(127) · !!isspace(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:isupper@@LIBC</th>
+                <td>
+                  !!isupper(0) · !!isupper(9) · !!isupper(32) · !!isupper(33) ·
+                  !!isupper(55) · !!isupper(65) · !!isupper(102) · !!isupper(122) ·
+                  !!isupper(127) · !!isupper(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:isxdigit@@LIBC</th>
+                <td>
+                  !!isxdigit(0) · !!isxdigit(9) · !!isxdigit(32) · !!isxdigit(33) ·
+                  !!isxdigit(55) · !!isxdigit(65) · !!isxdigit(102) · !!isxdigit(122) ·
+                  !!isxdigit(127) · !!isxdigit(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:labs@@LIBC</th>
+                <td>labs(-319) · labs(0) · labs(477)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">libc.so:ldexp@@LIBC</th>
                 <td>(-1.25, 3) · (0.75, -4) · (2.0, 0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:ldiv@@LIBC</th>
+                <td>
+                  ldiv(-17, 3).quot · ldiv(-17, 3).rem · ldiv(19, -4).quot · ldiv(19,
+                  -4).rem · ldiv(6, 2).quot · ldiv(6, 2).rem
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:llabs@@LIBC</th>
+                <td>llabs(-319) · llabs(0) · llabs(477)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:lldiv@@LIBC</th>
+                <td>
+                  lldiv(-17, 3).quot · lldiv(-17, 3).rem · lldiv(19, -4).quot ·
+                  lldiv(19, -4).rem · lldiv(6, 2).quot · lldiv(6, 2).rem
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:memchr@@LIBC</th>
+                <td>
+                  memchr(text, 114, 0) == NULL · memchr(text, 114, 2) == NULL ·
+                  memchr(text, 114, 3) == text + 2
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:memcmp@@LIBC</th>
+                <td>
+                  sign(memcmp(text, &quot;abc&quot;, 3)) · sign(memcmp(text,
+                  &quot;abr&quot;, 3)) · sign(memcmp(text, &quot;xyz&quot;, 3))
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strcat@@LIBC</th>
+                <td>
+                  strcat(text, &quot;&quot;) · strcat(text, &quot;q&quot;) ·
+                  strcat(text, &quot;xyz&quot;)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strchr@@LIBC</th>
+                <td>
+                  strchr(text, 97) == text · strchr(text, 0) == text + 5 · strchr(text,
+                  120) == NULL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strcmp@@LIBC</th>
+                <td>
+                  sign(strcmp(&quot;abc&quot;, &quot;abd&quot;)) ·
+                  sign(strcmp(&quot;abc&quot;, &quot;abc&quot;)) ·
+                  sign(strcmp(&quot;abc&quot;, &quot;ab&quot;))
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strcoll@@LIBC</th>
+                <td>
+                  sign(strcoll(&quot;abc&quot;, &quot;abd&quot;)) ·
+                  sign(strcoll(&quot;abc&quot;, &quot;abc&quot;)) ·
+                  sign(strcoll(&quot;abc&quot;, &quot;ab&quot;))
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strcpy@@LIBC</th>
+                <td>
+                  strcpy(text, &quot;&quot;) · strcpy(text, &quot;q&quot;) ·
+                  strcpy(text, &quot;xyz&quot;)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strcspn@@LIBC</th>
+                <td>
+                  strcspn(text, &quot;ab&quot;) · strcspn(text, &quot;r&quot;) ·
+                  strcspn(text, &quot;xyz&quot;)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strlen@@LIBC</th>
+                <td>
+                  strlen(&quot;&quot;) · strlen(&quot;q&quot;) ·
+                  strlen(&quot;abracadabra&quot;)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strncat@@LIBC</th>
+                <td>
+                  strncat(text, &quot;&quot;, 2) · strncat(text, &quot;q&quot;, 2) ·
+                  strncat(text, &quot;xyz&quot;, 2)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strncmp@@LIBC</th>
+                <td>
+                  sign(strncmp(&quot;abc&quot;, &quot;abd&quot;, 3)) ·
+                  sign(strncmp(&quot;abc&quot;, &quot;abc&quot;, 3)) ·
+                  sign(strncmp(&quot;abc&quot;, &quot;ab&quot;, 3))
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strncpy@@LIBC</th>
+                <td>
+                  strncpy(text, &quot;&quot;, 2) · strncpy(text, &quot;q&quot;, 2) ·
+                  strncpy(text, &quot;xyz&quot;, 2)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strpbrk@@LIBC</th>
+                <td>
+                  strpbrk(text, &quot;rb&quot;) == text + 1 · strpbrk(text,
+                  &quot;r&quot;) == text + 2 · strpbrk(text, &quot;xy&quot;) == NULL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strrchr@@LIBC</th>
+                <td>
+                  strrchr(text, 97) == text + 4 · strrchr(text, 0) == text + 5 ·
+                  strrchr(text, 120) == NULL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:strspn@@LIBC</th>
+                <td>
+                  strspn(text, &quot;ab&quot;) · strspn(text, &quot;r&quot;) ·
+                  strspn(text, &quot;xyz&quot;)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:tolower@@LIBC</th>
+                <td>
+                  tolower(0) · tolower(9) · tolower(32) · tolower(33) · tolower(55) ·
+                  tolower(65) · tolower(102) · tolower(122) · tolower(127) ·
+                  tolower(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:toupper@@LIBC</th>
+                <td>
+                  toupper(0) · toupper(9) · toupper(32) · toupper(33) · toupper(55) ·
+                  toupper(65) · toupper(102) · toupper(122) · toupper(127) ·
+                  toupper(255)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcscat@@LIBC</th>
+                <td>
+                  wcscat(wide, L&quot;&quot;) · wcscat(wide, L&quot;q&quot;) ·
+                  wcscat(wide, L&quot;xyz&quot;)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcschr@@LIBC</th>
+                <td>
+                  wcschr(wide, 97) == wide · wcschr(wide, 0) == wide + 5 · wcschr(wide,
+                  120) == NULL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcscmp@@LIBC</th>
+                <td>
+                  sign(wcscmp(L&quot;abc&quot;, L&quot;abd&quot;)) ·
+                  sign(wcscmp(L&quot;abc&quot;, L&quot;abc&quot;)) ·
+                  sign(wcscmp(L&quot;abc&quot;, L&quot;ab&quot;))
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcscoll@@LIBC</th>
+                <td>
+                  sign(wcscoll(L&quot;abc&quot;, L&quot;abd&quot;)) ·
+                  sign(wcscoll(L&quot;abc&quot;, L&quot;abc&quot;)) ·
+                  sign(wcscoll(L&quot;abc&quot;, L&quot;ab&quot;))
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcscpy@@LIBC</th>
+                <td>
+                  wcscpy(wide, L&quot;&quot;) · wcscpy(wide, L&quot;q&quot;) ·
+                  wcscpy(wide, L&quot;xyz&quot;)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcscspn@@LIBC</th>
+                <td>
+                  wcscspn(wide, L&quot;ab&quot;) · wcscspn(wide, L&quot;r&quot;) ·
+                  wcscspn(wide, L&quot;xyz&quot;)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcslen@@LIBC</th>
+                <td>
+                  wcslen(L&quot;&quot;) · wcslen(L&quot;q&quot;) ·
+                  wcslen(L&quot;abracadabra&quot;)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcsncat@@LIBC</th>
+                <td>
+                  wcsncat(wide, L&quot;&quot;, 2) · wcsncat(wide, L&quot;q&quot;, 2) ·
+                  wcsncat(wide, L&quot;xyz&quot;, 2)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcsncmp@@LIBC</th>
+                <td>
+                  sign(wcsncmp(L&quot;abc&quot;, L&quot;abd&quot;, 3)) ·
+                  sign(wcsncmp(L&quot;abc&quot;, L&quot;abc&quot;, 3)) ·
+                  sign(wcsncmp(L&quot;abc&quot;, L&quot;ab&quot;, 3))
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcsncpy@@LIBC</th>
+                <td>
+                  wcsncpy(wide, L&quot;&quot;, 2) · wcsncpy(wide, L&quot;q&quot;, 2) ·
+                  wcsncpy(wide, L&quot;xyz&quot;, 2)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcspbrk@@LIBC</th>
+                <td>
+                  wcspbrk(wide, L&quot;rb&quot;) == wide + 1 · wcspbrk(wide,
+                  L&quot;r&quot;) == wide + 2 · wcspbrk(wide, L&quot;xy&quot;) == NULL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcsrchr@@LIBC</th>
+                <td>
+                  wcsrchr(wide, 97) == wide + 4 · wcsrchr(wide, 0) == wide + 5 ·
+                  wcsrchr(wide, 120) == NULL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcsspn@@LIBC</th>
+                <td>
+                  wcsspn(wide, L&quot;ab&quot;) · wcsspn(wide, L&quot;r&quot;) ·
+                  wcsspn(wide, L&quot;xyz&quot;)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wcsstr@@LIBC</th>
+                <td>
+                  wcsstr(wide, L&quot;ra&quot;) == NULL · wcsstr(wide, L&quot;br&quot;)
+                  == wide + 1 · wcsstr(wide, L&quot;&quot;) == wide
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wmemchr@@LIBC</th>
+                <td>
+                  wmemchr(wide, 114, 0) == NULL · wmemchr(wide, 114, 2) == NULL ·
+                  wmemchr(wide, 114, 3) == wide + 2
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wmemcmp@@LIBC</th>
+                <td>
+                  sign(wmemcmp(wide, L&quot;abc&quot;, 3)) · sign(wmemcmp(wide,
+                  L&quot;abr&quot;, 3)) · sign(wmemcmp(wide, L&quot;xyz&quot;, 3))
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:wmemset@@LIBC</th>
+                <td>
+                  wmemset(wide, 937, 0) · wmemset(wide, 937, 1) · wmemset(wide, 937, 4)
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>

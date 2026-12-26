@@ -6,6 +6,7 @@ import { descriptors } from "./descriptors.ts";
 import { geometry } from "./geometry.ts";
 import { maps } from "./maps.ts";
 import { sequences } from "./sequences.ts";
+import { swing } from "./swing.ts";
 import { vectors } from "./vectors.ts";
 import type { Case } from "./cases.ts";
 
@@ -402,5 +403,6 @@ methods.push(
   ...maps,
   ...vectors,
   ...geometry,
-  ...calendar
+  ...calendar,
+  ...swing
 );

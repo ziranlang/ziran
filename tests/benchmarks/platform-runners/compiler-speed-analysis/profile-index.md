@@ -52,3 +52,11 @@ The original Practice run stopped after three matching rows and a fourth with a 
 `hotspots-after-operand.json` contains a separate unscored CPU sample with compiler profiling disabled. Breeze recorded 495 samples and Practice 223. `analyze` had the most in-executable samples in each, with 38 and 13 respectively. The sampled Practice image matched the retry. The sampled Breeze image differed from the earlier timing run, so the samples do not establish phase costs for that exact image.
 
 After removing the diagnostic patch, the local production compiler (`ac9a6b7b3a879541c339fa723a4d17ea68b0a292aaba98b19b4a09def8562650`) passed the seven-image suite across TypeScript, JavaScript, Java, Lua, Python, TSX and C, including inspection, quiet mode, fatal diagnostics and the standalone scope test.
+
+## Independent evidence review
+
+`python3 -B tests/benchmarks/platform-runners/compiler-speed-analysis/profile-index-review.py` recomputes the three captures' medians, exclusions, image counts, ordered record identities and exact scope accounting. It requires the completed captures' manifest drift to be confined to Lua compiler sources, and the interrupted capture to retain both image hashes and the changed React inputs. It deliberately marks every capture as ineligible for an accepted performance claim. A manifest captured after building also cannot prove that those source bytes were the executable's build preimage.
+
+One corrected Breeze indexed profile attributed 379.9 ms self time to type checking, 187.3 ms to discovery, 154.3 ms to frontend checking, 147.2 ms to counter analysis, 143.1 ms to frontend lowering and 124.0 ms to C99 preprocessing. These are prioritization estimates from an instrumented capture with the exclusion above, not measured production phase budgets. The prior linear-profiler parent self times must not be used to rank work.
+
+The separate unprofiled interrupted-PC sample retains external-library addresses: 114 of 495 Breeze samples and 66 of 223 Practice samples. `analyze` had 38/13 samples and `counter_pass` 15/5. These flat counts include inlining and are neither inclusive stacks nor exact phase percentages. They support investigating counter matrix width, with a new independent differential and fresh unprofiled paired controls required before retaining that candidate.

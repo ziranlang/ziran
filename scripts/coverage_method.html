@@ -97,6 +97,18 @@
     their assertions on both ZX and native execution contribute to the behavior score.
     The inventory retains reserved numbers.
   </p>
+  <h2>Document readers</h2>
+  <p>
+    <a href="/coverage/txt">Plain text</a> checks UTF-8 decoding, byte length and encoding.
+    <a href="/coverage/pdf">PDF</a> counts reader behavior, PDF operators and Arlington
+    document model entries. Creating a document earns no credit for reading it.
+  </p>
+  <p>
+    <a href="/coverage/docx">DOCX</a>, <a href="/coverage/pptx">PPTX</a>,
+    <a href="/coverage/odt">ODT</a> and <a href="/coverage/odp">ODP</a> count
+    reader checks and schema declarations separately. A file can open successfully
+    while individual styles, layouts and embedded objects remain untested.
+  </p>
   <p>
     <a href="/coverage/csv">CSV</a> and <a href="/coverage/tsv">TSV</a> measure selected
     constraints from
@@ -112,7 +124,7 @@
     inventory links to the Gnumeric v10 schema, OpenDocument 1.2 clauses or ECMA-376
     fifth edition. A ZX client imports independently authored files. Separate readers
     inspect XML and package entries exported from new documents. Each property counts
-    once per direction. Named schema declarations count separately. XLSX export remains untested.
+    once per direction. Named schema declarations count separately. Portable workbook probes also check modified XLSX and ODS files.
   </p>
   <p>
     The <a href="/coverage/marked">Marked suite</a> compares the C, TypeScript and Lua

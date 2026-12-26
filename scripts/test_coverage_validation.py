@@ -12,6 +12,19 @@ import site_coverage as site
 
 
 class CoverageEvidenceTest(unittest.TestCase):
+    def test_complete_unchanged_inventory(self):
+        inventory = json.loads((site.ROOT / 'tests/coverage/txt/inventory.json').read_text())
+        results = [dict(id=f['id'], feature=f['id'], status='pass') for f in inventory['features']]
+        suite = dict(name='txt', sources=inventory['sources'], features=[], results=results, summary={})
+        evidence.expand_inventory(suite)
+        suite['summary']['inventory_complete'] = False
+        evidence.expand_inventory(suite)
+        self.assertTrue(suite['summary']['inventory_complete'])
+        suite['results'].pop()
+        suite['features'][-1].update(cases=[], status='untested')
+        evidence.expand_inventory(suite)
+        self.assertFalse(suite['summary']['inventory_complete'])
+
     def test_shard_boundaries_and_integrity(self):
         from unittest.mock import patch
         rows = [{'id': f'é{n}'} for n in range(20)]

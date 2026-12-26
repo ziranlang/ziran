@@ -71,16 +71,32 @@ SUITES = {
 
 SUITES.update({
     'compression': ('Compression', 'DEFLATE, zlib, gzip and LZ4', 'Selected wire-format checks for the zip C99 core. The goal is 100% of listed checks. Passing them does not establish full specification compliance. LZ4 uses raw blocks with the Ziran size prefix handled separately.'),
-    'commonmark': ('CommonMark', 'CommonMark 0.31.2 sections and examples', 'Official specification examples compare the neutral Markdown core with exact specification HTML. Failures include serialization differences as well as behavior gaps; they do not all indicate different document semantics. Every example remains visible. This measures example behavior, not every prose requirement. Marked API expectations remain separate.'),
-    'gfm': ('GFM', 'GFM sections and examples', 'All 677 examples from the published GFM 0.29-gfm specification compare exact HTML through the neutral Markdown core, using the upstream per-example extension protocol. This covers the complete published example corpus, not every prose requirement, one uniform all-extensions configuration or GitHub sanitization. Default-profile and mixed-document reference differences remain <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/MARKDOWN.md">separate evidence with recorded limits</a>.'),
-    'csv': ('CSV', 'RFC 4180 rules and checks', 'Selected RFC 4180 section 2 ASCII ABNF and equal-width validation checks use independent fields and legal output bytes. API-only empty-input and roundtrip conventions earn no conformance credit. This is a strict selected profile of an Informational RFC, not full specification coverage; header semantics, MIME parameters and charset handling are unmeasured.'),
-    'tsv': ('TSV', 'IANA TSV rules and checks', 'Selected record and field checks against the IANA text/tab-separated-values registration: header plus records, literal text, tabs as separators and equal field counts. Quoted CSV dialect behavior earns no standard credit. MIME parameters, encoding and a complete grammar inventory remain unmeasured.'),
+    'commonmark': ('CommonMark', 'CommonMark 0.31.2 sections and examples', 'Official specification examples compare the neutral Markdown core with exact specification HTML. Failures include serialization differences as well as behavior gaps; they do not all indicate different document semantics. Each specification heading has a separate authored comparison. The examples sample observable behavior and leave broader prose requirements unverified. Marked API expectations remain separate.'),
+    'gfm': ('GFM', 'GFM sections and examples', 'All 677 examples from the published GFM 0.29-gfm specification compare exact HTML through the neutral Markdown core, using the upstream per-example extension protocol. Separate authored probes sample each heading. These results leave broader prose requirements, mixed extension settings and GitHub sanitization unverified. Default-profile and mixed-document reference differences remain <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/MARKDOWN.md">separate evidence with recorded limits</a>.'),
+    'csv': ('CSV', 'RFC 4180 rules and checks', 'Selected RFC 4180 section 2 ASCII ABNF and equal-width validation checks use independent fields and legal output bytes. API-only empty-input and roundtrip conventions earn no conformance credit. Header and charset checks cover explicit header choices and the UTF-8 and US-ASCII profiles.'),
+    'tsv': ('TSV', 'IANA TSV rules and checks', 'Selected record and field checks against the IANA text/tab-separated-values registration: header plus records, literal text, tabs as separators and equal field counts. Quoted CSV dialect behavior earns no standard credit. Media checks cover declared character sets and 7-bit and 8-bit transfer encodings.'),
     'gnumeric': ('Gnumeric XML', 'Gnumeric XML · schema and checks',
                  'The project schema defines sheet names, typed cells, styles, merged ranges and row visibility. Import checks read an independently authored v10 document. Export checks inspect the compressed XML and sheet index of a new document. Charts, objects and full schema coverage remain unmeasured.'),
     'ods': ('ODS', 'ODS · schema and checks',
             'OpenDocument 1.2 Parts 1–3 define the spreadsheet, formula and package checks. Import uses an independently authored document. Export checks inspect a new document’s content, styles, MIME stream and manifest. Named schema declarations count separately from file checks. The examples leave charts, encryption and most OpenFormula functions untested.'),
     'xlsx': ('XLSX', 'XLSX · schema and checks',
-             'Import uses a Transitional SpreadsheetML package. Feature links identify clauses in ECMA-376 Part 1. Parts 2 and 4 supply the packaging and Transitional schemas. Strict OOXML, drawings and most formulas remain unmeasured.'),
+             'Import includes Strict and Transitional SpreadsheetML probes. Export checks inspect a separately generated workbook. Drawings and most formula behavior remain unmeasured.'),
+})
+
+DOCUMENT_FORMATS = ('txt', 'pdf', 'docx', 'pptx', 'odt', 'odp')
+SUITES.update({
+    'txt': ('Plain text', 'UTF-8 decoding and encoding',
+            'RFC 3629 grammar boundaries, mixed-width text and malformed input. Each valid input must decode to the reference text, round-trip byte for byte and report its exact byte length.'),
+    'pdf': ('PDF', 'PDF reader',
+            'Existing PDF documents. Creating a PDF or previewing an authored page does not count as reading an attachment.'),
+    'docx': ('DOCX', 'WordprocessingML reader',
+             'Word documents. Schema entries without a matching reader observation remain untested.'),
+    'pptx': ('PPTX', 'PresentationML reader',
+             'PowerPoint presentations. Reading slide content does not establish visual layout fidelity.'),
+    'odt': ('ODT', 'OpenDocument text reader',
+            'Text documents and shared OpenDocument declarations. Reading text does not establish pagination or style fidelity.'),
+    'odp': ('ODP', 'OpenDocument presentation reader',
+            'Presentations and shared OpenDocument declarations. Reading slide content does not establish drawing or animation fidelity.'),
 })
 
 PY_LIB_SUITES = {
@@ -149,6 +165,7 @@ SPREADSHEET_FORMATS = ('gnumeric', 'ods', 'xlsx')
 
 GROUPS = {
     'text': ('Text', ('re', 'marked', 'commonmark', 'gfm')),
+    'documents': ('Documents', DOCUMENT_FORMATS),
     'numbers': ('Numbers & math', ('numpy', 'random')),
     'time': ('Dates & time', ('datetime',)),
     'formats': ('Data formats', ('json', 'xml', 'csv', 'tsv', 'compression', 'struct', *SPREADSHEET_FORMATS)),
@@ -179,6 +196,8 @@ REFERENCE_TAGS = {
     'itertools': 'Python', 'argparse': 'Python', 'tkinter': 'Tcl/Tk',
     'compression': 'RFC 1951 · 1950 · 1952 · LZ4',
     'commonmark': 'CommonMark', 'gfm': 'GFM', 'csv': 'RFC 4180', 'tsv': 'IANA TSV',
+    'txt': 'RFC 3629', 'pdf': 'PDF', 'docx': 'ECMA-376', 'pptx': 'ECMA-376',
+    'odt': 'ODF', 'odp': 'ODF',
     'gnumeric': 'Gnumeric', 'ods': 'ODF', 'xlsx': 'ECMA-376',
     'android': 'Android', 'android-ndk': 'Android NDK', 'linux': 'Linux', 'windows': 'Windows',
 }
@@ -193,6 +212,7 @@ def reference_tag_anchor(name, href, version):
 
 
 CORE_EXAMPLES = {
+    'txt': '/core/text',
     'json': '/core/json',
     'compression': '/core/zip',
     'csv': '/core/csv',
@@ -531,6 +551,10 @@ def capture(name):
                 manifest = json.loads((ROOT / directory / "package.json").read_text())
                 paths.update(f"{directory}/{file}" for file in
                              ("package.json", manifest["main"], manifest["types"]))
+    elif name == "txt":
+        paths.update(f"modules/text/{p.name}" for p in (ROOT / "modules/text").iterdir()
+                     if p.suffix in {".h", ".c", ".ts", ".json"})
+        paths.add("src/compiler/frontends/c99/include/ziran_value.h")
     elif name == "three":
         directories.append("src/platform/posix")
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
@@ -1759,6 +1783,7 @@ def section(name, suite, measured):
     backend_names = {}
     backend_label = "Backend"
     if name in SPREADSHEET_FORMATS:
+        backend_names["typescript/zx-spreadsheet"] = "TypeScript · ZX · portable spreadsheet"
         backend_names["typescript/zx-libspreadsheet"] = "TypeScript · ZX · Linux libspreadsheet"
     if name in {"csv", "tsv"}:
         backend_names["typescript/zx"] = "TypeScript · ZX"
@@ -1905,12 +1930,13 @@ def section(name, suite, measured):
     format_execution = ''
     format_scope = ''
     if name in SPREADSHEET_FORMATS:
-        direction = ('Import only. The service has no XLSX writer. Export checks remain untested.'
-                     if name == 'xlsx' else 'Import and export are measured separately.')
+        direction = 'Import and export are measured separately.'
+        if name in {'ods', 'xlsx'}:
+            direction += ' The portable workbook module also reads modified documents on ZX.'
         version, url = inventory_reference(name, suite)
         format_scope = (f'<p>The inventory combines schema declarations and file checks from <a href="{escape(url)}">{escape(version)}</a> '
                         f'on the Linux libspreadsheet service. {direction}</p>')
-    if name in {'compression', 'csv', 'tsv', 'commonmark', 'gfm', *SPREADSHEET_FORMATS}:
+    if name in {'compression', 'csv', 'tsv', 'commonmark', 'gfm', *SPREADSHEET_FORMATS, *DOCUMENT_FORMATS}:
         format_execution = ('<p>' + escape(measured.get('execution', 'Inventory only; no behavior executed')) + '</p>'
                             + ''.join(f'<p class="digest">Frozen {escape(key)} SHA-256 <code>{escape(value)}</code></p>'
                                       for key, value in measured.get('artifacts', {}).items()))

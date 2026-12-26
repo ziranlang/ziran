@@ -97,6 +97,9 @@ def expand_inventory(suite):
         raise ValueError(f"{suite['name']}: removed inventory entries require a new measurement")
     if len(old) == len(current):
         validate_inventory(suite, inventory)
+        # A runner can now exercise every pinned entry without adding rows here.
+        suite['summary']['inventory_complete'] = bool(current) and all(
+            f['status'] == 'pass' for f in suite['features'])
         return
     observed = defaultdict(list)
     for result in suite['results']:

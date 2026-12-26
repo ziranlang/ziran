@@ -1,0 +1,12 @@
+{
+  "valid": false,
+  "index": 0,
+  "repetition": 0,
+  "code": 1,
+  "stdout": "",
+  "stderr": "vkEnumeratePhysicalDevices(instance, &count, NULL): Vulkan result -3\n",
+  "source_sha256": "62e86bc8aa06708ab77be7e17965d3e5e4eb355578a7fda11e8f0469ada1d1eb",
+  "icd": "/usr/share/vulkan/icd.d/radeon_icd.json",
+  "rows": [],
+  "note": "Hardware probe failed; no alternate provider or GPU timing claimed."
+}

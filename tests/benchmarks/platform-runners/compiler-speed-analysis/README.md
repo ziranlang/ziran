@@ -246,3 +246,16 @@ Sum `self_ns` across modules by phase and add `unscoped_ns` to recover
 `elapsed_ns`. Inclusive times overlap. The timed rows exclude profiling.
 `$SCRATCH` denotes the removed temporary directory. Input hashes and the
 compiler revision identify the capture independently of the SDK gitlink.
+
+
+## GPU cost-floor attempt
+
+`gpu-transfer-floor.c` and `measure-gpu-floor.py` attempt headless fresh-process
+AMD Vulkan setup and validated 256 KiB / 4 MiB / 16 MiB round trips. There is no
+shader/pipeline or compiler GPU work; successful numbers would be a cost floor.
+The actual attempt failed at `vkEnumeratePhysicalDevices` (-3), recorded in
+`gpu-transfer-floor.failed.json`. Installed RADV reports Permission denied opening
+both render nodes. Hardware inventory identifies AMD1002:67df and1002:13c0, with
+no NVIDIA device/nvcc/nvidia-smi. No GPU timings or CUDA speedup are claimed and
+no alternate provider, permission change or driver install was used. The native
+probe builds; hardware execution did not pass in the managed environment.

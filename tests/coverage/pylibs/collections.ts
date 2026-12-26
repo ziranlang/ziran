@@ -122,6 +122,12 @@ function heapOp(name: string, ...args: Arg[]) {
 
 const key = member("operator", "abs");
 const absKey = { ...key, py: "key=operator.abs" };
+const reverseByMagnitude = expr(
+  "key=operator.abs, reverse=True",
+  "{$keywords: {key: operator.abs, reverse: true}}",
+  'table.torecord({["$keywords"]=table.torecord({key=operator.abs, reverse=true})})',
+  'zx_props("$keywords",zx_props("key",operator(abs),"reverse",zx_bool(1)))'
+);
 const xs = variable("xs");
 const first = variable("first"),
   second = variable("second");
@@ -154,6 +160,55 @@ function userMappings() {
       dict(k, list(method(d, k)), step(method(d, "__setitem__", "b", 81))),
       chain(k, list(method(d, k)), step(method(second, "__setitem__", "e", 17)))
     ]),
+    dict(
+      "copy",
+      array(items(copy), items(d)),
+      assign("clone", method(d, "copy")),
+      step(method(copy, "__setitem__", "b", 40)),
+      step(method(d, "pop", "a"))
+    ),
+    dict("fromkeys", items(method(d, "fromkeys", array("b", "a", "b"), 17))),
+    dict("popitem", array(result, items(d)), assign("result", method(d, "popitem"))),
+    chain(
+      "clear",
+      array(items(d), items(first), items(second)),
+      step(method(d, "clear"))
+    ),
+    chain(
+      "copy",
+      array(items(copy), items(d)),
+      assign("clone", method(d, "copy")),
+      step(method(copy, "__setitem__", "a", -31)),
+      step(method(second, "__setitem__", "d", 23))
+    ),
+    chain("fromkeys", items(method(d, "fromkeys", array("x", "y", "x"), 5))),
+    chain(
+      "parents",
+      array(items(copy), items(d)),
+      assign("clone", field(d, "parents")),
+      step(method(second, "__setitem__", "e", 45)),
+      step(method(copy, "__setitem__", "c", -9))
+    ),
+    chain(
+      "pop",
+      array(result, method(d, "pop", "d", -1), items(d), items(first)),
+      assign("result", method(d, "pop", "c"))
+    ),
+    chain(
+      "popitem",
+      array(result, items(d), items(second)),
+      assign("result", method(d, "popitem"))
+    ),
+    chain(
+      "setdefault",
+      array(result, method(d, "setdefault", "x", 60), items(first), items(d)),
+      assign("result", method(d, "setdefault", "d", 90))
+    ),
+    chain(
+      "update",
+      array(items(d), items(first), items(second)),
+      step(method(d, "update", array(array("b", 11), array("d", 15), array("x", 6))))
+    ),
     dict(
       "get",
       array(method(d, "get", "b"), method(d, "get", "missing", -1), items(d))
@@ -191,8 +246,34 @@ function userMappings() {
   ];
 }
 
+function userString(k: string, text: string, wrapped: boolean, ...args: Arg[]) {
+  const output = method(d, k, ...args);
+  return probe(
+    "UserString." + k,
+    array(wrapped ? field(output, "data") : output, field(d, "data")),
+    [assign("bucket", col("UserString", text))]
+  );
+}
+
 export const collectionsCases = [
   ...userMappings(),
+  probe("UserList.copy", array(field(copy, "data"), field(d, "data")), [
+    assign("bucket", col("UserList", array(1, 2))),
+    assign("clone", method(d, "copy")),
+    step(method(copy, "append", 3)),
+    step(method(d, "append", 99))
+  ]),
+  userList("sort"),
+  probe(
+    "UserList.sort",
+    array(xs, field(d, "data"), result),
+    [
+      assign("bucket", col("UserList", array(-2, 3, 2, -3, 1))),
+      assign("xs", field(d, "data")),
+      assign("result", method(d, "sort", reverseByMagnitude))
+    ],
+    "user-list-stable-reverse-key"
+  ),
   userList("append", 3),
   userList("extend", array(1, 9)),
   userList("insert", -1, 8),
@@ -202,6 +283,29 @@ export const collectionsCases = [
   userList("count", 4),
   userList("reverse"),
   userList("clear"),
+  userString("center", "🦉A", true, 7, "."),
+  userString("count", "café café", false, col("UserString", "é"), 2),
+  userString("endswith", "a🦉bc", false, "🦉b", 0, -1),
+  userString("expandtabs", "x\ty\nxyz\t!", true, 4),
+  userString("find", "🦉aba", false, "a", 2),
+  userString("index", "abcdabc", false, "bc", 3),
+  userString("join", " / ", false, array("a", "b", "c")),
+  userString("ljust", "Hi", true, 5, "!"),
+  userString("lstrip", "xyxabcxy", true, "xy"),
+  userString("partition", "a--b--c", false, "--"),
+  userString("removeprefix", "p:p:rest", true, col("UserString", "p:")),
+  userString("removesuffix", "demo.txt.txt", true, ".txt"),
+  userString("replace", "ab-ab-ab", true, "ab", col("UserString", "X"), 2),
+  userString("rfind", "abcabcabc", false, col("UserString", "abc"), 0, -1),
+  userString("rindex", "🦉abcabc", false, "bc"),
+  userString("rjust", "abc", true, 7, "+"),
+  userString("rpartition", "a--b--c", false, "--"),
+  userString("rsplit", "a--b--c", false, "--", 1),
+  userString("rstrip", "xyxabcxy", true, "xy"),
+  userString("split", "one   two three", false, null, 1),
+  userString("splitlines", "a\nb\r\nc\rd", false, true),
+  userString("startswith", "préfixe", false, "é", 2),
+  userString("zfill", "-83", true, 6),
   ...["upper", "lower", "strip"].map((k) =>
     probe("UserString." + k, array(field(method(d, k), "data"), field(d, "data")), [
       assign("bucket", col("UserString", "  Café ZIRAN  "))
@@ -296,20 +400,7 @@ export const collectionsCases = [
   probe(
     "heapq.merge",
     list(
-      it(
-        "chain",
-        heap(
-          "merge",
-          array(-9, 5, -2),
-          array(9, -6, 2),
-          expr(
-            "key=operator.abs, reverse=True",
-            "{$keywords: {key: operator.abs, reverse: true}}",
-            'table.torecord({["$keywords"]=table.torecord({key=operator.abs, reverse=true})})',
-            'zx_props("$keywords",zx_props("key",operator(abs),"reverse",zx_bool(1)))'
-          )
-        )
-      )
+      it("chain", heap("merge", array(-9, 5, -2), array(9, -6, 2), reverseByMagnitude))
     ),
     [],
     "merge-reverse-stable-key"

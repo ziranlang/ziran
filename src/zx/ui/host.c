@@ -761,13 +761,26 @@ int zx_ui_frame_deadline_delay(void) {
   return frame_delay(0, 1);
 }
 
+/* Only report long background phases. Logging every empty poll would
+ * perturb display timing and evict the input that started the trace. */
+static void slow_phase(const char *phase, double start) {
+  if (zx_ui.frame_timing && zx_frame_clock() - start >= 1) {
+    zx_ui_frame_span(phase, start);
+  }
+}
+
 /* Runs the tasks and timers that are due. Returns whether there were any. */
 static int run_work(ZxRuntime *r) {
   int ran = 0;
 #ifndef ZX_NO_ASYNC
+  double tasks = zx_ui.frame_timing ? zx_frame_clock() : 0;
   ran = zx_async_step(r, ZX_FRAME_TASK_LIMIT);
+  slow_phase("async", tasks);
 #endif
-  return run_timers(r) || ran;
+  double timers = zx_ui.frame_timing ? zx_frame_clock() : 0;
+  int fired = run_timers(r);
+  slow_phase("timers", timers);
+  return fired || ran;
 }
 
 static uint64_t scroll_places(void) {
@@ -804,8 +817,10 @@ static int advance(double time, int moved) {
   int asks = tells && run_told_work();
   ZxRoots types_root = {zx_ui.runtime->roots, &asked.types, 2};
   zx_ui.runtime->roots = &types_root;
+  double callbacks = zx_ui.frame_timing ? zx_frame_clock() : 0;
   int changed = zx_frames_call_with_types(&zx_ui.frames, zx_ui.bundle, zx_ui.runtime,
                                           zx_ui.events, time, &asked);
+  slow_phase("callbacks", callbacks);
   if (asks || (!tells && run_work(zx_ui.runtime))) {
     changed = ZX_FRAME_REBUILD;
   }
@@ -858,7 +873,9 @@ static int advance(double time, int moved) {
       !zx_ui.pointer.capture && !zx_ui.page.active && moved == ZX_UI_UNCHANGED &&
       !zx_ui_panning() && !zx_ui_wheel_waits() && !ui_work_pending() &&
       !(zx_ui_input_waiting && zx_ui_input_waiting())) {
+    double collection = zx_ui.frame_timing ? zx_frame_clock() : 0;
     zx_collect(r);
+    slow_phase("collection", collection);
   }
   return ZX_UI_UNCHANGED;
 }

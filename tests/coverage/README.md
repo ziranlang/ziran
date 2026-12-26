@@ -853,15 +853,17 @@ before cases can pass. Missing language/library support remains a failure;
 untested sections stay unknown. These results do not measure host C compilation
 or establish C99 conformance. Fixtures avoid assuming host and portable `long` or pointer sizes match.
 
-Lua cases run first with the official Lua 5.1.5 interpreter. The runner
+Lua 5.1 manual cases run first with the official Lua 5.1.5 interpreter.
+LuaJIT extension cases, including BitOp, run in fresh states of the same
+`libluajit-5.1.so.2.1.1737090214` used to collect their names. The runner
+requires a probe for every inventory entry. For the stock interpreter it
 downloads its pinned archive once, verifies the SHA-256 and builds it in
 `~/.cache/ziran/coverage`. The interpreter's standard output and exit status
 are the expected result, and a case it rejects is a runner error. Each case is
 compiled once. The image then runs in the C interpreter (`ziran run`), as a
 generated native executable, and in the browser C/Wasm runtime using the same
 web builder and native bridge as a browser package. The browser module runs in
-Node without a display. Cases that reference Lua loading functions link the
-frontend sources, just as web packages do. Native cases use the production C
+Node without a display. Native cases use the production LLVM IR
 emitter, embedded images and entry functions, with distinct symbol names in one
 batch executable. The runtime and Lua provider compile once per measurement;
 each case executes in a fresh process and has its own working directory.

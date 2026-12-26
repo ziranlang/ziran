@@ -44,7 +44,7 @@ SUITES = {
     "typescript": ("TypeScript", "TypeScript language","The inventory counts syntax, ESNext and DOM declarations, and every pinned conformance file. Type-only successes leave runtime APIs untested. Diagnostic samples are separate. The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
     "python": ("Python", "Python 3.13 compatibility", "This inventory combines 92 abstract grammar alternatives, public builtins and their members, standard library modules and members, Tkinter and ttk exports, and four selected packages. Each entry has equal weight. An untested entry earns no passing credit. A passing row means its listed examples matched CPython output. It makes no claim about untested methods or inputs. Tk examples use a private Linux display and run on the ZX interpreter and native executable. Other examples also run on the engine a web build picks for them: the portable JavaScript interpreter, or the C/Wasm runtime on a page in headless Chromium. An example that reads standard input always uses the portable interpreter. The compiler uses CPython to parse the source. Saved images run independently."),
     "java": ("Java", "Java language","The inventory counts the most specific sections of chapters 3–18 of the Java SE 21 Language Specification. Each example runs on a reference JDK. Ziran compiles the same source to ZX and compares output on the ZX interpreter, portable JavaScript interpreter and native executable. A passing example covers only the behavior it exercises. Exported JDK types and their public and protected declarations count separately. libGDX has its own inventory."),
-    "lua": ("Lua", "Lua language","The inventory includes Lua 5.1 and the pinned LuaJIT library tables. Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
+    "lua": ("Lua", "Lua language", "Each case compares output and exit status on ZX, native and browser C/Wasm with its reference interpreter. The manual inventory covers language sections, grammar alternatives, metamethods and standard libraries. LuaJIT adds separate extension checks. Exercising every entry does not establish full conformance or C ABI compatibility."),
     "libgdx": ("libGDX", "libGDX core API", "The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled through the ZX interpreter, native and Chromium paths against upstream Java. The portable JavaScript runtime joins when a web build picks it. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions."),
     "raygui": ("raygui", "raygui C API", "The inventory counts raygui 5.0 functions, types, fields and constants. A C99 program compares style, state, controls and offscreen rendering against the official header and raylib 6.2. The same program compiles to one ZX image and runs on the interpreter, portable JavaScript, packaged Chromium and native executable. Browser controls compare state and rendered pixels against the pinned reference. Each passing case covers its listed inputs."),
     "direct2d": ("Direct2D", "Direct2D and DirectWrite C API", "The inventory counts exported functions, types, fields, constants and methods declared by the Direct2D 1.0 and DirectWrite 1.0 C interfaces in the pinned MinGW-w64 headers. Inherited methods count once, under their declaring interface. One C99 program runs against the system Direct2D on Windows, whose observations are recorded and pinned by hash, and against the portable Ziran module. Each result must agree on the ZX interpreter, portable JavaScript interpreter and native executable. Geometry areas and lengths are rounded to whole units and other floating-point values to thousandths. Drawings into WIC bitmaps compare nonempty pixel bounds, coverage, centroid and mean color. These cases do not verify windows, text layout or glyph rendering. Each passing case covers only its listed inputs."),
@@ -1389,6 +1389,23 @@ def compression_cards(suite):
     return cards
 
 
+def lua_references(suite):
+    manual = suite['sources'][0]['version']
+    interpreter = next(s['version'] for s in suite['sources'] if '/ftp/lua-' in s['url'])
+    jit = next(s['version'] for s in suite['sources'] if s['url'] == 'https://luajit.org/extensions.html')
+    return f'Lua {manual}', f'Lua {interpreter}', f'LuaJIT {jit}'
+
+
+def lua_breakdown(suite):
+    manual, interpreter, jit = lua_references(suite)
+    rows = []
+    for extension, label in ((False, f'{manual} manual ({interpreter})'), (True, f'{jit} extensions')):
+        states = Counter(f['status'] for f in suite['features'] if (f['category'] == 'LuaJIT') == extension)
+        rows.append(f'<strong>{escape(label)}</strong> · {states["pass"]} / {sum(states.values())} passed · '
+                    f'{states["fail"]} failing · {states["untested"]} untested')
+    return '<p>' + '<br>'.join(rows) + '</p>'
+
+
 def catalog_suite_card(name, suite):
     label = SUITES[name][0]
     category = next(key for key, (_, names) in GROUPS.items() if name in names)
@@ -1396,6 +1413,9 @@ def catalog_suite_card(name, suite):
     tag_anchor = reference_tag_anchor(name, url, f'{label} {version}')
     counts = catalog_counts(name, suite)
     scope = SUITES[name][1]
+    if name == 'lua':
+        manual, _, jit = lua_references(suite)
+        scope = f'{manual} + {jit}'
 
     def result_link(state, text):
         return evidence_ui.link(name, text, state=state)
@@ -1823,6 +1843,9 @@ def css_limits():
 
 def section(name, suite, measured):
     label, title, description = SUITES[name]
+    if name == 'lua':
+        manual, _, jit = lua_references(suite)
+        title = escape(f'{manual} and {jit} extensions')
     s = suite["summary"]
     rows = []
     docs = python_references(name, suite) if name in PY_LIB_SUITES else {}
@@ -2011,6 +2034,7 @@ def section(name, suite, measured):
           <h1 id="{name}-title">{title}</h1>
           {validation.provenance(suite, measured)}
           <p><strong>{passed:,} / {s['features']:,} {units} passed.</strong> {failed:,} failing · {untested:,} untested.</p>
+          {lua_breakdown(suite) if name == 'lua' else ''}
           <nav class="report-links" aria-label="{label} evidence">
             <a href="#{name}-features">Search inventory</a>
             <a href="#{name}-failures">Inventory failures ({s['failed']:,})</a>

@@ -77,4 +77,6 @@ under `tests/coverage/python/programs/dict_*.py`.
 For a focused update, use `generate.py --module builtins.dictionary`,
 `verify.py --module builtins.dictionary --output /tmp/zx-python-dictionary`,
 and `report.py --module builtins.dictionary /tmp/zx-python-dictionary/results.json`.
-The focused report preserves prior rows and their original verification scope.
+The focused report preserves other rows and their original verification scope.
+Pass `--aggregate-results` with the `verify-main.py` results file to refresh
+the six complete programs alongside the selected imports.

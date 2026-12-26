@@ -93,12 +93,12 @@ P = asserted behavior passed; C = limited checks only; F = failed.
 | `dateutil.tz` | [python-datetime/datetime.c](../../modules/python-datetime/datetime.c) | P | P | P | P | P | P |
 | `dateutil.easter` | [python-datetime/datetime.c](../../modules/python-datetime/datetime.c) | P | P | P | P | P | P |
 | `pendulum` | [python-datetime/datetime.c](../../modules/python-datetime/datetime.c) | P | P | P | P | P | P |
+| `dateutil.utils` | [python-datetime/datetime.c](../../modules/python-datetime/datetime.c) | P | P | P | P | P | P |
+| `dateutil.rrule` | [python-datetime/datetime.c](../../modules/python-datetime/datetime.c) | P | P | P | P | P | P |
+| `dateutil.zoneinfo` | [python-datetime/datetime.c](../../modules/python-datetime/datetime.c) | P | P | P | P | P | P |
 
-The six complete entry points: python passed (72 entries), ts passed (72 entries), js passed (72 entries), lua passed (72 entries), c99 passed (72 entries), java passed (72 entries).
+The six complete entry points: python passed (90 entries), ts passed (90 entries), js passed (90 entries), lua passed (90 entries), c99 passed (90 entries), java passed (90 entries).
 
 The Tk examples verify No and Cancel responses from real dialogs on a private display.
 
-The descriptor row comes from a separate focused six-frontend run. Earlier rows
-and complete entry-point results retain their original hashes and run scope.
-
-The complete entry-point results above retain their earlier input hashes. The current inventory contains 87 entries. This focused update did not rerun the aggregate programs.
+The descriptor row comes from a separate focused six-frontend run. Earlier individual rows retain their original hashes and run scope.

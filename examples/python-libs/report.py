@@ -9,7 +9,7 @@ import sys
 from generate import HERE, ROOT, LANGS, inventory
 from verify import digest
 
-def focused(modules, paths):
+def focused(modules, paths, aggregate_path):
     entries = inventory()
     known = {entry['module']: entry for entry in entries}
     if set(modules) - set(known):
@@ -31,13 +31,28 @@ def focused(modules, paths):
             if digest(ROOT / path) != sha:
                 raise SystemExit('Input changed after verification: ' + path)
         row.pop('log', None)
+    aggregate = None
+    if aggregate_path:
+        aggregate = json.loads(aggregate_path.read_text())
+        if len(aggregate) != len(LANGS) or {row['language'] for row in aggregate} != set(LANGS):
+            raise SystemExit('All six aggregate frontend results are required')
+        for row in aggregate:
+            if (row['status'] != 'passed' or row['verified_entries'] != len(entries)
+                    or not row.get('compiler_sha256') or not row.get('runner_sha256')
+                    or digest(ROOT / row['source']) != row['source_sha256']
+                    or any(digest(ROOT / name) != sha for name, sha in row['inputs'].items())):
+                raise SystemExit('Incomplete or stale aggregate evidence: ' + row['source'])
+            row.pop('log', None)
     path = HERE / 'verification.json'
     report = json.loads(path.read_text())
     report['modules'] = [row for row in report['modules'] if row['module'] not in modules] + rows
     now = datetime.now(timezone.utc).isoformat()
+    if aggregate:
+        report['aggregate'] = aggregate
+        report['aggregate_verified_at'] = now
     report['focused_checks'] = [check for check in report.get('focused_checks', []) if check['module'] not in modules] + [
         dict(module=name, verified_at=now,
-             scope='Six independent frontend programs; prior module and aggregate results retain their original input hashes and were not rerun.')
+             scope='Six independent frontend programs. Unselected modules retain their original input hashes.')
         for name in modules]
     path.write_text(json.dumps(report, indent=2) + '\n')
     path = HERE / 'MATRIX.md'
@@ -59,19 +74,27 @@ def focused(modules, paths):
             'The current inventory contains ' + str(len(entries)) +
             ' entries. This focused update did not rerun the aggregate programs.')
     text = re.sub(r'\nThe complete entry-point results above retain their earlier input hashes\.[^\n]*\n', '\n', text)
-    text = text.rstrip() + '\n\n' + note + '\n'
+    if aggregate:
+        summary = ', '.join(f"{row['language']} passed ({row['verified_entries']} entries)" for row in aggregate)
+        text = re.sub(r'The six complete entry points:[^\n]*', 'The six complete entry points: ' + summary + '.', text)
+        text = text.replace('Earlier rows\nand complete entry-point results retain their original hashes and run scope.',
+                            'Earlier individual rows retain their original hashes and run scope.')
+        text = text.rstrip() + '\n'
+    else:
+        text = text.rstrip() + '\n\n' + note + '\n'
     path.write_text(text)
     print('Updated focused matrix rows: ' + ', '.join(modules))
 
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--module', action='append')
+parser.add_argument('--aggregate-results', type=Path, help='Refresh all six complete programs alongside selected modules')
 parser.add_argument('results', type=Path, nargs='+')
 args = parser.parse_args()
 if args.module:
-    focused(args.module, args.results)
+    focused(args.module, args.results, args.aggregate_results)
     raise SystemExit(0)
-if len(args.results) != 2:
+if args.aggregate_results or len(args.results) != 2:
     parser.error('Full reporting requires module and aggregate results')
 
 rows = json.loads(args.results[0].read_text())

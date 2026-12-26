@@ -35,3 +35,20 @@ Omega ran Linux 7.2.12+deb13-amd64 on x86-64 with a powersave governor, 100 tick
 The first AB campaign in `results/editor` accepted 11 of 12 pairs. A UI rebuild changed the fingerprint during both arms of pair 11, which is excluded. Idle PSS medians were 337,353 and 337,359 KiB. Median paired savings were 1,208 KiB (interval −3,434 to 3,183, worst −14,735). The median of paired differences need not equal the difference of medians. This interrupted series remains exploratory. The standalone and guest bodies were reused from the measured build. The launcher rebuilt only host components.
 
 The separate `results/repeat` series started on UI `738a4333d0ec` and stopped at the second pair when another UI rebuild changed the input. Both attempts remain on disk and neither is pooled with another series. The native Werkzeug broker test built from `tests/workbook-broker.ts` passed in a fresh temporary home. `python3 -B editor_check.py` runs an untimed cross-check using ssconvert and openpyxl. It verifies both sheets, the precision format and all 4,097 rows on each save, then edits the surviving document after the first editor closes. Blank formatting may extend through column IV. Even one unexpected nonblank value in that range fails the check.
+
+## Primary result and decision
+
+`results/stable/AB.jsonl` and its adjacent compressed ledger are the complete campaign. Run `python3 -B paired_audit.py results/stable/AB.jsonl` and `python3 -B editor_cost.py results/stable/AB.jsonl`. All 12 pairs passed with UI `02fd450ea9ee` and the same production compiler. Three trials in each launch order started with each loader. The audit reconciled 323 process rollups. The sanitizer was no longer running. A separate UI process appeared during pair 11, the largest regression. That observation stays in the result. Ten-second memory pressure readings during this series were zero for both some and full.
+
+| Combined metric | Eager median | Borrowed median | Paired saving | 95% interval |
+| --- | ---: | ---: | ---: | ---: |
+| Recalculation PSS, KiB | 326,613 | 325,273.5 | 1,258 | −232.5 to 3,741.5 |
+| Undo and save PSS, KiB | 331,931 | 331,500 | 160 | −1,104.5 to 3,208.5 |
+| Idle PSS, KiB | 333,126 | 332,098.5 | 417.5 | −931.5 to 3,536 |
+| Idle private dirty, KiB | 247,454 | 246,454 | 1,510 | 108 to 2,552 |
+| Sampled peak PSS, KiB | 334,085 | 332,771 | 817.5 | −464.5 to 3,348.5 |
+| CPU ticks through idle | 294.5 | 293 | 0.5 | −7 to 4 |
+
+Median first nonblank frame moved from 362.62 to 369.40 ms for standalone and 420.19 to 431.54 ms for Werkzeug. Both paired intervals include zero. The worst pair cost 13,490 KiB more at idle. Private dirty memory decreased, but total idle savings were only 0.125% of the eager median and uncertain. Keep the existing loader. The primary result misses both 5% and 2 MiB. The [overlap estimate](overlap.md) also stops the binding and cross-image mapping route before implementation. No D versus C comparison exists. The [descriptor and rollback checks](resident.md) are controls only.
+
+The full first-call sanitizer run timed out at 1,200 seconds in its address-sanitized stage. A separate four-thread run passed 200 rounds. The full gate remains open. No chart, CSV, browser, installed-platform, sustained editing, tail latency or general platform qualification is claimed. No product selector, new service or migration is needed.

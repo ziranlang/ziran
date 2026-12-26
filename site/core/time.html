@@ -112,17 +112,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · c8a4dc694</p>
+          <p class="eyebrow">C99 module · 3496acd5f</p>
           <a
-            href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/gregorian.h"
+            href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/gregorian.h"
             >gregorian.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/zx-package.json"
+            href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/time/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac"
+            href="https://git.waozi.xyz/ziran/time/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c"
             >Pinned commit ↗</a
           >
         </div>
@@ -359,7 +359,7 @@ public class Main {
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">10 entries · 34 exports · 2 types</span>
+          <span class="muted">11 entries · 42 exports · 2 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -402,7 +402,7 @@ dayOrdinal: (date: number) =&gt; number</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/calendar.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/calendar.ts"
                 >Source · calendar.ts ↗</a
               >
               <div class="tags">
@@ -438,21 +438,23 @@ dayOrdinal: (date: number) =&gt; number</code></pre>
         <details
           class="entry"
           id="api-civil"
-          data-api-search="time/civil overlap, occurrence, isoweekdate, addmonths, adddays add days or months to a gregorian date, look up an iso week date, find recurring dates and measure interval overlap. adding a month clamps the day to the end of the month. recurrences skip dates that do not exist."
+          data-api-search="time/civil overlap, occurrence, isoweekdate, addmonths, adddays, buddhistdate, juliandate, juliandaynumber, dayofyear convert gregorian dates to julian and buddhist dates, add days or months, look up an iso week date, find recurring dates and measure interval overlap. adding a month clamps the day to the end of the month. recurrences skip dates that do not exist."
         >
           <summary>
             <div class="entry-title">
-              <code>time/civil</code><span class="entry-count">5 exports</span>
+              <code>time/civil</code><span class="entry-count">9 exports</span>
             </div>
             <span class="entry-symbols"
-              >overlap, occurrence, isoWeekDate, addMonths, addDays</span
+              >overlap, occurrence, isoWeekDate, addMonths, addDays, buddhistDate,
+              julianDate, julianDayNumber, dayOfYear</span
             >
           </summary>
           <div class="entry-body">
             <p class="entry-note">
-              Add days or months to a Gregorian date, look up an ISO week date, find
-              recurring dates and measure interval overlap. Adding a month clamps the
-              day to the end of the month. Recurrences skip dates that do not exist.
+              Convert Gregorian dates to Julian and Buddhist dates, add days or months,
+              look up an ISO week date, find recurring dates and measure interval
+              overlap. Adding a month clamps the day to the end of the month.
+              Recurrences skip dates that do not exist.
             </p>
             <div class="api-sub">
               <h3>Exports</h3>
@@ -462,13 +464,17 @@ dayOrdinal: (date: number) =&gt; number</code></pre>
 occurrence: (arg0: number, arg1: string, arg2: number, arg3: number) =&gt; number
 isoWeekDate: (arg0: number) =&gt; number
 addMonths: (arg0: number, arg1: number) =&gt; number
-addDays: (arg0: number, arg1: number) =&gt; number</code></pre>
+addDays: (arg0: number, arg1: number) =&gt; number
+buddhistDate: (arg0: number) =&gt; number
+julianDate: (arg0: number) =&gt; number
+julianDayNumber: (arg0: number) =&gt; number
+dayOfYear: (arg0: number) =&gt; number</code></pre>
             </div>
 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/civil.c"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/civil.c"
                 >Source · civil.c ↗</a
               >
               <div class="tags">
@@ -530,7 +536,7 @@ clockRequest: (arg0: number, arg1?: number, arg2?: number, arg3?: number) =&gt; 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/clock.c"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/clock.c"
                 >Source · clock.c ↗</a
               >
               <div class="tags">
@@ -589,7 +595,7 @@ clockRequest: (arg0: number, arg1?: number, arg2?: number, arg3?: number) =&gt; 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/duration.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/duration.ts"
                 >Source · duration.ts ↗</a
               >
               <div class="tags">
@@ -659,7 +665,7 @@ monthGrid: (date: number, offset?: number, firstWeekday?: number) =&gt; Month</c
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/month.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/month.ts"
                 >Source · month.ts ↗</a
               >
               <div class="tags">
@@ -724,7 +730,7 @@ pickerOffset: (row: number, visible: number, count: number) =&gt; number</code><
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/picker.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/picker.ts"
                 >Source · picker.ts ↗</a
               >
               <div class="tags">
@@ -759,31 +765,99 @@ pickerOffset: (row: number, visible: number, count: number) =&gt; number</code><
         </details>
         <details
           class="entry"
-          id="api-rfc3339"
-          data-api-search="time/rfc3339 parserfc3339 parse a timestamp with its utc offset and fractional seconds into unix milliseconds."
+          id="api-recurrence"
+          data-api-search="time/recurrence expandrrule expand a bounded icalendar rule into date or date-time occurrences with interval, count and selection filters."
         >
           <summary>
             <div class="entry-title">
-              <code>time/rfc3339</code><span class="entry-count">1 export</span>
+              <code>time/recurrence</code><span class="entry-count">1 export</span>
             </div>
-            <span class="entry-symbols">parseRfc3339</span>
+            <span class="entry-symbols">expandRRule</span>
           </summary>
           <div class="entry-body">
             <p class="entry-note">
-              Parse a timestamp with its UTC offset and fractional seconds into Unix
-              milliseconds.
+              Expand a bounded iCalendar rule into date or date-time occurrences with
+              interval, count and selection filters.
             </p>
             <div class="api-sub">
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">parseRfc3339: (text: string) =&gt; number</code></pre>
+              ><code class="language-typescript">expandRRule: (arg0: string, arg1: string, arg2: number) =&gt; string[] | null</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>expandRRule → returns null when absent</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/recurrence.c"
+                >Source · recurrence.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_recurrence/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_recurrence/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_recurrence/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_recurrence/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_recurrence/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_recurrence/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
+          </div>
+        </details>
+        <details
+          class="entry"
+          id="api-rfc3339"
+          data-api-search="time/rfc3339 parserfc3339, normalizerfc3339, normalizeixdtf parse unix milliseconds or normalize rfc 3339 and annotated timestamps to utc while preserving fractional digits and leap seconds."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>time/rfc3339</code><span class="entry-count">3 exports</span>
+            </div>
+            <span class="entry-symbols"
+              >parseRfc3339, normalizeRfc3339, normalizeIxdtf</span
+            >
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Parse Unix milliseconds or normalize RFC 3339 and annotated timestamps to
+              UTC while preserving fractional digits and leap seconds.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">parseRfc3339: (text: string) =&gt; number
+normalizeRfc3339: (text: string) =&gt; string
+normalizeIxdtf: (text: string) =&gt; string</code></pre>
             </div>
 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/rfc3339.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/rfc3339.ts"
                 >Source · rfc3339.ts ↗</a
               >
               <div class="tags">
@@ -848,7 +922,7 @@ moonPhase: SkyAt</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/sky.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/sky.ts"
                 >Source · sky.ts ↗</a
               >
               <div class="tags">
@@ -917,7 +991,7 @@ fromLocalMinute: (date: number, minute: number) =&gt; number</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/time.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/time.ts"
                 >Source · time.ts ↗</a
               >
               <div class="tags">
@@ -953,31 +1027,33 @@ fromLocalMinute: (date: number, minute: number) =&gt; number</code></pre>
         <details
           class="entry"
           id="api-utc"
-          data-api-search="time/utc formatutc, parseutc convert between utc strings and unix milliseconds. formatted output includes milliseconds when they are nonzero."
+          data-api-search="time/utc formatutc, parseutc, parseisodate read iso calendar, ordinal and week dates. convert between utc strings and unix milliseconds. formatted output includes milliseconds when they are nonzero."
         >
           <summary>
             <div class="entry-title">
-              <code>time/utc</code><span class="entry-count">2 exports</span>
+              <code>time/utc</code><span class="entry-count">3 exports</span>
             </div>
-            <span class="entry-symbols">formatUtc, parseUtc</span>
+            <span class="entry-symbols">formatUtc, parseUtc, parseIsoDate</span>
           </summary>
           <div class="entry-body">
             <p class="entry-note">
-              Convert between UTC strings and Unix milliseconds. Formatted output
-              includes milliseconds when they are nonzero.
+              Read ISO calendar, ordinal and week dates. Convert between UTC strings and
+              Unix milliseconds. Formatted output includes milliseconds when they are
+              nonzero.
             </p>
             <div class="api-sub">
               <h3>Exports</h3>
               <pre
                 class="signatures"
               ><code class="language-typescript">formatUtc: (milliseconds: number) =&gt; string
-parseUtc: (text: string) =&gt; number</code></pre>
+parseUtc: (text: string) =&gt; number
+parseIsoDate: (text: string) =&gt; number</code></pre>
             </div>
 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/utc.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/utc.ts"
                 >Source · utc.ts ↗</a
               >
               <div class="tags">
@@ -1043,7 +1119,7 @@ static inline int ziran_days_weekday(double days);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/gregorian.h"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/gregorian.h"
                 >Header · gregorian.h ↗</a
               >
             </div>
@@ -1063,7 +1139,7 @@ static inline double ziran_zone_compatible(double local, ZiranZoneOffset offset,
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/zone.h"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/zone.h"
                 >Header · zone.h ↗</a
               >
             </div>
@@ -1082,7 +1158,7 @@ static inline double ziran_zone_compatible(double local, ZiranZoneOffset offset,
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/clock-host.h"
+                href="https://git.waozi.xyz/ziran/time/src/commit/3496acd5f94d2f076ac04e9c41c03d558cea834c/clock-host.h"
                 >Header · clock-host.h ↗</a
               >
             </div>

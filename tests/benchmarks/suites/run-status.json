@@ -102,22 +102,22 @@
     },
     "shovey": {
       "report": "site/assets/shovey-benchmarks-linux.json",
-      "sha256": "1c56b4e79b278725918645b699ce1697e4825183787dcead4efc5f577b5f106b",
-      "measured": "2026-12-19T08:04:49+00:00",
+      "sha256": "7d3df1ee0db4137b95a90fba57d6c489a97b82ff4eec319af59d15b49ddc01e8",
+      "measured": "2026-12-23T00:37:42+00:00",
       "metrics": 26,
       "alternating_pairs": 7,
       "levels": 176,
-      "speedup": 0.43303207264256316,
+      "speedup": 1.2823603159443333,
       "verdict": "missed",
-      "summary": "tests/benchmarks/suites/shovey-current-20261219.md",
+      "summary": "tests/benchmarks/suites/shovey-current-20261223.md",
       "configuration": "zx01-aot"
     },
     "shovey-phases": {
       "report": "site/assets/shovey-phases-linux.json",
-      "sha256": "37a6c14ba6afb05963fbd3b236e0e14446409a16f93b6f018bc00c6889f3263e",
-      "measured": "2026-12-19T08:16:57+00:00",
+      "sha256": "40f2d3a05db30f54083b8f35b7e714de5493c5ec134ec72df1d504ab52e7997e",
+      "measured": "2026-12-23T00:42:01+00:00",
       "samples_per_runtime": 7,
-      "summary": "tests/benchmarks/suites/shovey-current-20261219.md"
+      "summary": "tests/benchmarks/suites/shovey-current-20261223.md"
     },
     "cleverwasm": {
       "report": "site/assets/cleverwasm-benchmarks-linux.json",
@@ -149,7 +149,7 @@
   "open": {
     "cleverwasm": "The full December 17 archive paired 152 of 162 inputs. ZX04 took 219.18 times as long on the geometric mean of warm medians. All paired inputs favored cleverWASM.",
     "wasm4": "ZX01 takes 1.24 times as long as stock WASM-4 across nine paired median ratios and wins three workloads. Monochrome sprites have the largest gap at 1.96 times the stock median.",
-    "shovey": "ZX01 AOT took 7,529.470 ms versus 3,260.502 ms for stock L\u00d6VE across seven rendered pairs. The 2\u00d7 goal remains open. JSON parsing and campaign actions are the largest measured gaps.",
+    "shovey": "ZX01 AOT took 1,724.481 ms versus 2,211.406 ms for stock L\u00d6VE across seven rendered pairs. The 2\u00d7 goal remains open. Campaign actions took 949.119 ms versus 68.348 ms.",
     "android": "Downloaded ZX01 execution and ARMv7 checks do not establish ARM64 native promotion or Android performance parity."
   }
 }

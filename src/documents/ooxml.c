@@ -193,6 +193,29 @@ done:
   return ok;
 }
 
+/* Only direct formatting applies here. A field or a style can contain its own
+   property trees, which must not affect the enclosing paragraph or run. */
+static bool properties(XmlReader *x, bool bullet, XmlText *out) {
+  int depth = x->depth;
+  bool hidden = false;
+  while (xml_child(x, depth)) {
+    if (bullet && xml_is(x, DRAWING, "buChar")) {
+      const char *marker = xml_get(x, XML_NONE, "char");
+      if (marker && *marker) {
+        xml_put(out, marker);
+        xml_put(out, " ");
+      }
+    } else if (!bullet && xml_is(x, WORD, "vanish")) {
+      hidden = xml_true(xml_get(x, WORD, "val"), true);
+    }
+    if (!xml_skip(x)) {
+      return false;
+    }
+  }
+  /* After rPr closes, the reader is at the enclosing run's depth. */
+  return !x->problem && (!hidden || xml_skip(x));
+}
+
 static bool extract(ZiranZipArchive *zip, Part part, bool slide, XmlText *out) {
   Document *doc =
       open_document(zip, part, slide ? PRESENTATION : WORD, slide ? "sld" : "document");
@@ -204,8 +227,12 @@ static bool extract(ZiranZipArchive *zip, Part part, bool slide, XmlText *out) {
   bool body = slide, seen = false;
   /* A Word text box can contain paragraphs inside a drawing in a run. */
   int paragraphs[XML_DEPTH], count = 0, text = 0;
+  bool runs[XML_DEPTH + 1] = {false};
   XmlEvent event;
   while ((event = xml_next(x)) != XML_END && event != XML_FAILED && !out->failed) {
+    if (event == XML_OPEN) {
+      runs[x->depth] = xml_is(x, WORD, "r");
+    }
     if (event == XML_CLOSE) {
       if (x->depth < text) {
         text = 0;
@@ -228,6 +255,12 @@ static bool extract(ZiranZipArchive *zip, Part part, bool slide, XmlText *out) {
       } else if (!xml_skip(x)) {
         break;
       }
+    } else if (count && ((slide && x->depth == paragraphs[count - 1] + 1 &&
+                          xml_is(x, DRAWING, "pPr")) ||
+                         (!slide && runs[x->depth - 1] && xml_is(x, WORD, "rPr")))) {
+      if (!properties(x, slide, out)) {
+        break;
+      }
     } else if (xml_is(x, WORD, "del") || xml_is(x, WORD, "moveFrom") ||
                xml_is(x, ns, "pPr") || xml_is(x, ns, "rPr")) {
       if (!xml_skip(x)) {
@@ -241,7 +274,11 @@ static bool extract(ZiranZipArchive *zip, Part part, bool slide, XmlText *out) {
       paragraphs[count++] = x->depth;
     } else if (count && xml_is(x, ns, "t")) {
       text = x->depth;
-    } else if (count && xml_is(x, ns, "tab")) {
+    } else if (count && !slide && xml_is(x, WORD, "noBreakHyphen")) {
+      xml_put(out, "\xe2\x80\x91");
+    } else if (count && !slide && xml_is(x, WORD, "softHyphen")) {
+      xml_put(out, "\xc2\xad");
+    } else if (count && !slide && (xml_is(x, WORD, "tab") || xml_is(x, WORD, "ptab"))) {
       xml_put(out, "\t");
     } else if (count && (xml_is(x, ns, "br") || (!slide && xml_is(x, WORD, "cr")))) {
       xml_put(out, "\n");
@@ -273,6 +310,10 @@ static bool presentation(ZiranZipArchive *zip, Part main_part, Links *links,
     list = true;
     while (xml_child(x, 2)) {
       const char *id = xml_get(x, REL, "id");
+      int64_t number = xml_integer(xml_get(x, XML_NONE, "id"), -1);
+      if (number < 256 || number > 2147483647) {
+        goto done;
+      }
       Link *link = id ? lookup(links, id) : NULL;
       if (!xml_is(x, PRESENTATION, "sldId") || !link || !link->part ||
           used[link->part - zip->entries]) {

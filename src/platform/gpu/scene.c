@@ -679,6 +679,7 @@ static void glyph_page_close(GpuBuilder *b) {
   } else {
     GpuTexture *t = &s->textures[a->page];
     t->height = height;
+    t->glyph_page = 1;
     t->mask = page->mask;
     t->id = page->id;
     t->image = page;
@@ -1210,7 +1211,10 @@ int gpu_builder_glyph_image(GpuBuilder *b, GpuImage *mask, float x, float y, flo
   }
   float uv[4] = {(tx + u0 * mask->width) / GPU_ATLAS_EDGE, ty + v0 * mask->height,
                  (tx + u1 * mask->width) / GPU_ATLAS_EDGE, ty + v1 * mask->height};
-  b->source = mask->id;
+  /* A new label can move every following mask on the page. Identify this
+   * sample by its immutable mask and original crop, before atlas packing. */
+  const float crop[4] = {u0, v0, u1, v1};
+  b->source = mask->id ^ hash((const unsigned char *)crop, sizeof crop);
   return quad(b, a->page, x, y, w, h, 0, 0, mask->mask + 1, c, uv);
 }
 
@@ -2045,7 +2049,7 @@ static uint64_t hash(const unsigned char *p, size_t n) {
 }
 
 static uint64_t damage_key(const GpuVertex *x, uint64_t source, uint64_t clips,
-                           int kind) {
+                           int kind, int glyph_page) {
   uint64_t words[3] = {source, clips, (uint64_t)kind};
   unsigned char bytes[sizeof(GpuVertex) + 6 * sizeof(float) + sizeof words];
   size_t n = 0;
@@ -2055,8 +2059,12 @@ static uint64_t damage_key(const GpuVertex *x, uint64_t source, uint64_t clips,
   n += 2 * sizeof(float);
   memcpy(bytes + n, x[2].position, 2 * sizeof(float));
   n += 2 * sizeof(float);
-  memcpy(bytes + n, x[5].uv, 2 * sizeof(float));
-  n += 2 * sizeof(float);
+  if (glyph_page) {
+    memset(bytes + offsetof(GpuVertex, uv), 0, sizeof x->uv);
+  } else {
+    memcpy(bytes + n, x[5].uv, 2 * sizeof(float));
+    n += 2 * sizeof(float);
+  }
   memcpy(bytes + n, words, sizeof words);
   n += sizeof words;
   return hash(bytes, n);
@@ -2102,7 +2110,8 @@ static void finish(GpuScene *s) {
               hash((const unsigned char *)g->clips, g->clip_count * sizeof(GpuClip));
           need_clips = 0;
         }
-        q->key = damage_key(x, q->source ? q->source : texture, clips, g->kind);
+        q->key = damage_key(x, q->source || (t && t->glyph_page) ? q->source : texture,
+                            clips, g->kind, t && t->glyph_page);
       }
       g->translated_fill &=
           x->params[1] == 0 && x->params[2] <= 1 && x->params[3] == 0 &&

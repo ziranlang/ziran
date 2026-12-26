@@ -89,6 +89,8 @@ import { filePaths } from "./filePaths.ts";
 import { midi } from "./midi.ts";
 import { swingResources } from "./swingResources.ts";
 import { swingChoosers } from "./swingChoosers.ts";
+import { dateFormats } from "./dateFormats.ts";
+import { jmxValues } from "./jmxValues.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -566,5 +568,7 @@ methods.push(
   ...midi,
   ...swingResources,
   ...swingChoosers,
+  ...dateFormats,
+  ...jmxValues,
   ...splitting
 );

@@ -1,0 +1,1356 @@
+diff --git a/frontends/c99/c99.h b/frontends/c99/c99.h
+index 76f0fab..8cea433 100644
+--- a/frontends/c99/c99.h
++++ b/frontends/c99/c99.h
+@@ -21,6 +21,16 @@ typedef struct CScope CScope;
+ typedef struct CFn CFn;
+ typedef struct C99 C99;
+ typedef struct CHide CHide;
++typedef struct CParseEvent CParseEvent;
++
++/* Parsing imports and anonymous records have ordered, cross-unit effects.
++ * A reused syntax tree replays these events through the current frontend. */
++struct CParseEvent {
++  CRecord *record;
++  CExpr *call;
++  const char *name;
++  CParseEvent *next;
++};
+ 
+ struct CMember {
+   const char *name;
+@@ -372,6 +382,11 @@ struct C99 {
+   int separate_main;        /* the entry has to call main instead of being it */
+   int measure_names;
+   uint64_t name_lookups, name_probes;
++  void *preprocess_cache;
++  const unsigned char *cached_syntax;
++  size_t cached_syntax_length;
++  CParseEvent *parse_events, *last_parse_event;
++  int reused_syntax;
+ };
+ 
+ void c99_frontend(C99 *c);
+@@ -380,6 +395,7 @@ void c99_lex(C99 *c, const char *path, const char *text, size_t length);
+ _Noreturn void c99_error(C99 *c, size_t line, const char *file, const char *format,
+                          ...);
+ void c99_preprocess(C99 *c);
++void c99_cache_syntax(C99 *c, const void *bytes, size_t length);
+ CType *c99_new_type(C99 *c, int kind);
+ CType *c99_int_type(int kind);
+ int c99_is_complex(CType *);
+diff --git a/frontends/c99/parser.c b/frontends/c99/parser.c
+index b9fa09c..24b2717 100644
+--- a/frontends/c99/parser.c
++++ b/frontends/c99/parser.c
+@@ -67,6 +67,27 @@ static void *node_memory(C99 *c, size_t size) {
+   return source_alloc(&c->frontend->arena, size);
+ }
+ 
++static const char *anonymous_name(C99 *c) {
++  static int anonymous_count = 0;
++  char tag[32];
++  snprintf(tag, sizeof tag, "<anonymous.%d>", anonymous_count++);
++  return source_text(&c->frontend->arena, tag, strlen(tag));
++}
++
++static void parse_event(C99 *c, CRecord *record, CExpr *call, const char *name) {
++  if (!c->preprocess_cache) {
++    return;
++  }
++  CParseEvent *event = node_memory(c, sizeof *event);
++  *event = (CParseEvent){.record = record, .call = call, .name = name};
++  if (c->last_parse_event) {
++    c->last_parse_event->next = event;
++  } else {
++    c->parse_events = event;
++  }
++  c->last_parse_event = event;
++}
++
+ static CExpr *new_expr(C99 *c, int expr_kind) {
+   CExpr *e = node_memory(c, sizeof *e);
+   *e = (CExpr){.kind = expr_kind, .line = c->line, .file = c->file};
+@@ -385,14 +406,10 @@ static CRecord *record_specifier(C99 *c, int is_union, const char *tag) {
+                 is_union ? "union" : "struct");
+     }
+   } else {
+-    static int anonymous_count = 0;
+-    char tag_buffer[32];
+-    snprintf(tag_buffer, sizeof tag_buffer, "<anonymous.%d>", anonymous_count++);
+-    size_t length = strlen(tag_buffer);
+-    char *name = node_memory(c, length + 1);
+-    memcpy(name, tag_buffer, length + 1);
++    const char *name = anonymous_name(c);
+     record = node_memory(c, sizeof *record);
+     *record = (CRecord){.tag = name, .is_union = is_union};
++    parse_event(c, record, NULL, NULL);
+     record->next = c->scope->records;
+     c->scope->records = record;
+   }
+@@ -1154,6 +1171,7 @@ static CExpr *postfix_expression(C99 *c) {
+           c99_error(c, call->line, call->file, "imports require string literals");
+         }
+         const char *name = source_text(&c->frontend->arena, path->text, path->length);
++        parse_event(c, NULL, call, name);
+         call->import = frontend_import(c->frontend, c->module, name);
+         c->module->needs_javascript_regexp |=
+             !strcmp(name, "ziran/javascript/regexp.c");
+@@ -2573,9 +2591,14 @@ Node *c99_print_program(C99 *c) {
+   return source_print_line(&c->module->source, at, arg->text, length);
+ }
+ 
++#include "syntax_cache.h"
++
+ void c99_parse(C99 *c) {
+   c->measure_names = compiler_profile_enabled();
+   c->name_lookups = c->name_probes = 0;
++  if (ast_read(c)) {
++    return;
++  }
+   push_scope(c);
+   c->file_scope = c->scope;
+   while (kind(c) != C_TOK_END) {
+@@ -2603,6 +2626,7 @@ void c99_parse(C99 *c) {
+   c->tokens = NULL;
+   c->capacity_tokens = c->count = c->at = 0;
+   pop_scope(c);
++  ast_write(c);
+   compiler_profile_count("c99.names.lookups", c->name_lookups);
+   compiler_profile_count("c99.names.probes", c->name_probes);
+ }
+diff --git a/frontends/c99/preproc.c b/frontends/c99/preproc.c
+index 6dd5ce0..b65bba8 100644
+--- a/frontends/c99/preproc.c
++++ b/frontends/c99/preproc.c
+@@ -1114,6 +1114,8 @@ static char *include_source(C99 *c, const char *spelling, size_t line, const cha
+   return text;
+ }
+ 
++#include "preprocess_cache.h"
++
+ typedef enum { BRANCH_WAITING, BRANCH_ACTIVE, BRANCH_PAST } CBranch;
+ 
+ struct C99HeaderTokens {
+@@ -1160,6 +1162,10 @@ static CTok *header_tokens(C99 *c, const char *path, const char *text, size_t le
+ }
+ 
+ void c99_preprocess(C99 *c) {
++  CppCache cache = {0};
++  if (cpp_cache_read(c, &cache)) {
++    return;
++  }
+   /* All expansion streams share macros and hide sets. Their lifetime ends
+      before parsing, including definitions removed by #undef or replaced. */
+   Arena scratch = {0};
+@@ -1410,6 +1416,9 @@ void c99_preprocess(C99 *c) {
+         }
+         const char *resolved = NULL;
+         char *text = include_source(c, spelling, t.line, t.file, angle, &resolved);
++        if (cache.path) {
++          cpp_include(c, &cache, spelling, t.line, t.file, angle, resolved, text);
++        }
+         size_t count;
+         CTok *included = header_tokens(c, resolved, text, strlen(text), &count);
+         Input *saved = source_alloc(&scratch, sizeof *saved);
+@@ -1457,4 +1466,9 @@ void c99_preprocess(C99 *c) {
+   c->count = p.out_count;
+   c->capacity_tokens = p.out_capacity;
+   c->at = 0;
++  if (cache.path) {
++    CppCache *saved = source_alloc(&c->frontend->arena, sizeof *saved);
++    *saved = cache;
++    c->preprocess_cache = saved;
++  }
+ }
+diff --git a/semantics/binding/modules.c b/semantics/binding/modules.c
+index 888940e..fc54200 100644
+--- a/semantics/binding/modules.c
++++ b/semantics/binding/modules.c
+@@ -2270,7 +2270,7 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
+     compiler_profile_enter(&phase, "c99.parse", m->path);
+     c99_parse(c);
+     compiler_profile_leave(&phase);
+-    compiler_profile_count("c99.modules.parsed", 1);
++    compiler_profile_count("c99.modules.parsed", !c->reused_syntax);
+     if (!m->next && (m->tree = c99_print_program(c))) {
+       goto parsed;
+     }
+diff --git a/tools/test_compiler_profile.py b/tools/test_compiler_profile.py
+index 85d102f..d7bd86c 100644
+--- a/tools/test_compiler_profile.py
++++ b/tools/test_compiler_profile.py
+@@ -50,7 +50,8 @@ def main():
+             if case.startswith("react/"):
+                 assert {"c99.lex", "c99.preprocess", "c99.parse", "c99.prepare", "c99.lower"} <= phases
+                 counter = next(r for r in result["records"] if r["phase"] == "c99.modules.parsed")
+-                assert counter["count"] > 10
++                reused = sum(r["count"] for r in result["records"] if r["phase"] == "c99.parse.cache.hits")
++                assert counter["count"] + reused > 10
+             subprocess.run([str(COMPILER), "inspect", str(measured)], env=env,
+                            capture_output=True, check=True)
+ 
+diff --git a/frontends/c99/preprocess_cache.h b/frontends/c99/preprocess_cache.h
+new file mode 100644
+index 0000000..5d90705
+--- /dev/null
++++ b/frontends/c99/preprocess_cache.h
+@@ -0,0 +1,340 @@
++#ifndef ZIRAN_C99_PREPROCESS_CACHE_H
++#define ZIRAN_C99_PREPROCESS_CACHE_H
++
++#include "../../../zx/sha256.h"
++#include <errno.h>
++
++/* A parsed C99 syntax snapshot, not a linked module or a ZX image.
++ * Include requests are replayed through the live resolver in their original
++ * order. Neither timestamps nor previously resolved paths validate headers.
++ * The executable identity and schema bind the host-private record to this
++ * compiler. No pointers or app-specific module/function slots are persisted. */
++typedef struct CppInclude {
++  const char *spelling, *from, *resolved;
++  size_t line;
++  int angle;
++  char digest[65];
++  struct CppInclude *next;
++} CppInclude;
++
++typedef struct {
++  const char *directory, *path;
++  char key[65];
++  CppInclude *first, *last;
++  size_t includes;
++} CppCache;
++
++typedef struct {
++  unsigned char *bytes;
++  size_t size, capacity;
++} CppBuffer;
++
++typedef struct {
++  const unsigned char *at, *end;
++  C99 *c;
++  const CppCache *cache;
++} CppReader;
++
++static _Noreturn void cpp_invalid(const CppCache *cache, const char *why) {
++  zx_error("invalid C99 preprocessing cache %s (%s); remove that record and retry",
++           cache->path, why);
++}
++
++static void cpp_bytes(CppBuffer *b, const void *bytes, size_t length) {
++  if (length > SIZE_MAX - b->size) {
++    zx_error("C99 preprocessing cache size overflow");
++  }
++  size_t needed = b->size + length;
++  if (needed > b->capacity) {
++    size_t capacity = b->capacity ? b->capacity : 4096;
++    while (capacity < needed) {
++      capacity = capacity > SIZE_MAX / 2 ? needed : capacity * 2;
++    }
++    unsigned char *next = realloc(b->bytes, capacity);
++    if (!next) {
++      zx_error("out of memory");
++    }
++    b->bytes = next;
++    b->capacity = capacity;
++  }
++  if (length) {
++    memcpy(b->bytes + b->size, bytes, length);
++  }
++  b->size = needed;
++}
++
++static void cpp_word(CppBuffer *b, uint64_t value) {
++  unsigned char bytes[8];
++  for (unsigned i = 0; i < 8; i++) {
++    bytes[i] = (unsigned char)(value >> (i * 8));
++  }
++  cpp_bytes(b, bytes, sizeof bytes);
++}
++
++static void cpp_string(CppBuffer *b, const char *text) {
++  /* Zero is null; a present empty string has length one. */
++  size_t length = text ? strlen(text) : 0;
++  cpp_word(b, text ? length + 1 : 0);
++  cpp_bytes(b, text, text ? length + 1 : 0);
++}
++
++static const unsigned char *cpp_take(CppReader *r, size_t length) {
++  if (length > (size_t)(r->end - r->at)) {
++    cpp_invalid(r->cache, "truncated record");
++  }
++  const unsigned char *at = r->at;
++  r->at += length;
++  return at;
++}
++
++static uint64_t cpp_read_word(CppReader *r) {
++  const unsigned char *bytes = cpp_take(r, 8);
++  uint64_t value = 0;
++  for (unsigned i = 0; i < 8; i++) {
++    value |= (uint64_t)bytes[i] << (i * 8);
++  }
++  return value;
++}
++
++static size_t cpp_read_size(CppReader *r) {
++  uint64_t size = cpp_read_word(r);
++  if (size > SIZE_MAX) {
++    cpp_invalid(r->cache, "size is not representable on this host");
++  }
++  return (size_t)size;
++}
++
++static const char *cpp_read_string(CppReader *r) {
++  size_t size = cpp_read_size(r);
++  if (!size) {
++    return NULL;
++  }
++  const char *bytes = (const char *)cpp_take(r, size);
++  if (bytes[size - 1] || memchr(bytes, 0, size - 1)) {
++    cpp_invalid(r->cache, "embedded NUL in a name or path");
++  }
++  return bytes;
++}
++
++static const char *cpp_required_string(CppReader *r) {
++  const char *text = cpp_read_string(r);
++  if (!text || !*text) {
++    cpp_invalid(r->cache, "missing include name or path");
++  }
++  return text;
++}
++
++static void cpp_identity(ZxSha256 *hash) {
++  /* Resolve the running inode on Linux, even if another build has atomically
++   * replaced its pathname. Cache once for the lifetime of these loaded bytes. */
++  static char identity[65];
++  if (!*identity) {
++    HostFileInfo info;
++#ifdef __linux__
++    if (host_stat("/proc/self/exe", 1, &info)) {
++      zx_error("cannot identify the running compiler for C99 preprocessing cache");
++    }
++#else
++    char *executable = host_executable_path();
++    if (!executable || host_stat(executable, 1, &info)) {
++      free(executable);
++      zx_error("cannot identify the running compiler for C99 preprocessing cache");
++    }
++    free(executable);
++#endif
++    ZxSha256 build = zx_sha256_begin();
++    const char schema[] = "ziran-c99-syntax-3";
++    zx_sha256_update(&build, schema, sizeof schema);
++#ifndef _WIN32
++    zx_sha256_update(&build, &info.device, sizeof info.device);
++    zx_sha256_update(&build, &info.inode, sizeof info.inode);
++#endif
++    zx_sha256_update(&build, &info.changed_ns, sizeof info.changed_ns);
++    zx_sha256_update(&build, &info.size, sizeof info.size);
++    zx_sha256_finish(build, identity);
++  }
++  zx_sha256_update(hash, identity, 64);
++}
++
++static int cpp_entry(C99 *c, CppCache *cache) {
++  const char *setting = getenv("ZIRAN_C99_CACHE");
++  if (setting && strcmp(setting, "0") && strcmp(setting, "1")) {
++    zx_error("ZIRAN_C99_CACHE must be 0 or 1");
++  }
++  if (!setting || !strcmp(setting, "0")) {
++    return 0;
++  }
++  Frontend *f = c->frontend;
++  Arena *arena = &f->arena;
++  const Source *source = &c->module->source;
++  ZxSha256 hash = zx_sha256_begin();
++  cpp_identity(&hash);
++  zx_sha256_update(&hash, f->compiler_root, strlen(f->compiler_root) + 1);
++  zx_sha256_update(&hash, source->path, strlen(source->path) + 1);
++  zx_sha256_update(&hash, source->text, source->length);
++  zx_sha256_finish(hash, cache->key);
++  const char *base = package_project_cache(arena, f->compiler_root);
++  cache->directory = package_path(arena, base, "compiler/c99-preprocess");
++  char slot[65];
++  zx_sha256_hex(source->path, strlen(source->path), slot);
++  cache->path = package_path(arena, cache->directory, slot);
++  return 1;
++}
++
++static CppInclude *cpp_include(C99 *c, CppCache *cache, const char *spelling,
++                               size_t line, const char *from, int angle,
++                               const char *resolved, const char *text) {
++  CppInclude *input = source_alloc(&c->frontend->arena, sizeof *input);
++  input->spelling = spelling;
++  input->from = from;
++  input->resolved = resolved;
++  input->line = line;
++  input->angle = angle;
++  zx_sha256_hex(text, strlen(text), input->digest);
++  if (cache->last) {
++    cache->last->next = input;
++  } else {
++    cache->first = input;
++  }
++  cache->last = input;
++  cache->includes++;
++  return input;
++}
++
++static int cpp_cache_read(C99 *c, CppCache *cache) {
++  if (!cpp_entry(c, cache)) {
++    return 0;
++  }
++  HostFileInfo info;
++  if (host_stat(cache->directory, 0, &info)) {
++    if (errno == ENOENT) {
++      goto miss;
++    }
++    zx_error("cannot inspect C99 preprocessing cache %s", cache->directory);
++  }
++  if (!host_private_directory(cache->directory)) {
++    zx_error("C99 preprocessing cache directory is not private: %s", cache->directory);
++  }
++  size_t length;
++  const char *bytes = host_map_regular(cache->path, &length);
++  if (!bytes) {
++    if (host_stat(cache->path, 0, &info) && errno == ENOENT) {
++      goto miss;
++    }
++    cpp_invalid(cache, "record is not a readable regular file");
++  }
++  if (length < 136) {
++    cpp_invalid(cache, "truncated header");
++  }
++  if (memcmp(bytes + 8, cache->key, 64)) {
++    host_unmap(bytes, length);
++    goto miss;
++  }
++  char digest[65];
++  zx_sha256_hex(bytes + 136, length - 136, digest);
++  if (memcmp(bytes, "ZC99AST3", 8) || memcmp(bytes + 72, digest, 64)) {
++    cpp_invalid(cache, "checksum or schema mismatch");
++  }
++  CppReader reader = {(const unsigned char *)bytes + 136,
++                      (const unsigned char *)bytes + length, c, cache};
++  size_t includes = cpp_read_size(&reader);
++  if (includes > (size_t)(reader.end - reader.at) / 104) {
++    cpp_invalid(cache, "include count exceeds record");
++  }
++  for (size_t i = 0; i < includes; i++) {
++    const char *spelling = cpp_required_string(&reader);
++    const char *from = cpp_required_string(&reader);
++    const char *resolved = cpp_required_string(&reader);
++    size_t line = cpp_read_size(&reader);
++    uint64_t angle = cpp_read_word(&reader);
++    const unsigned char *expected = cpp_take(&reader, 64);
++    if (angle > 1) {
++      cpp_invalid(cache, "invalid include mode");
++    }
++    const char *actual = NULL;
++    char *text = include_source(c, spelling, line, from, (int)angle, &actual);
++    zx_sha256_hex(text, strlen(text), digest);
++    if (strcmp(actual, resolved) || memcmp(expected, digest, 64)) {
++      host_unmap(bytes, length);
++      compiler_profile_count("c99.preprocess.cache.invalidated", 1);
++      goto miss;
++    }
++  }
++  size_t size = cpp_read_size(&reader);
++  const unsigned char *syntax = cpp_take(&reader, size);
++  unsigned char *owned = source_alloc(&c->frontend->arena, size);
++  memcpy(owned, syntax, size);
++  c->cached_syntax = owned;
++  c->cached_syntax_length = size;
++  if (reader.at != reader.end) {
++    cpp_invalid(cache, "trailing data");
++  }
++  free(c->tokens);
++  c->tokens = NULL;
++  c->count = c->capacity_tokens = c->at = 0;
++  host_unmap(bytes, length);
++  compiler_profile_count("c99.preprocess.cache.hits", 1);
++  compiler_profile_count("c99.preprocess.cache.includes_checked", includes);
++  return 1;
++miss:
++  compiler_profile_count("c99.preprocess.cache.misses", 1);
++  return 0;
++}
++
++void c99_cache_syntax(C99 *c, const void *bytes, size_t length) {
++  const CppCache *cache = c->preprocess_cache;
++  if (!cache) {
++    return;
++  }
++  if (!cache->path) {
++    return;
++  }
++  CppBuffer b = {0};
++  cpp_word(&b, cache->includes);
++  for (CppInclude *input = cache->first; input; input = input->next) {
++    cpp_string(&b, input->spelling);
++    cpp_string(&b, input->from);
++    cpp_string(&b, input->resolved);
++    cpp_word(&b, input->line);
++    cpp_word(&b, (unsigned)input->angle);
++    cpp_bytes(&b, input->digest, 64);
++  }
++  cpp_word(&b, length);
++  if (host_mkdirs(cache->directory) || !host_private_directory(cache->directory)) {
++    free(b.bytes);
++    zx_error("cannot create private C99 preprocessing cache %s", cache->directory);
++  }
++  Arena *arena = &c->frontend->arena;
++  const char *slot = strrchr(cache->path, '/');
++  char *lock_name = source_alloc(arena, strlen(slot + 1) + sizeof ".lock");
++  sprintf(lock_name, "%s.lock", slot + 1);
++  HostLock *lock = host_lock(package_path(arena, cache->directory, lock_name), 0, 1);
++  if (!lock) {
++    free(b.bytes);
++    zx_error("cannot lock C99 preprocessing cache %s", cache->path);
++  }
++  char *temporary = package_path(arena, cache->directory, ".snapshot-XXXXXX");
++  FILE *output = host_temp_file(temporary);
++  char digest[65];
++  ZxSha256 hash = zx_sha256_begin();
++  zx_sha256_update(&hash, b.bytes, b.size);
++  zx_sha256_update(&hash, bytes, length);
++  zx_sha256_finish(hash, digest);
++  int failed = !output || fwrite("ZC99AST3", 1, 8, output) != 8 ||
++               fwrite(cache->key, 1, 64, output) != 64 ||
++               fwrite(digest, 1, 64, output) != 64 ||
++               fwrite(b.bytes, 1, b.size, output) != b.size ||
++               fwrite(bytes, 1, length, output) != length;
++  if (output && fclose(output)) {
++    failed = 1;
++  }
++  free(b.bytes);
++  if (failed || host_rename(temporary, cache->path)) {
++    host_unlink(temporary);
++    host_unlock(lock);
++    zx_error("cannot publish C99 preprocessing cache %s", cache->path);
++  }
++  host_unlock(lock);
++  compiler_profile_count("c99.preprocess.cache.writes", 1);
++}
++#endif
+diff --git a/frontends/c99/syntax_cache.h b/frontends/c99/syntax_cache.h
+new file mode 100644
+index 0000000..607336b
+--- /dev/null
++++ b/frontends/c99/syntax_cache.h
+@@ -0,0 +1,624 @@
++#ifndef ZIRAN_C99_SYNTAX_CACHE_H
++#define ZIRAN_C99_SYNTAX_CACHE_H
++
++/* Host-private syntax graphs contain explicit object IDs, never live pointers.
++ * The outer record binds layout to the running compiler and verifies includes.
++ * Import and anonymous-record events replay in parse order before lowering. */
++enum {
++  AST_STATE = 1,
++  AST_TYPE,
++  AST_RECORD,
++  AST_MEMBER,
++  AST_ENUM,
++  AST_ENUMERATOR,
++  AST_VAR,
++  AST_FN,
++  AST_EXPR,
++  AST_STMT,
++  AST_SCOPE,
++  AST_ENUM_TAG,
++  AST_EXPORT,
++  AST_ANNOTATION,
++  AST_EVENT,
++  AST_BYTES,
++  AST_TYPES
++};
++
++enum { AST_FIRST = C_DOUBLE_COMPLEX + 2 };
++
++typedef struct {
++  CFn *functions, *initializer;
++  CExport *exports;
++  const char *type_source, *function_name, *file;
++  CVar *return_slot;
++  CScope *file_scope;
++  CAnnotation *annotations;
++  CParseEvent *events;
++  size_t line, file_static_bytes;
++  int storage_hint, typedef_names, declared_public, returns_status, separate_main;
++  int json, regexp;
++} AstState;
++
++typedef struct {
++  const void *source;
++  unsigned char *bytes;
++  size_t size, count;
++  unsigned kind;
++} AstObject;
++
++typedef struct {
++  const void *source;
++  size_t count;
++  uintptr_t id;
++  unsigned kind;
++} AstSlot;
++
++typedef struct {
++  C99 *c;
++  Arena arena;
++  AstObject *objects;
++  size_t count, capacity;
++  AstSlot *slots;
++  size_t slot_capacity;
++  int reading;
++} AstGraph;
++
++typedef struct {
++  unsigned char *bytes;
++  size_t size, capacity;
++} AstBuffer;
++
++static _Noreturn void ast_invalid(void) {
++  zx_error("invalid C99 syntax cache; remove the selected C99 preprocessing record and "
++           "retry");
++}
++
++static size_t ast_size(unsigned kind, size_t count) {
++  switch (kind) {
++  case AST_STATE:
++    return sizeof(AstState);
++  case AST_TYPE:
++    return sizeof(CType);
++  case AST_RECORD:
++    return sizeof(CRecord);
++  case AST_MEMBER:
++    return sizeof(CMember);
++  case AST_ENUM:
++    return sizeof(CEnum);
++  case AST_ENUMERATOR:
++    return sizeof(CEnumerator);
++  case AST_VAR:
++    return sizeof(CVar);
++  case AST_FN:
++    return sizeof(CFn);
++  case AST_EXPR:
++    return sizeof(CExpr);
++  case AST_STMT:
++    return sizeof(CStmt);
++  case AST_SCOPE:
++    return sizeof(CScope);
++  case AST_ENUM_TAG:
++    return sizeof(CEnumTag);
++  case AST_EXPORT:
++    return sizeof(CExport);
++  case AST_ANNOTATION:
++    return sizeof(CAnnotation);
++  case AST_EVENT:
++    return sizeof(CParseEvent);
++  case AST_BYTES:
++    return count;
++  case AST_TYPES:
++    if (count <= SIZE_MAX / sizeof(CType *)) {
++      return count * sizeof(CType *);
++    }
++    break;
++  }
++  ast_invalid();
++}
++
++static size_t ast_hash(const void *source, unsigned kind, size_t count) {
++  uintptr_t value = (uintptr_t)source;
++  value ^= value >> 17;
++  value *= UINT64_C(0x9e3779b97f4a7c15);
++  return (size_t)(value ^ (value >> 23) ^ kind ^ (count * 31));
++}
++
++static void ast_grow_slots(AstGraph *g) {
++  size_t capacity = g->slot_capacity ? g->slot_capacity * 2 : 1024;
++  if (capacity < g->slot_capacity || capacity > SIZE_MAX / sizeof(AstSlot)) {
++    zx_error("C99 syntax cache size overflow");
++  }
++  AstSlot *slots = calloc(capacity, sizeof *slots);
++  if (!slots) {
++    zx_error("out of memory");
++  }
++  for (size_t i = 0; i < g->slot_capacity; i++) {
++    AstSlot entry = g->slots[i];
++    if (!entry.source) {
++      continue;
++    }
++    size_t at = ast_hash(entry.source, entry.kind, entry.count) & (capacity - 1);
++    while (slots[at].source) {
++      at = (at + 1) & (capacity - 1);
++    }
++    slots[at] = entry;
++  }
++  free(g->slots);
++  g->slots = slots;
++  g->slot_capacity = capacity;
++}
++
++static uintptr_t ast_ref(AstGraph *g, const void *source, unsigned kind, size_t count) {
++  if (!source) {
++    return 0;
++  }
++  if (kind == AST_TYPE) {
++    int primitive = ((const CType *)source)->kind;
++    if (primitive >= C_VOID && primitive <= C_DOUBLE_COMPLEX &&
++        source == c99_int_type(primitive)) {
++      return (uintptr_t)primitive + 1;
++    }
++  }
++  if (g->count + 1 > g->slot_capacity * 3 / 4) {
++    ast_grow_slots(g);
++  }
++  size_t at = ast_hash(source, kind, count) & (g->slot_capacity - 1);
++  while (g->slots[at].source) {
++    AstSlot *slot = &g->slots[at];
++    if (slot->source == source && slot->kind == kind && slot->count == count) {
++      return slot->id;
++    }
++    at = (at + 1) & (g->slot_capacity - 1);
++  }
++  if (g->count >= UINTPTR_MAX - AST_FIRST) {
++    zx_error("C99 syntax cache has too many objects");
++  }
++  if (g->count == g->capacity) {
++    size_t capacity = g->capacity ? g->capacity * 2 : 1024;
++    if (capacity < g->capacity || capacity > SIZE_MAX / sizeof(AstObject)) {
++      zx_error("C99 syntax cache size overflow");
++    }
++    AstObject *objects = realloc(g->objects, capacity * sizeof *objects);
++    if (!objects) {
++      zx_error("out of memory");
++    }
++    g->objects = objects;
++    g->capacity = capacity;
++  }
++  uintptr_t id = AST_FIRST + g->count;
++  size_t size = ast_size(kind, count);
++  unsigned char *bytes = source_alloc(&g->arena, size);
++  memcpy(bytes, source, size);
++  g->objects[g->count++] = (AstObject){source, bytes, size, count, kind};
++  g->slots[at] = (AstSlot){source, count, id, kind};
++  return id;
++}
++
++static void *ast_object(AstGraph *g, uintptr_t id, unsigned kind, size_t count) {
++  if (!id) {
++    return NULL;
++  }
++  if (id < AST_FIRST) {
++    if (kind != AST_TYPE) {
++      ast_invalid();
++    }
++    return c99_int_type((int)id - 1);
++  }
++  size_t index = id - AST_FIRST;
++  if (index >= g->count) {
++    ast_invalid();
++  }
++  AstObject *object = &g->objects[index];
++  if (object->kind != kind || (count && object->count != count)) {
++    ast_invalid();
++  }
++  return object->bytes;
++}
++
++/* COUNT is an exact array extent, or zero for an ordinary object/string.
++ * STRING=1 validates a C name/path; STRING=2 permits binary literal bytes. */
++static void ast_edge(AstGraph *g, void *field, unsigned kind, size_t count,
++                     int string) {
++  if (!g->reading) {
++    void *pointer;
++    memcpy(&pointer, field, sizeof pointer);
++    if (pointer && string && !count) {
++      count = strlen(pointer) + 1;
++    }
++    uintptr_t id = ast_ref(g, pointer, kind, count);
++    memcpy(field, &id, sizeof id);
++    return;
++  }
++  uintptr_t id;
++  memcpy(&id, field, sizeof id);
++  void *pointer = ast_object(g, id, kind, count);
++  if (pointer && string) {
++    AstObject *object = &g->objects[id - AST_FIRST];
++    size_t size = object->count;
++    if (!size || ((char *)pointer)[size - 1] ||
++        (string == 1 && memchr(pointer, 0, size - 1))) {
++      ast_invalid();
++    }
++  }
++  memcpy(field, &pointer, sizeof pointer);
++}
++
++#define AST_P(type, field, kind) ast_edge(g, &((type *)bytes)->field, kind, 0, 0)
++#define AST_S(type, field) ast_edge(g, &((type *)bytes)->field, AST_BYTES, 0, 1)
++
++static void ast_visit(AstGraph *g, unsigned char *bytes, unsigned kind, size_t count) {
++  switch (kind) {
++  case AST_STATE:
++    AST_P(AstState, functions, AST_FN);
++    AST_P(AstState, initializer, AST_FN);
++    AST_P(AstState, exports, AST_EXPORT);
++    AST_P(AstState, return_slot, AST_VAR);
++    AST_P(AstState, file_scope, AST_SCOPE);
++    AST_P(AstState, annotations, AST_ANNOTATION);
++    AST_P(AstState, events, AST_EVENT);
++    AST_S(AstState, type_source);
++    AST_S(AstState, function_name);
++    AST_S(AstState, file);
++    break;
++  case AST_TYPE: {
++    CType *t = (CType *)bytes;
++    if (t->kind < C_VOID || t->kind > C_VALUE) {
++      ast_invalid();
++    }
++    AST_P(CType, base, AST_TYPE);
++    AST_P(CType, record, AST_RECORD);
++    AST_P(CType, enumeration, AST_ENUM);
++    ast_edge(g, &t->params, AST_TYPES, t->param_count, 0);
++    if (t->param_count > SIZE_MAX / sizeof(size_t)) {
++      ast_invalid();
++    }
++    ast_edge(g, &t->param_lines, AST_BYTES, t->param_count * sizeof(size_t), 0);
++    break;
++  }
++  case AST_RECORD:
++    AST_S(CRecord, tag);
++    AST_P(CRecord, members, AST_MEMBER);
++    AST_P(CRecord, next, AST_RECORD);
++    break;
++  case AST_MEMBER:
++    AST_S(CMember, name);
++    AST_P(CMember, type, AST_TYPE);
++    AST_P(CMember, next, AST_MEMBER);
++    break;
++  case AST_ENUM:
++    AST_S(CEnum, tag);
++    AST_P(CEnum, members, AST_ENUMERATOR);
++    break;
++  case AST_ENUMERATOR:
++    AST_S(CEnumerator, name);
++    AST_P(CEnumerator, next, AST_ENUMERATOR);
++    break;
++  case AST_VAR: {
++    CVar *v = (CVar *)bytes;
++    AST_S(CVar, name);
++    AST_S(CVar, file);
++    AST_P(CVar, type, AST_TYPE);
++    AST_P(CVar, init, AST_EXPR);
++    AST_P(CVar, definition, AST_VAR);
++    AST_P(CVar, function, AST_FN);
++    AST_P(CVar, next, AST_VAR);
++    if (g->reading) {
++      uintptr_t unit;
++      memcpy(&unit, &v->unit, sizeof unit);
++      if (unit > 1) {
++        ast_invalid();
++      }
++      v->unit = unit ? g->c : NULL;
++    } else {
++      if (v->unit && v->unit != g->c) {
++        zx_error("C99 syntax cache encountered a foreign variable");
++      }
++      uintptr_t unit = v->unit != NULL;
++      memcpy(&v->unit, &unit, sizeof unit);
++    }
++    break;
++  }
++  case AST_FN:
++    AST_S(CFn, name);
++    AST_S(CFn, file);
++    AST_P(CFn, type, AST_TYPE);
++    AST_P(CFn, params, AST_VAR);
++    AST_P(CFn, body, AST_STMT);
++    AST_P(CFn, next, AST_FN);
++    break;
++  case AST_EXPR: {
++    CExpr *e = (CExpr *)bytes;
++    if (e->kind < CX_INT || e->kind > CX_VA_ARG || e->length == SIZE_MAX) {
++      ast_invalid();
++    }
++    ast_edge(g, &e->text, AST_BYTES, e->kind == CX_STRING ? e->length + 1 : 0,
++             e->kind == CX_STRING ? 2 : 1);
++    AST_S(CExpr, file);
++    AST_P(CExpr, type, AST_TYPE);
++    ast_edge(g, &e->cast, e->kind == CX_NAME ? AST_VAR : AST_TYPE, 0, 0);
++    if (e->kind == CX_DESIGNATED) {
++      if ((uintptr_t)e->a > 1) {
++        ast_invalid();
++      }
++    } else {
++      AST_P(CExpr, a, AST_EXPR);
++      ast_edge(g, &e->b, e->kind == CX_MEMBER ? AST_MEMBER : AST_EXPR, 0, 0);
++    }
++    AST_P(CExpr, c, AST_EXPR);
++    AST_P(CExpr, args, AST_EXPR);
++    AST_P(CExpr, next, AST_EXPR);
++    AST_P(CExpr, body, AST_STMT);
++    /* The ordered import event assigns the current SourceModule later. */
++    e->import = NULL;
++    break;
++  }
++  case AST_STMT: {
++    CStmt *s = (CStmt *)bytes;
++    if (s->kind < CS_BLOCK || s->kind > CS_EMPTY) {
++      ast_invalid();
++    }
++    ast_edge(g, &s->expr, s->kind == CS_DECL ? AST_VAR : AST_EXPR, 0, 0);
++    AST_P(CStmt, body, AST_STMT);
++    AST_P(CStmt, else_body, AST_STMT);
++    AST_P(CStmt, list, AST_STMT);
++    AST_P(CStmt, next, AST_STMT);
++    AST_S(CStmt, text);
++    AST_S(CStmt, file);
++    break;
++  }
++  case AST_SCOPE: {
++    CScope *s = (CScope *)bytes;
++    AST_P(CScope, parent, AST_SCOPE);
++    AST_P(CScope, vars, AST_VAR);
++    AST_P(CScope, records, AST_RECORD);
++    AST_P(CScope, enums, AST_ENUM_TAG);
++    if (!g->reading && (s->types || s->type_names)) {
++      zx_error("unsupported C99 syntax cache scope arrays");
++    }
++    s->types = NULL;
++    s->type_names = NULL;
++    s->name_slots = NULL;
++    s->name_capacity = 0;
++    break;
++  }
++  case AST_ENUM_TAG:
++    AST_S(CEnumTag, name);
++    AST_P(CEnumTag, type, AST_TYPE);
++    AST_P(CEnumTag, next, AST_ENUM_TAG);
++    break;
++  case AST_EXPORT:
++    AST_S(CExport, name);
++    AST_P(CExport, call, AST_EXPR);
++    AST_P(CExport, next, AST_EXPORT);
++    break;
++  case AST_ANNOTATION:
++    AST_S(CAnnotation, name);
++    AST_S(CAnnotation, value);
++    AST_P(CAnnotation, next, AST_ANNOTATION);
++    break;
++  case AST_EVENT: {
++    AST_P(CParseEvent, record, AST_RECORD);
++    AST_P(CParseEvent, call, AST_EXPR);
++    AST_S(CParseEvent, name);
++    AST_P(CParseEvent, next, AST_EVENT);
++    break;
++  }
++  case AST_BYTES:
++    break;
++  case AST_TYPES:
++    for (size_t i = 0; i < count; i++) {
++      ast_edge(g, bytes + i * sizeof(CType *), AST_TYPE, 0, 0);
++    }
++    break;
++  default:
++    ast_invalid();
++  }
++}
++
++#undef AST_P
++#undef AST_S
++
++static void ast_buffer(AstBuffer *b, const void *data, size_t length) {
++  if (length > SIZE_MAX - b->size) {
++    zx_error("C99 syntax cache size overflow");
++  }
++  size_t needed = b->size + length;
++  if (needed > b->capacity) {
++    size_t capacity = b->capacity ? b->capacity : 65536;
++    while (capacity < needed) {
++      capacity = capacity > SIZE_MAX / 2 ? needed : capacity * 2;
++    }
++    unsigned char *bytes = realloc(b->bytes, capacity);
++    if (!bytes) {
++      zx_error("out of memory");
++    }
++    b->bytes = bytes;
++    b->capacity = capacity;
++  }
++  memcpy(b->bytes + b->size, data, length);
++  b->size = needed;
++}
++
++static void ast_word(AstBuffer *b, uint64_t value) {
++  unsigned char bytes[8];
++  for (unsigned i = 0; i < 8; i++) {
++    bytes[i] = (unsigned char)(value >> (8 * i));
++  }
++  ast_buffer(b, bytes, sizeof bytes);
++}
++
++static uint64_t ast_read_word(const unsigned char **at, const unsigned char *end) {
++  if ((size_t)(end - *at) < 8) {
++    ast_invalid();
++  }
++  uint64_t value = 0;
++  for (unsigned i = 0; i < 8; i++) {
++    value |= (uint64_t)(*at)[i] << (8 * i);
++  }
++  *at += 8;
++  return value;
++}
++
++static void ast_write(C99 *c) {
++  if (!c->preprocess_cache) {
++    return;
++  }
++  AstState state = {.functions = c->functions,
++                    .initializer = c->initializer,
++                    .exports = c->exports,
++                    .type_source = c->type_source,
++                    .function_name = c->function_name,
++                    .file = c->file,
++                    .return_slot = c->return_slot,
++                    .file_scope = c->file_scope,
++                    .annotations = c->annotations,
++                    .events = c->parse_events,
++                    .line = c->line,
++                    .file_static_bytes = c->file_static_bytes,
++                    .storage_hint = c->storage_hint,
++                    .typedef_names = c->typedef_names,
++                    .declared_public = c->declared_public,
++                    .returns_status = c->returns_status,
++                    .separate_main = c->separate_main,
++                    .json = c->module->needs_javascript_json,
++                    .regexp = c->module->needs_javascript_regexp};
++  AstGraph graph = {.c = c};
++  uintptr_t root = ast_ref(&graph, &state, AST_STATE, 0);
++  for (size_t i = 0; i < graph.count; i++) {
++    AstObject object = graph.objects[i];
++    ast_visit(&graph, object.bytes, object.kind, object.count);
++  }
++  AstBuffer buffer = {0};
++  ast_word(&buffer, graph.count);
++  ast_word(&buffer, root);
++  for (size_t i = 0; i < graph.count; i++) {
++    AstObject *object = &graph.objects[i];
++    ast_word(&buffer, object->kind);
++    ast_word(&buffer, object->count);
++    ast_buffer(&buffer, object->bytes, object->size);
++    unsigned char padding[_Alignof(max_align_t)] = {0};
++    size_t pad = (0 - buffer.size) & (_Alignof(max_align_t) - 1);
++    ast_buffer(&buffer, padding, pad);
++  }
++  c99_cache_syntax(c, buffer.bytes, buffer.size);
++  free(buffer.bytes);
++  free(graph.objects);
++  free(graph.slots);
++  source_free(&graph.arena);
++}
++
++static void ast_restore_scope(C99 *c, CScope *s) {
++  size_t count = 0;
++  for (CVar *v = s->vars; v; v = v->next) {
++    count++;
++  }
++  s->name_count = count;
++  if (count <= 8) {
++    return;
++  }
++  size_t capacity = 32;
++  while (count > capacity * 3 / 4) {
++    if (capacity > SIZE_MAX / 2 / sizeof(CVar *)) {
++      ast_invalid();
++    }
++    capacity *= 2;
++  }
++  s->name_slots = node_memory(c, capacity * sizeof *s->name_slots);
++  s->name_capacity = capacity;
++  for (CVar *v = s->vars; v; v = v->next) {
++    size_t at = v->name_hash & (capacity - 1);
++    while (s->name_slots[at]) {
++      at = (at + 1) & (capacity - 1);
++    }
++    s->name_slots[at] = v;
++  }
++}
++
++static int ast_read(C99 *c) {
++  if (!c->cached_syntax) {
++    return 0;
++  }
++  const unsigned char *at = c->cached_syntax, *end = at + c->cached_syntax_length;
++  uint64_t count = ast_read_word(&at, end), root = ast_read_word(&at, end);
++  if (count > (size_t)(end - at) / 16 || count > SIZE_MAX / sizeof(AstObject) ||
++      root > UINTPTR_MAX) {
++    ast_invalid();
++  }
++  AstGraph graph = {.c = c, .count = (size_t)count, .reading = 1};
++  graph.objects = calloc(graph.count, sizeof *graph.objects);
++  if (graph.count && !graph.objects) {
++    zx_error("out of memory");
++  }
++  for (size_t i = 0; i < graph.count; i++) {
++    uint64_t kind = ast_read_word(&at, end), extent = ast_read_word(&at, end);
++    if (kind > AST_TYPES || extent > SIZE_MAX) {
++      ast_invalid();
++    }
++    size_t size = ast_size((unsigned)kind, (size_t)extent);
++    if (size > (size_t)(end - at)) {
++      ast_invalid();
++    }
++    /* The preprocessing reader made one aligned, writable arena copy.
++     * Rebase that graph in place instead of allocating/copying each node. */
++    unsigned char *bytes = (unsigned char *)at;
++    at += size;
++    graph.objects[i] = (AstObject){NULL, bytes, size, (size_t)extent, (unsigned)kind};
++    size_t pad = (0 - (size_t)(at - c->cached_syntax)) & (_Alignof(max_align_t) - 1);
++    if (pad > (size_t)(end - at)) {
++      ast_invalid();
++    }
++    at += pad;
++  }
++  if (at != end) {
++    ast_invalid();
++  }
++  for (size_t i = 0; i < graph.count; i++) {
++    AstObject object = graph.objects[i];
++    ast_visit(&graph, object.bytes, object.kind, object.count);
++  }
++  AstState *state = ast_object(&graph, (uintptr_t)root, AST_STATE, 0);
++  if (!state || !state->file_scope) {
++    ast_invalid();
++  }
++  c->functions = state->functions;
++  c->initializer = state->initializer;
++  c->exports = state->exports;
++  c->type_source = state->type_source;
++  c->function_name = state->function_name;
++  c->file = state->file;
++  c->return_slot = state->return_slot;
++  c->file_scope = state->file_scope;
++  c->annotations = state->annotations;
++  c->parse_events = state->events;
++  c->line = state->line;
++  c->file_static_bytes = state->file_static_bytes;
++  c->storage_hint = state->storage_hint;
++  c->typedef_names = state->typedef_names;
++  c->declared_public = state->declared_public;
++  c->returns_status = state->returns_status;
++  c->separate_main = state->separate_main;
++  c->module->needs_javascript_json |= state->json;
++  c->module->needs_javascript_regexp |= state->regexp;
++  for (size_t i = 0; i < graph.count; i++) {
++    if (graph.objects[i].kind == AST_SCOPE) {
++      ast_restore_scope(c, (CScope *)graph.objects[i].bytes);
++    }
++  }
++  size_t events = 0;
++  for (CParseEvent *e = c->parse_events; e; e = e->next) {
++    if (++events > graph.count || !!e->record == !!e->call || (e->call && !e->name)) {
++      ast_invalid();
++    }
++    if (e->record) {
++      e->record->tag = anonymous_name(c);
++    } else {
++      e->call->import = frontend_import(c->frontend, c->module, e->name);
++    }
++  }
++  c->reused_syntax = 1;
++  compiler_profile_count("c99.parse.cache.hits", 1);
++  compiler_profile_count("c99.parse.cache.objects_loaded", graph.count);
++  free(graph.objects);
++  return 1;
++}
++#endif
+diff --git a/tools/test_preprocess_cache.py b/tools/test_preprocess_cache.py
+new file mode 100644
+index 0000000..2fc71e2
+--- /dev/null
++++ b/tools/test_preprocess_cache.py
+@@ -0,0 +1,182 @@
++#!/usr/bin/env python3
++"""Verify persistent preprocessing against fresh compilation and real includes."""
++import concurrent.futures
++import hashlib
++import json
++import os
++from pathlib import Path
++import struct
++import subprocess
++import tempfile
++
++ROOT = Path(__file__).resolve().parents[3]
++COMPILER = ROOT / 'build/ziran-compile'
++
++
++def main():
++    with tempfile.TemporaryDirectory(prefix='c99-preprocess-', dir=os.environ.get('TMPDIR')) as folder:
++        temporary = Path(folder)
++        source, image = temporary / 'main.c', temporary / 'main.zx'
++        cache = temporary / 'cache'
++        env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=str(cache),
++                   ZIRAN_COMPILER_PROFILE='1', ZIRAN_C99_CACHE='1')
++
++        def build(overlays=None, enabled='1', destination=image, failure=None):
++            command = [str(COMPILER), 'build', str(source), '-o', str(destination)]
++            if overlays is not None:
++                command.append('--overlay-stdin')
++            before = destination.read_bytes() if destination.exists() else None
++            result = subprocess.run(command, env=dict(env, ZIRAN_C99_CACHE=enabled),
++                                    input=json.dumps(overlays) if overlays is not None else None,
++                                    text=True, capture_output=True, timeout=45)
++            if failure:
++                assert result.returncode and failure in result.stderr, result.stderr
++                if before is not None:
++                    assert destination.read_bytes() == before, 'failed build replaced prior image'
++                return None
++            assert result.returncode == 0, result.stderr
++            profiles = [json.loads(line) for line in result.stderr.splitlines()
++                        if line.startswith('{"compiler_profile"')]
++            assert len(profiles) == 1, result.stderr
++            counters = {r['phase']: r['count'] for r in profiles[0]['records']}
++            subprocess.run([str(COMPILER), 'inspect', str(destination)], env=env,
++                           capture_output=True, check=True, timeout=45)
++            output = subprocess.check_output([str(COMPILER), 'run', str(destination)],
++                                            env=dict(env, ZIRAN_COMPILER_PROFILE='0'),
++                                            text=True, timeout=45)
++            return destination.read_bytes(), output, counters
++
++        def compare(overlays=None, output=None):
++            fresh = build(overlays, enabled='0')
++            cold, warm = build(overlays), build(overlays)
++            assert fresh[:2] == cold[:2] == warm[:2], 'cache changed bytes or behavior'
++            assert warm[2].get('c99.preprocess.cache.hits', 0) >= 1, warm[2]
++            if output is not None:
++                assert warm[1] == output, (warm[1], output)
++            return warm
++
++        header = temporary / 'value.h'
++        header.write_text('#include "empty.h"\nenum { NAME = VALUE };\n')
++        (temporary / 'empty.h').write_text('')
++        (temporary / 'guard.h').write_text('#ifndef ONCE\n#define ONCE\nenum { guarded = 3 };\n#endif\n')
++        source.write_text('''#include <stdio.h>
++#define HEADER "value.h"
++#define NAME first
++#define VALUE 7
++#include HEADER
++#undef NAME
++#undef VALUE
++#define NAME second
++#define VALUE 9
++#include "value.h"
++#include "guard.h"
++#include "guard.h"
++int main(void) {
++  printf("%d %d %d %d %d\\n", first, second, guarded, "A\\0B"[0], "A\\0B"[2]);
++  return 0;
++}
++''')
++        native = temporary / 'native'
++        subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', str(source), '-o', str(native)],
++                       check=True, timeout=45)
++        expected = subprocess.check_output([str(native)], text=True)
++        compare(output=expected)
++        changed = header.read_text().replace('VALUE', 'VALUE+2')
++        compare({str(header): changed}, '9 11 3 65 66\n')
++        compare(output=expected)
++        stamp = header.stat()
++        header.write_text(header.read_text().replace('VALUE', '   11'))
++        os.utime(header, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
++        assert header.stat().st_size == stamp.st_size
++        compare(output='11 11 3 65 66\n')
++
++        source.write_text('#include <stdio.h>\n#include "stdbool.h"\n'
++                          'int main(void) { printf("%d\\n", true); return 0; }\n')
++        compare(output='1\n')
++        shadow = temporary / 'stdbool.h'
++        shadow.write_text('#define true 13\n')
++        compare(output='13\n')
++        shadow.unlink()
++        compare(output='1\n')
++
++        switch, extra = temporary / 'switch.h', temporary / 'extra.h'
++        switch.write_text('#define PICK 1\n')
++        extra.write_text('#define ANSWER 19\n')
++        source.write_text('''#include <stdio.h>
++#include "switch.h"
++#if PICK
++#include "extra.h"
++#else
++#define ANSWER 23
++#endif
++int main(void) { printf("%d\\n", ANSWER); return 0; }
++''')
++        compare(output='19\n')
++        switch.write_text('#define PICK 0\n')
++        extra.unlink()
++        compare(output='23\n')
++        switch.write_text('#define PICK 1\n')
++        build(failure='cannot find included file extra.h')
++        extra.write_text('#define ANSWER 29\n')
++        compare(output='29\n')
++
++        slot = hashlib.sha256(str(source).encode()).hexdigest()
++        records = [p for p in cache.rglob(slot) if p.parent.name == 'c99-preprocess']
++        assert len(records) == 1, records
++        record = records[0]
++        good = record.read_bytes()
++        bad_payload = bytearray(good)
++        struct.pack_into('<Q', bad_payload, 136, (1 << 64) - 1)
++        bad_payload[72:136] = hashlib.sha256(bad_payload[136:]).hexdigest().encode()
++        bad_checksum = bytearray(good)
++        bad_checksum[-1] ^= 1
++        bad_schema = b'BROKEN01' + good[8:]
++        for bad in (good[:24], bytes(bad_payload), bytes(bad_checksum), bad_schema):
++            try:
++                record.write_bytes(bad)
++                build(failure='invalid C99 preprocessing cache')
++            finally:
++                record.write_bytes(good)
++        compare(output='29\n')
++
++        # Only this test's private record is removed. Two builders publish the
++        # same slot while retaining independent outputs and diagnostics.
++        record.unlink()
++        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as workers:
++            futures = [workers.submit(build, destination=temporary / f'parallel-{i}.zx')
++                       for i in range(2)]
++            results = [f.result() for f in futures]
++        assert results[0][:2] == results[1][:2]
++        assert not list(record.parent.glob('.snapshot-*'))
++        compare(output='29\n')
++
++        # A cached parent must still load the current child, including changed
++        # anonymous-record events interleaved with the parent's own records.
++        child = temporary / 'child.c'
++        child.write_text('#include <ziran_value.h>\ntypedef struct { int x; } Child;\nstatic void zx_module_init(void) { zxv_export("answer", zxv_number(31)); }\n')
++        source.write_text('#include <stdio.h>\n#include <ziran_value.h>\ntypedef struct { int before; } Before;\nstatic zx_value imported(void) { return zxv_import("./child.c", "answer"); }\ntypedef struct { double after; } After;\nint main(void) {\n  Before first = {7}; After last = {9};\n  printf("%.0f %d %.0f\\n", zxv_as_number(imported()), first.before, last.after);\n  return 0;\n}\n')
++        compare(output='31 7 9\n')
++        replacement = child.read_text().replace('31', '37').replace(
++            'typedef struct', 'typedef struct { long extra; } Inserted;\ntypedef struct')
++        compare({str(child): replacement}, '37 7 9\n')
++        compare(output='31 7 9\n')
++        child.write_text(replacement.replace('"answer"', '"other"'))
++        build(failure='answer')
++        child.write_text(replacement)
++        compare(output='37 7 9\n')
++
++        # Records, bit fields, enum tags, binary data, designator pseudo-pointers,
++        # recursive types, function pointers, labels and every statement form.
++        source.write_text('#include <stdio.h>\nstruct Node { int value; struct Node *next; };\nunion Bits { unsigned int bits; unsigned char bytes[4]; };\nstruct Flags { unsigned int low:3; unsigned int high:5; };\nenum Tag { one=1, two=2 };\nstatic int add(int x, int y) { return x+y; }\nint main(void) {\n  int values[5] = {[3]=9, [1]=4};\n  struct Node tail = {.value=3, .next=0};\n  struct Node head = {.next=&tail, .value=7};\n  struct Flags f = {5, 17};\n  union Bits b = {.bits=513};\n  int (*call)(int,int) = add;\n  int sum=0, n=0;\n  for (int i=0; i<5; i++) { if(i==2) continue; sum += values[i]; }\n  while(n<3) { n++; if(n==2) break; sum++; }\n  do { sum++; } while(0);\n  switch(n) { case two: sum += 2; break; default: sum += 100; }\n  goto done;\n  sum += 100;\ndone:\n  printf("%d %d %u %u %u %d\\n", sum, call(head.value, head.next->value),\n         f.low, f.high, b.bits, "A\\0B"[2]);\n  return 0;\n}\n')
++        subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', str(source), '-o', str(native)],
++                       check=True, timeout=45)
++        compare(output=subprocess.check_output([str(native)], text=True))
++
++        build(enabled='invalid', failure='ZIRAN_C99_CACHE must be 0 or 1')
++    print('C99 syntax cache: fresh/cold/warm images, native oracle, binary literals, '
++          'live macros, overlays, same-size edits, shadowing, ordered includes, corruption, '
++          'last-good output, concurrent publication, import replay and compound syntax passed')
++
++
++if __name__ == '__main__':
++    main()

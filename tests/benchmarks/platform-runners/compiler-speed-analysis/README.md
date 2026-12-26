@@ -151,3 +151,55 @@ of package-link stderr and an absent optional root lockfile; they are excluded.
 The original React TSX clean/warm/semantic 10× limits of 34.65/35.13/38.62 ms
 remain unmet. These changes are pushed, CI not checked yet; full compiler,
 UI and device verification are not implied by these targeted captures.
+
+
+## Rejected persistent C99 cache experiments and guarded includes
+
+The owner plan records the full decision and local receipts. Three measured
+persistent designs were rejected and removed from the active compiler: expanded
+tokens (`preprocess-v1.json`), packed tokens (`preprocess-v2.json`), and parsed
+syntax graphs (`syntax-v3.json`). Each accepted capture contains 126 alternating
+cache=0/1 application builds and 18 separate profiles with stable compiler/input
+hashes. Output bytes match between controls; semantic edits differ. All use
+fresh output files and private cache namespaces. These are version-separated
+experiments; do not interpret their rows as one continuous controlled speedup.
+
+| React TSX | Clean off/on ms | Warm off/on ms | Edit off/on ms |
+| --- | ---: | ---: | ---: |
+| Expanded tokens | 80.969 / 135.862 | 80.832 / 92.031 | 75.564 / 90.350 |
+| Packed tokens | 73.015 / 101.046 | 76.493 / 71.704 | 79.042 / 80.081 |
+| Parsed syntax | 64.902 / 107.956 | 58.897 / 57.638 | 59.685 / 57.908 |
+
+The AST warm cache validates/reconstructs 247,406 objects from 26.664 MB for
+React TSX. Separate warm profiles measured 21.06 ms preprocessing/validation and
+12.60 ms reconstruction, versus 18.88 ms preprocessing and 13.77 ms parsing
+without the cache. MUI and Gallery also regress on clean builds and have mixed
+warm results. No persistent C99 cache is shipped. The source of the final
+rejected design is retained as `syntax-v3-experiment.patch`, relative to compiler
+base d224e3a (also applies before the header-guard change on 614210d); its records
+bind layout to the loaded compiler identity. `measure-preprocess.py` is a
+historical harness for that experiment and requires the experimental compiler.
+Earlier token formats are recorded measurements, not separately retained source.
+
+[Compiler c0611a2](https://git.waozi.xyz/ziran/ziran-compiler/commit/c0611a2)
+adds a smaller include-guard optimization. `header-guards.json` contains 210
+alternating ordinary CLI clean/warm/semantic observations plus 30 unscored
+profiles, controlled with `ZIRAN_C99_HEADER_GUARDS=0/1` on the same binary. Every
+image is inspected and output hashes agree. Inputs and binary stayed stable.
+Application timings are mixed; no broad speedup factor is claimed. React TSX
+skips 47 inactive bodies / 23,361 raw tokens after resolving and reading current
+header bytes. Headers with outer alternatives or trailing content use the full
+directive walk, and undef allows re-entry.
+
+`header-guard-repeat.json` measures a synthetic header with 512 declarations
+included 256 times: 32 alternating direct-compiler pairs, after one unscored pair.
+Median CPU is 19.5055 / 16.853 ms, wall 20.3025 / 18.1294 ms off/on; paired median
+CPU saving is 1.6905 ms (25/32 wins). All hashes agree and the resulting image
+passes inspection/execution. This stress case is not an application speedup.
+Reproduce using `measure-header-guards.py LABEL` or `measure-guard-repeat.py`.
+
+Local checks passed: native-C/differential header semantics, overlays and shadows,
+macro and name collisions/diagnostics, seven profiler/image cases, 27 policy gate
+self-tests, portable math checks and current archive ratchet with zero new / 300
+existing observations. Runtime neutrality remains incomplete. No full compiler
+suite, CI, UI pixels, release or device install is implied.

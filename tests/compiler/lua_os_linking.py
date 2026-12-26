@@ -102,6 +102,13 @@ def main():
             "Tue February 29 2000 01:01:01 % 世界\t60\t4\t1969\n",
         )
         assert not {"os_component_date", "os_date_field", "os_breakdown", "os_init_host"} & linked
+        check(
+            work,
+            "print_runs.lua",
+            'print("",os.date("!%Y",0),os.date("%Y",0),"世界",-42,"",'
+            'os.date("!*t",-1).month,os.date("!%Y",1e18),"a\\0b","")',
+            "\t1970\t1970\t世界\t-42\t\t12\tnil\ta\0b\t\n",
+        )
         linked = check(
             work,
             "components.lua",

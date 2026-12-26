@@ -4,17 +4,18 @@
   "groups": 100,
   "total": 18453,
   "sha256": "c39834ae7900d699b6542c7531b625f9d08d17bc763939f09d88a70dc558a8f4",
-  "verified": 1104,
-  "missing": 17349,
+  "verified": 1269,
+  "missing": 17184,
   "failed": 0,
-  "untested": 17349,
+  "untested": 17184,
   "inputs": {
-    "ziran-compile": "4041021c24bae5d7c193e516a4f52f614fd0656dd30c2390a4e36783add68328",
+    "ziran-compile": "b56aba22a3212f7201fbba0a1de56510cb4b99582b22ded11e1adeff2ec0e0a0",
     "ziran-run": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
-    "ndk_behavior.py": "37e5527365efd3668d251863cd6d6c921903ad74b36c8c4f64e61f120db9e9ed",
+    "ndk_behavior.py": "f120897026b6b855de094ded1aeff0d508517559a25b710893bc40ab8c580cf2",
     "native.py": "1194fdaf3e78a40ac5bdc3f5b34ad8fd9becf88482f11b2cc4205c11151030b2",
     "ndk_targets.py": "41adfd70e1ee8778d10170dc44609f29d6345a8a8a93557aee5cf8d412f780fd",
     "ndk_conversions.py": "1048eb1468d01cdb6b0c14d2aa1fd96a61e3b2eb2bf7b4f5f8f316442c9c01b2",
+    "ndk_stdio.py": "fdc775d1b4ed7a4f8b7c28c199721ea37a088df0c6a35418ab45acb04f372052",
     "__filesystem.h": "855be44cdde00755a97aa7f472e752539130fc9294947a5d47f456585078bfff",
     "__format.h": "8b2a9f7822c6da5af7539abbfa2273b6b379d7b770306819bde1eff6567ce0e7",
     "__multibyte.h": "a66ab9a60347852d9aa5cf5681c6d2b0a52f023ae13735a9f40116d1bece713c",
@@ -73,12 +74,12 @@
     }
   },
   "artifacts": {
-    "calls.c": "93e90864c5952fb642df34ef5ccb85d3075b5d82b01ec6e5d08e255208e50aed",
-    "calls.zx": "d49812f8daeabe53ea4befc89bf20f595ade9c1662d684c743502c92cbee6bd7",
-    "calls": "32ae3721d444954b159fc02c4f8e0fb3fbb41b16b283eb677d2bec46d9d42310",
-    "i686-linux-android": "205f85a0abedcd6c0f930b9b7f1b22dc973f275f59a200e195f32b424c2140cc",
-    "x86_64-linux-android": "c18f76f4b89f37ff66b46d2aa73e5fbb64d08dfd0d8d2304668d6233521fdfed",
-    "arm-linux-androideabi": "cd1ea7a2f48384f9109446a7642c928d737637538d4e8b95503d5af25e4d9b1c"
+    "calls.c": "a5574675519652abf504ad17c43cc29fd7acbf2776e865d0d4f253831600db93",
+    "calls.zx": "67f6aa89c7c2998fce4b8e5c188295f4f1e969dc64678f19aacd8ec1f708a9b0",
+    "calls": "4056c07e6fc932080e2831e70526d56528a45b53cd956f603569787afed1e015",
+    "i686-linux-android": "09dea494c09594b819da3d676548dae987caf2e16ffe222a7078b7835abda5bd",
+    "x86_64-linux-android": "61831600f1b21e0f07bfa53d5340fae57133bab418155d18a7d7018d4e5198e8",
+    "arm-linux-androideabi": "7b893325da019fac61837287a76f34f5abcdb848128231950a0503d97751edde"
   },
   "abis": [
     "i686-linux-android",
@@ -94,70 +95,70 @@
   "benchmark": {
     "samples_ns": {
       "i686-linux-android": [
-        1637047,
-        2500441,
-        1279836,
-        1285885,
-        2826372,
-        2529041,
-        1265265,
-        2949632,
-        1293535
+        1374635,
+        2000908,
+        1435035,
+        1233385,
+        1854306,
+        2876380,
+        2609929,
+        1371224,
+        1673147
       ],
       "x86_64-linux-android": [
-        2749272,
-        2787472,
-        1229985,
-        1157555,
-        1905138,
-        1696047,
-        1153475,
-        2498141,
-        2306860
+        1482245,
+        1896697,
+        1394485,
+        1324415,
+        2710100,
+        2985751,
+        1741356,
+        1801017,
+        1703166
       ],
       "zx": [
-        23807291,
-        21306970,
-        22576945,
-        19927324,
-        23120607,
-        21251130,
-        21277440,
-        20131624,
-        20208975
+        22139589,
+        24100196,
+        24168196,
+        23896445,
+        25054850,
+        25481730,
+        26053094,
+        23211822,
+        23747175
       ],
       "native": [
-        12245161,
-        14508171,
-        13160855,
-        12408673,
-        15741407,
-        13812218,
-        12121761,
-        12765274,
-        12053971
+        13989740,
+        14815723,
+        15638545,
+        15057874,
+        16637200,
+        16780401,
+        15274014,
+        16822500,
+        16704070
       ],
       "arm-linux-androideabi": [
-        70615178,
-        69287561,
-        69946794,
-        72845177,
-        68850950,
-        71414001,
-        71956193,
-        72809357,
-        67728755
+        68315434,
+        96006854,
+        96659246,
+        93915407,
+        93585524,
+        91429838,
+        99627266,
+        99423187,
+        105767238
       ]
     },
     "median_ns": {
-      "i686-linux-android": 1637047,
-      "x86_64-linux-android": 1905138,
-      "zx": 21277440,
-      "native": 12765274,
-      "arm-linux-androideabi": 70615178
+      "i686-linux-android": 1673147,
+      "x86_64-linux-android": 1741356,
+      "zx": 24100196,
+      "native": 15638545,
+      "arm-linux-androideabi": 96006854
     }
   },
-  "cases": 4143,
+  "cases": 4527,
   "host": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
   "metric": "Launch to exit including stdout, one warmup then nine rotating rounds. ARMv7 measured separately including USB ADB transport"
 }

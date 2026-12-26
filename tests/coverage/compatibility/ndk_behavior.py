@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 
 import ndk_conversions as conversions
+import ndk_stdio as stdio
 import ndk_targets as targets
 
 HERE = Path(__file__).resolve().parent
@@ -70,10 +71,13 @@ def libc_cases():
 
 
 LIBC = {**dict(libc_cases()), **conversions.MEMORY, **conversions.NUMBERS,
-        **conversions.MULTIBYTE, **conversions.WIDE, **conversions.STATEFUL}
+        **conversions.MULTIBYTE, **conversions.WIDE, **conversions.STATEFUL,
+        **{name: list(checks) for name, checks in stdio.CHECKS.items()}}
 
 
 def libc_statement(name, expression):
+    if name in stdio.CHECKS:
+        return stdio.CHECKS[name][expression]
     if name in conversions.STATEFUL:
         return conversions.state_statement(name, expression)
     if name in conversions.NUMBERS:
@@ -98,6 +102,8 @@ def libc_statement(name, expression):
 
 
 def width(name):
+    if name in stdio.CHECKS:
+        return 1
     if name in conversions.NUMBERS and not name.startswith('ato'):
         return 2
     if name in conversions.MULTIBYTE:
@@ -172,6 +178,7 @@ def program():
     lines = ['#include <math.h>', '#include <complex.h>', '#include <stdio.h>',
              '#include <fenv.h>', '#include <inttypes.h>', '#include <stdlib.h>',
              '#include <string.h>', '#include <wchar.h>', '#include <wctype.h>',
+             *stdio.HEADERS, *stdio.WRAPPERS,
              # Bionic's ctype.h defines static inlines. Request the real
              # external functions and require relocations for every call.
              '#ifdef __ANDROID__', *[f'extern int {name}(int);' for name in CTYPE],
@@ -239,7 +246,7 @@ def compare(inventory, outputs, abi):
             raise ValueError(f'Invalid NDK reference for {name}')
         if name in FENV and any(value != 1 for value in expected):
             raise ValueError(f'Unexpected NDK environment result for {name}: {expected}')
-        if name in conversions.STATEFUL and any(value != 1 for value in expected):
+        if (name in conversions.STATEFUL or name in stdio.CHECKS) and any(value != 1 for value in expected):
             raise ValueError(f'Invalid NDK postcondition for {name}')
         if name in conversions.NANS and any(value != 1 for value in expected):
             raise ValueError(f'Invalid NaN classification from {name}')
@@ -292,7 +299,7 @@ def measure(inventory, samples=0, moto=False):
     command('make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run')
     headers = ROOT / 'src/compiler/frontends/c99/include'
     inputs = [COMPILER, RUNNER, Path(__file__), HERE / 'native.py', HERE / 'ndk_targets.py',
-              HERE / 'ndk_conversions.py', *sorted(headers.glob('*.h'))]
+              HERE / 'ndk_conversions.py', HERE / 'ndk_stdio.py', *sorted(headers.glob('*.h'))]
 
     def fingerprint():
         hashes = {p.name: digest(p) for p in inputs}
@@ -320,8 +327,10 @@ def measure(inventory, samples=0, moto=False):
             timings.update(elapsed)
         outputs = {key: parse(text) for key, text in raw.items()}
         rows = compare_targets(inventory, outputs, abis)
-        if before != fingerprint():
-            raise ValueError('NDK inputs changed during measurement')
+        after = fingerprint()
+        changed = sorted(key for key in before if before[key] != after[key])
+        if changed:
+            raise ValueError('NDK inputs changed during measurement: ' + ', '.join(changed))
         artifacts = {p.name: digest(p) for p in (source, image, binary, *references.values())}
     passed = sum(row['status'] == 'pass' for row in rows)
     failed = sum(row['status'] == 'fail' for row in rows)

@@ -31,6 +31,14 @@ UTF-8 cases check converted bytes, wide values, lengths and incomplete state.
 Additional probes check overlapping moves, tokenization, sorting, searches,
 heap writes, zero initialization and preservation across reallocation.
 
+The stream tests create an anonymous temporary file for each scenario.
+They check byte and wide character round trips, EOF, pushback, file positions,
+buffer modes and partial binary reads. Formatting and scanning compare the
+reported counts as well as the written text or assigned values. Variadic
+probes pass an actual `va_list`. UTC tests cover a pre-epoch second, the
+Unix epoch and leap day in 2000. Bionic on Linux can warn that Android's
+time zone database is absent. No local time or named zone is measured.
+
 The floating-point environment probes check rounding mode selection and
 restoration plus explicit exception flags, including clearing a subset and
 merging saved and pending flags. Each case saves and restores the environment.

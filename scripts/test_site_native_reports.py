@@ -37,6 +37,19 @@ class NativeReports(unittest.TestCase):
                 seen.add(key)
         self.assertEqual(seen, adapters.keys())
 
+    def test_ndk_stream_evidence_is_required_on_every_measured_cpu(self):
+        report = site_ndk.read_report()
+        for abi in report['abis']:
+            with self.subTest(abi=abi):
+                row = next(row for row in report['results']
+                           if row['id'].startswith(abi + '/libc.so:vsnprintf@@'))
+                self.assertEqual(row['status'], 'pass')
+                self.assertEqual(row['reference'], [1] * len(row['arguments']))
+                row['reference'][-1] = 0
+                with self.assertRaisesRegex(ValueError, 'Invalid NDK postcondition'):
+                    site_ndk.validate(report)
+                row['reference'][-1] = 1
+
     def test_inconsistent_inventory_cannot_write_a_page(self):
         page = Mock()
         with self.assertRaisesRegex(ValueError, 'pinned inventory'):

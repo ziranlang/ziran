@@ -7,10 +7,11 @@
  * those views where they belong by then. All times are milliseconds of the frame
  * clock. Only the render thread uses this state. */
 typedef struct {
-  double interval; /* time between two display frames */
-  double shown;    /* the frame the visible picture stands for */
-  int ahead;       /* the visible picture was moved on by this thread */
-  int held;        /* a late scene waits for the next display frame */
+  double interval;     /* time between two display frames */
+  double shown;        /* the frame the visible picture stands for */
+  int ahead;           /* the visible picture was moved on by this thread */
+  int gesture, offset; /* list position last advanced by this thread */
+  int held;            /* a late scene waits for the next display frame */
 } GpuPace;
 
 /* A new SCENE arrived. Returns whether to show it now. */

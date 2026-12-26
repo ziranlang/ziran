@@ -1,4 +1,6 @@
 #include "pace.h"
+#include "follow.h"
+#include "internal.h"
 #include <math.h>
 #include <string.h>
 
@@ -30,10 +32,22 @@ int gpu_pace_scene(GpuPace *p, GpuScene *scene, const GpuHold *hold) {
   p->held = p->ahead && already_sampled(p, scene, hold, time);
   if (!p->held) {
     p->ahead = 0;
+    p->gesture = 0;
     p->shown = time;
   }
   gpu_scene_move(scene, fmax(time, p->shown), &finger);
   return !p->held;
+}
+
+/* A replacement can rebase a list at the latest finger position, so its
+ * transform alone cannot tell whether that position has been displayed. */
+static int drag_position(const GpuScene *scene, const GpuHold *hold, int *offset) {
+  const GpuFinger *finger = follow_finger(&scene->follow, hold);
+  if (!finger || finger->released || finger->stopped) {
+    return 0;
+  }
+  *offset = follow_offset(&scene->follow, finger);
+  return finger->gesture;
 }
 
 /* A held animation can spend the grace period uploading its new tiles.
@@ -41,6 +55,11 @@ int gpu_pace_scene(GpuPace *p, GpuScene *scene, const GpuHold *hold) {
  * sample. Drawing that replacement early repeats the previous position. */
 static double grace_ticks(const GpuPace *p, const GpuScene *scene,
                           const GpuHold *hold) {
+  int offset;
+  if (p->held && p->gesture && drag_position(scene, hold, &offset) == p->gesture &&
+      offset != p->offset) {
+    return 0;
+  }
   if (gpu_scene_has_input(scene, hold, p->shown)) {
     return 0;
   }
@@ -68,6 +87,9 @@ int gpu_pace_due(GpuPace *p, GpuScene *scene, double now, const GpuHold *hold) {
   p->shown += p->interval * fmax(1, frames);
   p->ahead = 1;
   int show = gpu_scene_move(scene, p->shown, hold) || p->held;
+  if (show) {
+    p->gesture = drag_position(scene, hold, &p->offset);
+  }
   p->held = 0;
   return show;
 }

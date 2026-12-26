@@ -2,6 +2,7 @@ import type { Probes } from "./probes.ts";
 
 export function intl(p: Probes) {
   runtimeOptions(p);
+  localeFields(p);
   const leapDay = `const f = new Intl.DateTimeFormat("en-GB", {timeZone:"UTC", year:"numeric", month:"2-digit", day:"2-digit"});
     const day = new Date(Date.UTC(2024, 1, 29, 23, 59, 59));`;
   p.programs.push(
@@ -487,4 +488,81 @@ function runtimeOptions(p: Probes) {
       `print(${init}("de-DE-x-test", {localeMatcher:"lookup"${family === "DisplayNames" ? ',type:"language"' : ""}}).resolvedOptions().locale);`
     );
   }
+}
+
+export function localeFields(p: Probes) {
+  for (const [field, options] of Object.entries({
+    compactDisplay: { notation: "compact", compactDisplay: "long" },
+    currency: { style: "currency", currency: "JPY" },
+    currencyDisplay: { style: "currency", currency: "EUR", currencyDisplay: "code" },
+    localeMatcher: { localeMatcher: "lookup" },
+    maximumFractionDigits: {
+      maximumFractionDigits: 0,
+      style: "currency",
+      currency: "EUR"
+    },
+    maximumSignificantDigits: { maximumSignificantDigits: 3 },
+    minimumFractionDigits: { minimumFractionDigits: 3 },
+    minimumIntegerDigits: { minimumIntegerDigits: 12 },
+    minimumSignificantDigits: { minimumSignificantDigits: 12 },
+    notation: { notation: "scientific" },
+    numberingSystem: { numberingSystem: "arab" },
+    style: { style: "percent" },
+    unit: { style: "unit", unit: "kilometer" },
+    unitDisplay: { style: "unit", unit: "meter", unitDisplay: "long" },
+    useGrouping: { useGrouping: false }
+  })) {
+    p.run(
+      `BigIntToLocaleStringOptions.${field}`,
+      `print((1234567n).toLocaleString("en-US",${JSON.stringify(options)}));`
+    );
+  }
+  for (const [field, value] of Object.entries({
+    baseName: "de-AT",
+    calendar: "buddhist",
+    caseFirst: "upper",
+    collation: "emoji",
+    hourCycle: "h23",
+    language: "es",
+    numberingSystem: "arab",
+    numeric: true,
+    region: "GB",
+    script: "Latn"
+  })) {
+    p.run(
+      `Intl.LocaleOptions.${field}`,
+      `const options: Intl.LocaleOptions = {${field}:${JSON.stringify(value)}}; print(new Intl.Locale("en-US", options).toString());`
+    );
+  }
+  for (const family of [
+    "DisplayNames",
+    "ListFormat",
+    "RelativeTimeFormat",
+    "Segmenter"
+  ]) {
+    const ctor = `Intl.${family}`;
+    p.run(
+      `${ctor}.supportedLocalesOf`,
+      `print(${ctor}.supportedLocalesOf(["de-DE","zz","en-US"]).join(","));`
+    );
+    if (family !== "RelativeTimeFormat") {
+      p.run(
+        `${ctor}.prototype`,
+        `const f = new ${ctor}("en"${family === "DisplayNames" ? ',{type:"language"}' : ""}); print(Object.getPrototypeOf(f) === ${ctor}.prototype);`
+      );
+    }
+  }
+  p.run("Intl", "print(typeof Intl, Intl === globalThis.Intl);");
+  p.run(
+    "Intl.ResolvedPluralRulesOptions.pluralCategories",
+    'print(new Intl.PluralRules("ar").resolvedOptions().pluralCategories.slice().sort().join(","));'
+  );
+  p.run(
+    "Intl.ResolvedRelativeTimeFormatOptions.numberingSystem",
+    'print(new Intl.RelativeTimeFormat("ar-u-nu-arab").resolvedOptions().numberingSystem);'
+  );
+  p.run(
+    "Intl.DateTimeFormatOptions.formatMatcher",
+    'print(new Intl.DateTimeFormat("en-GB",{formatMatcher:"basic",timeZone:"UTC",year:"numeric",month:"long"}).format(0));'
+  );
 }

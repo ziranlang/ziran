@@ -2882,8 +2882,11 @@ static void glide_handoff_test(void) {
   assert(gpu_pace_due(&p, list, 124, NULL) && p.shown == 116);
   GpuScene *replacement = list_scene(116.25, 1, 1);
   assert(!gpu_pace_scene(&p, replacement, NULL));
-  assert(p.shown == 116 && gpu_pace_next(&p, replacement, NULL) == 140);
-  assert(gpu_pace_due(&p, replacement, 140, NULL) && p.shown == 132);
+  /* The new grid is already here. Start at the next tick and restore
+   * the usual grace period once that grid has been presented. */
+  assert(p.shown == 116 && gpu_pace_next(&p, replacement, NULL) == 132);
+  assert(gpu_pace_due(&p, replacement, 132, NULL) && p.shown == 132);
+  assert(gpu_pace_next(&p, replacement, NULL) == 156);
   assert(replacement->motions[0].now.transform[5] < -10);
   gpu_scene_destroy(list);
   gpu_scene_destroy(replacement);
@@ -2924,8 +2927,14 @@ static void pace_test(void) {
   assert(gpu_pace_due(&p, s, 160, NULL) && p.shown == 148);
   /* The late scene waits and is not shown behind what was visible. */
   GpuScene *late = moving_scene(116);
-  assert(!gpu_pace_scene(&p, late, NULL) && gpu_pace_next(&p, late, NULL) == 172);
-  assert(gpu_pace_due(&p, late, 172, NULL) && p.shown == 164);
+  assert(!gpu_pace_scene(&p, late, NULL) && gpu_pace_next(&p, late, NULL) == 164);
+  /* Missing the alarm by a whole tick must advance two steps, even if
+   * the second step is still within the usual half-frame grace period. */
+  GpuPace delayed = p;
+  GpuScene *missed = moving_scene(116);
+  assert(gpu_pace_due(&delayed, missed, 181, NULL) && delayed.shown == 180);
+  gpu_scene_destroy(missed);
+  assert(gpu_pace_due(&p, late, 164, NULL) && p.shown == 164);
   /* A scene in time is shown at once. */
   GpuScene *next = moving_scene(180);
   assert(gpu_pace_scene(&p, next, NULL));

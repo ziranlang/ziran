@@ -131,3 +131,11 @@ floating-point value. It tracks the upstream array capacity in 64-bit words.
 Probes compare integer results exactly, including searches across word boundaries,
 copy isolation, aliasing, null arguments, growth during union, and the upstream
 hash exception when the logical length equals the allocated bit count.
+
+`Vector2.java` and `Vector3.java` from the pinned Apache-2.0 source JAR define
+the shared axis objects, float component assignments, static geometry methods,
+`idt`, `equals` and the integer hash. The adapters use the existing portable
+vector math, numeric field accessors and IEEE-754 representation from
+`modules/bytes`. The tests write a value just outside binary32's consecutive
+integer range to every component, compare every axis coordinate and identity,
+and mutate constructor and setter input arrays to verify independent storage.

@@ -7,6 +7,7 @@ import math
 import os
 import re
 import shutil
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +15,7 @@ from tempfile import TemporaryDirectory
 import urllib.request
 import arrays_cases
 import bits_cases
+import vector_cases
 import gl_cases
 import geometry_cases
 import math_cases
@@ -161,6 +163,7 @@ def cases():
     yield from records_cases.cases()
     yield from object_array_cases.cases()
     yield from bits_cases.cases()
+    yield from vector_cases.cases()
 
 
 def vector3_cases():
@@ -288,9 +291,15 @@ def equal(actual, expected):
         return False
 
 
-def probe_equal(owner, actual, expected):
-    # Bits has only integer outputs. Even one low bit of a large hash matters.
-    return actual == expected if owner == bits_cases.OWNER else equal(actual, expected)
+def probe_equal(owner, actual, expected, method=''):
+    # Even one low bit of a large integer hash matters.
+    if owner == bits_cases.OWNER or method == 'hashCode()':
+        try:
+            # Existing numeric helpers can print the same int in exponent notation.
+            return Decimal(actual) == Decimal(expected)
+        except InvalidOperation:
+            return False
+    return equal(actual, expected)
 
 
 def replay(directory, jar):
@@ -349,7 +358,7 @@ def suite_data(api, game):
         for n, case in enumerate(item.get('cases', []), 1):
             measured = {'Java on ZX': case['java'], 'TypeScript on ZX': case['typescript']}
             measured.update(case.get('targets', {}))
-            backends = {client: 'pass' if probe_equal(owner, value, case['expected']) else 'fail'
+            backends = {client: 'pass' if probe_equal(owner, value, case['expected'], key.partition('#')[2]) else 'fail'
                         for client, value in measured.items()}
             results.append(dict(id=f'{key}/{n}', feature=key, backends=backends,
                                 status='pass' if case['passed'] else 'fail',
@@ -363,7 +372,7 @@ def suite_data(api, game):
 def client_sources(directory, probes):
     upstream = Path(directory) / 'Reference.java'
     client = Path(directory) / 'client.ts'
-    upstream.write_text(interpolation_cases.java_imports() + 'import com.badlogic.gdx.utils.Bits; import com.badlogic.gdx.utils.ObjectMap; import com.badlogic.gdx.utils.ObjectIntMap; import com.badlogic.gdx.utils.ObjectFloatMap; import com.badlogic.gdx.utils.IntMap; import com.badlogic.gdx.utils.IntIntMap; import com.badlogic.gdx.utils.IntFloatMap; import com.badlogic.gdx.utils.Array; ' + contracts_cases.java_imports() + records_cases.java_imports() + 'import com.badlogic.gdx.graphics.Color; ' + 'import com.badlogic.gdx.math.WindowedMean; import com.badlogic.gdx.math.FloatCounter; import com.badlogic.gdx.math.MathUtils; import com.badlogic.gdx.math.Circle; import com.badlogic.gdx.math.Ellipse; import com.badlogic.gdx.math.GridPoint2; import com.badlogic.gdx.math.GridPoint3; import com.badlogic.gdx.graphics.GL20; import com.badlogic.gdx.graphics.GL30; import com.badlogic.gdx.graphics.GL31; import com.badlogic.gdx.graphics.GL32; import com.badlogic.gdx.math.Vector2; import com.badlogic.gdx.math.Vector3; import com.badlogic.gdx.math.Rectangle; import com.badlogic.gdx.utils.CharArray; import com.badlogic.gdx.utils.BooleanArray; import com.badlogic.gdx.utils.IntArray; import com.badlogic.gdx.utils.FloatArray; import com.badlogic.gdx.utils.ByteArray; import com.badlogic.gdx.utils.ShortArray; class Reference {\n' + ''.join(bits_cases.helpers('java')) + ''.join(counter_cases.helpers('java')) + interpolation_cases.helpers('java') + arrays_cases.helpers('java') + geometry_cases.helpers('java') + contracts_cases.helpers('java') + collections_cases.helpers('java') + array_extra_cases.helpers('java') + color_cases.helpers('java') + records_cases.helpers('java') + object_array_cases.helpers('java') + 'public static void main(String[] args) {\n'
+    upstream.write_text(interpolation_cases.java_imports() + 'import com.badlogic.gdx.utils.Bits; import com.badlogic.gdx.utils.ObjectMap; import com.badlogic.gdx.utils.ObjectIntMap; import com.badlogic.gdx.utils.ObjectFloatMap; import com.badlogic.gdx.utils.IntMap; import com.badlogic.gdx.utils.IntIntMap; import com.badlogic.gdx.utils.IntFloatMap; import com.badlogic.gdx.utils.Array; ' + contracts_cases.java_imports() + records_cases.java_imports() + 'import com.badlogic.gdx.graphics.Color; ' + 'import com.badlogic.gdx.math.WindowedMean; import com.badlogic.gdx.math.FloatCounter; import com.badlogic.gdx.math.MathUtils; import com.badlogic.gdx.math.Circle; import com.badlogic.gdx.math.Ellipse; import com.badlogic.gdx.math.GridPoint2; import com.badlogic.gdx.math.GridPoint3; import com.badlogic.gdx.graphics.GL20; import com.badlogic.gdx.graphics.GL30; import com.badlogic.gdx.graphics.GL31; import com.badlogic.gdx.graphics.GL32; import com.badlogic.gdx.math.Vector2; import com.badlogic.gdx.math.Vector3; import com.badlogic.gdx.math.Rectangle; import com.badlogic.gdx.utils.CharArray; import com.badlogic.gdx.utils.BooleanArray; import com.badlogic.gdx.utils.IntArray; import com.badlogic.gdx.utils.FloatArray; import com.badlogic.gdx.utils.ByteArray; import com.badlogic.gdx.utils.ShortArray; class Reference {\n' + ''.join(bits_cases.helpers('java')) + ''.join(vector_cases.helpers('java')) + ''.join(counter_cases.helpers('java')) + interpolation_cases.helpers('java') + arrays_cases.helpers('java') + geometry_cases.helpers('java') + contracts_cases.helpers('java') + collections_cases.helpers('java') + array_extra_cases.helpers('java') + color_cases.helpers('java') + records_cases.helpers('java') + object_array_cases.helpers('java') + 'public static void main(String[] args) {\n'
                         + ''.join(f'probeBatch{i}();\n' for i in range(0, len(probes), 200)) + '}\n' + ''.join('static void probeBatch' + str(i) + '() {\n' + ''.join(f'System.out.println({expr});\n' for _, _, expr in probes[i:i+200]) + '}\n' for i in range(0, len(probes), 200)) + '}\n')
     client.write_text('import {print} from "ziran";\n'
                       + f'import {{Vector2, Rectangle}} from "{ROOT}/modules/gdx/gdx.c";\n'
@@ -376,7 +385,7 @@ def client_sources(directory, probes):
                       + f'import {{Bits, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
-                      + ''.join(bits_cases.helpers('typescript')) + ''.join(counter_cases.helpers('typescript')) + interpolation_cases.helpers('typescript') + arrays_cases.helpers('typescript') + geometry_cases.helpers('typescript') + collections_cases.helpers('typescript') + array_extra_cases.helpers('typescript') + contracts_cases.helpers('typescript') + color_cases.helpers('typescript') + records_cases.helpers('typescript') + object_array_cases.helpers('typescript')
+                      + ''.join(bits_cases.helpers('typescript')) + ''.join(vector_cases.helpers('typescript')) + ''.join(counter_cases.helpers('typescript')) + interpolation_cases.helpers('typescript') + arrays_cases.helpers('typescript') + geometry_cases.helpers('typescript') + collections_cases.helpers('typescript') + array_extra_cases.helpers('typescript') + contracts_cases.helpers('typescript') + color_cases.helpers('typescript') + records_cases.helpers('typescript') + object_array_cases.helpers('typescript')
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client
 
@@ -452,7 +461,7 @@ def main():
             method = re.sub(r'(?<![\w.$])' + param + r'\b', PACKAGE + param, method)
         item = api[owner + '#' + method]
         measured = {target: values[index] for target, values in targets.items()}
-        passed = all(probe_equal(owner, value, ref) for value in (got, java_result, *measured.values()))
+        passed = all(probe_equal(owner, value, ref, method) for value in (got, java_result, *measured.values()))
         item.setdefault('cases', []).append(dict(expression=expr, expected=ref, typescript=got, java=java_result, targets=measured, passed=passed))
         if item['status'] != 'failing':
             item['status'] = 'passing' if passed else 'failing'

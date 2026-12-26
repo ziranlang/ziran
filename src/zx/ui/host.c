@@ -687,6 +687,7 @@ void zx_ui_open(ZxRuntime *r) {
 enum { QUIET_FRAMES = 30, QUIET_INTERVAL = 250 };
 
 double (*zx_ui_timers)(ZxRuntime *, int run);
+void (*zx_ui_idle)(void);
 
 /* Run the script timers that are due. A timer that queues another one shares the
  * frame's budget with ready tasks, so input and drawing still get their turn. */
@@ -871,14 +872,19 @@ static int advance(double time, int moved) {
    * Only opportunistic collection waits. Allocation limits still apply. */
   ZxRuntime *r = zx_ui.runtime;
   size_t limit = r->next_collection_bytes;
-  if (limit && r->allocation_bytes >= limit - limit / 5 && !zx_ui.pointer.down &&
+  int collect = limit && r->allocation_bytes >= limit - limit / 5;
+  if ((collect || zx_ui_idle) && !zx_ui.pointer.down &&
       (!zx_ui.pointer_at || time - zx_ui.pointer_at >= QUIET_INTERVAL) &&
       !zx_ui.pointer.capture && !zx_ui.page.active && moved == ZX_UI_UNCHANGED &&
       !zx_ui_panning() && !zx_ui_wheel_waits() && !ui_work_pending() &&
       !(zx_ui_input_waiting && zx_ui_input_waiting())) {
-    double collection = zx_ui.frame_timing ? zx_frame_clock() : 0;
-    zx_collect(r);
-    slow_phase("collection", collection);
+    if (collect) {
+      double collection = zx_ui.frame_timing ? zx_frame_clock() : 0;
+      zx_collect(r);
+      slow_phase("collection", collection);
+    } else if (!zx_ui.hidden && !zx_ui.preparing && zx_ui.scrolling.first) {
+      zx_ui_idle();
+    }
   }
   return ZX_UI_UNCHANGED;
 }

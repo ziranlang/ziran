@@ -849,6 +849,7 @@ static int input_waiting(void) {
 }
 
 static void capture_prepared(const App *page);
+static void prepare_labels(void);
 static void open_pictures(JNIEnv *env);
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
@@ -903,6 +904,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   }
   zx_ui_request_page_preloads(&page_preloads);
   zx_ui_prepared = capture_prepared;
+  zx_ui_idle = prepare_labels;
   zx_ui_input_waiting = input_waiting;
   zx_ui_open(&machine);
   if (picture_enabled) {
@@ -2204,7 +2206,8 @@ static struct {
   PixelEntry *pixels;
   int pixel_count, pixel_capacity, pixel_buckets[CaptureBuckets];
   size_t pixel_bytes;
-  unsigned stamp;
+  unsigned stamp, label_generation;
+  int next_label;
 } capture;
 
 static uint64_t fnv(uint64_t h, const void *bytes, size_t n) {
@@ -2508,7 +2511,7 @@ static TextMask *text_insert(const TextKey *key, const char *text, uint64_t hash
 }
 
 static TextMask *text_render(const TextKey *key, const AppText *t, int kind, int index,
-                             uint64_t hash, int white) {
+                             uint64_t hash, int white, int speculative) {
   char *masked = t->password ? text_input_mask(t->text) : NULL;
   if (t->password && !masked) {
     return NULL;
@@ -2521,6 +2524,10 @@ static TextMask *text_render(const TextKey *key, const AppText *t, int kind, int
   int ox = (int)ceilf(pad * capture.sx), oy = (int)ceilf(pad * capture.sy);
   int width = ox + (int)ceilf((w + pad) * capture.sx);
   int height = oy + (int)ceilf((h + pad) * capture.sy);
+  if (speculative && (width <= 0 || height <= 0 || width > 1024 || height > 256 ||
+                      width * height > 65536 || input_waiting())) {
+    return NULL;
+  }
   AppClip bounds = {t->x - pad, t->y - pad, w + 2 * pad, h + 2 * pad};
   const unsigned char *pixels;
   size_t stride;
@@ -2580,7 +2587,7 @@ static const TextMask *text_mask(const AppText *t, int kind, int index) {
     text_key(&key, t, 0);
     m = text_find(&key, t->text, &hash);
     if (!m) {
-      m = text_render(&key, t, kind, index, hash, 1);
+      m = text_render(&key, t, kind, index, hash, 1, 0);
     }
     if (!m || !m->colored) {
       return m;
@@ -2588,7 +2595,52 @@ static const TextMask *text_mask(const AppText *t, int kind, int index) {
   }
   text_key(&key, t, 1);
   m = text_find(&key, t->text, &hash);
-  return m ? m : text_render(&key, t, kind, index, hash, 0);
+  return m ? m : text_render(&key, t, kind, index, hash, 0, 0);
+}
+
+/* Sliding a list exposes labels outside the static clip. Use spare time
+ * on existing frames to populate the ordinary mask cache. Never hold an
+ * AppText pointer across layout or ask the host for another frame. */
+static void prepare_labels(void) {
+  if (!scene || !capture.sx || capture.text_bytes >= TextBudget * 3 / 4 ||
+      (scene->ahead && scene->ahead->slides)) {
+    return;
+  }
+  if (capture.label_generation != scene_generation) {
+    capture.label_generation = scene_generation;
+    capture.next_label = 0;
+  }
+  if (capture.next_label >= scene->ntext) {
+    return;
+  }
+  double start = zx_frame_clock();
+  int before = capture.text_count;
+  for (int scanned = 0; scanned < 64 && capture.next_label < scene->ntext; scanned++) {
+    if (input_waiting() || capture.text_count - before >= 3 ||
+        zx_frame_clock() - start >= 1.5) {
+      break;
+    }
+    int index = capture.next_label++;
+    const AppText *t = &scene->text[index];
+    if (!t->text || !*t->text || t->password || t->decoration || t->size > 48 ||
+        t->y < -4.0 * scene->h || t->y > 5.0 * scene->h ||
+        strnlen(t->text, 129) > 128) {
+      continue;
+    }
+    TextKey key;
+    uint64_t hash;
+    text_key(&key, t, 0);
+    if (!text_find(&key, t->text, &hash) && !input_waiting()) {
+      if (!text_render(&key, t, PaintText, index, hash, 1, 1)) {
+        break;
+      }
+    }
+  }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  if (capture.text_count != before) {
+    zx_ui_frame_span("labels", start);
+  }
+#endif
 }
 
 /* Draws T, the text of paint command INDEX of KIND, from its cached mask. */

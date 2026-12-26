@@ -11,6 +11,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+static int idle_calls;
+
+static void idle(void) {
+  idle_calls++;
+}
+
 static Node *find(const char *id) {
   int index = ui_node_find(zx_ui.bundle, id);
   assert(index >= 0);
@@ -616,6 +622,7 @@ int main(int argc, char **argv) {
   size_t early = runtime.next_collection_bytes - runtime.next_collection_bytes / 6;
   assert(early > 0);
   runtime.allocation_bytes = early;
+  zx_ui_idle = idle;
   zx_ui.pointer_at = 0; /* Begin the synthetic frame clock without recent input. */
   scrolled = find("scrolled")->scroll;
   zx_ui_pan_move(scrolled, 1, scrolled->y ? 0 : 10);
@@ -642,7 +649,10 @@ int main(int argc, char **argv) {
   zx_ui_frame(1650);
   assert(runtime.allocation_bytes >= early);
   zx_ui_frame(1899);
-  assert(runtime.allocation_bytes < early);
+  assert(runtime.allocation_bytes < early && !idle_calls);
+  zx_ui_frame(1915);
+  assert(idle_calls == 1);
+  zx_ui_idle = NULL;
 
   zx_ui_close();
   zx_dispose(&runtime);

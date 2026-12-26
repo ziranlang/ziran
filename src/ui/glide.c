@@ -128,6 +128,17 @@ void ui_glide_turn(Glide *g, double time, int place, int end, int duration) {
   g->duration = duration;
 }
 
+static int will_bounce(const Glide *g) {
+  return g->state == GLIDING && g->duration < g->whole_duration;
+}
+
+int ui_glide_direction(const Glide *g) {
+  if (!g->running || g->state == BOUNCING || will_bounce(g)) {
+    return 0;
+  }
+  return sign((double)g->end - g->start);
+}
+
 static int move(Glide *g, double time) {
   long at = (long)(floor(time) - g->since);
   if (!at) {
@@ -167,7 +178,7 @@ static int move(Glide *g, double time) {
 
 int ui_glide_move(Glide *g, double time) {
   while (g->running && !move(g, time)) {
-    if (g->state == GLIDING && g->duration < g->whole_duration) {
+    if (will_bounce(g)) {
       g->place = g->start = g->end;
       g->first_speed = (int)g->speed;
       g->slowing = against(g->first_speed);

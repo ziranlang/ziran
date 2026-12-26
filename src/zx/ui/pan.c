@@ -574,8 +574,6 @@ static void hold(int axis, ScrollBox *box, int x, int y) {
   }
   pan.sum_x = pan.sum_y = 0;
   pan.friction = box && !rule_set("scrollPaging") ? friction() : 0;
-  /* The curve's table is there before the window's thread needs it. */
-  ui_glide_end(density(), GLIDE_FRICTION, 0, 0, INT_MIN, INT_MAX, 0);
   zx_ui_respond(TOUCH_CANCEL, x, y);
   zx_ui_touch(TOUCH_CANCEL, x, y);
   pan.pulled = 0;
@@ -1079,6 +1077,9 @@ static int slide_on(AppSlide *slide, AppPose *pose, const ScrollBox *box, int do
   pose[0] = (AppPose){
       .time = zx_ui.scene_time, .transform = {1, 0, 0, 1, 0, 0}, .opacity = 1};
   int frames = slide_frames(pose[0].time);
+  int direction = way * ui_glide_direction(&curve);
+  int axis = down ? 5 : 4;
+  double scale = density();
   for (int i = 1, running = 1; i <= frames && running; i++) {
     pose[i] = pose[0];
     pose[i].time += i * 1000.0 / SLIDE_HZ;
@@ -1086,11 +1087,16 @@ static int slide_on(AppSlide *slide, AppPose *pose, const ScrollBox *box, int do
       continue;
     }
     running = ui_glide_move(&curve, pose[i].time);
-    int place = start + way * ((int)lround(curve.place / (double)density()) - last);
+    int place = start + way * ((int)lround(curve.place / scale) - last);
     place = place < least ? least : place > most ? most : place;
-    pose[i].transform[down ? 5 : 4] = (float)(start - place);
-    if (pose[i].transform[down ? 5 : 4] != pose[i - 1].transform[down ? 5 : 4]) {
+    pose[i].transform[axis] = (float)(start - place);
+    if (pose[i].transform[axis] != pose[i - 1].transform[axis]) {
       kept = i;
+    }
+    /* Once a one-way motion reaches the last painted row, every later
+     * sample would be clamped to the same place until the next capture. */
+    if ((direction > 0 && place == most) || (direction < 0 && place == least)) {
+      break;
     }
   }
   *slide = slide_of(box, pose, kept + 1);

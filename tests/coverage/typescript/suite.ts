@@ -1,3 +1,4 @@
+import { intrinsics } from "./intrinsics.ts";
 import { symbols } from "./symbols.ts";
 import { dom } from "./dom.ts";
 import { promises, errorsAndDisposal } from "./async.ts";
@@ -15,6 +16,7 @@ export function suite() {
   syntax(probes);
   dom(probes);
   symbols(probes);
+  intrinsics(probes);
   promises(probes);
   errorsAndDisposal(probes);
   objects(probes);

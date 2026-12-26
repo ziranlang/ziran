@@ -50,6 +50,18 @@ static int drag_position(const GpuScene *scene, const GpuHold *hold, int *offset
   return finger->gesture;
 }
 
+static int captured_glide(const GpuPace *p, const GpuScene *scene,
+                          const GpuHold *hold) {
+  for (size_t i = 0; i < scene->motion_count; i++) {
+    const GpuMotion *m = &scene->motions[i];
+    if (m->axis && !m->follows && !(hold && (hold->owners & m->owners)) &&
+        scene->poses[m->pose + m->count - 1].time > p->shown) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 /* A held animation can spend the grace period uploading its new tiles.
  * A stationary replacement during a drag still needs the next finger
  * sample. Drawing that replacement early repeats the previous position. */
@@ -66,12 +78,8 @@ static double grace_ticks(const GpuPace *p, const GpuScene *scene,
   /* A captured list curve already supplies the next position. Adding grace
    * after a replacement was drawn on time would turn a 16 ms step into a
    * 24 ms gap. Keep the normal wait for a held finger or a stopped list. */
-  for (size_t i = 0; i < scene->motion_count; i++) {
-    const GpuMotion *m = &scene->motions[i];
-    if (m->axis && !m->follows && !(hold && (hold->owners & m->owners)) &&
-        scene->poses[m->pose + m->count - 1].time > p->shown) {
-      return 0;
-    }
+  if (captured_glide(p, scene, hold)) {
+    return 0;
   }
   return p->held && gpu_scene_next_change(scene, hold, p->shown) == p->shown ? 0 : LATE;
 }
@@ -89,6 +97,23 @@ double gpu_pace_next(const GpuPace *p, const GpuScene *scene, const GpuHold *hol
    * another half interval for the program can miss the next scanout. */
   double grace = idle ? LATE : grace_ticks(p, scene, hold);
   return p->shown + p->interval * (idle + 1 + grace);
+}
+
+double gpu_pace_after_swap(const GpuPace *p, const GpuScene *scene, const GpuHold *hold,
+                           const GpuQueue *queue) {
+  double due = gpu_pace_next(p, scene, hold);
+  if (!due || !queue->count) {
+    return due;
+  }
+  /* A blocked swap can leave the next alarm already due. Give the display
+   * half a tick to consume the queue before sampling another glide pose.
+   * Fresh input and new captures can still wake the worker immediately. */
+  double ready = queue->times[queue->count - 1] + p->interval * 0.5;
+  if (ready > due && captured_glide(p, scene, hold) &&
+      !gpu_scene_has_input(scene, hold, p->shown)) {
+    return ready;
+  }
+  return due;
 }
 
 int gpu_pace_due(GpuPace *p, GpuScene *scene, double now, const GpuHold *hold) {

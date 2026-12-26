@@ -507,8 +507,9 @@ static void late(void *unused);
 
 /* Look again when the next scene is late while views move. */
 static void watch(const GpuHold *hold) {
-  double due =
-      gpu.surface == EGL_NO_SURFACE ? 0 : gpu_pace_next(&gpu.pace, gpu.current, hold);
+  double due = gpu.surface == EGL_NO_SURFACE
+                   ? 0
+                   : gpu_pace_after_swap(&gpu.pace, gpu.current, hold, &gpu.queue);
   zx_executor_alarm(gpu.executor, due, late, NULL);
 }
 

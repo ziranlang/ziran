@@ -1,0 +1,288 @@
+{
+  "name": "windows",
+  "version": "12.0.0",
+  "groups": 883,
+  "total": 141266,
+  "sha256": "cca85a5ff75ff1d43bed0737e2593c8fbf893a0ee1c4c94ef7fb3bc7c846ac92",
+  "verified": 6,
+  "missing": 141260,
+  "application_imports": {
+    "libEGL.a": {
+      "sha256": "bfe2c9d584e23039efcd208f1df89c970bdd30a6af2acb2797717aa7954fdb13",
+      "symbols": 115
+    },
+    "libGLESv2.a": {
+      "sha256": "07b16abda6854e5f8a0c2bdc10039dea2261b5df4d932439c851eb997ca1f20b",
+      "symbols": 821
+    },
+    "libsqlite3.a": {
+      "sha256": "9e742bebb2bbc7beeb1cd38dbe37662bfe8b1b60e5c3a50c9fec5a71e8d5be71",
+      "symbols": 370
+    }
+  },
+  "failed": 0,
+  "untested": 141260,
+  "results": [
+    {
+      "id": "libd2d1.a:D2D1CreateFactory",
+      "status": "pass",
+      "expected": {
+        "D2D1CreateFactory": "00000000",
+        "graphics_object": "1"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "D2D1CreateFactory": "00000000",
+            "graphics_object": "1"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "D2D1CreateFactory": "00000000",
+            "graphics_object": "1"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "D2D1CreateFactory": "00000000",
+            "graphics_object": "1"
+          }
+        }
+      }
+    },
+    {
+      "id": "libdwrite.a:DWriteCreateFactory",
+      "status": "pass",
+      "expected": {
+        "DWriteCreateFactory": "00000000",
+        "text_object": "1"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "DWriteCreateFactory": "00000000",
+            "text_object": "1"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "DWriteCreateFactory": "00000000",
+            "text_object": "1"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "DWriteCreateFactory": "00000000",
+            "text_object": "1"
+          }
+        }
+      }
+    },
+    {
+      "id": "libd2d1.a:D2D1MakeRotateMatrix",
+      "status": "pass",
+      "expected": {
+        "D2D1MakeRotateMatrix": "866 500 -500 866 11340 -2321",
+        "quarter_turn": "0 -1000 1000 0 -10000 4000"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "D2D1MakeRotateMatrix": "866 500 -500 866 11340 -2321",
+            "quarter_turn": "0 -1000 1000 0 -10000 4000"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "D2D1MakeRotateMatrix": "866 500 -500 866 11340 -2321",
+            "quarter_turn": "0 -1000 1000 0 -10000 4000"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "D2D1MakeRotateMatrix": "866 500 -500 866 11340 -2321",
+            "quarter_turn": "0 -1000 1000 0 -10000 4000"
+          }
+        }
+      }
+    },
+    {
+      "id": "libd2d1.a:D2D1MakeSkewMatrix",
+      "status": "pass",
+      "expected": {
+        "D2D1MakeSkewMatrix": "1000 364 176 1000 -3527 -3640",
+        "opposite_shears": "1000 -1000 1000 1000 -7000 -3000"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "D2D1MakeSkewMatrix": "1000 364 176 1000 -3527 -3640",
+            "opposite_shears": "1000 -1000 1000 1000 -7000 -3000"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "D2D1MakeSkewMatrix": "1000 364 176 1000 -3527 -3640",
+            "opposite_shears": "1000 -1000 1000 1000 -7000 -3000"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "D2D1MakeSkewMatrix": "1000 364 176 1000 -3527 -3640",
+            "opposite_shears": "1000 -1000 1000 1000 -7000 -3000"
+          }
+        }
+      }
+    },
+    {
+      "id": "libd2d1.a:D2D1IsMatrixInvertible",
+      "status": "pass",
+      "expected": {
+        "D2D1IsMatrixInvertible": "1 0",
+        "negative_determinant": "1"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "D2D1IsMatrixInvertible": "1 0",
+            "negative_determinant": "1"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "D2D1IsMatrixInvertible": "1 0",
+            "negative_determinant": "1"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "D2D1IsMatrixInvertible": "1 0",
+            "negative_determinant": "1"
+          }
+        }
+      }
+    },
+    {
+      "id": "libd2d1.a:D2D1InvertMatrix",
+      "status": "pass",
+      "expected": {
+        "D2D1InvertMatrix": "1 0 500 0 0 250 -5000 -5000",
+        "reflection_success": "1",
+        "reflection_inverse": "0 250 500 0 4000 -1500"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "D2D1InvertMatrix": "1 0 500 0 0 250 -5000 -5000",
+            "reflection_success": "1",
+            "reflection_inverse": "0 250 500 0 4000 -1500"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "D2D1InvertMatrix": "1 0 500 0 0 250 -5000 -5000",
+            "reflection_success": "1",
+            "reflection_inverse": "0 250 500 0 4000 -1500"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "D2D1InvertMatrix": "1 0 500 0 0 250 -5000 -5000",
+            "reflection_success": "1",
+            "reflection_inverse": "0 250 500 0 4000 -1500"
+          }
+        }
+      }
+    }
+  ],
+  "inputs": {
+    "tests/coverage/compatibility/windows-cases.c": "c5046042757f55f2e4ea349d4dc9f210b91e486785f7218c8f7f4f594adca740",
+    "tests/coverage/compatibility/windows_behavior.py": "fe11ae6823641485779c4d5cf12d028b2e0fdada823838dcaa8e9faa0aef26ae",
+    "tests/coverage/compatibility/native.py": "8eb81969bb4b4515736a43c38f0e91164697cfc053b1e6d36fe26548aa6b3d3c",
+    "tests/coverage/compatibility/windows.json": "bae145a872b21cf08906f5291613c341aa68a62cb1f725de66d3d68ccfec121b",
+    "tests/coverage/direct2d/inventory.json": "47f1e87262e0d550fb2a9f45efce889cce7457fa40e522163ddef40df9b0b5d1",
+    "tests/coverage/direct2d/reference.txt": "5a1e2948eedc014c5a848ee593a0cb73b64777574ed0ac568dc6453b59577ebf",
+    "tests/coverage/direct2d/reference.py": "411339ce3f98585d67ae0d596e821e1b9c7a6d3a33c3a5fcff85b910008322f8",
+    "build/ziran-compile": "32eb181d1f58a8925478679ce4261678ac515f604592877490bb953ec76c2b44",
+    "build/ziran-run": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
+    "tests/coverage/portable.ts": "3e4101a28262a133fa8cbe68c73e0f43f0e922b8e4ad6eb06fbd22c8733a388e",
+    "build/libzx.a": "aeedf74677a3af5f7e0066de2a7bee6adf276ca9547d3ea1105112adb374fb50",
+    "modules/direct2d/com.h": "0db0b0f37b92c55a080fe1906232b8930a3bf9dfde1f87d1328b79cca6db6094",
+    "modules/direct2d/d2d1.h": "3ae4ae4df2855794710757c1882e9a0c67dc6108365d94d27328fcf979a3c287",
+    "modules/direct2d/d2d1_portable.h": "ae97538919c6a5782ada50c6c7d86ca5b003eb029ae4856ecd70abd612bb0bdb",
+    "modules/direct2d/dwrite.h": "78ae81884ff7be96acf3267f4c5198b9fc266aa6c8f6ba35f0c0791e9dc85c21",
+    "modules/direct2d/dwrite_portable.h": "a94d1d2b511071c31b1b3030bafbe7011cc33c0fb96dfe3da24874dec5bf32c0",
+    "modules/direct2d/system.h": "61471dd7a0e759a3bfd6aabaad02691929055f145909a60b086d213231db6911",
+    "modules/direct2d/wic.h": "b75675b22935e45862a83f6ac470f8e93f836ef11429df9781aa46a5b7c93159",
+    "modules/direct2d/wincodec.h": "a432baa0c5dbb0131b7eb1c4b3966b87b24e8ec49addc52ec1ebe60a9ecc52ee"
+  },
+  "artifacts": {
+    "calls.exe": "4ec287f7b4a017f3b14ca210fa8df1f5b11c94a36fe1efc0ea53204081e81ea9",
+    "calls.zx": "70fce35844647e46cee0540762fc5bcc7695ae5d241faf26c6aaa65104cf1062",
+    "calls": "da0b6878b680fc5f5631ea4b6889cc37092ad0050c3e345148524cdbb76d319c"
+  },
+  "scope": "Direct2D and DirectWrite on ZX, portable and Linux native. Windows observations are pinned. PE import inspection checks linkage only. Unlisted symbols are untested.",
+  "benchmark": {
+    "host": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+    "samples_ns": {
+      "zx": [
+        3989400,
+        3375766,
+        4275161,
+        5097824,
+        2295791,
+        1884770,
+        2813804,
+        6548061,
+        7406786
+      ],
+      "portable": [
+        595178356,
+        506834962,
+        511451575,
+        382809723,
+        384643552,
+        422426696,
+        486375158,
+        545177426,
+        629669698
+      ],
+      "native": [
+        5242855,
+        5057375,
+        3929989,
+        4550183,
+        3015624,
+        2143370,
+        3014794,
+        5213686,
+        8507112
+      ]
+    },
+    "metric": "Launch to exit including stdout, one warmup, rotating order",
+    "median_ns": {
+      "zx": 3989400,
+      "portable": 506834962,
+      "native": 4550183
+    }
+  }
+}

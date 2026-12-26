@@ -64,3 +64,26 @@ Standalone opened a two-row CSV, changed A1 from 17 to 51, saved and closed. A f
 In [100 rounds](results/ordinary-edits.log), two continuously open Gnumeric documents alternated AB and BA edit order. Each save replaced the file and passed independent ssconvert readback of A1 and the doubled result in B1. Final checks after clean closes found 199/398 and 599/1198. Process-tree samples sum private clean and dirty KiB. From round 50 to 100, A went from 93,328 to 93,400 and B from 139,960 to 141,444. Descriptor counts stayed at 20 and 34. This single run covers sustained editing only. Launch cycling and leak qualification remain open.
 
 `python3 -B chart_import.py` exits 1 on ssconvert 1.12.57. Each source has one anchored bar chart. The converter reports an unexpected `a:graphic` and drops the object. ODS and Gnumeric each contain zero charts before either editor opens them. The first failure belongs to Gnumeric's XLSX import path in the external conversion step. `ziran/modules/gnumeric/gnumeric.c` owns native chart access through libspreadsheet, `waozi/werkzeug/host/workbook.ts` brokers guest calls and `kryon/workbook/src/charts.ts` renders them. Chart retention in those consumers remains unverified.
+
+## Repeated Linux launches with both editors open
+
+Build Workbook and Werkzeug as in [the baseline](baseline.md), without either benchmark selector. From this folder use a fresh result path and the checkout driver. The driver may refresh its UI binary on launch.
+
+```sh
+python3 -B editor_cycles.py results/new-cycles.jsonl 100
+python3 -B cycle_report.py results/new-cycles.jsonl
+```
+
+Start one standalone Workbook (A) and one Werkzeug (B) on a private Xvfb display. Give each launch its own profile, broker storage and generated Gnumeric file. A opts into snapshot reuse. B uses the normal linked guest. Every four cycles open another A, B, A and B in turn. Close the older instance on the first two cycles and the newer instance on the next two. Check the closed document, edit the surviving peer and read both remaining files independently through ssconvert. Each save must replace the file and produce the expected A1 and doubled B1. After the last B exits, edit A once more and check its file after close.
+
+Each new A must map the original read-only snapshot at offset zero. Match device and inode, require write, grow, shrink and further-seal restrictions and compare the entire sealed file digest with the standalone image after edits. For B require a unique full guest match in the host and a read-only mapping covering that range on the original executable inode. Repeat both checks on survivors. Sharing occurs within each launch path. The two paths must have different backing objects. This test cannot establish a shared decoded body or an OS security boundary.
+
+Each row records surviving process-tree descriptors, threads, mappings and private clean plus dirty KiB in that order. The report groups samples after cycle 20 into windows of 20 cycles, separating renderer builds. Compare only complete windows on the same build. Replacing processes limits the lifetime under observation. These samples complement the [continuous editing run](results/ordinary-edits.log). They cannot exclude slow leaks in a single long-lived editor.
+
+The [interrupted smoke run](results/cycles-smoke.jsonl) rejected a renderer rebuild on cycle three. The rotation test records changes to the observed launcher digest and the renderer of the newest A launch on A cycles and the remaining A on B cycles, verifies each live executable against its launch identity and requires stable app, host and guest files. Driver hashes are sampled between cycles. Use these rows for isolation checks only. Never pool them with timing or savings trials.
+
+The [complete run](results/editor-cycles.jsonl) used freshly built standalone Workbook (`644c52d`) and Werkzeug (`5fd513d`), including its independently built Workbook guest. Across 102 processes and 100 rotations, 203 edits saved and recalculated correctly. Both final closes passed. At cycle 43 a new renderer reused the existing snapshot, exited first and left the prior renderer running. At cycle 45 the new renderer survived. The guest range in `werk` was [26892420, 27528484) in bytes. No guest or standalone image changed.
+
+After warmup A held 22 descriptors and B held 28. In cycles 61–80 and 81–100, A on renderer `975d8eec0b09` had median 74 threads and 1,357 mappings in both windows. Median private memory moved from 79,740 to 79,092 KiB. B had median 77 threads throughout. From cycles 21–40 to 81–100 its median mappings moved from 1,254 to 1,256 and private memory from 129,768 to 131,122 KiB. The ranges overlap. Keep long-lived memory qualification open.
+
+Separately, Linux runner `ba9488a` passed `tests/shared_image.c` and `tests/shared_image_race.c` under both `cc -std=c99 -O2` and `cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer`. Run each executable in a fresh empty private directory. Each build passed 100 reuse and mismatch cycles and had no split backing in 30 synchronized groups each of 2, 5 and 10 starters. Sanitizers covered these runner controls only.

@@ -1,0 +1,3 @@
+{"hashes": {"ziran-compile": "f42d98276a80e404cdf8c651567852a55e9cc79e9c4f5589398830022287825f", "ziran-ui": "1313350c39f4305e7f5b937ea690218b7f51f051b48f9a16d4321ba71505e65b", "workbook.zx": "2ef428bf2d57d76f42448bb65a7cd8b16a257fd8a11d36417a21078597e8c120", "werk": "2a1d0cba9584da8f832dcf30b92caa9aa7872307ba8c26ca63e3e59b8d716c24", "workbook.zx.bin": "892d243c71eb2284b082bff9e61678d2e75d60bd113ca186f5de2c4999f18a4f"}, "images": {"A": ["00:01", 26845330, 0], "B": ["fd:02", 92013696, 12042240]}, "guest": [26892420, 27528484], "cycles": 4}
+{"cycle": 1, "editor": "A", "replaced": true, "resources": {"A": [22, 74, 1358, 81320], "B": [34, 77, 1285, 122052]}}
+{"cycle": 2, "editor": "B", "replaced": true, "resources": {"A": [22, 74, 1358, 71712], "B": [28, 77, 1254, 137916]}}

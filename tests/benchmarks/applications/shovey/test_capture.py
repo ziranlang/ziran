@@ -31,11 +31,22 @@ class EvidenceChecks(unittest.TestCase):
         levels = copy.deepcopy(campaign['levels'])
         digest = campaign['runs']['zx'][0]['rows_sha256']
         run.check_campaign_reference(levels, digest)
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             run.check_campaign_reference(levels, '0' * 64)
         levels[0]['actions'] += 1
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             run.check_campaign_reference(levels, digest)
+
+    def test_changed_replay_samples_rejected(self):
+        report = json.loads(self.raw)
+        report['scenarios'][0]['runs']['love'][1]['moves_ms'][2]['frame'] += 1
+        self.reject_changed_report(report, 'Move sequence or frame')
+        report = json.loads(self.raw)
+        report['scenarios'][0]['runs']['zx'][1]['frames']['intervals_ms'].pop()
+        self.reject_changed_report(report, 'Incomplete frame samples')
+        report = json.loads(self.raw)
+        report['campaign_replay']['levels'][0]['actions'] += 1
+        self.reject_changed_report(report, 'Campaign differs')
 
     def test_real_saved_pair(self):
         result = verify.verify_reports(self.raw, self.phase_raw)

@@ -34,16 +34,28 @@ def verify_reports(report_bytes, phase_bytes):
     require(len(metrics) == len({m['id'] for m in metrics}) == 26, 'Expected 26 distinct metrics')
     runs = report['scenarios'][0]['runs']
     reference = runs['zx'][0]['game']
+    require(reference['level'] == 1 and reference['moves'] == reference['solution_digits'] == 51
+            and reference['won'] is True and reference['lost'] is False and reference['player_cell'] == 226
+            and reference['checkpoint_sha256'] == '0aa0b3750611bb1bdf9d292cc880c5cf31121d1a761f8ba56a256f00c74dedc3',
+            'Expected the Classic 1 reference win')
+    move_frames = [move['frame'] for move in runs['zx'][0]['moves_ms']]
     campaign = report['campaign_replay']
     require(len(campaign['levels']) == 176, 'Expected all 176 campaign levels')
     require([level['level'] for level in campaign['levels']] == [*range(1, 176), 1003],
             'Invalid campaign level order')
     board_hash = campaign['runs']['zx'][0]['rows_sha256']
+    run.check_campaign_reference(campaign['levels'], board_hash)
     for side in ('zx', 'love'):
         require(len(runs[side]) == len(campaign['runs'][side]) == 7, 'Incomplete run series: ' + side)
         for i, row in enumerate(runs[side], 1):
             require(row['run'] == i and not row['exit_code'] and not row['timed_out'], 'Failed scored run')
             require(row['validation']['passed'] and row['game'] == reference, 'Scored checkpoint or state mismatch')
+            frames = row['frames']
+            total = reference['frames']
+            require(frames['total'] == len(frames['draws_ms']) == len(frames['updates_ms']) == total
+                    and len(frames['intervals_ms']) == total - 1, 'Incomplete frame samples')
+            require(len(row['moves_ms']) == 51 and [move['key'] for move in row['moves_ms']] == reference['keys']
+                    and [move['frame'] for move in row['moves_ms']] == move_frames, 'Move sequence or frame differs')
             expected = ('zx', 'love') if i % 2 else ('love', 'zx')
             require(row['position'] == expected.index(side) + 1, 'Scored launch order did not alternate')
             if side == 'love':
@@ -149,6 +161,8 @@ def verify_artifacts(report, scratch):
         if name != 'program.so':
             expected[scratch / 'player/shovey-runtime' / name] = record['sha256']
             expected[scratch / 'shovey/build/shovey-runtime' / name] = record['sha256']
+    if 'zx-data.so' in zx['runtime_files']:
+        expected[scratch / 'zx-data.so'] = zx['runtime_files']['zx-data.so']['sha256']
     expected[scratch / 'shovey.love'] = love['love_zip']['sha256']
     for name in ('providers.json', 'providers.zx', 'shovey.so'):
         expected[scratch / name] = love[name]['sha256']

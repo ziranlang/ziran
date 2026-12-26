@@ -21,7 +21,7 @@
 - Controls re-enable correctly when a reactive disabled setting changes to false.
 - Carousel swipes skip unrelated focus styling and duplicate frames and reuse animated image groups, fixed controls, property text and styles across large themes. Background page preparation yields to touch and animation.
 - Android decodes neighboring carousel layers off the UI thread and prioritizes them over speculative icons.
-- Word text preserves special hyphens and positional tabs and omits hidden runs. PowerPoint text includes explicit character bullets. Both readers expose explicit formatting and chart properties.
+- Word text preserves special hyphens and positional tabs and omits hidden runs. PowerPoint text includes explicit character bullets. Both readers expose formatting and chart properties and can flag misplaced XML elements and attributes.
 - Large documents use less memory when opened and saved on Android and Linux.
 - A prepared page warms its pictures on the graphics card before anyone shows it, so the first frame does not wait for shaders and uploads.
 - Mobile web apps can take photos without switching away from the browser.

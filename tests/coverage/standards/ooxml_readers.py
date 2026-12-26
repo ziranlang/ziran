@@ -8,6 +8,8 @@ Run ooxml_properties.py CACHE to reproduce the property corpus from Parts 1 and 
 Property cases measure explicit attribute selection and value decoding in isolated
 OPC fragments. They do not establish style inheritance, layout, rendered appearance
 or full document validity. Only text cases compare the resulting document text.
+Run ooxml_structure.py CACHE for the separate placement corpus. The optional
+native part check verifies parent and namespace, not cardinality or layout.
 """
 import argparse
 from datetime import datetime, timezone
@@ -23,6 +25,8 @@ import zipfile
 import formats
 import office
 import ooxml_property_cases
+import ooxml_structure
+import spreadsheet_structure
 
 ROOT = formats.ROOT
 HERE = Path(__file__).resolve()
@@ -349,6 +353,10 @@ def inputs(path, native):
     if native:
         files += [HERE.with_name('ooxml_properties.py'), HERE.with_name('ooxml_properties.jsonl'),
                   HERE.with_name('ooxml_property_cases.py')]
+        files += [ooxml_structure.DATA, ooxml_structure.HEADER, HERE.with_name('ooxml_structure.py'),
+                  HERE.with_name('spreadsheet_structure.py'), HERE.with_name('spreadsheet_xsd.py'),
+                  ROOT / 'src/documents/ooxml_placement.h', ROOT / 'src/documents/ooxml_structure.h',
+                  ROOT / 'src/documents/ooxml_structure.c']
         files += [ROOT / p for p in SOURCES + ['src/documents/ooxml.h', 'modules/spreadsheet/xml.h',
                   'modules/formula/engine.h', 'modules/zip/archive.h', 'modules/zip/deflate.h',
                   'modules/text/ziran_text.h']]
@@ -397,6 +405,7 @@ def execute(name, folder):
         results.append(dict(id=feature, feature=feature, status=state, backends={'c99/native': state},
                             detail=f'Expected {expected!r}\nObserved {actual!r}'))
     results.extend(ooxml_property_cases.measure(name, folder, SOURCES, ROOT, artifacts))
+    spreadsheet_structure.execute(folder, results, artifacts, name, ooxml_structure.DATA)
     return results, artifacts
 
 
@@ -411,7 +420,7 @@ def report(name, data, results, inputs, artifacts):
     formats.site.validation.validate_inventory(suite, data)
     measurement = dict(commit=formats.site.git('rev-parse', 'HEAD'), inputs=inputs,
                        generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-                       artifacts=artifacts, execution='Native C99 text and explicit property readers' if results else 'Inventory only')
+                       artifacts=artifacts, execution='Native C99 text, explicit property and part placement checks' if results else 'Inventory only')
     return dict(suite=suite, measurement=measurement)
 
 

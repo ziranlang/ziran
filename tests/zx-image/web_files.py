@@ -5,7 +5,7 @@ output.
     python3 tests/zx-image/web_files.py [-n EVERY] [-o REPORT] [PATH...]
 
 PATH selects files by the start of their name; without one, FOLDERS. -n 10 takes every
-tenth file. A file takes part if it prints something natively, always the same, and ends
+tenth file. A file named exactly must qualify or the command fails. A file takes part if it prints something natively, always the same, and ends
 without an error. Its web build, whose engine is cut to what the program needs, must
 print the same in Chromium. web_files.txt lists the files that do not, each with the
 reason; a file that is new there or no longer belongs there fails the run.
@@ -58,40 +58,52 @@ class Browser:
         self.process.wait()
 
 
-def execute(*command, seconds=20):
-    try:
-        return subprocess.run([str(part) for part in command], cwd=ROOT, env=ENVIRONMENT,
-                              capture_output=True, stdin=subprocess.DEVNULL, timeout=seconds)
-    except subprocess.TimeoutExpired:
-        return None
+def execute(*command, seconds=60):
+    return subprocess.run([str(part) for part in command], cwd=ROOT, env=ENVIRONMENT,
+                          capture_output=True, stdin=subprocess.DEVNULL, timeout=seconds)
 
 
 def steady(source, image):
-    """What this program prints, or None if it is none that prints the same twice and
-    ends well."""
+    """Return stable native output or explain why this file cannot be compared."""
     built = execute(tool("ziran-compile"), "build", source, "-o", image)
-    if not built or built.returncode or not image.is_file():
-        return None
-    first, second = (execute(tool("ziran-run"), image) for _ in range(2))
-    if (not first or not second or first.returncode or first.stderr
-            or first.stdout != second.stdout):
-        return None
-    return first.stdout.decode(errors="replace").rstrip()
+    if built.returncode or not image.is_file():
+        return None, f"native build failed: {built.stderr.decode(errors='replace')[-600:]}"
+    outputs = []
+    for attempt in (1, 2):
+        result = execute(tool("ziran-run"), image)
+        if result.returncode or result.stderr:
+            detail = result.stderr.decode(errors="replace")[-600:]
+            return None, f"native run {attempt} exited {result.returncode}: {detail}"
+        if not result.stdout.strip():
+            return None, f"native run {attempt} printed nothing"
+        outputs.append(result.stdout)
+    if outputs[0] != outputs[1]:
+        return None, "native runs printed different output"
+    return outputs[0].decode(errors="replace").rstrip(), None
 
 
-def compare(work, browser, number, source):
+def compare(work, browser, number, source, explicit):
     """What is wrong with the page of this file, None for nothing, or False if it does
     not take part."""
     folder = work / str(number)
     folder.mkdir()
     try:
-        expected = steady(source, folder / "image.zx")
-        if not expected:
+        try:
+            expected, problem = steady(source, folder / "image.zx")
+        except subprocess.TimeoutExpired as error:
+            problem = f"{Path(error.cmd[0]).name} timed out after {error.timeout} seconds"
+        if problem:
+            # Discovery also visits interactive programs. A named file must run.
+            if explicit:
+                raise SystemExit(f"FAIL {source}: {problem}")
             return False
-        built = execute(tool("ziran-compile"), "build", source, "--target", "web", "-o",
-                        folder / "index", seconds=600)
-        if not built or built.returncode:
-            return f"web build failed: {built.stderr.decode()[-600:] if built else 'too slow'}"
+        try:
+            built = execute(tool("ziran-compile"), "build", source, "--target", "web", "-o",
+                            folder / "index", seconds=600)
+        except subprocess.TimeoutExpired as error:
+            return f"web build timed out after {error.timeout} seconds"
+        if built.returncode:
+            return f"web build failed: {built.stderr.decode()[-600:]}"
         return browser.check(str(number), expected)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
@@ -117,8 +129,11 @@ def main():
         browser = Browser(work)
         try:
             with ThreadPoolExecutor(int(os.environ.get("ZIRAN_TEST_JOBS", "4"))) as pool:
-                results = dict(zip(files, pool.map(lambda item: compare(work, browser, *item),
-                                                   enumerate(files))))
+                def check(item):
+                    number, source = item
+                    return compare(work, browser, number, source, source in chosen)
+
+                results = dict(zip(files, pool.map(check, enumerate(files))))
         finally:
             browser.close()
     ran = {file: text for file, text in results.items() if text is not False}

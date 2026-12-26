@@ -67,34 +67,34 @@ export async function runBrowser(root, name, validation) {
   // so a failed launch never strands this test waiting for a second exit.
   const closed = new Promise((resolve) => chrome.once("close", resolve));
   let stderr = "",
-    launchError,
     ws;
-  chrome.once("error", (error) => {
-    launchError = error;
-  });
-  chrome.stderr.on("data", (chunk) => {
-    stderr = (stderr + chunk).slice(-12000);
-  });
   try {
-    let endpoint;
-    for (let i = 0; i < 300; i++) {
-      endpoint = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/)?.[1];
-      if (endpoint) {
-        break;
-      }
-      if (launchError) {
-        throw launchError;
-      }
-      if (chrome.exitCode !== null || chrome.signalCode !== null) {
-        throw Error(
-          `Chromium exited (${chrome.signalCode ?? chrome.exitCode}): ${stderr}`
+    // Chromium may take as long to start as to navigate on a busy runner.
+    // Capture the complete line before further diagnostics evict it.
+    const endpoint = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(Error("Chromium debugger not available: " + stderr));
+      }, 60000);
+      chrome.once("error", (error) => {
+        clearTimeout(timer);
+        reject(error);
+      });
+      closed.then(() => {
+        clearTimeout(timer);
+        reject(
+          Error(`Chromium exited (${chrome.signalCode ?? chrome.exitCode}): ${stderr}`)
         );
-      }
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    if (!endpoint) {
-      throw Error("Chromium debugger not available: " + stderr);
-    }
+      });
+      chrome.stderr.on("data", (chunk) => {
+        const output = stderr + chunk;
+        stderr = output.slice(-12000);
+        const url = output.match(/DevTools listening on (ws:\/\/\S+)\s/)?.[1];
+        if (url) {
+          clearTimeout(timer);
+          resolve(url);
+        }
+      });
+    });
     ws = new WebSocket(endpoint);
     await new Promise((resolve, reject) => {
       ws.addEventListener("open", resolve, { once: true });

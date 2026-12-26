@@ -89,11 +89,19 @@ def main():
             'local y=1970; local t=os.time{day=1,month=1,year=y}; '
             'print(t, t-os.time{min=1,year=y,month=1,day=1,hour=0,sec=2,isdst=false}, '
             'os.date("!世界 %Y",0), os.date("!*t",-1).sec, os.date("!*t",0).wday, '
-            'os.date("!*t",0).yday, type(os.date("!",0)))',
-            "43200\t43138\t世界 1970\t59\t5\t1\tstring\n",
+            'os.date("!*t",0).yday, type(os.date("!",0)), os.date("*t",0).day, os.date("%H",0))',
+            "43200\t43138\t世界 1970\t59\t5\t1\tstring\t1\t00\n",
         )
         assert {"os_scalar_time", "os_component_date", "os_date_field"} <= linked
         assert not {"os_prepare", "os_field", "arith_entry", "os_set"} & linked
+        linked = check(
+            work,
+            "constant_utc.lua",
+            'local stamp=951782400+3661; print(os.date("!%a %B %e %Y %H:%M:%S %% 世界",stamp), '
+            'os.date("!*t", stamp).yday,os.date("!*t",-1).wday,os.date("!%Y",-1))',
+            "Tue February 29 2000 01:01:01 % 世界\t60\t4\t1969\n",
+        )
+        assert not {"os_component_date", "os_date_field", "os_breakdown", "os_init_host"} & linked
         linked = check(
             work,
             "components.lua",
@@ -106,8 +114,8 @@ def main():
             linked = check(
                 work,
                 "length.lua",
-                'print(os.date("!x' + '%Y' * count + '",0))',
-                "x" + "1970" * count + "\n",
+                'print(os.date("xx' + '%Y' * count + '",0))',
+                "xx" + "1970" * count + "\n",
             )
             assert ("os_component_date" if count == 63 else "os_scalar_date") in linked
         linked = check(work, "compound.lua", 'print(os.date("!%F %T",0))', "1970-01-01 00:00:00\n")
@@ -128,6 +136,14 @@ def main():
             "nil\tstring\tstring\n",
         )
         assert "os_date_type" in linked and "os_conversion" not in linked
+        linked = check(
+            work,
+            "local_type.lua",
+            'print(type(os.date()),type(os.date("%Y",0)),type(os.date("%H",1e18)))',
+            "string\tstring\tnil\n",
+        )
+        assert "os_local_date_type" in linked
+        assert not {"os_breakdown", "os_utc_fields", "os_conversion"} & linked
         linked = check(work, "zone.lua", 'print(os.date("!%Z",0))', "GMT\n")
         assert "os_zone_date" in linked
         check(

@@ -94,8 +94,13 @@ export function prepareOracle(directory: string, probes: Probes, command: Comman
   // TypeScript suppresses semantic diagnostics in the presence of parse
   // errors. Check parser recovery separately. Match each error to its own file.
   const negatives = new Map<string, string>();
-  for (const { id, source, diagnostic, tsx } of probes.rejections) {
-    negatives.set(fixture(id, source, tsx), diagnostic);
+  const recovery: string[] = [];
+  for (const { id, source, diagnostic, tsx, parseError } of probes.rejections) {
+    const file = fixture(id, source, tsx);
+    negatives.set(file, diagnostic);
+    if (parseError || diagnostic === "TS1146" || diagnostic === "TS1433") {
+      recovery.push(file);
+    }
   }
   for (const { id, invalid } of probes.contracts) {
     negatives.set(fixture(id + "-invalid", invalid), "TS2322");
@@ -122,13 +127,8 @@ export function prepareOracle(directory: string, probes: Probes, command: Comman
       );
     }
   }
-  // A dangling decorator and a decorated `this` parameter both produce
-  // parse diagnostics. Check every file in the appropriate compiler phase.
-  const recovery: string[] = [];
-  const semantic: string[] = [];
-  for (const [file, code] of negatives) {
-    (code === "TS1146" || code === "TS1433" ? recovery : semantic).push(file);
-  }
+  // A code such as TS1005 can occur in both parser and checker diagnostics.
+  const semantic = [...negatives.keys()].filter((file) => !recovery.includes(file));
   if (semantic.length) {
     reject(semantic);
   }

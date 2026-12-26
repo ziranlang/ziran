@@ -15,12 +15,19 @@ export function syntax(p: Probes) {
       source: `${declarations}\nexport function main() {\n${body}\n}`
     });
   }
-  function reject(name: string, source: string, diagnostic: string, feature = name) {
+  function reject(
+    name: string,
+    source: string,
+    diagnostic: string,
+    feature = name,
+    parseError = false
+  ) {
     p.rejections.push({
       id: `invalid-${name}`,
       feature: `syntax/${feature}`,
       source,
-      diagnostic
+      diagnostic,
+      parseError
     });
   }
   run(
@@ -78,6 +85,64 @@ export function main() {}`,
 function probe(value: Child) { const label: number = value.prototype.label; return label; }
 export function main() {}`
   });
+  reject(
+    "shorthand-definite",
+    "const a = 1; const obj = { a! };",
+    "TS1255",
+    "ShorthandPropertyAssignment"
+  );
+  reject(
+    "private-chain",
+    "class A { #x = 1; f() { return this?.#x; } }",
+    "TS18030",
+    "PropertyAccessExpression",
+    true
+  );
+  reject(
+    "private-type-key",
+    "class A { #x = 1; } type X = A[#x];",
+    "TS1005",
+    "IndexedAccessType",
+    true
+  );
+  reject(
+    "computed-type-key",
+    "type T = { ['a' + 'b'](): void };",
+    "TS1170",
+    "ComputedPropertyName"
+  );
+  reject(
+    "computed-interface-key",
+    "interface T { ['a' + 'b'](): void }",
+    "TS1169",
+    "ComputedPropertyName"
+  );
+  reject(
+    "field-order",
+    "class A { n: number; x! = 2; }",
+    "TS2564",
+    "PropertyDeclaration"
+  );
+  reject(
+    "enum-await",
+    "async function f(x: Promise<number>) { enum E { A = await x } }",
+    "TS1308",
+    "AwaitExpression"
+  );
+  run(
+    "optional-method-omitted",
+    "const obj = new Box(); print(obj.read?.() ?? 3);",
+    "3",
+    "class Box { read?(): number; }",
+    "MethodDeclaration"
+  );
+  run(
+    "definite-auto-accessor",
+    "const obj = new Box(); obj.n = 4; print(obj.n);",
+    "4",
+    "class Box { accessor n!: number; }",
+    "PropertyDeclaration"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

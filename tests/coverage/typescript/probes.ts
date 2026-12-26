@@ -14,6 +14,7 @@ export type Rejection = {
   feature: string;
   source: string;
   diagnostic: string;
+  parseError?: boolean;
   tsx?: boolean;
 };
 export type Contract = {

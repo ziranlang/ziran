@@ -392,20 +392,24 @@ class CoverageEvidenceTest(unittest.TestCase):
     def test_javascript_provider_capture(self):
         capture = site.capture('javascript')
         paths = {item['path'] for item in capture['inputs']}
+        self.assertFalse(any('..' in path.split('/') for path in paths))
         required = {'zx-runner/desktop.mk', 'zx-runtime/portable.mk', 'src/ui/html/provider.c',
-                    'src/ui/html/dom.c', 'src/ui/html/dom_viewport.h', 'tests/coverage/native.ts'}
+                    'src/ui/html/dom.c', 'src/ui/html/dom_viewport.h', 'tests/coverage/native.ts',
+                    'tools/runner/register.c', 'modules/time/clock-host.c'}
         self.assertFalse(required - paths)
         artifacts = ('compiler', 'runner', 'worker', 'reference', 'engine262', 'native_runtime',
-                     'native_headers', 'zx-html.so', 'web_worker', 'web_module', 'web_wasm')
+                     'native_headers', 'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module', 'web_wasm')
         data = json.dumps(capture, separators=(',', ':'), ensure_ascii=False).encode()
         measurement = dict(capture=capture, capture_sha256=hashlib.sha256(data).hexdigest(),
                            validated_before_and_after_freeze=True, artifacts_stable=True,
                            artifacts={name: '0' * 64 for name in artifacts})
         suite = dict(name='javascript', measurement=measurement)
         self.assertEqual(site.validated_capture(suite), capture)
-        measurement['artifacts'].pop('zx-html.so')
-        with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
-            site.validated_capture(suite)
+        for key in ('zx-html.so', 'zx-modules.so'):
+            value = measurement['artifacts'].pop(key)
+            with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
+                site.validated_capture(suite)
+            measurement['artifacts'][key] = value
 
     def test_html_and_react_capture_shared_parser(self):
         for name in ('html', 'react', 'x-charts'):

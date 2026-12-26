@@ -10,6 +10,10 @@ OPC fragments. They do not establish style inheritance, layout, rendered appeara
 or full document validity. Only text cases compare the resulting document text.
 Run ooxml_structure.py CACHE for the separate placement corpus. The optional
 native part check verifies parent and namespace, not cardinality or layout.
+Run ooxml_models.py CACHE and ooxml_fragments.py CACHE for the portable type
+models and XMLSchema comparisons. Fragment cases exercise individual declarations
+outside a document. Coverage of all inventory entries does not imply coverage of
+all values, relationships, prose requirements or visual behavior.
 """
 import argparse
 from datetime import datetime, timezone
@@ -24,6 +28,7 @@ import zipfile
 
 import formats
 import office
+import ooxml_fragments
 import ooxml_property_cases
 import ooxml_structure
 import spreadsheet_structure
@@ -353,6 +358,9 @@ def inputs(path, native):
     if native:
         files += [HERE.with_name('ooxml_properties.py'), HERE.with_name('ooxml_properties.jsonl'),
                   HERE.with_name('ooxml_property_cases.py')]
+        files += [ooxml_fragments.DATA, ooxml_fragments.HEADER, HERE.with_name('ooxml_fragments.py'),
+                  HERE.with_name('ooxml_models.py'), ROOT / 'src/documents/ooxml_fragment.h',
+                  ROOT / 'src/documents/ooxml_fragment.c', ROOT / 'modules/text/regex.h']
         files += [ooxml_structure.DATA, ooxml_structure.HEADER, HERE.with_name('ooxml_structure.py'),
                   HERE.with_name('spreadsheet_structure.py'), HERE.with_name('spreadsheet_xsd.py'),
                   ROOT / 'src/documents/ooxml_placement.h', ROOT / 'src/documents/ooxml_structure.h',
@@ -379,7 +387,7 @@ def inputs(path, native):
         yield item
 
 
-def execute(name, folder):
+def execute(name, folder, inventory_ids):
     probe = Path(folder) / 'ooxml'
     subprocess.run(['cc', '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-ffunction-sections',
                     '-fdata-sections', '-Wl,--gc-sections', *SOURCES, '-x', 'c', '-', '-o', str(probe)],
@@ -404,23 +412,33 @@ def execute(name, folder):
         state = 'pass' if actual == expected else 'fail'
         results.append(dict(id=feature, feature=feature, status=state, backends={'c99/native': state},
                             detail=f'Expected {expected!r}\nObserved {actual!r}'))
+    counts = {'text_and_package': len(results)}
     results.extend(ooxml_property_cases.measure(name, folder, SOURCES, ROOT, artifacts))
+    counts['explicit_property'] = len(results) - sum(counts.values())
     spreadsheet_structure.execute(folder, results, artifacts, name, ooxml_structure.DATA)
-    return results, artifacts
+    counts['part_placement'] = len(results) - sum(counts.values())
+    remaining = inventory_ids - {r['feature'] for r in results}
+    check = ooxml_fragments.build(folder, artifacts)
+    results.extend(ooxml_fragments.measure(check, remaining, artifacts))
+    counts['isolated_fragment'] = len(results) - sum(counts.values())
+    if len(results) != len(inventory_ids) or {r['feature'] for r in results} != inventory_ids:
+        raise ValueError(f'{name}: results must cover each declaration exactly once')
+    return results, artifacts, counts
 
 
-def report(name, data, results, inputs, artifacts):
+def report(name, data, results, inputs, artifacts, counts):
     passed = sum(r['status'] == 'pass' for r in results)
     summary = dict(cases=len(results), passed=passed, failed=len(results) - passed,
                    case_pass_percent=round(100 * passed / len(results), 2) if results else 0,
-                   requirement_inventory_complete=False)
+                   evidence_counts=counts, requirement_inventory_complete=False)
     suite = dict(name=name, inventory_version=data['sources'][0]['version'], sources=data['sources'],
                  features=[], results=results, excluded=[], summary=summary)
     formats.site.validation.expand_inventory(suite)
     formats.site.validation.validate_inventory(suite, data)
     measurement = dict(commit=formats.site.git('rev-parse', 'HEAD'), inputs=inputs,
                        generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-                       artifacts=artifacts, execution='Native C99 text, explicit property and part placement checks' if results else 'Inventory only')
+                       artifacts=artifacts, execution=('Native C99 text, property, placement and isolated fragment checks'
+                                                       if results else 'Inventory only'))
     return dict(suite=suite, measurement=measurement)
 
 
@@ -442,13 +460,14 @@ def main():
         print(name, len(data['features']))
         if args.output:
             before = list(inputs(path, not args.inventory_only))
-            results, artifacts = [], {}
+            results, artifacts, counts = [], {}, {}
             if not args.inventory_only:
                 with tempfile.TemporaryDirectory() as folder:
-                    results, artifacts = execute(name, folder)
+                    ids = {f['id'] for f in data['features']}
+                    results, artifacts, counts = execute(name, folder, ids)
             if any(sha256((ROOT / f['path']).read_bytes()).hexdigest() != f['sha256'] for f in before):
                 raise ValueError(f'{name}: inputs changed during measurement')
-            reports[name] = report(name, data, results, before, artifacts)
+            reports[name] = report(name, data, results, before, artifacts, counts)
             print(reports[name]['suite']['summary'])
     if args.output:
         args.output.write_text(json.dumps(reports, indent=2) + '\n')

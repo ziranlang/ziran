@@ -74,7 +74,11 @@ def focus_and_input(widget):
     widget.selection_handle(lambda offset, size: 'sample text')
     widget.selection_own()
     print(widget.selection_get(), widget.selection_own_get() == widget)
-    root.selection_clear()
+    if widget.winfo_class() in ('Listbox', 'Entry', 'TEntry', 'Spinbox', 'TSpinbox', 'TCombobox'):
+        root.selection_clear()
+    else:
+        widget.selection_clear()
+        print(widget.selection_own_get() is None)
     widget.tk_busy(cursor='watch')
     print(widget in widget.tk_busy_current(), widget.tk_busy_cget('cursor'))
     widget.tk_busy_config(cursor='cross')
@@ -118,7 +122,12 @@ def layout(widget):
     child.grid(row=1, column=1)
     widget.update_idletasks()
     print(widget.grid_size(), widget.grid_bbox(), widget.grid_location(1, 2),
-          widget.location(1, 2), widget.grid_slaves() == [child], widget.grid_propagate())
+          widget.grid_slaves() == [child], widget.grid_propagate())
+    if widget.winfo_class() != 'Listbox':
+        print(widget.size())
+    if widget.winfo_class() not in ('Text', 'Listbox', 'Canvas', 'Treeview', 'Spinbox',
+                                   'TSpinbox', 'TCombobox', 'TEntry', 'Entry'):
+        print(widget.bbox())
     child.pack()
     print(widget.pack_slaves() == [child], widget.slaves() == [child],
           widget.pack_propagate(), widget.propagate())
@@ -127,8 +136,7 @@ def layout(widget):
     child.destroy()
 
 
-def exercise(widget):
-    widget.place(x=12, y=17, width=137, height=66)
+def common(widget):
     widget.update_idletasks()
     print(widget.winfo_class(), widget.winfo_exists(), widget.winfo_ismapped(),
           widget.winfo_viewable(), widget.winfo_geometry(), widget.winfo_manager())
@@ -168,7 +176,26 @@ def exercise(widget):
     print(widget.clipboard_get())
     events(widget)
     focus_and_input(widget)
+    print(widget.tk_strictMotif(), widget.bell())
+    print(widget.send(root.tk.call('tk', 'appname'), 'expr', '11*13'))
+    if widget.winfo_class() == 'Canvas':
+        a = widget.create_rectangle(2, 3, 10, 11)
+        b = widget.create_oval(3, 4, 6, 7)
+        widget.lower(b)
+        print(widget.find_all())
+        widget.lift(b)
+        print(widget.find_all())
+        widget.tkraise(a)
+        print(widget.find_all(), widget.bbox('all'))
+    else:
+        print(widget.lower(), widget.lift(), widget.tkraise())
     layout(widget)
+
+
+def exercise(widget):
+    widget.place(x=12, y=17, width=137, height=66)
+    common(widget)
+    print(widget.location(1, 2))
     widget.place_configure(x=23)
     print(widget.place_info()['x'], widget.place_info()['y'])
     widget.place_forget()
@@ -179,6 +206,10 @@ def exercise(widget):
     print(widget.info()['side'])
     widget.pack_forget()
     print(widget.winfo_manager())
+    if widget.winfo_class() not in ('Panedwindow', 'TPanedwindow', 'TNotebook'):
+        widget.pack()
+        widget.forget()
+        print(widget.winfo_manager())
     widget.grid(row=1, column=2)
     print(widget.grid_info()['row'], widget.grid_info()['column'])
     widget.grid_configure(row=4, sticky='we')
@@ -204,4 +235,24 @@ for factory in (tk.Button, tk.Canvas, tk.Checkbutton, tk.Entry, tk.Frame, tk.Lab
                 ttk.Progressbar, ttk.Radiobutton, ttk.Scale, ttk.Scrollbar, ttk.Separator,
                 ttk.Sizegrip, ttk.Spinbox, ttk.Treeview):
     exercise(factory(root))
+exercise(tk.Widget(root, 'frame'))
+choice = tk.StringVar(root, 'a')
+exercise(tk.OptionMenu(root, choice, 'a', 'b'))
+exercise(ttk.OptionMenu(root, choice, 'a', 'a', 'b'))
+exercise(ttk.LabeledScale(root, from_=1, to=12))
+base = tk.BaseWidget(root, 'frame')
+tk.Place.place(base, x=12, y=17, width=137, height=66)
+common(base)
+base.destroy()
+menu = tk.Menu(root, tearoff=False)
+menu.add_command(label='Sample')
+menu.post(12, 17)
+common(menu)
+menu.unpost()
+menu.destroy()
+window = tk.Toplevel(root)
+window.geometry('180x120+0+0')
+common(window)
+window.destroy()
+common(root)
 root.destroy()

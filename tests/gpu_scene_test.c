@@ -2894,9 +2894,16 @@ static void list_cadence_test(void) {
   assert(gpu_pace_scene(&p, s, NULL));
   assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
   for (int i = 1; i <= 18; i++) {
-    double due = gpu_pace_next(&p, s, NULL);
-    assert(fabs(due - (100 + i * p.interval)) < .001);
+    double tick = 100 + i * p.interval;
+    assert(fabs(gpu_pace_next(&p, s, NULL) - tick) < .001);
+    /* An early swap and a run of blocked swaps must both preserve the
+     * sampled 60 Hz timeline. The extra wait must not accumulate. */
+    int blocked = i >= 3 && i <= 15;
+    GpuQueue queue = {.count = 1, .times = {tick - (blocked ? 1 : 12)}};
+    double due = gpu_pace_after_swap(&p, s, NULL, &queue);
+    assert(fabs(due - tick - (blocked ? p.interval * .5 - 1 : 0)) < .001);
     assert(gpu_pace_due(&p, s, due, NULL));
+    assert(fabs(p.shown - tick) < .001);
     if (s->quads[row].bounds[1] < s->height && s->quads[row].bounds[3] > 0) {
       assert(s->quads[row].key);
       entered = 1;

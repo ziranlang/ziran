@@ -45,7 +45,9 @@ typedef struct {
  * token stays unique even after the entry that supplied it is evicted.
  * Node addresses are only valid within a single tree pass, where ancestors
  * have already been styled and are immutable. */
-static Ancestor ancestors[512];
+/* A descendant can hash to the same slot as the list it belongs to.
+ * Keep the recently used parent when the next sibling takes that slot. */
+static Ancestor ancestors[512][2];
 static int cache_tree;
 static unsigned long hits;
 
@@ -55,7 +57,7 @@ unsigned long css_cache_hits(void) {
 
 static void clear_ancestors(void) {
   for (size_t i = 0; i < sizeof ancestors / sizeof *ancestors; i++) {
-    ancestors[i].node = NULL;
+    ancestors[i][0].node = ancestors[i][1].node = NULL;
   }
 }
 
@@ -67,13 +69,28 @@ void css_cache_tree(int active) {
 
 static Ancestor *ancestor_slot(const CssNode *node) {
   uintptr_t address = (uintptr_t)node;
-  return &ancestors[((address >> 3) ^ (address >> 11)) %
-                    (sizeof ancestors / sizeof *ancestors)];
+  Ancestor *pair = ancestors[((address >> 3) ^ (address >> 11)) %
+                             (sizeof ancestors / sizeof *ancestors)];
+  if (pair[0].node != node && pair[1].node == node) {
+    Ancestor first = pair[0];
+    pair[0] = pair[1];
+    pair[1] = first;
+  }
+  return pair;
+}
+
+static void store_ancestor(const CssNode *node, const Style *computed,
+                           uint64_t identity) {
+  Ancestor *pair = ancestor_slot(node);
+  if (pair[0].node != node) {
+    pair[1] = pair[0];
+  }
+  pair[0] = (Ancestor){node, computed, identity};
 }
 
 static void remember_ancestor(const Entry *entry, const Style *computed) {
   if (key_node) {
-    *ancestor_slot(key_node) = (Ancestor){key_node, computed, entry->identity};
+    store_ancestor(key_node, computed, entry->identity);
   }
 }
 
@@ -87,7 +104,7 @@ uint64_t css_cache_identity(const CssNode *node) {
 
 void css_cache_reuse(const CssNode *node, uint64_t identity) {
   if (cache_tree && identity) {
-    *ancestor_slot(node) = (Ancestor){node, node->computed, identity};
+    store_ancestor(node, node->computed, identity);
   }
 }
 

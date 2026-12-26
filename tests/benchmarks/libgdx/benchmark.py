@@ -15,16 +15,21 @@ import interpolation_cases as curves
 import counter_cases as counters
 
 
-def bits_sources(directory, probes):
+def collection_or_vector_sources(directory, probes, cases):
     java = directory / 'Reference.java'
     ts = directory / 'client.ts'
-    java.write_text('import com.badlogic.gdx.utils.Bits; class Reference {\n'
-                    + ''.join(suite.bits_cases.helpers('java')) + 'public static void main(String[] args) {\n'
+    if cases is suite.bits_cases:
+        imports = [('com.badlogic.gdx.utils.Bits', 'collections.c')]
+    else:
+        imports = [('com.badlogic.gdx.math.Vector2', 'gdx.c'), ('com.badlogic.gdx.math.Vector3', 'vector3.c')]
+    java.write_text(''.join(f'import {name};\n' for name, _ in imports) + 'class Reference {\n'
+                    + ''.join(cases.helpers('java')) + 'public static void main(String[] args) {\n'
                     + ''.join(f'System.out.println({expr});\n' for _, _, expr in probes) + '}}\n')
     ts.write_text('import {print} from "ziran";\n'
-                  + f'import {{Bits}} from "{ROOT}/modules/gdx/collections.c";\n'
-                  + ''.join(suite.bits_cases.helpers('typescript')) + 'export function main() {\n'
-                  + ''.join(f'print({expr});\n' for _, _, expr in probes) + '}\n')
+                  + ''.join(f'import {{{name.split(".")[-1]}}} from "{ROOT}/modules/gdx/{file}";\n'
+                            for name, file in imports)
+                  + ''.join(cases.helpers('typescript')) + 'export function main() {\n'
+                  + ''.join(f'print({suite.ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return java, ts
 
 
@@ -65,13 +70,16 @@ def inputs():
 def measure(directory, scope, rounds):
     jar = suite.reference()
     before = inputs()
-    if scope == 'Bits':
-        probes, sources = list(suite.bits_cases.cases()), bits_sources
+    if scope in ('Bits', 'vector extensions'):
+        cases = suite.bits_cases if scope == 'Bits' else suite.vector_cases
+        probes = list(cases.cases())
+        java, ts = collection_or_vector_sources(directory, probes, cases)
     elif scope == 'interpolation and counters':
-        probes, sources = [*curves.cases(), *counters.cases()], focused_sources
+        probes = [*curves.cases(), *counters.cases()]
+        java, ts = focused_sources(directory, probes)
     else:
-        probes, sources = list(suite.cases()), suite.client_sources
-    java, ts = sources(directory, probes)
+        probes = list(suite.cases())
+        java, ts = suite.client_sources(directory, probes)
     suite.lines('javac', '-cp', jar, java)
     commands = {'libgdx-jvm': ['java', '-cp', f'{directory}:{jar}', 'Reference']}
     images = {}
@@ -87,7 +95,7 @@ def measure(directory, scope, rounds):
         if not values or len(values) != len(probes):
             raise ValueError(f'{name} returned {len(values)} of {len(probes)} values')
         mismatches = [(p[2], got, ref) for p, got, ref in zip(probes, values, outputs['libgdx-jvm'], strict=True)
-                      if not suite.probe_equal(p[0], got, ref)]
+                      if not suite.probe_equal(p[0], got, ref, p[1])]
         if mismatches:
             raise ValueError(f'{name}: {len(mismatches)} mismatches, first 8 {mismatches[:8]}')
     samples = {name: [] for name in commands}
@@ -115,6 +123,7 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--math-extensions', dest='scope', action='store_const', const='interpolation and counters')
     group.add_argument('--bits', dest='scope', action='store_const', const='Bits')
+    group.add_argument('--vectors', dest='scope', action='store_const', const='vector extensions')
     parser.set_defaults(scope='all executable probes')
     parser.add_argument('--rounds', type=int, default=6)
     parser.add_argument('--output', type=Path)

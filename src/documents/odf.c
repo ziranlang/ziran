@@ -8,7 +8,20 @@
 #define NS "urn:oasis:names:tc:opendocument:xmlns:"
 #define MIME "application/vnd.oasis.opendocument."
 
-enum { OFFICE = 1, TEXT, DRAW, PRESENTATION, MANIFEST, TABLE };
+enum {
+  OFFICE = 1,
+  TEXT,
+  DRAW,
+  PRESENTATION,
+  MANIFEST,
+  TABLE,
+  STYLE,
+  FO,
+  SVG,
+  CHART,
+  DR3D,
+  SMIL
+};
 
 static const XmlSpace spaces[] = {{NS "office:1.0", "office", OFFICE},
                                   {NS "text:1.0", "text", TEXT},
@@ -16,13 +29,209 @@ static const XmlSpace spaces[] = {{NS "office:1.0", "office", OFFICE},
                                   {NS "presentation:1.0", "presentation", PRESENTATION},
                                   {NS "table:1.0", "table", TABLE},
                                   {NS "manifest:1.0", "manifest", MANIFEST},
+                                  {NS "style:1.0", "style", STYLE},
+                                  {NS "xsl-fo-compatible:1.0", "fo", FO},
+                                  {NS "svg-compatible:1.0", "svg", SVG},
+                                  {NS "chart:1.0", "chart", CHART},
+                                  {NS "dr3d:1.0", "dr3d", DR3D},
+                                  {NS "smil-compatible:1.0", "smil", SMIL},
                                   {NULL, NULL, 0}};
+
+typedef struct Property {
+  struct Property *next;
+  char *key, *value;
+  char group[];
+} Property;
+
+typedef struct Style {
+  struct Style *next;
+  Property *properties;
+  char *name, *parent;
+  char family[];
+} Style;
+
+enum { STYLE_BUCKETS = 1024 };
+
+struct OdfStyles {
+  Style *buckets[STYLE_BUCKETS];
+  size_t count, properties;
+};
+
+static unsigned bucket(const char *family, const char *name) {
+  unsigned hash = 0;
+  for (; *family; family++) {
+    hash = hash * 31 + (unsigned char)*family;
+  }
+  for (; *name; name++) {
+    hash = hash * 31 + (unsigned char)*name;
+  }
+  return hash % STYLE_BUCKETS;
+}
+
+static const Style *find_style(const OdfDocument *doc, const char *family,
+                               const char *name) {
+  const Style *style = doc->styles->buckets[bucket(family, name)];
+  for (; style; style = style->next) {
+    if (!strcmp(style->family, family) && !strcmp(style->name, name)) {
+      return style;
+    }
+  }
+  return NULL;
+}
+
+const char *odf_style_property(const OdfDocument *doc, const char *family,
+                               const char *name, const char *group, const char *key) {
+  if (!doc || !doc->styles || !family || !group || !key) {
+    return NULL;
+  }
+  /* Bound malformed cycles and excessive parent chains. */
+  for (unsigned depth = 0; depth <= 64; depth++) {
+    bool defaults = !name || !*name || depth == 64;
+    const Style *style = find_style(doc, family, defaults ? "" : name);
+    if (style) {
+      for (const Property *p = style->properties; p; p = p->next) {
+        if (!strcmp(p->group, group) && !strcmp(p->key, key)) {
+          return p->value;
+        }
+      }
+    }
+    if (defaults) {
+      break;
+    }
+    name = style ? style->parent : NULL;
+  }
+  return NULL;
+}
+
+static void free_styles(struct OdfStyles *styles) {
+  if (!styles) {
+    return;
+  }
+  for (size_t i = 0; i < STYLE_BUCKETS; i++) {
+    Style *style = styles->buckets[i];
+    while (style) {
+      Style *next = style->next;
+      while (style->properties) {
+        Property *property = style->properties;
+        style->properties = property->next;
+        free(property);
+      }
+      free(style);
+      style = next;
+    }
+  }
+  free(styles);
+}
+
+static bool read_properties(struct OdfStyles *styles, Style *style, XmlReader *r) {
+  for (int i = 0; i < r->attribute_count; i++) {
+    const XmlAttribute *a = &r->attributes[i];
+    if (a->space <= 0) {
+      continue;
+    }
+    const XmlSpace *space = spaces;
+    while (space->address && space->number != a->space) {
+      space++;
+    }
+    if (!space->address || ++styles->properties > 262144) {
+      return false;
+    }
+    const char *local = r->store.text + a->name;
+    size_t group = strlen(r->name) + 1;
+    size_t key = strlen(space->prefix) + strlen(local) + 2;
+    Property *p = malloc(sizeof *p + group + key + a->length + 1);
+    if (!p) {
+      return false;
+    }
+    memcpy(p->group, r->name, group);
+    p->key = p->group + group;
+    strcpy(p->key, space->prefix);
+    strcat(p->key, ":");
+    strcat(p->key, local);
+    p->value = p->key + key;
+    memcpy(p->value, r->store.text + a->value, a->length + 1);
+    p->next = style->properties;
+    style->properties = p;
+  }
+  return xml_skip(r);
+}
+
+static bool read_styles(OdfDocument *doc, XmlReader *r) {
+  if (!doc->styles) {
+    doc->styles = calloc(1, sizeof *doc->styles);
+    if (!doc->styles) {
+      return false;
+    }
+  }
+  int depth = r->depth;
+  while (xml_child(r, depth)) {
+    bool defaults = xml_is(r, STYLE, "default-style");
+    if (!defaults && !xml_is(r, STYLE, "style")) {
+      if (!xml_skip(r)) {
+        return false;
+      }
+      continue;
+    }
+    const char *family = xml_get(r, STYLE, "family");
+    const char *name = defaults ? "" : xml_get(r, STYLE, "name");
+    const char *parent = xml_get(r, STYLE, "parent-style-name");
+    if (!family || !name || ++doc->styles->count > 65536) {
+      return false;
+    }
+    if (!parent) {
+      parent = "";
+    }
+    size_t family_size = strlen(family) + 1, name_size = strlen(name) + 1;
+    Style *style =
+        calloc(1, sizeof *style + family_size + name_size + strlen(parent) + 1);
+    if (!style) {
+      return false;
+    }
+    memcpy(style->family, family, family_size);
+    style->name = style->family + family_size;
+    memcpy(style->name, name, name_size);
+    style->parent = style->name + name_size;
+    strcpy(style->parent, parent);
+    unsigned index = bucket(family, name);
+    style->next = doc->styles->buckets[index];
+    doc->styles->buckets[index] = style;
+    while (xml_child(r, depth + 1)) {
+      if (r->space == STYLE && strlen(r->name) < 80) {
+        if (!read_properties(doc->styles, style, r)) {
+          return false;
+        }
+      } else if (!xml_skip(r)) {
+        return false;
+      }
+    }
+  }
+  return !r->problem;
+}
+
+static bool style_part(OdfDocument *doc, XmlReader *r) {
+  XmlEvent event;
+  while ((event = xml_next(r)) != XML_END) {
+    if (event == XML_FAILED) {
+      return false;
+    }
+    if (event == XML_OPEN && r->depth == 1 && !xml_is(r, OFFICE, "document-styles")) {
+      return false;
+    }
+    if (event == XML_OPEN && r->depth == 2) {
+      if (xml_is(r, OFFICE, "styles") ? !read_styles(doc, r) : !xml_skip(r)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
 
 void odf_free(OdfDocument *doc) {
   for (size_t i = 0; i < doc->count; i++) {
     free(doc->blocks[i].text);
   }
   free(doc->blocks);
+  free_styles(doc->styles);
   *doc = (OdfDocument){0};
 }
 
@@ -86,7 +295,21 @@ static bool manifest(XmlReader *r, const char *mime) {
 
 /* Use saved display values only. Never evaluate a document's expressions, scripts,
  * or external references to reconstruct field text. */
-static bool invisible(const XmlReader *r) {
+static bool invisible(const OdfDocument *doc, const XmlReader *r) {
+  if (xml_is(r, TEXT, "span") || xml_is(r, TEXT, "p") || xml_is(r, TEXT, "h")) {
+    const char *family = xml_is(r, TEXT, "span") ? "text" : "paragraph";
+    const char *display = odf_style_property(
+        doc, family, xml_get(r, TEXT, "style-name"), "text-properties", "text:display");
+    if (display && !strcmp(display, "none")) {
+      return true;
+    }
+  }
+  if (xml_is(r, TABLE, "table")) {
+    const char *display =
+        odf_style_property(doc, "table", xml_get(r, TABLE, "style-name"),
+                           "table-properties", "table:display");
+    return !xml_true(display, true);
+  }
   if (xml_is(r, TABLE, "table-row-group")) {
     return !xml_true(xml_get(r, TABLE, "display"), true);
   }
@@ -204,7 +427,11 @@ static bool content(OdfDocument *doc, OdfKind kind, XmlReader *r, XmlText *text)
         return false;
       }
     } else if (r->depth == 2) {
-      if (!xml_is(r, OFFICE, "body")) {
+      if (xml_is(r, OFFICE, "automatic-styles")) {
+        if (!read_styles(doc, r)) {
+          return false;
+        }
+      } else if (!xml_is(r, OFFICE, "body")) {
         if (!xml_skip(r)) {
           return false;
         }
@@ -220,6 +447,15 @@ static bool content(OdfDocument *doc, OdfKind kind, XmlReader *r, XmlText *text)
       found = true;
     } else if (kind == ODF_PRESENTATION && !slide) {
       if (r->depth == 4 && xml_is(r, DRAW, "page")) {
+        const char *visibility =
+            odf_style_property(doc, "drawing-page", xml_get(r, DRAW, "style-name"),
+                               "drawing-page-properties", "presentation:visibility");
+        if (visibility && !strcmp(visibility, "hidden")) {
+          if (!xml_skip(r)) {
+            return false;
+          }
+          continue;
+        }
         slide = r->depth;
         const char *name = xml_get(r, DRAW, "name");
         xml_put(text, name ? name : "");
@@ -229,7 +465,7 @@ static bool content(OdfDocument *doc, OdfKind kind, XmlReader *r, XmlText *text)
       } else if (!xml_skip(r)) {
         return false;
       }
-    } else if (invisible(r)) {
+    } else if (invisible(doc, r)) {
       if (!xml_skip(r)) {
         return false;
       }
@@ -313,11 +549,15 @@ bool odf_read(OdfDocument *out, OdfKind kind, const unsigned char *bytes,
   XmlText text = {0};
   XmlReader *reader = calloc(1, sizeof *reader);
   if (reader && ziran_zip_parse(&zip, bytes, length)) {
-    const char *parts[] = {"mimetype", "META-INF/manifest.xml", "content.xml"};
-    for (size_t part = 0; part < 3; part++) {
+    const char *parts[] = {"mimetype", "META-INF/manifest.xml", "styles.xml",
+                           "content.xml"};
+    for (size_t part = 0; part < 4; part++) {
       size_t i = 0;
       while (i < zip.count && strcmp(zip.entries[i].name, parts[part])) {
         i++;
+      }
+      if (part == 2 && i == zip.count) {
+        continue;
       }
       unsigned char *data = i < zip.count ? ziran_zip_read(&zip, i) : NULL;
       if (!data) {
@@ -329,14 +569,16 @@ bool odf_read(OdfDocument *out, OdfKind kind, const unsigned char *bytes,
         valid = size == strlen(mime) && !memcmp(data, mime, size);
       } else {
         xml_start(reader, data, size, spaces);
-        valid = part == 1 ? manifest(reader, mime) : content(out, kind, reader, &text);
+        valid = part == 1   ? manifest(reader, mime)
+                : part == 2 ? style_part(out, reader)
+                            : content(out, kind, reader, &text);
         xml_finish(reader);
       }
       free(data);
       if (!valid) {
         break;
       }
-      ok = part == 2;
+      ok = part == 3;
     }
   }
   free(reader);

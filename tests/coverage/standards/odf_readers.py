@@ -47,14 +47,40 @@ def inventory(name):
             'features': features, 'excluded': []}
 
 
+def verify_examples(name, folder):
+    from lxml import etree
+
+    def grammar(key):
+        data = (folder / key).read_bytes()
+        if sha256(data).hexdigest() != office.SOURCES[key]['sha256']:
+            raise ValueError(f'Changed ODF grammar {key}')
+        return etree.RelaxNG(etree.fromstring(data))
+
+    document = grammar('schema.rng')
+    manifest = grammar('manifest-schema.rng')
+    checked = 0
+    for feature, label, raw, expected, *_ in cases(name):
+        if expected is None:
+            continue
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            for part, schema in [('content.xml', document), ('styles.xml', document),
+                                 ('META-INF/manifest.xml', manifest)]:
+                if not schema.validate(etree.fromstring(archive.read(part))):
+                    raise ValueError(f'{name} {feature}/{label} {part}: {schema.error_log[0]}')
+        checked += 1
+    print(name, checked, 'positive packages passed both ODF 1.2 grammars')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--suites', choices=KINDS, nargs='+', default=list(KINDS))
     parser.add_argument('--inventory-only', action='store_true')
     parser.add_argument('--refresh', action='store_true')
+    parser.add_argument('--check-schemas', type=Path, metavar='DIR',
+                        help='Validate positive fixtures against pinned schema.rng and manifest-schema.rng')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    if not args.output and not args.refresh:
+    if not args.output and not args.refresh and not args.check_schemas:
         parser.error('--output is required unless refreshing inventories')
     reports = {}
     for name in args.suites:
@@ -65,6 +91,8 @@ def main():
             path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
         if json.loads(path.read_text()) != data:
             raise ValueError(f'{name}: stale inventory, run --refresh')
+        if args.check_schemas:
+            verify_examples(name, args.check_schemas)
         if args.output:
             reports[name] = report(name, data, path, args.inventory_only)
     if args.output:
@@ -76,7 +104,7 @@ class Block(ctypes.Structure):
 
 
 class Document(ctypes.Structure):
-    _fields_ = [('blocks', ctypes.POINTER(Block)), ('count', ctypes.c_size_t)]
+    _fields_ = [('blocks', ctypes.POINTER(Block)), ('count', ctypes.c_size_t), ('styles', ctypes.c_void_p)]
 
 
 SOURCES = ['src/documents/odf.c', 'modules/spreadsheet/xml.c',
@@ -94,22 +122,30 @@ def build(folder):
     native.odf_read.restype = ctypes.c_bool
     native.odf_free.argtypes = [ctypes.POINTER(Document)]
     native.odf_free.restype = None
+    native.odf_style_property.argtypes = [ctypes.POINTER(Document)] + [ctypes.c_char_p] * 4
+    native.odf_style_property.restype = ctypes.c_char_p
     return native
 
 
-def read(native, name, raw):
+def read(native, name, raw, queries=()):
     doc = Document()
     try:
         if not native.odf_read(ctypes.byref(doc), int(name == 'odp'), raw, len(raw)):
             if doc.count or doc.blocks:
                 raise ValueError('Partial output after a failed read')
             return None
+        if queries:
+            values = []
+            for query in queries:
+                value = native.odf_style_property(ctypes.byref(doc), *(v.encode() for v in query))
+                values.append(value.decode() if value is not None else None)
+            return values
         return [(b.kind, b.level, b.text.decode()) for b in doc.blocks[:doc.count]]
     finally:
         native.odf_free(ctypes.byref(doc))
 
 
-def package(name, body, *, fault='', pages=False):
+def package(name, body, *, fault='', pages=False, styles='', automatic=''):
     kind = KINDS[name]
     mime = 'application/vnd.oasis.opendocument.' + kind
     ns = 'urn:oasis:names:tc:opendocument:xmlns:'
@@ -117,11 +153,14 @@ def package(name, body, *, fault='', pages=False):
     attrs = ' '.join(f'xmlns:{key}="{ns}{value}:1.0"' for key, value in namespaces.items())
     attrs += ' xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:dc="http://purl.org/dc/elements/1.1/"'
     attrs += f' xmlns:of="{ns}of:1.2"'
+    for prefix, space in [('s', 'style'), ('f', 'xsl-fo-compatible'), ('v', 'svg-compatible'),
+                          ('c', 'chart'), ('m', 'smil-compatible'), ('z', 'dr3d')]:
+        attrs += f' xmlns:{prefix}="{ns}{space}:1.0"'
     if name == 'odp' and not pages:
         body = f'<d:page d:name="A" d:master-page-name="Default"><d:frame><d:text-box>{body}</d:text-box></d:frame></d:page>'
     if fault == 'kind':
         kind = 'spreadsheet'
-    content = (f'<o:document-content {attrs} o:version="1.2"><o:body><o:{kind}>'
+    content = (f'<o:document-content {attrs} o:version="1.2"><o:automatic-styles>{automatic}</o:automatic-styles><o:body><o:{kind}>'
                f'{body}</o:{kind}></o:body></o:document-content>')
     if fault == 'root':
         content = content.replace('document-content', 'document-styles')
@@ -131,6 +170,7 @@ def package(name, body, *, fault='', pages=False):
         content = content[:-1]
     manifest = (f'<m:manifest xmlns:m="{ns}manifest:1.0" m:version="1.2">'
                 f'<m:file-entry m:full-path="/" m:media-type="{mime}"/>'
+                '<m:file-entry m:full-path="styles.xml" m:media-type="text/xml"/>'
                 '<m:file-entry m:full-path="content.xml" m:media-type="text/xml"/></m:manifest>')
     if fault == 'path':
         manifest = manifest.replace('content.xml', 'settings.xml')
@@ -144,7 +184,7 @@ def package(name, body, *, fault='', pages=False):
             archive.writestr(zipfile.ZipInfo(path), data, compress_type=method)
         put('mimetype', mime if fault != 'mime' else 'application/vnd.oasis.opendocument.spreadsheet')
         put('META-INF/manifest.xml', manifest)
-        put('styles.xml', '<styles/>')
+        put('styles.xml', f'<o:document-styles {attrs} o:version="1.2"><o:styles>{styles}</o:styles></o:document-styles>')
         if fault != 'missing':
             put('content.xml', content, zipfile.ZIP_STORED if fault == 'crc' else zipfile.ZIP_DEFLATED)
     raw = stream.getvalue()
@@ -153,6 +193,7 @@ def package(name, body, *, fault='', pages=False):
 
 def cases(name):
     yield from reader_cases(name)
+    yield from style_cases(name)
     prefix = [(2, 0, 'A')] if name == 'odp' else []
     visible = '<t:p>Visible</t:p>'
     for key, fault in [('package/mime', 'mime'), ('package/missing', 'missing'),
@@ -222,10 +263,12 @@ def report(name, data, path, inventory_only):
     if not inventory_only:
         with tempfile.TemporaryDirectory() as folder:
             native = build(folder)
-            for feature, case, raw, expected in cases(name):
+            for feature, case, raw, expected, *query in cases(name):
                 key = feature + '/' + case
+                if key in artifacts:
+                    raise ValueError(f'Duplicate case {key}')
                 artifacts[key] = sha256(raw).hexdigest()
-                actual = read(native, name, raw)
+                actual = read(native, name, raw, *query)
                 state = 'pass' if actual == expected else 'fail'
                 results.append(dict(id=key, feature=feature, status=state, backends={'c99/native': state},
                                     detail=f'Expected {expected!r}\nObserved {actual!r}'))
@@ -239,7 +282,7 @@ def report(name, data, path, inventory_only):
     formats.site.validation.validate_inventory(suite, data)
     measured = dict(commit=formats.site.git('rev-parse', 'HEAD'), inputs=list(inputs(path)),
                     generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-                    artifacts=artifacts, execution='Native C99 text reader' if results else 'Inventory only')
+                    artifacts=artifacts, execution='Native C99 text and style reader' if results else 'Inventory only')
     print(name, summary)
     return dict(suite=suite, measurement=measured)
 
@@ -272,7 +315,7 @@ FIELDS = {
     'meta-field': 'Formatted metadata', 'sheet-name': 'Annual totals',
 }
 FIELD_ATTRIBUTES = {
-    'date': 't:date-value="2022-06-06"', 'time': 't:time-value="PT20H30M"',
+    'date': 't:date-value="2022-06-06"', 'time': 't:time-value="20:30:00"',
     'chapter': 't:display="number-and-name" t:outline-level="1"',
     'placeholder': 't:placeholder-type="text"', 'user-defined': 't:name="Revision"',
     'variable-get': 't:name="Cost"', 'variable-input': 't:name="Input" o:value-type="string"',
@@ -305,7 +348,7 @@ def reader_cases(name):
     yield inline('text-a/element:text:a', 'link-label',
                  '<t:a xlink:type="simple" xlink:href="https://ziran-lang.org/">Visit <t:span>Ziran</t:span></t:a>', 'Visit Ziran')
     yield inline(paragraph + 'script', 'omit-script-source',
-                 '<t:script t:language="of:formula">Private source</t:script>', '')
+                 '<t:script>Private source</t:script>', '')
     yield inline('text-soft-page-break/element:text:soft-page-break', 'flow-across-break',
                  'One<t:soft-page-break/>Two', 'OneTwo')
     yield inline('office-binary-data/element:office:binary-data', 'omit-image-bytes',
@@ -344,8 +387,8 @@ def visibility_cases(inline, blocks):
     hidden = 't:condition="of:=true()" t:is-hidden="true"'
     yield inline(paragraph + 'hidden-text', 'suppress-hidden-run',
                  f'<t:hidden-text {hidden} t:string-value="Secret">Secret</t:hidden-text>', '')
-    yield inline('text-hidden-text-attlist/attribute:text:is-hidden', 'numeric-true',
-                 '<t:hidden-text t:condition="of:=true()" t:is-hidden="1" t:string-value="Draft"/>', '')
+    yield inline('text-hidden-text-attlist/attribute:text:is-hidden', 'hidden-empty-element',
+                 '<t:hidden-text t:condition="of:=true()" t:is-hidden="true" t:string-value="Draft"/>', '')
     yield inline('text-hidden-text-attlist/attribute:text:string-value', 'visible-attribute',
                  '<t:hidden-text t:condition="of:=false()" t:is-hidden="false" t:string-value="A &amp; B"/>', 'A & B')
     yield blocks(paragraph + 'hidden-paragraph', 'retroactive-suppression',
@@ -355,12 +398,16 @@ def visibility_cases(inline, blocks):
                  f'<t:p><t:hidden-paragraph {hidden}/>Drop</t:p>', ['Keep'])
     for key, state, value in [
         (paragraph + 'conditional-text', 'true', 'Accepted'),
-        ('text-conditional-text-attlist/attribute:text:current-value', '0', 'Pending'),
-        ('text-conditional-text-attlist/attribute:text:string-value-if-true', '1', 'Accepted'),
-        ('text-conditional-text-attlist/attribute:text:string-value-if-false', 'false', 'Pending'),
+        ('text-conditional-text-attlist/attribute:text:current-value', 'false', 'Pending'),
+        ('text-conditional-text-attlist/attribute:text:string-value-if-true', 'true', 'Released'),
+        ('text-conditional-text-attlist/attribute:text:string-value-if-false', 'false', 'Review'),
     ]:
         markup = (f'<t:conditional-text t:condition="of:=[Ready]" t:current-value="{state}" '
                   't:string-value-if-true="Accepted" t:string-value-if-false="Pending"/>')
+        if value == 'Released':
+            markup = markup.replace('Accepted', 'Released')
+        if value == 'Review':
+            markup = markup.replace('Pending', 'Review')
         yield inline(key, 'cached-condition-' + state, markup, value)
     yield inline(paragraph + 'conditional-text', 'saved-result-without-condition-state',
                  '<t:conditional-text t:condition="of:=[Ready]" t:string-value-if-true="Yes" '
@@ -392,16 +439,16 @@ def structure_cases(name, blocks):
         ('change-marks/element:text:change-end', 'format-change',
          'Prefix <t:change-start t:change-id="c1"/><t:span>styled</t:span><t:change-end t:change-id="c1"/>!', 'Prefix styled!'),
     ]:
+        # The tracked-changes prelude belongs to office:text, not a slide deck.
+        if name != 'odt':
+            continue
         removed = '<t:p>Deleted text</t:p>' if kind == 'deletion' else ''
         changes = (f'<t:tracked-changes><t:changed-region xml:id="c1" t:id="c1"><t:{kind}>'
                    '<o:change-info><dc:creator>Editor</dc:creator><dc:date>2021-01-01T12:00:00</dc:date>'
                    f'<t:p>Private edit comment</t:p></o:change-info>{removed}</t:{kind}>'
                    '</t:changed-region></t:tracked-changes>')
         body = f'<t:p>{markup}</t:p>'
-        if name == 'odp':
-            body = f'<d:page d:name="A" d:master-page-name="Default"><d:frame><d:text-box>{body}</d:text-box></d:frame></d:page>'
-        yield ('schema.rng/' + key, kind, package(name, changes + body, pages=True),
-               ([(2, 0, 'A')] if name == 'odp' else []) + [(0, 0, expected)])
+        yield 'schema.rng/' + key, kind, package(name, changes + body), [(0, 0, expected)]
     yield blocks('text-numbered-paragraph/element:text:numbered-paragraph', 'numbered-body',
                  '<t:numbered-paragraph t:list-id="list1" t:level="1"><t:p>Item</t:p></t:numbered-paragraph>', ['Item'])
     yield blocks('table-table-row/element:table:table-row', 'row-order',
@@ -457,6 +504,335 @@ def table_cases(name, blocks):
                  table('<a:table-row><a:table-cell a:number-columns-spanned="2"><t:p>Merged</t:p></a:table-cell>'
                        '<a:covered-table-cell><t:p>Old value</t:p></a:covered-table-cell>'
                        '<a:table-cell><t:p>End</t:p></a:table-cell></a:table-row>'), ['Merged', 'End'])
+
+
+# Authored pairs of property values, independent of the inventory. Test both
+# inheritance and an explicit override, using different XML prefixes from the API.
+# These observations are resolved ODF style values, not raster comparisons.
+STYLE_VALUES = {
+    'text': '''
+fo:color #336699 #bb2200
+fo:country BR JP
+fo:font-family Gentium Calibri
+fo:font-size 10pt 16pt
+fo:font-style italic normal
+fo:font-variant small-caps normal
+fo:font-weight bold 400
+fo:hyphenate true false
+fo:hyphenation-push-char-count 3 2
+fo:hyphenation-remain-char-count 2 4
+fo:language pt ja
+fo:letter-spacing 1pt 2pt
+fo:script Latn Cyrl
+fo:text-transform uppercase lowercase
+style:font-charset utf-8 x-symbol
+style:font-family-generic roman swiss
+style:font-name Gentium Fira
+style:font-pitch fixed variable
+style:font-relief embossed engraved
+style:font-size-rel 2pt -1pt
+style:font-style-name Oblique Regular
+style:letter-kerning true false
+style:rfc-language-tag pt-BR ja-JP
+style:script-type latin asian
+style:text-blinking false true
+style:text-combine letters none
+style:text-combine-end-char ) ]
+style:text-combine-start-char ( [
+style:text-line-through-text / X
+style:text-line-through-text-style Strike Heavy
+style:text-outline true false
+style:text-rotation-angle 90 270
+style:text-rotation-scale fixed line-height
+style:text-scale 85% 110%
+style:use-window-font-color true false
+text:display none true
+''',
+    'paragraph': '''
+fo:hyphenation-keep auto page
+fo:hyphenation-ladder-count 2 4
+fo:keep-together always auto
+fo:line-height 110% 150%
+fo:orphans 2 3
+fo:text-align-last center justify
+fo:text-indent 3mm 1cm
+fo:widows 3 4
+style:auto-text-indent true false
+style:font-independent-line-spacing false true
+style:join-border true false
+style:justify-single-word false true
+style:line-break strict normal
+style:line-height-at-least 12pt 14pt
+style:line-spacing 2pt 5pt
+style:punctuation-wrap hanging simple
+style:register-true true false
+style:snap-to-layout-grid false true
+style:tab-stop-distance 2cm 1cm
+style:text-autospace none ideograph-alpha
+style:vertical-align middle baseline
+style:writing-mode-automatic true false
+text:line-number 7 12
+text:number-lines true false
+''',
+    'table': '''
+style:may-break-between-rows true false
+style:rel-width 30% 95%
+style:width 10cm 14cm
+table:align center left
+table:border-model collapsing separating
+table:display false true
+''',
+    'table-cell': '''
+fo:wrap-option wrap no-wrap
+style:cell-protect protected none
+style:decimal-places 3 2
+style:glyph-orientation-vertical auto 0
+style:print-content true false
+style:repeat-content false true
+style:rotation-align center bottom
+style:shrink-to-fit true false
+style:text-align-source value-type fix
+style:vertical-align middle top
+''',
+    'table-row': '''
+fo:keep-together auto always
+style:min-row-height 1cm 5mm
+style:row-height 14pt 21pt
+style:use-optimal-row-height true false
+''',
+    'table-column': '''
+style:column-width 2cm 3cm
+style:rel-column-width 2* 3*
+style:use-optimal-column-width true false
+''',
+    'ruby': '''
+style:ruby-align center left
+style:ruby-position above below
+''',
+    'section': '''
+style:protect true false
+text:dont-balance-text-columns true false
+''',
+    'graphic-fill': '''
+draw:fill solid gradient
+draw:fill-color #003377 #116644
+draw:fill-gradient-name Sunset Lagoon
+draw:fill-hatch-name Cross Grid
+draw:fill-hatch-solid true false
+draw:fill-image-height 50% 1cm
+draw:fill-image-name Tile Pattern
+draw:fill-image-ref-point center top-left
+draw:fill-image-ref-point-x 20% 75%
+draw:fill-image-ref-point-y 35% 80%
+draw:fill-image-width 2cm 3cm
+draw:gradient-step-count 15 30
+draw:opacity 30% 90%
+draw:opacity-name Fade Shade
+draw:secondary-fill-color #123456 #aabbcc
+style:repeat stretch repeat
+svg:fill-rule evenodd nonzero
+''',
+    'graphic': '''
+draw:auto-grow-height true false
+draw:auto-grow-width false true
+draw:blue 10% 25%
+draw:caption-angle 450 900
+draw:caption-angle-type free fixed
+draw:caption-escape 10% 60%
+draw:caption-escape-direction horizontal vertical
+draw:caption-fit-line-length false true
+draw:caption-gap 3mm 1mm
+draw:caption-line-length 1cm 2cm
+draw:caption-type straight-line angled-line
+draw:color-inversion false true
+draw:color-mode greyscale mono
+draw:contrast 25% 50%
+draw:decimal-places 3 1
+draw:end-guide 4mm 8mm
+draw:end-line-spacing-horizontal 4mm 2mm
+draw:end-line-spacing-vertical 3mm 1mm
+draw:fit-to-contour true false
+draw:fit-to-size false true
+draw:frame-display-border false true
+draw:frame-display-scrollbar true false
+draw:frame-margin-horizontal 2px 3px
+draw:frame-margin-vertical 4px 5px
+draw:gamma 90% 120%
+draw:green 20% 50%
+draw:guide-distance 5mm 4mm
+draw:guide-overhang 2mm 6mm
+draw:image-opacity 75% 45%
+draw:line-distance 1mm 3mm
+draw:luminance 12% 25%
+draw:marker-end Arrow Diamond
+draw:marker-end-center true false
+draw:marker-end-width 2mm 3mm
+draw:marker-start Circle Square
+draw:marker-start-center false true
+draw:marker-start-width 3mm 5mm
+draw:measure-align left-outside right-outside
+draw:measure-vertical-align above below
+draw:parallel true false
+draw:placing below above
+draw:red 15% 90%
+draw:shadow visible hidden
+draw:shadow-color #224466 #001122
+draw:shadow-offset-x 3mm 1mm
+draw:shadow-offset-y 2mm 6mm
+draw:shadow-opacity 30% 65%
+draw:show-unit true false
+draw:start-guide 1cm 2cm
+draw:start-line-spacing-horizontal 2mm 3mm
+draw:start-line-spacing-vertical 4mm 1mm
+draw:stroke solid dash
+draw:stroke-dash Short Long
+draw:stroke-linejoin bevel round
+draw:symbol-color #ffffff #000000
+draw:textarea-horizontal-align center left
+draw:textarea-vertical-align middle top
+draw:unit cm mm
+draw:visible-area-height 2cm 4cm
+draw:visible-area-left 1cm 3cm
+draw:visible-area-top 3cm 2cm
+draw:visible-area-width 6cm 7cm
+draw:wrap-influence-on-position once-successive once-concurrent
+fo:max-height 2cm 4cm
+fo:max-width 3cm 6cm
+fo:min-height 1cm 2cm
+fo:min-width 2cm 1cm
+fo:wrap-option wrap no-wrap
+style:flow-with-text true false
+style:horizontal-pos left center
+style:horizontal-rel page paragraph
+style:mirror none vertical
+style:number-wrapped-paragraphs 2 3
+style:overflow-behavior clip auto-create-new-frame
+style:print-content true false
+style:protect position size
+style:run-through foreground background
+style:shrink-to-fit true false
+style:wrap left right
+style:wrap-contour true false
+style:wrap-contour-mode full outside
+style:wrap-dynamic-threshold 2cm 3cm
+svg:stroke-color #123abc #457def
+svg:stroke-linecap round square
+svg:stroke-opacity 50% 100%
+svg:stroke-width 1pt 3pt
+svg:x 1cm 2cm
+text:animation scroll slide
+text:animation-delay PT1S PT2S
+text:animation-direction left right
+text:animation-repeat 2 4
+text:animation-start-inside true false
+text:animation-steps 2mm 4mm
+text:animation-stop-inside false true
+''',
+    'drawing-page': '''
+draw:background-size full border
+presentation:background-objects-visible true false
+presentation:background-visible false true
+presentation:display-date-time true false
+presentation:display-footer false true
+presentation:display-header true false
+presentation:display-page-number false true
+presentation:duration PT5S PT12S
+presentation:transition-speed fast slow
+presentation:transition-style fade-from-left fade-from-right
+presentation:transition-type automatic manual
+presentation:visibility hidden visible
+smil:direction forward reverse
+smil:fadeColor #112233 #445566
+smil:subtype leftToRight topToBottom
+smil:type barWipe boxWipe
+''',
+}
+
+
+def property_examples():
+    for group, examples in STYLE_VALUES.items():
+        for line in examples.strip().splitlines():
+            key, inherited, override = line.split()
+            yield f'style-{group}-properties-attlist', group.removesuffix('-fill'), key, inherited, override
+    for suffix, lang, country, script in [('asian', 'ja', 'JP', 'Jpan'), ('complex', 'ar', 'EG', 'Arab')]:
+        for attr, a, b in [('language', lang, 'en'), ('country', country, 'US'), ('script', script, 'Latn'),
+                           ('rfc-language-tag', lang + '-' + country, 'en-US'), ('font-name', 'Noto', 'Serif'),
+                           ('font-family', 'Noto', 'Serif'), ('font-family-generic', 'roman', 'swiss'),
+                           ('font-pitch', 'fixed', 'variable'), ('font-size', '10pt', '20pt'),
+                           ('font-style', 'italic', 'normal'), ('font-style-name', 'Italic', 'Regular'),
+                           ('font-size-rel', '3pt', '-1pt'), ('font-weight', 'bold', 'normal')]:
+            yield 'style-text-properties-attlist', 'text', f'style:{attr}-{suffix}', a, b
+    for line in ('overline', 'underline', 'line-through'):
+        for prop, a, b in [('color', '#224466', '#cc3300'), ('style', 'solid', 'dotted'),
+                           ('width', 'thin', 'bold'), ('type', 'single', 'double'),
+                           ('mode', 'continuous', 'skip-white-space')]:
+            yield 'style-text-properties-attlist', 'text', f'style:text-{line}-{prop}', a, b
+    for side in ('', '-left', '-right', '-top', '-bottom'):
+        margin = {'-top': 'vertical-', '-bottom': 'vertical-', '-left': 'horizontal-', '-right': 'horizontal-'}.get(side, '')
+        yield f'common-{margin}margin-attlist', 'paragraph', 'fo:margin' + side, '1cm', '5mm'
+        yield 'common-padding-attlist', 'paragraph', 'fo:padding' + side, '2mm', '4mm'
+        yield 'common-border-attlist', 'paragraph', 'fo:border' + side, '1pt solid #aaaaaa', '2pt solid #333333'
+        yield 'common-border-line-width-attlist', 'paragraph', 'style:border-line-width' + side, '1pt 2pt 1pt', '2pt 3pt 2pt'
+    for key, attr, a, b in [('background-color-attlist', 'fo:background-color', '#00ccaa', 'transparent'),
+                            ('break-attlist', 'fo:break-before', 'column', 'page'),
+                            ('break-attlist', 'fo:break-after', 'page', 'auto'),
+                            ('text-align', 'fo:text-align', 'center', 'end'),
+                            ('writing-mode-attlist', 'style:writing-mode', 'lr-tb', 'rl-tb'),
+                            ('shadow-attlist', 'style:shadow', '#555555 1pt 2pt', 'none')]:
+        yield 'common-' + key, 'paragraph', attr, a, b
+
+
+PREFIXES = {'fo': 'f', 'style': 's', 'text': 't', 'draw': 'd', 'svg': 'v', 'chart': 'c',
+            'presentation': 'p', 'table': 'a', 'smil': 'm', 'dr3d': 'z'}
+
+
+def style_cases(name):
+    defaults = ('<s:default-style s:family="paragraph"><s:text-properties f:color="#112233"/></s:default-style>'
+                '<s:style s:family="paragraph" s:name="DefaultChild"/>')
+    raw = package(name, '<t:p t:style-name="DefaultChild">Default</t:p>', styles=defaults)
+    yield ('schema.rng/style-default-style/element:style:default-style', 'family-default', raw,
+           ['#112233', '#112233', None], [(family, style, 'text-properties', 'fo:color') for family, style in
+                                         [('paragraph', 'DefaultChild'), ('paragraph', ''), ('text', '')]])
+    families = ('<s:style s:family="paragraph" s:name="Same"><s:text-properties f:font-weight="bold"/></s:style>'
+                '<s:style s:family="text" s:name="Same"><s:text-properties f:font-weight="normal"/></s:style>')
+    raw = package(name, '<t:p t:style-name="Same"><t:span t:style-name="Same">Both</t:span></t:p>', styles=families)
+    yield ('schema.rng/style-style-content/attribute:style:family', 'same-name-different-families', raw,
+           ['bold', 'normal'], [(family, 'Same', 'text-properties', 'fo:font-weight') for family in ('paragraph', 'text')])
+    for owner, family, key, base, override in property_examples():
+        if family == 'drawing-page' and name != 'odp':
+            continue
+        namespace, local = key.split(':')
+        attr = PREFIXES[namespace] + ':' + local
+        group = family + '-properties'
+        styles = (f'<s:style s:family="{family}" s:name="Base"><s:{group} {attr}="{base}"/></s:style>'
+                  f'<s:style s:family="{family}" s:name="Middle" s:parent-style-name="Base"/>')
+        automatic = (f'<s:style s:family="{family}" s:name="Inherited" s:parent-style-name="Middle"/>'
+                     f'<s:style s:family="{family}" s:name="Override" s:parent-style-name="Base">'
+                     f'<s:{group} {attr}="{override}"/></s:style>')
+        raw = package(name, '<t:p>Sample</t:p>', styles=styles, automatic=automatic)
+        queries = [(family, style, group, key) for style in ('Inherited', 'Override', 'Base', 'Absent')]
+        yield f'schema.rng/{owner}/attribute:{key}', 'inherit-and-override', raw, [base, override, base, None], queries
+
+    prefix = [(2, 0, 'A')] if name == 'odp' else []
+    hidden = '<s:style s:family="text" s:name="Secret"><s:text-properties t:display="none"/></s:style>'
+    auto = '<s:style s:family="text" s:name="Child" s:parent-style-name="Secret"/>'
+    body = '<t:p>A<t:span t:style-name="Child">Private</t:span>B</t:p>'
+    yield ('schema.rng/paragraph-content/text:span/attribute:text:style-name', 'hidden-span',
+           package(name, body, styles=hidden, automatic=auto), prefix + [(0, 0, 'AB')])
+    body = '<t:p t:style-name="Secret">Private</t:p><t:p>Public</t:p>'
+    yield ('schema.rng/paragraph-attrs/attribute:text:style-name', 'hidden-paragraph',
+           package(name, body, styles=hidden.replace('family="text"', 'family="paragraph"')), prefix + [(0, 0, 'Public')])
+    body = ('<a:table a:name="Hidden" a:style-name="Secret"><a:table-column/><a:table-row>'
+            '<a:table-cell><t:p>Private</t:p></a:table-cell></a:table-row></a:table><t:p>Visible</t:p>')
+    table = '<s:style s:family="table" s:name="Secret"><s:table-properties a:display="false"/></s:style>'
+    yield ('schema.rng/table-table-attlist/attribute:table:style-name', 'hidden-table',
+           package(name, body, automatic=table), prefix + [(0, 0, 'Visible')])
+    if name == 'odp':
+        pages = ('<d:page d:name="Private" d:style-name="Secret" d:master-page-name="Default"/>'
+                 '<d:page d:name="Visible" d:master-page-name="Default"/>')
+        page_style = '<s:style s:family="drawing-page" s:name="Secret"><s:drawing-page-properties p:visibility="hidden"/></s:style>'
+        yield ('schema.rng/draw-page-attlist/attribute:draw:style-name', 'hidden-slide',
+               package(name, pages, pages=True, automatic=page_style), [(2, 0, 'Visible')])
 
 
 if __name__ == '__main__':

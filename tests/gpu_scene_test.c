@@ -2938,8 +2938,15 @@ static void glide_handoff_test(void) {
   assert(p.shown == 116 && gpu_pace_next(&p, replacement, NULL) == 132);
   assert(gpu_pace_due(&p, replacement, 132, NULL) && p.shown == 132);
   assert(gpu_pace_next(&p, replacement, NULL) == 148);
+  GpuQueue swaps = {0};
+  assert(gpu_pace_after_swap(&p, replacement, NULL, &swaps) == 148);
+  swaps.times[swaps.count++] = 135;
+  assert(gpu_pace_after_swap(&p, replacement, NULL, &swaps) == 148);
+  swaps.times[swaps.count++] = 147;
+  assert(gpu_pace_after_swap(&p, replacement, NULL, &swaps) == 155);
   GpuHold stopped = {0};
   gpu_hold_add(&stopped, APP_GLIDE_OWNER, 132);
+  assert(!gpu_pace_after_swap(&p, replacement, &stopped, &swaps));
   assert(!gpu_pace_next(&p, replacement, &stopped));
   assert(replacement->motions[0].now.transform[5] < -10);
   gpu_scene_destroy(list);

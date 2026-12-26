@@ -34,6 +34,10 @@ typedef struct {
   int behind; /* pictures take longer than a display frame */
 } GpuQueue;
 
+/* Alarm for a display whose swaps can block while earlier frames queue. */
+double gpu_pace_after_swap(const GpuPace *, const GpuScene *, const GpuHold *,
+                           const GpuQueue *);
+
 /* PICTURE was handed to the GPU. */
 void gpu_queue_add(GpuQueue *, void *picture);
 /* Call before choosing the next scene. Waits for the GPU only while it is behind,

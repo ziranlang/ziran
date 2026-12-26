@@ -136,6 +136,27 @@ def layout(widget):
     child.destroy()
 
 
+def resources(widget):
+    widget.option_readfile('widget.options', priority=60)
+    print(widget.option_get('probeColor', 'ProbeColor'))
+    widget.tk_bisque()
+    print(widget.option_get('background', 'Background'))
+    widget.tk_setPalette(background='#cafe89', foreground='#123456')
+    print(widget.option_get('background', 'Background'), widget.option_get('foreground', 'Foreground'))
+    widget.tk_focusFollowsMouse()
+    print('focus' in widget.tk.call('bind', 'all', '<Enter>'))
+    widget.option_clear()
+
+
+def themed_state(widget):
+    print(widget.state(['disabled']), widget.instate(['disabled']), widget.state())
+    print(widget.state(['!disabled']), widget.instate(['!disabled']), widget.state())
+    if widget.winfo_class() == 'Treeview':
+        print(widget.identify('region', 3, 3))
+    else:
+        print(widget.identify(3, 3))
+
+
 def common(widget):
     widget.update_idletasks()
     print(widget.winfo_class(), widget.winfo_exists(), widget.winfo_ismapped(),
@@ -190,11 +211,14 @@ def common(widget):
     else:
         print(widget.lower(), widget.lift(), widget.tkraise())
     layout(widget)
+    resources(widget)
 
 
-def exercise(widget):
+def exercise(widget, themed=False):
     widget.place(x=12, y=17, width=137, height=66)
     common(widget)
+    if themed:
+        themed_state(widget)
     print(widget.location(1, 2))
     widget.place_configure(x=23)
     print(widget.place_info()['x'], widget.place_info()['y'])
@@ -224,22 +248,25 @@ def exercise(widget):
     print(widget.winfo_exists())
 
 
+with open('widget.options', 'w') as options:
+    options.write('*probeColor: dark blue\n')
 root = tk.Tk()
 root.geometry('360x220+0+0')
 root.update()
 for factory in (tk.Button, tk.Canvas, tk.Checkbutton, tk.Entry, tk.Frame, tk.Label,
                 tk.LabelFrame, tk.Listbox, tk.Menubutton, tk.Message, tk.PanedWindow,
-                tk.Radiobutton, tk.Scale, tk.Scrollbar, tk.Spinbox, tk.Text,
-                ttk.Button, ttk.Checkbutton, ttk.Combobox, ttk.Entry, ttk.Frame,
+                tk.Radiobutton, tk.Scale, tk.Scrollbar, tk.Spinbox, tk.Text):
+    exercise(factory(root))
+for factory in (ttk.Button, ttk.Checkbutton, ttk.Combobox, ttk.Entry, ttk.Frame,
                 ttk.Label, ttk.Labelframe, ttk.Menubutton, ttk.Notebook, ttk.Panedwindow,
                 ttk.Progressbar, ttk.Radiobutton, ttk.Scale, ttk.Scrollbar, ttk.Separator,
                 ttk.Sizegrip, ttk.Spinbox, ttk.Treeview):
-    exercise(factory(root))
+    exercise(factory(root), True)
 exercise(tk.Widget(root, 'frame'))
 choice = tk.StringVar(root, 'a')
 exercise(tk.OptionMenu(root, choice, 'a', 'b'))
-exercise(ttk.OptionMenu(root, choice, 'a', 'a', 'b'))
-exercise(ttk.LabeledScale(root, from_=1, to=12))
+exercise(ttk.OptionMenu(root, choice, 'a', 'a', 'b'), True)
+exercise(ttk.LabeledScale(root, from_=1, to=12), True)
 base = tk.BaseWidget(root, 'frame')
 tk.Place.place(base, x=12, y=17, width=137, height=66)
 common(base)

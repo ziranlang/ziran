@@ -1,4 +1,4 @@
-# Covers: stdlib.colorsys
+# Covers: stdlib.colorsys stdlib.colorsys.hls_to_rgb stdlib.colorsys.hsv_to_rgb stdlib.colorsys.rgb_to_hls stdlib.colorsys.rgb_to_hsv stdlib.colorsys.rgb_to_yiq stdlib.colorsys.yiq_to_rgb
 import colorsys
 
 def rounded(values):

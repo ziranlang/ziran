@@ -396,6 +396,57 @@ export function main() {}`
     "class Box { accessor n!: number; }",
     "PropertyDeclaration"
   );
+  reject(
+    "receiver-predicate-field",
+    "class C { ok: this is C; }",
+    "TS2564",
+    "TypePredicate"
+  );
+  reject(
+    "receiver-predicate-definite",
+    "class C { ok!: this is C; }",
+    "TS1228",
+    "TypePredicate"
+  );
+  reject(
+    "receiver-predicate-property",
+    "interface C { ok: this is (C); }",
+    "TS1228",
+    "TypePredicate"
+  );
+  reject(
+    "receiver-predicate-getter",
+    "class C { get ok(): this is C { return true; } }",
+    "TS1228",
+    "TypePredicate"
+  );
+  run(
+    "receiver-predicate-method",
+    "const c = new C(); print(c.ok());",
+    "true",
+    "class C { ok(): this is C { return true; } }",
+    "TypePredicate"
+  );
+  reject(
+    "named-variable-predicate",
+    "var y: z is number;",
+    "TS1005",
+    "TypePredicate",
+    true
+  );
+  reject(
+    "nonshared-primitive-method",
+    "declare const x: number | boolean; x.toFixed;",
+    "TS2339",
+    "PropertyAccessExpression"
+  );
+  run(
+    "shared-primitive-method",
+    "print(label(true));",
+    "true",
+    "function label(value: boolean | number) { const method: () => string = value.toLocaleString; return typeof method === 'function'; }",
+    "PropertyAccessExpression"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

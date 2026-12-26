@@ -21,7 +21,7 @@ typedef struct {
   Style base;
   FrameStyle frame;
   uint64_t style_identity;
-  int first_pass;
+  unsigned char first_pass, binding_pass;
   /* During build, the next old child to visit. In a snapshot, the subtree end. */
   int next_child;
 } StyleInput;
@@ -106,11 +106,12 @@ typedef struct {
   StyleInput input;
   UiBinding binding;
   Style paint, placeholder;
+  int reused;
 } BindingBackup;
 
 static BindingBackup *binding_backup;
 static size_t binding_capacity;
-static int binding_limit, binding_style_limit, binding_invalid;
+static int binding_first, binding_limit, binding_style_limit, binding_invalid;
 
 /* Values live in the event root array, never in an untraced native pointer.
  * Scene nodes cannot be transferred by the memoized 2D region path. */
@@ -595,7 +596,7 @@ static void apply_style(int index) {
   Style *base = &retained[index].base;
   /* A linked-tree, direction or interaction pass can produce a different
    * style from the one needed while attaching text in a new tree. */
-  retained[index].first_pass = 0;
+  retained[index].first_pass = retained[index].binding_pass = 0;
   css->computed = NULL;
   css_compute(css, base);
   if (node->parent < 0 && flattens_text(node, base)) {
@@ -814,9 +815,10 @@ static void initial_style(int id, const Node *node) {
   StyleInput *input = &retained[id];
   apply_style(id);
   input->style_identity = css_cache_identity(&input->css);
-  input->first_pass = !building_bindings && !node->placeholder_style &&
-                      !node->dialog_open && !node->opener && !input->frame.moved &&
-                      !input->frame.faded;
+  int reusable = !node->placeholder_style && !node->dialog_open && !node->opener &&
+                 !input->frame.moved && !input->frame.faded;
+  input->first_pass = !building_bindings && reusable;
+  input->binding_pass = building_bindings && reusable;
 }
 
 /* Walk the previous sibling list in preorder. A different number of children
@@ -827,6 +829,30 @@ static void build_style(int id, Node *node) {
   StyleInput *input = &retained[id];
   CssNode *css = &input->css;
   input->next_child = -1;
+  /* Within a fixed mount, reuse only the initial style of the same node
+   * under an unchanged path. Linked selectors, interactions and frame
+   * overrides invalidate binding_pass. A partial pass never supplies the
+   * preorder cursor or ancestry token of an ordinary tree build. */
+  input->binding_pass = 0;
+  if (building_bindings && styled_revision == css_revision()) {
+    BindingBackup *previous = &binding_backup[id - binding_first];
+    const StyleInput *old = &previous->input;
+    if (old->binding_pass && previous->node.parent == node->parent &&
+        (id == binding_first ||
+         (node->parent >= binding_first &&
+          binding_backup[node->parent - binding_first].reused)) &&
+        old->css.child_index == css->child_index &&
+        same_text(old->css.inline_style, css->inline_style) &&
+        same_selector_inputs(&old->css, css, NULL, NULL)) {
+      previous->reused = 1;
+      input->base = old->base;
+      input->first_pass = 0;
+      input->binding_pass = 1;
+      input->style_identity = 0;
+      css->computed = &input->base;
+      return;
+    }
+  }
   if (!building_bindings && style_count && styled_revision == css_revision()) {
     int *cursor = node->parent < 0 ? &next_root : &retained[node->parent].next_child;
     int previous = *cursor;
@@ -2917,7 +2943,7 @@ int zx_ui_transform_frame(int index, ZxValue result) {
   int ahead = b->node[index].ahead, sent = zx_ui_ahead_read(index, result);
   Style moved = *style;
   apply_frame_style(&next, &moved);
-  retained[index].first_pass = 0;
+  retained[index].first_pass = retained[index].binding_pass = 0;
   retained[index].frame = next;
   apply_frame_style(&next, &retained[index].base);
   if (ahead == b->node[index].ahead && !memcmp(&moved, style, sizeof moved)) {
@@ -2962,6 +2988,7 @@ static int refresh_binding(int index, BindingBatch *batch) {
     binding_capacity = count;
   }
   int nodes = b->nnode, styles = b->nstyle;
+  binding_first = index;
   binding_limit = mount.end_node;
   binding_style_limit =
       mount.end_node < nodes ? b->node[mount.end_node].style_id : styles;

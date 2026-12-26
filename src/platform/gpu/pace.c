@@ -36,13 +36,15 @@ int gpu_pace_scene(GpuPace *p, GpuScene *scene, const GpuHold *hold) {
   return !p->held;
 }
 
-/* Give the runtime half a tick to supply a replacement only while we
- * are still waiting for one. A held capture is already here and can
- * spend that time uploading its new tiles. Use the same deadline for
- * catching up if the render thread wakes several ticks late. */
+/* A held animation can spend the grace period uploading its new tiles.
+ * A stationary replacement during a drag still needs the next finger
+ * sample. Drawing that replacement early repeats the previous position. */
 static double grace_ticks(const GpuPace *p, const GpuScene *scene,
                           const GpuHold *hold) {
-  return p->held || gpu_scene_has_input(scene, hold, p->shown) ? 0 : LATE;
+  if (gpu_scene_has_input(scene, hold, p->shown)) {
+    return 0;
+  }
+  return p->held && gpu_scene_next_change(scene, hold, p->shown) == p->shown ? 0 : LATE;
 }
 
 double gpu_pace_next(const GpuPace *p, const GpuScene *scene, const GpuHold *hold) {

@@ -2567,10 +2567,15 @@ static void follow_test(GpuRenderer *renderer) {
    * Without another runtime scene the new position still needs one frame. */
   GpuPace pace = {.interval = 16, .shown = 1016};
   assert(!gpu_pace_next(&pace, s, &hold));
+  /* A replacement with no newer finger position waits for input. */
+  pace.held = 1;
+  assert(gpu_pace_next(&pace, s, &hold) == 1040);
   /* A fresh finger sample needs no grace period for a runtime picture.
    * A stopped gesture cannot take that shortcut. */
   finger->time = 1020;
   finger->y = 251;
+  assert(gpu_pace_next(&pace, s, &hold) == 1032);
+  pace.held = 0;
   assert(gpu_pace_next(&pace, s, &hold) == 1032);
   finger->stopped = 1021;
   assert(gpu_pace_next(&pace, s, &hold) == 1040);

@@ -1,0 +1,108 @@
+{
+  "valid": true,
+  "unscored": true,
+  "fixture_flags": [
+    "-std=c99",
+    "-O2",
+    "-fomit-frame-pointer",
+    "-fasynchronous-unwind-tables",
+    "-fPIE",
+    "-pie",
+    "-Wall",
+    "-Wextra",
+    "-Werror"
+  ],
+  "chain_hits": 16,
+  "frozen_compiler_sha256": "255edc5d96d521f9cc162d23ba2d8a54cd8f526786655e3ed7fe7cea2e0972fb",
+  "control_sha256": "6f54f8357f251bd9c221ee4d8f14d97d6085d6f32d997d2202e7534fb3fe1b23",
+  "sampled_sha256": "6f54f8357f251bd9c221ee4d8f14d97d6085d6f32d997d2202e7534fb3fe1b23",
+  "graph": {
+    "gdb": "16.3",
+    "executable_sha256": "206e37782df92ce77741838ebd9a73914ced31caa226f6b04a96e66709e496d7",
+    "samples": 16,
+    "interval_cpu_ns": 10000000,
+    "sample_limit": 512,
+    "depth_limit": 64,
+    "unwind": {
+      "complete": 16
+    },
+    "objects": {
+      "fixture": "206e37782df92ce77741838ebd9a73914ced31caa226f6b04a96e66709e496d7"
+    },
+    "paths": [
+      {
+        "count": 10,
+        "leaf_first": [
+          [
+            "fixture",
+            "fixture_leaf",
+            4620
+          ],
+          [
+            "fixture",
+            "fixture_middle",
+            4645
+          ],
+          [
+            "fixture",
+            "main",
+            4241
+          ]
+        ]
+      },
+      {
+        "count": 3,
+        "leaf_first": [
+          [
+            "fixture",
+            "fixture_leaf",
+            4625
+          ],
+          [
+            "fixture",
+            "fixture_middle",
+            4645
+          ],
+          [
+            "fixture",
+            "main",
+            4241
+          ]
+        ]
+      },
+      {
+        "count": 3,
+        "leaf_first": [
+          [
+            "fixture",
+            "fixture_leaf",
+            4631
+          ],
+          [
+            "fixture",
+            "fixture_middle",
+            4645
+          ],
+          [
+            "fixture",
+            "main",
+            4241
+          ]
+        ]
+      }
+    ],
+    "conservation": {
+      "samples": 16,
+      "edges": 32,
+      "distinct_edges": 2
+    }
+  },
+  "hashes": {
+    "gdb-callgraph.py": "1a14bf9405fb8dbba47ca09f82e8d255494a9a2818b338e7697a35ae39084abd",
+    "gdb-callgraph-agent.py": "a36f95e9c388633336c0c5a2f39ba15dd8de5859091c06f5dd94af058667b06b",
+    "gdb-callgraph-fixture.c": "204e77e8e8f2677beb4ee75c4134386f26f862194f6e7db15f27e67e66c88855",
+    "gdb": "b4ba8c0e9c47096e7dd407006a310549e274392d37ec6fe04f7dbc7606f0ac90",
+    "cc": "a23ecab8ff08f09ad8c80602c2c5df7f49e09c25905cb8975902e101bf72635f"
+  },
+  "max_child_rss_kib": 67032
+}

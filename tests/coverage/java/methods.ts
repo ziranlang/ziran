@@ -11,6 +11,8 @@ import { descriptors } from "./descriptors.ts";
 import { events } from "./events.ts";
 import { geometry } from "./geometry.ts";
 import { images } from "./images.ts";
+import { inputs } from "./inputs.ts";
+import { outputs } from "./outputs.ts";
 import { maps } from "./maps.ts";
 import { printing } from "./printing.ts";
 import { rasters } from "./rasters.ts";
@@ -426,5 +428,7 @@ methods.push(
   ...dataBuffers,
   ...samples,
   ...rasters,
-  ...images
+  ...images,
+  ...inputs,
+  ...outputs
 );

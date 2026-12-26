@@ -16,7 +16,7 @@ size_t __wrap_zx_encode_utf8(const ZxHeap *string, char *out) {
   return __real_zx_encode_utf8(string, out);
 }
 
-static unsigned outside_directions, select_passes;
+static unsigned outside_directions, select_passes, live_styles;
 int __real_css_direction_auto(const CssNode *);
 
 int __wrap_css_direction_auto(const CssNode *node) {
@@ -39,6 +39,9 @@ void __real_css_compute(const CssNode *, Style *);
 
 void __wrap_css_compute(const CssNode *element, Style *style) {
   total_styles++;
+  if (element->id && !strcmp(element->id, "live")) {
+    live_styles++;
+  }
   if (element->classes &&
       (!strcmp(element->classes, "slide") || !strcmp(element->classes, "caption"))) {
     slide_styles++;
@@ -252,13 +255,16 @@ int main(int argc, char **argv) {
                   zx_number(tick));
     /* Repeat without a full build across multiple CSS arena rotations. */
     for (int repeat = 0; repeat < 64; repeat++) {
+      live_styles = 0;
       outside_styles = 0;
       outside_directions = select_passes = 0;
       assert(zx_ui_refresh_targets(ids));
       assert(!select_passes);
       if (repeat) {
-        /* Stable selector inputs cannot affect the unrelated navigation. */
-        assert(!outside_styles && !outside_directions);
+        /* Keep the mounted style and leave unrelated navigation alone. */
+        assert(!live_styles && !outside_styles && !outside_directions);
+      } else if (tick > 12) {
+        assert(live_styles);
       }
     }
     assert(root_calls == initial_roots);

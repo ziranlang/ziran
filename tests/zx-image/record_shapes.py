@@ -203,25 +203,29 @@ class Records:
 # A loop that makes a record it drops, and one that keeps it, so that each is a new one.
 REMADE = '''class P { x: number; y: number; constructor(x: number, y: number) { this.x = x; this.y = y; } }
 let kept: P | null = null;
-const best = (run: () => number): number => {
+const measure = (run: () => number): number => {
+  const start = performance.now();
   const sum = run();
+  const elapsed = performance.now() - start;
   if (sum !== 44999850000) throw new Error(`wrong record sum: ${sum}`);
-  let least = 1e9;
-  for (let i = 0; i < 9; i++) {
-    const start = performance.now();
-    run();
-    least = Math.min(least, performance.now() - start);
-  }
-  return least;
+  return elapsed;
 };
-const dropped = best(() => { let s = 0; for (let i = 0; i < 300000; i++) { const p = new P(i, 1); s += p.x; } return s; });
-const stored = best(() => { let s = 0; for (let i = 0; i < 300000; i++) { const p = new P(i, 1); kept = p; s += p.x; } return s; });
+const drop = () => { let s = 0; for (let i = 0; i < 300000; i++) { const p = new P(i, 1); s += p.x; } return s; };
+const store = () => { let s = 0; for (let i = 0; i < 300000; i++) { const p = new P(i, 1); kept = p; s += p.x; } return s; };
+// Warm both paths before timing and alternate them across the same load window.
+measure(drop);
+measure(store);
+let dropped = 1e9, stored = 1e9;
+for (let i = 0; i < 9; i++) {
+  dropped = Math.min(dropped, measure(drop));
+  stored = Math.min(stored, measure(store));
+}
 console.log(dropped, stored);
 '''
 
 
 def remade():
-    """Records that nothing keeps take no memory: about 80 times faster than new ones."""
+    """Compare record reuse with retaining a reference across iterations."""
     with tempfile.TemporaryDirectory(dir=ROOT / 'build') as folder:
         source, program = Path(folder) / 'remade.ts', Path(folder) / 'remade'
         source.write_text(REMADE)

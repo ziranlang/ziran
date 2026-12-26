@@ -14,7 +14,9 @@ KINDS = {'type': 'Types', 'constructor': 'Constructors', 'method': 'Methods', 'f
 
 
 def publish(report):
-    manifest = coverage_shards.publish('android', report)
+    # Probe IDs alone approach the asset limit once class batches are included.
+    keys = ('results', 'probes') if any(p.get('types') for p in report['probes']) else ('results',)
+    manifest = coverage_shards.publish('android', report, keys=keys)
     REPORT.write_bytes(coverage_shards.encode(manifest))
 
 

@@ -17,27 +17,28 @@ change. When X DAMAGE events are unavailable, the sampling interval limits
 timing accuracy.
 
 All measured processes run on private Xvfb displays with the desktop session
-variables cleared, on the shared benchmark CPU. Build artifacts stay under the
-checkout's build/ scratch; nothing inside an application repository is written.
+variables cleared, on the shared benchmark CPU. Each run has a fresh scratch
+directory. Use --work to retain its packages and session logs.
 
 Usage (from the repository root, through the managed project command service):
 
-  flock "${lock:?set the shared benchmark lock path}" python3 -B \
-    tests/benchmarks/gui/run.py --sessions 8 --output build/gui/report.json
+  python3 -B tests/benchmarks/gui/run.py --sessions 8 --output build/gui/report.json
 
   python3 -B tests/benchmarks/gui/run.py --check          # one native session and two web visits
 """
 
 import argparse
+from contextlib import contextmanager
 import gzip
 import hashlib
 import json
 import os
 import platform
-import shutil
+from pathlib import Path
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -66,6 +67,38 @@ def reason(result):
 
 # --------------------------------------------------------------- packages ---
 
+@contextmanager
+def workspace(destination):
+    if destination:
+        path = os.path.abspath(destination)
+        os.makedirs(path)
+        yield path
+    else:
+        with tempfile.TemporaryDirectory(prefix="zx-gui-") as path:
+            yield path
+
+
+def file_digest(path):
+    with open(path, "rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def launch_inputs(builds):
+    hashes = {}
+    for variant, build in builds.items():
+        if build.get("reason") or build["returncode"] != 0:
+            continue
+        if variant == "web":
+            directory = Path(build["directory"])
+            # A project build can also contain unrelated native files.
+            paths = [directory / name for name in build["files"]]
+        else:
+            directory = Path(build["package"]["directory"])
+            paths = [p for p in directory.rglob("*") if p.is_file()]
+        hashes[variant] = {str(p.relative_to(directory)): file_digest(p) for p in sorted(paths)}
+    return hashes
+
+
 def package_native(app, variant, chain, image, work):
     """Package one image the way distribution does: runner, native module
     providers and a launch configuration in one scratch folder.  Sessions
@@ -75,8 +108,6 @@ def package_native(app, variant, chain, image, work):
     run the same interpreter mode a daily `ziran run` uses; the compiler
     still emits it as part of packaging."""
     directory = os.path.join(work, "packages", f"{app['id']}-{variant}")
-    if os.path.isdir(directory):
-        shutil.rmtree(directory)
     started = time.monotonic()
     source = os.path.normpath(os.path.join(ROOT, app["source"]))
     result = subprocess.run(
@@ -96,6 +127,14 @@ def package_native(app, variant, chain, image, work):
         return record
     with open(config_path) as handle:
         config = json.load(handle)
+    packaged = Path(directory) / config["image"]
+    runner = Path(directory) / "ziran-ui"
+    if not packaged.is_file() or file_digest(packaged) != file_digest(image):
+        record["reason"] = "Packaged ZX image differs from compiler output"
+        return record
+    if not runner.is_file() or file_digest(runner) != chain["host_sha256"]:
+        record["reason"] = "Packaged UI runner differs from the measured host"
+        return record
     config.pop("aot", None)
     with open(config_path, "w") as handle:
         json.dump(config, handle)
@@ -213,11 +252,7 @@ def build_web(app, work):
         record["total_bytes"] = sum(f["bytes"] for f in files.values())
         return record
     directory = os.path.join(work, "web", app["id"])
-    os.makedirs(directory, exist_ok=True)
-    for stale in os.listdir(directory):
-        stale_path = os.path.join(directory, stale)
-        if os.path.isfile(stale_path):
-            os.unlink(stale_path)
+    os.makedirs(directory)
     # -o without an extension: the builder derives <name>.html and the
     # matching .js/.wasm/.zx assets from it.
     target = os.path.join(directory, app["id"])
@@ -720,6 +755,7 @@ def main():
     parser.add_argument("--variants", default="current,web",
                         help="comma-separated: current,baseline,web")
     parser.add_argument("--baseline-root", help="explicit ZX01 comparison SDK with Git provenance")
+    parser.add_argument("--work", help="new directory in which to keep packages and session logs")
     parser.add_argument("--output", default=os.path.join(SCRATCH, "report.json"))
     parser.add_argument("--check", action="store_true",
                         help="one quick counter session, no baseline, no files")
@@ -743,6 +779,7 @@ def main():
     if ("baseline" in variants) != bool(args.baseline_root):
         parser.error("select the baseline variant and --baseline-root together")
     chains = {}
+    baseline_commit = None
     if "baseline" in variants:
         base = os.path.realpath(args.baseline_root)
         if base == os.path.realpath(ROOT) or not os.path.isdir(os.path.join(base, ".git")):
@@ -755,7 +792,11 @@ def main():
     if "current" in variants:
         chains["current"] = toolchain("current", ROOT)
 
-    work = os.path.join(SCRATCH, "work")
+    with workspace(args.work) as work:
+        return capture(args, apps, variants, chains, baseline_commit, work)
+
+
+def capture(args, apps, variants, chains, baseline_commit, work):
     os.makedirs(os.path.join(work, "images"), exist_ok=True)
     os.makedirs(os.path.join(work, "web"), exist_ok=True)
     os.makedirs(os.path.join(work, "logs"), exist_ok=True)
@@ -799,7 +840,9 @@ def main():
                     {"app": app["id"], "step": "build web", "reason": entry["web"]["reason"]})
         report["builds"][app["id"]] = entry
 
-    # Timed sessions under the shared lock, alternating variants per pair.
+    # Freeze the actual packaged binaries, providers, configuration and browser files.
+    report["launch_sha256"] = {key: launch_inputs(entry) for key, entry in report["builds"].items()}
+    print("GUI builds complete, launch inputs hashed", flush=True)
     report["hosts"] = {}
     for variant, chain in chains.items():
         report["hosts"][variant] = {"path": chain["host"], "sha256": chain["host_sha256"]}
@@ -845,6 +888,13 @@ def main():
                     report["failures"].append(
                         {"app": app["id"], "step": "web visits", "reason": reason})
         report["apps"][app["id"]] = app_entry
+
+    for key, entry in report["builds"].items():
+        try:
+            if launch_inputs(entry) != report["launch_sha256"][key]:
+                raise ValueError("Launch inputs changed during sampling")
+        except (OSError, ValueError) as error:
+            report["failures"].append({"app": key, "step": "verify launch inputs", "reason": str(error)})
 
     # Aggregate.
     by_key = {}

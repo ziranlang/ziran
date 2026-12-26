@@ -51,10 +51,9 @@ start, latency and CPU, and read frame cadence per leg on its own terms.
 ## Running
 
 From the repository root, through the managed project command service, one
-heavy run at a time under the shared benchmark lock:
+heavy run at a time. Use a free measurement window.
 
-    flock "${lock:?set the shared benchmark lock path}" \
-      python3 tests/benchmarks/gui/run.py --sessions 8 \
+    python3 -B tests/benchmarks/gui/run.py --sessions 8 \
       --variants current,web --output build/gui/report.json
 
 Quick self-check with one native counter session and two measured web visits
@@ -74,15 +73,17 @@ The harness alternates native sessions between paired toolchains and pins
 all sessions to the shared benchmark CPU (`taskset -c 31`). Each session gets a
 private Xvfb display and a throwaway HOME, with the desktop session
 variables cleared, so no run touches the real desktop or another session's
-state. App logs land in `build/gui/work/logs/`. Project-folder apps (Diary,
-Practice, Inner Breeze) build into their own ignored build/ folders, as the
-ziran CLI requires; nothing tracked inside an application repository is
-written.
+state. By default, temporary builds and logs are removed on exit. Pass
+`--work "$new_directory"` to retain them. The directory must be new.
+The catalog builds each entry file directly into scratch space. The report
+records the launch files in `launch_sha256`. Each packaged image and host
+must match the build inputs. Changes to packaged providers, configuration,
+images, binaries or measured browser assets during sampling fail the app.
 
 Each native session launches a packaged app, not a bare image: the build
 step runs `ziran package` for every variant, producing the runner, the
 native module providers (`providers/*.so` — mesh, websocket, storage and
-friends) and a `launch.json` in `build/gui/work/packages/<app>-<variant>/`.
+friends) and a `launch.json` in `packages/<app>-<variant>/` inside the run directory.
 Sessions then start `ziran-ui --config launch.json`, so apps that call into
 module C get exactly the providers a daily `ziran run` would load. The AOT
 `program.so` that packaging also emits is removed from the launch

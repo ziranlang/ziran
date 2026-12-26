@@ -477,3 +477,97 @@ for (const kind of ["NodeIterator", "TreeWalker"]) {
     );
   }
 }
+
+const ranges = "org.w3c.dom.ranges.";
+const selection = branches + `var dr=(${ranges}DocumentRange)d;var q=dr.createRange();`;
+group(ranges + "DocumentRange", selection)(
+  "createRange()",
+  "q.getStartContainer()==d && q.getCollapsed()"
+);
+const rangeCase = group(ranges + "Range", selection);
+const across = "q.setStart(t,1);q.setEnd(u,2);";
+const middle = "q.setStart(t,1);q.setEnd(t,2);";
+rangeCase("getCollapsed()", "q.getCollapsed()", across);
+rangeCase("getCommonAncestorContainer()", "q.getCommonAncestorContainer()==r", across);
+rangeCase("getStartContainer()", "q.getStartContainer()==t", across);
+rangeCase("getEndContainer()", "q.getEndContainer()==u", across);
+rangeCase("getStartOffset()", "q.getStartOffset()", middle + 't.insertData(0,"F");');
+rangeCase(
+  "getEndOffset()",
+  "q.getEndOffset()",
+  'q.selectNode(a);r.insertBefore(d.createComment("added"),a);'
+);
+rangeCase(
+  "setStart(Node,int)",
+  "q.toString()",
+  "q.selectNodeContents(t);q.setStart(t,1);"
+);
+rangeCase("setEnd(Node,int)", "q.toString()", "q.selectNodeContents(t);q.setEnd(t,2);");
+rangeCase(
+  "setStartAfter(Node)",
+  "q.getStartOffset()",
+  "q.selectNodeContents(r);q.setStartAfter(a);"
+);
+rangeCase(
+  "setStartBefore(Node)",
+  "q.toString()",
+  "q.selectNodeContents(r);q.setStartBefore(z);"
+);
+rangeCase(
+  "setEndAfter(Node)",
+  "q.toString()",
+  "q.selectNodeContents(r);q.setEndAfter(a);"
+);
+rangeCase(
+  "setEndBefore(Node)",
+  "q.getEndOffset()",
+  "q.selectNodeContents(r);q.setEndBefore(z);"
+);
+rangeCase(
+  "selectNode(Node)",
+  "q.getStartContainer()==r && q.getStartOffset()==2",
+  "q.selectNode(z);"
+);
+rangeCase("selectNodeContents(Node)", "q.toString()", "q.selectNodeContents(r);");
+rangeCase("toString()", "q.toString()", across);
+rangeCase(
+  "collapse(boolean)",
+  "q.getCollapsed() && q.getStartContainer()==u",
+  across + "q.collapse(false);"
+);
+rangeCase(
+  "cloneRange()",
+  "other.toString()",
+  middle + "var other=q.cloneRange();q.collapse(true);"
+);
+rangeCase(
+  `compareBoundaryPoints(short,${ranges}Range)`,
+  "q.compareBoundaryPoints((short)3,other)",
+  across + "var other=dr.createRange();other.selectNode(a);"
+);
+rangeCase(
+  "cloneContents()",
+  "frag.getTextContent()",
+  across + 'var frag=q.cloneContents();t.setData("changed");'
+);
+rangeCase("deleteContents()", "r.getTextContent()", across + "q.deleteContents();");
+rangeCase(
+  "extractContents()",
+  'frag.getTextContent()+"/"+r.getTextContent()+"/"+q.getStartOffset()',
+  across + "var frag=q.extractContents();"
+);
+rangeCase(
+  "insertNode(Node)",
+  "a.getTextContent()",
+  middle + 'q.insertNode(d.createTextNode("+"));'
+);
+rangeCase(
+  "surroundContents(Node)",
+  'wrap.getTextContent()+"/"+a.getTextContent()',
+  middle + 'var wrap=d.createElement("mark");q.surroundContents(wrap);'
+);
+rangeCase(
+  "detach()",
+  "failed",
+  "q.detach();boolean failed=false;try{q.getStartOffset();}catch(Exception e){failed=true;}"
+);

@@ -1,0 +1,17 @@
+# GDB call-path diagnostic
+
+These are unscored samples of compiler CPU activity. Debugger stops perturb execution. Use the separate fresh-process measurements for timing.
+
+## Fixture
+
+Run `python3 gdb-callgraph.py OUTPUT.json` in this directory. It requires the frozen `build/ziran-compile` SHA-256 `255edc5d96d521f9cc162d23ba2d8a54cd8f526786655e3ed7fe7cea2e0972fb` from compiler `377b402b9e12bb31fa495854b25f726f88640ee1`. It builds only a private C fixture with PIE, unwind tables, optimization, omitted frame pointers and no debug info. The direct and sampled fixture output hashes matched. All 16 samples recovered `fixture_leaf → fixture_middle → main`, yielding 32 caller edges. The driver independently checks object offsets against `nm` symbol ranges. `gdb-callgraph-fixture.json` records the identities, counts and peak child RSS (67,032 KiB for this run).
+
+## Sampling and bounds
+
+GDB 16.3 starts the executable directly, stops at main, and keeps ASLR enabled. Each continue uses one joined timer thread. It polls the Linux process CPU clock every millisecond for a 10 ms increment and sends SIGINT by pidfd. GDB stops without passing that signal to the inferior. This excludes time in debugger processing and descheduling from the target clock. Polling and signal latency make intervals approximate. Sampling ends after 512 stops or process exit. Unwinding stops after 64 frames. The inferior watchdog is 45 seconds after main and GDB has a 60 second outer timeout. The serial launcher acts as a child subreaper. GDB stderr is reduced to bounded diagnostic categories.
+
+Only folded leaf-first paths with counts, object names, symbol hints and object-relative PCs are saved. No argument values, locals, raw stack bytes, absolute PCs, process maps or chronological traces are recorded. Each sampled object must be little-endian x86-64 ELF `ET_DYN` with first `PT_LOAD` file offset and virtual address zero. The base comes from its unique offset-zero mapping. Unmapped frames have no offset. Caller PCs can be return addresses. The compiler has `.eh_frame` and `.symtab` but no `.debug_info`, so inline calls are missing. Stripped library names are hints until resolved with matching debug data. Each sample contributes one leaf and one unwind status. A path of depth N contributes N − 1 caller edges.
+
+## Application protocol
+
+Run `python3 gdb-callgraph-app.py CASE OUTPUT.json` for Breeze or Practice (lowercase), serially in a coordinated window. Allow 1 GiB for the process group. Each arm installs locked sources into a private XDG cache, exposes the existing reference source includes, disables the C99 compiled cache and builds a private ZX image with the frozen executable. Both images must pass inspection and match byte for byte. The driver checks the compiler and app source manifest before and after each arm. The manifest does not cover every transitive module file. Child peak RSS is the Linux `RUSAGE_CHILDREN` maximum in KiB, not simultaneous group memory. The fixture and app harness reject an existing output path.

@@ -53,41 +53,44 @@ import * as m48 from "ziran/python-datetime/datetime";
 import * as m49 from "ziran/python-datetime/datetime";
 import * as m50 from "ziran/python-datetime/datetime";
 import * as m51 from "ziran/python-datetime/datetime";
-import * as m52 from "ziran/python-datetime/zoneinfo";
-import * as m53 from "ziran/python-struct/struct";
-import * as m54 from "ziran/python-binascii/base64";
-import * as m55 from "ziran/python-random/random";
-import * as m56 from "ziran/python-statistics/statistics";
-import * as m57 from "ziran/requests/requests";
-import * as m58 from "ziran/python-urllib/urllib_parse";
-import * as m59 from "ziran/numpy/numpy";
-import * as m60 from "ziran/numpy/numpy_linalg";
-import * as m61 from "ziran/python-itertools/itertools";
-import * as m62 from "ziran/python-itertools/functools";
-import * as m63 from "ziran/python-argparse/argparse";
-import * as m64 from "ziran/tkinter/tkinter";
-import * as m65 from "ziran/tkinter/tkinter_ttk";
-import * as m66 from "ziran/tkinter/tkinter_messagebox";
-import * as m67 from "ziran/python/hashlib";
-import * as m68 from "ziran/python/sha3";
-import * as m69 from "ziran/python/mimetypes";
-import * as m70 from "ziran/python/blake2";
-import * as m71 from "ziran/python/hmac";
-import * as m72 from "ziran/python-random/secrets";
-import * as m73 from "ziran/python-collections/collections";
-import * as m74 from "ziran/python-collections/collections";
-import * as m75 from "ziran/python-itertools/operator";
-import * as m76 from "ziran/python-itertools/operator";
-import * as m77 from "ziran/python-difflib/difflib";
-import * as m78 from "ziran/python/buffers";
-import * as m79 from "ziran/python/builtin_io";
-import * as m80 from "ziran/python/exceptions";
-import * as m81 from "ziran/python/slices";
-import * as m82 from "ziran/python/descriptors";
-import * as m83 from "ziran/python/dictionary";
-import * as m84 from "ziran/python/floats";
-import * as m85 from "ziran/python/system";
-import * as m86 from "ziran/python/string_methods";
+import * as m52 from "ziran/python-datetime/datetime";
+import * as m53 from "ziran/python-datetime/datetime";
+import * as m54 from "ziran/python-datetime/datetime";
+import * as m55 from "ziran/python-datetime/zoneinfo";
+import * as m56 from "ziran/python-struct/struct";
+import * as m57 from "ziran/python-binascii/base64";
+import * as m58 from "ziran/python-random/random";
+import * as m59 from "ziran/python-statistics/statistics";
+import * as m60 from "ziran/requests/requests";
+import * as m61 from "ziran/python-urllib/urllib_parse";
+import * as m62 from "ziran/numpy/numpy";
+import * as m63 from "ziran/numpy/numpy_linalg";
+import * as m64 from "ziran/python-itertools/itertools";
+import * as m65 from "ziran/python-itertools/functools";
+import * as m66 from "ziran/python-argparse/argparse";
+import * as m67 from "ziran/tkinter/tkinter";
+import * as m68 from "ziran/tkinter/tkinter_ttk";
+import * as m69 from "ziran/tkinter/tkinter_messagebox";
+import * as m70 from "ziran/python/hashlib";
+import * as m71 from "ziran/python/sha3";
+import * as m72 from "ziran/python/mimetypes";
+import * as m73 from "ziran/python/blake2";
+import * as m74 from "ziran/python/hmac";
+import * as m75 from "ziran/python-random/secrets";
+import * as m76 from "ziran/python-collections/collections";
+import * as m77 from "ziran/python-collections/collections";
+import * as m78 from "ziran/python-itertools/operator";
+import * as m79 from "ziran/python-itertools/operator";
+import * as m80 from "ziran/python-difflib/difflib";
+import * as m81 from "ziran/python/buffers";
+import * as m82 from "ziran/python/builtin_io";
+import * as m83 from "ziran/python/exceptions";
+import * as m84 from "ziran/python/slices";
+import * as m85 from "ziran/python/descriptors";
+import * as m86 from "ziran/python/dictionary";
+import * as m87 from "ziran/python/floats";
+import * as m88 from "ziran/python/system";
+import * as m89 from "ziran/python/string_methods";
 
 const add = (a: number, b: number) => a + b;
 
@@ -691,49 +694,90 @@ export function main() {
   }
 
   {
-    if (!(m51._pendulum.date(2024, 1, 31).add(0, 1).to_date_string() == "2024-02-29")) {
-      throw new Error("m51._pendulum.date(2024, 1, 31).add(0, 1).to_date_string()");
+    if (!(m51._dateutil.rrule.DAILY == 3)) {
+      throw new Error("m51._dateutil.rrule.DAILY");
     }
+    if (!(m51._dateutil.rrule.FR(-1).weekday == 4)) {
+      throw new Error("m51._dateutil.rrule.FR(-1).weekday");
+    }
+    print("PASS dateutil.rrule -> modules/python-datetime/datetime.c");
+  }
+
+  {
+    if (!(m52._dateutil.utils.today().hour == 0)) {
+      throw new Error("m52._dateutil.utils.today().hour");
+    }
+    if (!(m52._dateutil.utils.today().microsecond == 0)) {
+      throw new Error("m52._dateutil.utils.today().microsecond");
+    }
+    print("PASS dateutil.utils -> modules/python-datetime/datetime.c");
+  }
+
+  {
     if (
-      !(m51._pendulum.date(2100, 2, 1).end_of("month").format("YYYYMMDD") == "21000228")
+      !(
+        m53._dateutil.zoneinfo.get_zonefile_instance().get("Unknown/Zone", "missing") ==
+        "missing"
+      )
     ) {
       throw new Error(
-        'm51._pendulum.date(2100, 2, 1).end_of("month").format("YYYYMMDD")'
+        'm53._dateutil.zoneinfo.get_zonefile_instance().get("Unknown/Zone", "missing")'
+      );
+    }
+    if (
+      !(m53._dateutil.zoneinfo.get_zonefile_instance().get("Unknown/Other", 7) == 7)
+    ) {
+      throw new Error(
+        'm53._dateutil.zoneinfo.get_zonefile_instance().get("Unknown/Other", 7)'
+      );
+    }
+    print("PASS dateutil.zoneinfo -> modules/python-datetime/datetime.c");
+  }
+
+  {
+    if (!(m54._pendulum.date(2024, 1, 31).add(0, 1).to_date_string() == "2024-02-29")) {
+      throw new Error("m54._pendulum.date(2024, 1, 31).add(0, 1).to_date_string()");
+    }
+    if (
+      !(m54._pendulum.date(2100, 2, 1).end_of("month").format("YYYYMMDD") == "21000228")
+    ) {
+      throw new Error(
+        'm54._pendulum.date(2100, 2, 1).end_of("month").format("YYYYMMDD")'
       );
     }
     print("PASS pendulum -> modules/python-datetime/datetime.c");
   }
 
   {
-    if (!(m52.ZoneInfo("Asia/Kathmandu").key == "Asia/Kathmandu")) {
-      throw new Error('m52.ZoneInfo("Asia/Kathmandu").key');
+    if (!(m55.ZoneInfo("Asia/Kathmandu").key == "Asia/Kathmandu")) {
+      throw new Error('m55.ZoneInfo("Asia/Kathmandu").key');
     }
-    if (!(m52.ZoneInfo("UTC").key == "UTC")) {
-      throw new Error('m52.ZoneInfo("UTC").key');
+    if (!(m55.ZoneInfo("UTC").key == "UTC")) {
+      throw new Error('m55.ZoneInfo("UTC").key');
     }
     print("PASS zoneinfo -> modules/python-datetime/zoneinfo.c");
   }
 
   {
-    const blob = m53.pack(">HI", 7, 1024);
-    if (!(m53.unpack(">HI", blob)[1] == 1024)) {
-      throw new Error('m53.unpack(">HI", blob)[1]');
+    const blob = m56.pack(">HI", 7, 1024);
+    if (!(m56.unpack(">HI", blob)[1] == 1024)) {
+      throw new Error('m56.unpack(">HI", blob)[1]');
     }
-    if (!(m53.calcsize(">HI") == 6)) {
-      throw new Error('m53.calcsize(">HI")');
+    if (!(m56.calcsize(">HI") == 6)) {
+      throw new Error('m56.calcsize(">HI")');
     }
     print("PASS struct -> modules/python-struct/struct.c");
   }
 
   {
-    if (!(m54.b64decode(m54.b64encode(new Uint8Array([90, 88])))[1] == 88)) {
-      throw new Error("m54.b64decode(m54.b64encode(raw([90, 88])))[1]");
+    if (!(m57.b64decode(m57.b64encode(new Uint8Array([90, 88])))[1] == 88)) {
+      throw new Error("m57.b64decode(m57.b64encode(raw([90, 88])))[1]");
     }
     print("PASS base64 -> modules/python-binascii/base64.c");
   }
 
   {
-    const r = m55.Random(42);
+    const r = m58.Random(42);
     if (!(r.random() == 0.6394267984578837)) {
       throw new Error("r.random()");
     }
@@ -747,32 +791,32 @@ export function main() {
   }
 
   {
-    if (!(m56.mean([2, 4, 6, 8]) == 5)) {
-      throw new Error("m56.mean([2, 4, 6, 8])");
+    if (!(m59.mean([2, 4, 6, 8]) == 5)) {
+      throw new Error("m59.mean([2, 4, 6, 8])");
     }
     print("PASS statistics -> modules/python-statistics/statistics.c");
   }
 
   {
-    const prepared = m57.Request("GET", "https://ziran-lang.org/api").prepare();
+    const prepared = m60.Request("GET", "https://ziran-lang.org/api").prepare();
     if (!(prepared.method == "GET")) {
       throw new Error("prepared.method");
     }
     if (!(prepared.url == "https://ziran-lang.org/api")) {
       throw new Error("prepared.url");
     }
-    if (!(m57.codes.ok == 200)) {
-      throw new Error("m57.codes.ok");
+    if (!(m60.codes.ok == 200)) {
+      throw new Error("m60.codes.ok");
     }
-    if (!(m57.codes.not_found == 404)) {
-      throw new Error("m57.codes.not_found");
+    if (!(m60.codes.not_found == 404)) {
+      throw new Error("m60.codes.not_found");
     }
     print("PASS requests -> modules/requests/requests.c");
   }
 
   {
-    if (!(m58.quote("c99 rocks", "") == "c99%20rocks")) {
-      throw new Error('m58.quote("c99 rocks", "")');
+    if (!(m61.quote("c99 rocks", "") == "c99%20rocks")) {
+      throw new Error('m61.quote("c99 rocks", "")');
     }
     print("PASS urllib.parse -> modules/python-urllib/urllib_parse.c");
   }
@@ -780,13 +824,13 @@ export function main() {
   {
     if (
       !(
-        m59
+        m62
           .matmul(
-            m59.array([
+            m62.array([
               [1, 2],
               [3, 4]
             ]),
-            m59.array([
+            m62.array([
               [2, 0],
               [1, 2]
             ])
@@ -795,7 +839,7 @@ export function main() {
       )
     ) {
       throw new Error(
-        "m59.matmul(m59.array([[1, 2], [3, 4]]), m59.array([[2, 0], [1, 2]])).tolist()[1][0]"
+        "m62.matmul(m62.array([[1, 2], [3, 4]]), m62.array([[2, 0], [1, 2]])).tolist()[1][0]"
       );
     }
     print("PASS numpy -> modules/numpy/numpy.c");
@@ -805,7 +849,7 @@ export function main() {
     if (
       !(
         Math.abs(
-          m60.det([
+          m63.det([
             [1, 2],
             [3, 4]
           ]) - -2
@@ -818,14 +862,14 @@ export function main() {
   }
 
   {
-    if (!(m61.combinations([1, 2, 3], 2)[2][1] == 3)) {
-      throw new Error("m61.combinations([1, 2, 3], 2)[2][1]");
+    if (!(m64.combinations([1, 2, 3], 2)[2][1] == 3)) {
+      throw new Error("m64.combinations([1, 2, 3], 2)[2][1]");
     }
     print("PASS itertools -> modules/python-itertools/itertools.c");
   }
 
   {
-    const f = m62.partial(add, 7);
+    const f = m65.partial(add, 7);
     if (!(f(5) == 12)) {
       throw new Error("f(5)");
     }
@@ -833,7 +877,7 @@ export function main() {
   }
 
   {
-    const p = m63.ArgumentParser("demo");
+    const p = m66.ArgumentParser("demo");
     p.add_argument("target");
     if (!(p.parse_args(["build"]).target == "build")) {
       throw new Error('p.parse_args(["build"]).target');
@@ -842,7 +886,7 @@ export function main() {
   }
 
   {
-    const root = m64.Tk();
+    const root = m67.Tk();
     root.title("Ziran example");
     root.update_idletasks();
     if (!(root.title() == "Ziran example")) {
@@ -854,7 +898,7 @@ export function main() {
 
   {
     const root = tk.Tk();
-    const b = m65.Button(root, { text: "Build" });
+    const b = m68.Button(root, { text: "Build" });
     b.pack();
     root.update_idletasks();
     if (!(b.cget("text") == "Build")) {
@@ -865,23 +909,23 @@ export function main() {
   }
 
   {
-    if (!(m66.OK == "ok")) {
-      throw new Error("m66.OK");
+    if (!(m69.OK == "ok")) {
+      throw new Error("m69.OK");
     }
-    if (!(m66.CANCEL == "cancel")) {
-      throw new Error("m66.CANCEL");
+    if (!(m69.CANCEL == "cancel")) {
+      throw new Error("m69.CANCEL");
     }
-    if (!(m66.askquestion("ZX question", "Choose No to continue.") == "no")) {
-      throw new Error("m66.askquestion");
+    if (!(m69.askquestion("ZX question", "Choose No to continue.") == "no")) {
+      throw new Error("m69.askquestion");
     }
-    if (!(m66.askokcancel("ZX confirmation", "Choose Cancel to finish.") == false)) {
-      throw new Error("m66.askokcancel");
+    if (!(m69.askokcancel("ZX confirmation", "Choose Cancel to finish.") == false)) {
+      throw new Error("m69.askokcancel");
     }
     print("PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c");
   }
 
   {
-    const s = m67.sha256(new Uint8Array([97]));
+    const s = m70.sha256(new Uint8Array([97]));
     s.update(new Uint8Array([98, 99]));
     if (
       !(
@@ -895,7 +939,7 @@ export function main() {
   }
 
   {
-    const s = m68.sha3_256(new Uint8Array([97]));
+    const s = m71.sha3_256(new Uint8Array([97]));
     s.update(new Uint8Array([98, 99]));
     if (
       !(
@@ -915,7 +959,7 @@ export function main() {
     ) {
       throw new Error("s.hexdigest()");
     }
-    const x = m68.shake_128(new Uint8Array([97, 98, 99]));
+    const x = m71.shake_128(new Uint8Array([97, 98, 99]));
     if (
       !(
         x.hexdigest(32) ==
@@ -931,26 +975,26 @@ export function main() {
   }
 
   {
-    const db = m69.MimeTypes();
-    const other = m69.MimeTypes();
+    const db = m72.MimeTypes();
+    const other = m72.MimeTypes();
     if (
       !(
-        m69.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0] ==
+        m72.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0] ==
         "application/x-tar"
       )
     ) {
       throw new Error(
-        'm69.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0]'
+        'm72.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0]'
       );
     }
-    if (!(m69.guess_file_type("BOOK.TGZ")[1] == "gzip")) {
-      throw new Error('m69.guess_file_type("BOOK.TGZ")[1]');
+    if (!(m72.guess_file_type("BOOK.TGZ")[1] == "gzip")) {
+      throw new Error('m72.guess_file_type("BOOK.TGZ")[1]');
     }
-    if (!(m69.guess_type("data:text/café😀;charset=utf-8,body")[0] == "text/café😀")) {
-      throw new Error('m69.guess_type("data:text/café😀;charset=utf-8,body")[0]');
+    if (!(m72.guess_type("data:text/café😀;charset=utf-8,body")[0] == "text/café😀")) {
+      throw new Error('m72.guess_type("data:text/café😀;charset=utf-8,body")[0]');
     }
-    if (!(m69.guess_type("data:,hello")[0] == "text/plain")) {
-      throw new Error('m69.guess_type("data:,hello")[0]');
+    if (!(m72.guess_type("data:,hello")[0] == "text/plain")) {
+      throw new Error('m72.guess_type("data:,hello")[0]');
     }
     if (!(db.guess_type("file.pic", false)[0] == "image/pict")) {
       throw new Error('db.guess_type("file.pic", False)[0]');
@@ -992,20 +1036,20 @@ export function main() {
     if (!(other.guess_file_type("a.TXT")[0] == "text/plain")) {
       throw new Error('other.guess_file_type("a.TXT")[0]');
     }
-    if (!(m69.guess_file_type("a.TXT")[0] == "text/plain")) {
-      throw new Error('m69.guess_file_type("a.TXT")[0]');
+    if (!(m72.guess_file_type("a.TXT")[0] == "text/plain")) {
+      throw new Error('m72.guess_file_type("a.TXT")[0]');
     }
     print("PASS mimetypes -> modules/python/mimetypes.c");
   }
 
   {
-    if (!(m70.BLAKE2B_MAX_DIGEST_SIZE == 64)) {
-      throw new Error("m70.BLAKE2B_MAX_DIGEST_SIZE");
+    if (!(m73.BLAKE2B_MAX_DIGEST_SIZE == 64)) {
+      throw new Error("m73.BLAKE2B_MAX_DIGEST_SIZE");
     }
-    if (!(m70.BLAKE2S_SALT_SIZE == 8)) {
-      throw new Error("m70.BLAKE2S_SALT_SIZE");
+    if (!(m73.BLAKE2S_SALT_SIZE == 8)) {
+      throw new Error("m73.BLAKE2S_SALT_SIZE");
     }
-    const s = m70.blake2b(new Uint8Array([97]));
+    const s = m73.blake2b(new Uint8Array([97]));
     s.update(new Uint8Array([98, 99]));
     if (
       !(
@@ -1023,7 +1067,7 @@ export function main() {
     if (!(fork.digest_size == 64)) {
       throw new Error("fork.digest_size");
     }
-    const x = m70.blake2s(new Uint8Array([97, 98, 99]));
+    const x = m73.blake2s(new Uint8Array([97, 98, 99]));
     if (
       !(
         x.hexdigest() ==
@@ -1040,65 +1084,65 @@ export function main() {
     }
     if (
       !(
-        m70
+        m73
           .blake2s(new Uint8Array([99, 97, 102, 195, 169, 32, 240, 159, 152, 128]))
           .hexdigest() ==
         "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7"
       )
     ) {
       throw new Error(
-        "m70.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()"
+        "m73.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()"
       );
     }
     print("PASS _blake2 -> modules/python/blake2.c");
   }
 
   {
-    const mac = m71.HMAC(
+    const mac = m74.HMAC(
       new Uint8Array([107, 101, 121]),
       new Uint8Array([97, 98, 99]),
       "sha256"
     );
     if (
       !(
-        m71.compare_digest(
+        m74.compare_digest(
           mac.hexdigest(),
           "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab"
         ) == true
       )
     ) {
       throw new Error(
-        'm71.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")'
+        'm74.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")'
       );
     }
     print("PASS hmac -> modules/python/hmac.c");
   }
 
   {
-    if (!(m72.randbelow(1) == 0)) {
-      throw new Error("m72.randbelow(1)");
+    if (!(m75.randbelow(1) == 0)) {
+      throw new Error("m75.randbelow(1)");
     }
-    if (!(m72.choice([7]) == 7)) {
-      throw new Error("m72.choice([7])");
+    if (!(m75.choice([7]) == 7)) {
+      throw new Error("m75.choice([7])");
     }
-    const token = m72.token_urlsafe(24);
-    if (!(m72.compare_digest(token, token) == true)) {
-      throw new Error("m72.compare_digest(token, token)");
+    const token = m75.token_urlsafe(24);
+    if (!(m75.compare_digest(token, token) == true)) {
+      throw new Error("m75.compare_digest(token, token)");
     }
-    if (!(m72.compare_digest(token, "") == false)) {
-      throw new Error('m72.compare_digest(token, "")');
+    if (!(m75.compare_digest(token, "") == false)) {
+      throw new Error('m75.compare_digest(token, "")');
     }
-    if (!(m72.token_hex(0) == "")) {
-      throw new Error("m72.token_hex(0)");
+    if (!(m75.token_hex(0) == "")) {
+      throw new Error("m75.token_hex(0)");
     }
     print("PASS secrets -> modules/python-random/secrets.c");
   }
 
   {
-    if (!(m73.Counter("banana").total() == 6)) {
-      throw new Error('m73.Counter("banana").total()');
+    if (!(m76.Counter("banana").total() == 6)) {
+      throw new Error('m76.Counter("banana").total()');
     }
-    const q = m73.deque([1, 2], 2);
+    const q = m76.deque([1, 2], 2);
     q.append(3);
     if (!(q.popleft() == 2)) {
       throw new Error("q.popleft()");
@@ -1107,10 +1151,10 @@ export function main() {
   }
 
   {
-    if (!(m74.Counter("banana").total() == 6)) {
-      throw new Error('m74.Counter("banana").total()');
+    if (!(m77.Counter("banana").total() == 6)) {
+      throw new Error('m77.Counter("banana").total()');
     }
-    const q = m74.deque([1, 2], 2);
+    const q = m77.deque([1, 2], 2);
     q.append(3);
     if (!(q.popleft() == 2)) {
       throw new Error("q.popleft()");
@@ -1119,36 +1163,36 @@ export function main() {
   }
 
   {
-    if (!(m75.mul(6, 7) == 42)) {
-      throw new Error("m75.mul(6, 7)");
+    if (!(m78.mul(6, 7) == 42)) {
+      throw new Error("m78.mul(6, 7)");
     }
-    if (!(m75.itemgetter(1)([3, 7]) == 7)) {
-      throw new Error("m75.itemgetter(1)([3, 7])");
+    if (!(m78.itemgetter(1)([3, 7]) == 7)) {
+      throw new Error("m78.itemgetter(1)([3, 7])");
     }
     print("PASS operator -> modules/python-itertools/operator.c");
   }
 
   {
-    if (!(m76.mul(6, 7) == 42)) {
-      throw new Error("m76.mul(6, 7)");
+    if (!(m79.mul(6, 7) == 42)) {
+      throw new Error("m79.mul(6, 7)");
     }
-    if (!(m76.itemgetter(1)([3, 7]) == 7)) {
-      throw new Error("m76.itemgetter(1)([3, 7])");
+    if (!(m79.itemgetter(1)([3, 7]) == 7)) {
+      throw new Error("m79.itemgetter(1)([3, 7])");
     }
     print("PASS _operator -> modules/python-itertools/operator.c");
   }
 
   {
-    if (!(m77.SequenceMatcher(null, "abcd", "abXY").ratio() == 0.5)) {
-      throw new Error('m77.SequenceMatcher(None, "abcd", "abXY").ratio()');
+    if (!(m80.SequenceMatcher(null, "abcd", "abXY").ratio() == 0.5)) {
+      throw new Error('m80.SequenceMatcher(None, "abcd", "abXY").ratio()');
     }
     print("PASS difflib -> modules/python-difflib/difflib.c");
   }
 
   {
-    const buffer = m78.bytearray([65]);
+    const buffer = m81.bytearray([65]);
     buffer.append(66);
-    const view = m78.memoryview(buffer);
+    const view = m81.memoryview(buffer);
     if (!(view.__getitem__(1) == 66)) {
       throw new Error("view.__getitem__(1)");
     }
@@ -1157,7 +1201,7 @@ export function main() {
   }
 
   {
-    const stream = m79.open("sdk-example.txt", "w+");
+    const stream = m82.open("sdk-example.txt", "w+");
     if (!(stream.write("ZX shared file example\n") == 23)) {
       throw new Error('stream.write("ZX shared file example\\n")');
     }
@@ -1172,14 +1216,14 @@ export function main() {
   }
 
   {
-    if (!(m80.types.ValueError("example").args[0] == "example")) {
-      throw new Error('m80.types.ValueError("example").args[0]');
+    if (!(m83.types.ValueError("example").args[0] == "example")) {
+      throw new Error('m83.types.ValueError("example").args[0]');
     }
     print("PASS builtins.exceptions -> modules/python/exceptions.c");
   }
 
   {
-    const s = m81.slice(1, 7, 2);
+    const s = m84.slice(1, 7, 2);
     if (!(s.start == 1)) {
       throw new Error("s.start");
     }
@@ -1195,23 +1239,23 @@ export function main() {
     if (!(s.indices(4)[1] == 4)) {
       throw new Error("s.indices(4)[1]");
     }
-    if (!((m81.slice(5).start === null) == true)) {
-      throw new Error("m81.slice(5).start is None");
+    if (!((m84.slice(5).start === null) == true)) {
+      throw new Error("m84.slice(5).start is None");
     }
-    if (!(m81.slice(5).stop == 5)) {
-      throw new Error("m81.slice(5).stop");
+    if (!(m84.slice(5).stop == 5)) {
+      throw new Error("m84.slice(5).stop");
     }
-    if (!(m81.slice(null, null, -1).indices(5)[0] == 4)) {
-      throw new Error("m81.slice(None, None, -1).indices(5)[0]");
+    if (!(m84.slice(null, null, -1).indices(5)[0] == 4)) {
+      throw new Error("m84.slice(None, None, -1).indices(5)[0]");
     }
-    if (!(m81.slice("café 😀").stop == "café 😀")) {
-      throw new Error('m81.slice("café 😀").stop');
+    if (!(m84.slice("café 😀").stop == "café 😀")) {
+      throw new Error('m84.slice("café 😀").stop');
     }
     print("PASS builtins.slices -> modules/python/slices.c");
   }
 
   {
-    const p = m82.property(add);
+    const p = m85.property(add);
     if (!(p.fget(6, 7) == 13)) {
       throw new Error("p.fget(6, 7)");
     }
@@ -1222,17 +1266,17 @@ export function main() {
     if (!((p.fset === null) == true)) {
       throw new Error("p.fset is None");
     }
-    if (!(m82.staticmethod(add).__func__(3, 4) == 7)) {
-      throw new Error("m82.staticmethod(add).__func__(3, 4)");
+    if (!(m85.staticmethod(add).__func__(3, 4) == 7)) {
+      throw new Error("m85.staticmethod(add).__func__(3, 4)");
     }
-    if (!(m82.classmethod(add).__func__(4, 5) == 9)) {
-      throw new Error("m82.classmethod(add).__func__(4, 5)");
+    if (!(m85.classmethod(add).__func__(4, 5) == 9)) {
+      throw new Error("m85.classmethod(add).__func__(4, 5)");
     }
     print("PASS builtins.descriptors -> modules/python/descriptors.c");
   }
 
   {
-    const d = m83.create(
+    const d = m86.create(
       (key: any) => key,
       (stored: any, query: any) => stored === query,
       null,
@@ -1266,9 +1310,9 @@ export function main() {
     if (!((copy.get(7) === null) == true)) {
       throw new Error("copy.get(7) is None");
     }
-    const mapping = m83.mapping(d);
-    const alias = m83.adopt(
-      m83.create(
+    const mapping = m86.mapping(d);
+    const alias = m86.adopt(
+      m86.create(
         (key: any) => key,
         (stored: any, query: any) => stored === query,
         null,
@@ -1298,83 +1342,83 @@ export function main() {
   }
 
   {
-    if (!(m84.repr(0.1) == "0.1")) {
-      throw new Error("m84.repr(0.1)");
+    if (!(m87.repr(0.1) == "0.1")) {
+      throw new Error("m87.repr(0.1)");
     }
-    if (!(m84.repr(123.0) == "123.0")) {
-      throw new Error("m84.repr(123.0)");
+    if (!(m87.repr(123.0) == "123.0")) {
+      throw new Error("m87.repr(123.0)");
     }
-    if (!(m84.repr(1e16) == "1e+16")) {
-      throw new Error("m84.repr(1e16)");
+    if (!(m87.repr(1e16) == "1e+16")) {
+      throw new Error("m87.repr(1e16)");
     }
-    if (!(m84.repr(1.5e-5) == "1.5e-05")) {
-      throw new Error("m84.repr(1.5e-05)");
+    if (!(m87.repr(1.5e-5) == "1.5e-05")) {
+      throw new Error("m87.repr(1.5e-05)");
     }
-    if (!(m84.repr(-0.0) == "-0.0")) {
-      throw new Error("m84.repr(-0.0)");
+    if (!(m87.repr(-0.0) == "-0.0")) {
+      throw new Error("m87.repr(-0.0)");
     }
-    if (!(m84.repr(2.2250738585072014e-308) == "2.2250738585072014e-308")) {
-      throw new Error("m84.repr(2.2250738585072014e-308)");
+    if (!(m87.repr(2.2250738585072014e-308) == "2.2250738585072014e-308")) {
+      throw new Error("m87.repr(2.2250738585072014e-308)");
     }
     print("PASS builtins.floats -> modules/python/floats.c");
   }
 
   {
-    if (!(m85.write_error("") == 0)) {
-      throw new Error('m85.write_error("")');
+    if (!(m88.write_error("") == 0)) {
+      throw new Error('m88.write_error("")');
     }
-    if (!(m85.write_error("café\n") == 5)) {
-      throw new Error('m85.write_error("café\\n")');
+    if (!(m88.write_error("café\n") == 5)) {
+      throw new Error('m88.write_error("café\\n")');
     }
     print("PASS builtins.system -> modules/python/system.c");
   }
 
   {
-    const high = m86.character(55296);
-    const low = m86.character(56320);
-    if (!(m86.ordinal(high) == 55296)) {
-      throw new Error("m86.ordinal(high)");
+    const high = m89.character(55296);
+    const low = m89.character(56320);
+    if (!(m89.ordinal(high) == 55296)) {
+      throw new Error("m89.ordinal(high)");
     }
-    if (!(m86.ordinal(low) == 56320)) {
-      throw new Error("m86.ordinal(low)");
+    if (!(m89.ordinal(low) == 56320)) {
+      throw new Error("m89.ordinal(low)");
     }
-    if (!(m86.ordinal(m86.character(65536)) == 65536)) {
-      throw new Error("m86.ordinal(m86.character(65536))");
+    if (!(m89.ordinal(m89.character(65536)) == 65536)) {
+      throw new Error("m89.ordinal(m89.character(65536))");
     }
-    if (!(m86.compare(high, m86.character(65536)) == -1)) {
-      throw new Error("m86.compare(high, m86.character(65536))");
+    if (!(m89.compare(high, m89.character(65536)) == -1)) {
+      throw new Error("m89.compare(high, m89.character(65536))");
     }
-    if (!(m86.scalarLength("😀a") == 2)) {
-      throw new Error('m86.scalarLength("😀a")');
+    if (!(m89.scalarLength("😀a") == 2)) {
+      throw new Error('m89.scalarLength("😀a")');
     }
-    if (!(m86.compare("😀", "Ａ") == 1)) {
-      throw new Error('m86.compare("😀", "Ａ")');
+    if (!(m89.compare("😀", "Ａ") == 1)) {
+      throw new Error('m89.compare("😀", "Ａ")');
     }
-    const points = m86.characters("😀b");
+    const points = m89.characters("😀b");
     if (!(points[0] == "😀")) {
       throw new Error("points[0]");
     }
     if (!(points[1] == "b")) {
       throw new Error("points[1]");
     }
-    if (!(m86.method(" \u001ca  ", "strip", []) == "a")) {
-      throw new Error('m86.method(" \\u001ca\\u2000 ", "strip", [])');
+    if (!(m89.method(" \u001ca  ", "strip", []) == "a")) {
+      throw new Error('m89.method(" \\u001ca\\u2000 ", "strip", [])');
     }
-    const parts = m86.method(" a  b c ", "split", [null, 1]);
+    const parts = m89.method(" a  b c ", "split", [null, 1]);
     if (!(parts[0] == "a")) {
       throw new Error("parts[0]");
     }
     if (!(parts[1] == "b c ")) {
       throw new Error("parts[1]");
     }
-    if (!(m86.method("😀abc", "find", ["b", 1]) == 2)) {
-      throw new Error('m86.method("😀abc", "find", ["b", 1])');
+    if (!(m89.method("😀abc", "find", ["b", 1]) == 2)) {
+      throw new Error('m89.method("😀abc", "find", ["b", 1])');
     }
-    if (!(m86.method("😀abc", "startswith", ["a", 1]) == true)) {
-      throw new Error('m86.method("😀abc", "startswith", ["a", 1])');
+    if (!(m89.method("😀abc", "startswith", ["a", 1]) == true)) {
+      throw new Error('m89.method("😀abc", "startswith", ["a", 1])');
     }
-    if (!(m86.method("😀abc", "endswith", ["bc"]) == true)) {
-      throw new Error('m86.method("😀abc", "endswith", ["bc"])');
+    if (!(m89.method("😀abc", "endswith", ["bc"]) == true)) {
+      throw new Error('m89.method("😀abc", "endswith", ["bc"])');
     }
     print("PASS builtins.string_methods -> modules/python/string_methods.c");
   }

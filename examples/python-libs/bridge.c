@@ -53,45 +53,48 @@ static void zx_module_init(void) {
   zxv_export("Module48", zx_import("./entries/dateutil_parser/binding.c", "Library"));
   zxv_export("Module49", zx_import("./entries/dateutil_easter/binding.c", "Library"));
   zxv_export("Module50", zx_import("./entries/dateutil_tz/binding.c", "Library"));
-  zxv_export("Module51", zx_import("./entries/pendulum/binding.c", "Library"));
-  zxv_export("Module52", zx_import("./entries/zoneinfo/binding.c", "Library"));
-  zxv_export("Module53", zx_import("./entries/struct/binding.c", "Library"));
-  zxv_export("Module54", zx_import("./entries/base64/binding.c", "Library"));
-  zxv_export("Module55", zx_import("./entries/random/binding.c", "Library"));
-  zxv_export("Module56", zx_import("./entries/statistics/binding.c", "Library"));
-  zxv_export("Module57", zx_import("./entries/requests/binding.c", "Library"));
-  zxv_export("Module58", zx_import("./entries/urllib_parse/binding.c", "Library"));
-  zxv_export("Module59", zx_import("./entries/numpy/binding.c", "Library"));
-  zxv_export("Module60", zx_import("./entries/numpy_linalg/binding.c", "Library"));
-  zxv_export("Module61", zx_import("./entries/itertools/binding.c", "Library"));
-  zxv_export("Module62", zx_import("./entries/functools/binding.c", "Library"));
-  zxv_export("Module63", zx_import("./entries/argparse/binding.c", "Library"));
-  zxv_export("Module64", zx_import("./entries/tkinter/binding.c", "Library"));
-  zxv_export("Module65", zx_import("./entries/tkinter_ttk/binding.c", "Library"));
-  zxv_export("Module66",
+  zxv_export("Module51", zx_import("./entries/dateutil_rrule/binding.c", "Library"));
+  zxv_export("Module52", zx_import("./entries/dateutil_utils/binding.c", "Library"));
+  zxv_export("Module53", zx_import("./entries/dateutil_zoneinfo/binding.c", "Library"));
+  zxv_export("Module54", zx_import("./entries/pendulum/binding.c", "Library"));
+  zxv_export("Module55", zx_import("./entries/zoneinfo/binding.c", "Library"));
+  zxv_export("Module56", zx_import("./entries/struct/binding.c", "Library"));
+  zxv_export("Module57", zx_import("./entries/base64/binding.c", "Library"));
+  zxv_export("Module58", zx_import("./entries/random/binding.c", "Library"));
+  zxv_export("Module59", zx_import("./entries/statistics/binding.c", "Library"));
+  zxv_export("Module60", zx_import("./entries/requests/binding.c", "Library"));
+  zxv_export("Module61", zx_import("./entries/urllib_parse/binding.c", "Library"));
+  zxv_export("Module62", zx_import("./entries/numpy/binding.c", "Library"));
+  zxv_export("Module63", zx_import("./entries/numpy_linalg/binding.c", "Library"));
+  zxv_export("Module64", zx_import("./entries/itertools/binding.c", "Library"));
+  zxv_export("Module65", zx_import("./entries/functools/binding.c", "Library"));
+  zxv_export("Module66", zx_import("./entries/argparse/binding.c", "Library"));
+  zxv_export("Module67", zx_import("./entries/tkinter/binding.c", "Library"));
+  zxv_export("Module68", zx_import("./entries/tkinter_ttk/binding.c", "Library"));
+  zxv_export("Module69",
              zx_import("./entries/tkinter_messagebox/binding.c", "Library"));
-  zxv_export("Module67", zx_import("./entries/hashlib/binding.c", "Library"));
-  zxv_export("Module68", zx_import("./entries/_sha3/binding.c", "Library"));
-  zxv_export("Module69", zx_import("./entries/mimetypes/binding.c", "Library"));
-  zxv_export("Module70", zx_import("./entries/_blake2/binding.c", "Library"));
-  zxv_export("Module71", zx_import("./entries/hmac/binding.c", "Library"));
-  zxv_export("Module72", zx_import("./entries/secrets/binding.c", "Library"));
-  zxv_export("Module73", zx_import("./entries/collections/binding.c", "Library"));
-  zxv_export("Module74", zx_import("./entries/_collections/binding.c", "Library"));
-  zxv_export("Module75", zx_import("./entries/operator/binding.c", "Library"));
-  zxv_export("Module76", zx_import("./entries/_operator/binding.c", "Library"));
-  zxv_export("Module77", zx_import("./entries/difflib/binding.c", "Library"));
-  zxv_export("Module78", zx_import("./entries/builtins_buffers/binding.c", "Library"));
-  zxv_export("Module79", zx_import("./entries/builtins_io/binding.c", "Library"));
-  zxv_export("Module80",
-             zx_import("./entries/builtins_exceptions/binding.c", "Library"));
-  zxv_export("Module81", zx_import("./entries/builtins_slices/binding.c", "Library"));
-  zxv_export("Module82",
-             zx_import("./entries/builtins_descriptors/binding.c", "Library"));
+  zxv_export("Module70", zx_import("./entries/hashlib/binding.c", "Library"));
+  zxv_export("Module71", zx_import("./entries/_sha3/binding.c", "Library"));
+  zxv_export("Module72", zx_import("./entries/mimetypes/binding.c", "Library"));
+  zxv_export("Module73", zx_import("./entries/_blake2/binding.c", "Library"));
+  zxv_export("Module74", zx_import("./entries/hmac/binding.c", "Library"));
+  zxv_export("Module75", zx_import("./entries/secrets/binding.c", "Library"));
+  zxv_export("Module76", zx_import("./entries/collections/binding.c", "Library"));
+  zxv_export("Module77", zx_import("./entries/_collections/binding.c", "Library"));
+  zxv_export("Module78", zx_import("./entries/operator/binding.c", "Library"));
+  zxv_export("Module79", zx_import("./entries/_operator/binding.c", "Library"));
+  zxv_export("Module80", zx_import("./entries/difflib/binding.c", "Library"));
+  zxv_export("Module81", zx_import("./entries/builtins_buffers/binding.c", "Library"));
+  zxv_export("Module82", zx_import("./entries/builtins_io/binding.c", "Library"));
   zxv_export("Module83",
-             zx_import("./entries/builtins_dictionary/binding.c", "Library"));
-  zxv_export("Module84", zx_import("./entries/builtins_floats/binding.c", "Library"));
-  zxv_export("Module85", zx_import("./entries/builtins_system/binding.c", "Library"));
+             zx_import("./entries/builtins_exceptions/binding.c", "Library"));
+  zxv_export("Module84", zx_import("./entries/builtins_slices/binding.c", "Library"));
+  zxv_export("Module85",
+             zx_import("./entries/builtins_descriptors/binding.c", "Library"));
   zxv_export("Module86",
+             zx_import("./entries/builtins_dictionary/binding.c", "Library"));
+  zxv_export("Module87", zx_import("./entries/builtins_floats/binding.c", "Library"));
+  zxv_export("Module88", zx_import("./entries/builtins_system/binding.c", "Library"));
+  zxv_export("Module89",
              zx_import("./entries/builtins_string_methods/binding.c", "Library"));
 }

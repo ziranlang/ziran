@@ -19,9 +19,10 @@ static int pressed(const Node *n, double x, double y) {
 }
 
 int ui_pointer_hit(const Bundle *b, int x, int y) {
-  int popup = -1, order = 0;
+  int popup = -1, order = 0, transformed = 0;
   for (int i = 0; i < b->nnode; i++) {
     const Node *n = &b->node[i];
+    transformed |= n->transformed;
     if (n->popover_order > order && ui_dialog_pointer_allows(b, i) &&
         ui_node_box_hit(b, i, x, y) && ui_node_pointer_hit(b, i, x, y) >= 0) {
       popup = i;
@@ -31,11 +32,16 @@ int ui_pointer_hit(const Bundle *b, int x, int y) {
   for (int i = b->nnode - 1; i >= 0; i--) {
     const Node *n = &b->node[i];
     double px, py;
-    if (!ui_node_hit_point(b, i, x, y, &px, &py)) {
+    /* Without transforms the window point is already local. Discard misses
+     * before walking the ancestors of each row. Candidates still go through
+     * the normal clip, shape, dialog and 3D checks. */
+    if (b->style[n->style_id].pointer_events ||
+        (!transformed && !pressed(n, x + 0.5, y + 0.5)) ||
+        !ui_node_hit_point(b, i, x, y, &px, &py)) {
       continue;
     }
-    if (!b->style[n->style_id].pointer_events && ui_dialog_pointer_allows(b, i) &&
-        (popup < 0 || ui_node_contains(b, popup, i)) && pressed(n, px, py) &&
+    if ((!transformed || pressed(n, px, py)) && ui_dialog_pointer_allows(b, i) &&
+        (popup < 0 || ui_node_contains(b, popup, i)) &&
         (!n->scene3d || scene3d_hit(b, i, (int)floor(px), (int)floor(py)))) {
       return i;
     }

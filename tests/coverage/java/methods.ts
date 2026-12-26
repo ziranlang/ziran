@@ -342,3 +342,46 @@ for (const api of fs
     expression: `${api}.class.getName()+"/"+${api}.class.getModifiers()`
   });
 }
+
+// Every constructor has its own observable result. The cause-only overload
+// derives its message from the cause, while an explicit message overrides it.
+const cause = 'new java.lang.Throwable("root")';
+for (const line of fs
+  .readFileSync(new URL("./throwables.tsv", import.meta.url), "utf8")
+  .trimEnd()
+  .split("\n")) {
+  const [owner, mask] = line.split("\t");
+  const ctor = `${owner}.${owner.split(".").at(-1)}`;
+  const signatures = [
+    ["", "", "toString()"],
+    ["java.lang.String", '"detail 🌱"', "toString()"],
+    ["java.lang.Throwable", cause, "getMessage()"],
+    [
+      "java.lang.String,java.lang.Throwable",
+      `"detail",${cause}`,
+      "getCause().getMessage()"
+    ]
+  ];
+  for (const [index, [parameters, args, observe]] of signatures.entries()) {
+    if (!(Number(mask) & (1 << index))) {
+      continue;
+    }
+    const api = `${ctor}(${parameters})`;
+    methods.push({
+      id: `throwable-${api}`,
+      section: "",
+      api,
+      batch: true,
+      expression: `new ${owner}(${args}).${observe}`
+    });
+  }
+}
+for (const [member, expression] of [
+  ["getMessage()", `new java.lang.Throwable("detail",${cause}).getMessage()`],
+  ["getLocalizedMessage()", `new java.lang.Throwable("hola 🌱").getLocalizedMessage()`],
+  ["getCause()", `new java.lang.Throwable("wrapper",${cause}).getCause().toString()`],
+  ["toString()", 'new java.lang.Throwable("").toString()']
+]) {
+  const api = `java.lang.Throwable.${member}`;
+  methods.push({ id: `throwable-${api}`, section: "", api, batch: true, expression });
+}

@@ -505,6 +505,14 @@ def python_library_sources():
                     if not file.endswith(".md") and "tests" not in Path(file).parts)
 
 
+def directory_inputs(root, directory):
+    excluded = {'.git', '.kanban', 'build', 'node_modules', '__pycache__'}
+    for path in (root / directory).rglob('*'):
+        relative = path.relative_to(root)
+        if excluded.isdisjoint(relative.parts) and path.is_file():
+            yield str(relative)
+
+
 def capture(name):
     paths = {"Makefile", "package.json", "package-lock.json", "ziran",
              "tests/coverage/run.ts", "tests/coverage/compiler.ts", "tests/coverage/scoring.ts",
@@ -699,7 +707,7 @@ def capture(name):
     else:
         directories += ["src"]
     for directory in directories:
-        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / directory).rglob("*") if p.is_file() and not any(part in {".git", "build", "node_modules", "__pycache__"} for part in p.relative_to(ROOT).parts))
+        paths.update(directory_inputs(ROOT, directory))
     if name in {"ip", "tcpip", "re", "requests"}:
         # These programs are headless. ZX_RUN_SRCS links timers, while the
         # other UI implementations belong to ZX_WINDOW_SRCS and web views.

@@ -1,6 +1,8 @@
 """Offline regression checks using saved observations, never publishing them."""
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -508,6 +510,17 @@ class CoverageEvidenceTest(unittest.TestCase):
         measurement['artifacts'].pop('worker')
         with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
             site.validated_capture(suite)
+
+    def test_capture_skips_local_task_metadata(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ('src/compiler/.kanban/done/task.txt', 'src/compiler/parser.h',
+                         'src/compiler/.config', 'src/compiler/kanban.c'):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertEqual(set(site.directory_inputs(root, 'src')),
+                             {'src/compiler/parser.h', 'src/compiler/.config', 'src/compiler/kanban.c'})
 
     def test_c_capture_includes_frozen_runner_inputs(self):
         paths = {item['path'] for item in site.capture('c')['inputs']}

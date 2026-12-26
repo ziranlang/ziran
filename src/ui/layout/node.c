@@ -335,9 +335,8 @@ static void raise_commands(Bundle *b, const int painted[2], const int pressed[2]
   }
   move_to_end(b->scene.paint, sizeof *b->scene.paint, painted, paint);
   move_to_end(b->scene.button, sizeof *b->scene.button, pressed, button);
-  for (int i = 0; i < b->nnode; i++) {
-    ScrollBox *scroll = b->node[i].scroll;
-    if (scroll && (scroll->retained || scroll->slides)) {
+  for (ScrollBox *scroll = b->scroll_boxes; scroll; scroll = scroll->next) {
+    if (scroll->retained || scroll->slides) {
       LayoutContents *content = &scroll->content;
       moved_range(&content->from.paint, &content->to.paint, painted, paint);
       moved_range(&content->from.button, &content->to.button, pressed, button);

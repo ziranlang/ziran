@@ -121,9 +121,8 @@ LayoutMark layout_scene_mark(const Bundle *b) {
 }
 
 void layout_scene_restore(Bundle *b, LayoutMark mark) {
-  for (int i = 0; i < b->nnode; i++) {
-    ScrollBox *scroll = b->node[i].scroll;
-    if (scroll && scroll->content.to.paint > mark.paint) {
+  for (ScrollBox *scroll = b->scroll_boxes; scroll; scroll = scroll->next) {
+    if (scroll->content.to.paint > mark.paint) {
       scroll->retained = scroll->slides = 0;
     }
   }

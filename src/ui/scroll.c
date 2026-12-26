@@ -117,6 +117,7 @@ void ui_scroll_sync(UiScroll *state, Bundle *b) {
       free(s);
     }
   }
+  b->scroll_boxes = state->first;
 }
 
 void ui_scroll_commit(UiScroll *state) {

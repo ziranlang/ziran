@@ -19,6 +19,7 @@ import { rasters } from "./rasters.ts";
 import { rows } from "./rows.ts";
 import { samples } from "./samples.ts";
 import { sequences } from "./sequences.ts";
+import { sqlErrors } from "./sqlErrors.ts";
 import { swing } from "./swing.ts";
 import { temporal } from "./temporal.ts";
 import { trees } from "./trees.ts";
@@ -434,5 +435,6 @@ methods.push(
   ...inputs,
   ...outputs,
   ...trees,
-  ...rows
+  ...rows,
+  ...sqlErrors
 );

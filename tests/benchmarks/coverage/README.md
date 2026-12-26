@@ -82,3 +82,13 @@ Each pair must produce matching nonempty output before timing. The ICU version l
 The rounds alternate which engine runs first. Elapsed time includes launching the small [RSS helper](../modules/peak.c), process startup, imports, execution, output and exit. The compiler and reference build steps run outside the samples. The JSON records ZX build time and image bytes separately, plus versions, checkout revisions, compiler and runner hashes, elapsed samples and maximum peak RSS per engine. Each ratio divides the two medians for the same case. The median of those ratios can differ from the ratio of the group medians.
 
 These short runs on a shared machine are sensitive to scheduling and filesystem caches. They measure fresh process latency. They cannot establish sustained throughput or isolate the cost of a single API call.
+
+## Three.js member probes
+
+Run from the SDK root with the current compiler, runner and native library built. Choose `buffers`, `maths` or `spatial` and a destination for raw samples.
+
+```sh
+node tests/benchmarks/coverage/three-members.ts buffers tests/benchmarks/coverage/three-buffers.json
+```
+
+Each run verifies the pinned r180 inventory, builds one ZX probe from the coverage fixture and compiles that image to native code. The reference uses the same function with the upstream package. One warmup and nine rotating rounds check every observation on each target. The runner rejects changes to the recorded inputs during measurement. Elapsed times include startup, output and exit, including TypeScript loading in Node. The focused results do not update catalog counts.

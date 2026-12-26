@@ -16,29 +16,35 @@ INFO = {
     'summation': ('Accurate summation', 'IEEE 754', IEEE, 'Finite binary64 sums',
                   'Each sum is compared with an exact rational sum rounded once to binary64. The inputs include cancellation and subnormal values.'),
     'number-conversion': ('Number conversion', 'C99', C99, 'Decimal and power-of-two bases',
-                          'The portable parser is compared with the native C reference for decimal and integer inputs. The checks cover selected input strings and bases.'),
+                          'The portable parser is compared with the native C reference for decimal and integer inputs. Shortest decimal digits and exponents for positive finite binary64 values are checked against Python repr, including every representable power of two.'),
     'blas': ('Complex matrix products', 'BLAS', 'https://www.netlib.org/blas/', 'Complex double precision',
              'Matrix and column products are compared with NumPy using relative and absolute tolerances of 1e-12.'),
-    'lapack': ('Linear systems and factorizations', 'LAPACK', 'https://www.netlib.org/lapack/', 'LU, Cholesky and singular values',
-               'Solutions, triangular factors and singular values are compared with NumPy using relative and absolute tolerances of 1e-12. Separate cases require rejection of singular or non-positive-definite inputs.'),
+    'lapack': ('Linear systems and factorizations', 'LAPACK', 'https://www.netlib.org/lapack/', 'LU, Cholesky, QR, SVD and eigenpairs',
+               'Solutions, triangular factors, singular values, pseudoinverses and Hermitian eigenvalues are compared with NumPy using relative and absolute tolerances of 1e-12. QR and eigenvector checks verify reconstruction or residuals and orthogonality. Separate cases require rejection of singular or non-positive-definite inputs.'),
     'ecma-numbers': ('ECMAScript number operations', 'ECMA-262', 'https://tc39.es/ecma262/multipage/numbers-and-dates.html#sec-math', '32-bit conversions and Math operations',
                      'The C99 scalar operations are compared with V8 in Node.js. Each operation uses 256 edge pairs and 4,096 seeded binary64 pairs. Signed zeros must match bit for bit. NaNs are checked by class.'),
     'integer-math': ('Integer arithmetic', 'Python', 'https://docs.python.org/3.13/library/math.html#number-theoretic-functions', 'GCD, LCM and integer square root',
                      'Python integer arithmetic supplies exact answers. Signed operands for GCD and LCM fit in 27 bits, including zero. Square root cases include zero and the values immediately below, at and above perfect squares within the binary64 exact integer range.'),
 }
-TOTALS = {'ieee754': 164856, 'libm': 5632, 'summation': 2048, 'number-conversion': 28292,
-          'blas': 36, 'lapack': 156, 'ecma-numbers': 39168, 'integer-math': 12288}
+TOTALS = {'ieee754': 164856, 'libm': 5632, 'summation': 2048, 'number-conversion': 38582,
+          'blas': 36, 'lapack': 300, 'ecma-numbers': 39168, 'integer-math': 12288}
+
+
+REQUIRED = {'tests/coverage/numerics/probe.c', 'tests/coverage/numerics/run.py', 'modules/bytes/ieee754.h',
+            *('modules/math/' + name for name in ('bigint.h', 'decimal.h', 'digits.h', 'libm.h', 'numeric.c',
+               'random.h', 'scalar.h', 'sum.h', 'ziran_linalg.h', 'ziran_math.h', 'tests/libm.c', 'tests/scalar.c', 'tests/sum.c'))}
 
 
 def validate(data):
     results = data['results']
-    if results.keys() != INFO.keys() or not data['inputs']:
+    if results.keys() != INFO.keys() or not REQUIRED.issubset(data['inputs']):
         raise ValueError('Missing numerical suite or source evidence')
     for key, rows in results.items():
         if any(type(n) != int or n <= 0 for n in rows.values()) or sum(rows.values()) != TOTALS[key]:
             raise ValueError(f'Incomplete numerical results for {key}')
     for path, digest in data['inputs'].items():
-        if hashlib.sha256((ROOT / path).read_bytes()).hexdigest() != digest:
+        source = (ROOT / path).resolve()
+        if not source.is_relative_to(ROOT) or not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != digest:
             raise ValueError(f'Rerun python3 tests/coverage/numerics/run.py after changes to {path}')
     return results
 

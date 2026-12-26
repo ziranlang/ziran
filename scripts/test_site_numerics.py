@@ -9,7 +9,7 @@ class NumericalCoverage(unittest.TestCase):
 
     def test_complete(self):
         rows = reports.validate(self.data)
-        self.assertEqual(sum(sum(entries.values()) for entries in rows.values()), 252476)
+        self.assertEqual(sum(sum(entries.values()) for entries in rows.values()), 262910)
 
     def test_missing_suite(self):
         del self.data['results']['blas']
@@ -18,6 +18,11 @@ class NumericalCoverage(unittest.TestCase):
 
     def test_missing_comparisons(self):
         self.data['results']['libm']['sin'] -= 1
+        with self.assertRaises(ValueError):
+            reports.validate(self.data)
+
+    def test_missing_transitive_input(self):
+        del self.data['inputs']['modules/math/digits.h']
         with self.assertRaises(ValueError):
             reports.validate(self.data)
 

@@ -248,11 +248,7 @@ ScrollBox *ui_scroll_pan(Bundle *b, UiScroll *state) {
     port = app_clip_intersect(port, n->clip);
   }
   int dx = move->layout_x - move->x, dy = move->layout_y - move->y;
-  LayoutContents content = move->content;
-  layout_scene_shift(b, content.from, content.to, dx, dy);
-  for (int i = content.from.paint; i < content.to.paint; i++) {
-    b->scene.paint[i].clip = port;
-  }
+  layout_scene_scroll(b, move->content, dx, dy, &port);
   reposition_nodes(b, n, dx, dy, &port);
   for (int i = 0; i < move->clip_count; i++) {
     ScrollClip item = move->clips[i];
@@ -296,14 +292,7 @@ int ui_scroll_reposition(Bundle *b, UiScroll *state, AppScrollPaint *paint) {
   }
   LayoutContents content = move->content;
   int dx = move->layout_x - move->x, dy = move->layout_y - move->y;
-  layout_scene_shift(b, content.from, content.to, dx, dy);
-  for (int i = content.from.paint; i < content.to.paint; i++) {
-    AppPaint *paint = &b->scene.paint[i];
-    if (paint->clipped) {
-      paint->clip.x -= dx;
-      paint->clip.y -= dy;
-    }
-  }
+  layout_scene_scroll(b, content, dx, dy, NULL);
   reposition_nodes(b, n, dx, dy, NULL);
   if (!dx) {
     *paint = (AppScrollPaint){content.from.paint, content.to.paint, dy};

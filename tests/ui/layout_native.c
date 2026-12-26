@@ -221,8 +221,16 @@ int main(int argc, char **argv) {
   *icon_style = transition;
   zx_ui_motion_restyle(start_motion + 2600);
   assert(icon_style->color == 0x334455 && zx_ui_motion_pending());
+  int icon_index = (int)(icon_button - zx_ui.bundle->node);
+  assert(zx_ui_motion_restore_needed(icon_index));
+  *icon_style = transition;
+  zx_ui_motion_restyle(start_motion + 3100);
+  assert(icon_style->color != 0x334455 && icon_style->color != transition.color);
   assert(zx_ui_motion_sample(start_motion + 3700));
   assert(icon_style->color == transition.color && !zx_ui_motion_pending());
+  zx_ui_motion_restyle(start_motion + 3710);
+  assert(!zx_ui_motion_restore_needed(icon_index));
+  zx_ui_motion_restyle(start_motion + 3720);
   /* Hiding an ancestor retires the child's timeline. It must not resume
    * against a stale sample when the subtree is shown again. */
   int parent_index = icon_button->parent;

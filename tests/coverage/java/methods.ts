@@ -16,6 +16,7 @@ import { outputs } from "./outputs.ts";
 import { maps } from "./maps.ts";
 import { printing } from "./printing.ts";
 import { rasters } from "./rasters.ts";
+import { rows } from "./rows.ts";
 import { samples } from "./samples.ts";
 import { sequences } from "./sequences.ts";
 import { swing } from "./swing.ts";
@@ -432,5 +433,6 @@ methods.push(
   ...images,
   ...inputs,
   ...outputs,
-  ...trees
+  ...trees,
+  ...rows
 );

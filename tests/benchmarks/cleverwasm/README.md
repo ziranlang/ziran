@@ -49,6 +49,20 @@ python3 -B tests/benchmarks/cleverwasm/refresh.py \
   --inputs "$retained" --work "$new_capture" --cpu 31 --memory-mib 4096
 ```
 
+If the original preparation directory is unavailable, prepare all inputs in
+a new empty directory. Schedule the reference host build separately. Its
+upstream compiler can consume over 6 GiB during verification alone, before
+`refresh.py` starts. The two commands skip the SDK and guest builds that
+`refresh.py` performs itself. The refresh verifies the
+three archive hashes, host hash, WABT version and all 162 workload identities
+before compiling the SDK.
+
+```sh
+mkdir "$retained"
+sh tests/benchmarks/cleverwasm/prepare.sh "$retained" --inputs-only
+sh tests/benchmarks/cleverwasm/reference.sh "$retained"
+```
+
 The default attempts the same fixed 65 and eleven additional inputs. To make a
 fresh attempt at **every one of the 162 original inputs**, add `--all` and use
 another new directory:

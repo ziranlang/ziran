@@ -1,4 +1,5 @@
 """Build each trusted wasm.fyi and cleverWASM fixture as an independent ZX01 package."""
+import argparse
 import hashlib
 import json
 import os
@@ -182,13 +183,16 @@ def package(work, case, directory, *, external=False):
         return {'error': stage + ' timeout', 'phase': stage, **failure(error), 'resources': resources}
 
 
-def main(work):
+def main(work, *, inputs_only=False):
     os.chdir(ROOT)
     os.environ.update(ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'), MAKEFLAGS='-j1')
     rows = list(cases(work))
     if len(rows) != 162 or len({c['id'] for c in rows}) != len(rows):
         raise ValueError('Unexpected benchmark corpus')
     (work / 'cases.json').write_text(json.dumps(rows))
+    if inputs_only:
+        print(f'Prepared {len(rows)} unique workloads for refresh.py')
+        return
     subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], check=True)
     for name in ['ziran-compile', 'ziran-run']:
         shutil.copy2(ROOT / 'build' / name, work)
@@ -209,4 +213,8 @@ def main(work):
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]).resolve())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('work', type=Path)
+    parser.add_argument('--inputs-only', action='store_true', help='Stop before building Ziran artifacts')
+    args = parser.parse_args()
+    main(args.work.resolve(), inputs_only=args.inputs_only)

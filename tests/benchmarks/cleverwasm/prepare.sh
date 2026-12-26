@@ -3,13 +3,18 @@
 set -eu
 here=$(dirname "$0")
 work=$(realpath "${1:?supply an empty scratch directory}")
+shift
+if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != --inputs-only ]; }; then
+  echo 'Usage: prepare.sh EMPTY_DIRECTORY [--inputs-only]' >&2
+  exit 2
+fi
 test "$(uname -sm)" = 'Linux x86_64'
 test -d "$work" && test -z "$(ls -A "$work")" || {
   echo 'Expected an empty scratch directory' >&2
   exit 1
 }
 fetch() {
-  curl -fLsS --retry 3 "$1" -o "$work/$2.tar.gz"
+  curl -fLsS --retry 3 --retry-all-errors "$1" -o "$work/$2.tar.gz"
   printf '%s  %s\n' "$3" "$work/$2.tar.gz" | sha256sum --check
   mkdir "$work/$2"
   tar -xzf "$work/$2.tar.gz" --strip-components=1 -C "$work/$2"
@@ -21,12 +26,8 @@ fetch https://codeload.github.com/wasm-fyi/wasm.fyi/tar.gz/3756a7903f2264a7c1895
 fetch https://github.com/cleverlang/cleverlang/releases/download/v0.3.0/clever-0.3.0-linux-x86_64.tar.gz compiler \
   6d893d63ff084882714215c791c977895a7525a8bdf8a16814d6be67a6e72fdf
 npm install --prefix "$work/tooling" --ignore-scripts --no-audit --no-fund --no-package-lock wabt@1.0.39
-export PATH="$work/tooling/node_modules/.bin:$PATH" CLVR="$work/compiler/bin/clever"
-src=$work/upstream
-out=$src/out/jit_x86_64
-bash "$src/tools/build_jit_x86_64.sh" emit
-# The upstream C build also needs the two generated API headers and libm.
-"$CLVR" header "$src/src/api.clvr" -o "$out/cw_interp.h"
-"$CLVR" header "$src/src/jit_x86_64_api.clvr" -o "$out/cw_jit_x86_64.h"
-CC=clang-19 sh "$here/host.sh" "$work"
-python3 -B "$here/build.py" "$work"
+export PATH="$work/tooling/node_modules/.bin:$PATH"
+if [ "$#" -eq 0 ]; then
+  sh "$here/reference.sh" "$work"
+fi
+python3 -B "$here/build.py" "$work" "$@"

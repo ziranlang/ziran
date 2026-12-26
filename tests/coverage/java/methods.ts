@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { accessors } from "./accessors.ts";
 import { arrays } from "./arrays.ts";
 import { atomics } from "./atomics.ts";
 import { buffers } from "./buffers.ts";
@@ -410,5 +411,6 @@ methods.push(
   ...swing,
   ...atomics,
   ...printing,
-  ...events
+  ...events,
+  ...accessors
 );

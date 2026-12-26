@@ -1907,3 +1907,48 @@ def tcl_exception():
 
 
 tcl_exception()
+
+
+def style_methods():
+    root = tk.Tk()
+    style = ttk.Style(root)
+    original = style.theme_use()
+    name = 'Review.TLabel'
+
+    def check(method, *values):
+        print('tkinter.ttk.Style.' + method, *values)
+
+    style.configure(name, foreground='red', background='ivory')
+    check('configure', style.configure(name, 'foreground'), style.configure(name)['background'])
+    states = [('disabled', 'grey'), ('active', '!pressed', 'blue')]
+    style.map(name, foreground=states)
+    check('map', style.map(name, 'foreground'), style.map(name)['foreground'])
+    check('lookup', style.lookup(name, 'foreground', ('active',)),
+          style.lookup(name, 'foreground', state=('active', 'pressed')),
+          style.lookup(name, 'absent', default='missing'))
+    spec = [('Label.padding', {'sticky': 'nswe', 'children': [('Label.label', {'side': 'left'})]})]
+    style.layout(name, spec)
+    check('layout', style.layout(name))
+    previous = style.element_names()
+    style.element_create('Review.border', 'from', original, 'border')
+    check('element_create', 'Review.border' in style.element_names())
+    check('element_names', len(style.element_names()) == len(previous) + 1)
+    check('element_options', sorted(style.element_options('Review.border')))
+    before = style.theme_names()
+    style.theme_create('review', parent=original, settings={
+        name: {'configure': {'background': 'orange'}, 'map': {'foreground': states}, 'layout': spec}
+    })
+    check('theme_create', 'review' in style.theme_names(), style.theme_use() == original)
+    check('theme_names', len(style.theme_names()) == len(before) + 1)
+    style.theme_settings('review', {name: {'configure': {'foreground': 'purple', 'note': 'a [b] $c'}}})
+    assert style.theme_use() == original
+    style.theme_use('review')
+    check('theme_settings', style.lookup(name, 'foreground'), style.lookup(name, 'background'),
+          style.lookup(name, 'foreground', ('disabled',)), style.lookup(name, 'note'), style.layout(name))
+    selected = style.theme_use()
+    style.theme_use(original)
+    check('theme_use', selected, style.theme_use() == original, style.lookup(name, 'foreground'))
+    root.destroy()
+
+
+style_methods()

@@ -16,3 +16,10 @@ x[object Object] true
 Error: e TypeError: t Error: m
 Error: alone
 Error: alone
+[object Object]
+1
+123
+[object Object]
+1
+false
+0 now true

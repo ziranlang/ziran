@@ -13,7 +13,7 @@
 #define OFFICE TRANS "officeDocument/2006/relationships"
 #define STRICT_OFFICE STRICT "officeDocument/relationships"
 
-enum { PACKAGE = 1, REL, WORD, PRESENTATION, DRAWING };
+enum { PACKAGE = 1, REL, WORD, PRESENTATION, DRAWING, CHART };
 
 static const XmlSpace spaces[] = {{TRANS "package/2006/relationships", "rel", PACKAGE},
                                   {STRICT "package/relationships", "rel", PACKAGE},
@@ -25,6 +25,8 @@ static const XmlSpace spaces[] = {{TRANS "package/2006/relationships", "rel", PA
                                   {STRICT "presentationml/main", "p", PRESENTATION},
                                   {TRANS "drawingml/2006/main", "a", DRAWING},
                                   {STRICT "drawingml/main", "a", DRAWING},
+                                  {TRANS "drawingml/2006/chart", "c", CHART},
+                                  {STRICT "drawingml/chart", "c", CHART},
                                   {NULL, NULL, 0}};
 
 typedef const ZiranZipEntry *Part;
@@ -108,7 +110,7 @@ static Document *open_document(ZiranZipArchive *zip, Part part, int space,
     return NULL;
   }
   xml_start(&doc->xml, doc->data, part->size, spaces);
-  if (xml_next(&doc->xml) != XML_OPEN || !xml_is(&doc->xml, space, root)) {
+  if (xml_next(&doc->xml) != XML_OPEN || (root && !xml_is(&doc->xml, space, root))) {
     close_document(doc);
     return NULL;
   }
@@ -135,7 +137,7 @@ static Link *lookup(Links *links, const char *id) {
 }
 
 static bool relationships(ZiranZipArchive *zip, Part source, Links *links,
-                          Part *main_part) {
+                          Part *main_part, const char *wanted, size_t wanted_length) {
   const char *name = source ? source->name : "";
   const char *slash = strrchr(name, '/');
   const char *base = slash ? slash + 1 : name;
@@ -171,7 +173,14 @@ static bool relationships(ZiranZipArchive *zip, Part source, Links *links,
     const char *kind = source ? OFFICE "/slide" : OFFICE "/officeDocument";
     const char *strict =
         source ? STRICT_OFFICE "/slide" : STRICT_OFFICE "/officeDocument";
-    if (!strcmp(type, kind) || !strcmp(type, strict)) {
+    if (wanted) {
+      if (strlen(id) == wanted_length && !memcmp(wanted, id, wanted_length)) {
+        if ((mode && strcmp(mode, "Internal")) ||
+            !(*main_part = resolve(zip, name, target))) {
+          goto done;
+        }
+      }
+    } else if (!strcmp(type, kind) || !strcmp(type, strict)) {
       if ((mode && strcmp(mode, "Internal")) ||
           !(link->part = resolve(zip, name, target))) {
         goto done;
@@ -355,12 +364,12 @@ int ziran_ooxml_text(const unsigned char *bytes, size_t length, int pptx, char *
   Part main_part = NULL;
   Links links = {0};
   bool ok = bytes && ziran_zip_parse(&zip, bytes, length) &&
-            relationships(&zip, NULL, &links, &main_part);
+            relationships(&zip, NULL, &links, &main_part, NULL, 0);
   clear_links(&links);
   if (ok) {
     xml_put(&result, "");
     if (pptx) {
-      ok = relationships(&zip, main_part, &links, NULL) &&
+      ok = relationships(&zip, main_part, &links, NULL, NULL, 0) &&
            presentation(&zip, main_part, &links, &result);
       clear_links(&links);
     } else {
@@ -374,4 +383,178 @@ int ziran_ooxml_text(const unsigned char *bytes, size_t length, int pptx, char *
   }
   *out = result.text;
   return 1;
+}
+
+static int property_space(const char **name) {
+  if (!**name || (*name)[1] != ':') {
+    return XML_NONE;
+  }
+  char prefix = **name;
+  *name += 2;
+  switch (prefix) {
+  case 'a':
+    return DRAWING;
+  case 'c':
+    return CHART;
+  case 'p':
+    return PRESENTATION;
+  case 'w':
+    return WORD;
+  case 'r':
+    return REL;
+  default:
+    return XML_UNKNOWN;
+  }
+}
+
+static bool property_number(OoxmlValueKind kind, OoxmlValue *out) {
+  const char *s = out->text;
+  switch (kind) {
+  case OOXML_STRING:
+    return true;
+  case OOXML_SWITCH:
+    out->number = xml_true(s, false);
+    return out->number || !strcmp(s, "0") || !strcmp(s, "false") || !strcmp(s, "off");
+  case OOXML_HEX:
+    if (!*s || strlen(s) > 8) {
+      return false;
+    }
+    for (; *s; s++) {
+      const char *digits = "0123456789ABCDEFabcdef";
+      const char *digit = strchr(digits, *s);
+      if (!digit) {
+        return false;
+      }
+      out->number =
+          out->number * 16 + (digit - digits) - (digit - digits >= 16 ? 6 : 0);
+    }
+    return true;
+  case OOXML_PERCENT:
+    if (*s && s[strlen(s) - 1] == '%') {
+      bool negative = *s == '-';
+      if (*s == '+' || negative) {
+        s++;
+      }
+      int64_t number = 0;
+      if (*s < '0' || *s > '9') {
+        return false;
+      }
+      while (*s >= '0' && *s <= '9') {
+        if (number > INT32_MAX) {
+          return false;
+        }
+        number = number * 10 + (*s++ - '0');
+      }
+      number *= 1000;
+      if (*s == '.') {
+        s++;
+        for (int scale = 100; *s >= '0' && *s <= '9'; scale /= 10) {
+          number += (*s++ - '0') * scale;
+        }
+      }
+      out->number = negative ? -number : number;
+      return !strcmp(s, "%") && out->number >= INT32_MIN && out->number <= INT32_MAX;
+    }
+    /* Transitional files may already use thousandths. */
+    out->number = xml_integer(s, INT64_MIN);
+    return out->number >= INT32_MIN && out->number <= INT32_MAX;
+  case OOXML_INTEGER:
+    out->number = xml_integer(s, INT64_MIN);
+    return out->number != INT64_MIN;
+  default:
+    return false;
+  }
+}
+
+static int read_property(Document *doc, const char *path, const char *attribute,
+                         size_t occurrence, OoxmlValueKind kind, OoxmlValue *out) {
+  const char *remaining[XML_DEPTH + 1] = {path};
+  int attr_space = property_space(&attribute);
+  if (attr_space == XML_UNKNOWN || !*attribute) {
+    return -1;
+  }
+  XmlReader *x = &doc->xml;
+  XmlEvent event = XML_OPEN;
+  bool selected = false;
+  do {
+    if (!selected && event == XML_OPEN) {
+      const char *step = remaining[x->depth - 1];
+      remaining[x->depth] = NULL;
+      if (!step) {
+        continue;
+      }
+      int space = property_space(&step);
+      size_t n = strcspn(step, "/");
+      if (space == XML_UNKNOWN || x->space != space || strlen(x->name) != n ||
+          memcmp(step, x->name, n)) {
+        continue;
+      }
+      if (step[n]) {
+        remaining[x->depth] = step + n + 1;
+      } else if (!occurrence) {
+        const char *value = xml_get(x, attr_space, attribute);
+        if (value) {
+          out->text = malloc(strlen(value) + 1);
+          if (!out->text) {
+            return -1;
+          }
+          strcpy(out->text, value);
+        }
+        selected = true;
+      } else {
+        occurrence--;
+      }
+    }
+  } while ((event = xml_next(x)) != XML_FAILED && event != XML_END);
+  if (event != XML_END) {
+    return -1;
+  }
+  if (!out->text) {
+    return 0;
+  }
+  return property_number(kind, out) ? 1 : -1;
+}
+
+int ziran_ooxml_property(const unsigned char *bytes, size_t length, const char *ids,
+                         const char *path, const char *attribute, size_t occurrence,
+                         OoxmlValueKind kind, OoxmlValue *out) {
+  if (!out) {
+    return -1;
+  }
+  *out = (OoxmlValue){0};
+  if (!bytes || !ids || !path || !attribute) {
+    return -1;
+  }
+  ZiranZipArchive zip = {0};
+  Links links = {0};
+  Part part = NULL;
+  int status = -1;
+  bool ok = ziran_zip_parse(&zip, bytes, length) &&
+            relationships(&zip, NULL, &links, &part, NULL, 0);
+  clear_links(&links);
+  for (int hops = 0; ok && *ids; hops++) {
+    size_t n = strcspn(ids, "/");
+    if (!n || hops >= XML_DEPTH || (ids[n] && !ids[n + 1])) {
+      ok = false;
+      break;
+    }
+    Part target = NULL;
+    ok = relationships(&zip, part, &links, &target, ids, n) && target;
+    clear_links(&links);
+    part = target;
+    ids += n + (ids[n] != 0);
+  }
+  if (ok) {
+    Document *doc = open_document(&zip, part, XML_ANY, NULL);
+    if (doc) {
+      status = read_property(doc, path, attribute, occurrence, kind, out);
+      close_document(doc);
+    }
+  }
+  ziran_zip_clear(&zip);
+  if (status < 0) {
+    free(out->text);
+    *out = (OoxmlValue){0};
+  }
+  return status;
 }

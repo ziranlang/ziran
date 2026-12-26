@@ -70,44 +70,45 @@ def inputs():
             documents / 'ooxml_fragment.c', documents / 'ooxml_fragment.h']
 
 
-def build(folder, artifacts):
-    library = Path(folder) / 'xlsx-fragments.so'
-    exports = Path(folder) / 'xlsx-fragments.map'
+def build(folder, artifacts, suite="xlsx"):
+    flags = ["-DGNUMERIC_MODELS"] if suite == "gnumeric" else []
+    library = Path(folder) / f'{suite}-fragments.so'
+    exports = Path(folder) / f'{suite}-fragments.map'
     exports.write_text('{ global: ooxml_check_fragment; local: *; };')
-    subprocess.run(['cc', '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-fPIC',
+    subprocess.run(['cc', *flags, '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-fPIC',
                     '-ffunction-sections', '-fdata-sections', '-shared', '-Wl,--gc-sections,-z,defs',
                     f'-Wl,--version-script={exports}', 'src/documents/ooxml_fragment.c',
                     'modules/spreadsheet/xml.c', '-o', str(library)], cwd=ROOT, check=True)
-    artifacts['xlsx-fragment-reader'] = sha256(library.read_bytes()).hexdigest()
+    artifacts[f'{suite}-fragment-reader'] = sha256(library.read_bytes()).hexdigest()
     check = ct.CDLL(str(library)).ooxml_check_fragment
     check.argtypes = [ct.c_char_p, ct.c_char_p, ct.c_char_p, ct.c_size_t]
     check.restype = ct.c_int
     return check
 
 
-def compare(check, wanted, results, artifacts):
+def compare(check, wanted, results, artifacts, data=DATA, label="XLSX"):
     pending = set(wanted)
     digests = set()
-    with gzip.open(DATA, 'rt') as stream:
+    with gzip.open(data, 'rt') as stream:
         for line in stream:
             feature, uri, category, name, positive, negative = json.loads(line)
             if feature not in pending:
-                raise ValueError(f'Unexpected or duplicate XLSX fragment {feature}')
+                raise ValueError(f'Unexpected or duplicate {label} fragment {feature}')
             pending.remove(feature)
             samples = [positive.encode(), negative.encode()]
             digest = sha256(b''.join(sha256(raw).digest() for raw in samples)).hexdigest()
             if digest in digests or positive == negative:
-                raise ValueError(f'Duplicate XLSX fragment evidence for {feature}')
+                raise ValueError(f'Duplicate {label} fragment evidence for {feature}')
             digests.add(digest)
             actual = [check(uri.encode(), name.encode(), raw, len(raw)) for raw in samples]
             state = 'pass' if actual == [1, 0] else 'fail'
             key = feature + '/fragment'
             artifacts[key] = digest
-            detail = (f'XLSX XML fragment for {category} {name} in {uri}. '
+            detail = (f'{label} XML fragment for {category} {name} in {uri}. '
                       f'XMLSchema expected [1, 0] (valid, invalid). Native reader observed {actual}.')
             results.append(dict(id=key, feature=feature, status=state, backends={'c99/native': state}, detail=detail))
     if pending:
-        raise ValueError(f'Missing XLSX fragment examples for {sorted(pending)[:5]}')
+        raise ValueError(f'Missing {label} fragment examples for {sorted(pending)[:5]}')
 
 
 def execute(folder, inventory, results, artifacts):

@@ -445,6 +445,8 @@ def main():
                 elif name in office.SPREADSHEETS:
                     results, artifacts = spreadsheet.execute(name, rows, scratch, tools)
                     execution = 'TypeScript client on the C ZX interpreter with the Linux libspreadsheet 1.12.57 provider.'
+                    if name == 'gnumeric':
+                        execution += ' Native C99 fragment checks compare valid and invalid XML with XMLSchema.'
                     if name in ('ods', 'xlsx'):
                         execution += (' Portable C99 workbook imports run on ZX. Native C99 regression checks compare '
                                       'the workbook model with a field present, omitted and in an unrelated namespace. '

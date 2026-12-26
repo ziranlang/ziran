@@ -31,6 +31,10 @@ def inputs(name):
     paths.append(Path(spreadsheet_cases.__file__))
     if name in ('ods', 'xlsx'):
         paths.extend(spreadsheet_model.inputs(name))
+    if name == 'gnumeric':
+        import gnumeric_fragments as gnm
+        paths.extend([Path(gnm.__file__), gnm.DATA, gnm.HEADER, CLIENT.with_name('spreadsheet_xsd.py')])
+        paths.extend(p for p in gnm.fragments.inputs() if p not in (gnm.fragments.DATA, ROOT / 'src/documents/ooxml_models.h'))
     if name == 'ods':
         import odf_fragments
         import odf_readers
@@ -262,9 +266,13 @@ def execute(name, rows, scratch, tools):
             results.append(dict(id=key, feature=key, status=state, backends={PORTABLE: state},
                                 detail=f'{old!r} → {new!r}\n{field}: expected {wanted!r}\nObserved {values!r}'))
         spreadsheet_model.execute(name, scratch, results, before)
+    if cases or name == 'gnumeric':
         start = len(results)
         inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
-        if name == 'ods':
+        if name == 'gnumeric':
+            import gnumeric_fragments
+            gnumeric_fragments.execute(scratch, results, before)
+        elif name == 'ods':
             import odf_fragments
             import odf_readers
             native = odf_readers.build(scratch)

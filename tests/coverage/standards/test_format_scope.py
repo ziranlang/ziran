@@ -17,7 +17,7 @@ import spreadsheet_model
 class FormatScope(unittest.TestCase):
     def test_group_boundary(self):
         groups = formats.site.GROUPS
-        self.assertEqual(groups['formats'][1], ('json', 'xml', 'csv', 'tsv', 'compression', 'struct', *office.SPREADSHEETS))
+        self.assertEqual(groups['formats'][1], ('json', 'xml', 'csv', 'tsv', 'struct', *office.SPREADSHEETS))
         for name in office.OFFICE:
             self.assertIn(name, formats.site.REPORTS)
             self.assertEqual(sum(name in members for _, members in groups.values()), 1)
@@ -85,6 +85,15 @@ class FormatScope(unittest.TestCase):
             measured = snapshot['measurements'][name]
             self.assertFalse(suite['summary']['requirement_inventory_complete'])
             backends = {spreadsheet.BACKEND}
+            if name == 'gnumeric':
+                import gnumeric_fragments
+                site = formats.site
+                site.validation.validate_scores(suite)
+                backends.add('c99/native')
+                fragments = {r['feature'] for r in suite['results'] if r['backends'] == {'c99/native': 'pass'}}
+                self.assertEqual(fragments, gnumeric_fragments.wanted())
+                self.assertEqual(len({measured['artifacts'][key] for key in fragments}), 418)
+                self.assertIn('gnumeric-fragment-reader', measured['artifacts'])
             if name in ('ods', 'xlsx'):
                 backends.update((spreadsheet.PORTABLE, spreadsheet_model.BACKEND))
                 formats.site.validation.validate_scores(suite)

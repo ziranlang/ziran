@@ -61,6 +61,16 @@ after the change. Strict and Transitional SpreadsheetML use separate namespaces.
 A formula must preserve both its expression and its displayed result to earn
 one import pass.
 
+[Gnumeric fragment checks](gnumeric_fragments.py) compare 418 distinct input
+pairs with the shared C99 XML reader using a model generated from the pinned
+v10 schema. Run `python3 tests/coverage/standards/gnumeric_fragments.py PATH/gnumeric.xsd`
+to regenerate the model and fixtures. Anonymous types receive local names so
+XMLSchema can check their fields in isolation. Each positive must validate
+and its changed field, type value or root must fail validation. The harness
+hashes the two input digests in order. Repeated paths count once, as in the
+inventory. These checks sample membership and lexical constraints. They do
+not verify ordering, multiplicity, rendering or whole-document validity.
+
 [Native C99 model regressions](spreadsheet_model.py) build the portable module
 with its `tests/files.c` consumer. The [XLSX](spreadsheet_xlsx.jsonl) and
 [ODS](spreadsheet_ods.jsonl) cases identify a document, archive part, zero-based

@@ -16,12 +16,13 @@ if (
     "curves",
     "motion",
     "sceneItems",
+    "shaderSources",
     "textures"
   ].includes(group) ||
   !output
 ) {
   throw Error(
-    "Supply maths, buffers, curves, motion, sceneItems, textures or spatial and the benchmark JSON destination"
+    "Supply maths, buffers, curves, motion, sceneItems, shaderSources, textures or spatial and the benchmark JSON destination"
   );
 }
 const fixture = `tests/coverage/three/${group}.ts`;
@@ -41,6 +42,10 @@ const inputs = () =>
       "tests/coverage/three/reference.ts",
       "modules/three/buffers.c",
       "modules/three/objects.c",
+      "modules/three/providers.c",
+      "modules/three/shader_chunks.h",
+      "node_modules/three/build/three.core.js",
+      "node_modules/three/build/three.module.js",
       "modules/three/textures.c",
       "modules/three/color.h",
       "modules/three/motion.c",

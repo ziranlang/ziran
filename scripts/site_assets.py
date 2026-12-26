@@ -17,6 +17,21 @@ from site_header import sync_header
 SITE = Path(__file__).resolve().parent.parent / "site"
 
 
+def version_urls(page, text):
+    pattern = re.compile(r'((?:href|src|data-runtime)=")([^"?#]+\.(?:css|js))(?:\?[^"#]*)?(#[^"]*)?"')
+    def replace(match):
+        path = match[2]
+        if path.startswith(("https://", "http://", "//")):
+            return match[0]
+        asset = (SITE / path[1:] if path.startswith('/') else page.parent / path).resolve()
+        if not asset.is_relative_to(SITE) or not asset.is_file():
+            raise ValueError(f"Missing local asset in {page}: {path}")
+        digest = hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
+        return f'{match[1]}{path}?v={digest}{match[3] or ""}"'
+
+    return pattern.sub(replace, text)
+
+
 def version_assets(pages=None):
     # Bundle only the site's grammars, served from the same origin as the examples.
     root = SITE.parent
@@ -24,21 +39,10 @@ def version_assets(pages=None):
     subprocess.run([root / 'node_modules/.bin/esbuild', 'scripts/site-syntax.js',
                     '--bundle', '--minify', '--outfile=site/assets/syntax.js',
                     f'--banner:js=/*! PrismJS\n{license_text}*/'], cwd=root, check=True)
-    pattern = re.compile(r'((?:href|src|data-runtime)=")([^"?#]+\.(?:css|js))(?:\?[^"#]*)?(#[^"]*)?"')
     count = 0
     if pages is None:
         pages = sorted(SITE.rglob("*.html"))
     for page in pages:
-        def replace(match):
-            path = match[2]
-            if path.startswith(("https://", "http://", "//")):
-                return match[0]
-            asset = (SITE / path[1:] if path.startswith('/') else page.parent / path).resolve()
-            if not asset.is_relative_to(SITE) or not asset.is_file():
-                raise ValueError(f"Missing local asset in {page}: {path}")
-            digest = hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
-            return f'{match[1]}{path}?v={digest}{match[3] or ""}"'
-
         text = page.read_text()
         # Keep the static header in sync on hand-written pages as well.
         route = page.relative_to(SITE).with_suffix('').as_posix()
@@ -48,7 +52,7 @@ def version_assets(pages=None):
             imports = (f'<link rel="stylesheet" href="{assets}/syntax.css" />\n'
                        f'    <script defer data-manual src="{assets}/syntax.js"></script>\n')
             updated = updated.replace('</head>', imports + '  </head>', 1)
-        updated = pattern.sub(replace, updated)
+        updated = version_urls(page, updated)
         if updated != text:
             page.write_text(updated)
             count += 1

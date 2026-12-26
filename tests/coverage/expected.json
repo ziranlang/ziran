@@ -16,7 +16,7 @@
   "odp": {"passes": 127, "backends": {"c99/native": 127}, "known": []},
   "gnumeric": {"passes": 441, "backends": {"c99/native": 418, "typescript/zx-libspreadsheet": 23}, "known": []},
   "html": {"passes": 1916, "backends": {"native": 1916}, "known": []},
-  "itertools": {"passes": 34, "backends": {"c-zx": 34, "java-zx": 34, "js-zx": 34, "lua-zx": 34, "py-native": 34, "py-zx": 34, "ts-zx": 34}, "known": []},
+  "itertools": {"passes": 39, "backends": {"c-zx": 39, "java-zx": 39, "js-zx": 39, "lua-zx": 39, "py-native": 39, "py-zx": 39, "ts-zx": 39}, "known": []},
   "java": {"passes": 12591, "backends": {"compile": 12591, "native": 12591, "portable": 12591, "zx": 12591}, "known": []},
   "kotlin": {"passes": 176, "backends": {"compile": 176, "native": 176, "portable": 176, "zx": 176}, "known": []},
   "javascript": {"passes": 6633, "backends": {"native": 6633, "portable": 6633, "zx": 6633}, "known": []},

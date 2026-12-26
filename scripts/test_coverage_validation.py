@@ -272,6 +272,18 @@ class CoverageEvidenceTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'execution targets'):
                     evidence.validate_scores(suite)
 
+    def test_runtime_pins_are_historical_and_cannot_replace_tested_modules(self):
+        suite = site.read_snapshot('random')['random']
+        baseline = site.validated_capture(suite)
+        with self.assertRaisesRegex(ValueError, 'require --archive'):
+            evidence.validate({}, suite, baseline, baseline, runtime_revisions={'lua': '0' * 40})
+        for module in ('numpy', 'math', 'python-statistics', '../lua'):
+            with self.assertRaisesRegex(ValueError, 'runtime selection'):
+                evidence.historical_runtimes(suite, baseline, {module: '0' * 40})
+        suite['measurement']['frozen_imports_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'import digest'):
+            evidence.historical_runtimes(suite, baseline, {'lua': '0' * 40})
+
     def test_frozen_snapshot_requires_identical_bytes(self):
         suite = site.read_snapshot('re')['re']
         baseline = site.validated_capture(suite)

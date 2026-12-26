@@ -259,7 +259,46 @@ def same_frozen_inputs(suite, baseline, current):
             subprocess.run(['git', 'merge-base', '--is-ancestor', *revisions], cwd=ROOT).returncode == 0)
 
 
-def archived_toolchain(suite, baseline, current):
+# Only language runtimes used to execute the library probes can be pinned.
+# Keep the measured modules, drivers, inventory and cases tied to the checkout.
+RUNTIME_REPOS = {'lua': ('modules/lua', ''), 'javascript': ('modules/javascript', ''),
+                 'compiler': ('src/compiler', 'frontends/c99/include/')}
+
+
+def historical_runtimes(suite, current, revisions):
+    from site_coverage import validated_capture
+    frozen = validated_capture(suite)
+    if (suite['name'] not in {'numpy', 'random'} or not frozen or
+            not revisions or revisions.keys() - RUNTIME_REPOS.keys()):
+        raise ValueError('Invalid library runtime selection')
+    imports = [row for row in frozen['inputs'] if row['path'].startswith(
+        ('modules/', 'src/compiler/frontends/c99/include/')) or row['path'] == 'tests/coverage/pylibs/java_values.c']
+    encoded = json.dumps(imports, separators=(',', ':'), ensure_ascii=False).encode()
+    if sha256(encoded).hexdigest() != suite['measurement'].get('frozen_imports_sha256'):
+        raise ValueError('Frozen SDK import digest mismatch')
+    hashes = {}
+    for name, rev in revisions.items():
+        repo, subdir = RUNTIME_REPOS[name]
+        git = ['git', '-C', str(ROOT / repo)]
+        if (not re.fullmatch('[a-f0-9]{40}', rev) or
+                subprocess.run([*git, 'merge-base', '--is-ancestor', rev, 'origin/master']).returncode):
+            raise ValueError(f'Unpublished runtime revision for {name}')
+        prefix = repo + '/' + subdir
+        files = {row['path'] for row in current['inputs'] if row['path'].startswith(prefix)}
+        expected = {row['path']: row['sha256'] for row in imports if row['path'].startswith(prefix)}
+        if not files or files != expected.keys():
+            raise ValueError(f'Changed runtime file inventory for {name}')
+        for path in sorted(files):
+            if '..' in Path(path).parts:
+                raise ValueError('Unsafe runtime path')
+            data = subprocess.check_output([*git, 'cat-file', 'blob', rev + ':' + path[len(repo)+1:]])
+            hashes[path] = sha256(data).hexdigest()
+            if hashes[path] != expected[path]:
+                raise ValueError(f'Runtime revision mismatch for {path}')
+    return hashes
+
+
+def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     """Only for historical site snapshots. Never used by registry publication."""
     from site_coverage import validated_capture
     if (suite['name'] not in {'ip', 'requests', 're', 'lua', 'numpy', 'random'} or validated_capture(suite) != baseline
@@ -272,7 +311,9 @@ def archived_toolchain(suite, baseline, current):
     if subprocess.run(['git', 'merge-base', '--is-ancestor', *revisions], cwd=ROOT).returncode:
         return False
     # Compiler, runner and web artifacts were hashed before and after use.
-    # Require exactly the same modules, imports, drivers, inventories and cases.
+    # Verify explicitly pinned language runtimes from Git and all other
+    # modules, drivers, inventories and cases from the live checkout.
+    pinned = historical_runtimes(suite, current, runtime_revisions) if runtime_revisions else {}
     def checked_inputs(snapshot):
         result = {}
         for item in snapshot['inputs']:
@@ -286,16 +327,18 @@ def archived_toolchain(suite, baseline, current):
                 continue
             result[path] = item['sha256']
         return result
-    return checked_inputs(baseline) == checked_inputs(current)
+    return checked_inputs(baseline) == (checked_inputs(current) | pinned)
 
 
-def validate(report, suite, baseline, current, *, archive=False):
+def validate(report, suite, baseline, current, *, archive=False, runtime_revisions=None):
+    if runtime_revisions and not archive:
+        raise ValueError('Historical runtimes require --archive')
     name = suite['name']
     stamp = datetime.fromisoformat(report['generated_at'])
     if (report['format'] != 1 or stamp.tzinfo is None or stamp > datetime.now(timezone.utc)
             or report['commit'] != baseline['commit'] or name != baseline['suite']
             or not baseline['inputs']
-            or (archive and not archived_toolchain(suite, baseline, current))
+            or (archive and not archived_toolchain(suite, baseline, current, runtime_revisions))
             or (not archive and baseline != current and not same_frozen_inputs(suite, baseline, current))):
         raise ValueError(f'{name}: invalid date, stale checkout or changed measurement inputs')
     if name in FROZEN | {'numpy', 'random'} and not suite.get('measurement'):
@@ -324,6 +367,11 @@ def provenance(suite, measured):
         status = 'Stale run · source inputs changed'
     if measured.get('archived_toolchain'):
         status = 'Archived run · earlier toolchain · current checkout unverified'
+    for name, rev in sorted(measured.get('runtime_revisions', {}).items()):
+        if name not in RUNTIME_REPOS or not re.fullmatch('[a-f0-9]{40}', rev) or not measured.get('archived_toolchain'):
+            raise ValueError('Invalid archived runtime metadata')
+        repo = "ziran-compiler" if name == "compiler" else name
+        status += f' · <a href="https://git.waozi.xyz/ziran/{repo}/commit/{rev}">{name} {rev[:12]}</a>'
     freeze = measured.get('freeze', {})
     artifacts = freeze.get('artifacts', {})
     measurement = suite.get('measurement', {})

@@ -2177,7 +2177,7 @@ def update_documents(report_path):
         write_suite(name, suite, measured)
 
 
-def update(report_path, inputs_path=None, *, archive=False):
+def update(report_path, inputs_path=None, *, archive=False, runtime_revisions=None):
     report = json.loads(report_path.read_text())
     if inputs_path is None:
         suite, = report["suites"]
@@ -2192,10 +2192,13 @@ def update(report_path, inputs_path=None, *, archive=False):
     if frozen is not None:
         if frozen != baseline:
             raise ValueError("Provided inputs differ from the validated frozen capture")
-    validation.validate(report, suite, baseline, capture(name), archive=archive)
+    validation.validate(report, suite, baseline, capture(name), archive=archive,
+                        runtime_revisions=runtime_revisions)
     measured = {**baseline, "generated_at": report["generated_at"]}
     if archive:
         measured["archived_toolchain"] = True
+        if runtime_revisions:
+            measured["runtime_revisions"] = runtime_revisions
     if frozen is not None:
         measured["freeze"] = {key: value for key, value in suite["measurement"].items() if key != "capture"}
     if (SITE / 'coverage' / f'{name}.html').is_file():
@@ -2220,6 +2223,8 @@ def main():
     after.add_argument("--report", type=Path, required=True)
     after.add_argument("--inputs", type=Path)
     after.add_argument("--archive", action="store_true", help="Label a verified frozen run from an earlier toolchain")
+    after.add_argument("--runtime-revision", nargs=2, action="append", metavar=("RUNTIME", "COMMIT"),
+                       help="Verify an archived library run against a published runtime commit")
     args = parser.parse_args()
     if args.command == "capture":
         if args.output.resolve().is_relative_to(ROOT):
@@ -2232,7 +2237,7 @@ def main():
     elif args.command == "render":
         render(seed_history=args.seed_history, inventories_only=args.inventories_only)
     else:
-        update(args.report, args.inputs, archive=args.archive)
+        update(args.report, args.inputs, archive=args.archive, runtime_revisions=dict(args.runtime_revision or []))
         render(refresh_all=False)
 
 

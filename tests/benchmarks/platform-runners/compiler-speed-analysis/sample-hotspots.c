@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 static int output = -1;
+static char images_path[4096];
 static uint64_t image[3] = {UINT64_C(0x5a4952414e504331), 0, 0};
 static volatile sig_atomic_t dropped;
 
@@ -30,6 +31,34 @@ static int locate(struct dl_phdr_info *info, size_t size, void *context) {
     }
   }
   return 1;
+}
+
+/* Object inventories run outside the signal handler. */
+static int object_ranges(struct dl_phdr_info *info, size_t size, void *context) {
+  (void)size;
+  FILE *file = context;
+  const char *name =
+      info->dlpi_name && *info->dlpi_name ? info->dlpi_name : "$COMPILER";
+  for (unsigned i = 0; i < info->dlpi_phnum; i++) {
+    const ElfW(Phdr) *p = &info->dlpi_phdr[i];
+    if (p->p_type == PT_LOAD && (p->p_flags & PF_X)) {
+      fprintf(file, "%llx %llx %llx\t%s\n", (unsigned long long)info->dlpi_addr,
+              (unsigned long long)(info->dlpi_addr + p->p_vaddr),
+              (unsigned long long)(info->dlpi_addr + p->p_vaddr + p->p_memsz), name);
+    }
+  }
+  return 0;
+}
+
+static void save_objects(const char *mode) {
+  FILE *file = fopen(images_path, mode);
+  if (!file) {
+    _exit(124);
+  }
+  dl_iterate_phdr(object_ranges, file);
+  if (ferror(file) || fclose(file)) {
+    _exit(125);
+  }
 }
 
 static void sample(int signal, siginfo_t *info, void *context) {
@@ -75,6 +104,11 @@ __attribute__((constructor)) static void start(void) {
   if (output < 0) {
     _exit(120);
   }
+  if (snprintf(images_path, sizeof images_path, "%s-%ld.images", prefix,
+               (long)getpid()) >= (int)sizeof images_path) {
+    _exit(119);
+  }
+  save_objects("wx");
   dl_iterate_phdr(locate, NULL);
   if (!image[2] || write(output, image, sizeof image) != sizeof image) {
     _exit(121);
@@ -95,6 +129,7 @@ __attribute__((destructor)) static void finish(void) {
   struct itimerval timer = {0};
   setitimer(ITIMER_PROF, &timer, NULL);
   close(output);
+  save_objects("a");
   if (dropped) {
     _exit(123);
   }

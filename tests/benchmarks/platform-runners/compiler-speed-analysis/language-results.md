@@ -24,7 +24,7 @@ Only Python wrote files under the measured XDG cache (12,395 bytes). Warm means 
 
 ## CPU time and memory
 
-Each cell gives median user plus system CPU milliseconds / median largest-child peak RSS in MiB. Linux `wait4` measures the command including waited-for descendants. CPU includes CLI work beyond the compiler. The largest individual peak does not measure simultaneous memory use across processes. ZX bytes refer to the original input.
+Each cell gives median user plus system CPU milliseconds / median largest-child peak RSS in MiB. Linux `wait4` measures the command including waited-for descendants. CPU includes CLI work beyond the compiler. The largest individual peak does not measure simultaneous memory use across processes. A forked command can inherit the measurement parent's RSS high-water floor; the repeated 20.86 MiB small-case values should not be read as isolated compiler allocation peaks. ZX bytes refer to the original input.
 
 | Entry | Clean | Warm | Semantic edit | ZX bytes |
 |---|---:|---:|---:|---:|

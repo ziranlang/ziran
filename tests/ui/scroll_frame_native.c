@@ -492,11 +492,17 @@ static void window_checks(void) {
     assert(slide->follow.least == 300 && slide->follow.most == 600);
     zx_ui.scene_time = zx_frame_clock();
     zx_ui_pan_seen(zx_ui.scene_time);
+    unsigned long updates = zx_ui_update_count();
     zx_ui_pan_end(0, direction * 8000, 50, 1);
+    /* The glide callback rebuilt the rows before the first animation tick. */
+    assert(zx_ui_update_count() > updates);
+    const AppAhead *ahead = zx_ui.bundle->scene.ahead;
+    assert(ahead && ahead->slides == 1 && ahead->slide->follow.gesture == 7);
     zx_ui_update_frame(zx_frame_clock(), 0);
     assert(!(zx_ui.pointer.state[index] & (CSS_HOVER | CSS_ACTIVE)));
     zx_ui_pointer_up(x, y, 0);
     assert(zx_ui_pan_ahead(&slide) == 1);
+    assert(!slide->follow.gesture);
     int end = box->y - (int)slide->pose[slide->count - 1].transform[5];
     assert(end == (direction < 0 ? 300 : 600));
     zx_ui_pan_reset();

@@ -208,7 +208,7 @@ def main():
     parser.add_argument('directory', type=Path, help='New absolute durable directory outside checkout')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--case', help='Explicit one-case tooling verification; never full coverage')
-    mode.add_argument('--full', action='store_true', help='Run all 3546 cases after C hands off the lane')
+    mode.add_argument('--full', action='store_true', help='Run all 3568 cases after C hands off the lane')
     parser.add_argument('--build-measurement', type=Path,
                         help='Retained frozen measurement following an observed build')
     parser.add_argument('--observed-build', help='Command ID of that actually observed build')
@@ -231,8 +231,8 @@ def main():
     if inventory['status']:
         raise RuntimeError('Cannot enumerate the Java fixture inventory')
     ids = json.loads(inventory['stdout'])
-    if len(ids) != 3546 or len(set(ids)) != 3546:
-        raise RuntimeError('Expected 3546 distinct Java cases')
+    if len(ids) != 3568 or len(set(ids)) != 3568:
+        raise RuntimeError('Expected 3568 distinct Java cases')
     save(directory / 'case-inventory.json', ids)
     before = snapshot(env)
     baseline = jdk(env)
@@ -248,7 +248,7 @@ def main():
     eligible = (not before['mismatches'] and before['query']['status'] == 0
                 and before['recipe']['status'] == 0 and linked)
     save(directory / 'readiness.json', {
-        'expected_cases': 3546, 'eligible_for_full_measurement': eligible,
+        'expected_cases': 3568, 'eligible_for_full_measurement': eligible,
         'binary_source_link': 'observed build and matching retained measurement' if linked
                              else 'unproven: no observed build with matching retained measurement',
         'observed_build': args.observed_build,
@@ -269,7 +269,7 @@ import fs from 'node:fs';
 import { cases } from './tests/coverage/java/cases.ts';
 import { java } from './tests/coverage/java/run.ts';
 const [directory, selected] = process.argv.slice(1);
-if (cases.length !== 3546 || new Set(cases.map(x => x.id)).size !== 3546) throw Error('Expected 3546 distinct Java cases');
+if (cases.length !== 3568 || new Set(cases.map(x => x.id)).size !== 3568) throw Error('Expected 3568 distinct Java cases');
 if (selected) { const found = cases.filter(x => x.id === selected); if (found.length !== 1) throw Error('Unknown regression case'); cases.splice(0, cases.length, ...found); }
 fs.writeFileSync(directory + '/selected.json', JSON.stringify(cases.map(x => x.id)));
 const results = java(process.cwd(), directory, process.env);

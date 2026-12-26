@@ -2589,6 +2589,60 @@ const services = {
   "provider/internal/Bonus.java":
     "package internal; import scoring.Score; public class Bonus implements Score { public int points() { return 42; } }"
 };
+
+function serviceProbe(api: string, expression: string, body = "", available = true) {
+  cases.push({
+    section: "",
+    api,
+    id: `method-${api}`,
+    modules: available
+      ? services
+      : { ...moduleApi, "app/module-info.java": services["app/module-info.java"] },
+    declarations: "import java.util.ServiceLoader; import scoring.Score;",
+    setup: "var loader=ServiceLoader.load(Score.class);" + body,
+    expression
+  });
+}
+
+serviceProbe(
+  "java.util.ServiceLoader.load(java.lang.Class)",
+  "loader.iterator().next().points()"
+);
+serviceProbe(
+  "java.util.ServiceLoader.iterator()",
+  "first.next()==second.next() && !first.hasNext()",
+  "var first=loader.iterator(); var second=loader.iterator();"
+);
+serviceProbe(
+  "java.util.ServiceLoader.findFirst()",
+  "loader.findFirst().orElseThrow()==loader.findFirst().orElseThrow()"
+);
+serviceProbe(
+  "java.util.Iterator.hasNext()",
+  "before && !it.hasNext()",
+  "var it=loader.iterator(); boolean before=it.hasNext() && it.hasNext(); it.next();"
+);
+serviceProbe(
+  "java.util.Iterator.next()",
+  "it.next().points()",
+  "var it=loader.iterator();"
+);
+serviceProbe(
+  "java.util.Optional.isPresent()",
+  "loader.findFirst().isPresent()",
+  "",
+  false
+);
+serviceProbe(
+  "java.util.Optional.orElseThrow()",
+  "first.orElseThrow().points()",
+  "var first=loader.findFirst();"
+);
+serviceProbe(
+  "java.lang.ModuleLayer.findModule(java.lang.String)",
+  'layer.findModule("score.api").isPresent() && !layer.findModule("missing").isPresent()',
+  "var layer=Main.class.getModule().getLayer();"
+);
 cases.push({
   section: "7.7.1",
   id: "transitive-module-readability",

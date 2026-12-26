@@ -214,3 +214,60 @@ stream(
   "bytes.toByteArray()[0]",
   "var original=System.out; System.setOut(new PrintStream(bytes)); System.out.println(91); System.setOut(original);"
 );
+
+for (const type of ["String", "CharSequence"]) {
+  const setup = `${type} text="a🌱z";`;
+  probe(
+    `java.lang.${type}.subSequence(int,int)`,
+    "text.subSequence(1,3).toString()",
+    setup
+  );
+  probe(`java.lang.${type}.toString()`, "text.toString()", setup);
+}
+probe("java.lang.CharSequence.length()", "s.length()", 'CharSequence s="🌱abc";');
+probe(
+  "java.lang.CharSequence.charAt(int)",
+  "(int)s.charAt(1)",
+  'CharSequence s="🌱abc";'
+);
+
+for (const method of ["notify", "notifyAll"]) {
+  probe(
+    `java.lang.Object.${method}()`,
+    "observed",
+    `Main lock=new Main(); int observed=0; synchronized(lock){lock.${method}(); observed++;} try {lock.${method}();} catch(IllegalMonitorStateException ex){observed+=2;}`
+  );
+}
+probe(
+  "java.lang.Object.wait()",
+  "caught && !Thread.interrupted()",
+  "Main lock=new Main(); boolean caught=false; synchronized(lock){Thread.currentThread().interrupt(); try {lock.wait();} catch(InterruptedException ex){caught=Thread.holdsLock(lock);}}"
+);
+probe(
+  "java.lang.Thread.Thread(java.lang.Runnable)",
+  "count",
+  worker + run,
+  "",
+  "static int count=41;"
+);
+const weak = "import java.lang.ref.WeakReference; class Item {}";
+probe(
+  "java.lang.ref.WeakReference.WeakReference(java.lang.Object)",
+  "ref.get()==Item.class",
+  "var ref=new WeakReference<>(Item.class);",
+  weak
+);
+probe(
+  "java.lang.ref.Reference.get()",
+  "a.get()==Item.class && b.get()==Main.class",
+  "var a=new WeakReference<>(Item.class); var b=new WeakReference<>(Main.class);",
+  weak
+);
+const stages = "enum Stage { OPEN, IN_PROGRESS, CLOSED }";
+probe("java.lang.Enum.name()", "Stage.IN_PROGRESS.name()", "", stages);
+probe(
+  "java.lang.Enum.ordinal()",
+  "Stage.CLOSED.ordinal()*10+Stage.OPEN.ordinal()",
+  "",
+  stages
+);

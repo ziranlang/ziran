@@ -9,7 +9,23 @@ const inventory = new Set<string>(
 );
 const obj = "java.lang.Object";
 const pair = obj + "," + obj;
+// Exercise inherited contracts through explicitly typed JDK references.
+const implementations: Record<string, string> = {
+  AbstractMap: "TreeMap",
+  Map: "TreeMap",
+  SortedMap: "TreeMap",
+  NavigableMap: "TreeMap",
+  SequencedMap: "LinkedHashMap",
+  "concurrent.ConcurrentMap": "concurrent.ConcurrentHashMap",
+  "concurrent.ConcurrentNavigableMap": "concurrent.ConcurrentSkipListMap",
+  Set: "TreeSet",
+  AbstractSet: "TreeSet",
+  SortedSet: "TreeSet",
+  NavigableSet: "TreeSet",
+  SequencedSet: "LinkedHashSet"
+};
 for (const type of [
+  ...Object.keys(implementations),
   "HashMap",
   "LinkedHashMap",
   "TreeMap",
@@ -24,9 +40,12 @@ for (const type of [
 ]) {
   const name = type.split(".").at(-1)!;
   const owner = "java.util." + type;
+  const concrete = implementations[type];
+  const target = concrete ? "java.util." + concrete : owner;
   const set = name.endsWith("Set");
-  const create = (args: string) =>
-    `var a=new ${owner}<${set ? "String" : "String,String"}>(${args});`;
+  const params = set ? "<String>" : "<String,String>";
+  const declared = concrete ? owner + params : "var";
+  const create = (args: string) => `${declared} a=new ${target}${params}(${args});`;
   const seed = set
     ? 'a.add("z");a.add("b");a.add("k");a.add("b");'
     : 'a.put("z","zero");a.put("b","two");a.put("k","ten");a.put("b","second");';
@@ -36,7 +55,7 @@ for (const type of [
     : 'var b=new java.util.HashMap<String,String>();b.put("k","new");b.put("d","four");';
   function check(signature: string, expression: string, setup = init) {
     const api = owner + "." + signature;
-    if (inventory.has(api)) {
+    if (inventory.has(api) && !(concrete && signature.startsWith(name + "("))) {
       maps.push({ api, id: "map-" + api, section: "", setup, expression, batch: true });
     }
   }
@@ -62,7 +81,7 @@ for (const type of [
   check(
     "isEmpty()",
     'a.isEmpty()+"/"+b.isEmpty()',
-    init + create("").replace("var a=", "var b=")
+    init + create("").replace(" a=", " b=")
   );
   check(`remove(${obj})`, `a.remove("k")+"/"+a.remove("k")+"/"+${inspect}`);
   check(`equals(${obj})`, 'a.equals(b)+"/"+a.equals(a)', init + other);
@@ -85,7 +104,7 @@ for (const type of [
     ]) {
       check(op + "()", `a.${op}()+"/"+a.size()`);
     }
-    if (name === "LinkedHashSet") {
+    if (name === "LinkedHashSet" || name === "SequencedSet") {
       for (const op of ["addFirst", "addLast"]) {
         check(
           `${op}(${obj})`,
@@ -130,7 +149,7 @@ for (const type of [
   check("putAll(java.util.Map)", inspect, init + other + "a.putAll(b);");
   check("mappingCount()", "a.mappingCount()");
   for (const op of ["putFirst", "putLast"]) {
-    if (name === "LinkedHashMap") {
+    if (name === "LinkedHashMap" || name === "SequencedMap") {
       check(
         `${op}(${pair})`,
         `a.${op}("b","replaced")+"/"+a.firstEntry().getKey()+"/"+a.lastEntry().getKey()`

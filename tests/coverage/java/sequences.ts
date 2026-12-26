@@ -11,7 +11,23 @@ const collection = "java.util.Collection";
 const obj = "java.lang.Object";
 const seed = 'a.add("pear");a.add("lime");a.add("pear");a.add("kiwi");';
 const extra = 'var b=new java.util.ArrayList<String>();b.add("pear");b.add("fig");';
+// Exercise inherited contracts through explicitly typed JDK references.
+const implementations: Record<string, string> = {
+  Collection: "ArrayList",
+  List: "ArrayList",
+  AbstractList: "ArrayList",
+  AbstractSequentialList: "LinkedList",
+  AbstractCollection: "ArrayList",
+  SequencedCollection: "LinkedList",
+  Queue: "ArrayDeque",
+  Deque: "ArrayDeque",
+  AbstractQueue: "concurrent.ConcurrentLinkedQueue",
+  "concurrent.BlockingQueue": "concurrent.LinkedBlockingQueue",
+  "concurrent.BlockingDeque": "concurrent.LinkedBlockingDeque",
+  "concurrent.TransferQueue": "concurrent.LinkedTransferQueue"
+};
 for (const type of [
+  ...Object.keys(implementations),
   "ArrayList",
   "LinkedList",
   "Vector",
@@ -27,11 +43,14 @@ for (const type of [
 ]) {
   const name = type.split(".").at(-1)!;
   const owner = "java.util." + type;
-  const create = (args: string) => `var a=new ${owner}<String>(${args});`;
+  const concrete = implementations[type];
+  const target = concrete ? "java.util." + concrete : owner;
+  const declared = concrete ? owner + "<String>" : "var";
+  const create = (args: string) => `${declared} a=new ${target}<String>(${args});`;
   const init = create(name === "ArrayBlockingQueue" ? "8" : "") + seed;
   function check(signature: string, expression: string, setup = init) {
     const api = owner + "." + signature;
-    if (inventory.has(api)) {
+    if (inventory.has(api) && !(concrete && signature.startsWith(name + "("))) {
       sequences.push({
         api,
         id: "sequence-" + api,

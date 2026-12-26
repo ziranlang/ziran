@@ -248,6 +248,21 @@ class CoverageEvidenceTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'execution targets'):
                     evidence.validate_scores(suite)
 
+    def test_math_snapshots_require_every_backend_and_unchanged_modules(self):
+        for name in ('random', 'numpy'):
+            with self.subTest(name=name):
+                suite = site.read_snapshot(name)[name]
+                evidence.validate_scores(suite)
+                baseline = site.validated_capture(suite)
+                current = dict(baseline, commit=site.git('rev-parse', 'HEAD'))
+                self.assertTrue(evidence.archived_toolchain(suite, baseline, current))
+                for prefix in ('tests/coverage/pylibs/', 'modules/'):
+                    inputs = [row for row in current['inputs'] if not row['path'].startswith(prefix)]
+                    self.assertFalse(evidence.archived_toolchain(suite, baseline, dict(current, inputs=inputs)))
+                suite['results'][0]['backends'].pop('java-zx')
+                with self.assertRaisesRegex(ValueError, 'execution targets'):
+                    evidence.validate_scores(suite)
+
     def test_frozen_snapshot_requires_identical_bytes(self):
         suite = site.read_snapshot('re')['re']
         baseline = site.validated_capture(suite)

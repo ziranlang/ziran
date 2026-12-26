@@ -190,7 +190,7 @@ def validate_scores(suite):
             required = {f'{language}/{runtime}' for language in
                         ('typescript', 'javascript', 'lua', 'python', 'java', 'c')
                         for runtime in ('zx', 'native', 'portable')}
-        elif name in {'re', 'requests'}:
+        elif name in {'re', 'requests', 'random', 'numpy'}:
             required = {'py-zx', 'py-native', 'ts-zx', 'js-zx', 'java-zx', 'lua-zx', 'c-zx'}
         elif name in {'txt', 'commonmark', 'gfm', 'csv', 'tsv', 'tcpip'}:
             required = {'typescript/zx'}
@@ -260,7 +260,7 @@ def same_frozen_inputs(suite, baseline, current):
 def archived_toolchain(suite, baseline, current):
     """Only for historical site snapshots. Never used by registry publication."""
     from site_coverage import validated_capture
-    if (suite['name'] not in {'ip', 'requests', 're', 'lua'} or validated_capture(suite) != baseline
+    if (suite['name'] not in {'ip', 'requests', 're', 'lua', 'numpy', 'random'} or validated_capture(suite) != baseline
             or suite['measurement'].get('imports_stable') is not True
             or current['suite'] != baseline['suite']):
         return False
@@ -296,9 +296,9 @@ def validate(report, suite, baseline, current, *, archive=False):
             or (archive and not archived_toolchain(suite, baseline, current))
             or (not archive and baseline != current and not same_frozen_inputs(suite, baseline, current))):
         raise ValueError(f'{name}: invalid date, stale checkout or changed measurement inputs')
-    if name in FROZEN and not suite.get('measurement'):
+    if name in FROZEN | {'numpy', 'random'} and not suite.get('measurement'):
         raise ValueError(f'{name}: missing frozen artifacts')
-    if name in FRONTENDS | {'ip', 'tcpip', 'requests', 're'}:
+    if name in FRONTENDS | {'ip', 'tcpip', 'requests', 're', 'random', 'numpy'}:
         validate_scores(suite)
     elif (ROOT / 'tests/coverage' / name / 'inventory.json').is_file():
         inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())

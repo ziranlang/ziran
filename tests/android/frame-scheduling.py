@@ -107,7 +107,8 @@ public final class FrameSchedulingTest {
     IntSupplier deadline;
     int polls, proofs;
     final RuntimeFrames scheduler = new RuntimeFrames();
-    void runtimeViewport(int width, int height) {
+    void runtimeViewport(int width, int height, float density) {
+        check(density == 2, "display density");
         check(width == 540 && height == 1200, "logical viewport");
         viewportCalls++;
     }

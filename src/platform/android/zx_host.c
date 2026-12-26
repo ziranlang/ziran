@@ -1457,13 +1457,14 @@ Java_com_ziran_app_ZxActivity_runtimeTextEnds(JNIEnv *env, jobject self) {
   return result;
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeViewport(JNIEnv *env,
-                                                                     jobject self,
-                                                                     jint width,
-                                                                     jint height) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeViewport(
+    JNIEnv *env, jobject self, jint width, jint height, jfloat density) {
   assert_runtime_owner();
   (void)self;
   jni = env;
+  /* The raster scale includes viewport rounding. Fingers and flings use the
+   * display density, even when the logical width is a fractional point. */
+  zx_ui_pan_density(density);
   zx_ui_resize(width, height);
 }
 
@@ -3030,7 +3031,6 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
   }
   zx_ui_edge_glow(capture.sx);
   zx_ui_edge_stretch(level >= 31);
-  zx_ui_pan_density(capture.sx);
   capture.stamp++;
   GpuCapture provider = {.text = capture_text,
                          .image = capture_image,

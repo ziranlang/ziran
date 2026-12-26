@@ -62,12 +62,18 @@ static void snapshot(ZxRuntime *r, uint64_t out[PARTS]) {
   for (int i = 0; i < PARTS; i++) {
     out[i] = 1469598103934665603ULL;
   }
-  int linked = b->nrootkids;
+  int linked = b->nrootkids, scrolls = 0;
+  for (const ScrollBox *s = b->scroll_boxes; s; s = s->next) {
+    assert(s->index >= 0 && s->index < b->nnode && b->node[s->index].scroll == s);
+    scrolls++;
+    assert(scrolls <= b->nnode);
+  }
   out[CHILDREN] =
       bytes_hash(out[CHILDREN], b->rootkids, b->nrootkids * sizeof(uint16_t));
   for (int i = 0; i < b->nnode; i++) {
     const Node *n = &b->node[i];
     linked += n->nkids;
+    scrolls -= n->scroll != NULL;
     for (int j = 0; j < n->nkids; j++) {
       assert(b->node[n->kids[j]].parent == i && (!j || n->kids[j] > n->kids[j - 1]));
       out[CHILDREN] = number(out[CHILDREN], n->kids[j]);
@@ -77,7 +83,7 @@ static void snapshot(ZxRuntime *r, uint64_t out[PARTS]) {
     const int box[] = {n->parent, n->nkids, n->x, n->y, n->w, n->h};
     out[LAYOUT] = bytes_hash(out[LAYOUT], box, sizeof box);
   }
-  assert(linked == b->nnode);
+  assert(linked == b->nnode && scrolls == 0);
   for (int i = 0; i < b->scene.npaint; i++) {
     const AppPaint *paint = &b->scene.paint[i];
     out[LAYOUT] = number(out[LAYOUT], paint->kind);

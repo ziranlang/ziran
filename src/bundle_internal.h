@@ -153,6 +153,8 @@ typedef struct Bundle {
   int nstyle;
   char *linepool[MAX_TEXT + MAX_BUTTON];
   int nlines;
+  /* Borrowed from UiScroll for the same lifetime as Node.scroll. */
+  struct ScrollBox *scroll_boxes;
 } Bundle;
 
 /* Fill the child lists from the parents. An element is the child of at most one

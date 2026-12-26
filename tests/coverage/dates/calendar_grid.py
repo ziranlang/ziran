@@ -8,6 +8,9 @@ for c in [
     calendar.LocaleHTMLCalendar(6, "C"),
 ]:
     print(c.firstweekday, c.getfirstweekday(), list(c.iterweekdays()))
+    for first in [9, -1, calendar.MONDAY]:
+        c.firstweekday = first
+        print(c.firstweekday, c.getfirstweekday(), list(c.iterweekdays()))
     c.setfirstweekday(9)
     print(c.firstweekday, c.getfirstweekday(), list(c.iterweekdays()))
     print(list(c.itermonthdays(2024, 2)))

@@ -24,3 +24,6 @@ except ValueError:
     print('zero width')
 days = c.itermonthdays(2024, 2)
 print(next(days), list(days), list(days))
+
+for width in [-10, -3, -2, -1, 0, 1, 3, 9]:
+    print(repr(calendar.TextCalendar().formatweekday(2, width)))

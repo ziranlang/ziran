@@ -23,3 +23,9 @@ Error: alone
 1
 false
 0 now true
+6
+0
+91
+[object Math]
+4294967294 4294967294 -1
+42

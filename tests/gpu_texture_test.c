@@ -223,7 +223,8 @@ static void run_case(int w, int h, int mask, int clipped, int limit, int crop_ax
   }
   s.textures = &texture;
   GpuRenderer *tiled = renderer(limit == real_limit ? 0 : limit);
-  if (w == 137 && !mask && !clipped) {
+  /* Both a whole texture and a partially uploaded tile set must be retryable. */
+  if ((w == 63 || w == 137) && !mask && !clipped) {
     fail_upload = 1;
     assert(gpu_renderer_draw(tiled, &s, 0, 1) == -1);
     assert(strstr(gpu_renderer_error(tiled), "texture upload failed"));

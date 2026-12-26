@@ -457,7 +457,14 @@ static void window_checks(void) {
     int x = n->x + 10, y = n->y + 40;
     zx_ui_pointer_down(x, y, "touch");
     zx_ui_pan_finger(7, x, y);
+    int index = (int)(n - zx_ui.bundle->node);
+    assert(zx_ui.pointer.state[index] & CSS_ACTIVE);
     zx_ui_pan(0, direction);
+    /* A layout or refill during a drag must not press the moving rows again. */
+    zx_ui_update_frame(zx_frame_clock(), 0);
+    assert(!(zx_ui.pointer.state[index] & (CSS_HOVER | CSS_ACTIVE)));
+    zx_ui_update();
+    assert(!(zx_ui.pointer.state[index] & (CSS_HOVER | CSS_ACTIVE)));
     const AppSlide *slide;
     assert(zx_ui_pan_ahead(&slide) == 1);
     assert(slide->follow.least == 300 && slide->follow.most == 600);

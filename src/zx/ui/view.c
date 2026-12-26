@@ -283,6 +283,19 @@ static int can_keep_scene(void) {
   return !zx_ui.dialogs.count && !zx_ui.dialogs.keyboard && stable_surface();
 }
 
+/* Layout and retained translation must agree on who owns the touch.
+ * Reapplying :active to rows passing beneath a drag would invalidate the
+ * next retained frame and force a second layout to undo the change. */
+static int sync_pointer_state(int scrolling) {
+  UiPointer *pointer = &zx_ui.pointer;
+  int dragging = scrolling && pointer->down && !pointer->capture &&
+                 zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch");
+  int target = dragging ? -1 : ui_pointer_target(pointer, zx_ui.bundle);
+  return ui_pointer_sync_target(pointer, zx_ui.bundle, target,
+                                ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
+                                zx_ui.dialogs.keyboard);
+}
+
 static void update_frame(double time, enum Refresh refresh) {
   // Retained updates may lay out another subtree while the native editor
   // keeps its draft. Structural changes and the due deadline reconcile it.
@@ -304,9 +317,7 @@ static void update_frame(double time, enum Refresh refresh) {
   if (refresh != LAYOUT) {
     update_count++;
     zx_ui_scroll_note();
-    ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
-                    ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
-                    zx_ui.dialogs.keyboard);
+    sync_pointer_state(zx_ui_pan_dragging());
   }
   int sampled = 0;
   for (int pass = 0;; pass++) {
@@ -513,9 +524,7 @@ static void update_frame(double time, enum Refresh refresh) {
     bounds_changed |= publish_toggle();
     int old_y = zx_ui.pointer.y;
     zx_ui.pointer.y += zx_ui.scroll_y;
-    int states_changed = ui_pointer_sync(
-        &zx_ui.pointer, zx_ui.bundle, ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
-        zx_ui.dialogs.keyboard);
+    int states_changed = sync_pointer_state(zx_ui_pan_dragging());
     zx_ui.pointer.y = old_y;
     if (!bounds_changed && !states_changed) {
       break;
@@ -793,15 +802,7 @@ static int can_retain_scroll(void) {
 static int present_retained_scroll(int dy, AppScrollPaint scrollport) {
   Bundle *bundle = zx_ui.bundle;
   App *scene = &bundle->scene;
-  // A finger dragging a scrollport no longer presses the row underneath it.
-  // A captured control and a mouse still own their normal pointer states.
-  int touching = zx_ui.pointer.down && !zx_ui.pointer.capture && zx_ui.pointer_type &&
-                 !strcmp(zx_ui.pointer_type, "touch");
-  int target = touching ? -1 : ui_pointer_target(&zx_ui.pointer, bundle);
-  if (ui_pointer_sync_target(&zx_ui.pointer, bundle, target,
-                             ui_dialog_focused(&zx_ui.dialogs, bundle),
-                             zx_ui.dialogs.keyboard) &&
-      zx_ui_tree_restyle(1) != ZX_RESTYLE_SAME) {
+  if (sync_pointer_state(1) && zx_ui_tree_restyle(1) != ZX_RESTYLE_SAME) {
     return 0;
   }
   a11y_layout_changed();

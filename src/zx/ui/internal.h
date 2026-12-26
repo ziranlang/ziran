@@ -140,6 +140,7 @@ void zx_ui_place_glow(App *);
 /* Puts the bars of moving lists into the scene. */
 void zx_ui_place_bars(App *);
 /* Whether a finger on an element moves something along one axis. */
+int zx_ui_pan_dragging(void);
 int zx_ui_pan_takes(int index, int vertical);
 /* Moves what a finger holds, BOX or whatever is under it. Returns whether a wheel
  * handler took it. */

@@ -10,6 +10,7 @@ function told(event: any): any {
 
 // A name that React Native's module uses; HTML has no such event.
 const phases = { onScrollPhase: told };
+const refill = { onScrollPhase: (event: any) => event.phase === "glide" };
 
 export default () => (
   <window title="Gliding" w={400} h={900}>
@@ -76,7 +77,7 @@ export default () => (
       </div>
       <div style="height:500px">Around</div>
     </div>
-    <div id="windowed" style="height:100px;overflow-y:auto">
+    <div id="windowed" {...refill} style="height:100px;overflow-y:auto">
       <div data-ziran-virtual-gap={true} style="height:300px" />
       <div style="height:400px">Mounted rows</div>
       <div data-ziran-virtual-gap={true} style="height:800px" />

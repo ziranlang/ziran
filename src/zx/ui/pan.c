@@ -33,7 +33,7 @@ static struct {
   /* Where the finger is. */
   int at_x, at_y;
   /* The same for the window, which hears of it first, and when the last touch was. */
-  int gesture;
+  int gesture, releasing;
   float finger_x, finger_y, friction;
   double touched;
 } pan;
@@ -536,7 +536,7 @@ void zx_ui_pan_reset(void) {
   edge.box = NULL;
   edge.shown = 0;
   pan.stopped |= pan.gliding;
-  pan.held = pan.gliding = pan.waiting = pan.untold = 0;
+  pan.held = pan.releasing = pan.gliding = pan.waiting = pan.untold = 0;
   pan.box = NULL;
 }
 
@@ -857,11 +857,9 @@ static void await_rest(void) {
   pan.look_at = pan.now + LOOK_EVERY;
 }
 
-void zx_ui_pan_end(double speed_x, double speed_y, double slowest, double density) {
+static void release_pan(double speed_x, double speed_y, double slowest,
+                        double density) {
   int axis = pan.axis;
-  if (!pan.held) {
-    return;
-  }
   /* Android delivers pointer-up after the final scroll and phase callbacks.
    * A refill in those callbacks must not hit-test the lifted finger. Keep
    * the coordinates for release handlers and leave captures alone. */
@@ -928,6 +926,24 @@ void zx_ui_pan_end(double speed_x, double speed_y, double slowest, double densit
   pan.last = offset();
   pan.page_cut = 0;
   pan.fresh = pan.gliding;
+}
+
+void zx_ui_pan_end(double speed_x, double speed_y, double slowest, double density) {
+  if (!pan.held) {
+    return;
+  }
+  /* The host already knows the release velocity. Keep its gesture on scenes
+   * rebuilt by the final scroll, release and glide callbacks until the real
+   * curve takes over. A tap, page snap or transfer has no such continuation. */
+  int down = pan.axis == DOWN;
+  int speed = (int)(down ? speed_y : speed_x);
+  if (pan.gesture && pan.friction > 0 && (down || pan.axis == ACROSS) &&
+      abs(speed) > slowest && zx_ui.bundle && pan.box && box_lives() &&
+      ui_scroll_room(zx_ui.bundle, pan.box, down, speed > 0 ? 1 : -1)) {
+    pan.releasing = pan.gesture;
+  }
+  release_pan(speed_x, speed_y, slowest, density);
+  pan.releasing = 0;
 }
 
 /* Moves the contents to where the curve is. */
@@ -1076,14 +1092,15 @@ static int slide_on(AppSlide *slide, AppPose *pose, const ScrollBox *box, int do
 static int slide_held(AppSlide *slide, AppPose *pose) {
   const ScrollBox *box = pan.box;
   int down = pan.axis == DOWN;
-  if (!pan.gesture || !box->slides || box->x != box->layout_x ||
-      box->y != box->layout_y || edge.shown) {
+  int gesture = pan.held ? pan.gesture : pan.releasing;
+  if (!gesture || !box->slides || box->x != box->layout_x || box->y != box->layout_y ||
+      edge.shown) {
     return 0;
   }
   pose[0] = (AppPose){
       .time = zx_ui.scene_time, .transform = {1, 0, 0, 1, 0, 0}, .opacity = 1};
   *slide = slide_of(box, pose, 1);
-  slide->follow = (AppFollow){.gesture = pan.gesture,
+  slide->follow = (AppFollow){.gesture = gesture,
                               .down = down,
                               .finger = down ? pan.finger_y : pan.finger_x,
                               .density = density(),
@@ -1100,8 +1117,8 @@ int zx_ui_pan_ahead(const AppSlide **slides) {
   static AppPose pose[AHEAD_SLIDES][AHEAD_FRAMES + 1];
   int count = 0;
   *slides = slide;
-  if (pan.held && (pan.axis == DOWN || pan.axis == ACROSS) && pan.box &&
-      lives(pan.box)) {
+  if ((pan.held || pan.releasing) && (pan.axis == DOWN || pan.axis == ACROSS) &&
+      pan.box && lives(pan.box)) {
     count += slide_held(slide, pose[0]);
   }
   if (pan.gliding && pan.box && lives(pan.box)) {

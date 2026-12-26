@@ -85,6 +85,16 @@ function subclass(owner: "matrix" | "memmap") {
     add("dtype", field(prop("dtype"), "name")),
     add("ctypes", index(field(prop("ctypes"), "shape"), 0)),
     add("tolist", values(val)),
+    add("flat", field(prop("flat"), "index"), []),
+    ...(owner === "matrix"
+      ? [
+          add("base", values(prop("base"))),
+          ...["A", "A1", "H", "I"].map((k) => add(k, values(prop(k)))),
+          ...["getA", "getA1", "getH", "getI", "getT"].map((k) =>
+            add(k, values(method(val, k)))
+          )
+        ]
+      : []),
     add("item", method(val, "item", 1, 2)),
     add("trace", { ...method(val, "trace"), py: "int(val.trace())" }),
     add("nonzero", array(values(index(pair, 0)), values(index(pair, 1)))),
@@ -139,7 +149,51 @@ const advance = step(method(val, "iternext"));
 const flat = field(matrix, "flat");
 const advanceFlat = step({ ...method(val, "next"), py: "next(val)" });
 export const subclassCases = [
-  ...["nin", "nout", "identity"].map((k) =>
+  probe("ufunc.signature", field(member("np", "add"), "signature")),
+  probe("nditer.dtypes", field(index(field(val, "dtypes"), 0), "name"), [iterator]),
+  ...["shape", "iterrange"].map((k) =>
+    probe("nditer." + k, list(field(val, k)), [iterator])
+  ),
+  ...["ndim", "has_delayed_bufalloc", "iterationneedsapi"].map((k) =>
+    probe("nditer." + k, field(val, k), [iterator])
+  ),
+  ...["r", "roots"].map((k) =>
+    probe("poly1d." + k, values(np("sort", field(polynomial, k))))
+  ),
+  ...["integ", "deriv"].map((k) =>
+    probe("poly1d." + k, values(field(method(polynomial, k), "coeffs")))
+  ),
+  ...[
+    "alignment",
+    "char",
+    "flags",
+    "hasobject",
+    "isalignedstruct",
+    "isbuiltin",
+    "ndim",
+    "num"
+  ].map((k) =>
+    probe(
+      "dtype." + k,
+      array(
+        ...["int32", "complex128", "float16", "uint8"].map((t) =>
+          field(np("dtype", t), k)
+        )
+      )
+    )
+  ),
+  ...["metadata", "fields", "names", "subdtype"].map((k) =>
+    probe("dtype." + k, field(np("dtype", "float64"), k))
+  ),
+  probe("dtype.descr", field(np("dtype", "int32"), "descr")),
+  probe("dtype.base", field(field(np("dtype", "int32"), "base"), "name")),
+  probe("dtype.shape", list(field(np("dtype", "int32"), "shape"))),
+  probe("dtype.type", field(np("dtype", field(np("dtype", "int32"), "type")), "name")),
+  probe(
+    "dtype.newbyteorder",
+    field(method(np("dtype", "int32"), "newbyteorder", ">"), "str")
+  ),
+  ...["nin", "nout", "identity", "nargs"].map((k) =>
     probe("ufunc." + k, field(member("np", "add"), k), [], "ufunc-add-" + k)
   ),
   probe("flatiter.base", values(field(flat, "base"))),

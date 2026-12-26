@@ -27,6 +27,7 @@ import re
 from statistics import median
 import shutil
 import shlex
+import select
 import signal
 import subprocess
 import sys
@@ -342,24 +343,24 @@ def scrubbed_environment(**extra):
     return environment
 
 
-def start_xvfb(display):
-    socket = Path("/tmp/.X11-unix") / f"X{display}"
-    if socket.exists():
-        raise SystemExit(f"private display :{display} is already in use")
+def start_xvfb():
+    # Let Xvfb reserve an unused display atomically and signal readiness.
     process = subprocess.Popen(
-        ["Xvfb", f":{display}", "-screen", "0", "1024x1024x24",
+        ["Xvfb", "-displayfd", "1", "-screen", "0", "1024x1024x24",
          "-nolisten", "tcp", "-noreset"],
-        env=scrubbed_environment(),
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(100):
-        if process.poll() is not None:
-            raise SystemExit("Xvfb exited immediately")
-        if socket.exists():
-            return process
-        time.sleep(0.1)
-    process.terminate()
-    process.wait(timeout=5)
-    raise SystemExit("Xvfb did not open its display socket")
+        env=scrubbed_environment(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        with process.stdout as stream:
+            if not select.select([stream], [], [], 10)[0]:
+                raise SystemExit("Xvfb did not report a private display")
+            number = stream.readline().strip()
+            if not number.isdigit() or process.poll() is not None:
+                raise SystemExit("Xvfb failed to start")
+            return process, f":{int(number)}"
+    except BaseException:
+        process.kill()
+        process.wait()
+        raise
 
 
 def read_output(stream, lines):
@@ -375,7 +376,7 @@ def drain(stream, chunks):
     chunks.append(tail)
 
 
-def run_one(command, run_home, display, timeout, profile=None, cpu=None, heap=None, campaign=False):
+def run_one(command, run_home, timeout, profile=None, cpu=None, heap=None, campaign=False):
     """Run one participant under its private Xvfb display and report peak RSS
     from getrusage (ru_maxrss via os.wait4). Returns wall timing, exit code,
     peak RSS and captured output."""
@@ -383,7 +384,7 @@ def run_one(command, run_home, display, timeout, profile=None, cpu=None, heap=No
     data_home = run_home / "data"
     data_home.mkdir(exist_ok=True)
     environment = scrubbed_environment(
-        DISPLAY=f":{display}", HOME=str(run_home), XDG_DATA_HOME=str(data_home),
+        HOME=str(run_home), XDG_DATA_HOME=str(data_home),
         LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2", vblank_mode="0",
         XDG_CONFIG_HOME=str(run_home / "config"), XDG_CACHE_HOME=str(run_home / "cache"),
         ARCADE_DATA=str(run_home / "arcade"))
@@ -395,7 +396,7 @@ def run_one(command, run_home, display, timeout, profile=None, cpu=None, heap=No
         environment["ZIRAN_HEAP_PROFILE"] = str(heap)
     if cpu is not None:
         environment["ZIRAN_CPU_PROFILE"] = str(cpu)
-    xvfb = start_xvfb(display)
+    xvfb, environment["DISPLAY"] = start_xvfb()
     lines = queue.Queue()
     started = time.perf_counter()
     process = None
@@ -736,7 +737,7 @@ def execution_profile(command, scratch, expected, compiler, sample_cpu=False):
     path = folder / "entries.tsv"
     cpu = folder / "cpu.tsv" if sample_cpu else None
     heap = folder / "heap.json"
-    result = run_one(command, folder / "home", 400, ZX_TIMEOUT, profile=path, cpu=cpu, heap=heap)
+    result = run_one(command, folder / "home", ZX_TIMEOUT, profile=path, cpu=cpu, heap=heap)
     record = run_record(0, result)
     if not record["validation"]["passed"] or record["game"] != expected:
         raise SystemExit("Execution profile did not reproduce the measured game")
@@ -782,7 +783,7 @@ def campaign_replay(commands, scratch, pairs):
         order = ("zx", "love") if index % 2 else ("love", "zx")
         for position, key in enumerate(order, 1):
             home = scratch / "campaign" / f"{key}-{index}" / "home"
-            result = run_one(commands[key], home, 430 + index,
+            result = run_one(commands[key], home,
                              ZX_TIMEOUT if key == "zx" else LOVE_TIMEOUT, campaign=True)
             lines = result["stdout_tail"]
             rows = [line for line in lines if line.startswith("level ")]
@@ -922,7 +923,7 @@ def benchmark(options, version, aot, scratch_root, headers=None):
         order = ("zx", "love") if index % 2 else ("love", "zx")
         for position, key in enumerate(order, 1):
             home = scratch_root / "runs" / f"{key}-{index}" / "home"
-            result = run_one(commands[key], home, 400 + index,
+            result = run_one(commands[key], home,
                              ZX_TIMEOUT if key == "zx" else LOVE_TIMEOUT)
             record = run_record(index, result)
             record["position"] = position

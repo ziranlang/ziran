@@ -756,6 +756,83 @@ static void thumbnail_reserve_test(int dragging) {
   free(a);
 }
 
+/* Trim a full pool mid-glide and refill it before a whole grid appears.
+ * Reserve exactly the storage that fits, without uploading any hidden row. */
+static void thumbnail_budget_test(int width, int height) {
+  enum { Total = 24, Visible = 4 };
+
+  const int capacity = (1024 * 1024) / (4 * width * height);
+  char error[128];
+  GpuRenderer *renderer = gpu_renderer_create(NULL, error, sizeof error);
+  App *a = calloc(1, sizeof *a);
+  assert(renderer && a);
+  a->w = a->h = 128;
+  AppPose poses[] = {{100, {1, 0, 0, 1, 0, 0}, 1},
+                     {300, {1, 0, 0, 1, 0, -20}, 1},
+                     {310, {1, 0, 0, 1, 0, -160}, 1}};
+  AppSlide slide = {.to = Total,
+                    .port = {0, 0, 128, 128},
+                    .count = 3,
+                    .pose = poses,
+                    .follow = {.down = 1}};
+  AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
+  a->ahead = &ahead;
+  GpuImage *images[Total];
+  for (int i = 0; i < Total; i++) {
+    unsigned char *pixels = malloc(width * height * 4);
+    assert(pixels);
+    for (int j = 0; j < width * height; j++) {
+      memcpy(pixels + 4 * j, (unsigned char[]){255, 10 * i, 0, 255}, 4);
+    }
+    images[i] = gpu_image_take(pixels, width, height, 0);
+    assert(images[i]);
+    gpu_image_renewable(images[i]);
+    a->image[a->nimage++] =
+        (AppImage){.bytes = encoded,
+                   .resource = i,
+                   .x = i % 4 * 32,
+                   .y = i < Visible ? 32 : 160 + (i - Visible) / 4 * 24,
+                   .w = 24,
+                   .h = 20};
+    a->paint[a->npaint++] =
+        (AppPaint){.kind = PaintImage, .index = i, .clipped = 1, .clip = slide.port};
+  }
+  int before = textures;
+  GpuScene *s = gpu_scene_capture(a, &(GpuCapture){.user = images, .image = grid_image},
+                                  error, sizeof error);
+  assert(s && gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  assert(textures == before + Visible);
+  for (int step = 1; step <= 20; step++) {
+    if (step == 11) {
+      int released = deleted;
+      gpu_renderer_trim(renderer);
+      assert(deleted == released + capacity);
+      before += capacity;
+    }
+    assert(gpu_scene_move(s, 100 + 10 * step, NULL));
+    assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+    int slots = 2 * ((step - 1) % 10 + 1);
+    int prepared = slots < capacity ? slots : capacity;
+    assert(textures == before + Visible + prepared);
+  }
+  for (int i = Visible; i < Total; i++) {
+    assert(images[i]->pixels);
+  }
+  assert(gpu_scene_move(s, 310, NULL));
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  assert(textures == before + Total);
+  for (int i = Visible; i < Total; i++) {
+    assert(!images[i]->pixels);
+    pixel(12 + i % 4 * 32, 10 + (i - Visible) / 4 * 24, 255, 10 * i, 0);
+  }
+  gpu_scene_destroy(s);
+  gpu_renderer_destroy(renderer);
+  for (int i = 0; i < Total; i++) {
+    gpu_image_release(images[i]);
+  }
+  free(a);
+}
+
 /* Eleven viewports of already resident images. The outer rows have no
  * intersection with the target, even before applying the scrolling clip. */
 static void sliding_grid_test(void) {
@@ -3555,6 +3632,8 @@ int main(void) {
   sliding_images_test();
   thumbnail_reserve_test(1);
   thumbnail_reserve_test(0);
+  thumbnail_budget_test(160, 90);
+  thumbnail_budget_test(128, 128);
   sliding_grid_test();
   grid_texture_test();
   renewable_test();

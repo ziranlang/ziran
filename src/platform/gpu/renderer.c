@@ -90,7 +90,7 @@ typedef struct {
 enum { HISTORY = 4, KEPT = 64 };
 
 /* At most one MiB of RGBA storage for pending uploads and scrolling. */
-enum { SPARES = 16 };
+enum { SPARES = 32, SPARE_PIXELS = 1024 * 1024 / 4 };
 
 typedef struct {
   float bounds[4];
@@ -127,7 +127,7 @@ struct GpuRenderer {
   Texture *held; /* renewable images outside the scene that someone still holds */
   size_t held_count, held_capacity;
   Spare spare[SPARES];
-  size_t spare_count, thumbnail_count, thumbnail_slot;
+  size_t spare_count, spare_pixels, thumbnail_count, thumbnail_slot;
   int moving;
   Target layers[GPU_MAX_GROUPS], three, warm;
   VisibleQuad *previous, *next;
@@ -818,12 +818,31 @@ static int can_recycle(const GpuImage *image) {
          (size_t)image->width * image->height <= GPU_THUMBNAIL_PIXELS;
 }
 
+/* Pixel storage and the number of GL objects have separate bounds. Retiring
+ * a live texture and preparing a blank one both use this same pool. */
+static int spare_fits(const GpuRenderer *r, size_t limit, int width, int height) {
+  return r->spare_count < SPARES && r->spare_count < limit &&
+         r->spare_pixels + (size_t)width * height <= SPARE_PIXELS;
+}
+
+static void add_spare(GpuRenderer *r, GLuint id, int width, int height) {
+  r->spare[r->spare_count++] = (Spare){id, width, height};
+  r->spare_pixels += (size_t)width * height;
+}
+
+static GLuint take_spare(GpuRenderer *r, size_t index) {
+  Spare slot = r->spare[index];
+  r->spare[index] = r->spare[--r->spare_count];
+  r->spare_pixels -= (size_t)slot.width * slot.height;
+  return slot.id;
+}
+
 /* A live picture keeps its texture. Only reuse storage after the last
  * reference is gone, and always release the picture itself. */
 static void sweep(GpuRenderer *r, size_t limit) {
   Retired batch = {0};
   while (r->spare_count > limit) {
-    retire(&batch, r->spare[--r->spare_count].id);
+    retire(&batch, take_spare(r, r->spare_count - 1));
   }
   size_t count = 0;
   for (size_t i = 0; i < r->held_count; i++) {
@@ -832,9 +851,9 @@ static void sweep(GpuRenderer *r, size_t limit) {
       r->held[count++] = *t;
       continue;
     }
-    if (r->spare_count < SPARES && r->spare_count < limit && !t->tile_count &&
-        can_recycle(t->owner)) {
-      r->spare[r->spare_count++] = (Spare){t->storage.whole, t->width, t->height};
+    if (!t->tile_count && can_recycle(t->owner) &&
+        spare_fits(r, limit, t->width, t->height)) {
+      add_spare(r, t->storage.whole, t->width, t->height);
       t->storage.whole = 0;
     }
     texture_free(t, &batch);
@@ -997,8 +1016,7 @@ static int refill(GpuRenderer *r, Texture *out, const GpuTexture *t) {
   for (size_t i = 0; i < r->spare_count; i++) {
     Spare *slot = &r->spare[i];
     if (slot->width == t->width && slot->height == t->height) {
-      out->storage.whole = slot->id;
-      *slot = r->spare[--r->spare_count];
+      out->storage.whole = take_spare(r, i);
       glBindTexture(GL_TEXTURE_2D, out->storage.whole);
       glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, t->width, t->height, GL_RGBA,
                       GL_UNSIGNED_BYTE, t->image->pixels);
@@ -1038,28 +1056,36 @@ static GLuint create_texture(const GpuTexture *t, int w, int h,
   return id;
 }
 
-/* A new capture can expose an entire grid before any of its old tiles
- * retire. On a moving frame with no transfers, prepare at most one empty
- * slot for a repeated thumbnail size. Leave clipped pixels on the CPU. */
-static int reserve_thumbnail(GpuRenderer *r, const GpuScene *s) {
-  if (!r->moving || !r->thumbnail_slot || r->spare_count >= r->thumbnail_count ||
-      r->previous_capture != s->capture_id || s->fade_base) {
+static int has_scroll_axis(const GpuScene *s) {
+  for (size_t i = 0; i < s->motion_count; i++) {
+    if (s->motions[i].axis) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* Prepare one empty slot per transfer-free frame, or two for a large grid
+ * so a short glide can cover a full screen. Clipped pixels stay on the CPU. */
+static int reserve_thumbnails(GpuRenderer *r, const GpuScene *s) {
+  if (!r->moving || !r->thumbnail_slot || r->previous_capture != s->capture_id ||
+      s->fade_base) {
     return 1;
   }
-  for (size_t i = 0; i < s->motion_count; i++) {
-    if (!s->motions[i].axis) {
-      continue;
-    }
-    const GpuTexture *t = &s->textures[r->thumbnail_slot - 1];
-    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+  const GpuTexture *t = &s->textures[r->thumbnail_slot - 1];
+  if (!spare_fits(r, r->thumbnail_count, t->width, t->height) || !has_scroll_axis(s)) {
+    return 1;
+  }
+  glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+  int count = r->thumbnail_count >= 16 ? 2 : 1;
+  do {
     GLuint id = create_texture(t, t->width, t->height, NULL);
     if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
       glDeleteTextures(1, &id);
       return fail(r, "GPU thumbnail allocation failed");
     }
-    r->spare[r->spare_count++] = (Spare){id, t->width, t->height};
-    break;
-  }
+    add_spare(r, id, t->width, t->height);
+  } while (--count && spare_fits(r, r->thumbnail_count, t->width, t->height));
   return 1;
 }
 
@@ -1205,7 +1231,7 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int 
   }
 #endif
   if (same && !r->deferred_count) {
-    return defer ? reserve_thumbnail(r, s) : 1;
+    return defer ? reserve_thumbnails(r, s) : 1;
   }
   if (!same && match_textures(r, s, w, h) < 0) {
     return -1;
@@ -1238,7 +1264,7 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int 
   r->upload_times[GPU_TRANSFERS_DONE] = timing_now();
 #endif
   if (same && defer && !staged) {
-    return reserve_thumbnail(r, s);
+    return reserve_thumbnails(r, s);
   }
   return finish_textures(r, s, staged);
 }

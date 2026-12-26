@@ -343,6 +343,15 @@ export default (
       <p id="typed">{terminal.value}</p>
       <p id="row-typed">{row.value}</p>
       <p id="wheeled">{wheel.value}</p>
+      <div style="display:flex;width:240px;height:80px;padding:4px;box-sizing:border-box">
+        <div id="stretch-margin" style="width:40px;margin:6px 0">
+          <div id="stretch-percent" style="height:50%" />
+        </div>
+        <div id="stretch-max" style="width:40px;max-height:36px" />
+        <div id="stretch-min" style="width:40px;min-height:84px" />
+        <div id="stretch-auto" style="width:40px;margin-top:auto;height:14px" />
+        <div id="stretch-self" style="width:40px;align-self:center;height:20px" />
+      </div>
       <div style="display:flex;flex-wrap:wrap;width:200px;align-items:stretch">
         <div style="width:100px;height:64px" />
         <div id="wrap-short" style="width:100px">

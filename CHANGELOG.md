@@ -4,7 +4,7 @@
 - Desktop click targets show a hand over nested icons and labels, and text fields show an insertion cursor.
 - Android foreground services can keep app timers running while the window is hidden.
 - Desktop apps keep running when an update replaces their native libraries.
-- Wrapped rows keep their captions and images when earlier items stretch to match a taller neighbor.
+- Fixed-height rows stretch items in one pass. Wrapped rows keep their captions and images when earlier items stretch.
 - Android scrollbars follow fast flings and fade on the render thread without redrawing the list. Fast scrolling batches thumbnail updates and resumes normal frame pacing after GPU stalls.
 - Fast swipes stay with the list where they started, use more painted rows near its ends and let the renderer sleep at the boundary. Rounded thumbnails draw faster and scrolling reuses the paint order between frames. Small control updates reuse unchanged styles, parse relative selectors once per search and skip unrelated text and dropdown work.
 - Refresh the Jungle Academy application benchmark for the current library: startup, first interaction, chapter-grid scrolling, total interaction and peak memory, measured for the interpreter and native AOT execution modes of the same compiler, and the same scenes on a Moto e6 play through the device AOT package.

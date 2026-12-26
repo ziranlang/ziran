@@ -22,7 +22,7 @@
     "modules/time/timestamps.h": "a9ebd44561d4d411f0f24d0bd318c978d4299516f687eb2ab5f385108676a58e",
     "modules/time/gregorian.h": "ca9069ad3cfdd1a4cd058df9a35392fbada923d82bfce4581ccc2cb4f7c2d93b",
     "modules/time/zone.h": "8f0485e7499838af709316ac54acce4098a73c228ee0b2670885ba46c6cfc478",
-    "modules/time/clock.c": "ff52d8e6226273c64a2d39958a65d8246b4849c87cf8e4a13dc9349a5905658f",
+    "modules/time/clock.c": "66727e3eaf1c2be5b96a26b7d6d4d9b9527ddce634034659cf32d91a960cd5ff",
     "modules/time/clock-host.c": "21327eafa64626912672f2b4b5bad9b4ff3afbffa3dbf2758c5087e86b0b09e9",
     "modules/time/clock-host.h": "6bc94a1f20251925f97508cc7a80399da6cda265d718a68dbc249b2c1b4ec3c8",
     "modules/time/zone-file.h": "d443c0a45a1eb67fe9270a207ac94f05c7cbb6af78f8e862be865330b58bc648",

@@ -466,6 +466,43 @@ export function main() {}`
     "function choose<T extends string>(a: T, b: NoInfer<T>): T { return b; }",
     "TypeReference"
   );
+  reject(
+    "iterator-inference-cycle",
+    "class C { [Symbol.iterator]() { return v; } } for (var v of new C()) {}",
+    "TS7023",
+    "ForOfStatement"
+  );
+  reject(
+    "next-inference-cycle",
+    "class C { next() { return v; } [Symbol.iterator]() { return this; } } for (var v of new C()) {}",
+    "TS7023",
+    "ForOfStatement"
+  );
+  reject(
+    "iterator-value-inference-cycle",
+    "class C { next() { return { done: true, value: v }; } [Symbol.iterator]() { return this; } } for (var v of new C()) {}",
+    "TS7023",
+    "ForOfStatement"
+  );
+  run(
+    "iterator-shadowed-loop-variable",
+    "for (var v of new C()) { print(v); break; }",
+    "3",
+    "class C { next() { const v = 3; return {done:false, value:v}; } [Symbol.iterator]() { return this; } }",
+    "ForOfStatement"
+  );
+  reject(
+    "excess-for-of-bindings",
+    "for (const a, b of [1]) {}",
+    "TS1188",
+    "ForOfStatement"
+  );
+  reject(
+    "excess-for-in-bindings",
+    "for (const a, b in {x: 1}) {}",
+    "TS1091",
+    "ForInStatement"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

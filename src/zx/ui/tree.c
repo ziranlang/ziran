@@ -630,13 +630,19 @@ static void apply_style(int index) {
   }
 }
 
+/* Successful binding edits preserve every tag. Only a full build can add
+ * the first select or option, or remove the last one. */
+static int has_select_nodes;
+
 /* Which options a list box shows as chosen is known once all of them exist. */
 static void prepare_selects(void) {
   Bundle *b = zx_ui.bundle;
+  has_select_nodes = 0;
   select_prepare(&zx_ui.dropdown, b);
   int active = zx_ui.dropdown.marked ? select_active(&zx_ui.dropdown, b) : -1;
   for (int i = 0; i < b->nnode; i++) {
     Node *node = &b->node[i];
+    has_select_nodes |= node->tag == UI_TAG_select || node->tag == UI_TAG_option;
     if (!node->select_listed || node->tag != UI_TAG_option) {
       continue;
     }
@@ -3036,6 +3042,9 @@ static int refresh_binding(int index, BindingBatch *batch) {
       BindingBackup *old = &binding_backup[i - index];
       if (batch) {
         const CssNode *a = &old->input.css, *next = &retained[i].css;
+        if (!automatic_directions && css_direction_auto(next)) {
+          automatic_directions = 1;
+        }
         batch->same_names &= same_text(a->tag, next->tag) &&
                              same_text(a->id, next->id) &&
                              same_text(a->classes, next->classes);
@@ -3130,7 +3139,9 @@ static void finish_bindings(void) {
   ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);
   zx_ui_scroll_start();
   zx_ui_scroll_pending(1);
-  prepare_selects();
+  if (has_select_nodes) {
+    prepare_selects();
+  }
 }
 
 int zx_ui_bindings_frame(int index, ZxValue result) {
@@ -3161,6 +3172,11 @@ int zx_ui_refresh_targets(ZxValue targets) {
   }
   bindings_storage_advance();
   BindingBatch batch = {1, 1};
+  /* Small batches keep their exact mounts. Larger batches use one linear
+   * validation pass instead of allocating scratch storage during input. */
+  int mounts[16];
+  size_t count = targets.heap->length;
+  int local = count <= sizeof mounts / sizeof *mounts;
   for (size_t i = 0; i < targets.heap->length; i++) {
     ZxValue key = targets.heap->items[i];
     if (key.type != ZX_STRING) {
@@ -3172,18 +3188,52 @@ int zx_ui_refresh_targets(ZxValue targets) {
     if (index < 0 || refresh_binding(index, &batch) != ZX_FRAME_LAYOUT) {
       return 0;
     }
+    if (targets.heap->length != count) {
+      return 0;
+    }
+    if (local) {
+      mounts[i] = index;
+    }
   }
   /* Resolve cross-target selectors once, after the final edit. */
   Bundle *b = zx_ui.bundle;
   int restyle_all = styled_revision != css_revision();
-  if (restyle_all || (css_tree_info_needed() && !batch.same_inputs)) {
+  int rematched = restyle_all || (css_tree_info_needed() && !batch.same_inputs);
+  if (rematched) {
     finish_tree_styles(b, restyle_all, batch.same_names && !restyle_all, 1);
   }
-  settle_directions(b, 0, b->nnode);
+  if (automatic_directions) {
+    settle_directions(b, 0, b->nnode);
+  }
   styled_revision = css_revision();
-  for (int i = 0; i < b->nnode; i++) {
-    if (misplaced(i)) {
-      return 0;
+  /* An inline parent's attachment depends on its direct children. Include
+   * that parent at every mount boundary and for external selector matches.
+   * Auto direction and stylesheet changes may restyle the entire document. */
+  if (!local || automatic_directions || restyle_all || !batch.same_names ||
+      (rematched && structural_count > b->nnode / 2)) {
+    for (int i = 0; i < b->nnode; i++) {
+      if (misplaced(i)) {
+        return 0;
+      }
+    }
+  } else {
+    for (size_t j = 0; j < targets.heap->length; j++) {
+      int root = mounts[j], parent = b->node[root].parent;
+      if (parent >= 0 && misplaced(parent)) {
+        return 0;
+      }
+      for (int i = root; i < bindings[root].end_node; i++) {
+        if (misplaced(i)) {
+          return 0;
+        }
+      }
+    }
+    for (int j = 0; rematched && j < structural_count; j++) {
+      int i = structural_order[j], parent = b->node[i].parent;
+      if (misplaced(i) ||
+          (parent >= 0 && !structural_candidate[parent] && misplaced(parent))) {
+        return 0;
+      }
     }
   }
   finish_bindings();

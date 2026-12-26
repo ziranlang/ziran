@@ -16,6 +16,23 @@ size_t __wrap_zx_encode_utf8(const ZxHeap *string, char *out) {
   return __real_zx_encode_utf8(string, out);
 }
 
+static unsigned outside_directions, select_passes;
+int __real_css_direction_auto(const CssNode *);
+
+int __wrap_css_direction_auto(const CssNode *node) {
+  if (node->id && !strcmp(node->id, "outside")) {
+    outside_directions++;
+  }
+  return __real_css_direction_auto(node);
+}
+
+void __real_select_prepare(SelectMenu *, Bundle *);
+
+void __wrap_select_prepare(SelectMenu *menu, Bundle *bundle) {
+  select_passes++;
+  __real_select_prepare(menu, bundle);
+}
+
 static int count_allocations;
 static unsigned steady_styles, outside_styles, slide_styles, total_styles;
 void __real_css_compute(const CssNode *, Style *);
@@ -236,10 +253,12 @@ int main(int argc, char **argv) {
     /* Repeat without a full build across multiple CSS arena rotations. */
     for (int repeat = 0; repeat < 64; repeat++) {
       outside_styles = 0;
+      outside_directions = select_passes = 0;
       assert(zx_ui_refresh_targets(ids));
+      assert(!select_passes);
       if (repeat) {
         /* Stable selector inputs cannot affect the unrelated navigation. */
-        assert(!outside_styles);
+        assert(!outside_styles && !outside_directions);
       }
     }
     assert(root_calls == initial_roots);

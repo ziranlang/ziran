@@ -86,7 +86,17 @@ async (a: Promise<number>[]) { let last = null; for (const p of a) { const x = a
 (n: number) { let v; v = 1; for (; n > 0; v = "x") { v * 2; n--; continue; } }'''
 
 # Switches, and tests of an assignment.
-BRANCHES = r'''(n: number) { let v = null; switch (n) { case 0: v = 1; break; case 1: v = 2; } return v ? v + 1 : 0; }
+BRANCHES = r'''(flag: boolean): number { if (flag) return 1; }
+async (flag: boolean): Promise<number> { if (flag) return 1; }
+(flag: boolean): number | undefined { if (flag) return 1; }
+(flag: boolean): unknown { if (flag) return 1; }
+(flag: boolean): number { if (flag) return 1; throw new Error(); }
+(flag: boolean): number { if (true) return 1; }
+(flag: boolean): number { if (flag) return 1; for (;;) {} }
+(n: "a" | "b"): number { switch (n) { case "a": return 1; case "b": return 2; } }
+(n: "a" | "b"): number { switch (n) { case "a": return 1; } }
+(n: "a" | "b"): number { switch (n) { case "a": break; case "b": return 2; } }
+(n: number) { let v = null; switch (n) { case 0: v = 1; break; case 1: v = 2; } return v ? v + 1 : 0; }
 (n: number) { let v; switch (n) { case 0: v = 1; break; case 1: v = "a"; break; default: v = true; } return v; }
 (n: number) { let v; switch (n) { case 0: v = 1; break; case 1: v = 2; break; default: v = 3; } return v * 2; }
 (n: number) { let v; switch (n) { case 0: v = 1; case 1: v = 2; break; default: return 0; } return v * 2; }

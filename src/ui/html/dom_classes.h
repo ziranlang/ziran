@@ -225,6 +225,8 @@ static ZxValue declare_names(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
+static void init_signal_interface(ZxRuntime *, ZxValue);
+
 static void init_classes(ZxRuntime *r, ZxValue fields) {
   ZxValue shared =
       zx_call(r, zx_builtin(r, ZX_BUILTIN_OBJECT_CREATE), (ZxValue[]){zx_null()}, 1);
@@ -252,10 +254,17 @@ static void init_classes(ZxRuntime *r, ZxValue fields) {
         }
         give_prototype(r, value, key);
       } else if (class_parent(name)) {
-        link_parent(r, class_prototype(r, fields, name),
-                    class_prototype(r, fields, class_parent(name)));
+        ZxValue parent = field(r, fields, class_parent(name));
+        link_parent(r, class_prototype(r, fields, name), field(r, parent, "prototype"));
+        ZxValue pair[] = {value, parent};
+        zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
       }
     }
+  }
+  if (field(r, fields, "EventTarget").type == ZX_FUNCTION) {
+    share_methods(r, class_prototype(r, fields, "MessagePort"),
+                  "postMessage start close");
+    init_signal_interface(r, fields);
   }
   share_methods(r, class_prototype(r, fields, "EventTarget"),
                 "addEventListener removeEventListener dispatchEvent");

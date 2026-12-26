@@ -203,6 +203,12 @@ static Node *handler_element(const EventSite *site, int window, const char *name
              : NULL;
 }
 
+/* A signal keeps its state on the listener registry so an event with the
+ * same name as a signal property cannot overwrite it. */
+static ZxValue signal_data(ZxRuntime *r, ZxValue signal) {
+  return hidden_state(r, hidden_state(r, signal));
+}
+
 /* addEventListener and removeEventListener; the function keeps the target. */
 static ZxValue event_listen(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
@@ -224,13 +230,13 @@ static ZxValue event_listen(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     once = zx_truth(field(r, options, "once"));
     passive = field(r, options, "passive");
     signal = field(r, options, "signal");
-    if (signal.type != ZX_VOID && (hidden_state(r, signal).type != ZX_OBJECT ||
-                                   !zx_has(r, signal, zx_utf8(r, "aborted")))) {
+    ZxValue data = signal_data(r, signal);
+    if (signal.type != ZX_VOID && data.type != ZX_ARRAY) {
       failed(r, "TypeError", "EventTarget", method,
              "Failed to read the 'signal' property from 'AddEventListenerOptions': "
              "Failed to convert value to 'AbortSignal'.");
     }
-    if (signal.type != ZX_VOID && zx_truth(field(r, signal, "aborted"))) {
+    if (signal.type != ZX_VOID && data.heap->items[0].type != ZX_VOID) {
       return zx_void();
     }
   }
@@ -359,7 +365,8 @@ static void run_listeners(ZxRuntime *r, ZxValue target, ZxValue event, ZxValue s
   for (size_t i = 0; snapshot.type == ZX_ARRAY && i < snapshot.heap->length; i++) {
     ZxValue *record = snapshot.heap->items[i].heap->items;
     ZxValue callback = record[LISTENER_CALLBACK], signal = record[LISTENER_SIGNAL];
-    if (signal.type != ZX_VOID && zx_truth(field(r, signal, "aborted")) &&
+    if (signal.type != ZX_VOID &&
+        signal_data(r, signal).heap->items[0].type != ZX_VOID &&
         !zx_truth(record[LISTENER_REMOVED])) {
       drop_listener(list, record);
     }
@@ -636,7 +643,11 @@ static ZxValue close_watcher(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return watcher;
 }
 
+static ZxValue element_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
 static void init_events(ZxRuntime *r, ZxValue fields) {
+  put(r, fields, "MessagePort", zx_native_closure(r, element_constructor, NULL, 0));
+  put(r, fields, "AbortSignal", zx_native_closure(r, element_constructor, NULL, 0));
   put(r, fields, "EventTarget", zx_native_closure(r, event_target, NULL, 0));
   put(r, fields, "CloseWatcher", zx_native_closure(r, close_watcher, NULL, 0));
 }

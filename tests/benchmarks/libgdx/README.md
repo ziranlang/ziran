@@ -8,10 +8,11 @@ JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchma
 python3 -B tests/benchmarks/libgdx/benchmark.py --math-extensions --output "$TMPDIR/math-extensions.json"
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --bits --output "$TMPDIR/bits.json"
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --vectors --output "$TMPDIR/vectors.json"
+JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --queue --output "$TMPDIR/queue.json"
 ```
 
 The default workload runs every executable API probe from `tests/coverage/libgdx`.
-The focused workloads use the same math, vector or `Bits` cases with only their required
+The focused workloads use the same math, vector, `Bits` or queue cases with only their required
 imports and helpers. Timing grants no coverage credit. Untested API entries,
 language controls and the Petal Catch replay are outside these timings.
 
@@ -23,6 +24,10 @@ process. Each timed output must reproduce that engine's verified lines exactly.
 The clock includes process startup, execution, printing, output collection and
 exit. The ZX build times and image sizes are separate. Changed compiler, runner,
 module or probe inputs invalidate the measurement.
+
+[Queue samples](queue.json) cover 231 cases per process, including wraparound,
+growth and iterator invalidation. The median times on a shared host were 58.40 ms
+for upstream Java, 11.77 ms for Java on ZX and 10.28 ms for TypeScript on ZX.
 
 [Vector samples](vectors.json) cover 161 cases per process, including cancellation
 and signed zero. Median times were 45.34 ms for upstream Java, 8.40 ms for Java

@@ -344,6 +344,8 @@ def measure(versions):
                 "clock.c",
                 "clock-host.c",
                 "clock-host.h",
+                "zone-file.h",
+                "tzif.h",
             )
         ),
     ]

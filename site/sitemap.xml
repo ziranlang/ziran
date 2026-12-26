@@ -186,6 +186,7 @@
   <url><loc>https://ziran-lang.org/coverage/gfm</loc></url>
   <url><loc>https://ziran-lang.org/coverage/gnumeric</loc></url>
   <url><loc>https://ziran-lang.org/coverage/html</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/ip</loc></url>
   <url><loc>https://ziran-lang.org/coverage/itertools</loc></url>
   <url><loc>https://ziran-lang.org/coverage/java</loc></url>
   <url><loc>https://ziran-lang.org/coverage/javascript</loc></url>
@@ -213,6 +214,7 @@
   <url><loc>https://ziran-lang.org/coverage/react-native</loc></url>
   <url><loc>https://ziran-lang.org/coverage/requests</loc></url>
   <url><loc>https://ziran-lang.org/coverage/struct</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/tcpip</loc></url>
   <url><loc>https://ziran-lang.org/coverage/three</loc></url>
   <url><loc>https://ziran-lang.org/coverage/tkinter</loc></url>
   <url><loc>https://ziran-lang.org/coverage/tsv</loc></url>

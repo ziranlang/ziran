@@ -41,6 +41,19 @@ class AndroidShards(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, 'enum owner'):
                         site_android.check_enum(row, inventory)
 
+    def test_patched_enum_evidence_is_required_per_batch(self):
+        owner = 'java/time/Month'
+        keys = [owner + '#values()[L' + owner + ';', owner + '#valueOf(Ljava/lang/String;)L' + owner + ';']
+        probe = dict(enums=keys, module_enums=[owner])
+        patched = site_android.module_enums(probe)
+        row = dict(id=keys[0], kind='method', name=keys[0].replace('#', '.').replace('/', '.', 2))
+        site_android.check_enum(row, set(keys), patched)
+        for bad in (dict(enums=keys), dict(probe, module_enums=[owner, owner]),
+                    dict(probe, module_enums=['java/time/DayOfWeek']),
+                    dict(probe, enums=keys + ['android/example/Other#FIELD:I'])):
+            with self.assertRaisesRegex(ValueError, 'module evidence'):
+                site_android.module_enums(bad)
+
     def test_evidence_preserves_inventory_and_batch_boundaries(self):
         report = site_android.read_report()
         row = next(item for item in report['results'] if item['status'] == 'untested')

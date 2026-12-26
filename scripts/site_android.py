@@ -23,11 +23,12 @@ def publish(report):
     REPORT.write_bytes(coverage_shards.encode(manifest))
 
 
-def check_enum(row, inventory):
+def check_enum(row, inventory, patched=()):
     owner, _, member = row['id'].partition('#')
     source = owner.replace('/', '.').replace('$', '.')
     methods = (f'values()[L{owner};', f'valueOf(Ljava/lang/String;)L{owner};')
     shared = owner in {'javax/net/ssl/SSLEngineResult$HandshakeStatus', 'javax/net/ssl/SSLEngineResult$Status'}
+    shared = shared or (owner.startswith('java/') and owner in patched)
     if not (owner.startswith('android/') or shared) or not all(f'{owner}#{m}' in inventory for m in methods):
         raise ValueError('Unsupported Android enum owner')
     if row['kind'] == 'method' and member in methods and row['name'] == f'{source}.{member}':
@@ -36,6 +37,15 @@ def check_enum(row, inventory):
     if (row['kind'] != 'field' or not field.isidentifier() or descriptor != f'L{owner};'
             or row['name'] != f'{source}.{field}'):
         raise ValueError('Unsupported Android enum member')
+
+
+def module_enums(probe):
+    owners = list(dict.fromkeys(key.partition('#')[0] for key in probe.get('enums', [])
+                                if key.startswith('java/')))
+    if (probe.get('module_enums', []) != owners
+            or (owners and not all(key.startswith('java/') for key in probe['enums']))):
+        raise ValueError('Inconsistent Android enum module evidence')
+    return owners
 
 
 def check_readers(probe, packages, jar_digest):
@@ -98,11 +108,12 @@ def read_report():
         raise ValueError('Android API kinds differ from the full inventory')
     check_evidence(report)
     probed = [field for probe in report['probes'] for field in probe['fields']]
-    types, enums = [], []
+    types, enums, patched = [], [], set()
     loader = measurement.get('android_inputs', {}).get('SdkProbeLoader.java')
     packages = {r['id']: r['access_package'] for r in rows if r.get('access_package')}
     for probe in report['probes']:
         check_readers(probe, packages, pin['sha256'])
+        patched.update(module_enums(probe))
         if 'types' in probe or 'enums' in probe:
             key = 'types' if 'types' in probe else 'enums'
             if (probe['fields'] or not probe[key] or ('types' in probe and 'enums' in probe)
@@ -129,9 +140,9 @@ def read_report():
         if (row['status'] == 'pass') != all(value == 'pass' for value in row['backends'].values()):
             raise ValueError('Android entry disagrees with its execution results')
         if row['id'] in enum_ids:
-            if row['id'].startswith('javax/') and report['measurement'].get('enum_sdk') != 'android-37.0':
+            if row['id'].startswith(('java/', 'javax/')) and report['measurement'].get('enum_sdk') != 'android-37.0':
                 raise ValueError('Shared enum requires the Android SDK profile')
-            check_enum(row, inventory)
+            check_enum(row, inventory, patched)
             continue
         if row['id'] in type_ids:
             if (row['kind'] != 'type' or not row['id'].startswith(('android/', 'dalvik/', 'javax/', 'org/'))

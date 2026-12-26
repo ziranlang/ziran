@@ -44,6 +44,33 @@ def fixtures():
             ('appendSeparator', 'char,int', '(char)42,1')]:
             yield f'{method}({kind})', data, f'a.{method}({args})', True
 
+    for data in (small, base, broken, 'var a = new CharArray("aabaabaab"); ', 'var a = new CharArray("😀𝄞"); '):
+        yield 'reverseCodePoints()', data, 'a.reverseCodePoints()', True
+        for method in ('deleteAll', 'deleteFirst'):
+            yield f'{method}(char)', data, f'a.{method}((char)97)', True
+            for value in ('""', '"a"', '"aa"', '"😀"', 'null'):
+                yield f'{method}(java.lang.String)', data, f'a.{method}({value})', True
+        for method in ('replaceAll', 'replaceFirst'):
+            for find, text in [('a', 'aa'), ('aa', 'a'), ('ab', ''), ('😀', 'x'), ('', 'y'), ('a', '𝄞')]:
+                yield f'{method}(java.lang.String,java.lang.String)', data, f'a.{method}("{find}","{text}")', True
+        for value in ('""', '"x"', '"aab"', '"😀"'):
+            yield 'replace(char,java.lang.String)', data, f'a.replace((char)97,{value})', True
+        for start, end in ((0, 0), (1, 3), (-1, 3), (4, 1), (2, 12)):
+            yield 'replace(int,int,java.lang.String)', data, f'a.replace({start},{end},"a😀")', True
+        for value in ('""', '"x😀"', 'new CharArray("ab")', 'a'):
+            yield 'set(java.lang.CharSequence)', data, f'a.set({value})', True
+        for value in ('"abc","|"', '"😎",""', '"z",null', 'null,"sep"'):
+            yield 'append(java.lang.String,java.lang.String)', data, f'a.append({value})', True
+        for index in (-1, 0, 2, 6):
+            yield 'drainChar(int)', data, f'(int)a.drainChar({index}) + ":" + unicodeUnits(a)', False
+            for kind, value in [('java.lang.String', '"𝄞"'), ('boolean', 'false'), ('boolean', 'true'),
+                                ('char[]', 'new char[]{65,66}'), ('char[],int,int', 'new char[]{65,66,67},1,2'),
+                                ('char[],int,int', 'new char[]{65,66},0,3')]:
+                yield f'insert(int,{kind})', data, f'a.insert({index},{value})', True
+        for start, end, offset in [(-1, 2, 0), (0, 0, 0), (0, 2, 1), (2, 5, 1), (2, 9, 0), (1, 3, 4), (2, 4, -1)]:
+            yield 'drainChars(int,int,char[],int)', data + 'var target = new char[]{65,66,67,68}; ', (
+                f'a.drainChars({start},{end},target,{offset}) + ":" + unicodeUnits(a) + ":" + unicodeUnits(new CharArray(target))'), False
+
 
 def cases():
     for i, (signature, _, _, _) in enumerate(fixtures()):
@@ -66,6 +93,6 @@ def helpers(language):
         if java:
             yield f'static Object unicodeCase{i}() {{ {body} }}\n'
         else:
-            body = re.sub(r'new char\[\]\{([^}]*)\}', r'[\1]', body).replace('(char)', '')
+            body = re.sub(r'new char\[\]\{([^}]*)\}', r'[\1]', body).replace('(char)', '').replace('(int)', '')
             body = body.replace('char[] source', 'const source').replace('var ', 'const ').replace('catch (Exception e)', 'catch (e)')
             yield f'function unicodeCase{i}(): any {{ {body} }}\n'

@@ -9,6 +9,8 @@ inventory; adding probes does not add API members.
 
 Reference sources reviewed (Apache-2.0):
 
+- [Matrix3](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Matrix3.java)
+- [Affine2](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Affine2.java)
 - [Vector2](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Vector2.java)
 - [Vector3](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Vector3.java)
 - [Rectangle](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Rectangle.java)
@@ -152,5 +154,31 @@ removal during traversal. They leave both typed-storage constructors untested.
 adapter reuses `modules/text/ziran_text.h` for pair recognition, joining and
 encoding. The adapter enforces libGDX range bounds and uses the existing array
 capacity and append methods. Tests compare exact code point indices and output
-each appended UTF-16 unit as a number so embedded line feeds, null characters
-and isolated surrogates survive the line-based reference protocol.
+each resulting UTF-16 unit as a number so embedded line feeds, null characters
+and isolated surrogates survive the line-based reference protocol. Replacement,
+insertion, reversal and deletion reuse the existing character buffer, portable
+array copy operations and `zx_text_is_pair`. Range drains compare the returned
+count, destination contents and remaining units.
+
+## Collision primitives
+
+The libGDX 1.14.2 [collision package](https://github.com/libgdx/libgdx/tree/1.14.2/gdx/src/com/badlogic/gdx/math/collision)
+(Apache-2.0) defines `Sphere`, `Segment`, `Ray` and `BoundingBox`. Use the existing
+GDX Vector3 adapter, `modules/math/ziran_vector3.h` and binary32 value accessors.
+`modules/three/spatial.c` binds a different object model. In particular libGDX
+copies input vectors, normalizes ray directions, excludes tangent spheres and
+caches box centers and dimensions until `update()`. The JAR exercises these
+semantics independently of the ZX adapter. `Plane.java` distinguishes normalized
+constructors from mutable setters and returns the existing `PlaneSide` enum in
+`contracts.c`. The suite leaves unsupported `Matrix4`, list, oriented box
+and string overloads in the inventory.
+
+## Transform composition
+
+The `Affine2` and `Matrix3` probes use the same pinned upstream sources. The
+existing `ziran_linalg.h` works on row-major complex doubles and `ziran_math.h`
+uses 4×4 double matrices. Neither preserves the binary32 rounding or storage
+layout of these transforms. `ziran_matrix3.h` shares value-free C99 products,
+inverses, rotations and point transforms across the adapters. The libGDX layer
+handles `val` aliasing, sequential `setToProduct` writes, singular-matrix errors
+and the choice between lookup-table and trigonometric rotation angles.

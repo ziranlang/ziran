@@ -19,6 +19,9 @@ import queue_cases
 import unicode_cases
 import vector_cases
 import rectangle_cases
+import collision_cases
+import affine_cases
+import matrix_cases
 import gl_cases
 import geometry_cases
 import math_cases
@@ -34,6 +37,7 @@ import object_array_cases
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 VERSION = '1.14.2'
+CORE_IDS = 14_986
 SHA = 'a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc'
 PACKAGE = 'com.badlogic.gdx.math.'
 
@@ -168,6 +172,9 @@ def cases():
     yield from bits_cases.cases()
     yield from vector_cases.cases()
     yield from rectangle_cases.cases()
+    yield from collision_cases.cases()
+    yield from affine_cases.cases()
+    yield from matrix_cases.cases()
     yield from queue_cases.cases()
     yield from unicode_cases.cases()
 
@@ -232,12 +239,16 @@ def ts_expression(expression):
     return re.sub(r'\((?:byte|short|float|int|char)\)', '', re.sub(r'(?<=[0-9])f\b', '', expression))
 
 
-def target_results(directory, client, count):
-    """Execute the same image; packaging alone never establishes a pass."""
-    image = directory / (client.stem + '.zx')
-    native = directory / (client.stem + '-native')
-    web = directory / (client.stem + '-web')
-    lines(ROOT / 'ziran', 'build', client, '-o', image)
+def client_image(directory, source):
+    image = directory / (source.stem + '.zx')
+    lines(ROOT / 'ziran', 'build', source, '-o', image)
+    return image
+
+
+def target_results(image, count):
+    """Execute the interpreter's actual image on every additional target."""
+    native = image.with_name(image.stem + '-native')
+    web = image.with_name(image.stem + '-web')
     results = {}
     lines(ROOT / 'ziran', 'build', image, '--target', 'native', '-o', native)
     results['native'] = lines(native)
@@ -267,20 +278,22 @@ def frontend_checks(directory, targets, lua_reference=None):
     if lines(ROOT / 'ziran', 'run', lua) != lua_expected:
         raise RuntimeError('Lua byte/nil control differs from LuaJIT')
     cycle = HERE / 'frontend_cycle.ts'
-    if lines(ROOT / 'ziran', 'run', cycle) != ['á😀']:
+    cycle_image = client_image(directory, cycle)
+    if lines(ROOT / 'ziran', 'run', cycle_image) != ['á😀']:
         raise RuntimeError('Recursive public union control differs')
     invalid = subprocess.run([str(ROOT / 'ziran'), 'check', str(HERE / 'frontend_cycle_invalid.ts')], cwd=ROOT, text=True, capture_output=True, timeout=300)
     if invalid.returncode == 0 or 'TS2456' not in invalid.stderr:
         raise RuntimeError('Unguarded private recursive alias was not rejected')
     if targets:
-        for name, values in target_results(directory, cycle, 1).items():
+        for name, values in target_results(cycle_image, 1).items():
             if values != ['á😀']:
                 raise RuntimeError(f'Recursive public union control differs on {name}')
     source = HERE / 'JavaText.java'
     expected = lines('java', source)
-    measured = {'Java on ZX': lines(ROOT / 'ziran', 'run', source)}
+    image = client_image(directory, source)
+    measured = {'Java on ZX': lines(ROOT / 'ziran', 'run', image)}
     if targets:
-        measured.update(target_results(directory, source, len(expected)))
+        measured.update(target_results(image, len(expected)))
     for name, values in measured.items():
         if values != expected:
             raise RuntimeError(f'Java frontend control differs on {name}: {values!r} != {expected!r}')
@@ -377,23 +390,56 @@ def suite_data(api, game):
                 results=results, replay=game)
 
 
+def client_helpers(language):
+    groups = (bits_cases, vector_cases, rectangle_cases, collision_cases, affine_cases,
+              matrix_cases, queue_cases, unicode_cases, counter_cases, interpolation_cases,
+              arrays_cases, geometry_cases, contracts_cases, collections_cases,
+              array_extra_cases, color_cases, records_cases, object_array_cases)
+    for group in groups:
+        source = group.helpers(language)
+        yield source if isinstance(source, str) else ''.join(source)
+
+
 def client_sources(directory, probes):
     upstream = Path(directory) / 'Reference.java'
     client = Path(directory) / 'client.ts'
-    upstream.write_text(interpolation_cases.java_imports() + 'import com.badlogic.gdx.utils.Bits; import com.badlogic.gdx.utils.Queue; import com.badlogic.gdx.utils.Queue.QueueIterator; import com.badlogic.gdx.utils.Queue.QueueIterable; import com.badlogic.gdx.utils.ObjectMap; import com.badlogic.gdx.utils.ObjectIntMap; import com.badlogic.gdx.utils.ObjectFloatMap; import com.badlogic.gdx.utils.IntMap; import com.badlogic.gdx.utils.IntIntMap; import com.badlogic.gdx.utils.IntFloatMap; import com.badlogic.gdx.utils.Array; ' + contracts_cases.java_imports() + records_cases.java_imports() + 'import com.badlogic.gdx.graphics.Color; ' + 'import com.badlogic.gdx.math.WindowedMean; import com.badlogic.gdx.math.FloatCounter; import com.badlogic.gdx.math.MathUtils; import com.badlogic.gdx.math.Circle; import com.badlogic.gdx.math.Ellipse; import com.badlogic.gdx.math.GridPoint2; import com.badlogic.gdx.math.GridPoint3; import com.badlogic.gdx.graphics.GL20; import com.badlogic.gdx.graphics.GL30; import com.badlogic.gdx.graphics.GL31; import com.badlogic.gdx.graphics.GL32; import com.badlogic.gdx.math.Vector2; import com.badlogic.gdx.math.Vector3; import com.badlogic.gdx.math.Rectangle; import com.badlogic.gdx.utils.CharArray; import com.badlogic.gdx.utils.BooleanArray; import com.badlogic.gdx.utils.IntArray; import com.badlogic.gdx.utils.FloatArray; import com.badlogic.gdx.utils.ByteArray; import com.badlogic.gdx.utils.ShortArray; class Reference {\n' + ''.join(bits_cases.helpers('java')) + ''.join(vector_cases.helpers('java')) + ''.join(rectangle_cases.helpers('java')) + ''.join(queue_cases.helpers('java')) + ''.join(unicode_cases.helpers('java')) + ''.join(counter_cases.helpers('java')) + interpolation_cases.helpers('java') + arrays_cases.helpers('java') + geometry_cases.helpers('java') + contracts_cases.helpers('java') + collections_cases.helpers('java') + array_extra_cases.helpers('java') + color_cases.helpers('java') + records_cases.helpers('java') + object_array_cases.helpers('java') + 'public static void main(String[] args) {\n'
-                        + ''.join(f'probeBatch{i}();\n' for i in range(0, len(probes), 200)) + '}\n' + ''.join('static void probeBatch' + str(i) + '() {\n' + ''.join(f'System.out.println({expr});\n' for _, _, expr in probes[i:i+200]) + '}\n' for i in range(0, len(probes), 200)) + '}\n')
+    classes = {
+        'math.collision': collision_cases.CLASSES,
+        'math': ('Plane', 'Affine2', 'Matrix3', 'WindowedMean', 'FloatCounter', 'MathUtils',
+                 'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3', 'Vector2', 'Vector3', 'Rectangle'),
+        'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
+        'utils': ('Bits', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
+                  'ObjectIntMap', 'ObjectFloatMap', 'IntMap', 'IntIntMap', 'IntFloatMap', 'Array',
+                  'CharArray', 'BooleanArray', 'IntArray', 'FloatArray', 'ByteArray', 'ShortArray'),
+    }
+    imports = ''.join(f'import com.badlogic.gdx.{package}.{name};\n'
+                      for package, names in classes.items() for name in names)
+    # Keep the reference's main method below the JVM bytecode limit.
+    batches = range(0, len(probes), 200)
+    with upstream.open('w') as java:
+        java.write(imports + interpolation_cases.java_imports() + contracts_cases.java_imports()
+                   + records_cases.java_imports() + 'class Reference {\n')
+        java.writelines(client_helpers('java'))
+        java.write('public static void main(String[] args) {\n')
+        java.writelines(f'probeBatch{i}();\n' for i in batches)
+        java.write('}\n')
+        for i in batches:
+            java.write(f'static void probeBatch{i}() {{\n')
+            java.writelines(f'System.out.println({expr});\n' for _, _, expr in probes[i:i + 200])
+            java.write('}\n')
+        java.write('}\n')
     client.write_text('import {print} from "ziran";\n'
                       + f'import {{Vector2, Rectangle}} from "{ROOT}/modules/gdx/gdx.c";\n'
-                      + f'import {{Vector3}} from "{ROOT}/modules/gdx/vector3.c";\n'
+                      + f'import {{Vector3, Plane, {", ".join(collision_cases.CLASSES)}}} from "{ROOT}/modules/gdx/vector3.c";\n'
                       + f'import {{IntArray, FloatArray, ByteArray, ShortArray, CharArray, BooleanArray}} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{GL20, GL30, GL31, GL32}} from "{ROOT}/modules/gdx/gl.c";\n'
                       + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
-                      + f'import {{MathUtils, WindowedMean, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
+                      + f'import {{Affine2, Matrix3, MathUtils, WindowedMean, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
                       + f'import {{ {contracts_cases.exports().replace("ModelTexture, ", "")} }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{Bits, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
-                      + ''.join(bits_cases.helpers('typescript')) + ''.join(vector_cases.helpers('typescript')) + ''.join(rectangle_cases.helpers('typescript')) + ''.join(queue_cases.helpers('typescript')) + ''.join(unicode_cases.helpers('typescript')) + ''.join(counter_cases.helpers('typescript')) + interpolation_cases.helpers('typescript') + arrays_cases.helpers('typescript') + geometry_cases.helpers('typescript') + collections_cases.helpers('typescript') + array_extra_cases.helpers('typescript') + contracts_cases.helpers('typescript') + color_cases.helpers('typescript') + records_cases.helpers('typescript') + object_array_cases.helpers('typescript')
+                      + ''.join(client_helpers('typescript'))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client
 
@@ -410,6 +456,21 @@ def additional_inputs():
         with path.open('rb') as source:
             result[str(path.relative_to(ROOT))] = hashlib.file_digest(source, 'sha256').hexdigest()
     return result
+
+
+def core_inventory(rows):
+    api = {}
+    packages = defaultdict(Counter)
+    for line in sorted(rows):
+        package, kind, signature = line.split('\t')
+        key = signature.partition(':')[0]
+        if key in api:
+            raise ValueError(f'Duplicate libGDX core inventory ID {key}')
+        packages[package][kind] += 1
+        api[key] = dict(kind=kind, signature=signature, status='untested')
+    if len(api) != CORE_IDS:
+        raise ValueError(f'libGDX {VERSION} inventory has {len(api)} IDs, expected {CORE_IDS}')
+    return api, packages
 
 
 def main():
@@ -440,23 +501,20 @@ def main():
             args.output.with_suffix('.extra-inputs.json').write_text(json.dumps(extra_inputs, indent=2) + '\n')
     jar = reference()
     java = ['java', '-cp', jar]
-    api = {}
-    packages = defaultdict(Counter)
-    for line in sorted(lines(*java, HERE / 'Inventory.java', jar)):
-        package, kind, signature = line.split('\t')
-        packages[package][kind] += 1
-        api[signature.split(':')[0]] = dict(kind=kind, signature=signature, status='untested')
+    api, packages = core_inventory(lines(*java, HERE / 'Inventory.java', jar))
     probes = list(cases())
     with TemporaryDirectory() as tmp:
         frontend = frontend_checks(Path(tmp), args.targets, args.lua_reference)
         upstream, client = client_sources(tmp, probes)
         expected = lines(*java, upstream)
-        actual = lines(ROOT / 'ziran', 'run', client)
-        java_client = lines(ROOT / 'ziran', 'run', upstream)
+        ts_image = client_image(Path(tmp), client)
+        java_image = client_image(Path(tmp), upstream)
+        actual = lines(ROOT / 'ziran', 'run', ts_image)
+        java_client = lines(ROOT / 'ziran', 'run', java_image)
         targets = {}
         if args.targets:
-            for name, source in [('Java', upstream), ('TypeScript', client)]:
-                for target, values in target_results(Path(tmp), source, len(probes)).items():
+            for name, image in [('Java', java_image), ('TypeScript', ts_image)]:
+                for target, values in target_results(image, len(probes)).items():
                     if len(values) != len(probes):
                         raise RuntimeError(f'Incomplete {name} on {target} results: {len(values)}')
                     targets[f'{name} on {target}'] = values

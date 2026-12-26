@@ -58,7 +58,7 @@
   };
   const root = document.querySelector(".sampler");
   root.innerHTML = `
-<div class="sample-head"><label for="sample-task">Source example</label><select id="sample-task"><option value="color">RGB to hex</option><option value="time">Leap day</option><option value="csv">Read CSV</option></select></div>
+<div class="sample-head"><label for="sample-task">Code explorer</label><select id="sample-task"><option value="color">RGB to hex</option><option value="time">Leap day</option><option value="csv">Read CSV</option></select></div>
 <div class="sample-langs" role="radiogroup" aria-label="Source language">${Object.entries(
     languages
   )
@@ -67,12 +67,26 @@
         `<label><input type="radio" name="sample-language" value="${id}"><span>${name}</span></label>`
     )
     .join("")}</div>
-<div class="sample-file"><a></a><button type="button">Copy source</button></div>
-<pre tabindex="0" aria-label="Source code"><code></code></pre>
-<div class="sample-result"><div class="sample-file"><span>Terminal</span><button type="button">Copy command</button></div>
-<code class="sample-run"></code><div class="sample-label">Expected output</div><samp></samp></div>
+<div class="sample-panes"><div><div class="sample-file"><a></a><button type="button">Copy source</button></div>
+<pre tabindex="0" aria-label="Source code"><code></code></pre></div>
+<details class="compare"><summary>Compare languages</summary>
+<select aria-label="Comparison language">${Object.entries(languages)
+    .map(([id, [name]]) => `<option value="${id}">${name}</option>`)
+    .join("")}</select>
+<pre tabindex="0" aria-label="Comparison source"><code></code></pre></details></div>
+<div class="sample-result"><div class="sample-label">Expected output</div><samp></samp><details><summary>Run locally</summary><div class="sample-file"><span>Terminal</span><button type="button">Copy command</button></div>
+<code class="sample-run"></code></details></div>
 <div class="sample-links"><a></a><a></a></div><span class="sample-status" role="status"></span>`;
   const picker = root.querySelector("select");
+  const comparison = root.querySelector(".compare select");
+  const alternate = root.querySelector(".compare code");
+  comparison.value = "python";
+  if (
+    root.matches(".examples-title + .sampler") &&
+    matchMedia("(min-width: 960px)").matches
+  ) {
+    root.querySelector(".compare").open = true;
+  }
   const inputs = [...root.querySelectorAll("input")];
   const source = root.querySelector("pre code");
   const run = root.querySelector(".sample-run");
@@ -92,6 +106,16 @@
     source.textContent = sources[task][file];
     source.className = `language-${grammar}`;
     window.Prism?.highlightElement(source);
+    for (const option of comparison.options) {
+      option.disabled = option.value === lang;
+    }
+    if (comparison.value === lang) {
+      comparison.value = lang === "python" ? "ts" : "python";
+    }
+    const [, otherFile, otherGrammar] = languages[comparison.value];
+    alternate.textContent = sources[task][otherFile];
+    alternate.className = `language-${otherGrammar}`;
+    window.Prism?.highlightElement(alternate);
     run.textContent = `./ziran run ${path}`;
     const output = root.querySelector("samp");
     output.textContent = outputs[task];

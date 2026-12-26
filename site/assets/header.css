@@ -12,18 +12,18 @@
 }
 :root {
   color-scheme: light;
-  --site-bg: #f8faf7;
+  --site-bg: #faf9f1;
   --site-surface: #fff;
-  --site-soft: #eaf1eb;
-  --site-ink: #182f29;
+  --site-soft: #ebefe4;
+  --site-ink: #102f29;
   --site-muted: #50655e;
   --site-line: #d8e3dc;
-  --site-accent: #12684f;
+  --site-accent: #00664f;
   --site-width: 1320px;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --site-bg: #0f1b18;
+  --site-bg: #091b1b;
   --site-surface: #14221e;
   --site-soft: #20352d;
   --site-ink: #eaf5ee;
@@ -176,7 +176,7 @@
   font: inherit;
   color: inherit;
 }
-@media (max-width: 1110px) {
+@media (max-width: 920px) {
   .site-header-inner {
     min-height: 66px;
     gap: 16px;
@@ -234,5 +234,99 @@
   .site-header .menu-button {
     font-size: 0;
     gap: 0;
+  }
+}
+.site-header {
+  background: var(--site-bg);
+  z-index: 10;
+}
+.site-brand {
+  font-weight: 750;
+  letter-spacing: -0.06em;
+}
+.nav-more {
+  position: relative;
+}
+.nav-more summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 12px 0;
+}
+.nav-more summary::-webkit-details-marker {
+  display: none;
+}
+.nav-more summary::after {
+  content: "⌄";
+  margin-left: 0.4em;
+}
+.nav-more:is([open], :has([aria-current])) summary {
+  color: var(--site-accent);
+}
+.nav-more div {
+  position: absolute;
+  top: 100%;
+  left: -1rem;
+  min-width: 12rem;
+  padding: 0.5rem;
+  border: 1px solid var(--site-line);
+  background: var(--site-surface);
+  border-radius: 16px;
+  box-shadow: 0 14px 40px #031f2120;
+}
+.nav-more div a {
+  height: 44px;
+  padding: 0 0.75rem;
+  border-radius: 10px;
+}
+.nav-more div a:hover {
+  background: var(--site-soft);
+}
+.site-header .external {
+  margin-left: auto;
+  border: 1px solid var(--site-line);
+  border-radius: 24px;
+  padding: 0 16px;
+  height: 42px;
+  color: var(--site-ink);
+}
+@media (min-width: 921px) {
+  .site-header .header-nav {
+    justify-content: center;
+    margin-left: 2vw;
+    gap: clamp(12px, 2.2vw, 36px);
+  }
+}
+@media (max-width: 920px) {
+  .nav-more {
+    display: contents;
+  }
+  .nav-more summary {
+    padding-left: 12px;
+  }
+  .nav-more div {
+    position: static;
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    box-shadow: none;
+  }
+  .site-header .external {
+    margin: 0;
+    justify-content: center;
+  }
+  .site-header .header-nav {
+    align-items: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root {
+    scroll-behavior: auto;
+  }
+  body *,
+  body *::before,
+  body *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

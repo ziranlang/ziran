@@ -1151,3 +1151,27 @@ main nav a[aria-current="page"] {
     font-size: 0.8rem;
   }
 }
+body {
+  font-family: Manrope, system-ui, sans-serif;
+}
+main :is(.catalog-hero, .hero-band, .detail-hero) h1,
+main #paired h1,
+main #comparison .hero h1 {
+  font:
+    550 clamp(2.5rem, 5vw, 4.6rem)/1.04 Newsreader,
+    Georgia,
+    serif;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+}
+.catalog-hero .catalog-panel {
+  background: var(--site-soft);
+  border-radius: 22px;
+}
+main :is(.catalog-bar, .filter-bar) {
+  border-radius: 16px;
+}
+main :is(input[type="search"], select) {
+  border-radius: 12px;
+  min-height: 44px;
+}

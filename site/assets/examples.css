@@ -141,3 +141,30 @@ main button:hover {
     font-size: 1.9rem;
   }
 }
+.examples-title h1,
+.live-title {
+  font:
+    550 clamp(2.75rem, 5.5vw, 5rem)/1.05 Newsreader,
+    Georgia,
+    serif;
+  letter-spacing: -0.055em;
+  margin: 0;
+}
+.examples-title {
+  margin-block: 2.6rem 1.5rem;
+}
+.examples-title a {
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+}
+.example-controls {
+  background: var(--site-soft);
+  padding: 1rem;
+  border-radius: 18px;
+  margin: 1.5rem 0;
+}
+.examples-grid article {
+  border-radius: 18px;
+  overflow: hidden;
+}

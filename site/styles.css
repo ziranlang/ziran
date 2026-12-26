@@ -2026,3 +2026,81 @@ footer {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* Guides and reading surfaces */
+body {
+  font-family: Manrope, system-ui, sans-serif;
+}
+.article-head h1,
+.docs-home h1,
+.article-body h2 {
+  letter-spacing: -0.045em;
+  line-height: 1.06;
+}
+.article-head h1,
+.docs-home h1 {
+  font-size: clamp(2.6rem, 6vw, 5rem);
+}
+.article-body {
+  line-height: 1.8;
+}
+.article-body pre {
+  border-radius: 14px;
+}
+.docs-home .docs-feature {
+  background: var(--site-soft);
+  border-radius: 24px;
+  border: 0;
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+  gap: 2rem;
+}
+.docs-feature .btn {
+  border-radius: 99px;
+  margin-right: 1rem;
+}
+.docs-feature div > a:not(.btn) {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.docs-home .docs-card-grid {
+  gap: 1rem;
+  counter-reset: guide;
+}
+.docs-home .docs-card-grid > a {
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  counter-increment: guide;
+}
+.docs-card-grid > a span::before {
+  content: counter(guide, decimal-leading-zero) " / ";
+  color: var(--rust);
+}
+.docs-home .docs-card-grid > a:hover {
+  border-color: var(--accent);
+  background: var(--site-soft);
+}
+#guide-search {
+  border: 1px solid var(--muted);
+  border-radius: 24px;
+  background: var(--surface);
+  font: inherit;
+  color: inherit;
+  padding: 0.55rem 1rem;
+  width: min(100%, 26rem);
+  margin: 0 1rem 1rem 0;
+}
+#guide a[hidden] {
+  display: none;
+}
+
+.docs-home .docs-card-grid > a {
+  position: relative;
+  padding-right: 3rem;
+}
+.docs-home .docs-card-grid b {
+  position: absolute;
+  right: 1.25rem;
+  top: 1rem;
+  font-size: 1.4rem;
+}

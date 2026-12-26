@@ -977,3 +977,34 @@ dd {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.benchmark-controls {
+  background: #103833;
+  color: #daeee6;
+  border-radius: 20px;
+  padding: clamp(0.85rem, 2vw, 1.6rem);
+  gap: 1rem;
+  margin-block: 1rem 2rem;
+}
+.benchmark-controls label {
+  font-weight: 700;
+  min-width: 0;
+  color: #daeee6;
+}
+.benchmark-controls select {
+  border-color: #567b70;
+  background: #1e4740;
+  color: white;
+  color-scheme: dark;
+  font-weight: 600;
+}
+.benchmark-controls select:focus-visible {
+  outline-color: #a3f2ca;
+}
+#paired-context,
+.pair-note {
+  max-width: 76ch;
+  line-height: 1.7;
+}
+main table {
+  font-variant-numeric: tabular-nums;
+}

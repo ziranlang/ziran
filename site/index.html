@@ -11,9 +11,9 @@
     <title>Ziran — Build portable apps</title>
     <link rel="canonical" href="https://ziran-lang.org/" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
-    <script src="assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="styles.css?v=f747ff90f05d" />
+    <script src="assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="styles.css?v=797976bf60d7" />
     <link rel="stylesheet" href="assets/guides.css?v=d51ac55e3218" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Ziran" />
@@ -48,12 +48,12 @@
       name="twitter:image:alt"
       content="Ziran’s green capybara above the Ziran wordmark on a pale mint background."
     />
-    <script defer src="site.js?v=8436dbe8f38c"></script>
+    <script defer src="site.js?v=eb495e352601"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
-    <link rel="stylesheet" href="assets/home.css?v=bc6b5677c6c5" />
-    <link rel="stylesheet" href="assets/sampler.css?v=04d6470089ed" />
-    <script defer src="assets/sampler.js?v=c125e3bd83d5"></script>
+    <link rel="stylesheet" href="assets/home.css?v=b190c54e6736" />
+    <link rel="stylesheet" href="assets/sampler.css?v=1eef92915da7" />
+    <script defer src="assets/sampler.js?v=2121adfc0e8f"></script>
   </head>
   <body class="home">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -75,16 +75,20 @@
           Menu
         </button>
         <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="index.html" aria-current="page">Home</a>
           <a href="get-started.html">Get started</a>
-          <a href="examples.html">Examples</a>
-          <a href="ui.html">UI</a>
           <a href="docs.html">Docs</a>
-          <a href="zx.html">Specification</a>
-          <a href="coverage.html">Coverage</a>
+          <a href="examples.html">Examples</a>
           <a href="core.html">Core</a>
           <a href="benchmarks.html">Benchmarks</a>
-          <a href="showcase.html">Showcase</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="ui.html">UI gallery</a>
+              <a href="showcase.html">Showcase</a>
+              <a href="coverage.html">Coverage</a>
+              <a href="zx.html">Specification</a>
+            </div>
+          </details>
           <a class="external" href="https://git.waozi.xyz/ziran/ziran"
             >Gitea <span aria-hidden="true">↗</span></a
           >
@@ -134,21 +138,18 @@
     <main id="main">
       <section class="intro" aria-labelledby="headline">
         <div>
-          <p class="eyebrow">Open-source application SDK</p>
-          <h1 id="headline">One app.<br /><em>One .zx image.</em></h1>
+          <p class="eyebrow">Open-source SDK</p>
+          <h1 id="headline">Six languages.<br /><em>One image.</em></h1>
           <p class="summary">
-            Ziran compiles your code and shared C99 modules into a portable program. Run
-            it on Linux or package the same image for the web and Android.
+            Ziran compiles your code into one portable <strong>.zx</strong> file for
+            Linux, the web and Android.
           </p>
           <div class="actions">
             <a class="btn btn-primary" href="get-started.html"
               >Get started <span aria-hidden="true">→</span></a
-            ><a class="btn" href="#setup"
-              >Build locally <span aria-hidden="true">↓</span></a
-            >
+            ><a class="btn" href="#setup">Build locally ↓</a>
           </div>
-          <a href="zx.html">ZX01 specification</a> ·
-          <a href="coverage.html">Compatibility reports</a>
+          <a href="coverage.html">Check language support →</a>
         </div>
         <div class="sampler" id="examples">
           <a href="core/color.html">View examples in six languages →</a>
@@ -160,8 +161,7 @@
           <h2 id="start-title">Run your first program</h2>
           <p>
             Install a C11 compiler, GNU Make 4.2+, Python 3, <code>ar</code> and
-            <code>pkg-config</code>. Build the tools, then run the example you selected
-            above.
+            <code>pkg-config</code>. The last command runs your selected example.
           </p>
           <pre
             tabindex="0"
@@ -232,100 +232,88 @@ make
         </svg>
       </section>
       <section id="why">
-        <p class="eyebrow">Project guide</p>
-        <h2>Plan your port</h2>
+        <h2>Inside Ziran</h2>
         <div class="paths">
           <article>
-            <h3>Check language support</h3>
-            <p>
-              Ziran supports parts of C99, JavaScript, TypeScript, Lua, Python and Java.
-              Check which features pass, fail or remain untested.
-            </p>
-            <a href="coverage.html#frontends">Language coverage →</a>
+            <h3>Languages</h3>
+            <a href="coverage.html#frontends">Compatibility reports →</a
+            ><a href="examples.html">Live examples →</a>
           </article>
           <article>
-            <h3>Find shared modules</h3>
-            <p>
-              Java and TypeScript games can share C99 vector math through libGDX. Trace
-              a package from the <a href="/modules">module inventory</a> to its
-              implementation.
-            </p>
-            <a href="/core">Explore the C99 core →</a>
+            <h3>Shared C99 core</h3>
+            <a href="/core">Explore APIs →</a><a href="/modules">Module inventory →</a>
           </article>
           <article>
-            <h3>Package for a target</h3>
-            <p>
-              Each host supplies device I/O. Check the providers your app needs before
-              building a web bundle, Android APK or
-              <a href="docs/architecture.html#native-compilation">native executable</a>.
-            </p>
-            <a href="docs/packaging.html">Packaging guide →</a>
+            <h3>Portable programs</h3>
+            <a href="zx.html">ZX01 specification →</a
+            ><a href="docs/packaging.html">Packaging guide →</a
+            ><a href="docs/architecture.html#native-compilation"
+              >Native compilation →</a
+            >
           </article>
         </div>
       </section>
       <section class="support-section" id="support" aria-labelledby="support-title">
         <div class="section-heading">
-          <p class="eyebrow">Support Ziran</p>
-          <h2 id="support-title">Support development</h2>
-          <p>
-            Ziran is independent, open-source work. If it is useful to you, a
-            contribution funds development, maintenance, and research.
-          </p>
+          <h2 id="support-title">Support Ziran</h2>
         </div>
-        <div class="support-grid">
-          <article>
-            <span class="support-label">Monero</span
-            ><button
-              class="support-address"
-              type="button"
-              data-coin="Monero"
-              data-address="48ms5LfFrPJ2LUvqP9Mm5BhDSnZnqu14jB8XpAukw3jDBKxRAxYvq3k4fEwXY7kCY3LrtycMUayJZR1YJuyvJHCDCcyw6pA"
-              data-qr="assets/support-monero.png"
-              aria-haspopup="dialog"
-              id="show-monero"
-              aria-labelledby="show-monero address-monero"
-              aria-label="Show Monero QR code and address"
-            >
-              <code id="address-monero"
-                >48ms5LfFrPJ2LUvqP9Mm5BhDSnZnqu14jB8XpAukw3jDBKxRAxYvq3k4fEwXY7kCY3LrtycMUayJZR1YJuyvJHCDCcyw6pA</code
+        <details>
+          <summary>Contribute to development</summary>
+          <div class="support-grid">
+            <article>
+              <span class="support-label">Monero</span
+              ><button
+                class="support-address"
+                type="button"
+                data-coin="Monero"
+                data-address="48ms5LfFrPJ2LUvqP9Mm5BhDSnZnqu14jB8XpAukw3jDBKxRAxYvq3k4fEwXY7kCY3LrtycMUayJZR1YJuyvJHCDCcyw6pA"
+                data-qr="assets/support-monero.png"
+                aria-haspopup="dialog"
+                id="show-monero"
+                aria-labelledby="show-monero address-monero"
+                aria-label="Show Monero QR code and address"
               >
-            </button>
-          </article>
-          <article>
-            <span class="support-label">Bitcoin</span
-            ><button
-              class="support-address"
-              type="button"
-              data-coin="Bitcoin"
-              data-address="bc1qxzcetg50f6epgddc09n82xqn3zswlmk44235y5"
-              data-qr="assets/support-bitcoin.png"
-              aria-haspopup="dialog"
-              id="show-bitcoin"
-              aria-labelledby="show-bitcoin address-bitcoin"
-              aria-label="Show Bitcoin QR code and address"
-            >
-              <code id="address-bitcoin"
-                >bc1qxzcetg50f6epgddc09n82xqn3zswlmk44235y5</code
+                <code id="address-monero"
+                  >48ms5LfFrPJ2LUvqP9Mm5BhDSnZnqu14jB8XpAukw3jDBKxRAxYvq3k4fEwXY7kCY3LrtycMUayJZR1YJuyvJHCDCcyw6pA</code
+                >
+              </button>
+            </article>
+            <article>
+              <span class="support-label">Bitcoin</span
+              ><button
+                class="support-address"
+                type="button"
+                data-coin="Bitcoin"
+                data-address="bc1qxzcetg50f6epgddc09n82xqn3zswlmk44235y5"
+                data-qr="assets/support-bitcoin.png"
+                aria-haspopup="dialog"
+                id="show-bitcoin"
+                aria-labelledby="show-bitcoin address-bitcoin"
+                aria-label="Show Bitcoin QR code and address"
               >
-            </button>
-          </article>
-          <article>
-            <span class="support-label">Lightning</span
-            ><button
-              class="support-address"
-              type="button"
-              data-coin="Lightning"
-              data-address="waozi@cake.cash"
-              data-qr="assets/support-lightning.png"
-              aria-haspopup="dialog"
-              id="show-lightning"
-              aria-labelledby="show-lightning address-lightning"
-              aria-label="Show Lightning QR code and address"
-            >
-              <code id="address-lightning">waozi@cake.cash</code>
-            </button>
-          </article>
-        </div>
+                <code id="address-bitcoin"
+                  >bc1qxzcetg50f6epgddc09n82xqn3zswlmk44235y5</code
+                >
+              </button>
+            </article>
+            <article>
+              <span class="support-label">Lightning</span
+              ><button
+                class="support-address"
+                type="button"
+                data-coin="Lightning"
+                data-address="waozi@cake.cash"
+                data-qr="assets/support-lightning.png"
+                aria-haspopup="dialog"
+                id="show-lightning"
+                aria-labelledby="show-lightning address-lightning"
+                aria-label="Show Lightning QR code and address"
+              >
+                <code id="address-lightning">waozi@cake.cash</code>
+              </button>
+            </article>
+          </div>
+        </details>
         <dialog
           class="support-dialog"
           tabindex="-1"

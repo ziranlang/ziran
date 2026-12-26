@@ -1,6 +1,9 @@
 .home {
-  font-family: Manrope, system-ui, sans-serif;
-  font-size: 1rem;
+  font:
+    500 1rem/1.6 Manrope,
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
 }
 .home main > section {
   padding-block: clamp(2.5rem, 5vw, 5rem);
@@ -9,150 +12,183 @@
 .workbench,
 .paths {
   display: grid;
-  gap: clamp(2rem, 5vw, 5rem);
-}
-.intro,
-.workbench {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
   align-items: center;
+  gap: 4vw;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
 }
-.intro {
-  font-size: 0.9rem;
-  font-weight: 650;
-  color: var(--muted);
-  background: radial-gradient(
-    ellipse 45% 65% at 73% 50%,
-    color-mix(in srgb, var(--accent) 10%, transparent),
-    transparent
-  );
+.home main > .intro {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(3rem, 6vw, 6rem) clamp(13rem, 17vw, 19rem);
+  border: 0;
+}
+.intro::before,
+.intro::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw);
+  background: linear-gradient(transparent 5%, #a4e1d536 45%, #ffdd9f66);
+}
+.intro::after {
+  top: auto;
+  height: clamp(225px, 19.375vw, 350px);
+  background: url(valley.svg) center bottom / max(1160px, 100%) 100% no-repeat;
+}
+[data-theme="dark"] .intro::after {
+  filter: brightness(0.71) saturate(0.92);
+}
+[data-theme="dark"] .intro::before {
+  background: linear-gradient(transparent, #155454 73%, #ba8357);
+}
+.home .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font: 700 0.76rem/1.5 monospace;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 1.3rem;
+}
+.home .eyebrow::before {
+  content: "";
+  width: 2.4rem;
+  height: 3px;
+  background: #ee8953;
 }
 .intro h1 {
-  color: var(--ink);
-  font-size: clamp(3rem, 6.65vw, 6rem);
-  letter-spacing: -0.05em;
+  font-size: clamp(3.6rem, 6.5vw, 5.85rem);
+  letter-spacing: -0.065em;
   line-height: 1;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.3rem;
+  font-weight: 550;
+}
+.intro h1 em {
+  color: var(--accent);
+  font-weight: 460;
 }
 .summary {
-  font-size: clamp(1rem, 1.4vw, 1.22rem);
-  font-weight: 500;
-  max-width: 46ch;
+  font-size: clamp(1rem, 1.4vw, 1.24rem);
+  max-width: 40ch;
+}
+.home .btn {
+  border-radius: 99px;
+  font-size: 0.95rem;
+  min-height: 50px;
+  padding-inline: 1.4rem;
+}
+.home .btn:not(.btn-primary) {
+  border-color: var(--muted);
+  background: var(--surface);
+}
+.home .btn:not(.btn-primary):hover {
+  background: var(--surface-muted);
+}
+.intro div > a,
+.workbench div > a,
+.paths a {
+  font-size: 0.9rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+.home main a:not(.btn):hover {
+  text-decoration: underline;
+}
+.home h2 {
+  font-size: clamp(2.1rem, 4vw, 3.7rem);
+  line-height: 1.08;
+  margin-bottom: 1rem;
+  letter-spacing: -0.05em;
 }
 .diagram {
   width: 100%;
+  max-width: 430px;
+  justify-self: center;
   color: var(--accent);
-}
-.home .eyebrow {
-  font:
-    700 0.78rem/1.5 ui-monospace,
-    monospace;
-  letter-spacing: 0.11em;
-  color: var(--accent);
-  text-transform: uppercase;
-  margin-bottom: 1rem;
-}
-.home .btn {
-  min-height: 46px;
-  font-size: 0.94rem;
-}
-.home h2 {
-  font-size: clamp(2.1rem, 3.5vw, 3.25rem);
-  line-height: 1.08;
-  margin-bottom: 1rem;
-  letter-spacing: -0.035em;
-}
-.home .section-heading {
-  max-width: 65ch;
-  margin: 0 0 1.5rem;
-}
-.workbench {
-  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
-  align-items: start;
 }
 .shell {
-  font-size: 0.82rem;
-  padding: 1rem;
-  margin-bottom: 1.25rem;
+  font-size: 0.85rem;
+  padding: 1.2rem;
+  border-radius: 14px;
   background: var(--site-soft);
-  border-left: 3px solid var(--accent);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .paths {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, 1fr);
+  align-items: stretch;
+  gap: 1rem;
   margin-top: 2rem;
-  gap: 2rem;
 }
 .paths article {
   border-top: 2px solid var(--accent);
-  padding-top: 1.5rem;
-  display: flex;
-  flex-direction: column;
+  padding-top: 1.4rem;
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
 }
 .paths h3 {
-  font-size: 1.7rem;
-  margin-bottom: 0.8rem;
+  font-size: 1.8rem;
+  margin-bottom: 0.45rem;
 }
-.paths p,
-.workbench p:not(.eyebrow) {
-  color: var(--muted);
-}
-.paths article > a,
-.workbench div > a {
+.support-section summary {
+  cursor: pointer;
+  color: var(--accent);
   font-weight: 700;
-  margin-top: auto;
+  padding-bottom: 1rem;
 }
-@media (max-width: 850px) {
+@media (max-width: 950px) {
   .intro,
   .workbench,
   .paths {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .diagram {
-    max-width: 440px;
-    justify-self: center;
-  }
-  .intro {
-    background: none;
-  }
-  .intro h1 {
-    font-size: clamp(2.8rem, 12vw, 5rem);
-  }
-  .summary {
-    max-width: 60ch;
-  }
-  .home .btn {
-    padding: 0.65rem 0.8rem;
-    font-size: 0.86rem;
-  }
-  .home .actions {
-    gap: 0.6rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-}
-.shell {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.home main > .intro {
-  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
-  gap: 3vw;
-}
-.intro h1 {
-  font-size: clamp(3rem, 5.7vw, 5.6rem);
-}
-.diagram {
-  max-width: 440px;
-  justify-self: center;
-}
-@media (max-width: 980px) {
-  .home main > .intro {
-    grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
   }
   .intro h1 {
-    font-size: clamp(2.7rem, 11vw, 5rem);
+    font-size: clamp(2.8rem, 12vw, 5.5rem);
+  }
+  .home main > .intro {
+    padding-block: 2.6rem 0;
+
+    gap: 0;
+  }
+  .intro::before,
+  .intro::after {
+    display: none;
+  }
+  .intro > div:first-child {
+    position: relative;
+    padding-bottom: 165px;
+  }
+  .intro .sampler {
+    margin-top: 1.5rem;
+  }
+  .intro > div:first-child::after {
+    content: "";
+    position: absolute;
+    inset: 0 calc(50% - 50vw);
+    z-index: -1;
+    background:
+      url(valley.svg) 19% bottom/max(900px, 100%) 165px no-repeat,
+      linear-gradient(transparent, #a4e1d536 55%, #ffdd9f66);
+  }
+  [data-theme="dark"] .intro > div:first-child::after {
+    background-image:
+      url(valley.svg), linear-gradient(transparent, #155454 73%, #ba8357);
+    filter: brightness(0.75);
+  }
+  .home .btn {
+    padding-inline: 1rem;
+    font-size: 0.88rem;
+  }
+  .home .actions {
+    gap: 0.55rem;
+  }
+  .home main {
+    width: min(700px, calc(100% - 36px));
+  }
+  .intro .summary {
+    max-width: 50ch;
   }
 }

@@ -973,3 +973,35 @@ footer {
     margin-left: 0;
   }
 }
+.hero-band .hero-panel,
+.detail-hero .hero-panel {
+  background: #103833;
+  color: #f3f9e7;
+  padding: 1.8rem 1.25rem;
+  border: 0;
+  border-radius: 22px;
+  --muted: #c1dfd0;
+  --text: #f3f9e7;
+  --accent: #a3f2ca;
+}
+.hero-panel .hero-stats strong {
+  color: #a3f2ca;
+  font:
+    550 clamp(2rem, 3.6vw, 3.25rem)/1 Newsreader,
+    Georgia,
+    serif;
+}
+.directory .module {
+  border-radius: 18px;
+  box-shadow: none;
+  border-top: 3px solid var(--accent);
+}
+.directory .module-name {
+  font: 600 1.65rem/1.2 monospace;
+  letter-spacing: -0.05em;
+}
+.directory .module-example {
+  padding: 0.6rem 0.85rem;
+  border-radius: 10px;
+  background: var(--site-soft);
+}

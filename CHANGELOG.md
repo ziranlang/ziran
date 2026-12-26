@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Explore Ziran with side-by-side code examples, searchable guides and simpler navigation.
 - Coverage now shows Unicode, international hostnames, packet codecs, Linux interoperability and six-language text examples.
 - TypeScript page scripts can traverse node lists with item(), forEach(), tree walkers and node iterators.
 - Scrolling reuses row styles and animation settings. Small finger movements and nested scrolling avoid rebuilding controls. Small edits reuse scroll boxes. Identical frames skip redraws and preserve pending repairs for older buffers. Web views reuse text measurements to lay out repeated labels faster.

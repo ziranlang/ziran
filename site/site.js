@@ -68,3 +68,18 @@
     block.appendChild(button);
   });
 })();
+const guideSearch = document.getElementById("guide-search");
+if (guideSearch) {
+  const guides = [...document.querySelectorAll("#guide .link-list a")];
+  guideSearch.hidden = false;
+  guideSearch.addEventListener("input", () => {
+    const query = guideSearch.value.trim().toLowerCase();
+    for (const guide of guides) {
+      guide.hidden = !guide.textContent.toLowerCase().includes(query);
+    }
+    const count = guides.filter((guide) => !guide.hidden).length;
+    guideSearch.nextElementSibling.textContent = query
+      ? `${count} matching ${count === 1 ? "guide" : "guides"}`
+      : "";
+  });
+}

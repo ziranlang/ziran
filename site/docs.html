@@ -11,13 +11,13 @@
     <title>Ziran documentation</title>
     <link rel="canonical" href="https://ziran-lang.org/docs" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
-    <script src="assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="styles.css?v=f747ff90f05d" />
+    <script src="assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="styles.css?v=797976bf60d7" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Ziran documentation" />
     <meta name="twitter:card" content="summary" />
-    <script defer src="site.js?v=8436dbe8f38c"></script>
+    <script defer src="site.js?v=eb495e352601"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -39,16 +39,20 @@
           Menu
         </button>
         <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="index.html">Home</a>
           <a href="get-started.html">Get started</a>
-          <a href="examples.html">Examples</a>
-          <a href="ui.html">UI</a>
           <a href="docs.html" aria-current="page">Docs</a>
-          <a href="zx.html">Specification</a>
-          <a href="coverage.html">Coverage</a>
+          <a href="examples.html">Examples</a>
           <a href="core.html">Core</a>
           <a href="benchmarks.html">Benchmarks</a>
-          <a href="showcase.html">Showcase</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="ui.html">UI gallery</a>
+              <a href="showcase.html">Showcase</a>
+              <a href="coverage.html">Coverage</a>
+              <a href="zx.html">Specification</a>
+            </div>
+          </details>
           <a class="external" href="https://git.waozi.xyz/ziran/ziran"
             >Gitea <span aria-hidden="true">↗</span></a
           >
@@ -97,7 +101,7 @@
     </header>
     <main id="main" class="docs-home">
       <div class="article-head">
-        <h1>Ziran documentation</h1>
+        <h1>Documentation</h1>
         <p>
           <a href="coverage.html">Language coverage</a> ·
           <a href="zx.html">ZX01 specification</a> ·
@@ -108,8 +112,9 @@
         <div>
           <p class="eyebrow">Quick start</p>
           <h2>Your first program</h2>
-          <p>Build a counter once. Run it on Linux, in a browser or on Android.</p>
+          <p>Run an example, then build a portable .zx file.</p>
           <a class="btn btn-primary" href="get-started.html">Get started →</a>
+          <a href="#guide">Find a guide ↓</a>
         </div>
         <div>
           <a href="docs/architecture.html"
@@ -129,39 +134,46 @@
           <a href="examples.html"
             ><span>Learn by doing</span><strong>Examples</strong>
             <p>Console programs, UI components and 3D scenes with verified output.</p>
-            <b>Browse examples →</b></a
+            <b aria-hidden="true">→</b></a
           >
           <a href="docs/typescript.html"
             ><span>Language</span><strong>Checked TypeScript</strong>
             <p>Type rules, supported syntax and compilation to ZX.</p>
-            <b>Read the reference →</b></a
+            <b aria-hidden="true">→</b></a
           >
           <a href="docs/java.html"
             ><span>Language</span><strong>Java source</strong>
             <p>Run the Java subset and libGDX bindings without a JVM.</p>
-            <b>Read the reference →</b></a
+            <b aria-hidden="true">→</b></a
           >
           <a href="docs/lua.html"
             ><span>Language</span><strong>Lua</strong>
             <p>Use LuaJIT extensions and share modules with TypeScript.</p>
-            <b>Read the reference →</b></a
+            <b aria-hidden="true">→</b></a
           >
 
           <a href="ui.html"
             ><span>Interface</span><strong>Ziran UI</strong>
             <p>Dialogs, pickers, rich text and Material themes.</p>
-            <b>Read the UI docs →</b></a
+            <b aria-hidden="true">→</b></a
           >
           <a href="docs/packaging.html"
             ><span>Projects</span><strong>Packaging</strong>
             <p>Project manifests, pinned packages and target builds.</p>
-            <b>Read the guide →</b></a
+            <b aria-hidden="true">→</b></a
           >
         </div>
       </section>
       <section class="docs-guide" id="guide">
         <div class="section-heading">
           <h2>Reference guides</h2>
+          <input
+            id="guide-search"
+            type="search"
+            aria-label="Filter reference guides"
+            placeholder="Find a guide…"
+            hidden
+          /><span role="status"></span>
         </div>
         <div class="link-list">
           <!-- generated:docs --><a href="docs/architecture.html"

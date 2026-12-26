@@ -69,6 +69,7 @@
 
     const menu = document.querySelector(".menu-button");
     const nav = document.getElementById("primary-nav");
+    const more = nav.querySelector(".nav-more");
     const isOpen = () => menu.getAttribute("aria-expanded") === "true";
     function closeMenu() {
       menu.setAttribute("aria-expanded", "false");
@@ -77,17 +78,26 @@
       menu.setAttribute("aria-expanded", String(!isOpen()));
     });
     document.addEventListener("click", (event) => {
-      if (!menu.contains(event.target)) {
+      if (!more.contains(event.target)) {
+        more.open = false;
+      }
+      if (!menu.contains(event.target) && !nav.contains(event.target)) {
         closeMenu();
       }
     });
     document.addEventListener("focusin", (event) => {
+      if (!more.contains(event.target)) {
+        more.open = false;
+      }
       if (!nav.contains(event.target) && event.target !== menu) {
         closeMenu();
       }
     });
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && isOpen()) {
+      if (event.key === "Escape" && more.open) {
+        more.open = false;
+        more.querySelector("summary").focus();
+      } else if (event.key === "Escape" && isOpen()) {
         closeMenu();
         menu.focus();
       }

@@ -1,4 +1,4 @@
-"""Publish measured Android constant access without crediting SDK inventory."""
+"""Publish measured Android field and type behavior without crediting declarations."""
 
 from collections import Counter
 from html import escape
@@ -39,9 +39,18 @@ def read_report():
     if Counter(row['kind'] for row in rows) != pin['reference']:
         raise ValueError('Android API kinds differ from the full inventory')
     probed = [field for probe in report['probes'] for field in probe['fields']]
+    types = []
+    for probe in report['probes']:
+        if 'types' in probe:
+            if (probe['fields'] or not probe['types'] or probe.get('classpath') != pin['sha256']
+                    or 'bootclasspath' in probe):
+                raise ValueError('Android class identity probe did not use the pinned jar')
+            types.extend(probe['types'])
+    probed.extend(types)
+    type_ids = set(types)
     measured = {row['id'] for row in rows if row['status'] != 'untested'}
     if len(set(probed)) != len(probed) or set(probed) != measured:
-        raise ValueError('Android probes do not match measured fields')
+        raise ValueError('Android probes do not match measured SDK entries')
     boot_fields = {field for probe in report['probes'] if probe.get('bootclasspath') == pin['sha256']
                    for field in probe['fields']}
     for row in rows:
@@ -49,16 +58,23 @@ def read_report():
             if row.get('backends'):
                 raise ValueError('Untested Android entry has executor results')
             continue
-        if row['kind'] != 'field' or set(row['backends']) != {'reference', 'zx', 'native', 'portable'}:
-            raise ValueError('Android field is missing an execution result')
+        if set(row['backends']) != {'reference', 'zx', 'native', 'portable'}:
+            raise ValueError('Android entry is missing an execution result')
+        if (row['status'] == 'pass') != all(value == 'pass' for value in row['backends'].values()):
+            raise ValueError('Android entry disagrees with its execution results')
+        if row['id'] in type_ids:
+            if (row['kind'] != 'type' or not row['id'].startswith(('android/', 'dalvik/', 'org/apache/', 'org/json/', 'org/xmlpull/'))
+                    or row['id'].replace('/', '.').replace('$', '.') != row['name']):
+                raise ValueError('Invalid Android class identity probe')
+            continue
+        if row['kind'] != 'field':
+            raise ValueError('Unsupported Android probe kind')
         key, descriptor = row['id'].rsplit(':', 1)
-        if (descriptor not in ('I', 'B', 'S', 'C', 'D', 'F', 'Z', 'Ljava/lang/String;')
+        if (descriptor not in ('I', 'B', 'S', 'C', 'D', 'F', 'J', 'Z', 'Ljava/lang/String;')
                 or key.replace('/', '.').replace('$', '.').replace('#', '.') != row['name']):
             raise ValueError('Unsupported Android constant descriptor or name')
         if not key.startswith('android/') and row['id'] not in boot_fields:
             raise ValueError('Unverified Android boot class path constant')
-        if (row['status'] == 'pass') != all(value == 'pass' for value in row['backends'].values()):
-            raise ValueError('Android field disagrees with its execution results')
     return report
 
 
@@ -78,10 +94,12 @@ def content(report, scorecard, explorer):
         cells = ''.join(f'<td><a href="?category={label}&amp;state={state}#android-features">{totals[state]:,}</a></td>'
                         for state in ('pass', 'fail', 'untested'))
         rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
+    types = ('Class checks resolve a binary name through its class loader, compare object identity, '
+             'name and modifiers, and reject null instances. ' if any(p.get('types') for p in report['probes']) else '')
     return (f'<section id="android"><h1>Android APIs</h1><div class="standards-grid">{card}</div>'
-            '<p>Passing fields match the pinned Android SDK in ZX, native and portable execution. '
+            '<p>Passing entries match the pinned Android SDK in ZX, native and portable execution. '
             'Probes exercise public compile-time constants, including shared Java fields when selected. '
-            'Classes, constructors, methods and other fields remain untested.</p>'
+            f'{types}Constructors, methods and other fields remain untested.</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">API kind</th>'
             '<th scope="col">Passed</th><th scope="col">Failing</th><th scope="col">Untested</th>'
             f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
@@ -89,7 +107,7 @@ def content(report, scorecard, explorer):
             + '<details><summary>Reproduce / source hashes</summary>'
             '<pre><code>npm run coverage:android -- --report site/assets/android-coverage.json\n'
             'python3 scripts/site_coverage.py render</code></pre>'
-            '<p>javac compiles each probe against android.jar; the reference JVM runs without that jar. '
+            '<p>javac compiles each probe against android.jar. Only class identity probes load the jar at runtime. '
             'No SDK stub methods are executed. Inventory decoding adds no passing credit.</p>'
             f'<p>Android {escape(report["pin"]["android_version"])} · API {escape(report["pin"]["api_level"])}</p>'
             f'<p class="digest">android.jar SHA-256 {report["pin"]["sha256"]}</p>'

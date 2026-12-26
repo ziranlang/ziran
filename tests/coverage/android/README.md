@@ -1,7 +1,7 @@
 # Android
 
 `npm run coverage:android -- --report /tmp/android-coverage.json` measures
-Android constant access against the full pinned public API inventory.
+Android constant access and class identity against the full pinned public API inventory.
 `npm run coverage:android` runs the same comparisons without saving a report.
 `python3 tests/coverage/android/run.py --inventory-only` checks inventory
 integrity without exercising APIs or adding passing credit.
@@ -19,30 +19,39 @@ integrity without exercising APIs or adding passing credit.
   methods, `<clinit>` and the five package-private annotation stubs shipped
   in the jar are not public API and stay uncounted.
 - Metric semantics: `total` includes all 99,518 pinned API elements.
-  `verified` counts individual constant fields whose Java access expressions
+  `verified` counts individual fields and types whose Java expressions
   match javac and execute successfully on ZX, native and portable runtimes.
   All three paths must agree. Inventory decoding adds no passing credit.
 - The C99 Java frontend resolves public static final `ConstantValue` fields
-  for strings and primitive types except `long`. The sorted index joins
-  25,431 SDK constants with the JDK table. The two APIs share 669 fields.
+  for strings and primitive types. It accepts `long` constants only between
+  −(2⁵³−1) and 2⁵³−1, the exact range supported for Java integer literals.
+  The remaining 26 long constants stay untested. The sorted index joins
+  25,671 SDK-only constants with the JDK table. The two APIs share 669 fields.
   Regenerate the index after changing `tests/coverage/java/constants.tsv`. Fully qualified names,
   explicit class imports, package wildcard imports and static imports resolve
   to their pinned values while retaining the declared Java type. Generate
-  `src/compiler/frontends/java/android_constants.h` with
-  `python3 tests/coverage/android/constants.py`; `--check` verifies reproducibility.
-  This is compile-time constant support, not an Android JVM or framework host.
+  `android_constants.h` and `android_types.h` under `src/compiler/frontends/java`
+  with `python3 tests/coverage/android/constants.py`. Add `--check` to verify both.
 - The behavior runner generates comparison programs from the pinned jar and
   compiles them independently with javac against that jar. Each field has its
   own assertion and backend outcomes. For batches outside `android.*`, javac
-  uses the pinned jar as its boot class path so java.base cannot mask SDK fields. The reference JVM runs without
-  `android.jar`, so SDK stub method execution cannot produce passing results.
-  Imports and fully qualified access alternate between batches. Reference
-  access failures stay untested; Ziran compilation or execution failures fail
-  the affected fields. Other fields, types, constructors and methods stay
-  untested. Passing fields do not establish compatibility with Android apps.
+  uses the pinned jar as its boot class path so java.base cannot mask SDK fields.
+  Field probes run without `android.jar` on the reference JVM. Imports and
+  fully qualified access alternate between batches.
+- Type probes load the pinned jar without initializing the classes. The JVM
+  and Ziran each have to load the binary name through the class loader,
+  match the class literal by identity, return the correct binary name and
+  modifiers, and reject `null` as an instance. Nested modifiers come from
+  `InnerClasses`. Only publicly accessible classes in `android`, `dalvik`,
+  `org.apache`, `org.json` and `org.xmlpull` are selected. JVM bootstrap
+  classes and protected nested classes receive no credit from this test.
+  These probes never invoke Android stub methods. They do not measure an
+  Android device's framework class loader, constructors or method behavior.
+- Reference access failures stay untested. Ziran compilation or execution
+  failures fail the affected entries. All other APIs remain untested.
 - Compiler, runtime and header inputs are frozen for the measurement, with
   source and artifact hashes recorded in the report. Sources are regenerated
-  deterministically; the report records each executed probe's hash and field
+  deterministically. The report records each executed probe's hash and API
   IDs. The website uses the same report for the ring and searchable inventory.
 
 Current inventory: 6435 types, 5645 constructors, 54641 methods and 32797
@@ -68,10 +77,14 @@ that fails decode validation.
 ## Focused SDK measurement and benchmarks
 
 Run `node tests/coverage/android/behavior.ts --additional --report "$TMPDIR/android-additional.json" --benchmark tests/benchmarks/coverage/android-sdk.json`
-to exercise fields beyond the original `android.*` int and string set.
+to exercise non-long fields beyond the original `android.*` int and string set.
+Use `--long` to isolate exact long constants and `--types` to isolate class
+behavior. Save each focused benchmark separately, e.g. `android-long.json`
+and `android-types.json` in `tests/benchmarks/coverage`. The checked-in
+`android-types-sample.json` uses `--types --limit 160` across all five namespaces.
 The focused report retains all 99,518 entries and leaves every other row
 untested. It cannot replace a full measurement. Omit `--additional` to time
-all supported fields. Each batch warms up once and runs nine more times
+all supported fields and classes. Each batch warms up once and runs nine more times
 with rotating executor order. Every output must match the reference.
 Samples sum process launch through exit including stdout across batches.
 Compilation is excluded. javac may fold constant comparisons, so these are

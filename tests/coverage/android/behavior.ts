@@ -1,4 +1,4 @@
-// Java constant expressions are checked by javac against the pinned SDK jar.
+// Java constant expressions and non-initializing class loads use the pinned SDK jar.
 // Identical sources then run through all three ZX execution paths.
 import fs from "node:fs";
 import os from "node:os";
@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth | --additional] [--benchmark FILE]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth | --additional | --types | --long] [--benchmark FILE]"
   );
 }
 const limit = args.includes("--limit")
@@ -46,6 +46,7 @@ type Row = {
   value?: string | number | boolean;
   type?: string;
   shared?: boolean;
+  modifiers?: number;
   status?: string;
   backends?: Record<string, string>;
   detail?: string;
@@ -53,6 +54,12 @@ type Row = {
 
 function assertion(row: Row, owner: string) {
   const field = `${owner}.${row.field}`;
+  if (row.type === "long") {
+    if (!Number.isSafeInteger(row.value)) {
+      throw Error(`Inexact SDK long constant ${row.id}`);
+    }
+    return `${field} == ${row.value}L`;
+  }
   if (row.type === "float" || row.type === "double") {
     if (row.value === "NaN") {
       return `${field} != ${field}`;
@@ -84,16 +91,34 @@ try {
   if (!rows.length) {
     throw Error("Empty Android inventory");
   }
-  const candidates = rows
+  const additional = args.includes("--additional");
+  const types = args.includes("--types");
+  const longs = args.includes("--long");
+  if ([bluetooth, additional, types, longs].filter(Boolean).length > 1) {
+    throw Error("Select one Android probe scope");
+  }
+  const fields = rows
     .filter(
       (row) =>
         row.type &&
-        (!args.includes("--additional") ||
+        (!longs || row.type === "long") &&
+        (!additional || row.type !== "long") &&
+        (!additional ||
           !row.id.startsWith("android/") ||
           !["int", "String"].includes(row.type))
     )
     .sort((a, b) => a.id.localeCompare(b.id))
-    .slice(0, limit);
+    .slice(0, types ? 0 : limit);
+  const classesToTest = rows
+    .filter((row) => !additional && !bluetooth && !longs && row.modifiers !== undefined)
+    // Exercise every namespace in the first batch, including the small packages.
+    .sort(
+      (a, b) =>
+        Number(a.id.startsWith("android/")) - Number(b.id.startsWith("android/")) ||
+        a.id.localeCompare(b.id)
+    )
+    .slice(0, limit - fields.length);
+  const candidates = [...fields, ...classesToTest];
   if (!candidates.length) {
     throw Error("No Android probes selected");
   }
@@ -109,6 +134,8 @@ try {
     sha256: string;
     fields: string[];
     bootclasspath?: string;
+    classpath?: string;
+    types?: string[];
   }[] = [];
   const benchmark = args.includes("--benchmark")
     ? args[args.indexOf("--benchmark") + 1]
@@ -125,8 +152,9 @@ try {
     }
     const id = `AndroidBatch${batch++}`;
     // Alternate fully qualified and explicitly imported nested class access.
-    const imported = batch % 2 === 0;
-    const owners = [...new Set(selected.map((row) => row.owner!))];
+    const checkType = selected[0].kind === "type";
+    const imported = !checkType && batch % 2 === 0;
+    const owners = checkType ? [] : [...new Set(selected.map((row) => row.owner!))];
     const names = new Map<string, string[]>();
     for (const owner of owners) {
       const simple = owner.slice(owner.lastIndexOf(".") + 1);
@@ -142,15 +170,33 @@ try {
           );
         })
       : [];
+    const assertions = selected.map((row, index) => {
+      let test;
+      if (checkType) {
+        // loadClass resolves the binary name without initializing an SDK stub.
+        // An unrecognized or bootstrap-loaded class cannot pass this probe.
+        const cls = `${row.name}.class`;
+        const binary = JSON.stringify(row.id.replaceAll("/", "."));
+        test = `${cls}.getClassLoader().loadClass(${binary}) == ${cls} && ${cls}.getName().equals(${binary}) && ${cls}.getModifiers() == ${row.modifiers} && !${cls}.isInstance(null)`;
+      } else {
+        const owner = row.owner!;
+        test = assertion(
+          row,
+          imports.includes(owner) ? owner.slice(owner.lastIndexOf(".") + 1) : owner
+        );
+      }
+      return `System.out.println("${index}:" + (${test}));`;
+    });
     const source = `${imports.map((owner) => `import ${owner};\n`).join("")}public class ${id} {
-      public static void main(String[] args) {
-        ${selected.map((row, index) => `System.out.println("${index}:" + (${assertion(row, imports.includes(row.owner!) ? row.owner!.slice(row.owner!.lastIndexOf(".") + 1) : row.owner!)}));`).join("\n")}
+      public static void main(String[] args)${checkType ? " throws Exception" : ""} {
+        ${assertions.join("\n")}
       }
     }\n`;
     const file = path.join(directory, `${id}.java`);
     fs.writeFileSync(file, source);
     let reference: string;
-    const boot = selected.some((row) => !row.id.startsWith("android/"));
+    const classpath = checkType ? [classes, jar].join(path.delimiter) : classes;
+    const boot = !checkType && selected.some((row) => !row.id.startsWith("android/"));
     try {
       // A classpath entry cannot override java.base. Use the pinned SDK as
       // javac's boot class path for fields shared with the Java frontend.
@@ -158,16 +204,15 @@ try {
         ? ["-source", "8", "-target", "8", "-bootclasspath", jar]
         : ["--release", "21", "-cp", jar];
       run("javac", [...platform, "-Xlint:none", "-d", classes, file]);
-      // Android constant access is inlined by javac. android.jar is deliberately
-      // absent from the runtime classpath: executing SDK stubs cannot pass.
-      reference = run("java", ["-cp", classes, id]);
+      // Only class identity probes load android.jar. Fields must be inlined.
+      reference = run("java", ["-cp", classpath, id]);
     } catch (error) {
       if (selected.length > 1) {
         const middle = Math.floor(selected.length / 2);
         measure(selected.slice(0, middle));
         measure(selected.slice(middle));
       } else {
-        selected[0].detail = `Reference could not exercise this field: ${String(error).slice(0, 220)}`;
+        selected[0].detail = `Reference could not exercise this API: ${String(error).slice(0, 220)}`;
       }
       return;
     }
@@ -176,7 +221,10 @@ try {
       id,
       sha256: createHash("sha256").update(source).digest("hex"),
       ...(boot ? { bootclasspath: pin.sha256 } : {}),
-      fields: selected.map((row) => row.id)
+      ...(checkType
+        ? { classpath: pin.sha256, types: selected.map((row) => row.id) }
+        : {}),
+      fields: checkType ? [] : selected.map((row) => row.id)
     });
     const expected = selected.map((_, index) => `${index}:true\n`);
     const oracle = reference.split(/(?<=\n)/);
@@ -225,7 +273,7 @@ try {
     });
     if (benchmark && selected.every((row) => row.status === "pass")) {
       const executions = Object.entries({
-        reference: () => run("java", ["-cp", classes, id]),
+        reference: () => run("java", ["-cp", classpath, id]),
         zx: () => run(runner, [image]),
         portable: () => run(process.execPath, [worker, image]),
         native: () => run(binary, [])
@@ -248,8 +296,13 @@ try {
       `${id}: ${selected.filter((row) => row.status === "pass").length}/${selected.length}`
     );
   }
-  for (let start = 0; start < candidates.length; start += 160) {
-    measure(candidates.slice(start, start + 160));
+  for (const group of [fields, classesToTest]) {
+    for (let start = 0; start < group.length; start += 160) {
+      measure(group.slice(start, start + 160));
+    }
+  }
+  if (run("sha256sum", [jar]).split(" ")[0] !== pin.sha256) {
+    throw Error("Android SDK jar changed during measurement");
   }
   let heartRate;
   if (bluetooth) {
@@ -308,7 +361,7 @@ try {
     failed,
     untested: rows.length - verified - failed,
     scope:
-      "Public primitive (except long) and String ConstantValue field access; classes, constructors, methods and other fields remain untested.",
+      "Public primitive (long within the exact numeric range) and String constants and selected class identity, binary name, modifiers and null instance checks. No SDK constructors or methods are executed.",
     executors: ["zx", "portable", "native"],
     reference: version,
     probes,
@@ -339,11 +392,12 @@ try {
         "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
       total: rows.length,
       verified,
-      batches: probes.map(({ id, sha256, fields }) => ({
+      batches: probes.map(({ id, sha256, fields, types }) => ({
         id,
         sha256,
-        count: fields.length
+        count: fields.length + (types?.length ?? 0)
       })),
+      capture_sha256: measurement.capture_sha256,
       artifacts: measurement.artifacts,
       samples_ns: timings,
       median_ns

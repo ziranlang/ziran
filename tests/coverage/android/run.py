@@ -5,7 +5,7 @@ Every run re-derives the public API surface (public and protected types,
 constructors, methods and fields, excluding synthetic and bridge members) by
 decoding each class file inside the installed jar.  Decoded entries are
 inventoried only. The behavior runner independently compiles Android
-constant-access probes with javac and Ziran, comparing ZX, native and portable
+constant-access and class identity probes with javac and Ziran, comparing ZX, native and portable
 execution. --inventory-only checks the pin without exercising any APIs.
 """
 import argparse
@@ -103,7 +103,7 @@ def class_bytes(pool, index):
     return utf8(pool, entry[1])
 
 
-def parse_class(data, entry, with_constants=False):
+def parse_class(data, entry, with_constants=False, type_info=None):
     """Decode one class file into (access, name, fields, methods)."""
     reader = Reader(data)
     if reader.u4() != 0xCAFEBABE:
@@ -149,10 +149,11 @@ def parse_class(data, entry, with_constants=False):
     fields = table(True)
     methods = table()
     public_owner = bool(access & ACC_PUBLIC)
+    modifiers = access & ~0x0020  # ACC_SUPER is not a Java class modifier.
     for _ in range(reader.u2()):
         attribute = utf8(pool, reader.u2())
         size = reader.u4()
-        if with_constants and attribute == b'InnerClasses':
+        if (with_constants or type_info is not None) and attribute == b'InnerClasses':
             start = reader.pos
             for _ in range(reader.u2()):
                 inner = reader.u2()
@@ -161,12 +162,16 @@ def parse_class(data, entry, with_constants=False):
                 flags = reader.u2()
                 if inner:
                     nested = class_bytes(pool, inner)
+                    if name == nested:
+                        modifiers = flags
                     if name == nested or name.startswith(nested + b'$'):
                         public_owner = public_owner and bool(flags & ACC_PUBLIC)
             if reader.pos - start != size:
                 raise ParseError('invalid InnerClasses attribute')
         else:
             reader.skip(size)
+    if type_info is not None and public_owner:
+        type_info['modifiers'] = modifiers
     if with_constants and not public_owner:
         fields = [(flags, field, descriptor, None) for flags, field, descriptor, value in fields]
     if reader.pos != len(data):

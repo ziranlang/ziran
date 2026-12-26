@@ -2089,6 +2089,21 @@ static void scrollbar_fade_test(GpuRenderer *renderer) {
   assert(frames == 16 && uploads == initial_uploads);
   pixel(15, 30, 0, 255, 0);
   pixel(82, 30, 0, 0, 255);
+  /* Removing the fully transparent thumb on an idle refill changes no pixel. */
+  GpuRenderer *idle = gpu_renderer_create(&(GpuRenderHost){.buffer_age = buffer_age},
+                                          error, sizeof error);
+  assert(idle);
+  age = 1;
+  assert(gpu_renderer_draw(idle, s, 0, 1) == 1);
+  a->nbar = 0;
+  GpuScene *rest = gpu_scene_capture(a, NULL, error, sizeof error);
+  assert(rest && gpu_renderer_draw(idle, rest, 0, 0) == 0);
+  assert(gpu_renderer_draw(idle, rest, 0, 1) == 1);
+  pixel(82, 30, 0, 0, 255);
+  gpu_scene_destroy(rest);
+  gpu_renderer_destroy(idle);
+  age = 0;
+  a->nbar = 1;
   gpu_scene_destroy(s);
   /* A fresh capture halfway through the same fade must agree. */
   ahead.time = 625;

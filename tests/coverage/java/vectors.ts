@@ -152,15 +152,11 @@ for (const [type, width] of [
   for (const method of ["toArray", "toDoubleArray", "toIntArray"]) {
     add(
       method + "()",
-      type === "long" && method === "toDoubleArray"
-        ? Array.from({ length: 8 }, (_, i) => `(dst[${i}]==a.lane(${i}))`).join('+"/"+')
-        : observe("dst[#]"),
+      observe("dst[#]"),
       (type === "long" && method === "toIntArray"
         ? setup.replace("4294967302L", "6L")
         : setup) + `var dst=a.${method}();`
     );
   }
-  if (["byte", "short", "int", "long"].includes(type)) {
-    add("toString()", "a.toString()");
-  }
+  add("toString()", "a.toString()");
 }

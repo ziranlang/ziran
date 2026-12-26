@@ -110,6 +110,20 @@ import { sqlDates } from "./sqlDates.ts";
 import { sqlCells } from "./sqlCells.ts";
 import { swingDelegates } from "./swingDelegates.ts";
 import { swingIcons } from "./swingIcons.ts";
+import { timeFormats } from "./timeFormats.ts";
+import { lunarDates } from "./lunarDates.ts";
+import { jmxListeners } from "./jmxListeners.ts";
+import { streamTokens } from "./streamTokens.ts";
+import { tiffValues } from "./tiffValues.ts";
+import { printValues } from "./printValues.ts";
+import { contextListeners } from "./contextListeners.ts";
+import { palettes } from "./palettes.ts";
+import { componentColors } from "./componentColors.ts";
+import { attributedText } from "./attributedText.ts";
+import { streamValues } from "./streamValues.ts";
+import { ldapNames } from "./ldapNames.ts";
+import { swingMeasures } from "./swingMeasures.ts";
+import { swingCells } from "./swingCells.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -608,5 +622,19 @@ methods.push(
   ...sqlCells,
   ...swingDelegates,
   ...swingIcons,
+  ...timeFormats,
+  ...lunarDates,
+  ...jmxListeners,
+  ...streamTokens,
+  ...tiffValues,
+  ...printValues,
+  ...contextListeners,
+  ...palettes,
+  ...componentColors,
+  ...attributedText,
+  ...streamValues,
+  ...ldapNames,
+  ...swingMeasures,
+  ...swingCells,
   ...splitting
 );

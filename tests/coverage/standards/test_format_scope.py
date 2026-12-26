@@ -113,13 +113,16 @@ class FormatScope(unittest.TestCase):
         self.assertTrue({'quoted-cr', 'quoted-lf', 'quoted-crlf', 'doubled-quote'} <= ids)
 
     def test_tabular_profiles(self):
-        for name, size in [('csv', 27), ('tsv', 9), ('gnumeric', 23), ('ods', 24), ('xlsx', 22)]:
+        for name, size in [('csv', 49), ('tsv', 16), ('gnumeric', 23), ('ods', 24), ('xlsx', 22)]:
             with self.subTest(name=name):
                 rows = formats.fixtures(name)
                 suite, _ = formats.report(name, rows, [])
                 self.assertEqual(len({row['id'] for row in rows}), size)
                 self.assertEqual(list(suite['categories'])[:2], ['Import', 'Export'])
-                self.assertGreater(suite['summary']['untested_features'], size)
+                if name in formats.DELIMITED:
+                    self.assertEqual(suite['summary']['untested_features'], size)
+                else:
+                    self.assertGreater(suite['summary']['untested_features'], size)
                 self.assertEqual(suite['summary']['untested_features'], len(suite['features']))
                 self.assertFalse(suite['summary']['requirement_inventory_complete'])
                 self.assertEqual(formats.site.inventory_reference(name, suite)[1], office.reference(name))

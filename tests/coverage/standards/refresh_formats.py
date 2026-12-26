@@ -68,6 +68,9 @@ def refresh(name):
             for declaration in sorted(set(schema(raw))):
                 add(label, declaration, office.SOURCES[key]['url'])
     elif name in ('csv', 'tsv'):
+        comparisons = [f for f in features if f['category'] not in ('Import', 'Export')]
+        features = [f for f in features if f['category'] in ('Import', 'Export')]
+        start = len(features)
         raw = publication(office.OFFICE[name][0]).decode()
         for rule in re.findall(r'^\s*([\w-]+)\s+(?:::)?= ', raw, re.M):
             add('Grammar', rule, office.reference(name))
@@ -76,6 +79,8 @@ def refresh(name):
                 add('Record rules', 'RFC 4180 §2.' + rule, office.reference(name))
         for label in ('charset', 'header') if name == 'csv' else ('Character Set', 'Encoding Type'):
             add('Media type', label, office.reference(name))
+        if features[start:] != comparisons:
+            raise ValueError(f'{name}: published declarations and executable comparisons differ')
     else:
         if name == 'commonmark':
             url = 'https://spec.commonmark.org/0.31.2/'
@@ -89,7 +94,7 @@ def refresh(name):
             raw = (formats.HERE / 'upstream/gfm-0.29-gfm.html').read_bytes()
         for heading in html.fromstring(raw).xpath('//*[self::h1 or self::h2 or self::h3 or self::h4][@id]'):
             add('Specification sections', heading.get('id'), url + '#' + heading.get('id'))
-    if (name != 'compression' and len(features) <= len(suite['features'])) or len({f['id'] for f in features}) != len(features):
+    if (name not in ('compression', 'csv', 'tsv') and len(features) <= len(suite['features'])) or len({f['id'] for f in features}) != len(features):
         raise ValueError(f'{name}: missing or duplicate declarations')
     inventory = {'$schema': '../inventory.schema.json', 'suite': name, 'sources': suite['sources'],
                  'features': features, 'excluded': suite['excluded']}

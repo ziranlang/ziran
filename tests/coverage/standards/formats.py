@@ -79,6 +79,68 @@ DELIMITED = {
 }
 
 
+def delimited_declarations(name):
+    # Independent examples for the declarations extracted by refresh_formats.
+    # Each media comparison varies a single parameter on the same decoded text.
+    rows = []
+
+    def add(category, label, operation, value, expected):
+        rows.append(dict(id=f'{category}/{label}', category=category, name=label,
+                         operation=operation, input=value, expected=expected))
+
+    def grammar(label, text, expected='reject'):
+        add('Grammar', label, 'parse', text, expected)
+
+    if name == 'csv':
+        grammar('file', 'id,city\r\n1,Lima\r\n2,Rome\r\n',
+                [['id', 'city'], ['1', 'Lima'], ['2', 'Rome']])
+        grammar('header', 'a,b,c\r\n1,2')
+        grammar('record', 'single\r\nnext', [['single'], ['next']])
+        grammar('name', '"last, first",id\r\nDoe,7', [['last, first', 'id'], ['Doe', '7']])
+        grammar('field', ',plain,"",', [['', 'plain', '', '']])
+        grammar('escaped', '"x,""y""\r\nz"', [['x,"y"\r\nz']])
+        grammar('non-escaped', 'start"middle"end,1')
+        grammar('COMMA', 'a;b,c|d', [['a;b', 'c|d']])
+        grammar('CR', '"\r",r', [['\r', 'r']])
+        grammar('DQUOTE', '""""', [['"']])
+        grammar('LF', 'l,"\n"', [['l', '\n']])
+        grammar('CRLF', 'a\r\nb\n')
+        printable = ''.join(chr(i) for i in range(32, 127) if i not in (34, 44))
+        grammar('TEXTDATA', printable, [[printable]])
+        rules = [
+            ('format', [['one'], ['two'], ['three']], 'one\r\ntwo\r\nthree'),
+            ('parse', 'red\r\nblue', [['red'], ['blue']]),
+            ('parse', '"a",b\r\n1,2', [['a', 'b'], ['1', '2']]),
+            ('parse', ' x , y \r\n z , w ', [[' x ', ' y '], [' z ', ' w ']]),
+            ('parse', 'bare,"quoted",bare', [['bare', 'quoted', 'bare']]),
+            ('format', [['1,2', 'a\r\nb', '"']], '"1,2","a\r\nb",""""'),
+            ('parse', '"He said ""hi""."', [['He said "hi".']]),
+        ]
+        for number, (operation, value, expected) in enumerate(rules, 1):
+            add('Record rules', f'RFC 4180 §2.{number}', operation, value, expected)
+        text = 'city\r\nAsunción'
+        add('Media type', 'charset', 'media', [[text, c, 'present'] for c in ('UTF-8', 'US-ASCII')],
+            [dict(header=['city'], records=[['Asunción']]), 'reject'])
+        text = 'id,name\r\n1,Jo'
+        add('Media type', 'header', 'media', [[text, 'us-ascii', h] for h in ('present', 'absent', 'unknown')],
+            [dict(header=['id', 'name'], records=[['1', 'Jo']]),
+             dict(header=[], records=[['id', 'name'], ['1', 'Jo']]), 'reject'])
+    else:
+        grammar('field', 'A\tB\nleft\t\n')
+        grammar('name', 'A\t\n1\t2\n')
+        grammar('nameline', 'First\tSecond\tThird\r\na\tb\tc\r\n',
+                [['First', 'Second', 'Third'], ['a', 'b', 'c']])
+        grammar('record', 'A\tB\n1\t2\n3\t4')
+        grammar('tsv', 'A\tB\n')
+        text = 'Name\tCity\nZoë\t東京\n'
+        parsed = [['Name', 'City'], ['Zoë', '東京']]
+        add('Media type', 'Character Set', 'media', [[text, c, '8bit'] for c in ('utf-8', 'us-ascii', '')],
+            [parsed, 'reject', 'reject'])
+        add('Media type', 'Encoding Type', 'media', [[text, 'UTF-8', e] for e in ('8BIT', '7bit', '')] +
+            [['A\tB\n1\t2\n', 'UTF-8', '7bit']], [parsed, 'reject', 'reject', [['A', 'B'], ['1', '2']]])
+    return rows
+
+
 def fixtures(name):
     if name == 'compression':
         return compression.fixtures()
@@ -136,7 +198,7 @@ def fixtures(name):
         row['category'] = 'Export' if row['operation'].startswith('format') else 'Import'
         row['name'] = DELIMITED[name][row['id']]
     rows.sort(key=lambda row: row['category'] == 'Export')
-    return rows
+    return rows + delimited_declarations(name)
 
 
 def execute(name, rows, scratch, tools, markdown_backends=False):
@@ -144,8 +206,8 @@ def execute(name, rows, scratch, tools, markdown_backends=False):
     markdown = name in {'commonmark', 'gfm'}
     entry = ROOT / ('modules/text/markdown_format.c' if markdown else 'modules/csv/csv.ts')
     exports = ('parseDocument, renderHtml' if markdown else
-               'parseRfc4180, formatRfc4180' if name == 'csv' else
-               'parseTsv, formatTsv' if name == 'tsv' else 'parse, format')
+               'parseRfc4180, formatRfc4180, parseCsvMedia' if name == 'csv' else
+               'parseTsv, formatTsv, parseTsvMedia' if name == 'tsv' else 'parse, format')
     lines = [f'import {{ {exports} }} from {json.dumps(str(entry))};']
     for r in rows:
         operation = 'format' if r.get('operation', '').startswith('format') else 'parse'
@@ -158,6 +220,17 @@ def execute(name, rows, scratch, tools, markdown_backends=False):
         rejection = ('error === "Invalid RFC 4180 CSV" || error === "csv.formatRfc4180 requires equal nonempty rows" ? "reject" : error'
                      if name == 'csv' else 'error === "Invalid IANA TSV" ? "reject" : error' if name == 'tsv' else
                      '{error: String(error), message: error && error.message}')
+        if r.get('operation') == 'media':
+            function = 'parseCsvMedia' if name == 'csv' else 'parseTsvMedia'
+            if name == 'csv':
+                rejection = 'error === "Invalid CSV media parameters" || ' + rejection
+            lines.append('{ const observations: any[] = [];')
+            for args in r['input']:
+                arguments = ', '.join(map(json.dumps, args))
+                lines.append(f'try {{ observations.push({function}({arguments})); }} '
+                             f'catch (error: any) {{ observations.push({rejection}); }}')
+            lines.append('print(JSON.stringify(observations)); }')
+            continue
         lines.append(f'try {{ print(JSON.stringify({call})); }} catch (error: any) {{ print(JSON.stringify({rejection})); }}')
     source = scratch / f'{name}.ts'
     image = scratch / f'{name}.zx'
@@ -311,6 +384,9 @@ def report(name, rows, results, *, expand=True):
                                       url=GFM, sha256=pins['files'][0]['sha256'], license='CC-BY-SA-4.0')]
     measured = dict(commit=site.git('rev-parse', 'HEAD'), inputs=inputs,
                     generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'))
+    if name in DELIMITED:
+        for n, item in enumerate(suite['excluded']):
+            item.update(id=f'dialect/{n}', category='Outside standard')
     if expand:
         site.validation.expand_inventory(suite)
     return suite, measured

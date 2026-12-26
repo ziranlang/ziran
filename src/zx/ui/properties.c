@@ -194,14 +194,14 @@ void zx_ui_sem(Node *node, int key, ZxValue value) {
   }
 }
 
-/* Index the fixed names once. Each bit represents a field in declaration order.
- * Hash collisions only cost an extra exact lookup in zx_ui_get. */
+/* Each bit represents a field in declaration order. Collisions must be
+ * checked against the exact name before a property is used. */
 static unsigned field_bucket(unsigned first, unsigned last, size_t length) {
   return (first + 3 * last + 7 * length) & 127;
 }
 
 static uint32_t field_candidates(ZxValue props, ZxUiFieldIndex *index,
-                                 const ZxUiField *fields, size_t count, int handlers) {
+                                 const ZxUiField *fields, size_t count, size_t *slots) {
   if (!index->ready) {
     for (size_t i = 0; i < count; i++) {
       const char *name = fields[i].name;
@@ -213,14 +213,30 @@ static uint32_t field_candidates(ZxValue props, ZxUiFieldIndex *index,
   }
   uint32_t mask = 0;
   for (size_t i = 0; i < props.heap->length; i++) {
-    if (handlers && props.heap->items[i].type != ZX_FUNCTION) {
+    ZxValue key = props.heap->keys[i];
+    if (key.type != ZX_STRING || !key.heap->length) {
       continue;
     }
-    ZxValue key = props.heap->keys[i];
-    if (key.type == ZX_STRING && key.heap->length) {
-      size_t length = key.heap->length;
-      mask |= index->buckets[field_bucket(key.heap->text[0], key.heap->text[length - 1],
-                                          length)];
+    size_t length = key.heap->length;
+    if (slots && (length < 2 || key.heap->text[0] != 'o' || key.heap->text[1] != 'n')) {
+      continue;
+    }
+    unsigned bucket =
+        field_bucket(key.heap->text[0], key.heap->text[length - 1], length);
+    uint32_t matches = index->buckets[bucket];
+    if (!slots) {
+      mask |= matches;
+      continue;
+    }
+    /* Handlers do not run during registration. Resolve collisions once and
+     * remember the first property with each name, including non-functions. */
+    for (matches &= ~mask; matches; matches &= matches - 1) {
+      unsigned bit = __builtin_ctz(matches);
+      if (zx_ui_key_is(key, fields[bit].name)) {
+        slots[bit] = i;
+        mask |= UINT32_C(1) << bit;
+        break;
+      }
     }
   }
   return mask;
@@ -236,7 +252,7 @@ const ZxUiField *zx_ui_next_field(ZxUiFields *cursor, ZxValue props,
     if (cursor->next == base || cursor->length != props.heap->length) {
       cursor->length = props.heap->length;
       size_t n = count - base < 32 ? count - base : 32;
-      cursor->mask = field_candidates(props, &index[base / 32], fields + base, n, 0);
+      cursor->mask = field_candidates(props, &index[base / 32], fields + base, n, NULL);
       cursor->mask &= UINT32_MAX << (cursor->next - base);
     }
     if (cursor->mask) {
@@ -622,16 +638,6 @@ void zx_ui_image_properties(Node *node, ZxValue props) {
   }
 }
 
-static int bind_event(ZxValue props, const char *name) {
-  ZxValue handler = zx_ui_get(props, name);
-  if (handler.type != ZX_FUNCTION) {
-    return EVENT_ENTRY;
-  }
-  int index = (int)zx_ui.events.heap->length;
-  zx_set(zx_ui.runtime, zx_ui.events, zx_number(index), handler);
-  return index;
-}
-
 void zx_ui_request_page_preloads(ZxPagePreloads *request) {
   request->count = 0;
   zx_ui.page_preloads = request;
@@ -706,9 +712,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
     node->press_slop[i] = side.type == ZX_NUMBER ? (short)side.number : 0;
   }
   node->dismiss_event = EVENT_ENTRY;
-  // Each new node starts with EVENT_ENTRY in every slot. Probe only handler
-  // names present in this record, preserving event registration order and
-  // resolving hash collisions with the normal exact property lookup.
+  // Keep declaration order even when the props arrive in another order.
   static const ZxUiField events[] = {
       {"onPointerDown", offsetof(Node, pointer_event[0])},
       {"onPointerMove", offsetof(Node, pointer_event[1])},
@@ -748,14 +752,22 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
 
   _Static_assert(count <= 32, "event field mask overflow");
   static ZxUiFieldIndex index;
-  uint32_t mask = field_candidates(props, &index, events, count, 1);
+  size_t slots[count];
+  uint32_t mask = field_candidates(props, &index, events, count, slots);
+  int evaluated = 0;
   for (; mask; mask &= mask - 1) {
-    const ZxUiField *field = &events[__builtin_ctz(mask)];
-    int event = bind_event(props, field->name);
-    if (event == EVENT_ENTRY) {
+    unsigned bit = __builtin_ctz(mask);
+    const ZxUiField *field = &events[bit];
+    ZxValue handler =
+        evaluated ? zx_ui_get(props, field->name) : props.heap->items[slots[bit]];
+    if (handler.type != ZX_FUNCTION) {
       continue;
     }
+    int event = (int)zx_ui.events.heap->length;
+    zx_set(zx_ui.runtime, zx_ui.events, zx_number(event), handler);
     if (field->key < 0) {
+      /* Frame metadata can run application code and change the remaining props. */
+      evaluated = 1;
       int types_slot = EVENT_ENTRY;
       ZxValue types = zx_ui_evaluate(zx_ui_get(props, "viewTransitionTypes"));
       if (types.type == ZX_ARRAY && types.heap->length > 0) {

@@ -41,7 +41,7 @@ export class Probes {
 
   run(name: string, body: string, expected?: string, declarations = "", async = false) {
     this.programs.push({
-      id: `run-${name}`,
+      id: `run-${name.replace(/\[Symbol\.(\w+)\]/g, "Symbol.$1")}`,
       feature: `library/${name}`,
       source: `${declarations}\nexport ${async ? "async " : ""}function main() {\n${body}\n}`,
       expected

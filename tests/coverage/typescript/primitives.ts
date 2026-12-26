@@ -187,6 +187,15 @@ export function primitives(p: Probes) {
 export function dates(p: Probes) {
   const setup = "const d = new Date(1709210096789);";
   p.run("Date", `${setup} print(d.getTime());`);
+  p.run("Date.constructor", `${setup} print(d.constructor === Date);`);
+  p.run(
+    "Date.[Symbol.toPrimitive]",
+    `${setup} const n:number=d[Symbol.toPrimitive]("number"); const s:string=d[Symbol.toPrimitive]("string"); const text:string=d[Symbol.toPrimitive]("default"); print(n,s,text);`
+  );
+  p.run(
+    "Date.toTemporalInstant",
+    `print(new Date(-1).toTemporalInstant().epochNanoseconds);`
+  );
   for (const zone of ["", "UTC"]) {
     for (const [part, value] of Object.entries({
       Date: 15,

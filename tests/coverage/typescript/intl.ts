@@ -1,6 +1,33 @@
 import type { Probes } from "./probes.ts";
 
 export function intl(p: Probes) {
+  const leapDay = `const f = new Intl.DateTimeFormat("en-GB", {timeZone:"UTC", year:"numeric", month:"2-digit", day:"2-digit"});
+    const day = new Date(Date.UTC(2024, 1, 29, 23, 59, 59));`;
+  p.programs.push(
+    ...[
+      ["format", "print(f.format(day), f.format(day.getTime()+1000));"],
+      [
+        "formatToParts",
+        "for (const part of f.formatToParts(day)) print(part.type, part.value);"
+      ],
+      [
+        "resolvedOptions",
+        "const o=f.resolvedOptions(); print(o.calendar, o.timeZone, o.month, o.day);"
+      ],
+      [
+        "formatRange",
+        "print(f.formatRange(day,day), f.formatRange(day,day.getTime()+1000));"
+      ],
+      [
+        "formatRangeToParts",
+        "for (const part of f.formatRangeToParts(day,day.getTime()+1000)) print(part.source, part.type, part.value);"
+      ]
+    ].map(([method, body]) => ({
+      id: `intl-leap-day-${method}`,
+      feature: `library/Intl.DateTimeFormat.${method}`,
+      source: `export function main(){${leapDay} ${body}}`
+    }))
+  );
   const digits = {
     minimumIntegerDigits: 2,
     minimumFractionDigits: 1,

@@ -1,8 +1,20 @@
 import type { Probes } from "./probes.ts";
 
-// Node 22 has no stable Temporal runtime. Exercise the ESNext checker surface
-// with concrete constructors, conversions, option bags and return types.
+// Pair ESNext contracts with runtime observations from the pinned Node engine.
 export function temporal(p: Probes) {
+  p.run("Temporal", "print(Object.prototype.toString.call(Temporal));");
+  p.run("Temporal.Now", "print(Object.prototype.toString.call(Temporal.Now));");
+  for (const [kind, expression] of Object.entries({
+    Duration: 'new Temporal.Duration(0,0,0,-1,-2).toLocaleString("en-GB")',
+    ZonedDateTime: 'new Temporal.ZonedDateTime(0n,"+05:30").toLocaleString("en-US")',
+    PlainDateTime: 'new Temporal.PlainDateTime(2024,2,29,23,59).toLocaleString("de-DE")'
+  })) {
+    p.programs.push({
+      id: `temporal-locale-${kind}`,
+      feature: `library/Temporal.${kind}.toLocaleString`,
+      source: `export function main(){print(${expression});}`
+    });
+  }
   const date = [
     "year",
     "month",
@@ -29,7 +41,15 @@ export function temporal(p: Probes) {
   for (const [kind, [args, sample, patch]] of Object.entries(samples)) {
     const owner = `Temporal.${kind}`;
     p.result(owner, `new ${owner}(${args})`, owner);
+    const setup = `const v = new ${owner}(${args});`;
+    p.run(owner, `${setup} print(v.toString());`);
+    p.run(`${owner}.[Symbol.toStringTag]`, `${setup} print(v[Symbol.toStringTag]);`);
     function factory(access: string, type = owner) {
+      const value =
+        access === "prototype"
+          ? `Object.getPrototypeOf(v) === ${owner}.prototype`
+          : `${owner}.${access}`;
+      p.run(`${owner}Constructor.${access.split("(")[0]}`, `${setup} print(${value});`);
       p.result(
         `${owner}Constructor.${access.split("(")[0]}`,
         `${owner}.${access}`,
@@ -37,6 +57,11 @@ export function temporal(p: Probes) {
       );
     }
     function test(access: string, type = owner) {
+      const body =
+        access === "valueOf"
+          ? "try { v.valueOf(); print(false); } catch (e) { print(e instanceof TypeError); }"
+          : `print(v.${access});`;
+      p.run(`${owner}.${access.split("(")[0]}`, `${setup} ${body}`);
       p.result(`${owner}.${access.split("(")[0]}`, `v.${access}`, type, `v: ${owner}`);
     }
     factory("prototype");
@@ -47,7 +72,10 @@ export function temporal(p: Probes) {
     if (patch) {
       test(`with(${patch})`);
     }
-    for (const method of ["toJSON()", "toString()", 'toLocaleString("en-US")']) {
+    const locale = ["PlainMonthDay", "PlainYearMonth"].includes(kind)
+      ? "en-US-u-ca-iso8601"
+      : "en-US";
+    for (const method of ["toJSON()", "toString()", `toLocaleString("${locale}")`]) {
       test(method, "string");
     }
     // valueOf returns never. Check the signature itself (a never result is
@@ -173,6 +201,12 @@ export function temporal(p: Probes) {
     timeZoneId: "string"
   })) {
     const name = `Temporal.Now.${method}`;
+    p.run(
+      name,
+      result === "string"
+        ? `print(${name}());`
+        : `print(${name}() instanceof Temporal.${result});`
+    );
     p.result(name, `${name}()`, result === "string" ? result : `Temporal.${result}`);
   }
   p.result(

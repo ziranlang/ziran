@@ -5,7 +5,7 @@
 - Desktop apps keep running when an update replaces their native libraries.
 - Wrapped rows keep their captions and images when earlier items stretch to match a taller neighbor.
 - Android scrollbars follow fast flings and reversals. Batch thumbnail updates to prevent crashes during fast scrolling.
-- Fast swipes stay within painted rows. Small control updates skip unrelated style work.
+- Fast swipes stay within painted rows. Small control updates skip unrelated text, dropdown and style work.
 - Refresh the Jungle Academy application benchmark for the current library: startup, first interaction, chapter-grid scrolling, total interaction and peak memory, measured for the interpreter and native AOT execution modes of the same compiler, and the same scenes on a Moto e6 play through the device AOT package.
 - The portable spreadsheet engine joins the SDK as `ziran/spreadsheet`, with formulas, looks, undo, charts and `.gnumeric`, `.xlsx`, `.ods` and CSV files.
 - Linux windows can identify their desktop launcher and use floating popovers and text measurement at startup. Embedded game windows no longer require X11 picture dragging.

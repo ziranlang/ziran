@@ -386,6 +386,22 @@ int main(int argc, char **argv) {
   assert(root_calls == before);
   zx_ui_tree_refresh();
   assert(node("added"));
+  /* The rebuilt tree now contains a select and automatic direction. A local
+   * update must refresh both even after a run without either feature. */
+  assert(!zx_ui.bundle->style[node("automatic")->style_id].text_direction);
+  int choice = node("choice")->select_choice;
+  assert(choice >= 0);
+  zx_event_call(&r, zx_ui.events.heap->items[zx_ui.frames.items[0].event],
+                zx_number(501));
+  ids = zx_array(&r, NULL, 0);
+  guard.parent = r.roots;
+  r.roots = &guard;
+  zx_set(&r, ids, zx_number(0), zx_utf8(&r, "second"));
+  select_passes = 0;
+  assert(zx_ui_refresh_targets(ids));
+  assert(select_passes == 1 && node("choice")->select_choice == choice + 1);
+  assert(zx_ui.bundle->style[node("automatic")->style_id].text_direction);
+  r.roots = guard.parent;
   if (recording) {
     for (size_t j = 0; j < zx_ui.frames.count; j++) {
       zx_event_call(&r, zx_ui.events.heap->items[zx_ui.frames.items[j].event],

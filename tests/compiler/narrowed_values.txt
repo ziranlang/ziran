@@ -193,6 +193,9 @@ let n = 0; const o: { v: number | string } = Object.create(null, { v: { get() { 
 let x: number | string = 1; const o = { v: 0 }; Object.defineProperties(o, { v: { set(value: number) { x = "s"; } } }); x = 1; o.v = 2; return [x + 1];
 let x: number | string = 1; const o = { v: 0 }; const descriptor = { set(value: number) { x = "s"; } }; Object.defineProperty(o, "v", descriptor); x = 1; o.v = 2; return [x + 1];
 let x: number | string = 1; const o = { v: 0 }; Object.defineProperties(o, { a: { value: 2 }, v: { enumerable: true, get() { x = "s"; return 3; } } }); x = 1; const p = { ...o }; return [p.v, x + 1];
+const key = "v"; const o = {} as { v: number | string }; let n = 0; Object.defineProperty(o, key, { get() { return n++ % 2 ? "s" : 1; } }); if (typeof o.v === "number") { return [o.v + 1]; } return [];
+const key = "v"; const o = {} as { v: number | string }; let n = 0; Object.defineProperties(o, { [key]: { get() { return n++ % 2 ? "s" : 1; } } }); if (typeof o.v === "number") { return [o.v + 1]; } return [];
+const o = {} as { v: number | string }; let n = 0; const map = { v: { get() { return n++ % 2 ? "s" : 1; } } }; Object.defineProperties(o, map); if (typeof o.v === "number") { return [o.v + 1]; } return [];
 # Patterns, spreads, setters and defaults that run code.
 let x: number | string = 1; const o = { get v() { x = "s"; return 1; } }; x = 1; const { v } = o; return [v, x + 1];
 let x: number | string = 1; const o = { get v() { x = "s"; return 1; } }; x = 1; let v = 0; ({ v } = o); return [v, x + 1];

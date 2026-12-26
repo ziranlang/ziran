@@ -21,14 +21,14 @@ INFO = {
         "Python",
         PY + "calendar.html",
         "CPython 3.13.5",
-        "Week starts, leap years, month grids, numeric constants and UTC conversions.",
+        "Calendar grids, iterators, day and month enums, exceptions and UTC conversions. Text and HTML output is compared in English and Paraguayan Spanish. Locale and encoding support is limited to the tested profiles and available codecs.",
     ),
     "python-time": (
         "time",
         "Python",
         PY + "time.html",
         "CPython 3.13.5",
-        "UTC conversion, clock readings, struct_time fields, parsing and formatting.",
+        "Linux clock readings, timezone names, UTC conversion, struct_time, parsing and formatting. Clock setters and pthread_getcpuclockid are compared on error paths only. The host supports CPU clock lookup for the current thread.",
     ),
     "zoneinfo": (
         "zoneinfo",
@@ -89,8 +89,8 @@ INFO = {
     "intervals": (
         "Durations and intervals",
         "Ziran",
-        "https://git.waozi.xyz/ziran/time/src/commit/b71312dca9a43097de9f40f417305b73a8794a43/README.md",
-        "ziran/time b71312d",
+        "https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/README.md",
+        "ziran/time c8a4dc6",
         "Half-open interval lengths and elapsed time labels at second and minute boundaries.",
     ),
     "monotonic": (

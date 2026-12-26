@@ -14,7 +14,7 @@ DATA = ROOT / "tests/coverage/dates"
 SOURCE = "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/dates"
 PY = "https://docs.python.org/3.13/library/"
 TS = "TypeScript 7.0.2 · Node 26.15.0"
-LIBRARY = "Day and month shifts and month boundaries on Gregorian dates. Each result compares the shared civil module with the upstream library. Package imports and other library APIs are outside this comparison."
+LIBRARY = "Day and month shifts and month boundaries on Gregorian dates. Each result compares the shared civil module with the upstream library. See the separate API report for package imports and individual members."
 UTC_CASES = "UTC date, day of year and ISO week for 17 Unix timestamps, including negative values and the signed 32-bit boundary."
 INFO = {
     "c-time": (
@@ -114,7 +114,7 @@ INFO = {
         "ECMAScript",
         "https://tc39.es/proposal-temporal/",
         TS,
-        "Plain dates, times, durations, instants and option types. Zoned examples cover UTC and numeric offsets. Temporal does not yet resolve transitions in named IANA zones.",
+        "Plain dates, times, durations, instants and option types. Zoned examples cover UTC, numeric offsets and named IANA zones using Linux system files. Cases include gaps, folds, historical offsets and future transitions.",
     ),
     "lua-time": (
         "Lua date and time",
@@ -201,6 +201,19 @@ INFO = {
         "Date-only daily, weekly, monthly and yearly occurrences compared with python-dateutil 2.9.0. Invalid dates are skipped. Additional RRULE cases cover date and time frequencies, BY filters, limits and invalid rules.",
     ),
 }
+JS_LIBRARIES = {"date-fns": 250, "dayjs": 40, "luxon": 293}
+PY_LIBRARIES = {"dateutil": 148, "pendulum": 334}
+for package in JS_LIBRARIES | PY_LIBRARIES:
+    title, tag, link, version, _ = INFO[package]
+    note = (
+        "JavaScript and TypeScript imports compared with Node under UTC and America/New_York. "
+        "The inventory covers reflected names, excluding plugins, subpaths and overloads."
+        if package in JS_LIBRARIES else
+        "Python imports compared with CPython. The inventory includes exported names and public class members."
+    )
+    INFO[package + "-api"] = (title + " API", tag, link, version,
+                              note + " A pass covers only the recorded inputs.")
+
 PREFIXES = {
     "calendar": "stdlib.calendar.",
     "python-zoneinfo": "stdlib.zoneinfo.",
@@ -338,6 +351,40 @@ def inventory(language, results):
         )
 
 
+def library_inventory(js, py):
+    if set(js) != set(JS_LIBRARIES) or py["versions"] != {
+        "python-dateutil": "2.9.0", "pendulum": "3.1.0"
+    }:
+        raise ValueError("Unexpected date library inventory or version")
+    for key, total in JS_LIBRARIES.items():
+        report = js[key]
+        names, checks = report["members"], report["checks"]
+        if (report["version"] != INFO[key][3].split()[-1] or len(names) != total
+                or len(set(names)) != total or checks.keys() - set(names)
+                or any(type(n) is not int or n <= 0 for n in checks.values())):
+            raise ValueError(f"Invalid {key} API evidence")
+        for name in names:
+            n = checks.get(name, 0)
+            yield key + "-api", (name, "pass" if n else "untested",
+                                 "ZX runtime" if n else "No recorded case",
+                                 f"js_libraries.js · {n} comparisons" if n else "")
+    counts = Counter()
+    for name, record in py["members"].items():
+        key, _, member = name.partition(".")
+        cases = record["cases"]
+        status = "pass" if cases else "untested"
+        if (key not in PY_LIBRARIES or not member or record["status"] != status
+                or not isinstance(cases, list) or len(cases) != len(set(cases))
+                or any(not re.fullmatch(r"python_libraries_\w+", case)
+                       or not (DATA / (case + ".py")).is_file() for case in cases)):
+            raise ValueError(f"Invalid {name} API evidence")
+        counts[key] += 1
+        yield key + "-api", (name, status, "ZX runtime" if cases else "No recorded case",
+                             ", ".join(cases))
+    if counts != PY_LIBRARIES:
+        raise ValueError("Incomplete Python library inventory")
+
+
 def panels():
     rows = {k: [] for k in INFO}
     data = load("results.json")
@@ -349,6 +396,8 @@ def panels():
     for language in ("python", "typescript"):
         for key, row in inventory(language, load(language + "-results.json")):
             rows[key].append(row)
+    for key, row in library_inventory(load("js_libraries_inventory.json"), load("python_libraries.json")):
+        rows[key].append(row)
     lua = [
         x
         for p in (SITE / "assets/coverage/lua").glob("features-*.json")
@@ -359,7 +408,7 @@ def panels():
         rows["lua-time"].append((name, item["status"], "Lua suite", ", ".join(item["cases"])))
     for key, entries in rows.items():
         title, tag, href, version, note = INFO[key]
-        if key in ("zoneinfo", "python-zoneinfo"):
+        if key in ("zoneinfo", "python-zoneinfo", "temporal"):
             version += " · IANA " + data["tzdata"]
         if key in TOTALS:
             scope = version + " · cases"

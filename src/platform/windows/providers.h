@@ -7,6 +7,7 @@ static const struct {
   const char *directory, *entry;
 } windows_builtins[] = {{"modules/math", "zx_math_register"},
                         {"modules/json", "zx_json_register"},
+                        {"modules/time", "zx_time_register"},
                         {"modules/host", "zx_host_register"}};
 
 enum { WINDOWS_BUILTIN_COUNT = sizeof windows_builtins / sizeof *windows_builtins };

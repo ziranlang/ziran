@@ -41,12 +41,26 @@ class DateCoverageTest(unittest.TestCase):
     def test_type_and_execution_evidence(self):
         rows = dates.load("typescript-results.json")
         self.assertEqual(411, len(rows))
-        self.assertEqual(412, sum(len(v["runtime"]) for v in rows.values()))
+        self.assertEqual(428, sum(len(v["runtime"]) for v in rows.values()))
         self.assertEqual(340, sum(len(v["cases"]) - len(v["runtime"]) for v in rows.values()))
         self.assertEqual(13, sum(not v["runtime"] for v in rows.values()))
         rows["library/Date"]["runtime"].append("unrecorded")
         with self.assertRaises(ValueError):
             list(dates.inventory("typescript", rows))
+
+    def test_library_evidence(self):
+        js = dates.load("js_libraries_inventory.json")
+        py = dates.load("python_libraries.json")
+        rows = list(dates.library_inventory(js, py))
+        self.assertEqual(len(rows), 1065)
+        self.assertEqual(sum(row[1] == "pass" for _, row in rows), 133)
+        js["dayjs"]["checks"]["invented"] = 1
+        with self.assertRaises(ValueError):
+            list(dates.library_inventory(js, py))
+        del js["dayjs"]["checks"]["invented"]
+        py["members"]["dateutil.easter"] = {"status": "pass", "cases": []}
+        with self.assertRaises(ValueError):
+            list(dates.library_inventory(js, py))
 
     def test_catalog(self):
         index = (dates.SITE / "coverage.html").read_text()
@@ -54,7 +68,7 @@ class DateCoverageTest(unittest.TestCase):
         self.assertEqual(
             set(re.findall(r'id="([\w-]+)-card"', section)), set(coverage.GROUPS["time"][1])
         )
-        self.assertEqual(len(coverage.GROUPS["time"][1]), 28)
+        self.assertEqual(len(coverage.GROUPS["time"][1]), 33)
         for key, title, _, _, scope, _, entries, counts in dates.panels():
             with self.subTest(key=key):
                 detail = (dates.SITE / "coverage" / (key + ".html")).read_text()

@@ -202,20 +202,16 @@ static Job *job_for(int resource, int mask) {
   return job;
 }
 
-/* The scene thread removes completed jobs and cancels queued jobs. Check
- * cancellation and unlink under the same lock so a worker cannot claim the
- * job in between. The resource index belongs to the scene thread alone. */
-static int job_remove(Job *job, int queued_only) {
-  pthread_mutex_lock(&work.lock);
-  if (queued_only && job->state != Queued) {
-    pthread_mutex_unlock(&work.lock);
-    return 0;
-  }
+/* Only the scene thread unlinks jobs. Hold the queue lock until workers
+ * can no longer find them, then free their bytes outside the lock. */
+static void job_unlink_locked(Job *job) {
   *job->link = job->next;
   if (job->next) {
     job->next->link = job->link;
   }
-  pthread_mutex_unlock(&work.lock);
+}
+
+static void job_free(Job *job) {
   Job **slot = job_bucket(job->source.resource);
   while (*slot != job) {
     slot = &(*slot)->same_bucket;
@@ -224,11 +220,18 @@ static int job_remove(Job *job, int queued_only) {
   gpu_image_release(job->pixels);
   gpu_picture_bytes_free(job->bytes, job->length);
   free(job);
-  return 1;
 }
 
 static int job_cancel(Job *job) {
-  return job_remove(job, 1);
+  pthread_mutex_lock(&work.lock);
+  if (job->state != Queued) {
+    pthread_mutex_unlock(&work.lock);
+    return 0;
+  }
+  job_unlink_locked(job);
+  pthread_mutex_unlock(&work.lock);
+  job_free(job);
+  return 1;
 }
 
 static int job_state(const Job *job) {
@@ -603,7 +606,7 @@ static Picture *insert(int resource, int mask) {
   return p;
 }
 
-/* Puts a finished job among the pictures. */
+/* Move the pixels from a detached job into the picture cache. */
 static void keep(Job *job) {
   Picture *p = find(job->source.resource, job->mask);
   if (!job->pixels && resident(p)) {
@@ -626,7 +629,7 @@ static void keep(Job *job) {
       memcpy(p->part, job->part, sizeof p->part);
     }
   }
-  job_remove(job, 0);
+  job_free(job);
 }
 
 /* Wakes a worker for each picture that was asked for, or tries again next time. */
@@ -645,23 +648,35 @@ static int coming_into_view(const Job *job) {
 }
 
 int gpu_pictures_collect(void) {
-  int ready = 0, waiting = 0;
+  /* Detach one snapshot in queue order. A worker finishing after this
+   * pass signals another collection, just as it would after a lone job. */
+  Job *finished = NULL, **tail = &finished;
+  int waiting = 0;
+  pthread_mutex_lock(&work.lock);
   for (Job *job = work.jobs, *next; job; job = next) {
     next = job->next;
-    if (job_state(job) == Done) {
-      /* Or it has come into sight since the last scene. */
-      ready |= job->awaited || store.refused || coming_into_view(job);
-      store.refused = 0;
-      store.untold |= job->listener;
-      keep(job);
+    if (job->state == Done) {
+      job_unlink_locked(job);
+      *tail = job;
+      tail = &job->next;
     } else {
       waiting |= !job->prepared;
     }
   }
-  pthread_mutex_lock(&work.lock);
+  *tail = NULL;
   store.wakes += work.passed;
   work.passed = 0;
   pthread_mutex_unlock(&work.lock);
+
+  int ready = 0;
+  while (finished) {
+    Job *job = finished;
+    finished = job->next;
+    ready |= job->awaited || store.refused || coming_into_view(job);
+    store.refused = 0;
+    store.untold |= job->listener;
+    keep(job);
+  }
   if (!store.capturing) {
     wake();
   }
@@ -673,8 +688,9 @@ int gpu_pictures_collect(void) {
 
 /* Decode at the requested size if still queued. The decoder calls back into
  * the queue, so let go of its lock for the call. */
-static void finish(Job *job, const AppImage *source) {
+static void finish(Job *job, const AppImage *source, int prepared) {
   pthread_mutex_lock(&work.lock);
+  job->prepared = prepared;
   if (job->state == Queued) {
     job->source.w = source->w;
     job->source.h = source->h;
@@ -685,7 +701,7 @@ static void finish(Job *job, const AppImage *source) {
   while (job->state == Running) {
     pthread_cond_wait(&work.done, &work.lock);
   }
-  job->state = Done; /* or it couldn't start */
+  job_unlink_locked(job); /* Also remove a decode that could not start. */
   pthread_mutex_unlock(&work.lock);
   keep(job);
 }
@@ -825,7 +841,7 @@ int gpu_picture_prepare(const AppImage *source) {
 static Picture *tinted(const AppImage *source) {
   Job *job = job_for(source->resource, 0);
   if (job && job->prepared && !job_cancel(job)) {
-    finish(job, source);
+    finish(job, source, 1);
   }
   Picture *p = find(source->resource, 0);
   if (!p || p->used || !p->pixels || !p->pixels->pixels) {
@@ -948,8 +964,7 @@ static int at_once(const AppImage *source, int mask, double *spent) {
   if ((job && job_state(job) != Queued) || (!job && !(job = job_add(source, mask)))) {
     return 0;
   }
-  job->prepared = 0;
-  finish(job, source);
+  finish(job, source, 0);
   *spent += milliseconds() - start;
   return 1;
 }
@@ -993,8 +1008,7 @@ static Picture *load(const AppImage *source, int mask, const Place *at) {
     Job *job = job_for(source->resource, mask);
     job = job ? job : job_add(source, mask);
     if (job) {
-      job->prepared = 0;
-      finish(job, source);
+      finish(job, source, 0);
     }
     return find(source->resource, mask);
   }
@@ -1343,8 +1357,15 @@ void gpu_pictures_open(const GpuPictureHost *host) {
 
 void gpu_pictures_close(void) {
   each(forget);
-  while (work.jobs) {
-    job_remove(work.jobs, 0);
+  pthread_mutex_lock(&work.lock);
+  Job *jobs = work.jobs;
+  work.jobs = NULL;
+  work.passed = 0;
+  pthread_mutex_unlock(&work.lock);
+  while (jobs) {
+    Job *job = jobs;
+    jobs = job->next;
+    job_free(job);
   }
   memset(&store, 0, sizeof store);
 }

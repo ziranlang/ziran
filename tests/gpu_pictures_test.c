@@ -531,6 +531,36 @@ static void pending_pictures(void) {
   assert(!gpu_picture_known(-257));
 }
 
+/* Finished jobs surround both a queued and a running job in one resource
+ * bucket. Collecting them must leave both remaining links usable. */
+static void partial_collection(void) {
+  restart(0);
+  for (int i = 0; i < 6; i++) {
+    add(-1 - 256 * i, &red, 20 * i, 0, 16)->result = NULL;
+  }
+  show(1, 1);
+  assert(queued == 6 && gpu_picture_wanted(queue[1].job));
+  for (int i = 0; i < queued; i++) {
+    if (i != 1 && i != 3) {
+      decode(queue[i].job, &queue[i].file);
+    }
+  }
+  assert(gpu_pictures_collect() && !gpu_pictures_collect());
+  gpu_picture_gone(app->image[3].resource);
+  assert(!gpu_picture_wanted(queue[3].job));
+  app->image[3].bytes = NULL;
+  show(1, 1);
+  for (int i = 0; i < 6; i++) {
+    pixel(20 * i + 8, 8, (i == 1 || i == 3) ? 0 : 255, 0, 0);
+  }
+  decode_wanted(queue[1].job, &queue[1].file);
+  assert(gpu_pictures_collect() && decoded == 5);
+  queued = 0;
+  show(1, 1);
+  pixel(28, 8, 255, 0, 0);
+  assert(!queued && !gpu_pictures_collect());
+}
+
 /* Both neighbours scroll away while a worker has the middle job. Only the
  * running job can still deliver pixels. */
 static void cancel_neighbours(void) {
@@ -1264,6 +1294,7 @@ int main(void) {
   failures();
   far();
   pending_pictures();
+  partial_collection();
   cancel_neighbours();
   nearest();
   gliding();

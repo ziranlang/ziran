@@ -324,6 +324,7 @@ static void update_frame(double time, enum Refresh refresh) {
     zx_ui_scroll_note();
     sync_pointer_state(zx_ui_pan_dragging());
   }
+  double visible_start = 0;
   int sampled = 0, remeasure = 0;
   for (int pass = 0;; pass++) {
     /* Pointer hit testing can change after layout even when the new state
@@ -351,6 +352,9 @@ static void update_frame(double time, enum Refresh refresh) {
       }
     }
     if (refresh == REBUILD || (refresh != LAYOUT && style == ZX_RESTYLE_REBUILD)) {
+      if (!visible_start && !zx_ui.preparing && zx_ui_prepared) {
+        visible_start = zx_frame_clock();
+      }
       ui_bounds_begin(&zx_ui.measurements, zx_ui.scroll_y);
       css_viewport(zx_ui.viewport_w > 0 ? zx_ui.viewport_w : zx_ui.bundle->scene.w,
                    zx_ui.viewport_h > 0 ? zx_ui.viewport_h : zx_ui.bundle->scene.h);
@@ -575,6 +579,13 @@ static void update_frame(double time, enum Refresh refresh) {
     zx_error("cannot apply UI scene");
   }
   zx_ui_redraw();
+  if (visible_start) {
+    zx_ui.visible_rebuild_ms = zx_frame_clock() - visible_start;
+  }
+}
+
+void zx_ui_frame_interval(double milliseconds) {
+  zx_ui.frame_interval = milliseconds;
 }
 
 void (*zx_ui_prepared)(const App *);
@@ -593,6 +604,13 @@ enum { PREPARE_QUIET = 1000 };
 /* Focus, dialogs, scroll offsets and running animations belong to the elements on
  * screen, which building another page removes. */
 static int can_prepare(double time) {
+  /* Even a cancelled preparation must synchronously restore the visible
+   * tree before dispatching a queued touch. Use its last full rebuild,
+   * including measurement retries, to check that cost against the display.
+   * A cheap paint or binding edit cannot establish a cheaper restore. */
+  if (zx_ui.frame_interval > 0 && zx_ui.visible_rebuild_ms > zx_ui.frame_interval) {
+    return 0;
+  }
   // A quiet tick between two animated images is not idle time. Building a
   // hidden page also rebuilds the visible one before input can resume.
   if ((zx_ui_input_waiting && zx_ui_input_waiting()) ||

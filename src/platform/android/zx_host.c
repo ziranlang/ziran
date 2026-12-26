@@ -1177,6 +1177,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeFrameInterval(
   assert_runtime_owner();
   (void)env;
   (void)self;
+  zx_ui_frame_interval(milliseconds);
   android_gpu_interval(milliseconds);
 }
 

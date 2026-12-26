@@ -158,6 +158,18 @@ int main(int argc, char **argv) {
   assert(frame(1100));
   zx_ui.paint_at = 0;
 
+  /* Cancellation cannot skip restoring the visible page. The same cost
+   * fits a 60 Hz display but not a 120 Hz one. Layout alone cannot clear it. */
+  zx_ui_frame_interval(1000.0 / 120);
+  zx_ui.visible_rebuild_ms = 12;
+  assert(!frame(1100));
+  zx_ui_update_frame(zx_frame_clock(), 0);
+  assert(zx_ui.visible_rebuild_ms == 12 && !frame(1100));
+  zx_ui_frame_interval(1000.0 / 60);
+  assert(frame(1100));
+  assert(zx_ui.visible_rebuild_ms > 0 && zx_ui.visible_rebuild_ms != 12);
+  zx_ui_frame_interval(0);
+
   /* Settle a retained page in the existing scrollport. Only the commit
    * rebuilds controls. Sampling the same offset again needs no capture. */
   int list = find("list");

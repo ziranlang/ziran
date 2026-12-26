@@ -1,6 +1,7 @@
 import pendulum as p
 
 zones = p.timezones()
+print(len(zones), 'localtime' in zones)
 print('America/New_York' in zones, 'Europe/Paris' in zones, 'UTC' in zones, 'Invalid' in zones)
 ny = p.timezone('America/New_York')
 print(p.timezone('utc').name, p.timezone(-12600).name)

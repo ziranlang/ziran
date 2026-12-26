@@ -99,6 +99,19 @@ int main(int argc, char **argv) {
   assert(node("natural")->w == 80 && node("natural")->h == 40);
   assert(step("", 80) == ZX_FRAME_IDLE || step("", 80) == ZX_FRAME_IDLE);
 
+  /* A service can supply new dimensions without a new handle. Keep the
+   * compiled child style, but never replay a stale layout or paint list. */
+  zx_ui_tree_refresh(); /* Settle the initial viewport CSS revision. */
+  const char *style = zx_ui_css_node(node("thumbnail")->arg)->inline_style;
+  assert(style && *style);
+  extent = 64;
+  zx_ui_tree_refresh();
+  assert(zx_ui_css_node(node("thumbnail")->arg)->inline_style == style);
+  assert(!node("row")->retained_end);
+  zx_ui_update_frame(zx_frame_clock(), 0);
+  assert(node("thumbnail")->w == 64 && node("thumbnail")->h == 32);
+  assert(node("thumbnail")->image.resource == -first);
+
   puts("live pictures: a fixed box is only painted, a natural one laid out");
   return 0;
 }

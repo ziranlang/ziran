@@ -1,7 +1,7 @@
 # Changelog
 
 ## [Unreleased]
-- Page and worker scripts can identify message ports and abort signals and handle the original cancellation reason.
+- Page and worker scripts can identify message ports, combine abort signals, set timeouts and handle the original cancellation reason.
 - Desktop click targets show a hand over nested icons and labels, and text fields show an insertion cursor.
 - Android foreground services can keep app timers running while the window is hidden.
 - Desktop apps keep running when an update replaces their native libraries.

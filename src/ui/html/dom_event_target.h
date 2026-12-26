@@ -205,6 +205,8 @@ static Node *handler_element(const EventSite *site, int window, const char *name
 
 /* A signal keeps its state on the listener registry so an event with the
  * same name as a signal property cannot overwrite it. */
+enum { SIGNAL_REASON, SIGNAL_SOURCES, SIGNAL_DEPENDENTS, SIGNAL_FIELDS };
+
 static ZxValue signal_data(ZxRuntime *r, ZxValue signal) {
   return hidden_state(r, hidden_state(r, signal));
 }
@@ -236,7 +238,7 @@ static ZxValue event_listen(ZxRuntime *r, ZxValue fn, const ZxValue *args,
              "Failed to read the 'signal' property from 'AddEventListenerOptions': "
              "Failed to convert value to 'AbortSignal'.");
     }
-    if (signal.type != ZX_VOID && data.heap->items[0].type != ZX_VOID) {
+    if (signal.type != ZX_VOID && data.heap->items[SIGNAL_REASON].type != ZX_VOID) {
       return zx_void();
     }
   }
@@ -366,7 +368,7 @@ static void run_listeners(ZxRuntime *r, ZxValue target, ZxValue event, ZxValue s
     ZxValue *record = snapshot.heap->items[i].heap->items;
     ZxValue callback = record[LISTENER_CALLBACK], signal = record[LISTENER_SIGNAL];
     if (signal.type != ZX_VOID &&
-        signal_data(r, signal).heap->items[0].type != ZX_VOID &&
+        signal_data(r, signal).heap->items[SIGNAL_REASON].type != ZX_VOID &&
         !zx_truth(record[LISTENER_REMOVED])) {
       drop_listener(list, record);
     }

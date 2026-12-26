@@ -18,6 +18,13 @@ DataTransfer true true true
 BroadcastChannel true true true
 Path2D true true true
 DOMParser true true true
+true,true,s,t one one false
+true 2
+TypeError
+TypeError
+TypeError
+TypeError
+TypeError
 TypeError
 true true true true true
 true true true true true
@@ -39,6 +46,8 @@ false
 true PointerEvent
 true true true
 false
+false
+true TimeoutError
 true
 true,7,true,true,true,true true
 '''

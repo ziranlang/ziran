@@ -85,7 +85,7 @@ These short runs on a shared machine are sensitive to scheduling and filesystem 
 
 ## Three.js member probes
 
-Run from the SDK root with the current compiler, runner and native library built. Choose `buffers`, `maths` or `spatial` and a destination for raw samples.
+Run from the SDK root with the current compiler, runner and native library built. Choose `buffers`, `curves`, `maths` or `spatial` and a destination for raw samples.
 
 ```sh
 node tests/benchmarks/coverage/three-members.ts buffers tests/benchmarks/coverage/three-buffers.json

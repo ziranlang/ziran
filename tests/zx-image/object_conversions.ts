@@ -21,6 +21,7 @@ console.log(loose.join());
 function add(a: number, b: number): number {
   return a + b;
 }
+
 console.log(`${add.bind(null)}`);
 // ---
 console.log(String(new Boolean(true)), `${Object(10n)}`);
@@ -48,6 +49,7 @@ console.log("x".concat(text), "[object Object]".includes(text));
 function show(item: { a: number }) {
   return `${item}`;
 }
+
 console.log(show({ a: 1 }), `${new Map()}`);
 // ---
 class Mine extends Error {}
@@ -56,3 +58,17 @@ console.log(String(new Error("e")), `${new TypeError("t")}`, "" + new Mine("m"))
 console.log(String(new Error("alone")));
 // ---
 console.log(`${new Error("alone")}`);
+// ---
+console.log(String.prototype.trim.call({}));
+// ---
+console.log(String.prototype.trim.call([1]));
+// ---
+console.log(String.prototype.trim.call(new Number(123)));
+// ---
+console.log(String.prototype.trim.apply({ valueOf: () => "wrong" }, []));
+// ---
+console.log([1] + "");
+// ---
+console.log(/abc/.test(function foo() {} as any));
+// ---
+console.log(Date.now.length, Date.now.name, Date.now === Date.now);

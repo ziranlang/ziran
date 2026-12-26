@@ -767,7 +767,7 @@ static int run_told_work(void) {
          (styles->type == ZX_ARRAY && zx_ui.stylesheet_count < styles->heap->length);
 }
 
-static int advance(double time) {
+static int advance(double time, int moved) {
   if (zx_ui.page.active) {
     int result = zx_ui_page_frame(time);
     if (result >= 0) {
@@ -828,11 +828,14 @@ static int advance(double time) {
     return ZX_UI_PIXELS;
   }
   /* Keep room for the next UI rebuild. Only collect early on a quiet frame,
-   * after handling input and animations. Allocation limits remain unchanged. */
+   * after handling input and animations. Pan and wheel work runs before
+   * advance, including the final frame that clears the motion flag.
+   * Allocation limits remain unchanged. */
   ZxRuntime *r = zx_ui.runtime;
   size_t limit = r->next_collection_bytes;
   if (limit && r->allocation_bytes >= limit - limit / 5 && !zx_ui.pointer.down &&
-      !zx_ui.pointer.capture && !zx_ui.page.active && !ui_work_pending() &&
+      !zx_ui.pointer.capture && !zx_ui.page.active && moved == ZX_UI_UNCHANGED &&
+      !zx_ui_panning() && !zx_ui_wheel_waits() && !ui_work_pending() &&
       !(zx_ui_input_waiting && zx_ui_input_waiting())) {
     zx_collect(r);
   }
@@ -846,7 +849,7 @@ int zx_ui_frame(double time) {
   zx_ui.frame_time = zx_ui.scene_time = time;
   int turned = zx_ui_wheel_show(), glided = zx_ui_pan_frame(time);
   int moved = turned == ZX_UI_CHANGED || !glided ? turned : glided;
-  int changed = advance(time);
+  int changed = advance(time, moved);
   if (zx_ui.press_style_pending && time >= zx_ui.press_style_at) {
     zx_ui.press_style_pending = 0;
     if (zx_ui.pointer.down && zx_ui.pointer.capture &&

@@ -94,7 +94,7 @@ type RuntimeExports = {
     h: number,
     d: number,
     format: number
-  ) => upstream.CompressedArrayTexture;
+  ) => upstream.CompressedArrayTexture & { clearLayerUpdates(): void };
   CompressedCubeTexture: new (
     faces: Surface[],
     format: number

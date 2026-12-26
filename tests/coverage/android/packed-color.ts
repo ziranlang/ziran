@@ -1,0 +1,58 @@
+// Run from the SDK root with `node tests/coverage/android/packed-color.ts`.
+// This comparison measures the Moto framework only and emits no SDK coverage rows.
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { freezeWorker } from "../freeze.ts";
+import { nativeCompiler } from "../native.ts";
+
+const root = path.resolve(import.meta.dirname, "../../..");
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-color-"));
+const sdk = process.env.ANDROID_HOME ?? path.join(os.homedir(), "Android/Sdk");
+const jar = path.join(sdk, "platforms/android-37.0/android.jar");
+const image = path.join(directory, "PackedColor.zx");
+const worker = path.join(directory, "portable.mjs");
+
+function run(command: string, args: string[]) {
+  return execFileSync(command, args, {
+    cwd: root,
+    env: { ...process.env, ZIRAN_ROOT: root },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"]
+  });
+}
+
+try {
+  run("build/ziran-compile", [
+    "source",
+    path.join(import.meta.dirname, "PackedColor.java"),
+    "-o",
+    image
+  ]);
+  const reference = run("sh", [
+    path.join(import.meta.dirname, "color-reference.sh"),
+    jar,
+    directory
+  ]);
+  if (!/^(?:-?\d+\n){51}$/.test(reference)) {
+    throw Error(`Unexpected Moto API 28 output ${JSON.stringify(reference)}`);
+  }
+  freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker);
+  const targets = {
+    C: () => run("build/ziran-run", [image]),
+    portable: () => run(process.execPath, [worker, image]),
+    native: () => run(nativeCompiler(root, directory, run)(image), [])
+  };
+  for (const [name, execute] of Object.entries(targets)) {
+    const output = execute();
+    if (output !== reference) {
+      throw Error(
+        `${name} differs from Moto API 28\nExpected\n${reference}Actual\n${output}`
+      );
+    }
+    console.log(`${name} matched all 51 Moto API 28 packed Color results`);
+  }
+} finally {
+  fs.rmSync(directory, { recursive: true, force: true });
+}

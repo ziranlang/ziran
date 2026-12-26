@@ -20,6 +20,15 @@
 
 static int draws, uploads, textures, deleted, retained, released, three_draws,
     three_width;
+static int sorts;
+void __real_qsort(void *, size_t, size_t, int (*)(const void *, const void *));
+
+void __wrap_qsort(void *base, size_t count, size_t size,
+                  int (*compare)(const void *, const void *)) {
+  sorts++;
+  __real_qsort(base, count, size, compare);
+}
+
 static int uniform_writes;
 void __real_glUniform4fv(GLint, GLsizei, const GLfloat *);
 
@@ -684,13 +693,17 @@ static void damage_test(void) {
   gpu_scene_destroy(c);
   age = 0;
   GpuScene *d = squares(0xffffff, 0x00ffff);
+  int before_sorts = sorts;
   assert(gpu_renderer_draw(r, d, 0, 0) == 1 && !gpu_renderer_damage(r, rect));
+  assert(sorts == before_sorts); /* No buffer contents to repair. */
   pixel(70, 20, 0, 255, 255);
   age = 1;
   GpuScene *below = stacked(0), *above = stacked(1);
   assert(gpu_renderer_draw(r, below, 0, 0) == 1);
   pixel(50, 50, 0, 255, 0);
+  before_sorts = sorts;
   assert(gpu_renderer_draw(r, above, 0, 0) == 1 && gpu_renderer_damage(r, rect));
+  assert(sorts > before_sorts); /* New capture with changed stacking order. */
   assert(rect[2] <= 34 && rect[3] <= 34);
   pixel(50, 50, 255, 0, 0);
   /* Boxes that only border on the change stay whole. */
@@ -1966,7 +1979,14 @@ static void scrollbar_fade_test(GpuRenderer *renderer) {
 
 /* At 60 Hz, let the renderer alone advance the list for 300 ms. Compare
  * every damage key with a full recomputation, including stationary controls. */
-static void list_cadence_test(GpuRenderer *renderer) {
+static void list_cadence_test(void) {
+  char error[256];
+  GpuRenderer *renderer = gpu_renderer_create(
+      &(GpuRenderHost){.buffer_age = buffer_age}, error, sizeof error);
+  assert(renderer);
+  age = 1;
+  int rect[4];
+  static unsigned char partial[128 * 128 * 4], full[128 * 128 * 4];
   GpuScene *s = list_scene(100, 1, 1);
   GpuScene *whole = list_scene(100, 1, 1);
   GpuPace p = {.interval = 1000.0 / 60};
@@ -1976,7 +1996,13 @@ static void list_cadence_test(GpuRenderer *renderer) {
     double due = gpu_pace_next(&p, s, NULL);
     assert(fabs(due - (100 + (i + .5) * p.interval)) < .001);
     assert(gpu_pace_due(&p, s, due, NULL));
+    int before = sorts;
     assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+    assert(sorts == before && gpu_renderer_damage(renderer, rect));
+    frame(partial);
+    assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
+    frame(full);
+    assert(!memcmp(partial, full, sizeof full));
     /* Advance both by the same fractional steps for identical rounding. */
     for (size_t j = 0; j < whole->batch_count; j++) {
       whole->batches[j].dirty = 1;
@@ -1989,6 +2015,8 @@ static void list_cadence_test(GpuRenderer *renderer) {
   }
   gpu_scene_destroy(whole);
   gpu_scene_destroy(s);
+  gpu_renderer_destroy(renderer);
+  age = 0;
 }
 
 /* One picture for each display frame, never backwards, and quiet at the end. */
@@ -2639,7 +2667,7 @@ int main(void) {
   }
   stretch_test(renderer);
   scrollbar_fade_test(renderer);
-  list_cadence_test(renderer);
+  list_cadence_test();
   pace_test();
   queue_test();
   gpu_renderer_destroy(renderer);

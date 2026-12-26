@@ -76,6 +76,7 @@ struct GpuRenderer {
   size_t held_count, held_capacity;
   Target layers[GPU_MAX_GROUPS], three, warm;
   GpuQuad *previous;
+  uint64_t previous_capture;
   size_t previous_count, previous_capacity;
   Key *keys;
   size_t keys_capacity;
@@ -927,6 +928,18 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
     return 0;
   }
   size_t n = s->vertex_count / 6, m = r->previous_count;
+  /* Motion and fades update the captured quads in place. Their paint order
+   * cannot change until a new capture, even if we skipped animation frames.
+   * Scene addresses can be recycled, so compare the original capture IDs. */
+  if (s->capture_id && s->capture_id == r->previous_capture && n == m) {
+    for (size_t i = 0; i < n; i++) {
+      if (s->quads[i].key != r->previous[i].key) {
+        include(area, r->previous[i].bounds);
+        include(area, s->quads[i].bounds);
+      }
+    }
+    return 1;
+  }
   size_t need_keys = n + m ? n + m : 1, need_match = n ? n : 1;
   if (need_keys > r->keys_capacity) {
     Key *grown = realloc(r->keys, need_keys * sizeof *grown);
@@ -997,6 +1010,7 @@ static int remember(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int 
     memcpy(r->previous, s->quads, n * sizeof *s->quads);
   }
   r->previous_count = n;
+  r->previous_capture = s->capture_id;
   r->previous_target = fbo;
   r->previous_w = w;
   r->previous_h = h;
@@ -1064,8 +1078,8 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   float changed[4], repair[4];
   int age = r->host.buffer_age ? r->host.buffer_age(r->host.user) : 0;
   /* A stretched box shows its contents elsewhere than they were drawn. */
-  int partial = !force && !s->stretched && changes(r, s, fbo, w, h, changed) &&
-                age > 0 && age - 1 <= r->history_count;
+  int partial = !force && !s->stretched && age > 0 && age - 1 <= r->history_count &&
+                changes(r, s, fbo, w, h, changed);
   if (partial) {
     memcpy(repair, changed, sizeof repair);
     for (int k = 0; k < age - 1; k++) {

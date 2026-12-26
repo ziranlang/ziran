@@ -87,7 +87,7 @@ def run_linux(work):
         ["cc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-Isrc",
          *[f"-Wl,--wrap,{name}" for name in ("glDrawArrays", "glBufferData",
                                              "glTexImage2D", "glScissor", "glUniform4fv",
-                                             "glDeleteTextures")],
+                                             "glDeleteTextures", "qsort")],
          "tests/gpu_scene_test.c", "src/platform/gpu/scene.c", "src/platform/gpu/pace.c", "src/ui/glide.c",
          "src/platform/gpu/renderer.c", "src/platform/gpu/three_snapshot.c",
          "src/ui/masks.c", "src/ui/css/border.c", "src/ui/css/gradient.c",

@@ -1,0 +1,158 @@
+diff --git a/codegen/lower.c b/codegen/lower.c
+index 64a713e..a678616 100644
+--- a/codegen/lower.c
++++ b/codegen/lower.c
+@@ -2886,18 +2886,15 @@ static int builtin_supplies(const Type *type) {
+       return 0;
+     }
+   }
+-  Frontend scratch = {0};
+   int supplied = 0;
+   for (size_t i = 0; i < sizeof kinds / sizeof *kinds && !supplied; i++) {
+-    Type *value = frontend_primitive(&scratch, kinds[i]);
+     supplied = 1;
+     for (Symbol *field = type->properties; field && supplied; field = field->next) {
+       supplied = field->optional || !strcmp(field->name, "length") ||
+                  frontend_numeric_member_name(field->name) ||
+-                 frontend_primitive_member(&scratch, NULL, value, field->name);
++                 frontend_builtin_member(kinds[i], field->name);
+     }
+   }
+-  source_free(&scratch.arena);
+   return supplied;
+ }
+ 
+diff --git a/core/frontend.h b/core/frontend.h
+index 7902365..df82932 100644
+--- a/core/frontend.h
++++ b/core/frontend.h
+@@ -191,6 +191,7 @@ Type *frontend_symbol_type(Frontend *, Symbol *);
+ Type *frontend_builtin_function(Frontend *, Node *);
+ Type *frontend_proxy_handler(Frontend *, Type *);
+ Type *frontend_object_member(Frontend *, Type *, const char *);
++int frontend_builtin_member(int, const char *);
+ Type *frontend_primitive_member(Frontend *, Scope *, Type *, const char *);
+ const char *frontend_suggest_binding(Scope *, const char *);
+ const char *frontend_suggest_namespace(Scope *, const char *);
+diff --git a/semantics/types/member_values.h b/semantics/types/member_values.h
+index 75a9cd8..9f4c6af 100644
+--- a/semantics/types/member_values.h
++++ b/semantics/types/member_values.h
+@@ -86,13 +86,21 @@ static const struct {
+ #undef VISIT
+ #undef FOLD
+ 
++static int member_value_index(const char *owner, const char *name) {
++  for (size_t i = 0; i < sizeof member_values / sizeof *member_values; i++) {
++    if (!strcmp(member_values[i].name, name) &&
++        !strcmp(member_values[i].owner, owner)) {
++      return (int)i;
++    }
++  }
++  return -1;
++}
++
+ /* The type of member NAME of OWNER, or NULL. ARRAY is the array it is read from. */
+ static Type *member_value(Frontend *f, const char *owner, Type *array,
+                           const char *name) {
+-  for (size_t i = 0; i < sizeof member_values / sizeof *member_values; i++) {
+-    if (strcmp(member_values[i].name, name) || strcmp(member_values[i].owner, owner)) {
+-      continue;
+-    }
++  int i = member_value_index(owner, name);
++  if (i >= 0) {
+     const ArrayMethod *method = array ? frontend_array_method(name) : NULL;
+     if (method && method->mutates && array->readonly_array) {
+       return NULL;
+diff --git a/semantics/types/types.c b/semantics/types/types.c
+index 88e1e6a..d76bf36 100644
+--- a/semantics/types/types.c
++++ b/semantics/types/types.c
+@@ -781,7 +781,17 @@ static Type *descriptor_type(Frontend *f, Type *value) {
+   return t;
+ }
+ 
++static int object_member_name(const char *name) {
++  return !strcmp(name, "constructor") || !strcmp(name, "valueOf") ||
++         !strcmp(name, "toString") || !strcmp(name, "toLocaleString") ||
++         !strcmp(name, "hasOwnProperty") || !strcmp(name, "propertyIsEnumerable") ||
++         !strcmp(name, "isPrototypeOf");
++}
++
+ Type *frontend_object_member(Frontend *f, Type *receiver, const char *name) {
++  if (!object_member_name(name)) {
++    return NULL;
++  }
+   Type *result = NULL, *arg = NULL;
+   if (!strcmp(name, "constructor")) {
+     return frontend_untyped_function(f);
+@@ -910,6 +920,24 @@ static Type *instantiate_alias(Frontend *, Scope *, Symbol *, Node *);
+ 
+ /* Primitive values see the members of their global wrapper interface. A
+  * module-local declaration with the same spelling does not augment it. */
++static int number_member_name(const char *name) {
++  return !strcmp(name, "toString") || !strcmp(name, "toFixed") ||
++         !strcmp(name, "toPrecision") || !strcmp(name, "toExponential");
++}
++
++/* Use the signature tables without constructing types. Scope extensions and
++ * readonly arrays are handled by frontend_primitive_member, not this query. */
++int frontend_builtin_member(int kind, const char *name) {
++  if (kind != ZX_ARRAY && kind != ZX_STRING && kind != ZX_NUMBER &&
++      kind != ZX_BOOLEAN && kind != TYPE_SYMBOL) {
++    return 0;
++  }
++  return object_member_name(name) ||
++         (kind == ZX_STRING && frontend_string_method(name)) ||
++         (kind == ZX_NUMBER && number_member_name(name)) ||
++         (kind == ZX_ARRAY && member_value_index("Array", name) >= 0);
++}
++
+ Type *frontend_primitive_member(Frontend *f, Scope *scope, Type *receiver,
+                                 const char *name) {
+   while (receiver && receiver->syntax && receiver->syntax->kind == N_TYPE_PARAMETER &&
+@@ -993,9 +1021,7 @@ Type *frontend_primitive_member(Frontend *f, Scope *scope, Type *receiver,
+       return fn;
+     }
+   }
+-  if (kind == ZX_NUMBER &&
+-      (!strcmp(name, "toString") || !strcmp(name, "toFixed") ||
+-       !strcmp(name, "toPrecision") || !strcmp(name, "toExponential"))) {
++  if (kind == ZX_NUMBER && number_member_name(name)) {
+     Type *digits =
+         frontend_union(f, frontend_primitive(f, ZX_NUMBER), frontend_undefined(f));
+     return library_function(f, frontend_primitive(f, ZX_STRING), 0, digits, NULL, NULL);
+diff --git a/tools/builtin-members.c b/tools/builtin-members.c
+new file mode 100644
+--- /dev/null
++++ b/tools/builtin-members.c
+@@ -0,0 +1,29 @@
++#include "../core/frontend.h"
++#include <assert.h>
++#include <stdio.h>
++
++/* stdin contains names collected from the builtin signature tables, plus
++ * absent names. Compare existence against actual signature construction. */
++int main(void) {
++  static const int kinds[] = {ZX_ARRAY, ZX_STRING, ZX_NUMBER, ZX_BOOLEAN, TYPE_SYMBOL};
++  char name[256];
++  size_t checks = 0;
++  while (scanf("%255s", name) == 1) {
++    for (size_t i = 0; i < sizeof kinds / sizeof *kinds; i++) {
++      Frontend f = {0};
++      Type *receiver = frontend_primitive(&f, kinds[i]);
++      int expected = frontend_primitive_member(&f, NULL, receiver, name) != NULL;
++      int actual = frontend_builtin_member(kinds[i], name);
++      if (actual != expected) {
++        fprintf(stderr, "kind %d member %s: %d != %d\n", kinds[i], name, actual,
++                expected);
++        return 1;
++      }
++      source_free(&f.arena);
++      checks++;
++    }
++  }
++  assert(checks > 0);
++  printf("%zu builtin membership comparisons passed\n", checks);
++  return 0;
++}

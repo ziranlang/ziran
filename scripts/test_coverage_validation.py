@@ -435,7 +435,8 @@ class CoverageEvidenceTest(unittest.TestCase):
         paths = {item['path'] for item in capture['inputs']}
         self.assertTrue({'tests/coverage/web-engine.ts', 'tests/zx-image/web_browser.mjs'} <= paths)
         encoded = json.dumps(capture, separators=(',', ':'), ensure_ascii=False).encode()
-        base = {'compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers', 'zx-http.so'}
+        base = {'compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers',
+                'zx-http.so', 'zx-modules.so', 'zx-html.so'}
         measurement = dict(capture=capture, capture_sha256=hashlib.sha256(encoded).hexdigest(),
                            validated_before_and_after_freeze=True, artifacts_stable=True,
                            artifacts={key: '0' * 64 for key in base})

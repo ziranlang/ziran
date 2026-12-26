@@ -326,7 +326,7 @@ export function freeze(
   const providers: string[] = [];
   // DOM-backed Web APIs load the HTML provider beside the frozen runner.
   // Include it in the same before/after artifact hashes as the executable.
-  if (suite === "typescript") {
+  if (suite === "typescript" || suite === "python") {
     // Temporal also loads the native module provider through the ZX runner.
     providers.push("zx-html.so", "zx-modules.so");
   }
@@ -518,7 +518,10 @@ export function freeze(
       ...httpSources,
       ...audioSources,
       ...windowSources,
-      ...(audio || http || suite === "typescript" ? ["modules/host/services.c"] : [])
+      ...(suite === "python" ? ["modules/time/clock-host.c"] : []),
+      ...(audio || http || suite === "typescript" || suite === "python"
+        ? ["modules/host/services.c"]
+        : [])
     ],
     [...audioFlags, ...windowFlags, ...httpFlags]
   );

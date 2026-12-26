@@ -561,7 +561,7 @@ def capture(name):
     if name == "direct2d":
         directories.append("modules/direct2d")
     if name == "python":
-        paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/native-env"})
+        paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/runner/register.c", "tools/native-env"})
         # Programs that need the C executor on the web run as a built page.
         directories.append("tools/web")
         paths.update({"tests/zx-image/web_browser.mjs", "tests/coverage/web-engine.ts"})
@@ -2172,6 +2172,8 @@ def validated_capture(suite):
         # Input fixtures use the bundled web engine. Older captures and runs
         # limited to other fixtures did not build these three artifacts.
         inputs = {item["path"] for item in measurement.get("capture", {}).get("inputs", [])}
+        if "tools/runner/register.c" in inputs:
+            expected_artifacts.update({"zx-modules.so", "zx-html.so"})
         if "tests/coverage/web-engine.ts" in inputs and any(
                 row["feature"] == "builtin.input" for row in suite["results"]):
             expected_artifacts.update({"web_worker", "web_module", "web_wasm"})

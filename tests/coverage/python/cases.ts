@@ -20,13 +20,24 @@ const { root, environment, scratch, directory, compiler, runner, worker, engine 
   workerData;
 fs.mkdirSync(directory);
 const run = commands(root, directory, environment);
-const native = nativeLinker(
-  directory,
-  run,
-  compiler,
-  path.join(scratch, "include/src"),
-  path.join(scratch, "runtime.o")
-);
+// Worker executables load the same frozen HTML provider as the interpreter.
+fs.symlinkSync(path.join(scratch, "zx-html.so"), path.join(directory, "zx-html.so"));
+
+function linker(html: boolean) {
+  return nativeLinker(
+    directory,
+    run,
+    compiler,
+    path.join(scratch, "include/src"),
+    path.join(scratch, "runtime.o"),
+    "zx_time_register",
+    [],
+    html
+  );
+}
+
+const standalone = linker(false);
+const withHtml = linker(true);
 const image = path.join(directory, "program.zx");
 // Build the image as a web page and run it in Chromium. The driver fails when
 // the console differs from the expected output.
@@ -83,6 +94,8 @@ for (const { source, targets, gui, stdin } of workerData.programs as Program[]) 
               executeProgram(process.execPath, webArguments(image, [worker], engine))
           ];
     }
+    const bindings = webBindings(decode(fs.readFileSync(image)));
+    const native = bindings.natives.has("html.document") ? withHtml : standalone;
     yield ["native", () => executeProgram(native(image), [])];
   };
   for (const [name, execute] of stages()) {

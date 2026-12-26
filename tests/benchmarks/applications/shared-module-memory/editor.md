@@ -8,9 +8,10 @@ Use the [baseline prerequisites](baseline.md) plus openpyxl. For an experiment o
 
 ```sh
 cd tests/benchmarks/applications/shared-module-memory
+export ZX_EDITOR_OUT="$PWD/results/new-editor"
 python3 -B paired.py B 12
 python3 -B paired.py AB 12
-python3 -B editor_cost.py results/editor/B.jsonl results/editor/AB.jsonl
+python3 -B editor_cost.py "$ZX_EDITOR_OUT/B.jsonl" "$ZX_EDITOR_OUT/AB.jsonl"
 ```
 
 Each pair runs in two fresh private displays. Each editor gets its own generated sheet, profile and temporary storage. ODS and Gnumeric inputs contain 4,097 rows, distinct values, Unicode markers, an error cell, decimal formatting and a second sheet. The converter reports dropping a graphic, so these data cannot establish chart fidelity. The driver checks exported values before launching, after editing and saving, after undo and save, and on exit. It compares the first and last numeric rows plus the other sheet. Document hashes identify file snapshots, not semantic equality across exports.

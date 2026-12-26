@@ -49,12 +49,10 @@ def check(env, path, seed):
 
 
 if __name__ == '__main__':
-    import baseline_pilot as pilot
     import sys
     if sys.argv[1:] == ['fixtures']:
         for kind in 'AB':
             with tempfile.TemporaryDirectory() as tmp:
                 fixture(dict(os.environ, HOME=tmp, LC_ALL='C.UTF-8'), kind, 17)
     else:
-        pilot.fixture, pilot.check = fixture, check
-        pilot.pilot(sys.argv[1:])
+        raise SystemExit('use documents.py fixtures or paired.py for editor trials')

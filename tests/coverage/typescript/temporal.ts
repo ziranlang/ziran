@@ -205,7 +205,9 @@ export function temporal(p: Probes) {
       name,
       result === "string"
         ? `print(${name}());`
-        : `print(${name}() instanceof Temporal.${result});`
+        : method === "zonedDateTimeISO"
+          ? `const now = ${name}(); print(now instanceof Temporal.ZonedDateTime, now.timeZoneId);`
+          : `print(${name}() instanceof Temporal.${result});`
     );
     p.result(name, `${name}()`, result === "string" ? result : `Temporal.${result}`);
   }

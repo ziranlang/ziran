@@ -1,0 +1,874 @@
+{
+  "method": "component CPU-time only,16 alternating pairs,common reset included",
+  "source_sha256": {
+    "live-input-differential.c": "2fcdf9f179fd1aee0e9d73b9937c3c717195e4458dd880f1906c529d38856b9f",
+    "live-input-candidate.h": "cf14bb6d69c2718bcb13bb06b6a7eb3a34150bb22d65d143781446381f965659",
+    "live-input-kernel.c": "6b0054e7ff9fbf42d339c5412fedf0fa23c36bb4dfffa8fe4ae31af4541859b8"
+  },
+  "rows": [
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 0,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 216080
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 0,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 91120
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 1,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 90240
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 1,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 132930
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 2,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 149140
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 2,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 89570
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 3,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 89560
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 3,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 132900
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 4,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 132980
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 4,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 88710
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 5,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 88700
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 5,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 133400
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 6,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 133830
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 6,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 89380
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 7,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 89490
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 7,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 133850
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 8,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 134100
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 8,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 90240
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 9,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 90250
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 9,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 134310
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 10,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 134440
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 10,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 90470
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 11,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 93050
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 11,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 133800
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 12,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 146480
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 12,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 124810
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 13,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 115180
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 13,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 131540
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 14,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 131950
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 14,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 91080
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 15,
+      "optimized": 1,
+      "iterations": 2000,
+      "cpu_ns": 90870
+    },
+    {
+      "case": "tiny",
+      "registers": 32,
+      "blocks": 4,
+      "pair": 15,
+      "optimized": 0,
+      "iterations": 2000,
+      "cpu_ns": 211490
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 0,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 220520
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 0,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 64490
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 1,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 61930
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 1,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 184540
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 2,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 172180
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 2,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 60920
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 3,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 58680
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 3,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 184600
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 4,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 122450
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 4,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 49360
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 5,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 46170
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 5,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 112020
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 6,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 113540
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 6,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 42530
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 7,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 42450
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 7,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 89120
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 8,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 88780
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 8,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 42480
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 9,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 42470
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 9,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 89170
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 10,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 157340
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 10,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 59880
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 11,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 52430
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 11,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 112530
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 12,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 112450
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 12,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 42500
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 13,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 42400
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 13,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 112560
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 14,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 117170
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 14,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 42600
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 15,
+      "optimized": 1,
+      "iterations": 20,
+      "cpu_ns": 42500
+    },
+    {
+      "case": "dense",
+      "registers": 1024,
+      "blocks": 512,
+      "pair": 15,
+      "optimized": 0,
+      "iterations": 20,
+      "cpu_ns": 112510
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 0,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 35379610
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 0,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 5284430
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 1,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 3076490
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 1,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 34232030
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 2,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 33957950
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 2,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 3606290
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 3,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 3810540
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 3,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 35677620
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 4,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 38418770
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 4,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 4570790
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 5,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 3229450
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 5,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 35123240
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 6,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 38093310
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 6,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 8561310
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 7,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 3455170
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 7,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 34947530
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 8,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 34793420
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 8,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 9286010
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 9,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 6934110
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 9,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 33361650
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 10,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 33619620
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 10,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 3530220
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 11,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 2768720
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 11,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 33662670
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 12,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 38134620
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 12,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 7263870
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 13,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 3527810
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 13,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 34603560
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 14,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 35745670
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 14,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 11276900
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 15,
+      "optimized": 1,
+      "iterations": 2,
+      "cpu_ns": 7982320
+    },
+    {
+      "case": "sparse",
+      "registers": 8192,
+      "blocks": 4096,
+      "pair": 15,
+      "optimized": 0,
+      "iterations": 2,
+      "cpu_ns": 36418260
+    }
+  ]
+}

@@ -8,14 +8,34 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import os
 import sys
+import struct
 import unittest
 
+from build import check_image
 from compare import scope_check
 from refresh import (assemble, copy_captured_folder, digest, main, manifest,
                      proven_inlined, read, remeasure_targets, save, selection,
                      verified_rows, verify_manifest, verify_toolchains)
 
 ERRORED = [10, 11, 32, 60, 64, 65]
+
+
+class ImageHeaderTest(unittest.TestCase):
+    def test_current_header_only(self):
+        with TemporaryDirectory() as folder:
+            image = Path(folder) / 'bench.zx'
+            for revision in (1, 2):
+                for features in (7, 23, 39, 55):
+                    image.write_bytes(struct.pack('<4sIII', b'ZX01', revision, 16, features))
+                    self.assertEqual(check_image(image), 16)
+            for revision, size, features in [(1, 16, 0), (2, 16, 15), (2, 16, 6),
+                                             (2, 16, 71), (3, 16, 7), (2, 17, 7)]:
+                image.write_bytes(struct.pack('<4sIII', b'ZX01', revision, size, features))
+                with self.assertRaises(ValueError):
+                    check_image(image)
+            image.write_bytes(b'ZX01')
+            with self.assertRaisesRegex(ValueError, 'Truncated'):
+                check_image(image)
 
 
 class SelectionTest(unittest.TestCase):

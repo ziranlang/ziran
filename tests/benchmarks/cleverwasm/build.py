@@ -116,6 +116,20 @@ def cases(work):
         yield dict(row, wasm=str(path.relative_to(work)))
 
 
+def check_image(image):
+    with image.open('rb') as stream:
+        header = stream.read(16)
+    if len(header) != 16:
+        raise ValueError('Truncated ZX01 header')
+    magic, revision, size, features = struct.unpack('<4sIII', header)
+    # Compact instructions, blocks and text are mandatory. Only the parents
+    # and lines tables may additionally be present (docs/zx/image.md).
+    if (magic != b'ZX01' or revision not in (1, 2) or size != image.stat().st_size
+            or features not in (7, 23, 39, 55)):
+        raise ValueError('Unexpected image format')
+    return size
+
+
 def compile_zx(command, seconds):
     return execute(['prlimit', '--core=0', '--', *command],
                    phase='ZX01 build' if seconds == 45 else 'AOT package', timeout=seconds)
@@ -149,11 +163,7 @@ def package(work, case, directory, *, external=False):
             resources[stage] = inspected.resources
             (directory / 'graph.json').write_bytes(inspected.stdout)
             graph_image_sha256 = digest(image)
-        with image.open('rb') as stream:
-            header = stream.read(16)
-        magic, revision, size, flags = struct.unpack('<4sIII', header)
-        if magic != b'ZX01' or revision not in (1, 2) or size != image.stat().st_size or flags != 0:
-            raise ValueError('Unexpected image format')
+        check_image(image)
         stage = 'AOT package'
         packaging = monotonic_ns()
         resources[stage] = compile_zx([compiler, 'package', image, '-o', directory / 'app'], 600).resources

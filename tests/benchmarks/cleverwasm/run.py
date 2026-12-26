@@ -9,10 +9,9 @@ from pathlib import Path
 import platform
 import re
 import statistics
-import struct
 import subprocess
 
-from build import digest, external_contract, EXTERNAL_CASES
+from build import check_image, digest, external_contract, EXTERNAL_CASES
 from budget import execute, failure, MemoryExceeded
 
 PAIRS, WARMUPS, SAMPLES = 4, 3, 5
@@ -250,13 +249,8 @@ def check(work, case, index, env):
         app = folder / 'app'
         launch = json.loads((app / 'launch.json').read_text())
         image = app / launch['image']
-        with image.open('rb') as stream:
-            header = stream.read(16)
         sha256 = digest(image)
-        magic, revision, size, flags = struct.unpack('<4sIII', header)
-        if (magic != b'ZX01' or revision not in (1, 2) or size != build['image_bytes']
-                or flags != 0
-                or image.stat().st_size != build['image_bytes'] or sha256 != digest(folder / 'bench.zx')):
+        if check_image(image) != build['image_bytes'] or sha256 != digest(folder / 'bench.zx'):
             raise ValueError('Unexpected packaged image for ' + case['id'])
         build.update(image_sha256=sha256, aot_sha256=digest(app / launch['aot']))
         try:

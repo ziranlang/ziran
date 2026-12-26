@@ -54,7 +54,8 @@ class IndirectTest(unittest.TestCase):
         with image.open('rb') as stream:
             header = stream.read(16)
         magic, revision, size, flags = struct.unpack('<4sIII', header)
-        self.assertEqual((magic, size, flags), (b'ZX01', image.stat().st_size, 0))
+        self.assertEqual((magic, size), (b'ZX01', image.stat().st_size))
+        self.assertIn(flags, (7, 23, 39, 55))
         self.assertIn(revision, (1, 2))
         return subprocess.run(['prlimit', '--core=0', '--', tools / 'ziran-run', image],
                               timeout=10, capture_output=True)

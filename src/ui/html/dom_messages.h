@@ -185,6 +185,10 @@ static ZxValue wrap_port(ZxRuntime *r, ZxValue endpoint) {
   ZxValue kept[] = {endpoint, target_object(r, "MessagePort")};
   ZxValue port =
       zx_userdata(r, &port_class, NULL, zx_native_closure(r, port_access, kept, 2));
+  ZxValue fields = class_fields(r);
+  if (fields.type == ZX_OBJECT) {
+    link_parent(r, port, class_prototype(r, fields, "MessagePort"));
+  }
   endpoint.heap->items[PORT_OWNER] = port;
   endpoint.heap->items[PORT_STARTED] = zx_boolean(0);
   return port;

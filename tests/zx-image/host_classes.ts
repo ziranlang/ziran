@@ -21,6 +21,13 @@ const CLASSES = [
 ];
 
 const SCRIPTS = [
+  "{ const fake = new EventTarget(); fake.aborted = false; try { fake.addEventListener('x', () => {}, {signal: fake}); } catch (e) { out(e.name); } }",
+  "{ const c = new AbortController(), s = c.signal; out(s instanceof AbortSignal, s instanceof EventTarget, s.constructor === AbortSignal, Object.getPrototypeOf(s) === AbortSignal.prototype, Object.getPrototypeOf(AbortSignal) === EventTarget); }",
+  "{ const p = new MessageChannel().port1; out(p instanceof MessagePort, p instanceof EventTarget, p.constructor === MessagePort, Object.getPrototypeOf(p) === MessagePort.prototype, Object.getPrototypeOf(MessagePort) === EventTarget); p.close(); }",
+  "for (const C of [AbortSignal, MessagePort]) { try { new C(); } catch (e) { out(C.name, e.name, e.message); } }",
+  "{ const c = new AbortController(), s = c.signal; out(s.aborted, s.reason, s.onabort, typeof s.abort, s.throwIfAborted()); let n = 0; s.onabort = () => n++; c.abort('first'); c.abort('second'); try { s.throwIfAborted(); } catch (e) { out(s.aborted, s.reason, e, n); } }",
+  "{ const r = {}, s = AbortSignal.abort(r); out(s instanceof AbortSignal, s.aborted, s.reason === r, AbortSignal.abort().reason.name, AbortSignal.abort(null).reason === null); }",
+  "{ const p = new MessageChannel().port1; let n = 0; p.addEventListener('x', () => n++); p.dispatchEvent(new Event('x')); MessagePort.prototype.start.call(p); MessagePort.prototype.close.call(p); out(n, typeof MessagePort.prototype.postMessage); }",
   "class E extends Event { constructor() { super('x'); this.a = 1; } go() { return this.type; } }" +
     "const e = new E(); out(e.a, e.go(), e instanceof E, e instanceof Event);",
   "class T extends EventTarget { hi() { return 2; } } const t = new T(); let n = 0;" +
@@ -48,7 +55,9 @@ const SCRIPTS = [
 const WORKER =
   "class X extends Event { go() { return 7; } } self.onmessage = (e) => {" +
   "const x = new X('q'); postMessage([x instanceof Event, x.go()," +
-  "e instanceof MessageEvent, new URL('http://a') instanceof URL].join()); };";
+  "e instanceof MessageEvent, new URL('http://a') instanceof URL," +
+  "new AbortController().signal instanceof AbortSignal," +
+  "new MessageChannel().port1 instanceof MessagePort].join()); };";
 
 export async function main() {
   const page: any = window;
@@ -71,6 +80,12 @@ export async function main() {
     url: any = new URL("http://a/b");
   print(event instanceof CustomEvent, event instanceof Event, url instanceof URL);
   print(url instanceof Blob);
+  const reason = { cancelled: true };
+  try {
+    await fetch("data:,cancelled", { signal: page.AbortSignal.abort(reason) });
+  } catch (error) {
+    print(error === reason);
+  }
   const source = new Blob([WORKER], { type: "text/javascript" });
   const worker: any = new Worker(URL.createObjectURL(source));
   await new Promise<void>((done) => {

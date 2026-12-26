@@ -662,8 +662,10 @@
       "cases": []
     },
     "pendulum.Date.ctime": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.Date.day": {
       "status": "pass",
@@ -672,8 +674,10 @@
       ]
     },
     "pendulum.Date.day_of_week": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.Date.day_of_year": {
       "status": "pass",
@@ -736,36 +740,48 @@
       "cases": []
     },
     "pendulum.Date.is_anniversary": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.Date.is_birthday": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.Date.is_future": {
       "status": "untested",
       "cases": []
     },
     "pendulum.Date.is_leap_year": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.Date.is_long_year": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.Date.is_past": {
       "status": "untested",
       "cases": []
     },
     "pendulum.Date.is_same_day": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.Date.isocalendar": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.Date.isoformat": {
       "status": "pass",
@@ -849,8 +865,10 @@
       ]
     },
     "pendulum.Date.timetuple": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.Date.to_date_string": {
       "status": "pass",
@@ -873,12 +891,16 @@
       ]
     },
     "pendulum.Date.week_of_month": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.Date.week_of_year": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.Date.weekday": {
       "status": "pass",
@@ -935,8 +957,10 @@
       "cases": []
     },
     "pendulum.DateTime.ctime": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.date": {
       "status": "pass",
@@ -951,8 +975,10 @@
       ]
     },
     "pendulum.DateTime.day_of_week": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.day_of_year": {
       "status": "pass",
@@ -994,8 +1020,10 @@
       "cases": []
     },
     "pendulum.DateTime.float_timestamp": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.fold": {
       "status": "untested",
@@ -1028,8 +1056,10 @@
       "cases": []
     },
     "pendulum.DateTime.get_offset": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.hour": {
       "status": "pass",
@@ -1050,16 +1080,22 @@
       "cases": []
     },
     "pendulum.DateTime.int_timestamp": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.is_anniversary": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.is_birthday": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.is_dst": {
       "status": "untested",
@@ -1070,32 +1106,42 @@
       "cases": []
     },
     "pendulum.DateTime.is_leap_year": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.is_local": {
       "status": "untested",
       "cases": []
     },
     "pendulum.DateTime.is_long_year": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.is_past": {
       "status": "untested",
       "cases": []
     },
     "pendulum.DateTime.is_same_day": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.is_utc": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.isocalendar": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.isoformat": {
       "status": "pass",
@@ -1141,8 +1187,10 @@
       ]
     },
     "pendulum.DateTime.naive": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.next": {
       "status": "untested",
@@ -1157,12 +1205,16 @@
       "cases": []
     },
     "pendulum.DateTime.offset": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.offset_hours": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.on": {
       "status": "untested",
@@ -1234,20 +1286,28 @@
       ]
     },
     "pendulum.DateTime.timetuple": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.timetz": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.timezone": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.timezone_name": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.to_atom_string": {
       "status": "untested",
@@ -1264,8 +1324,10 @@
       ]
     },
     "pendulum.DateTime.to_datetime_string": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.to_day_datetime_string": {
       "status": "untested",
@@ -1308,8 +1370,10 @@
       "cases": []
     },
     "pendulum.DateTime.to_time_string": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.to_w3c_string": {
       "status": "untested",
@@ -1326,12 +1390,16 @@
       ]
     },
     "pendulum.DateTime.tz": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.tzinfo": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.tzname": {
       "status": "pass",
@@ -1348,20 +1416,28 @@
       "cases": []
     },
     "pendulum.DateTime.utcoffset": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.utctimetuple": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.week_of_month": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.week_of_year": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_calendar"
+      ]
     },
     "pendulum.DateTime.weekday": {
       "status": "pass",

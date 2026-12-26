@@ -19,7 +19,15 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 VERSIONS = {'python-dateutil': '2.9.0', 'pendulum': '3.1.0'}
+CALENDAR_FIELDS = 'week_of_year week_of_month day_of_week isocalendar is_long_year is_leap_year ctime timetuple is_same_day is_anniversary is_birthday'.split()
 CASES = {
+    'python_libraries_calendar': {
+        'pendulum': ' '.join(cls + '.' + name for cls in ('Date', 'DateTime') for name in CALENDAR_FIELDS)
+                    + ' DateTime.to_time_string DateTime.to_datetime_string DateTime.naive DateTime.int_timestamp '
+                    'DateTime.float_timestamp DateTime.timezone_name DateTime.offset DateTime.offset_hours '
+                    'DateTime.get_offset DateTime.is_utc DateTime.tz DateTime.timezone DateTime.tzinfo '
+                    'DateTime.utcoffset DateTime.utctimetuple DateTime.timetz',
+    },
     'python_libraries_fields': {
         'dateutil': 'easter.EASTER_JULIAN easter.EASTER_ORTHODOX easter.EASTER_WESTERN '
                     'easter.easter relativedelta.relativedelta tz.UTC ' + ' '.join(

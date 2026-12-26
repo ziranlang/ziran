@@ -158,7 +158,7 @@
         <div class="suite-overview">
           <div>
             <h1>Luxon API</h1>
-            <p><strong>67 / 293 passed</strong> · 0 failing · 226 untested</p>
+            <p><strong>74 / 293 passed</strong> · 0 failing · 219 untested</p>
             <p>
               JavaScript and TypeScript imports compared with Node under UTC and
               America/New_York. The inventory covers reflected names, excluding plugins,
@@ -180,7 +180,7 @@
             aria-labelledby="luxon-api-diagram-title"
           >
             <title id="luxon-api-diagram-title">
-              Luxon API · 67 passed, 0 failing, 226 untested
+              Luxon API · 74 passed, 0 failing, 219 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -188,7 +188,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="63.21785 276.46015"
+              stroke-dasharray="69.82270 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -197,14 +197,14 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-63.21785"
+              stroke-dashoffset="-69.82270"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">22.9%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">25.3%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
-        <h2 id="luxon-api-pass">Passed · 67</h2>
+        <h2 id="luxon-api-pass">Passed · 74</h2>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -218,7 +218,7 @@
               <tr>
                 <th scope="row">DateTime.fromISO</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 26 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">DateTime.fromJSDate</th>
@@ -308,12 +308,22 @@
               <tr>
                 <th scope="row">DateTime.prototype.hasSame</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 216 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 218 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">DateTime.prototype.hour</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.invalidExplanation</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 2 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.invalidReason</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 2 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">DateTime.prototype.isInDST</th>
@@ -363,7 +373,7 @@
               <tr>
                 <th scope="row">DateTime.prototype.minus</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 96 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 98 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">DateTime.prototype.minute</th>
@@ -374,6 +384,16 @@
                 <th scope="row">DateTime.prototype.month</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.monthLong</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 4 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.monthShort</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 4 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">DateTime.prototype.offset</th>
@@ -388,7 +408,7 @@
               <tr>
                 <th scope="row">DateTime.prototype.plus</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 96 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 98 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">DateTime.prototype.quarter</th>
@@ -476,6 +496,11 @@
                 <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
               </tr>
               <tr>
+                <th scope="row">DateTime.prototype.toRFC2822</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 4 comparisons</td>
+              </tr>
+              <tr>
                 <th scope="row">DateTime.prototype.toSQL</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
@@ -531,6 +556,16 @@
                 <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
               </tr>
               <tr>
+                <th scope="row">DateTime.prototype.weekdayLong</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 4 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.weekdayShort</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 4 comparisons</td>
+              </tr>
+              <tr>
                 <th scope="row">DateTime.prototype.weeksInLocalWeekYear</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
@@ -553,7 +588,7 @@
             </tbody>
           </table>
         </div>
-        <h2 id="luxon-api-untested">Untested · 226</h2>
+        <h2 id="luxon-api-untested">Untested · 219</h2>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -745,27 +780,7 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">DateTime.prototype.invalidExplanation</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">DateTime.prototype.invalidReason</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">DateTime.prototype.locale</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">DateTime.prototype.monthLong</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">DateTime.prototype.monthShort</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -815,11 +830,6 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">DateTime.prototype.toRFC2822</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">DateTime.prototype.toRelative</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
@@ -831,16 +841,6 @@
               </tr>
               <tr>
                 <th scope="row">DateTime.prototype.until</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">DateTime.prototype.weekdayLong</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">DateTime.prototype.weekdayShort</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>

@@ -1,4 +1,4 @@
-"""Publish measured Android field and type behavior without crediting declarations."""
+"""Publish measured Android field, type and enum behavior without crediting declarations."""
 
 from collections import Counter
 from html import escape
@@ -15,9 +15,23 @@ KINDS = {'type': 'Types', 'constructor': 'Constructors', 'method': 'Methods', 'f
 
 def publish(report):
     # Probe IDs alone approach the asset limit once class batches are included.
-    keys = ('results', 'probes') if any(p.get('types') for p in report['probes']) else ('results',)
+    keys = ('results', 'probes') if any(p.get('types') or p.get('enums') for p in report['probes']) else ('results',)
     manifest = coverage_shards.publish('android', report, keys=keys)
     REPORT.write_bytes(coverage_shards.encode(manifest))
+
+
+def check_enum(row, inventory):
+    owner, _, member = row['id'].partition('#')
+    source = owner.replace('/', '.').replace('$', '.')
+    methods = (f'values()[L{owner};', f'valueOf(Ljava/lang/String;)L{owner};')
+    if not owner.startswith('android/') or not all(f'{owner}#{m}' in inventory for m in methods):
+        raise ValueError('Unsupported Android enum owner')
+    if row['kind'] == 'method' and member in methods and row['name'] == f'{source}.{member}':
+        return
+    field, _, descriptor = member.partition(':')
+    if (row['kind'] != 'field' or not field.isidentifier() or descriptor != f'L{owner};'
+            or row['name'] != f'{source}.{field}'):
+        raise ValueError('Unsupported Android enum member')
 
 
 def read_report():
@@ -32,7 +46,8 @@ def read_report():
             or not measurement['validated_before_and_after_freeze']
             or not measurement['artifacts_stable']):
         raise ValueError('Android execution inputs were not frozen consistently')
-    if len(rows) != report['total'] or len({row['id'] for row in rows}) != len(rows):
+    inventory = {row['id'] for row in rows}
+    if len(rows) != report['total'] or len(inventory) != len(rows):
         raise ValueError('Incomplete Android inventory')
     counts = Counter(row['status'] for row in rows)
     if set(counts) - {'pass', 'fail', 'untested'} or (counts['pass'], counts['fail'], counts['untested']) != (
@@ -41,17 +56,20 @@ def read_report():
     if Counter(row['kind'] for row in rows) != pin['reference']:
         raise ValueError('Android API kinds differ from the full inventory')
     probed = [field for probe in report['probes'] for field in probe['fields']]
-    types = []
+    types, enums = [], []
     loader = measurement.get('android_inputs', {}).get('SdkProbeLoader.java')
     for probe in report['probes']:
-        if 'types' in probe:
-            if (probe['fields'] or not probe['types'] or probe.get('classpath') != pin['sha256']
+        if 'types' in probe or 'enums' in probe:
+            key = 'types' if 'types' in probe else 'enums'
+            if (probe['fields'] or not probe[key] or ('types' in probe and 'enums' in probe)
+                    or probe.get('classpath') != pin['sha256']
                     or probe.get('bootclasspath') != pin['sha256'] or not loader
                     or probe.get('loader_sha256') != loader):
-                raise ValueError('Android class identity probe did not use the pinned jar')
-            types.extend(probe['types'])
+                raise ValueError('Invalid Android class or enum probe for the pinned jar')
+            (types if key == 'types' else enums).extend(probe[key])
     probed.extend(types)
-    type_ids = set(types)
+    probed.extend(enums)
+    type_ids, enum_ids = set(types), set(enums)
     measured = {row['id'] for row in rows if row['status'] != 'untested'}
     if len(set(probed)) != len(probed) or set(probed) != measured:
         raise ValueError('Android probes do not match measured SDK entries')
@@ -66,6 +84,9 @@ def read_report():
             raise ValueError('Android entry is missing an execution result')
         if (row['status'] == 'pass') != all(value == 'pass' for value in row['backends'].values()):
             raise ValueError('Android entry disagrees with its execution results')
+        if row['id'] in enum_ids:
+            check_enum(row, inventory)
+            continue
         if row['id'] in type_ids:
             if (row['kind'] != 'type' or not row['id'].startswith(('android/', 'dalvik/', 'javax/', 'org/'))
                     or row['id'].replace('/', '.').replace('$', '.') != row['name']):
@@ -100,10 +121,14 @@ def content(report, scorecard, explorer):
         rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
     types = ('Class checks resolve a binary name through its class loader, compare object identity, '
              'name and modifiers, and reject null instances. ' if any(p.get('types') for p in report['probes']) else '')
+    remaining = ('Enum probes check names, ordinals, values() and valueOf(String) in the pinned jar. '
+                 'Device behavior, constructors and other methods remain untested.'
+                 if any(p.get('enums') for p in report['probes']) else
+                 'Constructors, methods and other fields remain untested.')
     return (f'<section id="android"><h1>Android APIs</h1><div class="standards-grid">{card}</div>'
             '<p>Passing entries match the pinned Android SDK in ZX, native and portable execution. '
             'Probes exercise public compile-time constants, including shared Java fields when selected. '
-            f'{types}Constructors, methods and other fields remain untested.</p>'
+            f'{types}{remaining}</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">API kind</th>'
             '<th scope="col">Passed</th><th scope="col">Failing</th><th scope="col">Untested</th>'
             f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
@@ -111,7 +136,7 @@ def content(report, scorecard, explorer):
             + '<details><summary>Reproduce / source hashes</summary>'
             '<pre><code>npm run coverage:android -- --report site/assets/android-coverage.json\n'
             'python3 scripts/site_coverage.py render</code></pre>'
-            '<p>javac compiles each probe against android.jar. Only class identity probes load the jar at runtime. An isolated loader checks each SDK class source. '
+            '<p>javac compiles each probe against android.jar. Class and enum probes load the jar at runtime. An isolated loader checks each SDK class source. '
             'No SDK stub methods are executed. Inventory decoding adds no passing credit.</p>'
             f'<p>Android {escape(report["pin"]["android_version"])} · API {escape(report["pin"]["api_level"])}</p>'
             f'<p class="digest">android.jar SHA-256 {report["pin"]["sha256"]}</p>'

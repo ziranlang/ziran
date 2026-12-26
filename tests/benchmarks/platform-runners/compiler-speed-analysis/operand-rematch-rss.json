@@ -1,0 +1,27 @@
+[
+  {
+    "source": "/mnt/storage/Projects/waozi/breeze/app.tsx",
+    "peak_kib": 589440,
+    "samples": 139
+  },
+  {
+    "source": "/mnt/storage/Projects/waozi/practice/app.tsx",
+    "peak_kib": 318692,
+    "samples": 56
+  },
+  {
+    "source": "/mnt/storage/Projects/waozi/practice/app.tsx",
+    "peak_kib": 318440,
+    "samples": 64
+  },
+  {
+    "source": "/mnt/storage/Projects/ziran/examples/react/main.tsx",
+    "peak_kib": 51248,
+    "samples": 4
+  },
+  {
+    "source": "/mnt/storage/Projects/ziran/examples/react/main.tsx",
+    "peak_kib": 51208,
+    "samples": 3
+  }
+]

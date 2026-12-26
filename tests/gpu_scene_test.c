@@ -2650,6 +2650,33 @@ static GpuScene *covered(unsigned long color, int halves, int start) {
 }
 
 static void background_test(GpuRenderer *renderer) {
+  /* A snapped page and a clipped panel can both end between device pixels.
+   * Neither changes the clear color. A later matching panel must still cover
+   * foreground content, and the border of a skipped fill must survive. */
+  App *page = calloc(1, sizeof *page);
+  assert(page);
+  page->w = page->h = 128;
+  page->bg = 0xfafafa;
+  rect(page, 0, 0, 128, 128, 0, page->bg);
+  rect(page, 0, 0, 128, 110, 0, page->bg);
+  page->paint[1].clipped = 1;
+  page->paint[1].clip = (AppClip){0, 0, 128, 110};
+  rect(page, 4, 4, 120, 100, 6, page->bg);
+  page->rect[2].border = 4;
+  page->rect[2].border_color = 0xff0000;
+  rect(page, 8, 8, 60, 60, 0, 0x0000ff);
+  rect(page, 32, 32, 60, 60, 0, page->bg);
+  char error[128];
+  GpuScene *panels = gpu_scene_capture(page, &(GpuCapture){.scale = 1.753f}, error,
+                                       sizeof error);
+  assert(panels && panels->vertex_count == 18);
+  assert(gpu_renderer_draw(renderer, panels, 0, 1) == 1);
+  pixel(5, 50, 255, 0, 0);
+  pixel(20, 20, 0, 0, 255);
+  pixel(44, 44, 250, 250, 250);
+  gpu_scene_destroy(panels);
+  free(page);
+
   static unsigned char one[128 * 128 * 4], two[128 * 128 * 4];
   for (int i = 0; i < 64; i++) {
     unsigned long color = (unsigned long)i * 0x040f1b & 0xffffff;

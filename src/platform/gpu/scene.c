@@ -348,9 +348,20 @@ static int becomes_background(GpuBuilder *b, float x, float y, float w, float h,
                               float radius, const float *color) {
   GpuScene *s = b->scene;
   const float *m = b->state.matrix;
-  if (b->failed || s->batch_count || b->state.clip_count || b->group_count ||
-      gpu_builder_moving(b) || !shifts_only(b) || radius > 0 || color[3] != 1 ||
-      s->background[3] != 1 || !(x + m[4] <= 0 && y + m[5] <= 0) ||
+  if (b->failed || s->batch_count || b->group_count || gpu_builder_moving(b) ||
+      color[3] != 1 || s->background[3] != 1) {
+    return 0;
+  }
+  /* Before the first draw even partial coverage blends the same opaque
+   * color over itself. Clipping, rounding and pixel snapping cannot reveal
+   * a different color underneath. Borders are emitted separately. */
+  if (!memcmp(s->background, color, sizeof s->background) && isfinite(x) &&
+      isfinite(y) && isfinite(w) && isfinite(h) && isfinite(radius)) {
+    b->source = 0;
+    return 1;
+  }
+  if (b->state.clip_count || !shifts_only(b) || radius > 0 ||
+      !(x + m[4] <= 0 && y + m[5] <= 0) ||
       !(x + m[4] + w >= s->width && y + m[5] + h >= s->height)) {
     return 0;
   }

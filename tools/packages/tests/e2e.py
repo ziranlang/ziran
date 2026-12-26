@@ -21,6 +21,7 @@ import io
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -330,6 +331,22 @@ def check_credentials(workspace):
             pass
     finally:
         restore()
+
+
+def check_image_feature_bits(directory):
+    """Test the header predicate separately from parsing optional table bodies."""
+    image = os.path.join(directory, "features.zx")
+    for revision in (1, 2):
+        for flags in (*range(64), 71, 0x80000007, 0xffffffff):
+            with open(image, "wb") as handle:
+                handle.write(struct.pack("<4sIII", b"ZX01", revision, 16, flags))
+            try:
+                zxpm_module.check_image_header(BYTES_MANIFEST, image)
+                accepted = True
+            except zxpm_module.CommandError:
+                accepted = False
+            check(accepted == (flags in (7, 23, 39, 55)),
+                  f"unexpected header verdict for revision {revision}, features {flags:#x}")
 
 
 def check_image_headers(directory):
@@ -733,6 +750,7 @@ def main():
     original_urlopen = urllib.request.urlopen
     urllib.request.urlopen = registry.urlopen
     try:
+        check_image_feature_bits(workspace)
         check_compiler_inputs(workspace)
         check_credentials(workspace)
         run_fixture(workspace, registry)

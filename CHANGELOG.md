@@ -1,7 +1,7 @@
 # Changelog
 ## [Unreleased]
 - Page scripts can read, prioritize and remove more CSS shorthands and their legacy aliases.
-- Standalone ZX checks and the Android dependency helper prefer FTLC when installed. Explicit `CC` selections still apply.
+- Standalone ZX checks and the Android dependency helper prefer FTLC when installed. Explicit `CC` selections still apply. Package verification accepts ZX01 images with parent or source line tables.
 - ZX folds constant arithmetic and removes redundant integer operations. Native builds reuse typed register values. The compiler resolves repeated package imports once per compilation.
 - Compare Java Swing containers and list models, AWT values, XML documents, NIO buffer views, checked long arithmetic, floating-point conversions and array hashes, large numbers, calendar operations including Hijrah dates, formatter builders, attributed text, choice patterns and localized date and message formatting with JDK 21. Resolve Android SDK class literals including EGL and OpenGL ES, resolve protected nested types by binary name, verify XML types against Android, resolve more constants, including exact long values, check BLE heart rate packets and compare math, file operations, redirected I/O, signals and UTC dates against Android NDK code on x86, x86-64 and ARMv7.
 - Compile Kotlin programs and scripts to ZX with delegation, generics, constructors and exception handling. Compare their behavior with Kotlin/JVM in the [grammar report](https://ziran-lang.org/coverage/kotlin).

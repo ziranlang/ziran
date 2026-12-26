@@ -52,6 +52,19 @@ import { borders } from "./borders.ts";
 import { imageFilters } from "./imageFilters.ts";
 import { properties } from "./properties.ts";
 import { undo } from "./undo.ts";
+import { bitSets } from "./bitSets.ts";
+import { hexFormats } from "./hexFormats.ts";
+import { stringOps } from "./stringOps.ts";
+import { objectOps } from "./objectOps.ts";
+import { networkValues } from "./networkValues.ts";
+import { charsets } from "./charsets.ts";
+import { xmlTransform } from "./xmlTransform.ts";
+import { xmlMore } from "./xmlMore.ts";
+import { utilTime } from "./utilTime.ts";
+import { timeFields } from "./timeFields.ts";
+import { logging } from "./logging.ts";
+import { textFormats } from "./textFormats.ts";
+import { decimalFormats } from "./decimalFormats.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -492,5 +505,18 @@ methods.push(
   ...imageFilters,
   ...properties,
   ...undo,
+  ...bitSets,
+  ...hexFormats,
+  ...stringOps,
+  ...objectOps,
+  ...networkValues,
+  ...charsets,
+  ...xmlTransform,
+  ...xmlMore,
+  ...utilTime,
+  ...timeFields,
+  ...logging,
+  ...textFormats,
+  ...decimalFormats,
   ...splitting
 );

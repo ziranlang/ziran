@@ -29,6 +29,7 @@ export async function javascript(
   const compiler = path.join(scratch, "ziran-compile");
   const runner = path.join(scratch, "javascript-run");
   const html = path.join(scratch, "zx-html.so");
+  const modules = path.join(scratch, "zx-modules.so");
   const worker = path.join(scratch, "javascript-execute.mjs");
   const builtins = path.join(scratch, "javascript-reference.js");
   const engine262 = path.join(scratch, "javascript-engine262.mjs");
@@ -130,13 +131,21 @@ export async function javascript(
   const references = prepareReference(root, { builtins, engine262 }, requireCommand);
   requireCommand(
     "make",
-    ["-s", "-j1", "build/ziran-compile", "build/ziran-run"],
+    [
+      "-s",
+      "-j1",
+      "build/ziran-compile",
+      "build/ziran-run",
+      "build/zx-html.so",
+      "build/zx-modules.so"
+    ],
     undefined,
     600000
   );
   fs.copyFileSync(path.join(root, "build/ziran-compile"), compiler);
   fs.copyFileSync(path.join(root, "build/ziran-run"), runner);
-  // The runner loads this provider relative to its own executable.
+  // The runner resolves DOM and Temporal providers beside the executable.
+  fs.copyFileSync(path.join(root, "build/zx-modules.so"), modules);
   fs.copyFileSync(path.join(root, "build/zx-html.so"), html);
   freezeWorker(
     root,
@@ -184,6 +193,7 @@ export async function javascript(
     compiler,
     runner,
     "zx-html.so": html,
+    "zx-modules.so": modules,
     worker,
     reference: builtins,
     engine262,

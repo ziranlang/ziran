@@ -44,10 +44,17 @@ typedef struct {
   double after;                            /* the margin below that collapses */
   double above, baseline; /* its place on a line, and its own last line from its top */
   double right, bottom;   /* how far the contents reach */
+  size_t run_start, run_end;
   size_t stop_start, stop_end; /* UTF-16 caret stops for text fragments */
   size_t last;                 /* the box after those inside */
   int level, positioned, inline_level, line;
 } LayoutBox;
+
+typedef struct {
+  size_t first, last;
+  double x;
+  int rtl;
+} TextRun;
 
 /* How a box lies on its line. */
 enum { LINE_NONE, LINE_OPEN, LINE_TEXT, LINE_BASE, LINE_TOP, LINE_BOTTOM };
@@ -84,6 +91,8 @@ static _Thread_local struct {
   } *stops;
 
   size_t stop_count, stop_room;
+  TextRun *runs;
+  size_t run_count, run_room;
   LayoutBox *boxes;
   size_t box_count, box_room;
   struct Later *later;
@@ -127,6 +136,7 @@ static void page_close(void) {
   }
   free(page.trees);
   free(page.styles);
+  free(page.runs);
   free(page.stops);
   free(page.boxes);
   free(page.later);

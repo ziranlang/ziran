@@ -1,30 +1,20 @@
 /* A selected part of a UTF-16 surrogate pair covers the whole glyph. */
-static double stop_x(const LayoutBox *box, size_t offset, int end) {
-  size_t i = box->stop_start;
-  while (i + 1 < box->stop_end && page.stops[i].offset < offset) {
+static double stop_x(const TextRun *run, size_t offset, int end) {
+  size_t i = run->first;
+  while (i < run->last && page.stops[i].offset < offset) {
     i++;
   }
-  if (!end && i > box->stop_start && page.stops[i].offset > offset) {
+  if (!end && i > run->first && page.stops[i].offset > offset) {
     i--;
   }
-  return page.stops[i].x;
+  return run_x(run, i);
 }
-
-static ZxValue client_rect(ZxRuntime *r, ClientBox box) {
-  ZxValue values[] = {zx_number(box.x), zx_number(box.y), zx_number(box.width),
-                      zx_number(box.height)};
-  return make_rect(r, active_document(r), 1, values);
-}
-
-enum { RANGE_RECTS, RANGE_BOUNDS, CARET_RECT };
 
 static ZxValue range_rects(ZxRuntime *r, Boundary a, Boundary b, int mode) {
   Node *doc = tree_root(a.node), *root = range_common(a.node, b.node);
-  ZxValue rects = zx_array(r, NULL, 0);
-  ZxRoots roots = {r->roots, &rects, 1};
+  ClientRects result = {.mode = mode, .rects = zx_array(r, NULL, 0)};
+  ZxRoots roots = {r->roots, &result.rects, 1};
   r->roots = &roots;
-  ClientBox bounds = {0};
-  int any = 0, area = 0;
   page_open();
   layout(r, doc);
   Node *stop = range_limit(root, b, 1);
@@ -38,46 +28,34 @@ static ZxValue range_rects(ZxRuntime *r, Boundary a, Boundary b, int mode) {
     if (!box_of(n)) {
       continue;
     }
+    if (!text) {
+      element_fragments(r, &result, box_of(n));
+      continue;
+    }
+    size_t from = n == a.node ? a.offset : 0, to = n == b.node ? b.offset : SIZE_MAX;
     for (size_t i = n->box_slot; i < page.box_count && page.boxes[i].node == n; i++) {
       const LayoutBox *box = &page.boxes[i];
-      ClientBox part = {box->x, box->y, box->width, box->height};
-      if (text) {
-        size_t from = n == a.node ? a.offset : 0,
-               to = n == b.node ? b.offset : SIZE_MAX;
-        if (to < page.stops[box->stop_start].offset ||
-            from > page.stops[box->stop_end - 1].offset) {
+      for (size_t k = box->run_start; k < box->run_end; k++) {
+        const TextRun *run = &page.runs[k];
+        size_t start = page.stops[run->first].offset,
+               end = page.stops[run->last].offset;
+        if (to < start || from > end ||
+            (from != to &&
+             ((to == start && start != page.stops[box->stop_start].offset) ||
+              (from == end && end != page.stops[box->stop_end - 1].offset)))) {
           continue;
         }
-        double left = stop_x(box, from, 0);
-        part.x += left;
-        part.width = stop_x(box, to, 1) - left;
+        double x1 = stop_x(run, from, 0), x2 = stop_x(run, to, 1);
+        add_rect(
+            r, &result, parent(n),
+            (ClientBox){box->x + fmin(x1, x2), box->y, fabs(x2 - x1), box->height});
       }
-      transform_box(r, text ? parent(n) : n, &part);
-      part.y -= doc->scroll_y;
-      if (mode == RANGE_RECTS) {
-        push(r, rects, client_rect(r, part));
-      }
-      if (!any || (!area && part.width && part.height)) {
-        bounds = part;
-      } else if (part.width && part.height) {
-        double right = fmax(bounds.x + bounds.width, part.x + part.width),
-               bottom = fmax(bounds.y + bounds.height, part.y + part.height);
-        bounds.x = fmin(bounds.x, part.x);
-        bounds.y = fmin(bounds.y, part.y);
-        bounds.width = right - bounds.x;
-        bounds.height = bottom - bounds.y;
-      }
-      area |= part.width && part.height;
-      any = 1;
     }
   }
   page_close();
-  ZxValue result = mode == RANGE_RECTS ? list_new(r, RECT_LIST, NULL, FOUND, zx_void(),
-                                                  zx_void(), rects)
-                   : mode == CARET_RECT && !any ? zx_null()
-                                                : client_rect(r, bounds);
+  ZxValue value = finish_rects(r, &result);
   r->roots = roots.parent;
-  return result;
+  return value;
 }
 
 static ZxValue caret_from_point(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -112,16 +90,30 @@ static ZxValue caret_from_point(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (vertical > dy) {
       continue;
     }
-    for (size_t k = box->stop_start; k < box->stop_end; k++) {
-      double pos =
-          line.x + (box->width ? line.width * page.stops[k].x / box->width : 0);
-      double horizontal = fabs(x - pos);
-      if (vertical < dy || horizontal < dx ||
-          (horizontal == dx && k > box->stop_start &&
-           page.stops[k].x == page.stops[k - 1].x)) {
-        best = (Boundary){n, page.stops[k].offset};
-        dy = vertical;
-        dx = horizontal;
+    int rtl = text_rtl(r, parent(n));
+    for (size_t j = box->run_start; j < box->run_end; j++) {
+      const TextRun *run = &page.runs[j];
+      for (size_t k = run->first; k <= run->last; k++) {
+        double pos =
+            line.x + (box->width ? line.width * run_x(run, k) / box->width : 0);
+        double horizontal = fabs(x - pos);
+        if (vertical < dy || horizontal < dx ||
+            (horizontal == dx && k > run->first &&
+             page.stops[k].x == page.stops[k - 1].x)) {
+          /* At a directional boundary the two runs share a screen
+           * coordinate. Resolve its offset in the paragraph direction. */
+          size_t stop = k;
+          if (run->rtl != rtl) {
+            if (k == run->first) {
+              stop = run->last;
+            } else if (k == run->last) {
+              stop = run->first;
+            }
+          }
+          best = (Boundary){n, page.stops[stop].offset};
+          dy = vertical;
+          dx = horizontal;
+        }
       }
     }
   }

@@ -183,25 +183,107 @@ static double finite_number(ZxRuntime *r, ZxValue value) {
 
 #include "dom_rect.h"
 
-/* A missing box gives an empty list but a zero bounding rectangle. */
-static ZxValue element_rect(ZxRuntime *r, Node *node, int bounding) {
-  Node *doc = tree_root(node);
-  page_open();
-  const LayoutBox *found = layout(r, node);
-  int shown = found != NULL;
-  ClientBox box = {0};
-  if (found) {
-    box = (ClientBox){found->x, found->y, found->width, found->height};
-    transform_box(r, node, &box);
-    box.y -= doc->scroll_y;
-  }
-  page_close();
-  if (!shown && !bounding) {
-    return zx_void();
-  }
+static ZxValue client_rect(ZxRuntime *r, ClientBox box) {
   ZxValue values[] = {zx_number(box.x), zx_number(box.y), zx_number(box.width),
                       zx_number(box.height)};
   return make_rect(r, active_document(r), 1, values);
+}
+
+enum { RANGE_RECTS, RANGE_BOUNDS, CARET_RECT };
+
+typedef struct {
+  ZxValue rects;
+  ClientBox bounds;
+  int any, area, mode;
+} ClientRects;
+
+static void add_rect(ZxRuntime *r, ClientRects *result, Node *node, ClientBox part) {
+  transform_box(r, node, &part);
+  part.y -= page.laid_out->scroll_y;
+  if (result->mode == RANGE_RECTS) {
+    push(r, result->rects, client_rect(r, part));
+    return;
+  }
+  ClientBox *bounds = &result->bounds;
+  if (!result->any || (!result->area && part.width && part.height)) {
+    *bounds = part;
+  } else if (part.width && part.height) {
+    double right = fmax(bounds->x + bounds->width, part.x + part.width),
+           bottom = fmax(bounds->y + bounds->height, part.y + part.height);
+    bounds->x = fmin(bounds->x, part.x);
+    bounds->y = fmin(bounds->y, part.y);
+    bounds->width = right - bounds->x;
+    bounds->height = bottom - bounds->y;
+  }
+  result->area |= part.width && part.height;
+  result->any = 1;
+}
+
+static ZxValue finish_rects(ZxRuntime *r, ClientRects *result) {
+  if (result->mode == RANGE_RECTS) {
+    return list_new(r, RECT_LIST, NULL, FOUND, zx_void(), zx_void(), result->rects);
+  }
+  return result->mode == CARET_RECT && !result->any ? zx_null()
+                                                    : client_rect(r, result->bounds);
+}
+
+/* Wrapped inline boxes share the line's baseline. Combine adjacent descendants
+ * on that line after alignment, before applying ancestor transforms. */
+static void element_fragments(ZxRuntime *r, ClientRects *result, const LayoutBox *box) {
+  Node *node = box->node;
+  int found = 0;
+  ClientBox part = {0};
+  if (box->inline_level && box->line == LINE_NONE) {
+    double baseline = 0;
+    for (size_t i = node->box_slot + 1; i < box->last; i++) {
+      const LayoutBox *child = &page.boxes[i];
+      if (!child->stop_end && child->line != LINE_BASE &&
+          !element_in(child->node, "br")) {
+        continue;
+      }
+      double y = child->y + child->above;
+      if (!found || fabs(y - baseline) > 0.01) {
+        if (found) {
+          add_rect(r, result, node, part);
+        }
+        baseline = y;
+        double left = found ? 0 : box->padding[LEFT] + box->border[LEFT];
+        part = (ClientBox){child->x - left, y - box->above, child->width + left,
+                           box->above + box->padding[BOTTOM] + box->border[BOTTOM] +
+                               round(font_size_of(r, node, NULL) * 0.216)};
+        found = 1;
+      } else {
+        double right = fmax(part.x + part.width, child->x + child->width);
+        part.x = fmin(part.x, child->x);
+        part.width = right - part.x;
+      }
+      if (child->line == LINE_BASE && child->last > i) {
+        i = child->last - 1;
+      }
+    }
+  }
+  if (found) {
+    part.width += box->padding[RIGHT] + box->border[RIGHT];
+  } else {
+    part = (ClientBox){box->x, box->y, box->width, box->height};
+  }
+  add_rect(r, result, node, part);
+}
+
+static ZxValue element_rect(ZxRuntime *r, Node *node, int bounding) {
+  ClientRects result = {.mode = bounding ? RANGE_BOUNDS : RANGE_RECTS,
+                        .rects = zx_array(r, NULL, 0)};
+  ZxRoots roots = {r->roots, &result.rects, 1};
+  r->roots = &roots;
+  page_open();
+  const LayoutBox *found = layout(r, node);
+  if (found) {
+    element_fragments(r, &result, found);
+  }
+  page_close();
+  ZxValue value = finish_rects(r, &result);
+  r->roots = roots.parent;
+  return value;
 }
 
 static ZxValue geometry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -505,9 +587,7 @@ static int call_place(ZxRuntime *r, Node *node, const char *name, const ZxValue 
     return 0;
   }
   if (!strcmp(name, "getClientRects")) {
-    ZxValue rect = element_rect(r, node, 0);
-    ZxValue rects = zx_array(r, &rect, rect.type != ZX_VOID);
-    *result = list_new(r, RECT_LIST, NULL, FOUND, zx_void(), zx_void(), rects);
+    *result = element_rect(r, node, 0);
   } else if (token_in("scroll scrollTo scrollBy", name)) {
     double x, y;
     scroll_places(r, "Element", name, args, count, &x, &y);

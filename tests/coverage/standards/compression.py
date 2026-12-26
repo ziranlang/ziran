@@ -19,6 +19,7 @@ SOURCES = [dict(name=name, version=version, url=f'https://www.rfc-editor.org/rfc
 SOURCES.append(dict(name='LZ4 block format', version='1.10.0', license='See LZ4 repository license',
                     url='https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md',
                     sha256='dce3c34a8738c44ed1dffb48c73e30297fca98ba7881408dc228865912c9a42e'))
+LEVELS = range(-1, 10)
 RAW, ZLIB, GZIP, LZ4 = range(4)  # ZcFormat in codecs.h
 WINDOW = (-15, 15, 31)
 
@@ -65,7 +66,7 @@ def fixtures():
         add(fmt, 'exact', 'API output limit equal to decoded size')
         add(fmt, 'short', 'Reject output exceeding the API limit by one byte', 'reject')
     for fmt in (RAW, ZLIB, GZIP):
-        for key, strategy in STRATEGIES.items():
+        for key in STRATEGIES:
             add(fmt, 'strategy-' + key, 'Decode zlib strategy ' + key)
         for key in ('sync', 'full'):
             add(fmt, key, 'Decode multiple blocks across a ' + key + ' flush')
@@ -136,7 +137,13 @@ def extra_vectors(lz4):
             yield (fmt, 'encode-' + key), [(v, v) for v in values]
             yield (fmt, 'decode-' + key), [(independent(fmt, v, lz4), v) for v in values]
         for key in ('exact', 'short'):
-            yield (fmt, key), [(independent(fmt, v, lz4), v) for v in (b'a', test, noisy)]
+            samples = [(independent(fmt, v, lz4), v) for v in (b'a', test, noisy)]
+            if key == 'exact':
+                samples.append((independent(fmt, b'', lz4), b''))
+            if fmt == GZIP:
+                # The limit covers the sum of all members, including empty ones.
+                samples.append((packed(test, 31) + packed(b'', 31) + packed(noisy, 31), test + noisy))
+            yield (fmt, key), samples
     for fmt, window in enumerate(WINDOW):
         for key, strategy in STRATEGIES.items():
             yield (fmt, 'strategy-' + key), [(packed(test, window, strategy=strategy), test)]
@@ -298,6 +305,7 @@ def execute(rows, scratch):
         if row['operation'] == 'untested':
             continue
         errors = []
+        calls = 0
         samples = cases.pop((fmt, key))
         for wire, expected in samples:
             if (expected is None) != (row['operation'] == 'reject' and key != 'short'):
@@ -313,9 +321,10 @@ def execute(rows, scratch):
             limit = size - 1 if key == 'short' else size if key == 'exact' else 200000
             if key == 'short':
                 expected = None
-            for level in (range(10) if encode else [None]):
+            for level in (LEVELS if encode else [None]):
                 n = c.c_size_t()
                 fn = codec.zc_compress if encode else codec.zc_decompress
+                calls += 1
                 ptr = fn(fmt, wire, len(wire), level if encode else limit, c.byref(n))
                 try:
                     actual = c.string_at(ptr, n.value) if ptr else None
@@ -328,14 +337,15 @@ def execute(rows, scratch):
                         actual = reference(fmt, actual, size, lz4)
                 if actual != expected:
                     errors.append(f'{len(wire)} input bytes, level {level}, expected {describe(expected)}, observed {describe(actual)}')
+        if not calls:
+            raise ValueError(f'No codec calls for {key}')
         status = 'fail' if errors else 'pass'
-        calls = len(samples) * (10 if row['operation'] == 'encode' else 1)
         results.append(dict(id=row['id'], calls=calls, feature=row['id'], status=status,
                             backends={'c99/native': status}, detail='\n'.join(errors) or f"{row['name']} · {calls} codec calls"))
     if cases:
         raise ValueError(f'Unregistered compression fixtures {cases.keys()}')
     execution = (f'Native C99 zip with Python zlib {zlib.ZLIB_RUNTIME_VERSION} and '
-                 f'liblz4 {lz4.LZ4_versionString().decode()}. Encoder levels 0–9. {sum(r["calls"] for r in results):,} codec calls across {len(results)} grouped checks.')
+                 f'liblz4 {lz4.LZ4_versionString().decode()}. Default encoder setting and levels 0–9. {sum(r["calls"] for r in results):,} codec calls across {len(results)} grouped checks.')
     return results, {'zip': hashlib.sha256(library.read_bytes()).hexdigest()}, execution
 
 

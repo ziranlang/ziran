@@ -159,7 +159,7 @@ character productions use representative XML names.
 
 Run `npm run coverage:compression -- --require-complete` on Linux with a C99
 compiler, Python zlib and `liblz4.so.1`. This builds only `codecs.c` and
-`deflate.c` in a temporary shared library. Each encoder row requires levels 0 through 9 on every input to decode
+`deflate.c` in a temporary shared library. Each encoder row requires the default setting and levels 0 through 9 to decode
 byte-for-byte independently. Cases include seeded binary data, short strings,
 UTF-8, mixed runs, window and block boundaries, flushes and output limits.
 Each card counts behavioral groups. A group fails if any codec call fails.

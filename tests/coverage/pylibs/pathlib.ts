@@ -28,16 +28,16 @@ const same = (a: Expr, b: Expr) =>
     `${a.lua} == ${b.lua}`,
     `zx_bool(zx_equal(${a.c},${b.c}))`
   );
-const staticMethod = (name: string, ...args: Arg[]) =>
+const classMethod = (type: "Path" | "PosixPath", name: string, ...args: Arg[]) =>
   invoke(
     {
-      ...field(member("pathlib", "Path"), name),
-      lua: `operator.attrgetter("${name}")(pathlib.Path)`
+      ...field(member("pathlib", type), name),
+      lua: `operator.attrgetter("${name}")(pathlib.${type})`
     },
     ...args
   );
-const home = staticMethod("home"),
-  cwd = staticMethod("cwd");
+const home = classMethod("Path", "home"),
+  cwd = classMethod("Path", "cwd");
 const pcase = (k: string, x: Expr, setup: Expr[] = []) => probe("Path." + k, x, setup);
 
 function keyword(name: string, flag: boolean) {
@@ -261,6 +261,178 @@ function files(op: string) {
   );
 }
 
+// Exercise the concrete constructor independently of Path. Use distinct files so
+// a previous case cannot supply a successful lookup, link or directory entry.
+function posixFiles() {
+  const p = (name: string) => lib("PosixPath", name);
+  const f = (name: string, observation: Expr, setup: Expr[] = []) =>
+    probe("PosixPath." + name, observation, setup);
+  const stat = (name: string, key: string) => field(method(p(name), "stat"), key);
+  const put = (name: string, text = "abc") => step(method(p(name), "write_text", text));
+  const dir = (name: string) => step(method(p(name), "mkdir"));
+  const link = (name: string, target: string) =>
+    step(method(p(name), "symlink_to", target));
+  const here = classMethod("PosixPath", "cwd"),
+    base = classMethod("PosixPath", "home");
+  const relative = (x: Expr) => posix(method(x, "relative_to", here));
+  return [
+    f("cwd", array(method(here, "is_absolute"), method(here, "samefile", "."))),
+    f("absolute", relative(method(p("p-dir/../p-file"), "absolute"))),
+    f(
+      "home",
+      array(
+        method(base, "is_absolute"),
+        same(posix(base), posix(method(p("~"), "expanduser")))
+      )
+    ),
+    f(
+      "expanduser",
+      posix(method(method(p("~/one/two"), "expanduser"), "relative_to", base))
+    ),
+    f("from_uri", posix(classMethod("PosixPath", "from_uri", "file:///opt/a%23b%20c"))),
+    f("exists", array(method(p("p-real"), "exists"), method(p("p-gone"), "exists")), [
+      put("p-real"),
+      link("p-gone", "p-absent")
+    ]),
+    f(
+      "mkdir",
+      array(method(p("p-nested/a"), "is_dir"), method(p("p-nested"), "is_dir")),
+      [step(method(p("p-nested/a"), "mkdir", 493, true))]
+    ),
+    ...["rmdir", "unlink"].map((k) => {
+      const name = "p-" + k;
+      return f(k, array(variable("before"), method(p(name), "exists")), [
+        k === "rmdir" ? dir(name) : put(name),
+        assign("before", method(p(name), "exists")),
+        step(method(p(name), k))
+      ]);
+    }),
+    f("touch", array(method(p("p-empty"), "is_file"), stat("p-empty", "st_size")), [
+      step(method(p("p-empty"), "touch"))
+    ]),
+    f("open", array(variable("line"), field(file, "closed")), [
+      put("p-open", "π\nnext"),
+      assign("stream", method(p("p-open"), "open", "r")),
+      assign("line", method(file, "readline")),
+      step(method(file, "close"))
+    ]),
+    f("write_text", array(variable("count"), stat("p-text", "st_size")), [
+      assign("count", method(p("p-text"), "write_text", "façade π"))
+    ]),
+    f("read_text", method(p("p-read"), "read_text"), [put("p-read", "one\ntwo π")]),
+    f("write_bytes", array(variable("count"), stat("p-bytes", "st_size")), [
+      assign("count", method(p("p-bytes"), "write_bytes", bytes))
+    ]),
+    f("read_bytes", list(st("unpack", "4B", method(p("p-binary"), "read_bytes"))), [
+      step(method(p("p-binary"), "write_bytes", bytes))
+    ]),
+    f("stat", stat("p-meta", "st_size"), [put("p-meta", "résumé")]),
+    ...["chmod", "lchmod"].map((k, i) => {
+      const name = "p-" + k;
+      return f(k, stat(name, "st_mode"), [
+        put(name),
+        step(method(p(name), k, i ? 420 : 384))
+      ]);
+    }),
+    ...["owner", "group"].map((k) => {
+      const name = "p-" + k;
+      return f(k, same(method(p(name), k), method(p("."), k)), [put(name)]);
+    }),
+    f(
+      "symlink_to",
+      array(method(p("p-alias"), "is_symlink"), method(p("p-alias"), "read_text")),
+      [put("p-dest"), link("p-alias", "p-dest")]
+    ),
+    f("readlink", posix(method(p("p-link"), "readlink")), [
+      link("p-link", "../relative")
+    ]),
+    f(
+      "lstat",
+      array(
+        field(method(p("p-pointer"), "lstat"), "st_size"),
+        stat("p-pointer", "st_size")
+      ),
+      [put("p-target"), link("p-pointer", "p-target")]
+    ),
+    f("hardlink_to", array(variable("links"), method(p("p-hard"), "read_text")), [
+      put("p-original"),
+      step(method(p("p-hard"), "hardlink_to", "p-original")),
+      assign("links", stat("p-original", "st_nlink")),
+      step(method(p("p-original"), "unlink"))
+    ]),
+    f(
+      "samefile",
+      array(method(p("p-a"), "samefile", "p-b"), method(p("p-a"), "samefile", "p-c")),
+      [put("p-a"), link("p-b", "p-a"), put("p-c")]
+    ),
+    f("resolve", relative(method(p("p-route/../p-end"), "resolve")), [
+      dir("p-base"),
+      dir("p-base/sub"),
+      link("p-route", "p-base/sub")
+    ]),
+    ...[
+      "is_dir",
+      "is_file",
+      "is_block_device",
+      "is_char_device",
+      "is_fifo",
+      "is_junction",
+      "is_socket",
+      "is_symlink"
+    ].map((k) => {
+      const name = "p-" + k;
+      return f(
+        k,
+        array(method(p(name), k), method(p("."), k), method(p(name + "-alias"), k)),
+        [put(name), link(name + "-alias", name)]
+      );
+    }),
+    f("is_mount", array(method(p("/"), "is_mount"), method(p("p-child"), "is_mount")), [
+      dir("p-child")
+    ]),
+    ...["rename", "replace"].map((k) => {
+      const src = "p-source-" + k,
+        dst = "p-final-" + k;
+      return f(
+        k,
+        array(posix(renamed), method(renamed, "read_text"), method(p(src), "exists")),
+        [
+          put(src, "new"),
+          ...(k === "replace" ? [put(dst, "old")] : []),
+          assign("renamed", method(p(src), k, dst))
+        ]
+      );
+    }),
+    ...["glob", "rglob", "iterdir", "walk"].map((k) => {
+      const name = "p-tree-" + k,
+        sub = name + "/folder";
+      const setup = [
+        dir(name),
+        dir(sub),
+        put(name + "/index.md"),
+        put(sub + "/data.csv")
+      ];
+      if (k === "walk") {
+        return f(
+          k,
+          array(
+            index(index(walk, 0), 1),
+            index(index(walk, 0), 2),
+            posix(index(index(walk, 1), 0)),
+            index(index(walk, 1), 2)
+          ),
+          [...setup, assign("rows", list(method(p(name), k)))]
+        );
+      }
+      const entries =
+        k === "iterdir"
+          ? method(p(sub), k)
+          : method(p(name), k, k === "glob" ? "*.md" : "*.csv");
+      return f(k, posix(index(list(entries), 0)), setup);
+    })
+  ];
+}
+
 export const pathlibCases = [
   probe("PosixPath", posix(lib("PosixPath", "/var", "lib", "./db"))),
   probe(
@@ -308,6 +480,7 @@ export const pathlibCases = [
   ...posixNames("PurePath"),
   ...lexical("PosixPath"),
   ...posixNames("PosixPath"),
+  ...posixFiles(),
   ...windowsNames(),
   probe(
     "UnsupportedOperation.args",
@@ -335,7 +508,10 @@ export const pathlibCases = [
     "expanduser",
     posix(method(method(path("~/notes/a"), "expanduser"), "relative_to", home))
   ),
-  pcase("from_uri", posix(staticMethod("from_uri", "file:///tmp/some%20file%23.txt"))),
+  pcase(
+    "from_uri",
+    posix(classMethod("Path", "from_uri", "file:///tmp/some%20file%23.txt"))
+  ),
   pcase(
     "exists",
     array(method(path("existent"), "exists"), method(path("missing-file"), "exists")),

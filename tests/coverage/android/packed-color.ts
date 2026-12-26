@@ -8,11 +8,9 @@ import { freezeWorker } from "../freeze.ts";
 import { nativeCompiler } from "../native.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
-const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-color-"));
+
 const sdk = process.env.ANDROID_HOME ?? path.join(os.homedir(), "Android/Sdk");
 const jar = path.join(sdk, "platforms/android-37.0/android.jar");
-const image = path.join(directory, "PackedColor.zx");
-const worker = path.join(directory, "portable.mjs");
 
 function run(command: string, args: string[]) {
   return execFileSync(command, args, {
@@ -23,36 +21,45 @@ function run(command: string, args: string[]) {
   });
 }
 
-try {
-  run("build/ziran-compile", [
-    "source",
-    path.join(import.meta.dirname, "PackedColor.java"),
-    "-o",
-    image
-  ]);
-  const reference = run("sh", [
-    path.join(import.meta.dirname, "color-reference.sh"),
-    jar,
-    directory
-  ]);
-  if (!/^(?:-?\d+\n){51}$/.test(reference)) {
-    throw Error(`Unexpected Moto API 28 output ${JSON.stringify(reference)}`);
-  }
-  freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker);
-  const targets = {
-    C: () => run("build/ziran-run", [image]),
-    portable: () => run(process.execPath, [worker, image]),
-    native: () => run(nativeCompiler(root, directory, run)(image), [])
-  };
-  for (const [name, execute] of Object.entries(targets)) {
-    const output = execute();
-    if (output !== reference) {
-      throw Error(
-        `${name} differs from Moto API 28\nExpected\n${reference}Actual\n${output}`
-      );
+function compare(probe: string) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-view-"));
+  const image = path.join(directory, `${probe}.zx`);
+  const worker = path.join(directory, "portable.mjs");
+  try {
+    run("build/ziran-compile", [
+      "source",
+      path.join(import.meta.dirname, `${probe}.java`),
+      "-o",
+      image
+    ]);
+    const reference = run("sh", [
+      path.join(import.meta.dirname, "color-reference.sh"),
+      jar,
+      directory,
+      probe
+    ]);
+    if (!/^(?:-?\d+\n){51}$/.test(reference)) {
+      throw Error(`Unexpected Moto API 28 output ${JSON.stringify(reference)}`);
     }
-    console.log(`${name} matched all 51 Moto API 28 packed Color results`);
+    freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker);
+    const targets = {
+      C: () => run("build/ziran-run", [image]),
+      portable: () => run(process.execPath, [worker, image]),
+      native: () => run(nativeCompiler(root, directory, run)(image), [])
+    };
+    for (const [name, execute] of Object.entries(targets)) {
+      const output = execute();
+      if (output !== reference) {
+        throw Error(
+          `${name} differs from Moto API 28\nExpected\n${reference}Actual\n${output}`
+        );
+      }
+      console.log(`${name} matched all 51 Moto API 28 ${probe} results`);
+    }
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
   }
-} finally {
-  fs.rmSync(directory, { recursive: true, force: true });
 }
+
+compare("PackedColor");
+compare("ViewSizing");

@@ -2081,7 +2081,7 @@ void gpu_scene_destroy(GpuScene *s) {
     free(s->textures[i].pixels);
     gpu_image_release(s->textures[i].image);
   }
-  s->id = 0;
+  s->id = s->capture_id = 0;
   s->vertex_count = 0;
   s->batch_count = 0;
   s->texture_count = 0;
@@ -2784,6 +2784,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
     return NULL;
   }
   s->id = __atomic_add_fetch(&scene_ids, 1, __ATOMIC_RELAXED);
+  s->capture_id = s->id;
   int picture = capture && capture->picture;
   s->width = picture ? a->picture.box.w : a->w;
   s->height = picture ? a->picture.box.h : a->h;

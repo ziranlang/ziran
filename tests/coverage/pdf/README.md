@@ -1,0 +1,18 @@
+# PDF reader coverage
+
+Run `python3 tests/coverage/pdf/refresh.py [archive.zip]` to rebuild the inventory.
+The generator verifies the archive SHA-256 before enumerating every object/key
+pair in the pinned PDF Association Arlington PDF Model `tsv/latest` tables.
+Names and type summaries are derived from those tables under Apache-2.0
+(see ARLINGTON-LICENSE.txt). The additional 73 content operators follow
+ISO 32000-2 Annex A. Reader contracts cover behavior outside individual keys.
+This counts declarations, without claiming every ISO requirement, condition,
+version, operand combination or extension is represented.
+
+Run `python3 tests/coverage/pdf/run.py --suites pdf --output "$TMPDIR/pdf.json"`.
+Use `--inventory-only` for an all-untested report. The native probe links the
+same C99 reader used by the Linux provider and receives hand-authored PDF files
+with classic cross-reference tables. Expected page boxes, text and pixel colors
+are independent of the implementation. This does not measure the ZX bridge,
+Android, web or interactive navigation. Passing one case is evidence for that
+particular behavior only. The site is maintained separately.

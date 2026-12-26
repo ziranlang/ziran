@@ -1,0 +1,174 @@
+"""Measure the native PDF reader against independently authored PDF byte streams."""
+import argparse
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import zlib
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+MODULE = ROOT / 'modules/pdf'
+sys.path.insert(0, str(ROOT / 'scripts'))
+import coverage_validation as validation
+
+
+def document(content, attributes='', compressed=False):
+    def stream(data, encode=False):
+        payload = zlib.compress(data) if encode else data
+        filters = b' /Filter /FlateDecode' if encode else b''
+        return b'<< /Length %d%s >>\nstream\n%s\nendstream' % (len(payload), filters, payload)
+
+    objects = [b'<< /Type /Catalog /Pages 2 0 R >>',
+               b'<< /Type /Pages /Count 2 /Kids [4 0 R 3 0 R] /MediaBox [0 0 120 80] '
+               b'/Resources << /Font << /F1 7 0 R >> >> >>',
+               b'<< /Type /Page /Parent 2 0 R /Contents 6 0 R /MediaBox [0 0 40 60] >>',
+               b'<< /Type /Page /Parent 2 0 R /Contents 5 0 R %s >>' % attributes.encode(),
+               stream(content.encode(), compressed), stream(b'BT /F1 12 Tf 3 20 Td (Two) Tj ET'),
+               b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+    data = bytearray(b'%PDF-1.7\n%\xf0\xe0\xd0\xc0\n')
+    offsets = []
+    for i, obj in enumerate(objects, 1):
+        offsets.append(len(data))
+        data.extend(b'%d 0 obj\n%s\nendobj\n' % (i, obj))
+    xref = len(data)
+    data.extend(b'xref\n0 8\n0000000000 65535 f \n')
+    for pos in offsets:
+        data.extend(b'%010d 00000 n \n' % pos)
+    data.extend(b'trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % xref)
+    return data
+
+
+def execute(tmp):
+    probe = tmp / 'probe'
+    flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'gobject-2.0'], text=True)
+    subprocess.run(['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
+                    HERE / 'probe.c', MODULE / 'reader.c', '-o', probe, *flags.split(), '-ldl', '-lm'], check=True)
+    results = []
+
+    def read(data, page=0, edge=120):
+        output = subprocess.check_output([probe, str(page), str(edge)], input=data, timeout=10)
+        if output == b'rejected':
+            return None
+        header, text, pixels = output.split(b'\n', 2)
+        count, w, h, width, height = map(int, header.split())
+        if len(pixels) != width * height * 3:
+            raise ValueError('Incomplete raster')
+
+        def rgb(x, y):
+            offset = 3 * (x + (height - 1 - y) * width)
+            return pixels[offset:offset + 3].hex()
+        return count, (w, h), (width, height), text.decode(), rgb
+
+    def check(key, actual, expected):
+        status = 'pass' if actual == expected else 'fail'
+        results.append(dict(id=key, feature=key, status=status, backends={'c99/linux': status},
+                            detail=f'Expected {expected!r}, observed {actual!r}'))
+
+    data = document('BT /F1 16 Tf 8 40 Td (First) Tj ET')
+    check('reader/invalid', read(b'not a PDF') is None, True)
+    check('reader/range', read(data, 2) is None, True)
+    check('reader/edge', read(data, edge=4097) is None, True)
+    count, size, raster, text, pixel = read(data)
+    check('PageTreeNodeRoot/Count', count, 2)
+    check('reader/inherited', size, (120, 80))
+    check('reader/aspect', read(data, edge=240)[2], (240, 160))
+    check('reader/background', pixel(110, 70), 'ffffff')
+    check('reader/text', text, 'First')
+    second = read(data, 1)
+    check('reader/order', (text, second[3]), ('First', 'Two'))
+    check('PageObject/MediaBox', second[1], (40, 60))
+    check('PageObject/Rotate', read(document('', '/Rotate 90'))[1], (80, 120))
+    check('PageObject/CropBox', read(document('', '/CropBox [10 5 50 65]'))[1], (40, 60))
+    check('reader/flate', read(document('1 0 0 rg 0 0 30 30 re f', compressed=True))[4](10, 10), 'ff0000')
+    for op, value, color in [('rg', '0 1 0', '00ff00'), ('g', '0', '000000'),
+                             ('sc', '0', '000000'), ('scn', '0', '000000')]:
+        paint = read(document(f'1 g {value} {op} 10 10 30 30 re f'))[4]
+        check('operator/' + op, paint(20, 20), color)
+    for op, value, color in [('RG', '1 0 0', 'ff0000'), ('G', '0', '000000'),
+                             ('SC', '0', '000000'), ('SCN', '0', '000000')]:
+        paint = read(document(f'1 G {value} {op} 6 w 10 10 m 80 10 l S'))[4]
+        check('operator/' + op, paint(30, 10), color)
+    for op, commands, points, expected in [
+        ('cm', '1 0 0 1 50 0 cm 0 0 20 20 re f', [(10, 10), (60, 10)], '01'),
+        ('Q', 'q 1 g Q 0 0 20 20 re f', [(10, 10)], '1'),
+        ('w', '10 w 0 10 m 60 10 l S', [(20, 13), (20, 19)], '10'),
+        ('d', '[10 10] 0 d 4 w 0 10 m 60 10 l S', [(5, 10), (15, 10)], '10'),
+        ('J', '1 J 10 w 10 10 m 60 10 l S', [(7, 10)], '1'),
+        ('n', '0 0 20 20 re n 40 0 20 20 re f', [(10, 10), (50, 10)], '01'),
+        ('re', '10 10 40 20 re f', [(9, 15), (11, 15), (49, 29), (51, 31)], '0110'),
+        ('S', '4 w 10 10 40 40 re S', [(10, 20), (30, 30)], '10'),
+        ('s', '4 w 10 10 m 50 10 l 50 50 l s', [(30, 30), (30, 20)], '10'),
+        ('h', '4 w 10 10 m 50 10 l 50 50 l h S', [(30, 30)], '1'),
+        ('W', '0 0 20 20 re W n 0 0 60 60 re f', [(10, 10), (30, 30)], '10'),
+        ('W*', '0 0 60 60 re 10 10 20 20 re W* n 0 0 60 60 re f', [(5, 5), (20, 20)], '10'),
+    ]:
+        paint = read(document(commands))[4]
+        check('operator/' + op, [paint(*p) for p in points], ['000000' if c == '1' else 'ffffff' for c in expected])
+    for op in ('f', 'F', 'f*', 'B', 'B*', 'b', 'b*'):
+        paint = read(document('6 w 10 10 50 50 re 20 20 30 30 re ' + op))[4]
+        check('operator/' + op, [paint(x, 30) for x in (8, 15, 30)],
+              ['000000' if op[0] in 'Bb' else 'ffffff', '000000', 'ffffff' if '*' in op else '000000'])
+    for op, args in [('Tj', '(Hello)'), ('TJ', '[(He) 0 (llo)]'), ("'", '(Hello)'), ('"', '0 0 (Hello)')]:
+        check('operator/' + op, read(document(f'BT /F1 12 Tf 14 TL 10 50 Td {args} {op} ET'))[3], 'Hello')
+    return results, {'probe': sha256(probe.read_bytes()).hexdigest()}
+
+
+def git(folder, *args):
+    return subprocess.check_output(['git', '-C', folder, *args], text=True).strip()
+
+
+def inputs():
+    items = []
+    for folder, names in [(HERE, ['run.py', 'refresh.py', 'inventory.json', 'probe.c']),
+                          (MODULE, ['reader.h', 'reader.c']), (ROOT / 'scripts', ['coverage_validation.py'])]:
+        for name in names:
+            path = folder / name
+            tracked = bool(git(folder, 'ls-files', '--', name))
+            item = dict(path=str(path.relative_to(ROOT)), sha256=sha256(path.read_bytes()).hexdigest(),
+                        tracked=tracked, modified=not tracked or bool(git(folder, 'diff', 'HEAD', '--name-only', '--', name)))
+            if folder == MODULE and not item['modified']:
+                item['source_url'] = f"https://git.waozi.xyz/ziran/pdf/src/commit/{git(folder, 'rev-parse', 'HEAD')}/{name}"
+            items.append(item)
+    return items
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--suites', nargs='+', choices=['pdf'], default=['pdf'])
+    parser.add_argument('--inventory-only', action='store_true')
+    args = parser.parse_args()
+    if args.output.resolve().is_relative_to(ROOT):
+        parser.error('Choose an output outside the checkout')
+    inventory = json.loads((HERE / 'inventory.json').read_text())
+    before = inputs()
+    results, artifacts = [], {}
+    if not args.inventory_only:
+        with tempfile.TemporaryDirectory() as tmp:
+            results, artifacts = execute(Path(tmp))
+    if [(i['path'], i['sha256']) for i in before] != [(i['path'], i['sha256']) for i in inputs()]:
+        raise ValueError('Reader or test sources changed during measurement')
+    passed = sum(r['status'] == 'pass' for r in results)
+    summary = dict(cases=len(results), passed=passed, failed=len(results)-passed,
+                   case_pass_percent=round(100*passed/len(results), 2) if results else 0,
+                   requirement_inventory_complete=False)
+    suite = dict(name='pdf', inventory_version=inventory['sources'][0]['version'], sources=inventory['sources'],
+                 features=[], results=results, summary=summary)
+    validation.expand_inventory(suite)
+    validation.validate_inventory(suite, inventory)
+    measured = dict(commit=git(ROOT, 'rev-parse', 'HEAD'), inputs=before, artifacts=artifacts,
+                    execution='Inventory only' if args.inventory_only else 'Native C99 PDF provider on Linux with Poppler GLib and Cairo',
+                    generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'))
+    args.output.write_text(json.dumps({'pdf': dict(suite=suite, measurement=measured)}, indent=2) + '\n')
+    print(summary)
+    for row in results:
+        if row['status'] == 'fail':
+            print(row['id'], row['detail'])
+
+
+if __name__ == '__main__':
+    main()

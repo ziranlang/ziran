@@ -4,7 +4,6 @@
 #include "../../ui/layout/internal.h"
 #include "../../ui/tree.h"
 #include <stdlib.h>
-#include <stdio.h>
 #include <limits.h>
 #include <math.h>
 #include <string.h>
@@ -262,13 +261,6 @@ static void shift_scene(Bundle *bundle, int dy) {
   }
 }
 
-/* Use the same monotonic nanoseconds as ZX_FRAME. The UI and GPU threads
- * can overlap. Record the work spans independently of GPU completion. */
-static void frame_span(const char *phase, double start) {
-  fprintf(stderr, "ZX_UI_WORK\t%s\t%.0f\t%.0f\n", phase, start * 1e6,
-          zx_frame_clock() * 1e6);
-}
-
 void zx_ui_redraw(void) {
   App *scene = &zx_ui.bundle->scene;
   zx_ui_ahead_publish(scene);
@@ -277,7 +269,7 @@ void zx_ui_redraw(void) {
   double start = zx_ui.frame_timing ? zx_frame_clock() : 0;
   platform_redraw(scene);
   if (zx_ui.frame_timing) {
-    frame_span("submit", start);
+    zx_ui_frame_span("submit", start);
   }
 }
 
@@ -365,7 +357,7 @@ static void update_frame(double time, enum Refresh refresh) {
       double start = zx_ui.frame_timing ? zx_frame_clock() : 0;
       zx_ui_tree_build(remeasure);
       if (zx_ui.frame_timing) {
-        frame_span("tree", start);
+        zx_ui_frame_span("tree", start);
       }
     }
     if (zx_ui_interrupted()) {
@@ -418,7 +410,7 @@ static void update_frame(double time, enum Refresh refresh) {
     double start = zx_ui.frame_timing ? zx_frame_clock() : 0;
     bundle_layout_all(zx_ui.bundle);
     if (zx_ui.frame_timing) {
-      frame_span("layout", start);
+      zx_ui_frame_span("layout", start);
     }
     if (zx_ui.pending_focus) {
       /* Detach the request first: handlers dispatched while applying it may

@@ -25,6 +25,18 @@
 
 ZxUiState zx_ui = {.editor_preferred_x = -1};
 
+/* Monotonic nanoseconds match the GPU and input clocks. Intervals can
+ * overlap across threads, so keep both endpoints for each pass. */
+void zx_ui_frame_span(const char *phase, double start) {
+  double end = zx_frame_clock();
+#ifdef __ANDROID__
+  __android_log_print(ANDROID_LOG_INFO, "ZX_UI_WORK", "ZX_UI_WORK\t%s\t%.0f\t%.0f",
+                      phase, start * 1e6, end * 1e6);
+#else
+  fprintf(stderr, "ZX_UI_WORK\t%s\t%.0f\t%.0f\n", phase, start * 1e6, end * 1e6);
+#endif
+}
+
 static void write_log(const char *fmt, va_list ap) {
 #ifdef __ANDROID__
   __android_log_vprint(ANDROID_LOG_ERROR, "Ziran UI", fmt, ap);
@@ -604,6 +616,9 @@ static Bundle *bundle_open(void) {
 }
 
 void zx_ui_open(ZxRuntime *r) {
+#if defined(__ANDROID__) && ZIRAN_ANDROID_FRAME_TIMING
+  zx_ui.frame_timing = 1;
+#endif
   wait_for_view(r);
   css_reset();
   site_open(r);

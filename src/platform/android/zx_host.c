@@ -1188,7 +1188,13 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimeFrame(JNIEnv *env,
   jni = env;
   wake_pending = 0;
   dispatching_frame = 1;
+#if ZIRAN_ANDROID_FRAME_TIMING
+  double frame_start = zx_frame_clock();
+#endif
   int changed = zx_ui_frame(time);
+#if ZIRAN_ANDROID_FRAME_TIMING
+  zx_ui_frame_span("frame", frame_start);
+#endif
   dispatching_frame = 0;
   if (android_scene3d_ready && android_scene3d_ready() && !changed) {
     changed = ZX_UI_PIXELS;
@@ -2955,6 +2961,9 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
   if (!scene || width <= 0 || height <= 0 || !index_paints()) {
     return -1;
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  double capture_start = zx_frame_clock();
+#endif
   capture.sx = (float)width / scene->w;
   capture.sy = (float)height / scene->h;
   gpu_pictures_begin(scene, capture.sx, 1);
@@ -2993,6 +3002,9 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
     }
     return -1;
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  zx_ui_frame_span("capture", capture_start);
+#endif
 #if ZIRAN_ANDROID_INPUT_TIMING
   android_gpu_submit(frame, android_input_capture(&input_timing));
 #else

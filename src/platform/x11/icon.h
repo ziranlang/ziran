@@ -2,10 +2,14 @@
 #include <cairo.h>
 
 #ifdef ZIRAN_UI
+#define ZIRAN_MASCOT "src/platform/x11/capybara.png"
+#endif
+
+#ifdef ZIRAN_MASCOT
 /* The standalone runner also works on machines with no Ziran installation. */
 __asm__(".pushsection .rodata\n"
         "ziran_mascot:\n"
-        ".incbin \"src/platform/x11/capybara.png\"\n"
+        ".incbin \"" ZIRAN_MASCOT "\"\n"
         "ziran_mascot_end:\n"
         ".popsection\n");
 extern const unsigned char ziran_mascot[], ziran_mascot_end[];
@@ -118,7 +122,7 @@ static void window_identity(Display *display, Window window,
     }
     g_free(paths[i]);
   }
-#ifdef ZIRAN_UI
+#ifdef ZIRAN_MASCOT
   if (!found) {
     const unsigned char *cursor = ziran_mascot;
     cairo_surface_t *icon = cairo_image_surface_create_from_png_stream(read_mascot, &cursor);

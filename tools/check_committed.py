@@ -37,7 +37,7 @@ LISTS = (('', 'Makefile'), ('', 'tools/web/natives.ts'), ('src/compiler', 'drive
 SOURCE = re.compile(r'(?<![\w/.-])src/(?:zx/)?ui/[\w/.-]+\.c\b')
 ANDROID = Path(os.environ.get('ANDROID_HOME') or Path.home() / 'Android/Sdk')
 PACKAGES = ('libxml-2.0', 'libpng', 'libwebp', 'libavif', 'xft', 'pangocairo', 'xrender',
-            'cairo-xlib', 'gdk-pixbuf-2.0', 'egl', 'glesv2')
+            'cairo-xlib', 'gdk-pixbuf-2.0', 'egl', 'glesv2', 'gtk+-3.0')
 
 
 def git(folder, *args, text=True):

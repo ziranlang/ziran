@@ -28,6 +28,7 @@
 
 #include "platform.h"
 #include "appearance.h"
+#include "access.h"
 #include "icon.h"
 #include "clipboard.h"
 #include "text.h"
@@ -120,7 +121,8 @@ static _Noreturn void die_x11(const char *fmt, ...);
 enum {
   EVENT_SLOTS = 256,
   PlatformPictureExpose = 65536,
-  PlatformPictureInput = 131072
+  PlatformPictureInput = 131072,
+  PlatformWindowFocus = 262144
 };
 
 typedef struct {
@@ -394,6 +396,20 @@ static int monitor_bounds(int *x, int *y, int *width, int *height) {
     XCloseDisplay(display);
   }
   return selected >= 0;
+}
+
+static void query_origin(void *payload) {
+  int *origin = payload;
+  Window child;
+  XTranslateCoordinates(x11.d, x11.win, DefaultRootWindow(x11.d), 0, 0, origin,
+                        origin + 1, &child);
+}
+
+void x11_access_origin(int *x, int *y) {
+  int origin[2] = {0};
+  x11_call(query_origin, origin);
+  *x = origin[0];
+  *y = origin[1];
 }
 
 static void query_bounds(void *payload) {
@@ -1823,10 +1839,12 @@ static void read_event(XEvent *e) {
     modifiers(e->xmotion.state);
     emit_at(PlatformMove, e->xmotion.x, e->xmotion.y);
   } else if (e->type == FocusIn) {
+    emit(PlatformWindowFocus, 1, 0, 0, NULL);
     if (x11.ic) {
       XSetICFocus(x11.ic);
     }
   } else if (e->type == FocusOut) {
+    emit(PlatformWindowFocus, 0, 0, 0, NULL);
     if (x11.ic) {
       XUnsetICFocus(x11.ic);
     }
@@ -1940,9 +1958,14 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
   if (text && textcap > 0) {
     text[0] = 0;
   }
+  x11_access_update(app.dpi);
   for (;;) {
     EventRecord record;
     if (pop(&record)) {
+      if (record.mask == PlatformWindowFocus) {
+        x11_access_focus(record.x, app.dpi);
+        continue;
+      }
       if (record.mask == PlatformPictureExpose) {
         if (app.picture) {
           x11_gpu_view_present(app.picture);
@@ -2001,7 +2024,7 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
                              {.fd = service_listener, .events = POLLIN},
                              {.fd = x11_gpu_images_descriptor(), .events = POLLIN},
                              {.fd = wake_queue, .events = POLLIN}};
-    if (poll(watch, sizeof watch / sizeof *watch, timeout_ms) <= 0) {
+    if (x11_access_poll(watch, sizeof watch / sizeof *watch, timeout_ms) <= 0) {
       return 0;
     }
     if (watch[2].revents && x11_gpu_images_collect()) {
@@ -2039,6 +2062,7 @@ static void close_display(void *unused) {
 }
 
 void platform_close(void) {
+  x11_access_close();
   zx_ui_picture_drag = NULL;
   if (!pump.started) {
     return;

@@ -31,29 +31,36 @@ fi
 case "${ZIRAN_ZX01_JIT:-0}" in
     1|profile) make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/libzxguest.so" ;;
 esac
-# A current checkout can check dependencies and compile in one process.
-# Older drivers and custom Make settings use Make's own dependency query.
+# Only use the embedded input list for the standard Make configuration.
+checkout_driver() {
+    case "${MAKEFLAGS:-}" in ''|-j1) ;; *) return 1 ;; esac
+    [ -z "${MAKEFILES:-}${GNUMAKEFLAGS:-}" ] &&
+        [ ! -e "$ZIRAN_ROOT/GNUmakefile" ] && [ ! -e "$ZIRAN_ROOT/makefile" ] &&
+        [ "$BUILD_DIR/ziran-compile" -nt "$ZIRAN_ROOT/Makefile" ] &&
+        [ "$BUILD_DIR/ziran-compile" -nt "$ZIRAN_ROOT/src/compiler/driver/checkout.h" ]
+}
 if [ "${1:-}" = run ] && [ -x "$BUILD_DIR/ziran-compile" ] &&
     [ -x "$BUILD_DIR/ziran-run" ]; then
-    case "${MAKEFLAGS:-}" in
-        ''|-j1)
-            if [ -z "${MAKEFILES:-}${GNUMAKEFLAGS:-}" ] &&
-                [ ! -e "$ZIRAN_ROOT/GNUmakefile" ] && [ ! -e "$ZIRAN_ROOT/makefile" ] &&
-                [ "$BUILD_DIR/ziran-compile" -nt "$ZIRAN_ROOT/Makefile" ] &&
-                [ "$BUILD_DIR/ziran-compile" -nt "$ZIRAN_ROOT/src/compiler/driver/checkout.h" ]; then
-                exec "$BUILD_DIR/ziran-compile" --checkout-run "$@"
-            fi
-            ;;
-    esac
+    if checkout_driver; then
+        exec "$BUILD_DIR/ziran-compile" --checkout-run "$@"
+    fi
     if make -srq -o ziran-compiler-mode -C "$ZIRAN_ROOT" \
         "$BUILD_DIR/ziran-compile" "$BUILD_DIR/ziran-run"; then
         export ZIRAN_RUNNER_CHECKED=$$
         exec "$BUILD_DIR/ziran-compile" "$@"
     fi
 fi
-make -sr -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-compile"
+# Make also relinks when a frontend archive is replaced independently.
+checkout_build() {
+    [ -x "$BUILD_DIR/ziran-compile" ] && checkout_driver || return 1
+    for frontend in java c99 lua python typescript; do
+        archive=$BUILD_DIR/libziran-$frontend.a
+        [ -f "$archive" ] && [ "$BUILD_DIR/ziran-compile" -nt "$archive" ] || return 1
+    done
+}
 # Only native compilation needs the installed host library search paths.
 # In particular, don't scan /nix/store for every editor rebuild.
+native=yes
 case "${1:-}" in
     build)
         target=zx
@@ -64,10 +71,19 @@ case "${1:-}" in
             fi
             previous=$argument
         done
-        case "$target" in zx|zx01|web) exec "$BUILD_DIR/ziran-compile" "$@" ;; esac
+        case "$target" in
+            zx|zx01|web)
+                if checkout_build; then
+                    exec "$BUILD_DIR/ziran-compile" --checkout-build "$@"
+                fi
+                native=no
+                ;;
+        esac
         ;;
-    run|check|bindings|source|encode|inspect|inspect-html)
-        exec "$BUILD_DIR/ziran-compile" "$@"
-        ;;
+    run|check|bindings|source|encode|inspect|inspect-html) native=no ;;
 esac
+make -sr -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-compile"
+if [ "$native" = no ]; then
+    exec "$BUILD_DIR/ziran-compile" "$@"
+fi
 exec sh "$ZIRAN_ROOT/tools/native-env" "$BUILD_DIR/ziran-compile" "$@"

@@ -119,3 +119,81 @@ for (const period of [true, false]) {
     );
   }
 }
+
+function temporal(type: string, sig: string, expression: string) {
+  const api = t + type + "." + sig;
+  amounts.push({ api, id: "amount-" + api, section: "", batch: true, expression });
+}
+
+for (const type of ["Period", "Duration"]) {
+  const owner = t + type;
+  const sample = type === "Period" ? "-P2Y-3M4W5D" : "-P1DT-2H3M-0.000000123S";
+  temporal(type, "ZERO", owner + ".ZERO.toString()");
+  temporal(
+    type,
+    "parse(java.lang.CharSequence)",
+    `${owner}.parse("${sample}").toString()`
+  );
+  temporal(
+    type,
+    "getUnits()",
+    `${owner}.ZERO.getUnits().get(1)==${unit}${type === "Period" ? "MONTHS" : "NANOS"}`
+  );
+}
+temporal(
+  "Duration",
+  "hashCode()",
+  t +
+    "Duration.ofSeconds(java.time.Duration.ofDays(-60000).getSeconds(),123456789).hashCode()"
+);
+temporal("Period", "getChronology()", t + "Period.ofDays(1).getChronology().getId()");
+for (const [type, sample] of Object.entries({
+  Year: "-0123",
+  YearMonth: "2024-02",
+  MonthDay: "--02-29",
+  LocalDate: "2000-02-29"
+})) {
+  const expr = `${t}${type}.parse("${sample}")`;
+  temporal(type, "parse(java.lang.CharSequence)", expr + ".toString()");
+  temporal(type, "hashCode()", expr + ".hashCode()");
+  if (type !== "Year") {
+    temporal(type, "getMonth()", expr + ".getMonth().name()");
+  }
+}
+for (const key of ["MIN", "MAX", "EPOCH"]) {
+  temporal("LocalDate", key, t + "LocalDate." + key + ".toString()");
+}
+temporal("LocalDate", "getDayOfWeek()", date + ".getDayOfWeek().name()");
+temporal("LocalDate", "getChronology()", date + ".getChronology().getId()");
+temporal(
+  "LocalDate",
+  "of(int,java.time.Month,int)",
+  t + "LocalDate.of(2020,java.time.Month.FEBRUARY,29).toString()"
+);
+temporal(
+  "MonthDay",
+  "of(java.time.Month,int)",
+  t + "MonthDay.of(java.time.Month.FEBRUARY,29).toString()"
+);
+temporal(
+  "YearMonth",
+  "of(int,java.time.Month)",
+  t + "YearMonth.of(2024,java.time.Month.FEBRUARY).toString()"
+);
+temporal("YearMonth", "isValidDay(int)", t + "YearMonth.of(1900,2).isValidDay(29)");
+temporal("Year", "isLeap(long)", t + "Year.isLeap(2100)");
+temporal(
+  "Year",
+  "atMonth(java.time.Month)",
+  t + "Year.of(2019).atMonth(java.time.Month.APRIL).toString()"
+);
+temporal(
+  "Year",
+  "atMonthDay(java.time.MonthDay)",
+  t + "Year.of(2019).atMonthDay(java.time.MonthDay.of(2,29)).toString()"
+);
+temporal(
+  "Year",
+  "isValidMonthDay(java.time.MonthDay)",
+  t + "Year.of(1900).isValidMonthDay(java.time.MonthDay.of(2,29))"
+);

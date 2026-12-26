@@ -14,7 +14,7 @@ import re
 import shlex
 import subprocess
 from string import Template
-from urllib.parse import urljoin
+from urllib.parse import urlencode, urljoin
 
 import coverage_evidence as evidence_ui
 import coverage_validation as validation
@@ -73,7 +73,7 @@ SUITES = {
 }
 
 SUITES.update({
-    'compression': ('Compression', 'DEFLATE, zlib, gzip and LZ4', 'Selected wire-format checks for the zip C99 core. The goal is 100% of listed checks. Passing them does not establish full specification compliance. LZ4 uses raw blocks with the Ziran size prefix handled separately.'),
+    'compression': ('Compression', 'DEFLATE, zlib, gzip and LZ4', 'Each check groups related inputs. Every input and applicable encoder level must pass for the group to pass. These native C99 tests cover selected requirements. ZIP archives, LZ4 frames and other platforms are outside this score.'),
     'commonmark': ('CommonMark', 'CommonMark 0.31.2 sections and examples', 'Official specification examples compare the neutral Markdown core with exact specification HTML. Failures include serialization differences as well as behavior gaps; they do not all indicate different document semantics. Each specification heading has a separate authored comparison. The examples sample observable behavior and leave broader prose requirements unverified. Marked API expectations remain separate.'),
     'gfm': ('GFM', 'GFM sections and examples', 'All 677 examples from the published GFM 0.29-gfm specification compare exact HTML through the neutral Markdown core, using the upstream per-example extension protocol. Separate authored probes sample each heading. These results leave broader prose requirements, mixed extension settings and GitHub sanitization unverified. Default-profile and mixed-document reference differences remain <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/MARKDOWN.md">separate evidence with recorded limits</a>.'),
     'csv': ('CSV', 'RFC 4180 rules and checks', 'Selected RFC 4180 section 2 ASCII ABNF and equal-width validation checks use independent fields and legal output bytes. API-only empty-input and roundtrip conventions earn no conformance credit. Header and charset checks cover explicit header choices and the UTF-8 and US-ASCII profiles.'),
@@ -166,12 +166,21 @@ def python_library_examples(name):
 SPREADSHEET_FORMATS = ('gnumeric', 'ods', 'xlsx')
 
 
+# One saved native run backs four independently filterable standards.
+COMPRESSION = {
+    'deflate': ('DEFLATE', 'DEFLATE', 'RFC 1951'),
+    'zlib': ('ZLIB', 'zlib', 'RFC 1950'),
+    'gzip': ('GZIP', 'gzip', 'RFC 1952'),
+    'lz4': ('LZ4 block format', 'LZ4 blocks', 'LZ4 1.10.0'),
+}
+
 GROUPS = {
     'text': ('Text', ('re', 'marked', 'commonmark', 'gfm', *site_network_text.GROUPS['text'])),
     'documents': ('Documents', DOCUMENT_FORMATS),
     'numbers': ('Numbers & math', ('numpy', 'random')),
     'time': ('Dates & time', ('datetime',)),
-    'formats': ('Data formats', ('json', 'xml', 'csv', 'tsv', 'compression', 'struct', *SPREADSHEET_FORMATS)),
+    'formats': ('Data formats', ('json', 'xml', 'csv', 'tsv', 'struct', *SPREADSHEET_FORMATS)),
+    'compression': ('Compression', tuple(COMPRESSION)),
     'networking': ('Networking', ('requests', 'ip', 'tcpip', *site_network_text.GROUPS['networking'])),
     'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
     'ui': ('UI', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter',
@@ -179,8 +188,8 @@ GROUPS = {
     'languages': ('Languages', ('c', 'javascript', 'typescript', 'python', 'java', 'lua')),
     'system': ('System & platforms', ('argparse', 'android', 'android-ndk', 'linux', 'windows')),
 }
-REPORTS = {name: SUITES[name][0] for _, names in GROUPS.values()
-           for name in names if name in SUITES}
+REPORTS = {name: SUITES[name][0] for group, (_, names) in GROUPS.items()
+           for name in ((group,) if group == 'compression' else names) if name in SUITES}
 if REPORTS.keys() != SUITES.keys():
     raise ValueError('Each coverage suite needs a group')
 REPORTS.update(android='Android', linux='Linux', behavior='Behavior checks', conformance='Conformance', method='Measurement details')
@@ -206,6 +215,7 @@ REFERENCE_TAGS = {
 }
 
 
+REFERENCE_TAGS.update({key: value[2] for key, value in COMPRESSION.items()})
 REFERENCE_TAGS.update({key: value[1] for key, value in site_network_text.INFO.items()})
 
 
@@ -322,7 +332,10 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         saved_count = len(suite['features'])
         if not inventories_only:
             validation.expand_inventory(suite)
-        catalog[name] = catalog_suite_card(name, suite)
+        if name == 'compression':
+            catalog.update(compression_cards(suite))
+        else:
+            catalog[name] = catalog_suite_card(name, suite)
         if refresh_all or len(suite['features']) != saved_count:
             write_suite(name, suite, measured)
     for key, label, total, scope, reference in site_compatibility.platform_inventories():
@@ -1345,6 +1358,35 @@ def catalog_card(name, title, counts, *, tag_anchor, category, scope='', url=Non
             f'{tag_anchor}</div>\n  {ring}\n'
             f'  <ul class="chart-key" aria-label="{escape(title)}">{"".join(key)}</ul>\n'
             f'  <div class="card-actions">{actions}</div>{popover}</article>')
+
+
+def compression_cards(suite):
+    sources = {source['name']: source['url'] for source in suite['sources']}
+    features = suite['features']
+    if {f['category'] for f in features} != {entry[0] for entry in COMPRESSION.values()}:
+        raise ValueError('Each compression standard needs its own card')
+    calls = Counter()
+    for result in suite['results']:
+        calls[result['feature']] += result.get('calls', 0)
+    cards = {}
+    for key, (category, label, reference) in COMPRESSION.items():
+        members = [f for f in features if f['category'] == category]
+        statuses = Counter(f['status'] for f in members)
+        counts = tuple(statuses[state] for state in ('pass', 'fail', 'untested'))
+        if sum(counts) != len(members):
+            raise ValueError(f'Unclassified {category} result')
+        executions = sum(calls[f['id']] for f in members)
+        scope = f'{len(members)} checks · native C99'
+        if executions:
+            scope += f' · {executions:,} calls'
+        query = urlencode({'category': category, 'state': 'all'})
+        cards[key] = catalog_card(
+            key, label, counts, category='Compression', scope=scope,
+            tag_anchor=reference_tag_anchor(key, sources[category], label),
+            url=f'/coverage/compression?{query}#compression-features', examples=examples_link('compression'),
+            link=lambda state, text, group=category: evidence_ui.link('compression', text, state=state, category=group),
+            blob=' '.join(('Compression', category, label, reference, scope, *(f['name'] for f in members))))
+    return cards
 
 
 def catalog_suite_card(name, suite):

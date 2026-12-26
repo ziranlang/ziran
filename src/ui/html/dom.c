@@ -873,8 +873,12 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return node->window.type == ZX_VOID ? zx_null()
                                           : field(r, node->window, "location");
     }
+    if (!strcmp(name, "onvisibilitychange")) {
+      return node_handler(r, node, name);
+    }
     if (token_in("hidden visibilityState", name)) {
-      int hidden = node->window.type == ZX_VOID || node->closed;
+      int hidden = node->window.type == ZX_VOID || node->closed ||
+                   zx_truth(host_state(r).heap->items[HOST_HIDDEN]);
       return !strcmp(name, "hidden") ? zx_boolean(hidden)
                                      : zx_utf8(r, hidden ? "hidden" : "visible");
     }
@@ -1534,6 +1538,36 @@ static ZxValue html_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_call(r, r->builtins[ZX_BUILTIN_DOCUMENT], NULL, 0);
 }
 
+void html_dom_visibility(ZxRuntime *r, int hidden) {
+  ZxValue *state = host_state(r).heap->items;
+  if (zx_truth(state[HOST_HIDDEN]) == hidden) {
+    return;
+  }
+  state[HOST_HIDDEN] = zx_boolean(hidden);
+  if (state[0].type != ZX_USERDATA) {
+    return;
+  }
+  /* Snapshot live frames before callbacks can remove or navigate them. */
+  ZxValue documents = zx_array(r, state, 1);
+  ZxRoots roots = {r->roots, &documents, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < documents.heap->length; i++) {
+    Node *doc = unwrap(documents.heap->items[i]);
+    for (Node *n = first(doc); n; n = following(doc, n)) {
+      if (element_in(n, "iframe frame") && n->content.type == ZX_USERDATA) {
+        push(r, documents, n->content);
+      }
+    }
+  }
+  for (size_t i = 0; i < documents.heap->length; i++) {
+    Node *doc = unwrap(documents.heap->items[i]);
+    if (!doc->closed && doc->window.type != ZX_VOID) {
+      fire_event(r, doc, "onvisibilitychange", 1, 0);
+    }
+  }
+  r->roots = roots.parent;
+}
+
 void html_dom_install(ZxRuntime *r) {
   zx_register_native(r, "html.document", html_document);
   r->host_constructor = html_constructor;
@@ -1556,7 +1590,8 @@ void html_dom_install(ZxRuntime *r) {
                        zx_boolean(0),
                        [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),
-                       [HOST_VIEWPORTS] = zx_void()};
+                       [HOST_VIEWPORTS] = zx_void(),
+                       [HOST_HIDDEN] = zx_boolean(0)};
   ZxValue captured[] = {zx_array(r, initial, sizeof initial / sizeof *initial),
                         zx_void()};
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, document_call, captured, 2);

@@ -120,12 +120,14 @@
         <a href="/coverage/xml">XML</a>
         <a href="/coverage/csv">CSV</a>
         <a href="/coverage/tsv">TSV</a>
-        <a href="/coverage/compression">Compression</a>
         <a href="/coverage/struct">struct</a>
         <a href="/coverage/gnumeric">Gnumeric XML</a>
         <a href="/coverage/ods">ODS</a>
         <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
         <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
         <a href="/coverage/pathlib">pathlib</a>
         <a href="/coverage/collections">collections</a>
         <a href="/coverage/itertools">itertools</a>
@@ -221,6 +223,28 @@
           examples must also match on the portable interpreter. Unexercised names remain
           untested. Passing an example covers only the operations and inputs it uses.
         </p>
+        <h3>Numbers and math</h3>
+        <p>
+          The <a href="/coverage/numpy">NumPy</a> and
+          <a href="/coverage/random">random and statistics</a> rings count public names.
+          A name passes when every example assigned to it matches the Python reference
+          on all six ZX frontends and the native Python executable. Aliases count
+          separately. A scalar method can be exercised through its class with an
+          explicit receiver. Abstract classes use concrete instances. Some matrix checks
+          compare the sequence of output values after flattening, so those checks leave
+          the result shape open.
+        </p>
+        <p>
+          The other
+          <a href="/coverage?category=Numbers%20%26%20math">numerical reports</a> count
+          individual inputs or matrix scenarios in the native Linux C99 tests. For
+          example, the <a href="/coverage/ieee754">interchange report</a> checks each
+          binary16 pattern in both byte orders. The
+          <a href="/coverage/lapack">linear algebra report</a> checks numerical results
+          within stated tolerances. These counts measure different things and cannot be
+          added to the number of passing API names.
+        </p>
+        <h3>Languages and library inventories</h3>
         <p>
           The <a href="/coverage/java">Java report</a> counts the most specific sections
           of chapters 3–18 in the Java SE 21 Language Specification and exported JDK

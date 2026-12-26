@@ -2555,7 +2555,10 @@ static GpuScene *list_at(double time, int start, float scale, int gliding,
                     .clip_y = port.y - start,
                     .count = follow ? 1 : STEPS + 1,
                     .pose = poses,
-                    .follow = follow ? *follow : (AppFollow){0}};
+                    .follow = follow ? *follow
+                                     : (AppFollow){.down = 1,
+                                                   .offset = start,
+                                                   .most = ROWS * HIGH - port.h}};
   AppAhead ahead = {.time = time, .slides = gliding, .slide = &slide};
   a->ahead = &ahead;
   char error[256] = "";
@@ -2955,6 +2958,82 @@ static void list_cadence_test(void) {
   gpu_scene_destroy(s);
   gpu_renderer_destroy(renderer);
   age = 0;
+}
+
+/* The last drag capture and the first glide can show the same release point
+ * even when the renderer hasn't advanced the drag on its own. */
+static void lift_handoff_test(GpuRenderer *renderer) {
+  AppFollow follow = {.gesture = 7,
+                      .down = 1,
+                      .finger = 100,
+                      .density = 1,
+                      .offset = 55,
+                      .most = 400,
+                      .way = 1,
+                      .friction = GLIDE_FRICTION};
+  GpuHold hold = {.finger = {{.gesture = 7,
+                              .y = 80,
+                              .time = 100,
+                              .released = 1,
+                              .speed_y = 1000,
+                              .slowest = 100}}};
+  GpuScene *drag = list_at(100, 55, 1, 1, &follow);
+  GpuPace release = {.interval = 16};
+  assert(gpu_pace_scene(&release, drag, &hold));
+  same_list(renderer, drag, 75);
+  gpu_scene_destroy(drag);
+
+  GpuPace p = release;
+  GpuScene *curve = list_scene(100, 1, 1);
+  assert(!gpu_pace_scene(&p, curve, &hold));
+  assert(gpu_pace_next(&p, curve, &hold) == 116);
+  GpuQueue queue = {.count = 1, .times = {111}};
+  double alarm = gpu_pace_after_swap(&p, curve, &hold, &queue);
+  assert(alarm == 119 && gpu_pace_due(&p, curve, alarm, &hold));
+  assert(p.shown == 116);
+  same_list(renderer, curve, list_place(116));
+  gpu_scene_destroy(curve);
+
+  /* A second capture before the alarm must not restart the wait. */
+  p = release;
+  curve = list_scene(100.25, 1, 1);
+  assert(!gpu_pace_scene(&p, curve, &hold));
+  gpu_scene_destroy(curve);
+  curve = list_scene(100.5, 1, 1);
+  assert(!gpu_pace_scene(&p, curve, &hold));
+  assert(gpu_pace_next(&p, curve, &hold) == 116);
+  gpu_scene_destroy(curve);
+
+  /* A changed position, a different gesture and a stationary replacement
+   * must still reach the screen as soon as they arrive. */
+  p = release;
+  curve = list_at(100, 76, 1, 1, NULL);
+  assert(gpu_pace_scene(&p, curve, &hold));
+  gpu_scene_destroy(curve);
+  p = release;
+  curve = list_scene(100, 1, 0);
+  assert(gpu_pace_scene(&p, curve, &hold));
+  gpu_scene_destroy(curve);
+  p = release;
+  curve = list_at(116, 75, 1, 1, NULL);
+  assert(gpu_pace_scene(&p, curve, &hold));
+  gpu_scene_destroy(curve);
+  curve = list_scene(100, 1, 1);
+  p = release;
+  p.interval = 0;
+  assert(gpu_pace_scene(&p, curve, &hold));
+  p = release;
+  GpuHold stopped = hold;
+  gpu_hold_add(&stopped, APP_GLIDE_OWNER, 100);
+  assert(gpu_pace_scene(&p, curve, &stopped));
+  p = release;
+  hold.finger[0].released = 0;
+  assert(gpu_pace_scene(&p, curve, &hold));
+  p = release;
+  hold.finger[0].released = 1;
+  hold.finger[0].gesture++;
+  assert(gpu_pace_scene(&p, curve, &hold));
+  gpu_scene_destroy(curve);
 }
 
 /* The runtime and render clocks can date the same tick a fraction apart. */
@@ -3726,6 +3805,7 @@ int main(void) {
   scrollbar_fade_test(renderer);
   list_cadence_test();
   pace_test();
+  lift_handoff_test(renderer);
   glide_handoff_test();
   queue_test();
   queue_recovery_test();

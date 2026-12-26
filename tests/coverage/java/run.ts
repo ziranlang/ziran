@@ -57,7 +57,7 @@ export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Res
   const previous: string[] = [];
   // Amortize JVM and native linker startup. Each field has a separate output
   // line, feature and result, including independent mismatches on each backend.
-  const fields = cases.filter((test) => test.field);
+  const fields = cases.filter((test) => test.field || test.batch);
   const batches = [];
   for (let i = 0; i < fields.length; i += 128) {
     const group = fields.slice(i, i + 128);
@@ -75,7 +75,7 @@ export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Res
     batches.push({ group, pkg, source });
   }
   const programs = cases
-    .filter((test) => !test.field)
+    .filter((test) => !test.field && !test.batch)
     .map((test, index) => {
       const pkg = `sample${index}`;
       const moduleRoot = path.join(directory, "modules", pkg);
@@ -333,7 +333,13 @@ public class Main {
     return result;
   });
   for (const { group, pkg, source } of batches) {
-    const expected = run("java", ["-cp", classes, `${pkg}.Main`]);
+    const expected = run("java", [
+      "--add-modules",
+      "ALL-SYSTEM",
+      "-cp",
+      classes,
+      `${pkg}.Main`
+    ]);
     reference.push(expected);
     const lines = (text: string) => {
       const values = text.split("\n");
@@ -345,7 +351,7 @@ public class Main {
     const oracle = lines(expected);
     const rows = group.map((test): Result => ({
       id: test.id,
-      feature: `jdk/${test.field}`,
+      feature: `jdk/${test.field ?? test.api}`,
       status: "pass",
       backends: {}
     }));

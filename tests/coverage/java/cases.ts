@@ -5,6 +5,7 @@ import { methods } from "./methods.ts";
 export type Case = {
   section: string;
   field?: string;
+  batch?: boolean;
   api?: string;
   id: string;
   expression: string;

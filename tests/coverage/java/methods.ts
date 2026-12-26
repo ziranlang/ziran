@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -300,4 +301,31 @@ for (const [signature, call] of [
   ["concat(java.lang.String)", 'concat("🌱")']
 ]) {
   probe(`java.lang.String.${signature}`, `s.${call}`, 'String s="ab🌱ab";');
+}
+
+// Each line uses the actual public field or method. The JVM supplies the
+// expected names, declaration order, array size and singleton identity.
+for (const line of fs
+  .readFileSync(new URL("./enums.tsv", import.meta.url), "utf8")
+  .trimEnd()
+  .split("\n")) {
+  const [owner, ...names] = line.split("\t");
+  const last = names.at(-1)!;
+  function check(member: string, expression: string) {
+    const api = `${owner}.${member}`;
+    methods.push({ id: `enum-${api}`, section: "", api, batch: true, expression });
+  }
+  for (const name of names) {
+    // Preview-only in Java 21. Retain its ordinal in the compiler table.
+    if (owner === "com.sun.source.tree.Tree.Kind" && name === "ANY_PATTERN") {
+      continue;
+    }
+    const field = `${owner}.${name}`;
+    check(name, `${field}.name()+"/"+${field}.ordinal()`);
+  }
+  check(
+    "values()",
+    `${owner}.values().length+"/"+${owner}.values()[${names.length - 1}].name()`
+  );
+  check("valueOf(java.lang.String)", `${owner}.valueOf("${last}")==${owner}.${last}`);
 }

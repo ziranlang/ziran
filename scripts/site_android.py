@@ -42,6 +42,8 @@ def read_report():
     measured = {row['id'] for row in rows if row['status'] != 'untested'}
     if len(set(probed)) != len(probed) or set(probed) != measured:
         raise ValueError('Android probes do not match measured fields')
+    boot_fields = {field for probe in report['probes'] if probe.get('bootclasspath') == pin['sha256']
+                   for field in probe['fields']}
     for row in rows:
         if row['status'] == 'untested':
             if row.get('backends'):
@@ -49,8 +51,12 @@ def read_report():
             continue
         if row['kind'] != 'field' or set(row['backends']) != {'reference', 'zx', 'native', 'portable'}:
             raise ValueError('Android field is missing an execution result')
-        if not row['id'].startswith('android/') or not row['id'].endswith((':I', ':Ljava/lang/String;')):
-            raise ValueError('Android result is outside the implemented constant scope')
+        key, descriptor = row['id'].rsplit(':', 1)
+        if (descriptor not in ('I', 'B', 'S', 'C', 'D', 'F', 'Z', 'Ljava/lang/String;')
+                or key.replace('/', '.').replace('$', '.').replace('#', '.') != row['name']):
+            raise ValueError('Unsupported Android constant descriptor or name')
+        if not key.startswith('android/') and row['id'] not in boot_fields:
+            raise ValueError('Unverified Android boot class path constant')
         if (row['status'] == 'pass') != all(value == 'pass' for value in row['backends'].values()):
             raise ValueError('Android field disagrees with its execution results')
     return report
@@ -74,7 +80,7 @@ def content(report, scorecard, explorer):
         rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
     return (f'<section id="android"><h1>Android APIs</h1><div class="standards-grid">{card}</div>'
             '<p>Passing fields match the pinned Android SDK in ZX, native and portable execution. '
-            'Measured: public static final integer and string constants. '
+            'Probes exercise public compile-time constants, including shared Java fields when selected. '
             'Classes, constructors, methods and other fields remain untested.</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">API kind</th>'
             '<th scope="col">Passed</th><th scope="col">Failing</th><th scope="col">Untested</th>'

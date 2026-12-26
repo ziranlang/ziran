@@ -102,7 +102,7 @@ enum { STREAM_SLOTS = 3, VERTEX_BUFFERS = STREAM_SLOTS + 1 };
 
 struct GpuRenderer {
   GpuRenderHost host;
-  uint64_t uploaded_id, drawn_id;
+  uint64_t uploaded_id, drawn_id, texture_capture;
 #if ZIRAN_ANDROID_FRAME_TIMING
   uint64_t upload_times[GPU_UPLOAD_MARKS];
 #endif
@@ -758,6 +758,12 @@ static int same_textures(const GpuRenderer *r, const GpuScene *s, int w, int h) 
       h != r->previous_h) {
     return 0;
   }
+  /* Moving and fading a capture never changes its texture table. The
+   * last displayed capture may have skipped submission on empty damage,
+   * so only trust the identity recorded by the last successful upload. */
+  if (s->capture_id && s->capture_id == r->texture_capture) {
+    return 1;
+  }
   for (size_t i = 0; i < s->texture_count; i++) {
     if (!texture_matches(&r->textures[i], &s->textures[i])) {
       return 0;
@@ -1301,8 +1307,10 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
    * Keep their pixels on the CPU until a draw needs them. Vertex packing
    * remains specific to motion, where the visible subset changes often. */
   if (upload_textures(r, s, w, h, defer) < 0) {
+    r->texture_capture = 0;
     return -1;
   }
+  r->texture_capture = s->capture_id;
 #if ZIRAN_ANDROID_FRAME_TIMING
   r->upload_times[GPU_TEXTURES_READY] = timing_now();
 #endif

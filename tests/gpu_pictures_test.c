@@ -228,6 +228,38 @@ static void retry_batch(void) {
   gpu_scene_destroy(next);
 }
 
+/* A failed upload on a later pose must invalidate the fast match, even
+ * though the capture and all texture identities are still the same. */
+static void retry_reveal(void) {
+  restart(0);
+  gpu_renderer_trim(renderer);
+  AppPose poses[] = {{100, {1, 0, 0, 1, 0, 0}, 1}, {200, {1, 0, 0, 1, 0, -150}, 1}};
+  AppSlide slide = {.to = 2,
+                    .port = {0, 0, 128, 128},
+                    .count = 2,
+                    .pose = poses,
+                    .follow = {.down = 1, .most = 150}};
+  AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
+  app->ahead = &ahead;
+  add(1, &red, 0, 0, 64);
+  add(2, &blue, 0, 150, 64);
+  show(1, 1);
+  work_off();
+  show(1, 1);
+  assert(scene->texture_count == 2 && scene->textures[1].image->pixels);
+  assert(gpu_scene_move(scene, 200, NULL));
+  int before = textures;
+  fail_texture = before + 1;
+  assert(gpu_renderer_draw(renderer, scene, 0, 0) == -1);
+  assert(scene->textures[1].image->pixels);
+  fail_texture = 0;
+  assert(gpu_renderer_draw(renderer, scene, 0, 0) == 1);
+  assert(textures == before + 2 && !scene->textures[1].image->pixels);
+  pixel(32, 32, 0, 0, 255);
+  clear();
+  show(1, 1);
+}
+
 static void replace_picture(AppImage *image, int resource, const File *file) {
   gpu_picture_gone(image->resource);
   image->resource = resource;
@@ -1290,6 +1322,7 @@ int main(void) {
   app = calloc(1, sizeof *app);
   assert(app);
   retry_batch();
+  retry_reveal();
   recycling();
   moving_recycling();
   sizes();

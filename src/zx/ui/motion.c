@@ -305,6 +305,7 @@ int zx_ui_motion_restore_needed(int index) {
 
 /* A retained binding verifies tag, key, parent, order and style slot.
  * Keep the identity even when display:none retires its motion state. */
+static uint64_t identities[BUNDLE_MAX_NODE];
 static MotionNode *mounted[BUNDLE_MAX_NODE];
 static int mounted_count;
 
@@ -345,7 +346,6 @@ static void refresh_motion(double now, int retained) {
   if (!relevant && !generation) {
     return;
   }
-  static uint64_t identities[BUNDLE_MAX_NODE];
   static unsigned siblings[BUNDLE_MAX_NODE + 1];
   static unsigned char displayed[BUNDLE_MAX_NODE];
   mounted_count = bundle->nnode;
@@ -441,22 +441,64 @@ void zx_ui_motion_apply_edits(double now) {
     zx_ui_motion_restyle(now);
     return;
   }
+  /* A single leaf can join or leave without changing any other node's
+   * visibility. Validate the entire edit before mutating the bucket or
+   * retiring pending transitions. Multiple changes can share a key. */
+  int leaf = -1;
+  MotionNode **slot = NULL;
   for (int i = 0; i < bundle->nnode; i++) {
     if (!(state[i] & BASE_DIRTY)) {
       continue;
     }
     const Node *item = &bundle->node[i];
     const Style *style = &bundle->style[item->style_id];
-    if (!mounted[i] || mounted[i]->style_id != item->style_id ||
-        ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE)) {
-      zx_ui_motion_restyle(now);
-      return;
+    int visible =
+        (item->parent < 0 || mounted[item->parent]) &&
+        (!(style->flags & STYLE_DISPLAY) || style->display != STYLE_DISPLAY_NONE);
+    if (visible == (mounted[i] != NULL)) {
+      if (!visible || mounted[i]->style_id == item->style_id) {
+        continue;
+      }
+    } else if (!item->nkids && leaf < 0) {
+      uint64_t identity = identities[i];
+      slot = &buckets[identity % MOTION_BUCKETS];
+      while (*slot && (*slot)->identity != identity) {
+        slot = &(*slot)->next;
+      }
+      /* An already mounted sibling with the same key needs the full
+       * generation's match order, even when this leaf was hidden. */
+      if (*slot == mounted[i]) {
+        leaf = i;
+        continue;
+      }
     }
+    zx_ui_motion_restyle(now);
+    return;
   }
   pending_count = 0;
+  int fresh = -1;
+  if (leaf >= 0) {
+    if (mounted[leaf]) {
+      MotionNode *removed = mounted[leaf];
+      *slot = removed->next;
+      mounted[leaf] = NULL;
+      tracked_count--;
+      release_node(removed);
+    } else {
+      MotionNode *added = allocate(sizeof *added);
+      added->identity = identities[leaf];
+      *slot = mounted[leaf] = added;
+      tracked_count++;
+      fresh = leaf;
+    }
+  }
   for (int i = 0; i < bundle->nnode; i++) {
     if (state[i]) {
-      update_node(i, mounted[i], now, 0, state[i] & BASE_DIRTY);
+      if (mounted[i]) {
+        update_node(i, mounted[i], now, i == fresh, state[i] & BASE_DIRTY);
+      } else {
+        state[i] = 0;
+      }
     }
   }
 }

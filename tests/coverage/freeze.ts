@@ -263,6 +263,11 @@ export function freeze(
   // The runner loads service providers relative to its own executable. Keep
   // the HTTP provider declared by the Python requests module with this copy.
   const providers: string[] = [];
+  // DOM-backed Web APIs load the HTML provider beside the frozen runner.
+  // Include it in the same before/after artifact hashes as the executable.
+  if (suite === "typescript") {
+    providers.push("zx-html.so");
+  }
   if (suite === "python" || suite === "requests") {
     providers.push("zx-http.so");
   }

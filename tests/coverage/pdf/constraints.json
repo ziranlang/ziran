@@ -1,0 +1,6457 @@
+{
+  "3DActivation/A": {
+    "choices": [
+      "PO",
+      "PV",
+      "XA"
+    ]
+  },
+  "3DActivation/AIS": {
+    "choices": [
+      "I",
+      "L"
+    ]
+  },
+  "3DActivation/D": {
+    "choices": [
+      "PC",
+      "PI",
+      "XD"
+    ]
+  },
+  "3DActivation/DIS": {
+    "choices": [
+      "U",
+      "I",
+      "L"
+    ]
+  },
+  "3DActivation/Style": {
+    "choices": [
+      "Embedded",
+      "Windowed"
+    ]
+  },
+  "3DAnimationStyle/Type": {
+    "choices": [
+      "3DAnimationStyle"
+    ]
+  },
+  "3DAnimationStyle/Subtype": {
+    "choices": [
+      "None",
+      "Linear",
+      "Oscillating"
+    ]
+  },
+  "3DBackground/Type": {
+    "choices": [
+      "3DBG"
+    ]
+  },
+  "3DBackground/Subtype": {
+    "choices": [
+      "SC"
+    ]
+  },
+  "3DBackground/CS": {
+    "choices": [
+      "DeviceRGB"
+    ]
+  },
+  "3DCrossSection/Type": {
+    "choices": [
+      "3DCrossSection"
+    ]
+  },
+  "3DCrossSection/O": {
+    "required": true
+  },
+  "3DLightingScheme/Type": {
+    "choices": [
+      "3DLightingScheme"
+    ]
+  },
+  "3DLightingScheme/Subtype": {
+    "required": true,
+    "choices": [
+      "Artwork",
+      "None",
+      "White",
+      "Day",
+      "Night",
+      "Hard",
+      "Primary",
+      "Blue",
+      "Red",
+      "Cube",
+      "CAD",
+      "Headlamp"
+    ]
+  },
+  "3DMeasure3DC/Type": {
+    "choices": [
+      "3DMeasure"
+    ]
+  },
+  "3DMeasure3DC/Subtype": {
+    "required": true,
+    "choices": [
+      "3DC"
+    ]
+  },
+  "3DMeasure3DC/A1": {
+    "required": true
+  },
+  "3DMeasure3DC/TP": {
+    "required": true
+  },
+  "3DMeasure3DC/S": {
+    "reference": "indirect"
+  },
+  "3DMeasureAD3/Type": {
+    "choices": [
+      "3DMeasure"
+    ]
+  },
+  "3DMeasureAD3/Subtype": {
+    "required": true,
+    "choices": [
+      "AD3"
+    ]
+  },
+  "3DMeasureAD3/AP": {
+    "required": true
+  },
+  "3DMeasureAD3/A1": {
+    "required": true
+  },
+  "3DMeasureAD3/D1": {
+    "required": true
+  },
+  "3DMeasureAD3/A2": {
+    "required": true
+  },
+  "3DMeasureAD3/D2": {
+    "required": true
+  },
+  "3DMeasureAD3/TP": {
+    "required": true
+  },
+  "3DMeasureAD3/TX": {
+    "required": true
+  },
+  "3DMeasureAD3/TY": {
+    "required": true
+  },
+  "3DMeasureAD3/V": {
+    "required": true
+  },
+  "3DMeasureAD3/S": {
+    "reference": "indirect"
+  },
+  "3DMeasureLD3/Type": {
+    "choices": [
+      "3DMeasure"
+    ]
+  },
+  "3DMeasureLD3/Subtype": {
+    "required": true,
+    "choices": [
+      "LD3"
+    ]
+  },
+  "3DMeasureLD3/AP": {
+    "required": true
+  },
+  "3DMeasureLD3/A1": {
+    "required": true
+  },
+  "3DMeasureLD3/A2": {
+    "required": true
+  },
+  "3DMeasureLD3/TP": {
+    "required": true
+  },
+  "3DMeasureLD3/TY": {
+    "required": true
+  },
+  "3DMeasureLD3/V": {
+    "required": true
+  },
+  "3DMeasureLD3/U": {
+    "required": true
+  },
+  "3DMeasureLD3/S": {
+    "reference": "indirect"
+  },
+  "3DMeasurePD3/Type": {
+    "choices": [
+      "3DMeasure"
+    ]
+  },
+  "3DMeasurePD3/Subtype": {
+    "required": true,
+    "choices": [
+      "PD3"
+    ]
+  },
+  "3DMeasurePD3/AP": {
+    "required": true
+  },
+  "3DMeasurePD3/A1": {
+    "required": true
+  },
+  "3DMeasurePD3/A2": {
+    "required": true
+  },
+  "3DMeasurePD3/D1": {
+    "required": true
+  },
+  "3DMeasurePD3/TP": {
+    "required": true
+  },
+  "3DMeasurePD3/TY": {
+    "required": true
+  },
+  "3DMeasurePD3/V": {
+    "required": true
+  },
+  "3DMeasurePD3/U": {
+    "required": true
+  },
+  "3DMeasurePD3/S": {
+    "reference": "indirect"
+  },
+  "3DMeasureRD3/Type": {
+    "choices": [
+      "3DMeasure"
+    ]
+  },
+  "3DMeasureRD3/Subtype": {
+    "required": true,
+    "choices": [
+      "RD3"
+    ]
+  },
+  "3DMeasureRD3/AP": {
+    "required": true
+  },
+  "3DMeasureRD3/A1": {
+    "required": true
+  },
+  "3DMeasureRD3/A2": {
+    "required": true
+  },
+  "3DMeasureRD3/TP": {
+    "required": true
+  },
+  "3DMeasureRD3/TX": {
+    "required": true
+  },
+  "3DMeasureRD3/TY": {
+    "required": true
+  },
+  "3DMeasureRD3/V": {
+    "required": true
+  },
+  "3DMeasureRD3/U": {
+    "required": true
+  },
+  "3DMeasureRD3/S": {
+    "reference": "indirect"
+  },
+  "3DNode/Type": {
+    "choices": [
+      "3DNode"
+    ]
+  },
+  "3DNode/N": {
+    "required": true
+  },
+  "3DReference/Type": {
+    "choices": [
+      "3DRef"
+    ]
+  },
+  "3DReference/3DD": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "3DRenderMode/Type": {
+    "choices": [
+      "3DRenderMode"
+    ]
+  },
+  "3DRenderMode/Subtype": {
+    "required": true,
+    "choices": [
+      "Solid",
+      "SolidWireframe",
+      "Transparent",
+      "TransparentWireframe",
+      "BoundingBox",
+      "TransparentBoundingBox",
+      "TransparentBoundingBoxOutline",
+      "Wireframe",
+      "ShadedWireframe",
+      "HiddenWireframe",
+      "Vertices",
+      "ShadedVertices",
+      "Illustration",
+      "SolidOutline",
+      "ShadedIllustration"
+    ]
+  },
+  "3DStream/Type": {
+    "choices": [
+      "3D"
+    ]
+  },
+  "3DStream/Subtype": {
+    "required": true
+  },
+  "3DStream/OnInstantiate": {
+    "reference": "indirect"
+  },
+  "3DStream/Length": {
+    "required": true
+  },
+  "3DView/Type": {
+    "choices": [
+      "3DView"
+    ]
+  },
+  "3DView/XN": {
+    "required": true
+  },
+  "3DView/MS": {
+    "choices": [
+      "M",
+      "U3D"
+    ]
+  },
+  "3DView/O": {
+    "reference": "indirect"
+  },
+  "3DViewAddEntries/Type": {
+    "choices": [
+      "3DView"
+    ]
+  },
+  "3DViewAddEntries/XN": {
+    "required": true
+  },
+  "3DViewAddEntries/O": {
+    "reference": "indirect"
+  },
+  "3DViewAddEntries/Snapshot": {
+    "reference": "indirect"
+  },
+  "AAPL_ST/Type": {
+    "choices": [
+      "Style"
+    ]
+  },
+  "AAPL_ST/Subtype": {
+    "choices": [
+      "Shadow"
+    ]
+  },
+  "AFEmbeddedFileParameter/ModDate": {
+    "required": true
+  },
+  "AFEmbeddedFileStream/Type": {
+    "choices": [
+      "EmbeddedFile"
+    ]
+  },
+  "AFEmbeddedFileStream/Subtype": {
+    "required": true
+  },
+  "AFEmbeddedFileStream/Params": {
+    "required": true
+  },
+  "AFEmbeddedFileStream/Length": {
+    "required": true
+  },
+  "AFFileSpecEF/F": {
+    "reference": "indirect"
+  },
+  "AFFileSpecEF/UF": {
+    "reference": "indirect"
+  },
+  "AFFileSpecification/Type": {
+    "required": true,
+    "choices": [
+      "Filespec"
+    ]
+  },
+  "AFFileSpecification/EF": {
+    "required": true
+  },
+  "AFFileSpecification/CI": {
+    "reference": "indirect"
+  },
+  "AFFileSpecification/Thumb": {
+    "reference": "indirect"
+  },
+  "AFFileSpecification/AFRelationship": {
+    "required": true
+  },
+  "ActionECMAScript/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionECMAScript/S": {
+    "required": true,
+    "choices": [
+      "JavaScript"
+    ]
+  },
+  "ActionECMAScript/JS": {
+    "required": true
+  },
+  "ActionGoTo/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionGoTo/S": {
+    "required": true,
+    "choices": [
+      "GoTo"
+    ]
+  },
+  "ActionGoTo/D": {
+    "required": true
+  },
+  "ActionGoTo3DView/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionGoTo3DView/S": {
+    "required": true,
+    "choices": [
+      "GoTo3DView"
+    ]
+  },
+  "ActionGoTo3DView/TA": {
+    "required": true
+  },
+  "ActionGoTo3DView/V": {
+    "required": true
+  },
+  "ActionGoToDp/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionGoToDp/S": {
+    "required": true,
+    "choices": [
+      "GoToDp"
+    ]
+  },
+  "ActionGoToDp/Dp": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "ActionGoToE/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionGoToE/S": {
+    "required": true,
+    "choices": [
+      "GoToE"
+    ]
+  },
+  "ActionGoToE/D": {
+    "required": true
+  },
+  "ActionGoToR/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionGoToR/S": {
+    "required": true,
+    "choices": [
+      "GoToR"
+    ]
+  },
+  "ActionGoToR/F": {
+    "required": true
+  },
+  "ActionGoToR/D": {
+    "required": true
+  },
+  "ActionHide/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionHide/S": {
+    "required": true,
+    "choices": [
+      "Hide"
+    ]
+  },
+  "ActionHide/T": {
+    "required": true
+  },
+  "ActionImportData/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionImportData/S": {
+    "required": true,
+    "choices": [
+      "ImportData"
+    ]
+  },
+  "ActionImportData/F": {
+    "required": true
+  },
+  "ActionLaunch/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionLaunch/S": {
+    "required": true,
+    "choices": [
+      "Launch"
+    ]
+  },
+  "ActionMovie/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionMovie/S": {
+    "required": true,
+    "choices": [
+      "Movie"
+    ]
+  },
+  "ActionMovie/Operation": {
+    "choices": [
+      "Play",
+      "Stop",
+      "Pause",
+      "Resume"
+    ]
+  },
+  "ActionNOP/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionNOP/S": {
+    "required": true,
+    "choices": [
+      "NOP"
+    ]
+  },
+  "ActionNamed/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionNamed/S": {
+    "required": true,
+    "choices": [
+      "Named"
+    ]
+  },
+  "ActionNamed/N": {
+    "required": true
+  },
+  "ActionRendition/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionRendition/S": {
+    "required": true,
+    "choices": [
+      "Rendition"
+    ]
+  },
+  "ActionRendition/AN": {
+    "reference": "indirect"
+  },
+  "ActionResetForm/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionResetForm/S": {
+    "required": true,
+    "choices": [
+      "ResetForm"
+    ]
+  },
+  "ActionRichMediaExecute/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionRichMediaExecute/S": {
+    "required": true,
+    "choices": [
+      "RichMediaExecute"
+    ]
+  },
+  "ActionRichMediaExecute/TA": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "ActionRichMediaExecute/TI": {
+    "reference": "indirect"
+  },
+  "ActionRichMediaExecute/CMD": {
+    "required": true
+  },
+  "ActionSetOCGState/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionSetOCGState/S": {
+    "required": true,
+    "choices": [
+      "SetOCGState"
+    ]
+  },
+  "ActionSetOCGState/State": {
+    "required": true
+  },
+  "ActionSetState/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionSetState/S": {
+    "required": true,
+    "choices": [
+      "SetState"
+    ]
+  },
+  "ActionSetState/T": {
+    "required": true
+  },
+  "ActionSound/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionSound/S": {
+    "required": true,
+    "choices": [
+      "Sound"
+    ]
+  },
+  "ActionSound/Sound": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "ActionSubmitForm/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionSubmitForm/S": {
+    "required": true,
+    "choices": [
+      "SubmitForm"
+    ]
+  },
+  "ActionSubmitForm/F": {
+    "required": true
+  },
+  "ActionThread/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionThread/S": {
+    "required": true,
+    "choices": [
+      "Thread"
+    ]
+  },
+  "ActionThread/D": {
+    "required": true
+  },
+  "ActionTransition/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionTransition/S": {
+    "required": true,
+    "choices": [
+      "Trans"
+    ]
+  },
+  "ActionTransition/Trans": {
+    "required": true
+  },
+  "ActionURI/Type": {
+    "choices": [
+      "Action"
+    ]
+  },
+  "ActionURI/S": {
+    "required": true,
+    "choices": [
+      "URI"
+    ]
+  },
+  "ActionURI/URI": {
+    "required": true
+  },
+  "AlternateImage/Image": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "Annot3D/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "Annot3D/Subtype": {
+    "required": true,
+    "choices": [
+      "3D"
+    ]
+  },
+  "Annot3D/Rect": {
+    "required": true
+  },
+  "Annot3D/P": {
+    "reference": "indirect"
+  },
+  "Annot3D/3DD": {
+    "required": true
+  },
+  "AnnotCaret/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotCaret/Subtype": {
+    "required": true,
+    "choices": [
+      "Caret"
+    ]
+  },
+  "AnnotCaret/Rect": {
+    "required": true
+  },
+  "AnnotCaret/P": {
+    "reference": "indirect"
+  },
+  "AnnotCaret/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotCaret/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotCaret/Sy": {
+    "choices": [
+      "P",
+      "None"
+    ]
+  },
+  "AnnotCircle/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotCircle/Subtype": {
+    "required": true,
+    "choices": [
+      "Circle"
+    ]
+  },
+  "AnnotCircle/Rect": {
+    "required": true
+  },
+  "AnnotCircle/P": {
+    "reference": "indirect"
+  },
+  "AnnotCircle/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotCircle/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotFileAttachment/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotFileAttachment/Subtype": {
+    "required": true,
+    "choices": [
+      "FileAttachment"
+    ]
+  },
+  "AnnotFileAttachment/Rect": {
+    "required": true
+  },
+  "AnnotFileAttachment/P": {
+    "reference": "indirect"
+  },
+  "AnnotFileAttachment/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotFileAttachment/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotFileAttachment/FS": {
+    "required": true
+  },
+  "AnnotFreeText/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotFreeText/Subtype": {
+    "required": true,
+    "choices": [
+      "FreeText"
+    ]
+  },
+  "AnnotFreeText/Rect": {
+    "required": true
+  },
+  "AnnotFreeText/P": {
+    "reference": "indirect"
+  },
+  "AnnotFreeText/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotFreeText/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotFreeText/DA": {
+    "required": true
+  },
+  "AnnotFreeText/IT": {
+    "choices": [
+      "FreeText",
+      "FreeTextCallout",
+      "FreeTextTypeWriter"
+    ]
+  },
+  "AnnotFreeText/LE": {
+    "choices": [
+      "Square",
+      "Circle",
+      "Diamond",
+      "OpenArrow",
+      "ClosedArrow",
+      "None",
+      "Butt",
+      "ROpenArrow",
+      "RClosedArrow",
+      "Slash"
+    ]
+  },
+  "AnnotHighlight/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotHighlight/Subtype": {
+    "required": true,
+    "choices": [
+      "Highlight"
+    ]
+  },
+  "AnnotHighlight/Rect": {
+    "required": true
+  },
+  "AnnotHighlight/P": {
+    "reference": "indirect"
+  },
+  "AnnotHighlight/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotHighlight/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotHighlight/QuadPoints": {
+    "required": true
+  },
+  "AnnotInk/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotInk/Subtype": {
+    "required": true,
+    "choices": [
+      "Ink"
+    ]
+  },
+  "AnnotInk/Rect": {
+    "required": true
+  },
+  "AnnotInk/P": {
+    "reference": "indirect"
+  },
+  "AnnotInk/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotInk/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotInk/InkList": {
+    "required": true
+  },
+  "AnnotLine/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotLine/Subtype": {
+    "required": true,
+    "choices": [
+      "Line"
+    ]
+  },
+  "AnnotLine/Rect": {
+    "required": true
+  },
+  "AnnotLine/P": {
+    "reference": "indirect"
+  },
+  "AnnotLine/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotLine/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotLine/L": {
+    "required": true
+  },
+  "AnnotLine/IT": {
+    "choices": [
+      "LineArrow",
+      "LineDimension"
+    ]
+  },
+  "AnnotLine/CP": {
+    "choices": [
+      "Inline",
+      "Top"
+    ]
+  },
+  "AnnotLink/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotLink/Subtype": {
+    "required": true,
+    "choices": [
+      "Link"
+    ]
+  },
+  "AnnotLink/Rect": {
+    "required": true
+  },
+  "AnnotLink/P": {
+    "reference": "indirect"
+  },
+  "AnnotLink/H": {
+    "choices": [
+      "N",
+      "I",
+      "O",
+      "P"
+    ]
+  },
+  "AnnotMovie/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotMovie/Subtype": {
+    "required": true,
+    "choices": [
+      "Movie"
+    ]
+  },
+  "AnnotMovie/Rect": {
+    "required": true
+  },
+  "AnnotMovie/P": {
+    "reference": "indirect"
+  },
+  "AnnotMovie/Movie": {
+    "required": true
+  },
+  "AnnotPolyLine/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotPolyLine/Subtype": {
+    "required": true,
+    "choices": [
+      "PolyLine"
+    ]
+  },
+  "AnnotPolyLine/Rect": {
+    "required": true
+  },
+  "AnnotPolyLine/P": {
+    "reference": "indirect"
+  },
+  "AnnotPolyLine/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotPolyLine/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotPolygon/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotPolygon/Subtype": {
+    "required": true,
+    "choices": [
+      "Polygon"
+    ]
+  },
+  "AnnotPolygon/Rect": {
+    "required": true
+  },
+  "AnnotPolygon/P": {
+    "reference": "indirect"
+  },
+  "AnnotPolygon/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotPolygon/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotPopup/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotPopup/Subtype": {
+    "required": true,
+    "choices": [
+      "Popup"
+    ]
+  },
+  "AnnotPopup/Rect": {
+    "required": true
+  },
+  "AnnotPopup/P": {
+    "reference": "indirect"
+  },
+  "AnnotPrinterMark/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotPrinterMark/Subtype": {
+    "required": true,
+    "choices": [
+      "PrinterMark"
+    ]
+  },
+  "AnnotPrinterMark/Rect": {
+    "required": true
+  },
+  "AnnotPrinterMark/P": {
+    "reference": "indirect"
+  },
+  "AnnotPrinterMark/F": {
+    "required": true
+  },
+  "AnnotProjection/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotProjection/Subtype": {
+    "required": true,
+    "choices": [
+      "Projection"
+    ]
+  },
+  "AnnotProjection/Rect": {
+    "required": true
+  },
+  "AnnotProjection/P": {
+    "reference": "indirect"
+  },
+  "AnnotProjection/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotProjection/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotRedact/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotRedact/Subtype": {
+    "required": true,
+    "choices": [
+      "Redact"
+    ]
+  },
+  "AnnotRedact/Rect": {
+    "required": true
+  },
+  "AnnotRedact/P": {
+    "reference": "indirect"
+  },
+  "AnnotRedact/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotRedact/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotRedact/RO": {
+    "reference": "indirect"
+  },
+  "AnnotRichMedia/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotRichMedia/Subtype": {
+    "required": true,
+    "choices": [
+      "RichMedia"
+    ]
+  },
+  "AnnotRichMedia/Rect": {
+    "required": true
+  },
+  "AnnotRichMedia/P": {
+    "reference": "indirect"
+  },
+  "AnnotRichMedia/RichMediaContent": {
+    "required": true
+  },
+  "AnnotScreen/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotScreen/Subtype": {
+    "required": true,
+    "choices": [
+      "Screen"
+    ]
+  },
+  "AnnotScreen/Rect": {
+    "required": true
+  },
+  "AnnotScreen/P": {
+    "reference": "indirect"
+  },
+  "AnnotSound/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotSound/Subtype": {
+    "required": true,
+    "choices": [
+      "Sound"
+    ]
+  },
+  "AnnotSound/Rect": {
+    "required": true
+  },
+  "AnnotSound/P": {
+    "reference": "indirect"
+  },
+  "AnnotSound/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotSound/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotSound/Sound": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "AnnotSquare/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotSquare/Subtype": {
+    "required": true,
+    "choices": [
+      "Square"
+    ]
+  },
+  "AnnotSquare/Rect": {
+    "required": true
+  },
+  "AnnotSquare/P": {
+    "reference": "indirect"
+  },
+  "AnnotSquare/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotSquare/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotSquiggly/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotSquiggly/Subtype": {
+    "required": true,
+    "choices": [
+      "Squiggly"
+    ]
+  },
+  "AnnotSquiggly/Rect": {
+    "required": true
+  },
+  "AnnotSquiggly/P": {
+    "reference": "indirect"
+  },
+  "AnnotSquiggly/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotSquiggly/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotSquiggly/QuadPoints": {
+    "required": true
+  },
+  "AnnotStamp/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotStamp/Subtype": {
+    "required": true,
+    "choices": [
+      "Stamp"
+    ]
+  },
+  "AnnotStamp/Rect": {
+    "required": true
+  },
+  "AnnotStamp/P": {
+    "reference": "indirect"
+  },
+  "AnnotStamp/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotStamp/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotStamp/IT": {
+    "choices": [
+      "StampSnapshot",
+      "StampImage",
+      "Stamp"
+    ]
+  },
+  "AnnotStrikeOut/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotStrikeOut/Subtype": {
+    "required": true,
+    "choices": [
+      "StrikeOut"
+    ]
+  },
+  "AnnotStrikeOut/Rect": {
+    "required": true
+  },
+  "AnnotStrikeOut/P": {
+    "reference": "indirect"
+  },
+  "AnnotStrikeOut/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotStrikeOut/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotStrikeOut/QuadPoints": {
+    "required": true
+  },
+  "AnnotText/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotText/Subtype": {
+    "required": true,
+    "choices": [
+      "Text"
+    ]
+  },
+  "AnnotText/Rect": {
+    "required": true
+  },
+  "AnnotText/P": {
+    "reference": "indirect"
+  },
+  "AnnotText/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotText/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotText/Name": {
+    "choices": [
+      "Comment",
+      "Key",
+      "Note",
+      "Help",
+      "NewParagraph",
+      "Paragraph",
+      "Insert"
+    ]
+  },
+  "AnnotTrapNetwork/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotTrapNetwork/Subtype": {
+    "required": true,
+    "choices": [
+      "TrapNet"
+    ]
+  },
+  "AnnotTrapNetwork/Rect": {
+    "required": true
+  },
+  "AnnotTrapNetwork/P": {
+    "reference": "indirect"
+  },
+  "AnnotTrapNetwork/F": {
+    "required": true
+  },
+  "AnnotTrapNetwork/AP": {
+    "required": true
+  },
+  "AnnotTrapNetwork/AS": {
+    "required": true
+  },
+  "AnnotUnderline/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotUnderline/Subtype": {
+    "required": true,
+    "choices": [
+      "Underline"
+    ]
+  },
+  "AnnotUnderline/Rect": {
+    "required": true
+  },
+  "AnnotUnderline/P": {
+    "reference": "indirect"
+  },
+  "AnnotUnderline/Popup": {
+    "reference": "indirect"
+  },
+  "AnnotUnderline/RT": {
+    "choices": [
+      "R",
+      "Group"
+    ]
+  },
+  "AnnotUnderline/QuadPoints": {
+    "required": true
+  },
+  "AnnotWatermark/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotWatermark/Subtype": {
+    "required": true,
+    "choices": [
+      "Watermark"
+    ]
+  },
+  "AnnotWatermark/Rect": {
+    "required": true
+  },
+  "AnnotWatermark/P": {
+    "reference": "indirect"
+  },
+  "AnnotWidget/Type": {
+    "choices": [
+      "Annot"
+    ]
+  },
+  "AnnotWidget/Subtype": {
+    "required": true,
+    "choices": [
+      "Widget"
+    ]
+  },
+  "AnnotWidget/Rect": {
+    "required": true
+  },
+  "AnnotWidget/P": {
+    "reference": "indirect"
+  },
+  "AnnotWidget/H": {
+    "choices": [
+      "N",
+      "I",
+      "O",
+      "P",
+      "T"
+    ]
+  },
+  "Appearance/N": {
+    "required": true
+  },
+  "AppearanceCharacteristics/I": {
+    "reference": "indirect"
+  },
+  "AppearanceCharacteristics/RI": {
+    "reference": "indirect"
+  },
+  "AppearanceCharacteristics/IX": {
+    "reference": "indirect"
+  },
+  "AppearancePrinterMark/N": {
+    "required": true
+  },
+  "AppearancePrinterMarkSubDict/*": {
+    "reference": "indirect"
+  },
+  "AppearanceSubDict/*": {
+    "reference": "indirect"
+  },
+  "AppearanceTrapNet/N": {
+    "required": true
+  },
+  "AppearanceTrapNetSubDict/*": {
+    "reference": "indirect"
+  },
+  "ArrayOf3DTransMatrix/0": {
+    "required": true
+  },
+  "ArrayOf3DTransMatrix/1": {
+    "required": true
+  },
+  "ArrayOf3DTransMatrix/2": {
+    "required": true
+  },
+  "ArrayOf3DTransMatrix/3": {
+    "required": true
+  },
+  "ArrayOf3DTransMatrix/4": {
+    "required": true
+  },
+  "ArrayOf3DTransMatrix/5": {
+    "required": true
+  },
+  "ArrayOf3DTransMatrix/6": {
+    "required": true
+  },
+  "ArrayOf3DTransMatrix/7": {
+    "required": true
+  },
+  "ArrayOf3DTransMatrix/8": {
+    "required": true
+  },
+  "ArrayOf3DTransMatrix/9": {
+    "required": true
+  },
+  "ArrayOf3DTransMatrix/10": {
+    "required": true
+  },
+  "ArrayOf3DTransMatrix/11": {
+    "required": true
+  },
+  "ArrayOf3DView/*": {
+    "reference": "indirect"
+  },
+  "ArrayOf3DViewAddEntries/*": {
+    "reference": "indirect"
+  },
+  "ArrayOf3PDUNames/0": {
+    "required": true,
+    "choices": [
+      "M",
+      "KM",
+      "FT",
+      "USFT",
+      "MI",
+      "NM",
+      "SQM",
+      "HA",
+      "SQKM",
+      "SQFT",
+      "A",
+      "SQMI",
+      "DEG",
+      "GRD"
+    ]
+  },
+  "ArrayOf3PDUNames/1": {
+    "required": true,
+    "choices": [
+      "M",
+      "KM",
+      "FT",
+      "USFT",
+      "MI",
+      "NM",
+      "SQM",
+      "HA",
+      "SQKM",
+      "SQFT",
+      "A",
+      "SQMI",
+      "DEG",
+      "GRD"
+    ]
+  },
+  "ArrayOf3PDUNames/2": {
+    "required": true,
+    "choices": [
+      "M",
+      "KM",
+      "FT",
+      "USFT",
+      "MI",
+      "NM",
+      "SQM",
+      "HA",
+      "SQKM",
+      "SQFT",
+      "A",
+      "SQMI",
+      "DEG",
+      "GRD"
+    ]
+  },
+  "ArrayOf4Functions/0": {
+    "required": true
+  },
+  "ArrayOf4Functions/1": {
+    "required": true
+  },
+  "ArrayOf4Functions/2": {
+    "required": true
+  },
+  "ArrayOf4Functions/3": {
+    "required": true
+  },
+  "ArrayOfAFFileSpecifications/0": {
+    "required": true
+  },
+  "ArrayOfArraysPaths/0": {
+    "required": true
+  },
+  "ArrayOfAttributeRevisions/0*": {
+    "required": true
+  },
+  "ArrayOfBeads/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfCIP4_AssemblingIntent/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfCIP4_BindingIntent/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfCIP4_Coatings/*": {
+    "choices": [
+      "Aqueous",
+      "Gloss",
+      "Matte",
+      "Primer",
+      "RubResistant",
+      "Satin",
+      "UV",
+      "Varnish",
+      "WaterResistant"
+    ]
+  },
+  "ArrayOfCIP4_ColorIntent/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfCIP4_FinishedDimensions/0": {
+    "required": true
+  },
+  "ArrayOfCIP4_FinishedDimensions/1": {
+    "required": true
+  },
+  "ArrayOfCIP4_FinishedDimensions/2": {
+    "required": true
+  },
+  "ArrayOfCIP4_FoldingIntent/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfCIP4_HoleMakingIntent/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfCIP4_LABColorValue/0": {
+    "required": true
+  },
+  "ArrayOfCIP4_LABColorValue/1": {
+    "required": true
+  },
+  "ArrayOfCIP4_LABColorValue/2": {
+    "required": true
+  },
+  "ArrayOfCIP4_LayoutIntent/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfCIP4_MediaIntent/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfCIP4_PrintProcess/*": {
+    "choices": [
+      "DyeSublimation",
+      "ElectroInk",
+      "Electrophotography",
+      "Flexography",
+      "Rotogravure",
+      "InkJet",
+      "Latex",
+      "Latterpress",
+      "OffsetLithography",
+      "Potato",
+      "ScreenPrinting",
+      "Thermal",
+      "UV"
+    ]
+  },
+  "ArrayOfCIP4_ProductionIntent/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfClassNamesRevisions/0*": {
+    "required": true
+  },
+  "ArrayOfDParts/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfDescendantFonts/0": {
+    "required": true
+  },
+  "ArrayOfDevExtensions/*": {
+    "reference": "direct"
+  },
+  "ArrayOfDuration/0": {
+    "required": true
+  },
+  "ArrayOfDuration/1": {
+    "required": true
+  },
+  "ArrayOfFileSpecifications/0": {
+    "required": true
+  },
+  "ArrayOfFontAndSize/0": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "ArrayOfFontAndSize/1": {
+    "required": true
+  },
+  "ArrayOfGSPDashPatterns/0": {
+    "required": true
+  },
+  "ArrayOfGSPDashPatterns/1": {
+    "required": true
+  },
+  "ArrayOfIndirectFileSpecifications/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfNamesForEnforce/*": {
+    "choices": [
+      "PrintScaling"
+    ]
+  },
+  "ArrayOfNamesForProcSet/*": {
+    "choices": [
+      "PDF",
+      "Text",
+      "ImageB",
+      "ImageC",
+      "ImageI"
+    ]
+  },
+  "ArrayOfNamesInPtData/*": {
+    "choices": [
+      "LAT",
+      "LON",
+      "ALT"
+    ]
+  },
+  "ArrayOfNavigatorLayoutNames/*": {
+    "choices": [
+      "D",
+      "T",
+      "H",
+      "FilmStrip",
+      "FreeForm",
+      "Linear",
+      "Tree"
+    ]
+  },
+  "ArrayOfOCGindirect/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfOPI13Color/0": {
+    "required": true
+  },
+  "ArrayOfOPI13Color/1": {
+    "required": true
+  },
+  "ArrayOfOPI13Color/2": {
+    "required": true
+  },
+  "ArrayOfOPI13Color/3": {
+    "required": true
+  },
+  "ArrayOfOPI13Color/4": {
+    "required": true
+  },
+  "ArrayOfOPI2Inks/0": {
+    "required": true,
+    "choices": [
+      "monochrome"
+    ]
+  },
+  "ArrayOfOPI2Inks/1*": {
+    "required": true
+  },
+  "ArrayOfOPI2Inks/2*": {
+    "required": true
+  },
+  "ArrayOfOptContentOrders/0": {
+    "required": true
+  },
+  "ArrayOfPageTreeNodeKids/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfPages/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfPaths/0": {
+    "required": true
+  },
+  "ArrayOfPaths/1": {
+    "required": true
+  },
+  "ArrayOfQuadPoints/0*": {
+    "required": true
+  },
+  "ArrayOfQuadPoints/1*": {
+    "required": true
+  },
+  "ArrayOfQuadPoints/2*": {
+    "required": true
+  },
+  "ArrayOfQuadPoints/3*": {
+    "required": true
+  },
+  "ArrayOfQuadPoints/4*": {
+    "required": true
+  },
+  "ArrayOfQuadPoints/5*": {
+    "required": true
+  },
+  "ArrayOfQuadPoints/6*": {
+    "required": true
+  },
+  "ArrayOfQuadPoints/7*": {
+    "required": true
+  },
+  "ArrayOfRichMediaConfiguration/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfRichMediaInstances/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfStreamsGeneral/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfStructElem/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfTags/0*": {
+    "required": true
+  },
+  "ArrayOfTags/1*": {
+    "required": true
+  },
+  "ArrayOfTrapRegions/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfWebCaptureCommands/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfWebCaptureImages/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfWebCapturePages/*": {
+    "reference": "indirect"
+  },
+  "ArrayOfXFA/0*": {
+    "required": true
+  },
+  "ArrayOfXFA/1*": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "ArrayOfXRefIndexIntegers/0*": {
+    "required": true,
+    "reference": "direct"
+  },
+  "ArrayOfXRefIndexIntegers/1*": {
+    "required": true,
+    "reference": "direct"
+  },
+  "ArrayOfXRefWIntegers/0": {
+    "required": true,
+    "reference": "direct"
+  },
+  "ArrayOfXRefWIntegers/1": {
+    "required": true,
+    "reference": "direct"
+  },
+  "ArrayOfXRefWIntegers/2": {
+    "required": true,
+    "reference": "direct"
+  },
+  "ArrayOf_2Booleans/0": {
+    "required": true
+  },
+  "ArrayOf_2Booleans/1": {
+    "required": true
+  },
+  "ArrayOf_2DashNumbers/0": {
+    "required": true
+  },
+  "ArrayOf_2DashNumbers/1": {
+    "required": true
+  },
+  "ArrayOf_2Integers/0": {
+    "required": true
+  },
+  "ArrayOf_2Integers/1": {
+    "required": true
+  },
+  "ArrayOf_2LineEndingsNames/0": {
+    "required": true,
+    "choices": [
+      "Square",
+      "Circle",
+      "Diamond",
+      "OpenArrow",
+      "ClosedArrow",
+      "None",
+      "Butt",
+      "ROpenArrow",
+      "RClosedArrow",
+      "Slash"
+    ]
+  },
+  "ArrayOf_2LineEndingsNames/1": {
+    "required": true,
+    "choices": [
+      "Square",
+      "Circle",
+      "Diamond",
+      "OpenArrow",
+      "ClosedArrow",
+      "None",
+      "Butt",
+      "ROpenArrow",
+      "RClosedArrow",
+      "Slash"
+    ]
+  },
+  "ArrayOf_2NonNegativeIntegers/0": {
+    "required": true
+  },
+  "ArrayOf_2NonNegativeIntegers/1": {
+    "required": true
+  },
+  "ArrayOf_2Numbers/0": {
+    "required": true
+  },
+  "ArrayOf_2Numbers/1": {
+    "required": true
+  },
+  "ArrayOf_2StringsByte/0": {
+    "required": true
+  },
+  "ArrayOf_2StringsByte/1": {
+    "required": true
+  },
+  "ArrayOf_2StringsText/0": {
+    "required": true
+  },
+  "ArrayOf_2StringsText/1": {
+    "required": true
+  },
+  "ArrayOf_3CenterOfRotationNumbers/0": {
+    "required": true
+  },
+  "ArrayOf_3CenterOfRotationNumbers/1": {
+    "required": true
+  },
+  "ArrayOf_3CenterOfRotationNumbers/2": {
+    "required": true
+  },
+  "ArrayOf_3NonNegativeIntegers/0": {
+    "required": true
+  },
+  "ArrayOf_3NonNegativeIntegers/1": {
+    "required": true
+  },
+  "ArrayOf_3NonNegativeIntegers/2": {
+    "required": true
+  },
+  "ArrayOf_3Numbers/0": {
+    "required": true
+  },
+  "ArrayOf_3Numbers/1": {
+    "required": true
+  },
+  "ArrayOf_3Numbers/2": {
+    "required": true
+  },
+  "ArrayOf_3OrientationNumbers/0": {
+    "required": true
+  },
+  "ArrayOf_3OrientationNumbers/1": {
+    "required": true
+  },
+  "ArrayOf_3OrientationNumbers/2": {
+    "required": true
+  },
+  "ArrayOf_3RGBNumbers/0": {
+    "required": true
+  },
+  "ArrayOf_3RGBNumbers/1": {
+    "required": true
+  },
+  "ArrayOf_3RGBNumbers/2": {
+    "required": true
+  },
+  "ArrayOf_3or4CalloutLineNumbers/0": {
+    "required": true
+  },
+  "ArrayOf_3or4CalloutLineNumbers/1": {
+    "required": true
+  },
+  "ArrayOf_3or4CalloutLineNumbers/2": {
+    "required": true
+  },
+  "ArrayOf_3or4CalloutLineNumbers/3": {
+    "required": true
+  },
+  "ArrayOf_4AnnotBorderCharacteristics/0": {
+    "required": true
+  },
+  "ArrayOf_4AnnotBorderCharacteristics/1": {
+    "required": true
+  },
+  "ArrayOf_4AnnotBorderCharacteristics/2": {
+    "required": true
+  },
+  "ArrayOf_4BorderColorArrays/0": {
+    "required": true
+  },
+  "ArrayOf_4BorderColorArrays/1": {
+    "required": true
+  },
+  "ArrayOf_4BorderColorArrays/2": {
+    "required": true
+  },
+  "ArrayOf_4BorderColorArrays/3": {
+    "required": true
+  },
+  "ArrayOf_4BorderStyleNames/0": {
+    "required": true
+  },
+  "ArrayOf_4BorderStyleNames/1": {
+    "required": true
+  },
+  "ArrayOf_4BorderStyleNames/2": {
+    "required": true
+  },
+  "ArrayOf_4BorderStyleNames/3": {
+    "required": true
+  },
+  "ArrayOf_4BorderThicknessNumbers/0": {
+    "required": true
+  },
+  "ArrayOf_4BorderThicknessNumbers/1": {
+    "required": true
+  },
+  "ArrayOf_4BorderThicknessNumbers/2": {
+    "required": true
+  },
+  "ArrayOf_4BorderThicknessNumbers/3": {
+    "required": true
+  },
+  "ArrayOf_4ColourSpaceEntries/0": {
+    "required": true,
+    "choices": [
+      "DeviceRGB"
+    ]
+  },
+  "ArrayOf_4ColourSpaceEntries/1": {
+    "required": true
+  },
+  "ArrayOf_4ColourSpaceEntries/2": {
+    "required": true
+  },
+  "ArrayOf_4ColourSpaceEntries/3": {
+    "required": true
+  },
+  "ArrayOf_4Integers/0": {
+    "required": true
+  },
+  "ArrayOf_4Integers/1": {
+    "required": true
+  },
+  "ArrayOf_4Integers/2": {
+    "required": true
+  },
+  "ArrayOf_4Integers/3": {
+    "required": true
+  },
+  "ArrayOf_4Numbers/0": {
+    "required": true
+  },
+  "ArrayOf_4Numbers/1": {
+    "required": true
+  },
+  "ArrayOf_4Numbers/2": {
+    "required": true
+  },
+  "ArrayOf_4Numbers/3": {
+    "required": true
+  },
+  "ArrayOf_6Numbers/0": {
+    "required": true
+  },
+  "ArrayOf_6Numbers/1": {
+    "required": true
+  },
+  "ArrayOf_6Numbers/2": {
+    "required": true
+  },
+  "ArrayOf_6Numbers/3": {
+    "required": true
+  },
+  "ArrayOf_6Numbers/4": {
+    "required": true
+  },
+  "ArrayOf_6Numbers/5": {
+    "required": true
+  },
+  "ArrayOf_8Numbers/0": {
+    "required": true
+  },
+  "ArrayOf_8Numbers/1": {
+    "required": true
+  },
+  "ArrayOf_8Numbers/2": {
+    "required": true
+  },
+  "ArrayOf_8Numbers/3": {
+    "required": true
+  },
+  "ArrayOf_8Numbers/4": {
+    "required": true
+  },
+  "ArrayOf_8Numbers/5": {
+    "required": true
+  },
+  "ArrayOf_8Numbers/6": {
+    "required": true
+  },
+  "ArrayOf_8Numbers/7": {
+    "required": true
+  },
+  "ArrayOf_9Numbers/0": {
+    "required": true
+  },
+  "ArrayOf_9Numbers/1": {
+    "required": true
+  },
+  "ArrayOf_9Numbers/2": {
+    "required": true
+  },
+  "ArrayOf_9Numbers/3": {
+    "required": true
+  },
+  "ArrayOf_9Numbers/4": {
+    "required": true
+  },
+  "ArrayOf_9Numbers/5": {
+    "required": true
+  },
+  "ArrayOf_9Numbers/6": {
+    "required": true
+  },
+  "ArrayOf_9Numbers/7": {
+    "required": true
+  },
+  "ArrayOf_9Numbers/8": {
+    "required": true
+  },
+  "ArrayOf_RoleMapNS/0": {
+    "required": true
+  },
+  "ArrayOf_RoleMapNS/1": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "AuthCode/MACLocation": {
+    "required": true,
+    "reference": "direct",
+    "choices": [
+      "Standalone",
+      "AttachedToSig"
+    ]
+  },
+  "AuthCode/ByteRange": {
+    "reference": "direct"
+  },
+  "AuthCode/MAC": {
+    "reference": "direct"
+  },
+  "AuthCode/SigObjRef": {
+    "reference": "indirect"
+  },
+  "Bead/Type": {
+    "choices": [
+      "Bead"
+    ]
+  },
+  "Bead/T": {
+    "reference": "indirect"
+  },
+  "Bead/N": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "Bead/V": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "Bead/P": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "Bead/R": {
+    "required": true
+  },
+  "BeadFirst/Type": {
+    "choices": [
+      "Bead"
+    ]
+  },
+  "BeadFirst/T": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "BeadFirst/N": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "BeadFirst/V": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "BeadFirst/P": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "BeadFirst/R": {
+    "required": true
+  },
+  "BlackpointArray/0": {
+    "required": true
+  },
+  "BlackpointArray/1": {
+    "required": true
+  },
+  "BlackpointArray/2": {
+    "required": true
+  },
+  "BorderEffect/S": {
+    "choices": [
+      "C",
+      "S"
+    ]
+  },
+  "BorderStyle/Type": {
+    "choices": [
+      "Border"
+    ]
+  },
+  "BorderStyle/S": {
+    "choices": [
+      "S",
+      "B",
+      "D",
+      "I",
+      "U"
+    ]
+  },
+  "BoxStyle/S": {
+    "choices": [
+      "S",
+      "D"
+    ]
+  },
+  "CIDFontDescriptorMetrics/Type": {
+    "required": true,
+    "choices": [
+      "FontDescriptor"
+    ]
+  },
+  "CIDFontDescriptorMetrics/FontName": {
+    "required": true
+  },
+  "CIDFontDescriptorMetrics/Flags": {
+    "required": true
+  },
+  "CIDFontDescriptorMetrics/FontBBox": {
+    "required": true
+  },
+  "CIDFontDescriptorMetrics/ItalicAngle": {
+    "required": true
+  },
+  "CIDFontDescriptorMetrics/Ascent": {
+    "required": true
+  },
+  "CIDFontDescriptorMetrics/Descent": {
+    "required": true
+  },
+  "CIDFontDescriptorMetrics/StemV": {
+    "required": true
+  },
+  "CIDSystemInfo/Registry": {
+    "required": true
+  },
+  "CIDSystemInfo/Ordering": {
+    "required": true
+  },
+  "CIDSystemInfo/Supplement": {
+    "required": true
+  },
+  "CIP4_Address/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_Address"
+    ]
+  },
+  "CIP4_AssemblingIntent/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_AssemblingIntent"
+    ]
+  },
+  "CIP4_AssemblingIntent/CIP4_Container": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "CIP4_AssemblyItem/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_AssemblyItem"
+    ]
+  },
+  "CIP4_AssemblyItem/CIP4_Child": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "CIP4_BindIn/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_BindIn"
+    ]
+  },
+  "CIP4_BindIn/CIP4_Child": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "CIP4_BindingIntent/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_BindingIntent"
+    ]
+  },
+  "CIP4_BindingIntent/CIP4_BindingSide": {
+    "choices": [
+      "Left",
+      "Right",
+      "Top",
+      "Bottom"
+    ]
+  },
+  "CIP4_BindingIntent/CIP4_BindingType": {
+    "required": true,
+    "choices": [
+      "AdhesiveNote",
+      "ChannelBinding",
+      "CoilBinding",
+      "CornerStitch",
+      "EdgeGluing",
+      "HardCover",
+      "LooseBinding",
+      "None",
+      "PlasticComb",
+      "RingBinding",
+      "SaddleStitch",
+      "SideStitch",
+      "SoftCover",
+      "StripBind",
+      "Tape",
+      "WireComb"
+    ]
+  },
+  "CIP4_BlowIn/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_BlowIn"
+    ]
+  },
+  "CIP4_BlowIn/CIP4_Child": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "CIP4_ColorIntent/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_ColorIntent"
+    ]
+  },
+  "CIP4_ComChannel/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_ComChannel"
+    ]
+  },
+  "CIP4_Company/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_Company"
+    ]
+  },
+  "CIP4_Company/CIP4_OrganizationName": {
+    "required": true
+  },
+  "CIP4_Contact/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_Contact"
+    ]
+  },
+  "CIP4_FoldingIntent/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_FoldingIntent"
+    ]
+  },
+  "CIP4_FoldingIntent/CIP4_Orientation": {
+    "choices": [
+      "Rotate0",
+      "Rotate90",
+      "Rotate180",
+      "Rotate270",
+      "Flip0",
+      "Flip90",
+      "Flip180",
+      "Flip270"
+    ]
+  },
+  "CIP4_HoleMakingIntent/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_HoleMakingIntent"
+    ]
+  },
+  "CIP4_HoleMakingIntent/CIP4_HolePattern": {
+    "required": true
+  },
+  "CIP4_HolePattern/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_HolePattern"
+    ]
+  },
+  "CIP4_HolePattern/CIP4_HoleReferenceEdge": {
+    "choices": [
+      "Left",
+      "Right",
+      "Top",
+      "Bottom",
+      "Pattern"
+    ]
+  },
+  "CIP4_Intent/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_Intent"
+    ]
+  },
+  "CIP4_IntentSummary/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_Intent"
+    ]
+  },
+  "CIP4_LayoutIntent/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_LayoutIntent"
+    ]
+  },
+  "CIP4_LayoutIntent/CIP4_Sides": {
+    "required": true,
+    "choices": [
+      "OneSided",
+      "OneSidedBack",
+      "TwoSidedHeadToHead",
+      "TwoSidedHeadToFoot"
+    ]
+  },
+  "CIP4_LayoutIntent/CIP4_SpreadType": {
+    "choices": [
+      "SinglePage",
+      "Spread"
+    ]
+  },
+  "CIP4_MediaIntent/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_MediaIntent"
+    ]
+  },
+  "CIP4_MediaIntent/CIP4_BackCoating": {
+    "choices": [
+      "Aqueous",
+      "Gloss",
+      "Matte",
+      "Primer",
+      "RubResistant",
+      "Satin",
+      "UV",
+      "Varnish",
+      "WaterResistant"
+    ]
+  },
+  "CIP4_MediaIntent/CIP4_Coating": {
+    "choices": [
+      "None",
+      "Coated",
+      "Gloss",
+      "Matte",
+      "Satin"
+    ]
+  },
+  "CIP4_MediaIntent/CIP4_ISOPaperSubstrate": {
+    "choices": [
+      "PS1",
+      "PS2",
+      "PS3",
+      "PS4",
+      "PS5",
+      "PS6",
+      "PS7",
+      "PS8"
+    ]
+  },
+  "CIP4_MediaIntent/CIP4_MediaColor": {
+    "choices": [
+      "Black",
+      "Silver",
+      "Gray",
+      "White",
+      "Maroon",
+      "Red",
+      "Purple",
+      "Fuchsia",
+      "Green",
+      "Lime",
+      "Olive",
+      "Yellow",
+      "Navy",
+      "Blue",
+      "Teal",
+      "Aqua"
+    ]
+  },
+  "CIP4_Metadata/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_Metadata"
+    ]
+  },
+  "CIP4_Metadata/CIP4_Conformance": {
+    "required": true
+  },
+  "CIP4_Metadata/CIP4_Creator": {
+    "required": true
+  },
+  "CIP4_Person/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_Person"
+    ]
+  },
+  "CIP4_Production/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_Production"
+    ]
+  },
+  "CIP4_ProductionIntent/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_ProductionIntent"
+    ]
+  },
+  "CIP4_ProductionIntent/CIP4_PrintPreference": {
+    "choices": [
+      "Balanced",
+      "CostEffective",
+      "Fastest",
+      "HighestQuality"
+    ]
+  },
+  "CIP4_Root/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_Root"
+    ]
+  },
+  "CIP4_SaddleStitching/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_SaddleStitching"
+    ]
+  },
+  "CIP4_SideStitching/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_SideStitching"
+    ]
+  },
+  "CIP4_StickOn/Type": {
+    "required": true,
+    "choices": [
+      "CIP4_StickOn"
+    ]
+  },
+  "CIP4_StickOn/CIP4_Child": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "CMapStream/Type": {
+    "required": true,
+    "choices": [
+      "CMap"
+    ]
+  },
+  "CMapStream/CMapName": {
+    "required": true
+  },
+  "CMapStream/CIDSystemInfo": {
+    "required": true
+  },
+  "CMapStream/Length": {
+    "required": true
+  },
+  "CalGrayColorSpace/0": {
+    "required": true,
+    "choices": [
+      "CalGray"
+    ]
+  },
+  "CalGrayColorSpace/1": {
+    "required": true
+  },
+  "CalGrayDict/WhitePoint": {
+    "required": true
+  },
+  "CalRGBColorSpace/0": {
+    "required": true,
+    "choices": [
+      "CalRGB"
+    ]
+  },
+  "CalRGBColorSpace/1": {
+    "required": true
+  },
+  "CalRGBDict/WhitePoint": {
+    "required": true
+  },
+  "Catalog/Type": {
+    "required": true,
+    "choices": [
+      "Catalog"
+    ]
+  },
+  "Catalog/Version": {
+    "choices": [
+      "1.0",
+      "1.1",
+      "1.2",
+      "1.3",
+      "1.4",
+      "1.5",
+      "1.6",
+      "1.7",
+      "2.0"
+    ]
+  },
+  "Catalog/Extensions": {
+    "reference": "direct"
+  },
+  "Catalog/Pages": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "Catalog/PageLayout": {
+    "choices": [
+      "SinglePage",
+      "OneColumn",
+      "TwoColumnLeft",
+      "TwoColumnRight",
+      "TwoPageLeft",
+      "TwoPageRight"
+    ]
+  },
+  "Catalog/PageMode": {
+    "choices": [
+      "UseNone",
+      "UseOutlines",
+      "UseThumbs",
+      "FullScreen",
+      "UseOC",
+      "UseAttachments"
+    ]
+  },
+  "Catalog/Metadata": {
+    "reference": "indirect"
+  },
+  "Catalog/StructTreeRoot": {
+    "reference": "indirect"
+  },
+  "Catalog/DPartRoot": {
+    "reference": "indirect"
+  },
+  "CertSeedValue/Type": {
+    "choices": [
+      "SVCert"
+    ]
+  },
+  "CharProcMap/*": {
+    "reference": "indirect"
+  },
+  "Collection/Type": {
+    "choices": [
+      "Collection"
+    ]
+  },
+  "Collection/Navigator": {
+    "reference": "indirect"
+  },
+  "Collection/Folders": {
+    "reference": "indirect"
+  },
+  "Collection/Resources": {
+    "reference": "indirect"
+  },
+  "CollectionColors/Type": {
+    "choices": [
+      "CollectionColors"
+    ]
+  },
+  "CollectionField/Type": {
+    "choices": [
+      "CollectionField"
+    ]
+  },
+  "CollectionField/Subtype": {
+    "required": true
+  },
+  "CollectionField/N": {
+    "required": true
+  },
+  "CollectionFolder/Type": {
+    "choices": [
+      "Folder"
+    ]
+  },
+  "CollectionFolder/ID": {
+    "required": true
+  },
+  "CollectionFolder/Name": {
+    "required": true
+  },
+  "CollectionFolder/Parent": {
+    "reference": "indirect"
+  },
+  "CollectionFolder/Child": {
+    "reference": "indirect"
+  },
+  "CollectionFolder/Next": {
+    "reference": "indirect"
+  },
+  "CollectionFolder/Thumb": {
+    "reference": "indirect"
+  },
+  "CollectionItem/Type": {
+    "choices": [
+      "CollectionItem"
+    ]
+  },
+  "CollectionSchema/Type": {
+    "choices": [
+      "CollectionSchema"
+    ]
+  },
+  "CollectionSort/Type": {
+    "choices": [
+      "CollectionSort"
+    ]
+  },
+  "CollectionSort/S": {
+    "required": true
+  },
+  "CollectionSplit/Type": {
+    "choices": [
+      "CollectionSplit"
+    ]
+  },
+  "CollectionSplit/Direction": {
+    "choices": [
+      "H",
+      "V",
+      "N"
+    ]
+  },
+  "CollectionSubitem/Type": {
+    "choices": [
+      "CollectionSubitem"
+    ]
+  },
+  "CryptFilter/Type": {
+    "choices": [
+      "CryptFilter"
+    ]
+  },
+  "CryptFilter/AuthEvent": {
+    "choices": [
+      "DocOpen",
+      "EFOpen"
+    ]
+  },
+  "CryptFilter/Length": {
+    "required": true
+  },
+  "CryptFilterPublicKey/Recipients": {
+    "required": true
+  },
+  "CryptFilterPublicKey/Type": {
+    "choices": [
+      "CryptFilter"
+    ]
+  },
+  "CryptFilterPublicKey/AuthEvent": {
+    "choices": [
+      "DocOpen",
+      "EFOpen"
+    ]
+  },
+  "CryptFilterPublicKey/Length": {
+    "required": true
+  },
+  "DPart/Type": {
+    "choices": [
+      "DPart"
+    ]
+  },
+  "DPart/Parent": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "DPart/Start": {
+    "reference": "indirect"
+  },
+  "DPart/End": {
+    "reference": "indirect"
+  },
+  "DPartRoot/Type": {
+    "choices": [
+      "DPartRoot"
+    ]
+  },
+  "DPartRoot/DPartRootNode": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "DSS/Type": {
+    "choices": [
+      "DSS"
+    ]
+  },
+  "Data/LastModified": {
+    "required": true
+  },
+  "Dest0Array/0": {
+    "required": true
+  },
+  "Dest0Array/1": {
+    "required": true
+  },
+  "Dest0StructArray/0": {
+    "required": true
+  },
+  "Dest0StructArray/1": {
+    "required": true,
+    "choices": [
+      "Fit",
+      "FitB"
+    ]
+  },
+  "Dest1Array/0": {
+    "required": true
+  },
+  "Dest1Array/1": {
+    "required": true
+  },
+  "Dest1Array/2": {
+    "required": true
+  },
+  "Dest1StructArray/0": {
+    "required": true
+  },
+  "Dest1StructArray/1": {
+    "required": true,
+    "choices": [
+      "FitH",
+      "FitV",
+      "FitBH",
+      "FitBV"
+    ]
+  },
+  "Dest1StructArray/2": {
+    "required": true
+  },
+  "Dest4Array/0": {
+    "required": true
+  },
+  "Dest4Array/1": {
+    "required": true,
+    "choices": [
+      "FitR"
+    ]
+  },
+  "Dest4Array/2": {
+    "required": true
+  },
+  "Dest4Array/3": {
+    "required": true
+  },
+  "Dest4Array/4": {
+    "required": true
+  },
+  "Dest4Array/5": {
+    "required": true
+  },
+  "Dest4StructArray/0": {
+    "required": true
+  },
+  "Dest4StructArray/1": {
+    "required": true,
+    "choices": [
+      "FitR"
+    ]
+  },
+  "Dest4StructArray/2": {
+    "required": true
+  },
+  "Dest4StructArray/3": {
+    "required": true
+  },
+  "Dest4StructArray/4": {
+    "required": true
+  },
+  "Dest4StructArray/5": {
+    "required": true
+  },
+  "DestDict/D": {
+    "required": true
+  },
+  "DestXYZArray/0": {
+    "required": true
+  },
+  "DestXYZArray/1": {
+    "required": true,
+    "choices": [
+      "XYZ"
+    ]
+  },
+  "DestXYZArray/2": {
+    "required": true
+  },
+  "DestXYZArray/3": {
+    "required": true
+  },
+  "DestXYZArray/4": {
+    "required": true
+  },
+  "DestXYZStructArray/0": {
+    "required": true
+  },
+  "DestXYZStructArray/1": {
+    "required": true,
+    "choices": [
+      "XYZ"
+    ]
+  },
+  "DestXYZStructArray/2": {
+    "required": true
+  },
+  "DestXYZStructArray/3": {
+    "required": true
+  },
+  "DestXYZStructArray/4": {
+    "required": true
+  },
+  "DevExtensions/Type": {
+    "reference": "direct",
+    "choices": [
+      "DeveloperExtensions"
+    ]
+  },
+  "DevExtensions/BaseVersion": {
+    "required": true,
+    "reference": "direct",
+    "choices": [
+      "1.7",
+      "2.0"
+    ]
+  },
+  "DevExtensions/ExtensionLevel": {
+    "required": true,
+    "reference": "direct"
+  },
+  "DevExtensions/URL": {
+    "reference": "direct"
+  },
+  "DevExtensions/ExtensionRevision": {
+    "reference": "direct"
+  },
+  "DeviceCMYKColorSpace/0": {
+    "required": true,
+    "choices": [
+      "DeviceCMYK"
+    ]
+  },
+  "DeviceGrayColorSpace/0": {
+    "required": true,
+    "choices": [
+      "DeviceGray"
+    ]
+  },
+  "DeviceNColorSpace/0": {
+    "required": true,
+    "choices": [
+      "DeviceN"
+    ]
+  },
+  "DeviceNColorSpace/1": {
+    "required": true
+  },
+  "DeviceNColorSpace/2": {
+    "required": true
+  },
+  "DeviceNColorSpace/3": {
+    "required": true
+  },
+  "DeviceNDict/Subtype": {
+    "choices": [
+      "DeviceN",
+      "NChannel"
+    ]
+  },
+  "DeviceNProcess/ColorSpace": {
+    "required": true
+  },
+  "DeviceNProcess/Components": {
+    "required": true
+  },
+  "DeviceRGBColorSpace/0": {
+    "required": true,
+    "choices": [
+      "DeviceRGB"
+    ]
+  },
+  "DocInfo/Trapped": {
+    "choices": [
+      "True",
+      "False",
+      "Unknown"
+    ]
+  },
+  "DocMDPTransformParameters/Type": {
+    "choices": [
+      "TransformParams"
+    ]
+  },
+  "DocMDPTransformParameters/V": {
+    "choices": [
+      "1.2"
+    ]
+  },
+  "DocTimeStamp/Type": {
+    "required": true,
+    "choices": [
+      "DocTimeStamp"
+    ]
+  },
+  "DocTimeStamp/Filter": {
+    "required": true
+  },
+  "DocTimeStamp/Contents": {
+    "required": true
+  },
+  "DocTimeStamp/Prop_AuthType": {
+    "choices": [
+      "PIN",
+      "Password",
+      "Fingerprint"
+    ]
+  },
+  "EmbeddedFileStream/Type": {
+    "choices": [
+      "EmbeddedFile"
+    ]
+  },
+  "EmbeddedFileStream/Length": {
+    "required": true
+  },
+  "Encoding/Type": {
+    "choices": [
+      "Encoding"
+    ]
+  },
+  "Encoding/BaseEncoding": {
+    "choices": [
+      "MacRomanEncoding",
+      "MacExpertEncoding",
+      "WinAnsiEncoding"
+    ]
+  },
+  "EncryptedPayload/Type": {
+    "choices": [
+      "EncryptedPayload"
+    ]
+  },
+  "EncryptedPayload/Subtype": {
+    "required": true
+  },
+  "EncryptionPublicKey/Filter": {
+    "required": true,
+    "choices": [
+      "Adobe.PubSec",
+      "AdobePPKLite"
+    ]
+  },
+  "EncryptionPublicKey/V": {
+    "required": true
+  },
+  "EncryptionPublicKey/StmF": {
+    "choices": [
+      "Identity",
+      "DefaultCryptFilter",
+      "DefEmbeddedFile"
+    ]
+  },
+  "EncryptionPublicKey/StrF": {
+    "choices": [
+      "Identity",
+      "DefaultCryptFilter"
+    ]
+  },
+  "EncryptionPublicKey/EFF": {
+    "choices": [
+      "Identity",
+      "DefaultCryptFilter",
+      "DefEmbeddedFile"
+    ]
+  },
+  "EncryptionPublicKey/KDFSalt": {
+    "reference": "direct"
+  },
+  "EncryptionStandard/Filter": {
+    "required": true,
+    "choices": [
+      "Standard"
+    ]
+  },
+  "EncryptionStandard/V": {
+    "required": true
+  },
+  "EncryptionStandard/R": {
+    "required": true
+  },
+  "EncryptionStandard/O": {
+    "required": true
+  },
+  "EncryptionStandard/U": {
+    "required": true
+  },
+  "EncryptionStandard/P": {
+    "required": true
+  },
+  "EncryptionStandard/KDFSalt": {
+    "reference": "direct"
+  },
+  "ExData3DMarkup/Type": {
+    "required": true,
+    "choices": [
+      "ExData"
+    ]
+  },
+  "ExData3DMarkup/Subtype": {
+    "required": true,
+    "choices": [
+      "Markup3D"
+    ]
+  },
+  "ExData3DMarkup/3DA": {
+    "required": true
+  },
+  "ExData3DMarkup/3DV": {
+    "required": true
+  },
+  "ExDataMarkupGeo/Type": {
+    "required": true,
+    "choices": [
+      "ExData"
+    ]
+  },
+  "ExDataMarkupGeo/Subtype": {
+    "required": true,
+    "choices": [
+      "MarkupGeo"
+    ]
+  },
+  "ExDataProjection/Type": {
+    "required": true,
+    "choices": [
+      "ExData"
+    ]
+  },
+  "ExDataProjection/Subtype": {
+    "required": true,
+    "choices": [
+      "3DM"
+    ]
+  },
+  "ExDataProjection/M3DREF": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "Extensions/Type": {
+    "reference": "direct",
+    "choices": [
+      "Extensions"
+    ]
+  },
+  "Extensions/ISO_": {
+    "reference": "direct"
+  },
+  "Extensions/GTSm": {
+    "reference": "direct"
+  },
+  "Extensions/*": {
+    "reference": "direct"
+  },
+  "FieldBtnCheckbox/FT": {
+    "required": true,
+    "choices": [
+      "Btn"
+    ]
+  },
+  "FieldBtnPush/FT": {
+    "required": true,
+    "choices": [
+      "Btn"
+    ]
+  },
+  "FieldBtnRadio/FT": {
+    "required": true,
+    "choices": [
+      "Btn"
+    ]
+  },
+  "FieldChoice/FT": {
+    "required": true,
+    "choices": [
+      "Ch"
+    ]
+  },
+  "FieldMDPTransformParameters/Type": {
+    "choices": [
+      "TransformParams"
+    ]
+  },
+  "FieldMDPTransformParameters/Action": {
+    "choices": [
+      "All",
+      "Include",
+      "Exclude"
+    ]
+  },
+  "FieldMDPTransformParameters/V": {
+    "required": true,
+    "choices": [
+      "1.2"
+    ]
+  },
+  "FieldSig/FT": {
+    "required": true,
+    "choices": [
+      "Sig"
+    ]
+  },
+  "FieldSig/Lock": {
+    "reference": "indirect"
+  },
+  "FieldSig/SV": {
+    "reference": "indirect"
+  },
+  "FieldTx/FT": {
+    "required": true,
+    "choices": [
+      "Tx"
+    ]
+  },
+  "FieldTx/DA": {
+    "required": true
+  },
+  "FileSpecEF/F": {
+    "reference": "indirect"
+  },
+  "FileSpecEF/UF": {
+    "reference": "indirect"
+  },
+  "FileSpecRF/F": {
+    "reference": "indirect"
+  },
+  "FileSpecRF/UF": {
+    "reference": "indirect"
+  },
+  "FileSpecification/Type": {
+    "choices": [
+      "Filespec"
+    ]
+  },
+  "FileSpecification/CI": {
+    "reference": "indirect"
+  },
+  "FileSpecification/Thumb": {
+    "reference": "indirect"
+  },
+  "FileTrailer/Size": {
+    "required": true,
+    "reference": "direct"
+  },
+  "FileTrailer/Prev": {
+    "reference": "direct"
+  },
+  "FileTrailer/Root": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "FileTrailer/AuthCode": {
+    "reference": "direct"
+  },
+  "FileTrailer/AdditionalStreams": {
+    "reference": "direct"
+  },
+  "FileTrailer/DocChecksum": {
+    "reference": "direct"
+  },
+  "FilterCrypt/Type": {
+    "choices": [
+      "CryptFilterDecodeParms"
+    ]
+  },
+  "FilterJBIG2Decode/JBIG2Globals": {
+    "reference": "indirect"
+  },
+  "FixedPrint/Type": {
+    "required": true,
+    "choices": [
+      "FixedPrint"
+    ]
+  },
+  "FloatingWindowParameters/Type": {
+    "choices": [
+      "FWParams"
+    ]
+  },
+  "FloatingWindowParameters/D": {
+    "required": true
+  },
+  "FontCIDType0/Type": {
+    "required": true,
+    "choices": [
+      "Font"
+    ]
+  },
+  "FontCIDType0/Subtype": {
+    "required": true,
+    "choices": [
+      "CIDFontType0"
+    ]
+  },
+  "FontCIDType0/BaseFont": {
+    "required": true
+  },
+  "FontCIDType0/CIDSystemInfo": {
+    "required": true
+  },
+  "FontCIDType0/FontDescriptor": {
+    "required": true
+  },
+  "FontCIDType0/ToUnicode": {
+    "reference": "indirect"
+  },
+  "FontCIDType2/Type": {
+    "required": true,
+    "choices": [
+      "Font"
+    ]
+  },
+  "FontCIDType2/Subtype": {
+    "required": true,
+    "choices": [
+      "CIDFontType2"
+    ]
+  },
+  "FontCIDType2/BaseFont": {
+    "required": true
+  },
+  "FontCIDType2/CIDSystemInfo": {
+    "required": true
+  },
+  "FontCIDType2/FontDescriptor": {
+    "required": true
+  },
+  "FontCIDType2/ToUnicode": {
+    "reference": "indirect"
+  },
+  "FontDescriptorCIDType0/Type": {
+    "required": true,
+    "choices": [
+      "FontDescriptor"
+    ]
+  },
+  "FontDescriptorCIDType0/FontName": {
+    "required": true
+  },
+  "FontDescriptorCIDType0/FontStretch": {
+    "choices": [
+      "UltraCondensed",
+      "ExtraCondensed",
+      "Condensed",
+      "SemiCondensed",
+      "Normal",
+      "SemiExpanded",
+      "Expanded",
+      "ExtraExpanded",
+      "UltraExpanded"
+    ]
+  },
+  "FontDescriptorCIDType0/Flags": {
+    "required": true
+  },
+  "FontDescriptorCIDType0/FontBBox": {
+    "required": true
+  },
+  "FontDescriptorCIDType0/ItalicAngle": {
+    "required": true
+  },
+  "FontDescriptorCIDType0/Ascent": {
+    "required": true
+  },
+  "FontDescriptorCIDType0/Descent": {
+    "required": true
+  },
+  "FontDescriptorCIDType0/StemV": {
+    "required": true
+  },
+  "FontDescriptorCIDType0/FontFile": {
+    "reference": "indirect"
+  },
+  "FontDescriptorCIDType0/FontFile3": {
+    "reference": "indirect"
+  },
+  "FontDescriptorCIDType0/CIDSet": {
+    "reference": "indirect"
+  },
+  "FontDescriptorCIDType2/Type": {
+    "required": true,
+    "choices": [
+      "FontDescriptor"
+    ]
+  },
+  "FontDescriptorCIDType2/FontName": {
+    "required": true
+  },
+  "FontDescriptorCIDType2/FontStretch": {
+    "choices": [
+      "UltraCondensed",
+      "ExtraCondensed",
+      "Condensed",
+      "SemiCondensed",
+      "Normal",
+      "SemiExpanded",
+      "Expanded",
+      "ExtraExpanded",
+      "UltraExpanded"
+    ]
+  },
+  "FontDescriptorCIDType2/Flags": {
+    "required": true
+  },
+  "FontDescriptorCIDType2/FontBBox": {
+    "required": true
+  },
+  "FontDescriptorCIDType2/ItalicAngle": {
+    "required": true
+  },
+  "FontDescriptorCIDType2/Ascent": {
+    "required": true
+  },
+  "FontDescriptorCIDType2/Descent": {
+    "required": true
+  },
+  "FontDescriptorCIDType2/StemV": {
+    "required": true
+  },
+  "FontDescriptorCIDType2/FontFile": {
+    "reference": "indirect"
+  },
+  "FontDescriptorCIDType2/FontFile2": {
+    "reference": "indirect"
+  },
+  "FontDescriptorCIDType2/CIDSet": {
+    "reference": "indirect"
+  },
+  "FontDescriptorCIDType2/FontFile3": {
+    "reference": "indirect"
+  },
+  "FontDescriptorTrueType/Type": {
+    "required": true,
+    "choices": [
+      "FontDescriptor"
+    ]
+  },
+  "FontDescriptorTrueType/FontName": {
+    "required": true
+  },
+  "FontDescriptorTrueType/FontStretch": {
+    "choices": [
+      "UltraCondensed",
+      "ExtraCondensed",
+      "Condensed",
+      "SemiCondensed",
+      "Normal",
+      "SemiExpanded",
+      "Expanded",
+      "ExtraExpanded",
+      "UltraExpanded"
+    ]
+  },
+  "FontDescriptorTrueType/Flags": {
+    "required": true
+  },
+  "FontDescriptorTrueType/FontBBox": {
+    "required": true
+  },
+  "FontDescriptorTrueType/ItalicAngle": {
+    "required": true
+  },
+  "FontDescriptorTrueType/Ascent": {
+    "required": true
+  },
+  "FontDescriptorTrueType/Descent": {
+    "required": true
+  },
+  "FontDescriptorTrueType/StemV": {
+    "required": true
+  },
+  "FontDescriptorTrueType/FontFile": {
+    "reference": "indirect"
+  },
+  "FontDescriptorTrueType/FontFile2": {
+    "reference": "indirect"
+  },
+  "FontDescriptorTrueType/FontFile3": {
+    "reference": "indirect"
+  },
+  "FontDescriptorType1/Type": {
+    "required": true,
+    "choices": [
+      "FontDescriptor"
+    ]
+  },
+  "FontDescriptorType1/FontName": {
+    "required": true
+  },
+  "FontDescriptorType1/FontStretch": {
+    "choices": [
+      "UltraCondensed",
+      "ExtraCondensed",
+      "Condensed",
+      "SemiCondensed",
+      "Normal",
+      "SemiExpanded",
+      "Expanded",
+      "ExtraExpanded",
+      "UltraExpanded"
+    ]
+  },
+  "FontDescriptorType1/Flags": {
+    "required": true
+  },
+  "FontDescriptorType1/FontBBox": {
+    "required": true
+  },
+  "FontDescriptorType1/ItalicAngle": {
+    "required": true
+  },
+  "FontDescriptorType1/Ascent": {
+    "required": true
+  },
+  "FontDescriptorType1/Descent": {
+    "required": true
+  },
+  "FontDescriptorType1/StemV": {
+    "required": true
+  },
+  "FontDescriptorType1/FontFile": {
+    "reference": "indirect"
+  },
+  "FontDescriptorType1/FontFile3": {
+    "reference": "indirect"
+  },
+  "FontDescriptorType3/Type": {
+    "required": true,
+    "choices": [
+      "FontDescriptor"
+    ]
+  },
+  "FontDescriptorType3/FontStretch": {
+    "choices": [
+      "UltraCondensed",
+      "ExtraCondensed",
+      "Condensed",
+      "SemiCondensed",
+      "Normal",
+      "SemiExpanded",
+      "Expanded",
+      "ExtraExpanded",
+      "UltraExpanded"
+    ]
+  },
+  "FontDescriptorType3/Flags": {
+    "required": true
+  },
+  "FontDescriptorType3/ItalicAngle": {
+    "required": true
+  },
+  "FontFile/Length": {
+    "required": true
+  },
+  "FontFile/Metadata": {
+    "reference": "indirect"
+  },
+  "FontFile2/Length": {
+    "required": true
+  },
+  "FontFile2/Metadata": {
+    "reference": "indirect"
+  },
+  "FontFile3CIDType0/Subtype": {
+    "required": true,
+    "choices": [
+      "CIDFontType0C"
+    ]
+  },
+  "FontFile3CIDType0/Length": {
+    "required": true
+  },
+  "FontFile3CIDType0/Metadata": {
+    "reference": "indirect"
+  },
+  "FontFile3OpenType/Subtype": {
+    "required": true,
+    "choices": [
+      "OpenType"
+    ]
+  },
+  "FontFile3OpenType/Length": {
+    "required": true
+  },
+  "FontFile3OpenType/Metadata": {
+    "reference": "indirect"
+  },
+  "FontFile3Type1/Subtype": {
+    "required": true,
+    "choices": [
+      "Type1C"
+    ]
+  },
+  "FontFile3Type1/Length": {
+    "required": true
+  },
+  "FontFile3Type1/Metadata": {
+    "reference": "indirect"
+  },
+  "FontFileType1/Length1": {
+    "required": true
+  },
+  "FontFileType1/Length2": {
+    "required": true
+  },
+  "FontFileType1/Length3": {
+    "required": true
+  },
+  "FontFileType1/Subtype": {
+    "choices": [
+      "Type1C"
+    ]
+  },
+  "FontFileType1/Length": {
+    "required": true
+  },
+  "FontFileType1/Metadata": {
+    "reference": "indirect"
+  },
+  "FontMultipleMaster/Type": {
+    "required": true,
+    "choices": [
+      "Font"
+    ]
+  },
+  "FontMultipleMaster/Subtype": {
+    "required": true,
+    "choices": [
+      "MMType1"
+    ]
+  },
+  "FontMultipleMaster/BaseFont": {
+    "required": true
+  },
+  "FontMultipleMaster/FontDescriptor": {
+    "reference": "indirect"
+  },
+  "FontMultipleMaster/ToUnicode": {
+    "reference": "indirect"
+  },
+  "FontTrueType/Type": {
+    "required": true,
+    "choices": [
+      "Font"
+    ]
+  },
+  "FontTrueType/Subtype": {
+    "required": true,
+    "choices": [
+      "TrueType"
+    ]
+  },
+  "FontTrueType/BaseFont": {
+    "required": true
+  },
+  "FontTrueType/FontDescriptor": {
+    "reference": "indirect"
+  },
+  "FontTrueType/ToUnicode": {
+    "reference": "indirect"
+  },
+  "FontType0/Type": {
+    "required": true,
+    "choices": [
+      "Font"
+    ]
+  },
+  "FontType0/Subtype": {
+    "required": true,
+    "choices": [
+      "Type0"
+    ]
+  },
+  "FontType0/BaseFont": {
+    "required": true
+  },
+  "FontType0/Encoding": {
+    "required": true
+  },
+  "FontType0/DescendantFonts": {
+    "required": true
+  },
+  "FontType0/ToUnicode": {
+    "reference": "indirect"
+  },
+  "FontType1/Type": {
+    "required": true,
+    "choices": [
+      "Font"
+    ]
+  },
+  "FontType1/Subtype": {
+    "required": true,
+    "choices": [
+      "Type1"
+    ]
+  },
+  "FontType1/BaseFont": {
+    "required": true
+  },
+  "FontType1/ToUnicode": {
+    "reference": "indirect"
+  },
+  "FontType3/Type": {
+    "required": true,
+    "choices": [
+      "Font"
+    ]
+  },
+  "FontType3/Subtype": {
+    "required": true,
+    "choices": [
+      "Type3"
+    ]
+  },
+  "FontType3/FontBBox": {
+    "required": true
+  },
+  "FontType3/FontMatrix": {
+    "required": true
+  },
+  "FontType3/CharProcs": {
+    "required": true
+  },
+  "FontType3/Encoding": {
+    "required": true
+  },
+  "FontType3/FirstChar": {
+    "required": true
+  },
+  "FontType3/LastChar": {
+    "required": true
+  },
+  "FontType3/Widths": {
+    "required": true
+  },
+  "FontType3/ToUnicode": {
+    "reference": "indirect"
+  },
+  "FunctionType0/FunctionType": {
+    "required": true
+  },
+  "FunctionType0/Domain": {
+    "required": true
+  },
+  "FunctionType0/Range": {
+    "required": true
+  },
+  "FunctionType0/Size": {
+    "required": true
+  },
+  "FunctionType0/BitsPerSample": {
+    "required": true
+  },
+  "FunctionType0/Length": {
+    "required": true
+  },
+  "FunctionType2/FunctionType": {
+    "required": true
+  },
+  "FunctionType2/Domain": {
+    "required": true
+  },
+  "FunctionType2/N": {
+    "required": true
+  },
+  "FunctionType3/FunctionType": {
+    "required": true
+  },
+  "FunctionType3/Domain": {
+    "required": true
+  },
+  "FunctionType3/Functions": {
+    "required": true
+  },
+  "FunctionType3/Bounds": {
+    "required": true
+  },
+  "FunctionType3/Encode": {
+    "required": true
+  },
+  "FunctionType4/FunctionType": {
+    "required": true
+  },
+  "FunctionType4/Domain": {
+    "required": true
+  },
+  "FunctionType4/Range": {
+    "required": true
+  },
+  "FunctionType4/Length": {
+    "required": true
+  },
+  "GTS_ProcStepsGroup/GTS_ProcStepsGroup": {
+    "required": true,
+    "choices": [
+      "Structural",
+      "Dimensions",
+      "Braille",
+      "Legend",
+      "Positions",
+      "White",
+      "Varnish",
+      "Primer",
+      "PlateMaking"
+    ]
+  },
+  "GTS_ProcStepsGroup/GTS_ProcStepsType": {
+    "choices": [
+      "Cutting",
+      "PartialCutting",
+      "ReversePartialCutting",
+      "Creasing",
+      "ReverseCreasing",
+      "CuttingCreasing",
+      "ReverseCuttingCreasing",
+      "PartialCuttingCreasing",
+      "ReversePartialCuttingCreasing",
+      "Drilling",
+      "Gluing",
+      "FoilStamping",
+      "ColdFoilStamping",
+      "Embossing",
+      "Debossing",
+      "Perforating",
+      "Bleed",
+      "VarnishFree",
+      "InkFree",
+      "InkVarnishFree",
+      "Folding",
+      "Punching",
+      "Stapling",
+      "Hologram",
+      "Barcode",
+      "ContentArea",
+      "CodingMarking",
+      "Imprinting",
+      "StationInfo",
+      "PlateStamping",
+      "OverstepArea",
+      "Cutting",
+      "Bleed",
+      "NoMark"
+    ]
+  },
+  "GTSm_DevExtensions/Type": {
+    "required": true,
+    "reference": "direct",
+    "choices": [
+      "DeveloperExtensions"
+    ]
+  },
+  "GTSm_DevExtensions/BaseVersion": {
+    "required": true,
+    "reference": "direct",
+    "choices": [
+      "1.7"
+    ]
+  },
+  "GTSm_DevExtensions/ExtensionLevel": {
+    "required": true,
+    "reference": "direct"
+  },
+  "GTSm_DevExtensions/URL": {
+    "reference": "direct"
+  },
+  "GTSm_DevExtensions/ExtensionRevision": {
+    "reference": "direct"
+  },
+  "GammaArray/0": {
+    "required": true
+  },
+  "GammaArray/1": {
+    "required": true
+  },
+  "GammaArray/2": {
+    "required": true
+  },
+  "GeographicCoordinateSystem/Type": {
+    "required": true,
+    "choices": [
+      "GEOGCS"
+    ]
+  },
+  "GraphicsStateParameter/Type": {
+    "choices": [
+      "ExtGState"
+    ]
+  },
+  "GraphicsStateParameter/RI": {
+    "choices": [
+      "AbsoluteColorimetric",
+      "RelativeColorimetric",
+      "Saturation",
+      "Perceptual"
+    ]
+  },
+  "GraphicsStateParameter/UseBlackPtComp": {
+    "choices": [
+      "OFF",
+      "ON",
+      "Default"
+    ]
+  },
+  "GroupAttributes/Type": {
+    "choices": [
+      "Group"
+    ]
+  },
+  "GroupAttributes/S": {
+    "required": true,
+    "choices": [
+      "Transparency"
+    ]
+  },
+  "HalftoneType1/Type": {
+    "choices": [
+      "Halftone"
+    ]
+  },
+  "HalftoneType1/HalftoneType": {
+    "required": true
+  },
+  "HalftoneType1/Frequency": {
+    "required": true
+  },
+  "HalftoneType1/Angle": {
+    "required": true
+  },
+  "HalftoneType1/SpotFunction": {
+    "required": true
+  },
+  "HalftoneType10/Type": {
+    "choices": [
+      "Halftone"
+    ]
+  },
+  "HalftoneType10/HalftoneType": {
+    "required": true
+  },
+  "HalftoneType10/Xsquare": {
+    "required": true
+  },
+  "HalftoneType10/Ysquare": {
+    "required": true
+  },
+  "HalftoneType10/Length": {
+    "required": true
+  },
+  "HalftoneType16/Type": {
+    "choices": [
+      "Halftone"
+    ]
+  },
+  "HalftoneType16/HalftoneType": {
+    "required": true
+  },
+  "HalftoneType16/Width": {
+    "required": true
+  },
+  "HalftoneType16/Height": {
+    "required": true
+  },
+  "HalftoneType16/Length": {
+    "required": true
+  },
+  "HalftoneType5/Type": {
+    "choices": [
+      "Halftone"
+    ]
+  },
+  "HalftoneType5/HalftoneType": {
+    "required": true
+  },
+  "HalftoneType5/Default": {
+    "required": true
+  },
+  "HalftoneType6/Type": {
+    "choices": [
+      "Halftone"
+    ]
+  },
+  "HalftoneType6/HalftoneType": {
+    "required": true
+  },
+  "HalftoneType6/Width": {
+    "required": true
+  },
+  "HalftoneType6/Height": {
+    "required": true
+  },
+  "HalftoneType6/Length": {
+    "required": true
+  },
+  "ICCBasedColorSpace/0": {
+    "required": true,
+    "choices": [
+      "ICCBased"
+    ]
+  },
+  "ICCBasedColorSpace/1": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "ICCProfileStream/N": {
+    "required": true
+  },
+  "ICCProfileStream/Metadata": {
+    "reference": "indirect"
+  },
+  "ICCProfileStream/Length": {
+    "required": true
+  },
+  "ISO_DevExtensions/Type": {
+    "required": true,
+    "reference": "direct",
+    "choices": [
+      "DeveloperExtensions"
+    ]
+  },
+  "ISO_DevExtensions/BaseVersion": {
+    "required": true,
+    "reference": "direct",
+    "choices": [
+      "2.0"
+    ]
+  },
+  "ISO_DevExtensions/ExtensionLevel": {
+    "required": true,
+    "reference": "direct"
+  },
+  "ISO_DevExtensions/URL": {
+    "required": true,
+    "reference": "direct"
+  },
+  "ISO_DevExtensions/ExtensionRevision": {
+    "required": true,
+    "reference": "direct"
+  },
+  "IconFit/SW": {
+    "choices": [
+      "A",
+      "B",
+      "S",
+      "N"
+    ]
+  },
+  "IconFit/S": {
+    "choices": [
+      "A",
+      "P"
+    ]
+  },
+  "IndexedColorSpace/0": {
+    "required": true,
+    "choices": [
+      "Indexed"
+    ]
+  },
+  "IndexedColorSpace/1": {
+    "required": true
+  },
+  "IndexedColorSpace/2": {
+    "required": true
+  },
+  "IndexedColorSpace/3": {
+    "required": true
+  },
+  "InteractiveForm/Fields": {
+    "required": true
+  },
+  "LabColorSpace/0": {
+    "required": true,
+    "choices": [
+      "Lab"
+    ]
+  },
+  "LabColorSpace/1": {
+    "required": true
+  },
+  "LabDict/WhitePoint": {
+    "required": true
+  },
+  "LabRangeArray/0": {
+    "required": true
+  },
+  "LabRangeArray/1": {
+    "required": true
+  },
+  "LabRangeArray/2": {
+    "required": true
+  },
+  "LabRangeArray/3": {
+    "required": true
+  },
+  "LinearizationParameterDict/Linearized": {
+    "required": true,
+    "reference": "direct"
+  },
+  "LinearizationParameterDict/L": {
+    "required": true,
+    "reference": "direct"
+  },
+  "LinearizationParameterDict/H": {
+    "required": true,
+    "reference": "direct"
+  },
+  "LinearizationParameterDict/O": {
+    "required": true,
+    "reference": "direct"
+  },
+  "LinearizationParameterDict/E": {
+    "required": true,
+    "reference": "direct"
+  },
+  "LinearizationParameterDict/N": {
+    "required": true,
+    "reference": "direct"
+  },
+  "LinearizationParameterDict/T": {
+    "required": true,
+    "reference": "direct"
+  },
+  "LinearizationParameterDict/P": {
+    "reference": "direct"
+  },
+  "Mac/ResFork": {
+    "reference": "indirect"
+  },
+  "MarkedContentReference/Type": {
+    "required": true,
+    "choices": [
+      "MCR"
+    ]
+  },
+  "MarkedContentReference/Pg": {
+    "reference": "indirect"
+  },
+  "MarkedContentReference/Stm": {
+    "reference": "indirect"
+  },
+  "MarkedContentReference/StmOwn": {
+    "reference": "indirect"
+  },
+  "MarkedContentReference/MCID": {
+    "required": true
+  },
+  "MeasureGEO/Type": {
+    "choices": [
+      "Measure"
+    ]
+  },
+  "MeasureGEO/Subtype": {
+    "choices": [
+      "GEO"
+    ]
+  },
+  "MeasureGEO/GCS": {
+    "required": true
+  },
+  "MeasureGEO/GPTS": {
+    "required": true
+  },
+  "MeasureRL/Type": {
+    "choices": [
+      "Measure"
+    ]
+  },
+  "MeasureRL/Subtype": {
+    "choices": [
+      "RL"
+    ]
+  },
+  "MeasureRL/R": {
+    "required": true
+  },
+  "MeasureRL/X": {
+    "required": true
+  },
+  "MeasureRL/D": {
+    "required": true
+  },
+  "MeasureRL/A": {
+    "required": true
+  },
+  "MediaClipData/Type": {
+    "choices": [
+      "MediaClip"
+    ]
+  },
+  "MediaClipData/S": {
+    "required": true,
+    "choices": [
+      "MCD"
+    ]
+  },
+  "MediaClipData/D": {
+    "required": true
+  },
+  "MediaClipSection/Type": {
+    "choices": [
+      "MediaClip"
+    ]
+  },
+  "MediaClipSection/S": {
+    "required": true,
+    "choices": [
+      "MCS"
+    ]
+  },
+  "MediaClipSection/D": {
+    "required": true
+  },
+  "MediaCriteria/Type": {
+    "choices": [
+      "MediaCriteria"
+    ]
+  },
+  "MediaDuration/Type": {
+    "choices": [
+      "MediaDuration"
+    ]
+  },
+  "MediaDuration/S": {
+    "required": true,
+    "choices": [
+      "I",
+      "F",
+      "T"
+    ]
+  },
+  "MediaOffsetFrame/Type": {
+    "choices": [
+      "MediaOffset"
+    ]
+  },
+  "MediaOffsetFrame/S": {
+    "required": true,
+    "choices": [
+      "F"
+    ]
+  },
+  "MediaOffsetFrame/F": {
+    "required": true
+  },
+  "MediaOffsetMarker/Type": {
+    "choices": [
+      "MediaOffset"
+    ]
+  },
+  "MediaOffsetMarker/S": {
+    "required": true,
+    "choices": [
+      "M"
+    ]
+  },
+  "MediaOffsetMarker/M": {
+    "required": true
+  },
+  "MediaOffsetTime/Type": {
+    "choices": [
+      "MediaOffset"
+    ]
+  },
+  "MediaOffsetTime/S": {
+    "required": true,
+    "choices": [
+      "T"
+    ]
+  },
+  "MediaOffsetTime/T": {
+    "required": true
+  },
+  "MediaPermissions/Type": {
+    "choices": [
+      "MediaPermissions"
+    ]
+  },
+  "MediaPlayParameters/Type": {
+    "choices": [
+      "MediaPlayParams"
+    ]
+  },
+  "MediaPlayerInfo/Type": {
+    "choices": [
+      "MediaPlayerInfo"
+    ]
+  },
+  "MediaPlayers/Type": {
+    "choices": [
+      "MediaPlayers"
+    ]
+  },
+  "MediaScreenParameters/Type": {
+    "choices": [
+      "MediaScreenParams"
+    ]
+  },
+  "Metadata/Type": {
+    "required": true,
+    "choices": [
+      "Metadata"
+    ]
+  },
+  "Metadata/Subtype": {
+    "required": true,
+    "choices": [
+      "XML"
+    ]
+  },
+  "Metadata/Length": {
+    "required": true
+  },
+  "MicrosoftWindowsLaunchParam/F": {
+    "required": true
+  },
+  "MinimumBitDepth/Type": {
+    "choices": [
+      "MinBitDepth"
+    ]
+  },
+  "MinimumBitDepth/V": {
+    "required": true
+  },
+  "MinimumScreenSize/Type": {
+    "choices": [
+      "MinScreenSize"
+    ]
+  },
+  "MinimumScreenSize/V": {
+    "required": true
+  },
+  "Movie/F": {
+    "required": true
+  },
+  "MovieActivation/Mode": {
+    "choices": [
+      "Once",
+      "Open",
+      "Repeat",
+      "Palindrome"
+    ]
+  },
+  "Namespace/Type": {
+    "choices": [
+      "Namespace"
+    ]
+  },
+  "Namespace/NS": {
+    "required": true
+  },
+  "NavNode/Type": {
+    "choices": [
+      "NavNode"
+    ]
+  },
+  "Navigator/Type": {
+    "choices": [
+      "Navigator"
+    ]
+  },
+  "Navigator/Layout": {
+    "required": true
+  },
+  "Navigator/SWF": {
+    "required": true
+  },
+  "Navigator/ID": {
+    "required": true
+  },
+  "Navigator/APIVersion": {
+    "required": true
+  },
+  "Navigator/LoadType": {
+    "choices": [
+      "Module",
+      "Default"
+    ]
+  },
+  "Navigator/Resources": {
+    "required": true
+  },
+  "NumberFormat/Type": {
+    "choices": [
+      "NumberFormat"
+    ]
+  },
+  "NumberFormat/U": {
+    "required": true
+  },
+  "NumberFormat/C": {
+    "required": true
+  },
+  "NumberFormat/F": {
+    "choices": [
+      "D",
+      "F",
+      "R",
+      "T"
+    ]
+  },
+  "NumberFormat/O": {
+    "choices": [
+      "S",
+      "P"
+    ]
+  },
+  "OOAdditionalStmsArray/0*": {
+    "required": true,
+    "reference": "direct"
+  },
+  "OOAdditionalStmsArray/1*": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "OPIVersion13Dict/Type": {
+    "choices": [
+      "OPI"
+    ]
+  },
+  "OPIVersion13Dict/Version": {
+    "required": true
+  },
+  "OPIVersion13Dict/F": {
+    "required": true
+  },
+  "OPIVersion20Dict/Type": {
+    "choices": [
+      "OPI"
+    ]
+  },
+  "OPIVersion20Dict/Version": {
+    "required": true
+  },
+  "OPIVersion20Dict/F": {
+    "required": true
+  },
+  "ObjectReference/Type": {
+    "required": true,
+    "choices": [
+      "OBJR"
+    ]
+  },
+  "ObjectReference/Pg": {
+    "reference": "indirect"
+  },
+  "ObjectReference/Obj": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "ObjectStream/Type": {
+    "required": true,
+    "choices": [
+      "ObjStm"
+    ]
+  },
+  "ObjectStream/N": {
+    "required": true
+  },
+  "ObjectStream/First": {
+    "required": true
+  },
+  "ObjectStream/Extends": {
+    "reference": "indirect"
+  },
+  "ObjectStream/Length": {
+    "required": true
+  },
+  "OptContentConfig/BaseState": {
+    "choices": [
+      "ON",
+      "OFF",
+      "Unchanged"
+    ]
+  },
+  "OptContentConfig/ListMode": {
+    "choices": [
+      "AllPages",
+      "VisiblePages"
+    ]
+  },
+  "OptContentCreatorInfo/Creator": {
+    "required": true
+  },
+  "OptContentCreatorInfo/Subtype": {
+    "required": true
+  },
+  "OptContentExport/ExportState": {
+    "required": true,
+    "choices": [
+      "ON",
+      "OFF"
+    ]
+  },
+  "OptContentGroup/Type": {
+    "required": true,
+    "choices": [
+      "OCG"
+    ]
+  },
+  "OptContentGroup/Name": {
+    "required": true
+  },
+  "OptContentLanguage/Lang": {
+    "required": true
+  },
+  "OptContentLanguage/Preferred": {
+    "choices": [
+      "ON",
+      "OFF"
+    ]
+  },
+  "OptContentMembership/Type": {
+    "required": true,
+    "choices": [
+      "OCMD"
+    ]
+  },
+  "OptContentMembership/P": {
+    "choices": [
+      "AllOn",
+      "AnyOn",
+      "AnyOff",
+      "AllOff"
+    ]
+  },
+  "OptContentPageElement/Subtype": {
+    "choices": [
+      "HF",
+      "FG",
+      "BG",
+      "L"
+    ]
+  },
+  "OptContentPrint/PrintState": {
+    "choices": [
+      "ON",
+      "OFF"
+    ]
+  },
+  "OptContentProperties/OCGs": {
+    "required": true
+  },
+  "OptContentProperties/D": {
+    "required": true
+  },
+  "OptContentUsageApplication/Event": {
+    "required": true,
+    "choices": [
+      "View",
+      "Print",
+      "Export"
+    ]
+  },
+  "OptContentUsageApplication/Category": {
+    "required": true
+  },
+  "OptContentUser/Type": {
+    "required": true,
+    "choices": [
+      "Ind",
+      "Ttl",
+      "Org"
+    ]
+  },
+  "OptContentView/ViewState": {
+    "choices": [
+      "ON",
+      "OFF"
+    ]
+  },
+  "Outline/Type": {
+    "choices": [
+      "Outlines"
+    ]
+  },
+  "Outline/First": {
+    "reference": "indirect"
+  },
+  "Outline/Last": {
+    "reference": "indirect"
+  },
+  "OutlineItem/Title": {
+    "required": true
+  },
+  "OutlineItem/Parent": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "OutlineItem/Prev": {
+    "reference": "indirect"
+  },
+  "OutlineItem/Next": {
+    "reference": "indirect"
+  },
+  "OutlineItem/First": {
+    "reference": "indirect"
+  },
+  "OutlineItem/Last": {
+    "reference": "indirect"
+  },
+  "OutlineItem/SE": {
+    "reference": "indirect"
+  },
+  "OutputIntents/Type": {
+    "choices": [
+      "OutputIntent"
+    ]
+  },
+  "OutputIntents/S": {
+    "required": true,
+    "choices": [
+      "GTS_PDFX",
+      "GTS_PDFA1",
+      "ISO_PDFE1"
+    ]
+  },
+  "OutputIntents/OutputConditionIdentifier": {
+    "required": true
+  },
+  "OutputIntents/DestOutputProfile": {
+    "reference": "indirect"
+  },
+  "PageLabel/Type": {
+    "choices": [
+      "PageLabel"
+    ]
+  },
+  "PageLabel/S": {
+    "choices": [
+      "D",
+      "R",
+      "r",
+      "A",
+      "a"
+    ]
+  },
+  "PageObject/Type": {
+    "required": true,
+    "choices": [
+      "Page",
+      "Template"
+    ]
+  },
+  "PageObject/Parent": {
+    "reference": "indirect"
+  },
+  "PageObject/Resources": {
+    "required": true
+  },
+  "PageObject/MediaBox": {
+    "required": true
+  },
+  "PageObject/Thumb": {
+    "reference": "indirect"
+  },
+  "PageObject/Metadata": {
+    "reference": "indirect"
+  },
+  "PageTreeNode/Type": {
+    "required": true,
+    "choices": [
+      "Pages"
+    ]
+  },
+  "PageTreeNode/Parent": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "PageTreeNode/Kids": {
+    "required": true
+  },
+  "PageTreeNode/Count": {
+    "required": true
+  },
+  "PageTreeNodeRoot/Type": {
+    "required": true,
+    "choices": [
+      "Pages"
+    ]
+  },
+  "PageTreeNodeRoot/Kids": {
+    "required": true
+  },
+  "PageTreeNodeRoot/Count": {
+    "required": true
+  },
+  "PaperMetaData/Type": {
+    "required": true,
+    "choices": [
+      "PaperMetaData"
+    ]
+  },
+  "PaperMetaData/Version": {
+    "required": true
+  },
+  "PaperMetaData/Symbology": {
+    "required": true,
+    "choices": [
+      "PDF417",
+      "QRCode",
+      "DataMatrix"
+    ]
+  },
+  "PaperMetaData/Width": {
+    "required": true
+  },
+  "PaperMetaData/Height": {
+    "required": true
+  },
+  "PaperMetaData/XSymWidth": {
+    "required": true
+  },
+  "PaperMetaData/YSymHeight": {
+    "required": true
+  },
+  "PatternColorSpace/0": {
+    "required": true,
+    "choices": [
+      "Pattern"
+    ]
+  },
+  "PatternType1/Type": {
+    "choices": [
+      "Pattern"
+    ]
+  },
+  "PatternType1/PatternType": {
+    "required": true
+  },
+  "PatternType1/PaintType": {
+    "required": true
+  },
+  "PatternType1/TilingType": {
+    "required": true
+  },
+  "PatternType1/BBox": {
+    "required": true
+  },
+  "PatternType1/XStep": {
+    "required": true
+  },
+  "PatternType1/YStep": {
+    "required": true
+  },
+  "PatternType1/Resources": {
+    "required": true
+  },
+  "PatternType1/Length": {
+    "required": true
+  },
+  "PatternType2/Type": {
+    "choices": [
+      "Pattern"
+    ]
+  },
+  "PatternType2/PatternType": {
+    "required": true
+  },
+  "PatternType2/Shading": {
+    "required": true
+  },
+  "Permissions/DocMDP": {
+    "reference": "indirect"
+  },
+  "PointData/Type": {
+    "required": true,
+    "choices": [
+      "PtData"
+    ]
+  },
+  "PointData/Subtype": {
+    "required": true,
+    "choices": [
+      "Cloud"
+    ]
+  },
+  "PointData/Names": {
+    "required": true
+  },
+  "PointData/XPTS": {
+    "required": true
+  },
+  "ProjectedCoordinateSystem/Type": {
+    "required": true,
+    "choices": [
+      "PROJCS"
+    ]
+  },
+  "Projection/Subtype": {
+    "required": true,
+    "choices": [
+      "O",
+      "P"
+    ]
+  },
+  "Projection/CS": {
+    "choices": [
+      "XNF",
+      "ANF"
+    ]
+  },
+  "Projection/OB": {
+    "choices": [
+      "W",
+      "H",
+      "Min",
+      "Max",
+      "Absolute"
+    ]
+  },
+  "Reference/F": {
+    "required": true
+  },
+  "Reference/Page": {
+    "required": true
+  },
+  "RelatedFilesArray/0*": {
+    "required": true
+  },
+  "RelatedFilesArray/1*": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "RenditionMedia/Type": {
+    "choices": [
+      "Rendition"
+    ]
+  },
+  "RenditionMedia/S": {
+    "required": true,
+    "choices": [
+      "MR"
+    ]
+  },
+  "RenditionSelector/Type": {
+    "choices": [
+      "Rendition"
+    ]
+  },
+  "RenditionSelector/S": {
+    "required": true,
+    "choices": [
+      "SR"
+    ]
+  },
+  "RenditionSelector/R": {
+    "required": true
+  },
+  "Requirements3DMarkup/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "Requirements3DMarkup/S": {
+    "required": true,
+    "choices": [
+      "3DMarkup"
+    ]
+  },
+  "RequirementsAcroFormInteract/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsAcroFormInteract/S": {
+    "required": true,
+    "choices": [
+      "AcroFormInteract"
+    ]
+  },
+  "RequirementsAction/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsAction/S": {
+    "required": true,
+    "choices": [
+      "Action"
+    ]
+  },
+  "RequirementsAttachment/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsAttachment/S": {
+    "required": true,
+    "choices": [
+      "Attachment"
+    ]
+  },
+  "RequirementsAttachmentEditing/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsAttachmentEditing/S": {
+    "required": true,
+    "choices": [
+      "AttachmentEditing"
+    ]
+  },
+  "RequirementsCollection/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsCollection/S": {
+    "required": true,
+    "choices": [
+      "Collection"
+    ]
+  },
+  "RequirementsCollectionEditing/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsCollectionEditing/S": {
+    "required": true,
+    "choices": [
+      "CollectionEditing"
+    ]
+  },
+  "RequirementsDPartInteract/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsDPartInteract/S": {
+    "required": true,
+    "choices": [
+      "DPartInteract"
+    ]
+  },
+  "RequirementsDigSig/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsDigSig/S": {
+    "required": true,
+    "choices": [
+      "DigSig"
+    ]
+  },
+  "RequirementsDigSigMDP/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsDigSigMDP/S": {
+    "required": true,
+    "choices": [
+      "DigSigMDP"
+    ]
+  },
+  "RequirementsDigSigValidation/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsDigSigValidation/S": {
+    "required": true,
+    "choices": [
+      "DigSigValidation"
+    ]
+  },
+  "RequirementsEnableJavaScripts/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsEnableJavaScripts/S": {
+    "required": true,
+    "choices": [
+      "EnableJavaScripts"
+    ]
+  },
+  "RequirementsEncryption/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsEncryption/S": {
+    "required": true,
+    "choices": [
+      "Encryption"
+    ]
+  },
+  "RequirementsGeospatial2D/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsGeospatial2D/S": {
+    "required": true,
+    "choices": [
+      "Geospatial2D"
+    ]
+  },
+  "RequirementsGeospatial3D/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsGeospatial3D/S": {
+    "required": true,
+    "choices": [
+      "Geospatial3D"
+    ]
+  },
+  "RequirementsHandler/Type": {
+    "choices": [
+      "ReqHandler"
+    ]
+  },
+  "RequirementsHandler/S": {
+    "required": true,
+    "choices": [
+      "JS",
+      "NoOp"
+    ]
+  },
+  "RequirementsMarkup/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsMarkup/S": {
+    "required": true,
+    "choices": [
+      "Markup"
+    ]
+  },
+  "RequirementsMultimedia/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsMultimedia/S": {
+    "required": true,
+    "choices": [
+      "Multimedia"
+    ]
+  },
+  "RequirementsNavigation/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsNavigation/S": {
+    "required": true,
+    "choices": [
+      "Navigation"
+    ]
+  },
+  "RequirementsOCAutoStates/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsOCAutoStates/S": {
+    "required": true,
+    "choices": [
+      "OCAutoStates"
+    ]
+  },
+  "RequirementsOCInteract/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsOCInteract/S": {
+    "required": true,
+    "choices": [
+      "OCInteract"
+    ]
+  },
+  "RequirementsPRC/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsPRC/S": {
+    "required": true,
+    "choices": [
+      "PRC"
+    ]
+  },
+  "RequirementsRichMedia/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsRichMedia/S": {
+    "required": true,
+    "choices": [
+      "RichMedia"
+    ]
+  },
+  "RequirementsSTEP/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsSTEP/S": {
+    "required": true,
+    "choices": [
+      "STEP"
+    ]
+  },
+  "RequirementsSeparationSimulation/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsSeparationSimulation/S": {
+    "required": true,
+    "choices": [
+      "SeparationSimulation"
+    ]
+  },
+  "RequirementsTransitions/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsTransitions/S": {
+    "required": true,
+    "choices": [
+      "Transitions"
+    ]
+  },
+  "RequirementsU3D/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsU3D/S": {
+    "required": true,
+    "choices": [
+      "U3D"
+    ]
+  },
+  "RequirementsglTF/Type": {
+    "choices": [
+      "Requirement"
+    ]
+  },
+  "RequirementsglTF/S": {
+    "required": true,
+    "choices": [
+      "glTF"
+    ]
+  },
+  "RequirementsglTF/V": {
+    "required": true,
+    "choices": [
+      "2.0"
+    ]
+  },
+  "RichMediaActivation/Type": {
+    "choices": [
+      "RichMediaActivation"
+    ]
+  },
+  "RichMediaActivation/Condition": {
+    "choices": [
+      "XA",
+      "PO",
+      "PV"
+    ]
+  },
+  "RichMediaActivation/View": {
+    "reference": "indirect"
+  },
+  "RichMediaActivation/Configuration": {
+    "reference": "indirect"
+  },
+  "RichMediaAnimation/Type": {
+    "choices": [
+      "RichMediaAnimation"
+    ]
+  },
+  "RichMediaAnimation/Subtype": {
+    "choices": [
+      "None",
+      "Linear",
+      "Oscillating"
+    ]
+  },
+  "RichMediaCommand/Type": {
+    "choices": [
+      "RichMediaCommand"
+    ]
+  },
+  "RichMediaCommand/C": {
+    "required": true
+  },
+  "RichMediaConfiguration/Type": {
+    "choices": [
+      "RichMediaConfiguration"
+    ]
+  },
+  "RichMediaConfiguration/Subtype": {
+    "choices": [
+      "3D",
+      "Sound",
+      "Video"
+    ]
+  },
+  "RichMediaContent/Type": {
+    "choices": [
+      "RichMediaContent"
+    ]
+  },
+  "RichMediaContent/Configurations": {
+    "required": true
+  },
+  "RichMediaCuePoint/Type": {
+    "choices": [
+      "CuePoint"
+    ]
+  },
+  "RichMediaCuePoint/Subtype": {
+    "choices": [
+      "Navigation",
+      "Event"
+    ]
+  },
+  "RichMediaCuePoint/Name": {
+    "required": true
+  },
+  "RichMediaCuePoint/Time": {
+    "required": true
+  },
+  "RichMediaCuePoint/A": {
+    "required": true
+  },
+  "RichMediaDeactivation/Type": {
+    "choices": [
+      "RichMediaDeactivation"
+    ]
+  },
+  "RichMediaDeactivation/Condition": {
+    "choices": [
+      "XD",
+      "PC",
+      "PI"
+    ]
+  },
+  "RichMediaInstance/Type": {
+    "choices": [
+      "RichMediaInstance"
+    ]
+  },
+  "RichMediaInstance/Subtype": {
+    "required": true
+  },
+  "RichMediaInstance/Asset": {
+    "required": true
+  },
+  "RichMediaParams/Type": {
+    "choices": [
+      "RichMediaParams"
+    ]
+  },
+  "RichMediaParams/Binding": {
+    "choices": [
+      "None",
+      "Foreground",
+      "Background",
+      "Material"
+    ]
+  },
+  "RichMediaPosition/Type": {
+    "choices": [
+      "RichMediaPosition"
+    ]
+  },
+  "RichMediaPosition/HAlign": {
+    "choices": [
+      "Near",
+      "Center",
+      "Far"
+    ]
+  },
+  "RichMediaPosition/VAlign": {
+    "choices": [
+      "Near",
+      "Center",
+      "Far"
+    ]
+  },
+  "RichMediaPresentation/Type": {
+    "choices": [
+      "RichMediaPresentation"
+    ]
+  },
+  "RichMediaPresentation/Style": {
+    "choices": [
+      "Embedded",
+      "Windowed"
+    ]
+  },
+  "RichMediaSettings/Type": {
+    "choices": [
+      "RichMediaSettings"
+    ]
+  },
+  "RichMediaWindow/Type": {
+    "choices": [
+      "RichMediaWindow"
+    ]
+  },
+  "Separation/Pages": {
+    "required": true
+  },
+  "Separation/DeviceColorant": {
+    "required": true
+  },
+  "SeparationColorSpace/0": {
+    "required": true,
+    "choices": [
+      "Separation"
+    ]
+  },
+  "SeparationColorSpace/1": {
+    "required": true
+  },
+  "SeparationColorSpace/2": {
+    "required": true
+  },
+  "SeparationColorSpace/3": {
+    "required": true
+  },
+  "ShadingType1/Function": {
+    "required": true
+  },
+  "ShadingType1/ShadingType": {
+    "required": true
+  },
+  "ShadingType1/ColorSpace": {
+    "required": true
+  },
+  "ShadingType2/Coords": {
+    "required": true
+  },
+  "ShadingType2/Function": {
+    "required": true
+  },
+  "ShadingType2/ShadingType": {
+    "required": true
+  },
+  "ShadingType2/ColorSpace": {
+    "required": true
+  },
+  "ShadingType3/Coords": {
+    "required": true
+  },
+  "ShadingType3/Function": {
+    "required": true
+  },
+  "ShadingType3/ShadingType": {
+    "required": true
+  },
+  "ShadingType3/ColorSpace": {
+    "required": true
+  },
+  "ShadingType4/BitsPerCoordinate": {
+    "required": true
+  },
+  "ShadingType4/BitsPerComponent": {
+    "required": true
+  },
+  "ShadingType4/BitsPerFlag": {
+    "required": true
+  },
+  "ShadingType4/ShadingType": {
+    "required": true
+  },
+  "ShadingType4/ColorSpace": {
+    "required": true
+  },
+  "ShadingType4/Length": {
+    "required": true
+  },
+  "ShadingType5/BitsPerCoordinate": {
+    "required": true
+  },
+  "ShadingType5/BitsPerComponent": {
+    "required": true
+  },
+  "ShadingType5/VerticesPerRow": {
+    "required": true
+  },
+  "ShadingType5/ShadingType": {
+    "required": true
+  },
+  "ShadingType5/ColorSpace": {
+    "required": true
+  },
+  "ShadingType5/Length": {
+    "required": true
+  },
+  "ShadingType6/BitsPerCoordinate": {
+    "required": true
+  },
+  "ShadingType6/BitsPerComponent": {
+    "required": true
+  },
+  "ShadingType6/BitsPerFlag": {
+    "required": true
+  },
+  "ShadingType6/ShadingType": {
+    "required": true
+  },
+  "ShadingType6/ColorSpace": {
+    "required": true
+  },
+  "ShadingType6/Length": {
+    "required": true
+  },
+  "ShadingType7/BitsPerCoordinate": {
+    "required": true
+  },
+  "ShadingType7/BitsPerComponent": {
+    "required": true
+  },
+  "ShadingType7/BitsPerFlag": {
+    "required": true
+  },
+  "ShadingType7/ShadingType": {
+    "required": true
+  },
+  "ShadingType7/ColorSpace": {
+    "required": true
+  },
+  "ShadingType7/Length": {
+    "required": true
+  },
+  "SigFieldLock/Type": {
+    "choices": [
+      "SigFieldLock"
+    ]
+  },
+  "SigFieldLock/Action": {
+    "required": true,
+    "choices": [
+      "All",
+      "Include",
+      "Exclude"
+    ]
+  },
+  "SigFieldSeedValue/Type": {
+    "choices": [
+      "SV"
+    ]
+  },
+  "SigFieldSeedValue/LockDocument": {
+    "choices": [
+      "true",
+      "false",
+      "auto"
+    ]
+  },
+  "Signature/Type": {
+    "choices": [
+      "Sig"
+    ]
+  },
+  "Signature/Filter": {
+    "required": true
+  },
+  "Signature/Contents": {
+    "required": true
+  },
+  "Signature/Prop_AuthType": {
+    "choices": [
+      "PIN",
+      "Password",
+      "Fingerprint"
+    ]
+  },
+  "SignatureBuildPropDict/Filter": {
+    "reference": "direct"
+  },
+  "SignatureBuildPropDict/PubSec": {
+    "reference": "direct"
+  },
+  "SignatureBuildPropDict/App": {
+    "reference": "direct"
+  },
+  "SignatureBuildPropDict/SigQ": {
+    "reference": "direct"
+  },
+  "SignatureReferenceDocMDP/Type": {
+    "choices": [
+      "SigRef"
+    ]
+  },
+  "SignatureReferenceDocMDP/TransformMethod": {
+    "required": true,
+    "choices": [
+      "DocMDP"
+    ]
+  },
+  "SignatureReferenceFieldMDP/Type": {
+    "choices": [
+      "SigRef"
+    ]
+  },
+  "SignatureReferenceFieldMDP/TransformMethod": {
+    "required": true,
+    "choices": [
+      "FieldMDP"
+    ]
+  },
+  "SignatureReferenceFieldMDP/Data": {
+    "required": true
+  },
+  "SignatureReferenceIdentity/Type": {
+    "choices": [
+      "SigRef"
+    ]
+  },
+  "SignatureReferenceIdentity/TransformMethod": {
+    "required": true,
+    "choices": [
+      "Identity"
+    ]
+  },
+  "SignatureReferenceIdentity/Data": {
+    "required": true
+  },
+  "SignatureReferenceUR/Type": {
+    "choices": [
+      "SigRef"
+    ]
+  },
+  "SignatureReferenceUR/TransformMethod": {
+    "required": true,
+    "choices": [
+      "UR",
+      "UR3"
+    ]
+  },
+  "SlideShow/Type": {
+    "required": true,
+    "choices": [
+      "SlideShow"
+    ]
+  },
+  "SlideShow/Subtype": {
+    "required": true,
+    "choices": [
+      "Embedded"
+    ]
+  },
+  "SlideShow/Resources": {
+    "required": true
+  },
+  "SlideShow/StartResource": {
+    "required": true
+  },
+  "SoftMaskAlpha/Type": {
+    "choices": [
+      "Mask"
+    ]
+  },
+  "SoftMaskAlpha/S": {
+    "required": true,
+    "choices": [
+      "Alpha"
+    ]
+  },
+  "SoftMaskAlpha/G": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "SoftMaskLuminosity/Type": {
+    "choices": [
+      "Mask"
+    ]
+  },
+  "SoftMaskLuminosity/S": {
+    "required": true,
+    "choices": [
+      "Luminosity"
+    ]
+  },
+  "SoftMaskLuminosity/G": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "SoftwareIdentifier/Type": {
+    "choices": [
+      "SoftwareIdentifier"
+    ]
+  },
+  "SoftwareIdentifier/U": {
+    "required": true
+  },
+  "SoundObject/Type": {
+    "choices": [
+      "Sound"
+    ]
+  },
+  "SoundObject/R": {
+    "required": true
+  },
+  "SoundObject/E": {
+    "choices": [
+      "Raw",
+      "Signed",
+      "muLaw",
+      "ALaw"
+    ]
+  },
+  "SoundObject/Length": {
+    "required": true
+  },
+  "SourceInformation/AU": {
+    "required": true
+  },
+  "SourceInformation/C": {
+    "reference": "indirect"
+  },
+  "SpectralData/*": {
+    "reference": "indirect"
+  },
+  "Stream/Length": {
+    "required": true
+  },
+  "StructElem/Type": {
+    "choices": [
+      "StructElem"
+    ]
+  },
+  "StructElem/S": {
+    "required": true
+  },
+  "StructElem/P": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "StructElem/Pg": {
+    "reference": "indirect"
+  },
+  "StructElem/NS": {
+    "reference": "indirect"
+  },
+  "StructTreeRoot/Type": {
+    "required": true,
+    "choices": [
+      "StructTreeRoot"
+    ]
+  },
+  "StructureAttributesDict/O": {
+    "required": true
+  },
+  "StructureAttributesDict/NS": {
+    "reference": "indirect"
+  },
+  "StructureAttributesDict/Placement": {
+    "choices": [
+      "Block",
+      "Before",
+      "Start",
+      "End",
+      "Inline"
+    ]
+  },
+  "StructureAttributesDict/TextAlign": {
+    "choices": [
+      "Start",
+      "Center",
+      "End",
+      "Justify"
+    ]
+  },
+  "StructureAttributesDict/BlockAlign": {
+    "choices": [
+      "Before",
+      "Middle",
+      "After",
+      "Justify"
+    ]
+  },
+  "StructureAttributesDict/InlineAlign": {
+    "choices": [
+      "Start",
+      "Center",
+      "End"
+    ]
+  },
+  "StructureAttributesDict/TextPosition": {
+    "choices": [
+      "Sup",
+      "Sub",
+      "Normal"
+    ]
+  },
+  "StructureAttributesDict/TextDecorationType": {
+    "choices": [
+      "None",
+      "Underline",
+      "Overline",
+      "LineThrough"
+    ]
+  },
+  "StructureAttributesDict/RubyAlign": {
+    "choices": [
+      "Start",
+      "Center",
+      "End",
+      "Justify",
+      "Distribute"
+    ]
+  },
+  "StructureAttributesDict/RubyPosition": {
+    "choices": [
+      "Before",
+      "After",
+      "Warichu",
+      "Inline"
+    ]
+  },
+  "StructureAttributesDict/Role": {
+    "choices": [
+      "rb",
+      "cb",
+      "pb",
+      "tv",
+      "lb"
+    ]
+  },
+  "StructureAttributesDict/Checked": {
+    "choices": [
+      "on",
+      "off",
+      "neutral"
+    ]
+  },
+  "StructureAttributesDict/checked": {
+    "choices": [
+      "on",
+      "off",
+      "neutral"
+    ]
+  },
+  "StructureAttributesDict/Scope": {
+    "choices": [
+      "Row",
+      "Column",
+      "Both"
+    ]
+  },
+  "Target/R": {
+    "required": true,
+    "choices": [
+      "P",
+      "C"
+    ]
+  },
+  "TargetEmbedded/R": {
+    "required": true,
+    "choices": [
+      "P",
+      "C"
+    ]
+  },
+  "Thread/Type": {
+    "choices": [
+      "Thread"
+    ]
+  },
+  "Thread/F": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "Thread/Metadata": {
+    "reference": "indirect"
+  },
+  "Thumbnail/Type": {
+    "choices": [
+      "XObject"
+    ]
+  },
+  "Thumbnail/Subtype": {
+    "choices": [
+      "Image"
+    ]
+  },
+  "Thumbnail/Width": {
+    "required": true
+  },
+  "Thumbnail/Height": {
+    "required": true
+  },
+  "Thumbnail/ColorSpace": {
+    "required": true
+  },
+  "Thumbnail/BitsPerComponent": {
+    "required": true
+  },
+  "Thumbnail/Length": {
+    "required": true
+  },
+  "TimeStampDict/URL": {
+    "required": true
+  },
+  "TimeStampDict/Ff": {
+    "required": true
+  },
+  "Timespan/Type": {
+    "choices": [
+      "Timespan"
+    ]
+  },
+  "Timespan/S": {
+    "required": true,
+    "choices": [
+      "S"
+    ]
+  },
+  "Timespan/V": {
+    "required": true
+  },
+  "ToUnicodeCMapStream/Type": {
+    "choices": [
+      "CMap"
+    ]
+  },
+  "ToUnicodeCMapStream/Length": {
+    "required": true
+  },
+  "TrailerIDArray/0": {
+    "required": true
+  },
+  "TrailerIDArray/1": {
+    "required": true
+  },
+  "Transition/Type": {
+    "choices": [
+      "Trans"
+    ]
+  },
+  "Transition/S": {
+    "choices": [
+      "Split",
+      "Blinds",
+      "Box",
+      "Wipe",
+      "Dissolve",
+      "Glitter",
+      "R",
+      "Fly",
+      "Push",
+      "Cover",
+      "Uncover",
+      "Fade"
+    ]
+  },
+  "Transition/Dm": {
+    "choices": [
+      "H",
+      "V"
+    ]
+  },
+  "Transition/M": {
+    "choices": [
+      "I",
+      "O"
+    ]
+  },
+  "TrapRegion/TP": {
+    "required": true
+  },
+  "URLAlias/U": {
+    "required": true
+  },
+  "URTransformParamAnnotsArray/*": {
+    "choices": [
+      "Create",
+      "Delete",
+      "Modify",
+      "Copy",
+      "Import",
+      "Export",
+      "Online",
+      "SummaryView"
+    ]
+  },
+  "URTransformParamDocumentArray/*": {
+    "choices": [
+      "FullSave"
+    ]
+  },
+  "URTransformParamEFArray/*": {
+    "choices": [
+      "Create",
+      "Delete",
+      "Modify",
+      "Import"
+    ]
+  },
+  "URTransformParamFormArray/*": {
+    "choices": [
+      "Add",
+      "Delete",
+      "FillIn",
+      "Import",
+      "Export",
+      "SubmitStandalone",
+      "SpawnTemplate",
+      "BarcodePlaintext",
+      "Online"
+    ]
+  },
+  "URTransformParamSignatureArray/*": {
+    "choices": [
+      "Modify"
+    ]
+  },
+  "URTransformParameters/Type": {
+    "choices": [
+      "TransformParams"
+    ]
+  },
+  "UserProperty/N": {
+    "required": true
+  },
+  "UserProperty/V": {
+    "required": true
+  },
+  "VRI/Type": {
+    "choices": [
+      "VRI"
+    ]
+  },
+  "VRI/TS": {
+    "reference": "indirect"
+  },
+  "ViewParams/Instance": {
+    "required": true
+  },
+  "ViewParams/Data": {
+    "required": true
+  },
+  "ViewerPreferences/Direction": {
+    "choices": [
+      "L2R",
+      "R2L"
+    ]
+  },
+  "ViewerPreferences/ViewArea": {
+    "choices": [
+      "MediaBox",
+      "CropBox",
+      "BleedBox",
+      "TrimBox",
+      "ArtBox"
+    ]
+  },
+  "ViewerPreferences/ViewClip": {
+    "choices": [
+      "MediaBox",
+      "CropBox",
+      "BleedBox",
+      "TrimBox",
+      "ArtBox"
+    ]
+  },
+  "ViewerPreferences/PrintArea": {
+    "choices": [
+      "MediaBox",
+      "CropBox",
+      "BleedBox",
+      "TrimBox",
+      "ArtBox"
+    ]
+  },
+  "ViewerPreferences/PrintClip": {
+    "choices": [
+      "MediaBox",
+      "CropBox",
+      "BleedBox",
+      "TrimBox",
+      "ArtBox"
+    ]
+  },
+  "ViewerPreferences/Duplex": {
+    "choices": [
+      "Simplex",
+      "DuplexFlipShortEdge",
+      "DuplexFlipLongEdge"
+    ]
+  },
+  "Viewport/Type": {
+    "choices": [
+      "Viewport"
+    ]
+  },
+  "Viewport/BBox": {
+    "required": true
+  },
+  "VisibilityExpressionArray/0": {
+    "required": true,
+    "choices": [
+      "And",
+      "Not",
+      "Or"
+    ]
+  },
+  "VisibilityExpressionArray/1": {
+    "required": true
+  },
+  "WebCaptureCommand/URL": {
+    "required": true
+  },
+  "WebCaptureImageSet/Type": {
+    "choices": [
+      "SpiderContentSet"
+    ]
+  },
+  "WebCaptureImageSet/S": {
+    "required": true,
+    "choices": [
+      "SIS"
+    ]
+  },
+  "WebCaptureImageSet/ID": {
+    "required": true
+  },
+  "WebCaptureImageSet/O": {
+    "required": true
+  },
+  "WebCaptureImageSet/SI": {
+    "required": true
+  },
+  "WebCaptureImageSet/R": {
+    "required": true
+  },
+  "WebCaptureInfo/V": {
+    "required": true
+  },
+  "WebCapturePageSet/Type": {
+    "choices": [
+      "SpiderContentSet"
+    ]
+  },
+  "WebCapturePageSet/S": {
+    "required": true,
+    "choices": [
+      "SPS"
+    ]
+  },
+  "WebCapturePageSet/ID": {
+    "required": true
+  },
+  "WebCapturePageSet/O": {
+    "required": true
+  },
+  "WebCapturePageSet/SI": {
+    "required": true
+  },
+  "WhitepointArray/0": {
+    "required": true
+  },
+  "WhitepointArray/1": {
+    "required": true
+  },
+  "WhitepointArray/2": {
+    "required": true
+  },
+  "XObjectFormPS/Type": {
+    "choices": [
+      "XObject"
+    ]
+  },
+  "XObjectFormPS/Subtype": {
+    "required": true,
+    "choices": [
+      "PS"
+    ]
+  },
+  "XObjectFormPS/Level1": {
+    "reference": "indirect"
+  },
+  "XObjectFormPS/Length": {
+    "required": true
+  },
+  "XObjectFormPSpassthrough/Type": {
+    "choices": [
+      "XObject"
+    ]
+  },
+  "XObjectFormPSpassthrough/Subtype": {
+    "required": true,
+    "choices": [
+      "PS"
+    ]
+  },
+  "XObjectFormPSpassthrough/Subtype2": {
+    "required": true,
+    "choices": [
+      "PS"
+    ]
+  },
+  "XObjectFormPSpassthrough/Level1": {
+    "reference": "indirect"
+  },
+  "XObjectFormPSpassthrough/PS": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "XObjectFormPSpassthrough/BBox": {
+    "required": true
+  },
+  "XObjectFormPSpassthrough/Length": {
+    "required": true
+  },
+  "XObjectFormPrinterMark/Type": {
+    "choices": [
+      "XObject"
+    ]
+  },
+  "XObjectFormPrinterMark/Subtype": {
+    "required": true,
+    "choices": [
+      "Form"
+    ]
+  },
+  "XObjectFormPrinterMark/BBox": {
+    "required": true
+  },
+  "XObjectFormPrinterMark/Metadata": {
+    "reference": "indirect"
+  },
+  "XObjectFormPrinterMark/Length": {
+    "required": true
+  },
+  "XObjectFormTrapNet/Type": {
+    "choices": [
+      "XObject"
+    ]
+  },
+  "XObjectFormTrapNet/Subtype": {
+    "required": true,
+    "choices": [
+      "Form"
+    ]
+  },
+  "XObjectFormTrapNet/BBox": {
+    "required": true
+  },
+  "XObjectFormTrapNet/Metadata": {
+    "reference": "indirect"
+  },
+  "XObjectFormTrapNet/Length": {
+    "required": true
+  },
+  "XObjectFormTrapNet/PCM": {
+    "required": true,
+    "choices": [
+      "DeviceGray",
+      "DeviceRGB",
+      "DeviceCMYK",
+      "DeviceCMY",
+      "DeviceRGBK",
+      "DeviceN"
+    ]
+  },
+  "XObjectFormType1/Type": {
+    "choices": [
+      "XObject"
+    ]
+  },
+  "XObjectFormType1/Subtype": {
+    "required": true,
+    "choices": [
+      "Form"
+    ]
+  },
+  "XObjectFormType1/BBox": {
+    "required": true
+  },
+  "XObjectFormType1/Resources": {
+    "required": true
+  },
+  "XObjectFormType1/Metadata": {
+    "reference": "indirect"
+  },
+  "XObjectFormType1/Length": {
+    "required": true
+  },
+  "XObjectFormType1/GTS_Scope": {
+    "choices": [
+      "SingleUse",
+      "Record",
+      "File",
+      "Stream",
+      "Global",
+      "Unknown"
+    ]
+  },
+  "XObjectImage/Type": {
+    "choices": [
+      "XObject"
+    ]
+  },
+  "XObjectImage/Subtype": {
+    "required": true,
+    "choices": [
+      "Image"
+    ]
+  },
+  "XObjectImage/Width": {
+    "required": true
+  },
+  "XObjectImage/Height": {
+    "required": true
+  },
+  "XObjectImage/SMask": {
+    "reference": "indirect"
+  },
+  "XObjectImage/Metadata": {
+    "reference": "indirect"
+  },
+  "XObjectImage/Length": {
+    "required": true
+  },
+  "XObjectImage/GTS_Scope": {
+    "choices": [
+      "SingleUse",
+      "Record",
+      "File",
+      "Stream",
+      "Global",
+      "Unknown"
+    ]
+  },
+  "XObjectImageMask/Type": {
+    "choices": [
+      "XObject"
+    ]
+  },
+  "XObjectImageMask/Subtype": {
+    "required": true,
+    "choices": [
+      "Image"
+    ]
+  },
+  "XObjectImageMask/Width": {
+    "required": true
+  },
+  "XObjectImageMask/Height": {
+    "required": true
+  },
+  "XObjectImageMask/ImageMask": {
+    "required": true
+  },
+  "XObjectImageMask/SMask": {
+    "reference": "indirect"
+  },
+  "XObjectImageMask/Metadata": {
+    "reference": "indirect"
+  },
+  "XObjectImageMask/Length": {
+    "required": true
+  },
+  "XObjectImageSoftMask/Type": {
+    "choices": [
+      "XObject"
+    ]
+  },
+  "XObjectImageSoftMask/Subtype": {
+    "required": true,
+    "choices": [
+      "Image"
+    ]
+  },
+  "XObjectImageSoftMask/Width": {
+    "required": true
+  },
+  "XObjectImageSoftMask/Height": {
+    "required": true
+  },
+  "XObjectImageSoftMask/ColorSpace": {
+    "required": true
+  },
+  "XObjectImageSoftMask/Metadata": {
+    "reference": "indirect"
+  },
+  "XObjectImageSoftMask/Length": {
+    "required": true
+  },
+  "XObjectMap/*": {
+    "reference": "indirect"
+  },
+  "XRefStream/Type": {
+    "required": true,
+    "reference": "direct",
+    "choices": [
+      "XRef"
+    ]
+  },
+  "XRefStream/Size": {
+    "required": true,
+    "reference": "direct"
+  },
+  "XRefStream/Index": {
+    "reference": "direct"
+  },
+  "XRefStream/Prev": {
+    "reference": "direct"
+  },
+  "XRefStream/W": {
+    "required": true,
+    "reference": "direct"
+  },
+  "XRefStream/Length": {
+    "required": true
+  },
+  "XRefStream/Filter": {
+    "reference": "direct"
+  },
+  "XRefStream/DecodeParms": {
+    "reference": "direct"
+  },
+  "XRefStream/Root": {
+    "required": true,
+    "reference": "indirect"
+  },
+  "XRefStream/AuthCode": {
+    "reference": "direct"
+  },
+  "XRefStream/AdditionalStreams": {
+    "reference": "direct"
+  },
+  "XRefStream/DocChecksum": {
+    "reference": "direct"
+  }
+}

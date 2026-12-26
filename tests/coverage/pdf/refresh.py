@@ -32,6 +32,32 @@ BEHAVIOR = {
 }
 
 
+def structural_constraints(data):
+    # Keep independently sourced fixture constraints outside the SDK. The
+    # behavioral oracle uses the published inventory for the type alternatives.
+    if sha256(data).hexdigest() != DIGEST:
+        raise ValueError('Arlington archive digest changed')
+    cases = {}
+    with ZipFile(BytesIO(data)) as archive:
+        for path in sorted(archive.namelist()):
+            if '/tsv/latest/' not in path or not path.endswith('.tsv'):
+                continue
+            for line in archive.read(path).decode('utf-8-sig').splitlines()[1:]:
+                key, kind, _, _, required, indirect, _, _, possible, *_ = line.split('\t')
+                spec = {}
+                if required == 'TRUE':
+                    spec['required'] = True
+                if indirect in {'TRUE', 'fn:MustBeDirect()'}:
+                    spec['reference'] = 'indirect' if indirect == 'TRUE' else 'direct'
+                if kind == 'name' and possible.startswith('[') and possible.endswith(']'):
+                    values = possible[1:-1].split(',')
+                    if all(v and all(c.isascii() and (c.isalnum() or c in '._+-') for c in v) for v in values):
+                        spec['choices'] = values
+                if spec:
+                    cases[f'{Path(path).stem}/{key}'] = spec
+    return cases
+
+
 def build(data):
     if sha256(data).hexdigest() != DIGEST:
         raise ValueError('Arlington archive digest changed')
@@ -67,5 +93,6 @@ def build(data):
 if __name__ == '__main__':
     data = Path(sys.argv[1]).read_bytes() if len(sys.argv) > 1 else urlopen(URL, timeout=120).read()
     inventory = build(data)
+    Path(__file__).with_name('constraints.json').write_text(json.dumps(structural_constraints(data), indent=2) + '\n')
     Path(__file__).with_name('inventory.json').write_text(json.dumps(inventory, indent=2, ensure_ascii=False) + '\n')
     print(len(inventory['features']), 'PDF features')

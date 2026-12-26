@@ -15,6 +15,7 @@ MODULE = ROOT / 'modules/pdf'
 sys.path.insert(0, str(ROOT / 'scripts'))
 import coverage_validation as validation
 from operators import compare
+import object_cases
 from annotations import compare_annotations
 
 
@@ -124,6 +125,7 @@ def execute(tmp):
         check('operator/' + op, read(document(f'BT /F1 12 Tf 14 TL 10 50 Td {args} {op} ET'))[3], 'Hello')
     compare(document, read, check)
     compare_annotations(document, read, check)
+    results.extend(object_cases.measure(probe, document))
     return results, {'probe': sha256(probe.read_bytes()).hexdigest()}
 
 
@@ -133,8 +135,8 @@ def git(folder, *args):
 
 def inputs():
     items = []
-    for folder, names in [(HERE, ['run.py', 'annotations.py', 'operators.py', 'refresh.py', 'inventory.json', 'probe.c']),
-                          (MODULE, ['reader.h', 'reader.c', 'annotations.h']), (ROOT / 'scripts', ['coverage_validation.py'])]:
+    for folder, names in [(HERE, ['run.py', 'object_cases.py', 'constraints.json', 'annotations.py', 'operators.py', 'refresh.py', 'inventory.json', 'probe.c']),
+                          (MODULE, ['reader.h', 'reader.c', 'annotations.h', 'dictionary.h', 'object_model.inc', 'objects.h', 'generate_model.py']), (ROOT / 'scripts', ['coverage_validation.py'])]:
         for name in names:
             path = folder / name
             tracked = bool(git(folder, 'ls-files', '--', name))
@@ -169,7 +171,9 @@ def main():
     passed = sum(r['status'] == 'pass' for r in results)
     summary = dict(cases=len(results), passed=passed, failed=len(results)-passed,
                    case_pass_percent=round(100*passed/len(results), 2) if results else 0,
-                   requirement_inventory_complete=False)
+                   requirement_inventory_complete=False,
+                   object_structure_cases=sum(r['id'].startswith('structure/') for r in results),
+                   page_behavior_cases=sum(not r['id'].startswith('structure/') for r in results))
     suite = dict(name='pdf', inventory_version=inventory['sources'][0]['version'], sources=inventory['sources'],
                  features=[], results=results, summary=summary)
     validation.expand_inventory(suite)
@@ -177,7 +181,7 @@ def main():
     if results:
         validation.validate_scores(suite)
     measured = dict(commit=git(ROOT, 'rev-parse', 'HEAD'), inputs=before, artifacts=artifacts,
-                    execution='Inventory only' if args.inventory_only else 'Native C99 PDF provider on Linux with Poppler GLib, Cairo and qpdf 12',
+                    execution='Inventory only' if args.inventory_only else 'Linux C99 reader. Typed object fields via qpdf 12, page output via Poppler GLib and Cairo. Structural passes do not establish rendering or feature semantics.',
                     generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'))
     args.output.write_text(json.dumps({'pdf': dict(suite=suite, measurement=measured)}, indent=2) + '\n')
     print(summary)

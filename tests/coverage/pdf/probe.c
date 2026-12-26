@@ -35,12 +35,41 @@ static void metadata(const PdfPage *page) {
   puts("}");
 }
 
+static int inspect(const unsigned char *input, size_t length, const char *model) {
+  for (int number = 8; number <= 11; ++number) {
+    PdfFields fields = {0};
+    if (!pdf_read_object(input, length, number, 0, model, &fields)) {
+      fprintf(stderr, "Failed to read %s object %d\n", model, number);
+      return 3;
+    }
+    for (size_t i = 0; i < fields.count; ++i) {
+      const PdfField *f = &fields.fields[i];
+      printf("[%d,", number);
+      quoted(f->key);
+      putchar(',');
+      quoted(f->declaration);
+      putchar(',');
+      quoted(f->status);
+      putchar(',');
+      quoted(f->type);
+      putchar(',');
+      quoted(f->value);
+      printf(",%d,%d]\n", f->object_number, f->generation);
+    }
+    pdf_fields_clear(&fields);
+  }
+  return ferror(stdout);
+}
+
 int main(int argc, char **argv) {
   unsigned char input[65536];
   size_t length = fread(input, 1, sizeof input, stdin);
   PdfPage page = {0};
   if (argc != 3 || length == sizeof input) {
     return 2;
+  }
+  if (!strcmp(argv[1], "--inspect")) {
+    return inspect(input, length, argv[2]);
   }
   if (!pdf_read_page(input, length, atoi(argv[1]), atoi(argv[2]), &page)) {
     fputs("rejected", stdout);

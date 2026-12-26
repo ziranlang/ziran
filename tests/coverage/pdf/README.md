@@ -39,3 +39,26 @@ optional content visibility. Highlight appearance forms include an explicit
 blend mode. These probes do not test interactive actions, attachment playback,
 3D model decoding, printing or an entire subtype's conformance. The ZX client
 also checks multiple annotations, Unicode text, border styles and empty pages.
+
+## Interpreting the Linux score
+
+`npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
+checks 4,046 distinct entries. The 446 page checks overlap 364 of the 3,964
+structural checks. The other 3,600 entries have evidence for typed object
+reading only. The report separates `page_behavior_cases` and
+`object_structure_cases`. A full inventory score leaves
+`requirement_inventory_complete` false.
+
+`refresh.py` also derives `constraints.json` from the pinned archive. The
+Python fixtures use these constraints and the published type declarations,
+without importing the reader's generator or its compiled tables. For each
+of 613 models the probe reads four isolated objects by number. The oracle
+compares decoded values, array positions, wildcard matches and references.
+Variants include invalid choices or types, omitted keys and reversed reference
+constraints where applicable. The objects deliberately isolate fields from
+page traversal. They may violate cross-field and version rules. In particular,
+reading a key on a multimedia, encryption or signature dictionary establishes
+no playback, password handling or signature verification behavior.
+
+The separately compiled ZX client also checks `readObject` against reachable
+objects, missing required fields, the wrong container and invalid requests.

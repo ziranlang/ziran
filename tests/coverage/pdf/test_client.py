@@ -8,11 +8,16 @@ import tempfile
 from run import ROOT, document
 
 CLIENT = '''import { print } from "ziran";
-import { readPage } from "ziran/pdf/pdf";
+import { readPage, readObject } from "ziran/pdf/pdf";
 import source from "./fixture.pdf";
 const page = readPage(source, 0, 120);
 const next = readPage(source, 1, 120);
-print(JSON.stringify([source.mime, page, next, readPage(source, 2, 120)]));
+print(JSON.stringify([source.mime, page, next, readPage(source, 2, 120),
+  readObject(source, 0, "FileTrailer"), readObject(source, 1, "Catalog"),
+  readObject(source, 2, "PageTreeNodeRoot"), readObject(source, 8, "AnnotText"),
+  readObject(source, 8, "Catalog"), readObject(source, 4, "Stream"),
+  readObject(source, 1, "Unknown"), readObject(source, -1, "Catalog"),
+  readObject(source, 1, "Catalog", 1), readObject(source, 1.5, "Catalog")]));
 '''
 
 
@@ -30,7 +35,13 @@ def main():
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
         output = subprocess.check_output([compiler, 'run', image], cwd=ROOT, env=env, text=True)
-        mime, first, second, invalid = json.loads(output)
+        mime, first, second, invalid, *objects = json.loads(output)
+        trailer, catalog, tree, annotation, wrong = [{f['key']: f for f in fields} for fields in objects[:5]]
+        assert trailer['Root']['objectNumber'] == 1 and catalog['Pages']['objectNumber'] == 2
+        assert tree['Count']['value'] == '2' and tree['MediaBox']['value'] == '0 0 120 80'
+        assert annotation['Contents']['value'] == 'Café' and annotation['F']['value'] == '4'
+        assert wrong['Pages']['status'] == 'missing' and wrong['Type']['status'] == 'choice'
+        assert objects[5:] == [None] * 5, objects[5:]
         assert mime == 'application/pdf' and invalid is None, output
         for page, width, height, text in [(first, 120, 80, 'First'), (second, 40, 60, 'Two')]:
             assert page['count'] == 2 and page['width'] == width and page['height'] == height, output
@@ -43,7 +54,7 @@ def main():
                             flags=4, author='Ana', subject='Draft', opacity=0.5, color='#808080',
                             borderWidth=2, created='', modified=''), output
         assert square['subtype'] == 'Square' and square['borderWidth'] == 3 and square['color'] == '#ff0000', output
-        print('ZX PDF import, page dimensions, text, annotations, image replacement and out-of-range rejection passed')
+        print('ZX PDF import, typed objects, page dimensions, text, annotations, image replacement and out-of-range rejection passed')
 
 
 if __name__ == '__main__':

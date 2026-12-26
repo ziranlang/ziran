@@ -158,12 +158,20 @@ export async function javascript(
       item.sha256
     ]);
   const baseline = hashes(captured);
-  function verifyInputs(name: string, phase: string) {
-    const current = hashes(capture(name));
-    if (isDeepStrictEqual(baseline, current)) {
+  function verifyInputs(name: string, phase: string, afterExecution = false) {
+    // Compiler implementation files are read only while building the frozen
+    // executable. Keep checking the C99 include tree, SDK and every driver.
+    // A changed toolchain still requires explicit archive validation on import.
+    const live = ([file]: string[]) =>
+      !afterExecution ||
+      !file.startsWith("src/compiler/") ||
+      file.startsWith("src/compiler/frontends/c99/include/");
+    const before = baseline.filter(live);
+    const current = hashes(capture(name)).filter(live);
+    if (isDeepStrictEqual(before, current)) {
       return;
     }
-    const beforeHashes = Object.fromEntries(baseline);
+    const beforeHashes = Object.fromEntries(before);
     const afterHashes = Object.fromEntries(current);
     const changed = [
       ...new Set([...Object.keys(beforeHashes), ...Object.keys(afterHashes)])
@@ -271,7 +279,7 @@ export async function javascript(
   if (!isDeepStrictEqual(frozen, fingerprint())) {
     throw Error("Frozen JavaScript artifacts changed during measurement");
   }
-  verifyInputs("javascript-inputs-final.json", "during measurement");
+  verifyInputs("javascript-inputs-final.json", "during measurement", true);
   return Object.assign(results, {
     measurement: {
       capture: captured,

@@ -1,4 +1,4 @@
-# Covers: builtin.function
+# Covers: FunctionDef builtin.property
 class A:
     "cls"
     def m(self):

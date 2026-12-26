@@ -1,4 +1,4 @@
-# Covers: syntax.comprehension syntax.unpacking
+# Covers: ListComp Starred
 g = [(1, 2, 3), (4, 5, 6)]
 print([a for a, _, _ in g], {b: _ for _, b, _ in g}, list(_ for _, _, _ in g), [f() for f in [lambda: _ for _, _, _ in g]])
 def bad(f):

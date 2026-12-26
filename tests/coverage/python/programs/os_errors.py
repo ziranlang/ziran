@@ -1,3 +1,4 @@
+# Covers: builtin.OSError builtin.PermissionError builtin.FileNotFoundError builtin.ConnectionError
 for a in ((2, 'x'), (13, 'y', 'f'), (99, 'z'), (17, 'e', 'a', None, 'b'), ('m',), (2,)):
     e = OSError(*a); print(type(e).__name__, e, e.args, e.errno, e.strerror, e.filename)
 class My(OSError): pass

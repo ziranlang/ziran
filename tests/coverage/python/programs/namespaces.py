@@ -43,3 +43,4 @@ g.update(C1=1, C2=2)
 print(C1 + C2, 'C1' in g, g.pop('C1'), 'C1' in g, type(g), isinstance(g, dict))
 try: C1
 except NameError as e: print(e)
+print(__import__("math").floor(2.5))

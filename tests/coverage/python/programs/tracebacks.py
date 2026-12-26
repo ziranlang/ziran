@@ -1,3 +1,4 @@
+# Covers: stdlib.traceback
 import sys, traceback, types, io
 def lines(tb): return [(s.name, s.lineno) for s in traceback.extract_tb(tb)]
 def show(e, limit=None, chain=True):

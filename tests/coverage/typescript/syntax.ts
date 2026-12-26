@@ -447,6 +447,25 @@ export function main() {}`
     "function label(value: boolean | number) { const method: () => string = value.toLocaleString; return typeof method === 'function'; }",
     "PropertyAccessExpression"
   );
+  reject(
+    "no-infer-literal",
+    "declare function choose<T extends string>(a: T, b: NoInfer<T>): T; choose('one', 'two');",
+    "TS2345",
+    "TypeReference"
+  );
+  reject(
+    "no-infer-arity",
+    "type Bad = NoInfer<string, boolean>;",
+    "TS2314",
+    "TypeReference"
+  );
+  run(
+    "no-infer-value",
+    "const x: 'one' = choose('one', 'one'); print(x);",
+    "one",
+    "function choose<T extends string>(a: T, b: NoInfer<T>): T { return b; }",
+    "TypeReference"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

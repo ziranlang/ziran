@@ -25,3 +25,11 @@ Keep `results/paired` separate. The original B series stopped after nine pairs w
 ## Generated sheets on Omega
 
 B alone accepted 11 of 12 pairs. Eager trial 10 failed the frame sampling consistency check. Idle PSS medians were 193,346 and 192,266 KiB. Paired savings were 1,436 KiB (0.743%, interval 371 to 6,468, worst −2,509). Paired private dirty savings were 120 KiB and the candidate used six more CPU ticks at the median. Recalculation and undo intervals crossed zero. These are separate from the small inherited pilot.
+
+## Controls and limits
+
+The measured binary hashes are in each row. The host, guest and standalone image match `results/baseline/pilot-inputs.json`. The primary trials used the restored production compiler `255edc5d96d5` and a newly built `ziran-ui` (`1b3b56033ee9`). The standalone launch warm-up that rebuilt the UI is excluded. The two compilers used in the original baseline and this series differ, so comparisons stay within pairs. Run `python3 -B paired_audit.py` on the checked-in editor logs for independent order, identity, document digest, balance and arithmetic checks.
+
+Omega ran Linux 7.2.12+deb13-amd64 on x86-64 with a powersave governor, 100 ticks per second and ssconvert 1.12.57. During the primary series two ten-second memory pressure samples showed 0.02% and 0.36% some, 0% and 0.18% full. This was a shared machine. A concurrent sanitizer job was active and a compiler diagnostic ran from 04:37:38 to 04:37:50 UTC during pair 1 (zero-based). Unrelated UI processes are counted in `other_ui`. Keep those observations in the primary analysis. They limit timing attribution and may change proportional library costs. No isolated cgroup or continuous power trace was available for these runs.
+
+The first AB campaign in `results/editor` accepted 11 of 12 pairs. A UI rebuild changed the fingerprint during both arms of pair 11, which is excluded. Idle PSS medians were 337,353 and 337,359 KiB. Median paired savings were 1,208 KiB (interval −3,434 to 3,183, worst −14,735). The median of paired differences need not equal the difference of medians. This interrupted series remains exploratory. The standalone and guest bodies were reused from the measured build. The launcher rebuilt only host components.

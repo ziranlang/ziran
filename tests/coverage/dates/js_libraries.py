@@ -45,24 +45,31 @@ counts = {}
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
     project(folder)
-    source = (HERE / 'js_libraries.js').read_text()
-    typed = source.replace("function check(id, value)", "function check(id: string, value: unknown)")
-    typed = typed.replace("fns[key]", "(fns as any)[key]")
-    for zone in ['UTC', 'America/New_York']:
-        env = dict(os.environ, TZ=zone)
-        expected = subprocess.check_output(['node', '--input-type=module'], input=source, cwd=REF, text=True, env=env)
-        for entry in ['main.js', 'main.ts']:
-            (folder / entry).write_text(typed if entry.endswith('.ts') else source)
-            actual = subprocess.check_output([SDK / 'ziran', 'run', entry], cwd=folder, text=True, env=env)
-            if actual != expected:
-                from itertools import zip_longest
-                differences = [(n, a, b) for n, (a, b) in enumerate(zip_longest(expected.splitlines(), actual.splitlines())) if a != b]
-                print(len(differences), differences[:8])
-                raise SystemExit(zone + ' mismatch')
-            print(entry, zone, len(actual.splitlines()))
-        for row in actual.splitlines():
-            key = row.split('=', 1)[0]
-            counts[key] = counts.get(key, 0) + 1
+    probes = ['date_fns_calendar.js', 'js_libraries.js']
+    if '--calendar-only' in sys.argv:
+        probes = probes[:1]
+    for probe in probes:
+        source = (HERE / probe).read_text()
+        typed = source.replace("function check(id, value)", "function check(id: string, value: unknown)")
+        typed = typed.replace("fns[key]", "(fns as any)[key]")
+        for zone in ['UTC', 'America/New_York']:
+            env = dict(os.environ, TZ=zone)
+            expected = subprocess.check_output(['node', '--input-type=module'], input=source, cwd=REF, text=True, env=env)
+            for entry in ['main.js', 'main.ts']:
+                (folder / entry).write_text(typed if entry.endswith('.ts') else source)
+                actual = subprocess.check_output([SDK / 'ziran', 'run', entry], cwd=folder, text=True, env=env)
+                if actual != expected:
+                    from itertools import zip_longest
+                    differences = [(n, a, b) for n, (a, b) in enumerate(zip_longest(expected.splitlines(), actual.splitlines())) if a != b]
+                    print(len(differences), differences[:8])
+                    raise SystemExit(zone + ' mismatch')
+                print(entry, zone, len(actual.splitlines()))
+            for row in actual.splitlines():
+                key = row.split('=', 1)[0]
+                counts[key] = counts.get(key, 0) + 1
+if '--calendar-only' in sys.argv:
+    print(len(counts), 'calendar APIs')
+    raise SystemExit(0)
 for name, data in inventory.items():
     data['checks'] = {key: counts.pop(name + '.' + key) for key in data['members'] if name + '.' + key in counts}
     print(name, len(data['checks']), 'of', len(data['members']))

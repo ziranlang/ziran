@@ -8,8 +8,8 @@
       "key": "typescript",
       "language": "TypeScript",
       "file": "typescript.zx",
-      "bytes": 172,
-      "sha256": "52d0b25260e991dea32d60d42dacbe4bafa11e4fa2df6830b605d4fd526e3c2e",
+      "bytes": 180,
+      "sha256": "9893e19847fa1c2a65e1e46016a871087d83290cacc9599a995486302f38cc3b",
       "source": {
         "name": "main.ts",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/a4e134bf572b98bf349c6190da4f4509798d2d2d/examples/hello-world/main.ts",
@@ -69,6 +69,11 @@
           "table": "Locations",
           "offset": 168,
           "bytes": 4
+        },
+        {
+          "table": "Lines",
+          "offset": 172,
+          "bytes": 8
         }
       ],
       "fields": [
@@ -93,16 +98,16 @@
           "bytes": 4,
           "table": "Header",
           "field": "Header · total bytes",
-          "hex": "ac000000",
-          "meaning": "172 bytes"
+          "hex": "b4000000",
+          "meaning": "180 bytes"
         },
         {
           "offset": 12,
           "bytes": 4,
           "table": "Header",
           "field": "Header · features",
-          "hex": "07000000",
-          "meaning": "features 7"
+          "hex": "27000000",
+          "meaning": "features 39"
         },
         {
           "offset": 16,
@@ -495,6 +500,30 @@
           "field": "Locations · count",
           "hex": "00000000",
           "meaning": "0 locations"
+        },
+        {
+          "offset": 172,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · length",
+          "hex": "03000000",
+          "meaning": "3 bytes"
+        },
+        {
+          "offset": 176,
+          "bytes": 3,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "020233",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 179,
+          "bytes": 1,
+          "table": "Lines",
+          "field": "Lines · padding",
+          "hex": "00",
+          "meaning": "zero padding"
         }
       ]
     },
@@ -502,8 +531,8 @@
       "key": "tsx",
       "language": "TSX",
       "file": "tsx.zx",
-      "bytes": 172,
-      "sha256": "52d0b25260e991dea32d60d42dacbe4bafa11e4fa2df6830b605d4fd526e3c2e",
+      "bytes": 180,
+      "sha256": "9893e19847fa1c2a65e1e46016a871087d83290cacc9599a995486302f38cc3b",
       "source": {
         "name": "main.tsx",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/a4e134bf572b98bf349c6190da4f4509798d2d2d/examples/hello-world/main.tsx",
@@ -563,6 +592,11 @@
           "table": "Locations",
           "offset": 168,
           "bytes": 4
+        },
+        {
+          "table": "Lines",
+          "offset": 172,
+          "bytes": 8
         }
       ],
       "fields": [
@@ -587,16 +621,16 @@
           "bytes": 4,
           "table": "Header",
           "field": "Header · total bytes",
-          "hex": "ac000000",
-          "meaning": "172 bytes"
+          "hex": "b4000000",
+          "meaning": "180 bytes"
         },
         {
           "offset": 12,
           "bytes": 4,
           "table": "Header",
           "field": "Header · features",
-          "hex": "07000000",
-          "meaning": "features 7"
+          "hex": "27000000",
+          "meaning": "features 39"
         },
         {
           "offset": 16,
@@ -989,6 +1023,30 @@
           "field": "Locations · count",
           "hex": "00000000",
           "meaning": "0 locations"
+        },
+        {
+          "offset": 172,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · length",
+          "hex": "03000000",
+          "meaning": "3 bytes"
+        },
+        {
+          "offset": 176,
+          "bytes": 3,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "020233",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 179,
+          "bytes": 1,
+          "table": "Lines",
+          "field": "Lines · padding",
+          "hex": "00",
+          "meaning": "zero padding"
         }
       ],
       "differs": []
@@ -997,8 +1055,8 @@
       "key": "javascript",
       "language": "JavaScript",
       "file": "javascript.zx",
-      "bytes": 172,
-      "sha256": "52d0b25260e991dea32d60d42dacbe4bafa11e4fa2df6830b605d4fd526e3c2e",
+      "bytes": 180,
+      "sha256": "9893e19847fa1c2a65e1e46016a871087d83290cacc9599a995486302f38cc3b",
       "source": {
         "name": "main.js",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/a4e134bf572b98bf349c6190da4f4509798d2d2d/examples/hello-world/main.js",
@@ -1058,6 +1116,11 @@
           "table": "Locations",
           "offset": 168,
           "bytes": 4
+        },
+        {
+          "table": "Lines",
+          "offset": 172,
+          "bytes": 8
         }
       ],
       "fields": [
@@ -1082,16 +1145,16 @@
           "bytes": 4,
           "table": "Header",
           "field": "Header · total bytes",
-          "hex": "ac000000",
-          "meaning": "172 bytes"
+          "hex": "b4000000",
+          "meaning": "180 bytes"
         },
         {
           "offset": 12,
           "bytes": 4,
           "table": "Header",
           "field": "Header · features",
-          "hex": "07000000",
-          "meaning": "features 7"
+          "hex": "27000000",
+          "meaning": "features 39"
         },
         {
           "offset": 16,
@@ -1484,6 +1547,30 @@
           "field": "Locations · count",
           "hex": "00000000",
           "meaning": "0 locations"
+        },
+        {
+          "offset": 172,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · length",
+          "hex": "03000000",
+          "meaning": "3 bytes"
+        },
+        {
+          "offset": 176,
+          "bytes": 3,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "020233",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 179,
+          "bytes": 1,
+          "table": "Lines",
+          "field": "Lines · padding",
+          "hex": "00",
+          "meaning": "zero padding"
         }
       ],
       "differs": []
@@ -1492,8 +1579,8 @@
       "key": "lua",
       "language": "Lua",
       "file": "lua.zx",
-      "bytes": 172,
-      "sha256": "52d0b25260e991dea32d60d42dacbe4bafa11e4fa2df6830b605d4fd526e3c2e",
+      "bytes": 180,
+      "sha256": "9893e19847fa1c2a65e1e46016a871087d83290cacc9599a995486302f38cc3b",
       "source": {
         "name": "main.lua",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/a4e134bf572b98bf349c6190da4f4509798d2d2d/examples/hello-world/main.lua",
@@ -1553,6 +1640,11 @@
           "table": "Locations",
           "offset": 168,
           "bytes": 4
+        },
+        {
+          "table": "Lines",
+          "offset": 172,
+          "bytes": 8
         }
       ],
       "fields": [
@@ -1577,16 +1669,16 @@
           "bytes": 4,
           "table": "Header",
           "field": "Header · total bytes",
-          "hex": "ac000000",
-          "meaning": "172 bytes"
+          "hex": "b4000000",
+          "meaning": "180 bytes"
         },
         {
           "offset": 12,
           "bytes": 4,
           "table": "Header",
           "field": "Header · features",
-          "hex": "07000000",
-          "meaning": "features 7"
+          "hex": "27000000",
+          "meaning": "features 39"
         },
         {
           "offset": 16,
@@ -1979,6 +2071,30 @@
           "field": "Locations · count",
           "hex": "00000000",
           "meaning": "0 locations"
+        },
+        {
+          "offset": 172,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · length",
+          "hex": "03000000",
+          "meaning": "3 bytes"
+        },
+        {
+          "offset": 176,
+          "bytes": 3,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "020233",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 179,
+          "bytes": 1,
+          "table": "Lines",
+          "field": "Lines · padding",
+          "hex": "00",
+          "meaning": "zero padding"
         }
       ],
       "differs": []
@@ -1987,8 +2103,8 @@
       "key": "python",
       "language": "Python",
       "file": "python.zx",
-      "bytes": 172,
-      "sha256": "52d0b25260e991dea32d60d42dacbe4bafa11e4fa2df6830b605d4fd526e3c2e",
+      "bytes": 180,
+      "sha256": "9893e19847fa1c2a65e1e46016a871087d83290cacc9599a995486302f38cc3b",
       "source": {
         "name": "main.py",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/a4e134bf572b98bf349c6190da4f4509798d2d2d/examples/hello-world/main.py",
@@ -2048,6 +2164,11 @@
           "table": "Locations",
           "offset": 168,
           "bytes": 4
+        },
+        {
+          "table": "Lines",
+          "offset": 172,
+          "bytes": 8
         }
       ],
       "fields": [
@@ -2072,16 +2193,16 @@
           "bytes": 4,
           "table": "Header",
           "field": "Header · total bytes",
-          "hex": "ac000000",
-          "meaning": "172 bytes"
+          "hex": "b4000000",
+          "meaning": "180 bytes"
         },
         {
           "offset": 12,
           "bytes": 4,
           "table": "Header",
           "field": "Header · features",
-          "hex": "07000000",
-          "meaning": "features 7"
+          "hex": "27000000",
+          "meaning": "features 39"
         },
         {
           "offset": 16,
@@ -2474,6 +2595,30 @@
           "field": "Locations · count",
           "hex": "00000000",
           "meaning": "0 locations"
+        },
+        {
+          "offset": 172,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · length",
+          "hex": "03000000",
+          "meaning": "3 bytes"
+        },
+        {
+          "offset": 176,
+          "bytes": 3,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "020233",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 179,
+          "bytes": 1,
+          "table": "Lines",
+          "field": "Lines · padding",
+          "hex": "00",
+          "meaning": "zero padding"
         }
       ],
       "differs": []
@@ -2482,8 +2627,8 @@
       "key": "java",
       "language": "Java",
       "file": "java.zx",
-      "bytes": 172,
-      "sha256": "52d0b25260e991dea32d60d42dacbe4bafa11e4fa2df6830b605d4fd526e3c2e",
+      "bytes": 180,
+      "sha256": "5ea985b47be07f2042b19665074190324685090e9fc616ddbd7ef885e142628d",
       "source": {
         "name": "main.java",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/a4e134bf572b98bf349c6190da4f4509798d2d2d/examples/hello-world/main.java",
@@ -2543,6 +2688,11 @@
           "table": "Locations",
           "offset": 168,
           "bytes": 4
+        },
+        {
+          "table": "Lines",
+          "offset": 172,
+          "bytes": 8
         }
       ],
       "fields": [
@@ -2567,16 +2717,16 @@
           "bytes": 4,
           "table": "Header",
           "field": "Header · total bytes",
-          "hex": "ac000000",
-          "meaning": "172 bytes"
+          "hex": "b4000000",
+          "meaning": "180 bytes"
         },
         {
           "offset": 12,
           "bytes": 4,
           "table": "Header",
           "field": "Header · features",
-          "hex": "07000000",
-          "meaning": "features 7"
+          "hex": "27000000",
+          "meaning": "features 39"
         },
         {
           "offset": 16,
@@ -2969,16 +3119,42 @@
           "field": "Locations · count",
           "hex": "00000000",
           "meaning": "0 locations"
+        },
+        {
+          "offset": 172,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · length",
+          "hex": "03000000",
+          "meaning": "3 bytes"
+        },
+        {
+          "offset": 176,
+          "bytes": 3,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "020633",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 179,
+          "bytes": 1,
+          "table": "Lines",
+          "field": "Lines · padding",
+          "hex": "00",
+          "meaning": "zero padding"
         }
       ],
-      "differs": []
+      "differs": [
+        "Lines"
+      ]
     },
     {
       "key": "c",
       "language": "C",
       "file": "c.zx",
-      "bytes": 172,
-      "sha256": "52d0b25260e991dea32d60d42dacbe4bafa11e4fa2df6830b605d4fd526e3c2e",
+      "bytes": 180,
+      "sha256": "d3d0308e2b16d5c13a3e6825677f3b73e2c50d7d1a60857239559d5f4bd9094f",
       "source": {
         "name": "main.c",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/a4e134bf572b98bf349c6190da4f4509798d2d2d/examples/hello-world/main.c",
@@ -3038,6 +3214,11 @@
           "table": "Locations",
           "offset": 168,
           "bytes": 4
+        },
+        {
+          "table": "Lines",
+          "offset": 172,
+          "bytes": 8
         }
       ],
       "fields": [
@@ -3062,16 +3243,16 @@
           "bytes": 4,
           "table": "Header",
           "field": "Header · total bytes",
-          "hex": "ac000000",
-          "meaning": "172 bytes"
+          "hex": "b4000000",
+          "meaning": "180 bytes"
         },
         {
           "offset": 12,
           "bytes": 4,
           "table": "Header",
           "field": "Header · features",
-          "hex": "07000000",
-          "meaning": "features 7"
+          "hex": "27000000",
+          "meaning": "features 39"
         },
         {
           "offset": 16,
@@ -3464,9 +3645,35 @@
           "field": "Locations · count",
           "hex": "00000000",
           "meaning": "0 locations"
+        },
+        {
+          "offset": 172,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · length",
+          "hex": "03000000",
+          "meaning": "3 bytes"
+        },
+        {
+          "offset": 176,
+          "bytes": 3,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "020833",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 179,
+          "bytes": 1,
+          "table": "Lines",
+          "field": "Lines · padding",
+          "hex": "00",
+          "meaning": "zero padding"
         }
       ],
-      "differs": []
+      "differs": [
+        "Lines"
+      ]
     }
   ]
 }

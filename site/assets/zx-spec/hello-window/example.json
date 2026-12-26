@@ -8,8 +8,8 @@
       "key": "tsx",
       "language": "TSX",
       "file": "tsx.zx",
-      "bytes": 660,
-      "sha256": "361049ccd39565224591b24db931b2a2b7d12033013f499d099d1b527ee06e02",
+      "bytes": 676,
+      "sha256": "be24ff01574e29573583d7c3433582c7e46487d286d92e6d1b866d53fe743927",
       "source": {
         "name": "main.tsx",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/326294b2afe80206abf3293a21c52469cef6aad3/examples/hello-window/main.tsx",
@@ -74,6 +74,11 @@
           "table": "Locations",
           "offset": 656,
           "bytes": 4
+        },
+        {
+          "table": "Lines",
+          "offset": 660,
+          "bytes": 16
         }
       ],
       "fields": [
@@ -98,16 +103,16 @@
           "bytes": 4,
           "table": "Header",
           "field": "Header · total bytes",
-          "hex": "94020000",
-          "meaning": "660 bytes"
+          "hex": "a4020000",
+          "meaning": "676 bytes"
         },
         {
           "offset": 12,
           "bytes": 4,
           "table": "Header",
           "field": "Header · features",
-          "hex": "07000000",
-          "meaning": "features 7"
+          "hex": "27000000",
+          "meaning": "features 39"
         },
         {
           "offset": 16,
@@ -2300,6 +2305,46 @@
           "field": "Locations · count",
           "hex": "00000000",
           "meaning": "0 locations"
+        },
+        {
+          "offset": 660,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · length",
+          "hex": "0a000000",
+          "meaning": "10 bytes"
+        },
+        {
+          "offset": 664,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "06060f10",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 668,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "004b2500",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 672,
+          "bytes": 2,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "0000",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 674,
+          "bytes": 2,
+          "table": "Lines",
+          "field": "Lines · padding",
+          "hex": "0000",
+          "meaning": "zero padding"
         }
       ]
     },
@@ -2307,8 +2352,8 @@
       "key": "jsx",
       "language": "JSX",
       "file": "jsx.zx",
-      "bytes": 660,
-      "sha256": "361049ccd39565224591b24db931b2a2b7d12033013f499d099d1b527ee06e02",
+      "bytes": 676,
+      "sha256": "be24ff01574e29573583d7c3433582c7e46487d286d92e6d1b866d53fe743927",
       "source": {
         "name": "main.jsx",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/326294b2afe80206abf3293a21c52469cef6aad3/examples/hello-window/main.jsx",
@@ -2373,6 +2418,11 @@
           "table": "Locations",
           "offset": 656,
           "bytes": 4
+        },
+        {
+          "table": "Lines",
+          "offset": 660,
+          "bytes": 16
         }
       ],
       "fields": [
@@ -2397,16 +2447,16 @@
           "bytes": 4,
           "table": "Header",
           "field": "Header · total bytes",
-          "hex": "94020000",
-          "meaning": "660 bytes"
+          "hex": "a4020000",
+          "meaning": "676 bytes"
         },
         {
           "offset": 12,
           "bytes": 4,
           "table": "Header",
           "field": "Header · features",
-          "hex": "07000000",
-          "meaning": "features 7"
+          "hex": "27000000",
+          "meaning": "features 39"
         },
         {
           "offset": 16,
@@ -4599,6 +4649,46 @@
           "field": "Locations · count",
           "hex": "00000000",
           "meaning": "0 locations"
+        },
+        {
+          "offset": 660,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · length",
+          "hex": "0a000000",
+          "meaning": "10 bytes"
+        },
+        {
+          "offset": 664,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "06060f10",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 668,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "004b2500",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 672,
+          "bytes": 2,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "0000",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 674,
+          "bytes": 2,
+          "table": "Lines",
+          "field": "Lines · padding",
+          "hex": "0000",
+          "meaning": "zero padding"
         }
       ],
       "differs": []
@@ -4607,8 +4697,8 @@
       "key": "lua",
       "language": "Lua",
       "file": "lua.zx",
-      "bytes": 96188,
-      "sha256": "17610459f699944d1fb01d17bd41a1bb62b4bd9a9f8c05757ad7ffe249c76bc9",
+      "bytes": 76956,
+      "sha256": "bb8027f04c1bdf08661d82a93a852965f90c7a3cc6520912303e242cbdc2fa95",
       "source": {
         "name": "main.lua",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/326294b2afe80206abf3293a21c52469cef6aad3/examples/hello-window/main.lua",
@@ -4619,7 +4709,6 @@
         "package://ziran/react/binds.c",
         "package://ziran/react/index.c",
         "package://ziran/lua/state.c",
-        "package://ziran/lua/number_format.c",
         "package://ziran/lua/location.c",
         "package://ziran/lua/lua.c",
         "package://ziran/lua/text.c",
@@ -4628,7 +4717,7 @@
         "package://ziran/lua/table.c",
         "main"
       ],
-      "functions": 181,
+      "functions": 169,
       "tables": [
         {
           "table": "Header",
@@ -4638,51 +4727,51 @@
         {
           "table": "Text",
           "offset": 16,
-          "bytes": 5084
+          "bytes": 5412
         },
         {
           "table": "Bytes",
-          "offset": 5100,
+          "offset": 5428,
           "bytes": 4
         },
         {
           "table": "Signatures",
-          "offset": 5104,
-          "bytes": 1004
+          "offset": 5432,
+          "bytes": 1012
         },
         {
           "table": "Descriptors",
-          "offset": 6108,
+          "offset": 6444,
           "bytes": 12
         },
         {
           "table": "Imports",
-          "offset": 6120,
+          "offset": 6456,
           "bytes": 4
         },
         {
           "table": "Modules",
-          "offset": 6124,
-          "bytes": 3324
+          "offset": 6460,
+          "bytes": 3404
         },
         {
           "table": "Functions",
-          "offset": 9448,
-          "bytes": 86692
+          "offset": 9864,
+          "bytes": 67044
         },
         {
           "table": "Resources",
-          "offset": 96140,
+          "offset": 76908,
           "bytes": 4
         },
         {
           "table": "Entry",
-          "offset": 96144,
+          "offset": 76912,
           "bytes": 12
         },
         {
           "table": "Locations",
-          "offset": 96156,
+          "offset": 76924,
           "bytes": 32
         }
       ],
@@ -4693,15 +4782,16 @@
         "Modules",
         "Functions",
         "Entry",
-        "Locations"
+        "Locations",
+        "Lines"
       ]
     },
     {
       "key": "python",
       "language": "Python",
       "file": "python.zx",
-      "bytes": 372476,
-      "sha256": "1b6247f5895874bb8bc0b26c5f3948fb0b69ee105f13b1c85ddb86b5777b43a3",
+      "bytes": 6728,
+      "sha256": "326403147170e356c8cd47f403ef5205fc9146bba00817ebe24283d5bdd04205",
       "source": {
         "name": "main.py",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/326294b2afe80206abf3293a21c52469cef6aad3/examples/hello-window/main.py",
@@ -4711,23 +4801,9 @@
         "package://ziran/react/react.c",
         "package://ziran/react/binds.c",
         "package://ziran/react/index.c",
-        "package://ziran/python/dictionary.c",
-        "package://ziran/python/exception_registry.c",
-        "package://ziran/python/floats.c",
-        "package://ziran/python/slices.c",
-        "package://ziran/python/string_methods.c",
-        "package://ziran/python/edge.c",
-        "package://ziran/python/typed_import.c",
-        "package://ziran/python/system.c",
-        "package://ziran/javascript/object.c",
-        "package://ziran/javascript/reflect.c",
-        "package://ziran/javascript/primitive.c",
-        "package://ziran/javascript/function.c",
-        "main",
-        "package://ziran/javascript/operands.c",
-        "package://ziran/javascript/operators.c"
+        "main"
       ],
-      "functions": 753,
+      "functions": 22,
       "tables": [
         {
           "table": "Header",
@@ -4737,51 +4813,56 @@
         {
           "table": "Text",
           "offset": 16,
-          "bytes": 26404
+          "bytes": 1204
         },
         {
           "table": "Bytes",
-          "offset": 26420,
+          "offset": 1220,
           "bytes": 4
         },
         {
           "table": "Signatures",
-          "offset": 26424,
-          "bytes": 2020
+          "offset": 1224,
+          "bytes": 152
         },
         {
           "table": "Descriptors",
-          "offset": 28444,
+          "offset": 1376,
           "bytes": 28
         },
         {
           "table": "Imports",
-          "offset": 28472,
+          "offset": 1404,
           "bytes": 4
         },
         {
           "table": "Modules",
-          "offset": 28476,
-          "bytes": 3420
+          "offset": 1408,
+          "bytes": 1156
         },
         {
           "table": "Functions",
-          "offset": 31896,
-          "bytes": 340532
+          "offset": 2564,
+          "bytes": 4084
         },
         {
           "table": "Resources",
-          "offset": 372428,
+          "offset": 6648,
           "bytes": 4
         },
         {
           "table": "Entry",
-          "offset": 372432,
+          "offset": 6652,
           "bytes": 12
         },
         {
           "table": "Locations",
-          "offset": 372444,
+          "offset": 6664,
+          "bytes": 32
+        },
+        {
+          "table": "Lines",
+          "offset": 6696,
           "bytes": 32
         }
       ],
@@ -4793,21 +4874,23 @@
         "Modules",
         "Functions",
         "Entry",
-        "Locations"
+        "Locations",
+        "Lines"
       ]
     },
     {
       "key": "java",
       "language": "Java",
       "file": "java.zx",
-      "bytes": 52412,
-      "sha256": "857a13c5950d6df603a617a06e9e91b1f45b05623c686c4bd28f83f5fdf96673",
+      "bytes": 71004,
+      "sha256": "cdde80cbaa4101344c9a90e3049febdc692f15d89c32e5d18f69bb19f3842ae7",
       "source": {
         "name": "Main.java",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/326294b2afe80206abf3293a21c52469cef6aad3/examples/hello-window/Main.java",
         "text": "import ziran.React;\n\npublic class Main {\n    public static Object zx_view() {\n        return React.createElement(\"window\",\n            React.props(\"title\", \"hello\", \"w\", 320, \"h\", 200, \"bg\", \"#101010\"),\n            React.createElement(\"div\", React.props(\"padding\", 20),\n                React.createElement(\"h1\", React.props(\"color\", \"#fff\"), \"hello world\")));\n    }\n}\n"
       },
       "modules": [
+        "package://ziran/javascript/parents.c",
         "package://ziran/react/react.c",
         "package://ziran/react/binds.c",
         "package://ziran/react/index.c",
@@ -4815,7 +4898,7 @@
         "package://ziran/react/java.ts",
         "Main"
       ],
-      "functions": 123,
+      "functions": 184,
       "tables": [
         {
           "table": "Header",
@@ -4825,52 +4908,62 @@
         {
           "table": "Text",
           "offset": 16,
-          "bytes": 6416
+          "bytes": 9324
         },
         {
           "table": "Bytes",
-          "offset": 6432,
+          "offset": 9340,
           "bytes": 4
         },
         {
           "table": "Signatures",
-          "offset": 6436,
-          "bytes": 628
+          "offset": 9344,
+          "bytes": 776
         },
         {
           "table": "Descriptors",
-          "offset": 7064,
+          "offset": 10120,
           "bytes": 112
         },
         {
           "table": "Imports",
-          "offset": 7176,
+          "offset": 10232,
           "bytes": 4
         },
         {
           "table": "Modules",
-          "offset": 7180,
-          "bytes": 1340
+          "offset": 10236,
+          "bytes": 2004
         },
         {
           "table": "Functions",
-          "offset": 8520,
-          "bytes": 43844
+          "offset": 12240,
+          "bytes": 58104
         },
         {
           "table": "Resources",
-          "offset": 52364,
+          "offset": 70344,
           "bytes": 4
         },
         {
           "table": "Entry",
-          "offset": 52368,
+          "offset": 70348,
           "bytes": 12
         },
         {
           "table": "Locations",
-          "offset": 52380,
+          "offset": 70360,
           "bytes": 32
+        },
+        {
+          "table": "Parents",
+          "offset": 70392,
+          "bytes": 384
+        },
+        {
+          "table": "Lines",
+          "offset": 70776,
+          "bytes": 228
         }
       ],
       "differs": [
@@ -4881,15 +4974,17 @@
         "Modules",
         "Functions",
         "Entry",
-        "Locations"
+        "Locations",
+        "Parents",
+        "Lines"
       ]
     },
     {
       "key": "c",
       "language": "C",
       "file": "c.zx",
-      "bytes": 632,
-      "sha256": "344d4d9224538640b4186365cdeab3fc78ab3f5bf4799268804093ede96ac68b",
+      "bytes": 640,
+      "sha256": "9ae5afcad6f1b96177fa43783348584c5f72e75e0567020dcd7951e30d8cd7af",
       "source": {
         "name": "main.c",
         "url": "https://git.waozi.xyz/ziran/ziran/src/commit/326294b2afe80206abf3293a21c52469cef6aad3/examples/hello-window/main.c",
@@ -4938,22 +5033,27 @@
         {
           "table": "Functions",
           "offset": 312,
-          "bytes": 272
+          "bytes": 268
         },
         {
           "table": "Resources",
-          "offset": 584,
+          "offset": 580,
           "bytes": 4
         },
         {
           "table": "Entry",
-          "offset": 588,
+          "offset": 584,
           "bytes": 12
         },
         {
           "table": "Locations",
-          "offset": 600,
+          "offset": 596,
           "bytes": 32
+        },
+        {
+          "table": "Lines",
+          "offset": 628,
+          "bytes": 12
         }
       ],
       "fields": [
@@ -4978,16 +5078,16 @@
           "bytes": 4,
           "table": "Header",
           "field": "Header · total bytes",
-          "hex": "78020000",
-          "meaning": "632 bytes"
+          "hex": "80020000",
+          "meaning": "640 bytes"
         },
         {
           "offset": 12,
           "bytes": 4,
           "table": "Header",
           "field": "Header · features",
-          "hex": "07000000",
-          "meaning": "features 7"
+          "hex": "27000000",
+          "meaning": "features 39"
         },
         {
           "offset": 16,
@@ -5594,8 +5694,8 @@
           "bytes": 4,
           "table": "Functions",
           "field": "Functions · byte length",
-          "hex": "b0000000",
-          "meaning": "176 bytes"
+          "hex": "ac000000",
+          "meaning": "172 bytes"
         },
         {
           "offset": 320,
@@ -5650,16 +5750,16 @@
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · instructions",
-          "hex": "26",
-          "meaning": "instructions count byte 38"
+          "hex": "24",
+          "meaning": "instructions count byte 36"
         },
         {
           "offset": 342,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
-          "hex": "3d40",
-          "meaning": "line"
+          "hex": "8244",
+          "meaning": "text.const"
         },
         {
           "offset": 344,
@@ -5674,16 +5774,16 @@
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
-          "hex": "3d40",
-          "meaning": "line"
+          "hex": "0644",
+          "meaning": "box"
         },
         {
           "offset": 347,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
-          "hex": "04",
-          "meaning": "stored 4"
+          "hex": "00",
+          "meaning": "stored 0"
         },
         {
           "offset": 348,
@@ -5698,8 +5798,8 @@
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
-          "hex": "03",
-          "meaning": "stored 3"
+          "hex": "05",
+          "meaning": "stored 5"
         },
         {
           "offset": 351,
@@ -5714,43 +5814,11 @@
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
-          "hex": "00",
-          "meaning": "stored 0"
-        },
-        {
-          "offset": 354,
-          "bytes": 2,
-          "table": "Functions",
-          "field": "Functions · instruction",
-          "hex": "8244",
-          "meaning": "text.const"
-        },
-        {
-          "offset": 356,
-          "bytes": 1,
-          "table": "Functions",
-          "field": "Functions · operand",
-          "hex": "05",
-          "meaning": "stored 5"
-        },
-        {
-          "offset": 357,
-          "bytes": 2,
-          "table": "Functions",
-          "field": "Functions · instruction",
-          "hex": "0644",
-          "meaning": "box"
-        },
-        {
-          "offset": 359,
-          "bytes": 1,
-          "table": "Functions",
-          "field": "Functions · operand",
           "hex": "02",
           "meaning": "stored 2"
         },
         {
-          "offset": 360,
+          "offset": 354,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -5758,7 +5826,7 @@
           "meaning": "const"
         },
         {
-          "offset": 362,
+          "offset": 356,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5766,7 +5834,7 @@
           "meaning": "stored 320"
         },
         {
-          "offset": 364,
+          "offset": 358,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -5774,7 +5842,7 @@
           "meaning": "convert"
         },
         {
-          "offset": 366,
+          "offset": 360,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5782,7 +5850,7 @@
           "meaning": "stored 3"
         },
         {
-          "offset": 367,
+          "offset": 361,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5790,7 +5858,7 @@
           "meaning": "stored 4"
         },
         {
-          "offset": 368,
+          "offset": 362,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -5798,7 +5866,7 @@
           "meaning": "const"
         },
         {
-          "offset": 370,
+          "offset": 364,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5806,7 +5874,7 @@
           "meaning": "stored 200"
         },
         {
-          "offset": 371,
+          "offset": 365,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -5814,7 +5882,7 @@
           "meaning": "convert"
         },
         {
-          "offset": 373,
+          "offset": 367,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5822,7 +5890,7 @@
           "meaning": "stored 3"
         },
         {
-          "offset": 374,
+          "offset": 368,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5830,7 +5898,7 @@
           "meaning": "stored 6"
         },
         {
-          "offset": 375,
+          "offset": 369,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -5838,12 +5906,44 @@
           "meaning": "text.const"
         },
         {
-          "offset": 377,
+          "offset": 371,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
           "hex": "09",
           "meaning": "stored 9"
+        },
+        {
+          "offset": 372,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 374,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "08",
+          "meaning": "stored 8"
+        },
+        {
+          "offset": 375,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 377,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "05",
+          "meaning": "stored 5"
         },
         {
           "offset": 378,
@@ -5858,43 +5958,11 @@
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
-          "hex": "08",
-          "meaning": "stored 8"
-        },
-        {
-          "offset": 381,
-          "bytes": 2,
-          "table": "Functions",
-          "field": "Functions · instruction",
-          "hex": "0644",
-          "meaning": "box"
-        },
-        {
-          "offset": 383,
-          "bytes": 1,
-          "table": "Functions",
-          "field": "Functions · operand",
-          "hex": "05",
-          "meaning": "stored 5"
-        },
-        {
-          "offset": 384,
-          "bytes": 2,
-          "table": "Functions",
-          "field": "Functions · instruction",
-          "hex": "0644",
-          "meaning": "box"
-        },
-        {
-          "offset": 386,
-          "bytes": 1,
-          "table": "Functions",
-          "field": "Functions · operand",
           "hex": "07",
           "meaning": "stored 7"
         },
         {
-          "offset": 387,
+          "offset": 381,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -5902,7 +5970,7 @@
           "meaning": "intrinsic"
         },
         {
-          "offset": 389,
+          "offset": 383,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · extended count",
@@ -5910,7 +5978,7 @@
           "meaning": "count byte 9"
         },
         {
-          "offset": 390,
+          "offset": 384,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5918,7 +5986,7 @@
           "meaning": "stored 21"
         },
         {
-          "offset": 391,
+          "offset": 385,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5926,7 +5994,7 @@
           "meaning": "stored 4"
         },
         {
-          "offset": 392,
+          "offset": 386,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5934,7 +6002,7 @@
           "meaning": "stored 3"
         },
         {
-          "offset": 393,
+          "offset": 387,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5942,7 +6010,7 @@
           "meaning": "stored 6"
         },
         {
-          "offset": 394,
+          "offset": 388,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5950,7 +6018,7 @@
           "meaning": "stored 10"
         },
         {
-          "offset": 395,
+          "offset": 389,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5958,7 +6026,7 @@
           "meaning": "stored 7"
         },
         {
-          "offset": 396,
+          "offset": 390,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5966,7 +6034,7 @@
           "meaning": "stored 11"
         },
         {
-          "offset": 397,
+          "offset": 391,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5974,7 +6042,7 @@
           "meaning": "stored 8"
         },
         {
-          "offset": 398,
+          "offset": 392,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5982,7 +6050,7 @@
           "meaning": "stored 9"
         },
         {
-          "offset": 399,
+          "offset": 393,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -5990,7 +6058,7 @@
           "meaning": "text.const"
         },
         {
-          "offset": 401,
+          "offset": 395,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -5998,7 +6066,7 @@
           "meaning": "stored 10"
         },
         {
-          "offset": 402,
+          "offset": 396,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6006,7 +6074,7 @@
           "meaning": "box"
         },
         {
-          "offset": 404,
+          "offset": 398,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6014,7 +6082,7 @@
           "meaning": "stored 13"
         },
         {
-          "offset": 405,
+          "offset": 399,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6022,7 +6090,7 @@
           "meaning": "const"
         },
         {
-          "offset": 407,
+          "offset": 401,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6030,7 +6098,7 @@
           "meaning": "stored 20"
         },
         {
-          "offset": 408,
+          "offset": 402,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6038,7 +6106,7 @@
           "meaning": "convert"
         },
         {
-          "offset": 410,
+          "offset": 404,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6046,7 +6114,7 @@
           "meaning": "stored 3"
         },
         {
-          "offset": 411,
+          "offset": 405,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6054,7 +6122,7 @@
           "meaning": "stored 15"
         },
         {
-          "offset": 412,
+          "offset": 406,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6062,7 +6130,7 @@
           "meaning": "box"
         },
         {
-          "offset": 414,
+          "offset": 408,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6070,7 +6138,7 @@
           "meaning": "stored 16"
         },
         {
-          "offset": 415,
+          "offset": 409,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6078,7 +6146,7 @@
           "meaning": "intrinsic"
         },
         {
-          "offset": 417,
+          "offset": 411,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · extended count",
@@ -6086,7 +6154,7 @@
           "meaning": "count byte 3"
         },
         {
-          "offset": 418,
+          "offset": 412,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6094,7 +6162,7 @@
           "meaning": "stored 21"
         },
         {
-          "offset": 419,
+          "offset": 413,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6102,12 +6170,44 @@
           "meaning": "stored 11"
         },
         {
-          "offset": 420,
+          "offset": 414,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
           "hex": "11",
           "meaning": "stored 17"
+        },
+        {
+          "offset": 415,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "8244",
+          "meaning": "text.const"
+        },
+        {
+          "offset": 417,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "0c",
+          "meaning": "stored 12"
+        },
+        {
+          "offset": 418,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0644",
+          "meaning": "box"
+        },
+        {
+          "offset": 420,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "13",
+          "meaning": "stored 19"
         },
         {
           "offset": 421,
@@ -6122,8 +6222,8 @@
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
-          "hex": "0c",
-          "meaning": "stored 12"
+          "hex": "0e",
+          "meaning": "stored 14"
         },
         {
           "offset": 424,
@@ -6138,43 +6238,11 @@
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
-          "hex": "13",
-          "meaning": "stored 19"
-        },
-        {
-          "offset": 427,
-          "bytes": 2,
-          "table": "Functions",
-          "field": "Functions · instruction",
-          "hex": "8244",
-          "meaning": "text.const"
-        },
-        {
-          "offset": 429,
-          "bytes": 1,
-          "table": "Functions",
-          "field": "Functions · operand",
-          "hex": "0e",
-          "meaning": "stored 14"
-        },
-        {
-          "offset": 430,
-          "bytes": 2,
-          "table": "Functions",
-          "field": "Functions · instruction",
-          "hex": "0644",
-          "meaning": "box"
-        },
-        {
-          "offset": 432,
-          "bytes": 1,
-          "table": "Functions",
-          "field": "Functions · operand",
           "hex": "15",
           "meaning": "stored 21"
         },
         {
-          "offset": 433,
+          "offset": 427,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6182,7 +6250,7 @@
           "meaning": "intrinsic"
         },
         {
-          "offset": 435,
+          "offset": 429,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · extended count",
@@ -6190,7 +6258,7 @@
           "meaning": "count byte 3"
         },
         {
-          "offset": 436,
+          "offset": 430,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6198,7 +6266,7 @@
           "meaning": "stored 21"
         },
         {
-          "offset": 437,
+          "offset": 431,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6206,7 +6274,7 @@
           "meaning": "stored 13"
         },
         {
-          "offset": 438,
+          "offset": 432,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6214,7 +6282,7 @@
           "meaning": "stored 22"
         },
         {
-          "offset": 439,
+          "offset": 433,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6222,7 +6290,7 @@
           "meaning": "text.const"
         },
         {
-          "offset": 441,
+          "offset": 435,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6230,7 +6298,7 @@
           "meaning": "stored 15"
         },
         {
-          "offset": 442,
+          "offset": 436,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6238,7 +6306,7 @@
           "meaning": "box"
         },
         {
-          "offset": 444,
+          "offset": 438,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6246,7 +6314,7 @@
           "meaning": "stored 24"
         },
         {
-          "offset": 445,
+          "offset": 439,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6254,7 +6322,7 @@
           "meaning": "intrinsic"
         },
         {
-          "offset": 447,
+          "offset": 441,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6262,7 +6330,7 @@
           "meaning": "stored 20"
         },
         {
-          "offset": 448,
+          "offset": 442,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6270,7 +6338,7 @@
           "meaning": "stored 25"
         },
         {
-          "offset": 449,
+          "offset": 443,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6278,7 +6346,7 @@
           "meaning": "intrinsic"
         },
         {
-          "offset": 451,
+          "offset": 445,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6286,7 +6354,7 @@
           "meaning": "stored 24"
         },
         {
-          "offset": 452,
+          "offset": 446,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6294,7 +6362,7 @@
           "meaning": "stored 4"
         },
         {
-          "offset": 453,
+          "offset": 447,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6302,7 +6370,7 @@
           "meaning": "intrinsic"
         },
         {
-          "offset": 455,
+          "offset": 449,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · extended count",
@@ -6310,7 +6378,7 @@
           "meaning": "count byte 5"
         },
         {
-          "offset": 456,
+          "offset": 450,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6318,7 +6386,7 @@
           "meaning": "stored 17"
         },
         {
-          "offset": 457,
+          "offset": 451,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6326,7 +6394,7 @@
           "meaning": "stored 27"
         },
         {
-          "offset": 458,
+          "offset": 452,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6334,7 +6402,7 @@
           "meaning": "stored 20"
         },
         {
-          "offset": 459,
+          "offset": 453,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6342,7 +6410,7 @@
           "meaning": "stored 23"
         },
         {
-          "offset": 460,
+          "offset": 454,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6350,7 +6418,7 @@
           "meaning": "stored 26"
         },
         {
-          "offset": 461,
+          "offset": 455,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6358,7 +6426,7 @@
           "meaning": "intrinsic"
         },
         {
-          "offset": 463,
+          "offset": 457,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6366,7 +6434,7 @@
           "meaning": "stored 20"
         },
         {
-          "offset": 464,
+          "offset": 458,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6374,7 +6442,7 @@
           "meaning": "stored 28"
         },
         {
-          "offset": 465,
+          "offset": 459,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6382,7 +6450,7 @@
           "meaning": "intrinsic"
         },
         {
-          "offset": 467,
+          "offset": 461,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6390,7 +6458,7 @@
           "meaning": "stored 24"
         },
         {
-          "offset": 468,
+          "offset": 462,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6398,7 +6466,7 @@
           "meaning": "stored 4"
         },
         {
-          "offset": 469,
+          "offset": 463,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6406,7 +6474,7 @@
           "meaning": "intrinsic"
         },
         {
-          "offset": 471,
+          "offset": 465,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · extended count",
@@ -6414,7 +6482,7 @@
           "meaning": "count byte 5"
         },
         {
-          "offset": 472,
+          "offset": 466,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6422,7 +6490,7 @@
           "meaning": "stored 17"
         },
         {
-          "offset": 473,
+          "offset": 467,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6430,7 +6498,7 @@
           "meaning": "stored 30"
         },
         {
-          "offset": 474,
+          "offset": 468,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6438,7 +6506,7 @@
           "meaning": "stored 14"
         },
         {
-          "offset": 475,
+          "offset": 469,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6446,7 +6514,7 @@
           "meaning": "stored 18"
         },
         {
-          "offset": 476,
+          "offset": 470,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6454,7 +6522,7 @@
           "meaning": "stored 29"
         },
         {
-          "offset": 477,
+          "offset": 471,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6462,7 +6530,7 @@
           "meaning": "intrinsic"
         },
         {
-          "offset": 479,
+          "offset": 473,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6470,7 +6538,7 @@
           "meaning": "stored 20"
         },
         {
-          "offset": 480,
+          "offset": 474,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6478,7 +6546,7 @@
           "meaning": "stored 31"
         },
         {
-          "offset": 481,
+          "offset": 475,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6486,7 +6554,7 @@
           "meaning": "intrinsic"
         },
         {
-          "offset": 483,
+          "offset": 477,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6494,7 +6562,7 @@
           "meaning": "stored 24"
         },
         {
-          "offset": 484,
+          "offset": 478,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6502,7 +6570,7 @@
           "meaning": "stored 4"
         },
         {
-          "offset": 485,
+          "offset": 479,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6510,7 +6578,7 @@
           "meaning": "intrinsic"
         },
         {
-          "offset": 487,
+          "offset": 481,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · extended count",
@@ -6518,7 +6586,7 @@
           "meaning": "count byte 5"
         },
         {
-          "offset": 488,
+          "offset": 482,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6526,7 +6594,7 @@
           "meaning": "stored 17"
         },
         {
-          "offset": 489,
+          "offset": 483,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6534,7 +6602,7 @@
           "meaning": "stored 33"
         },
         {
-          "offset": 490,
+          "offset": 484,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6542,7 +6610,7 @@
           "meaning": "stored 1"
         },
         {
-          "offset": 491,
+          "offset": 485,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6550,7 +6618,7 @@
           "meaning": "stored 12"
         },
         {
-          "offset": 492,
+          "offset": 486,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6558,7 +6626,7 @@
           "meaning": "stored 32"
         },
         {
-          "offset": 493,
+          "offset": 487,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6566,7 +6634,7 @@
           "meaning": "return"
         },
         {
-          "offset": 495,
+          "offset": 489,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6574,7 +6642,15 @@
           "meaning": "stored 34"
         },
         {
-          "offset": 496,
+          "offset": 490,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · padding",
+          "hex": "0000",
+          "meaning": "zero padding"
+        },
+        {
+          "offset": 492,
           "bytes": 4,
           "table": "Functions",
           "field": "Functions · byte length",
@@ -6582,7 +6658,7 @@
           "meaning": "84 bytes"
         },
         {
-          "offset": 500,
+          "offset": 496,
           "bytes": 4,
           "table": "Functions",
           "field": "Functions · owner",
@@ -6590,7 +6666,7 @@
           "meaning": "module 0"
         },
         {
-          "offset": 504,
+          "offset": 500,
           "bytes": 4,
           "table": "Functions",
           "field": "Functions · name",
@@ -6598,7 +6674,7 @@
           "meaning": "name “__c_init”"
         },
         {
-          "offset": 508,
+          "offset": 504,
           "bytes": 4,
           "table": "Functions",
           "field": "Functions · signature",
@@ -6606,7 +6682,7 @@
           "meaning": "() → void"
         },
         {
-          "offset": 512,
+          "offset": 508,
           "bytes": 4,
           "table": "Functions",
           "field": "Functions · captures",
@@ -6614,7 +6690,7 @@
           "meaning": "0 captures"
         },
         {
-          "offset": 516,
+          "offset": 512,
           "bytes": 4,
           "table": "Functions",
           "field": "Functions · blocks",
@@ -6622,7 +6698,7 @@
           "meaning": "3 blocks"
         },
         {
-          "offset": 520,
+          "offset": 516,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · block params",
@@ -6630,7 +6706,7 @@
           "meaning": "block params count byte 0"
         },
         {
-          "offset": 521,
+          "offset": 517,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · instructions",
@@ -6638,12 +6714,36 @@
           "meaning": "instructions count byte 4"
         },
         {
-          "offset": 522,
+          "offset": 518,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
           "hex": "1e82",
           "meaning": "global.get"
+        },
+        {
+          "offset": 520,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 521,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · operand",
+          "hex": "00",
+          "meaning": "stored 0"
+        },
+        {
+          "offset": 522,
+          "bytes": 2,
+          "table": "Functions",
+          "field": "Functions · instruction",
+          "hex": "0142",
+          "meaning": "const"
         },
         {
           "offset": 524,
@@ -6655,19 +6755,19 @@
         },
         {
           "offset": 525,
-          "bytes": 1,
-          "table": "Functions",
-          "field": "Functions · operand",
-          "hex": "00",
-          "meaning": "stored 0"
-        },
-        {
-          "offset": 526,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
-          "hex": "0142",
-          "meaning": "const"
+          "hex": "9bc0",
+          "meaning": "compare"
+        },
+        {
+          "offset": 527,
+          "bytes": 1,
+          "table": "Functions",
+          "field": "Functions · extended count",
+          "hex": "03",
+          "meaning": "count byte 3"
         },
         {
           "offset": 528,
@@ -6679,22 +6779,6 @@
         },
         {
           "offset": 529,
-          "bytes": 2,
-          "table": "Functions",
-          "field": "Functions · instruction",
-          "hex": "9bc0",
-          "meaning": "compare"
-        },
-        {
-          "offset": 531,
-          "bytes": 1,
-          "table": "Functions",
-          "field": "Functions · extended count",
-          "hex": "03",
-          "meaning": "count byte 3"
-        },
-        {
-          "offset": 532,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6702,15 +6786,7 @@
           "meaning": "stored 0"
         },
         {
-          "offset": 533,
-          "bytes": 1,
-          "table": "Functions",
-          "field": "Functions · operand",
-          "hex": "00",
-          "meaning": "stored 0"
-        },
-        {
-          "offset": 534,
+          "offset": 530,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6718,7 +6794,7 @@
           "meaning": "stored 1"
         },
         {
-          "offset": 535,
+          "offset": 531,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6726,7 +6802,7 @@
           "meaning": "branch"
         },
         {
-          "offset": 537,
+          "offset": 533,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · extended count",
@@ -6734,7 +6810,7 @@
           "meaning": "count byte 5"
         },
         {
-          "offset": 538,
+          "offset": 534,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6742,7 +6818,7 @@
           "meaning": "stored 2"
         },
         {
-          "offset": 539,
+          "offset": 535,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6750,7 +6826,7 @@
           "meaning": "stored 1"
         },
         {
-          "offset": 540,
+          "offset": 536,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6758,7 +6834,7 @@
           "meaning": "stored 0"
         },
         {
-          "offset": 541,
+          "offset": 537,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6766,7 +6842,7 @@
           "meaning": "stored 2"
         },
         {
-          "offset": 542,
+          "offset": 538,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6774,7 +6850,7 @@
           "meaning": "stored 0"
         },
         {
-          "offset": 543,
+          "offset": 539,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · padding",
@@ -6782,7 +6858,7 @@
           "meaning": "zero padding"
         },
         {
-          "offset": 544,
+          "offset": 540,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · block params",
@@ -6790,7 +6866,7 @@
           "meaning": "block params count byte 0"
         },
         {
-          "offset": 545,
+          "offset": 541,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · instructions",
@@ -6798,7 +6874,7 @@
           "meaning": "instructions count byte 8"
         },
         {
-          "offset": 546,
+          "offset": 542,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6806,7 +6882,7 @@
           "meaning": "closure"
         },
         {
-          "offset": 548,
+          "offset": 544,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6814,7 +6890,7 @@
           "meaning": "stored 0"
         },
         {
-          "offset": 549,
+          "offset": 545,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6822,7 +6898,7 @@
           "meaning": "box"
         },
         {
-          "offset": 551,
+          "offset": 547,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6830,7 +6906,7 @@
           "meaning": "stored 3"
         },
         {
-          "offset": 552,
+          "offset": 548,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6838,7 +6914,7 @@
           "meaning": "global.set"
         },
         {
-          "offset": 554,
+          "offset": 550,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · extended count",
@@ -6846,7 +6922,7 @@
           "meaning": "count byte 3"
         },
         {
-          "offset": 555,
+          "offset": 551,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6854,7 +6930,7 @@
           "meaning": "stored 0"
         },
         {
-          "offset": 556,
+          "offset": 552,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6862,7 +6938,7 @@
           "meaning": "stored 2"
         },
         {
-          "offset": 557,
+          "offset": 553,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6870,7 +6946,7 @@
           "meaning": "stored 4"
         },
         {
-          "offset": 558,
+          "offset": 554,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6878,7 +6954,7 @@
           "meaning": "const"
         },
         {
-          "offset": 560,
+          "offset": 556,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6886,7 +6962,7 @@
           "meaning": "stored 1"
         },
         {
-          "offset": 561,
+          "offset": 557,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6894,7 +6970,7 @@
           "meaning": "const"
         },
         {
-          "offset": 563,
+          "offset": 559,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6902,7 +6978,7 @@
           "meaning": "stored 72"
         },
         {
-          "offset": 564,
+          "offset": 560,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6910,7 +6986,7 @@
           "meaning": "memory"
         },
         {
-          "offset": 566,
+          "offset": 562,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · extended count",
@@ -6918,7 +6994,7 @@
           "meaning": "count byte 3"
         },
         {
-          "offset": 567,
+          "offset": 563,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6926,7 +7002,7 @@
           "meaning": "stored 6"
         },
         {
-          "offset": 568,
+          "offset": 564,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6934,7 +7010,7 @@
           "meaning": "stored 5"
         },
         {
-          "offset": 569,
+          "offset": 565,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6942,7 +7018,7 @@
           "meaning": "stored 6"
         },
         {
-          "offset": 570,
+          "offset": 566,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6950,7 +7026,7 @@
           "meaning": "global.set"
         },
         {
-          "offset": 572,
+          "offset": 568,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · extended count",
@@ -6958,7 +7034,7 @@
           "meaning": "count byte 3"
         },
         {
-          "offset": 573,
+          "offset": 569,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6966,7 +7042,7 @@
           "meaning": "stored 0"
         },
         {
-          "offset": 574,
+          "offset": 570,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6974,7 +7050,7 @@
           "meaning": "stored 0"
         },
         {
-          "offset": 575,
+          "offset": 571,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6982,7 +7058,7 @@
           "meaning": "stored 7"
         },
         {
-          "offset": 576,
+          "offset": 572,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -6990,7 +7066,7 @@
           "meaning": "jump"
         },
         {
-          "offset": 578,
+          "offset": 574,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -6998,7 +7074,7 @@
           "meaning": "stored 2"
         },
         {
-          "offset": 579,
+          "offset": 575,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · operand",
@@ -7006,7 +7082,7 @@
           "meaning": "stored 0"
         },
         {
-          "offset": 580,
+          "offset": 576,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · block params",
@@ -7014,7 +7090,7 @@
           "meaning": "block params count byte 0"
         },
         {
-          "offset": 581,
+          "offset": 577,
           "bytes": 1,
           "table": "Functions",
           "field": "Functions · instructions",
@@ -7022,7 +7098,7 @@
           "meaning": "instructions count byte 1"
         },
         {
-          "offset": 582,
+          "offset": 578,
           "bytes": 2,
           "table": "Functions",
           "field": "Functions · instruction",
@@ -7030,7 +7106,7 @@
           "meaning": "return"
         },
         {
-          "offset": 584,
+          "offset": 580,
           "bytes": 4,
           "table": "Resources",
           "field": "Resources · count",
@@ -7038,7 +7114,7 @@
           "meaning": "0 resources"
         },
         {
-          "offset": 588,
+          "offset": 584,
           "bytes": 4,
           "table": "Entry",
           "field": "Entry · root",
@@ -7046,7 +7122,7 @@
           "meaning": "root module 0"
         },
         {
-          "offset": 592,
+          "offset": 588,
           "bytes": 4,
           "table": "Entry",
           "field": "Entry · program",
@@ -7054,7 +7130,7 @@
           "meaning": "program none"
         },
         {
-          "offset": 596,
+          "offset": 592,
           "bytes": 4,
           "table": "Entry",
           "field": "Entry · view",
@@ -7062,7 +7138,7 @@
           "meaning": "view slot 2"
         },
         {
-          "offset": 600,
+          "offset": 596,
           "bytes": 4,
           "table": "Locations",
           "field": "Locations · count",
@@ -7070,7 +7146,7 @@
           "meaning": "1 location"
         },
         {
-          "offset": 604,
+          "offset": 600,
           "bytes": 4,
           "table": "Locations",
           "field": "Locations · function",
@@ -7078,7 +7154,7 @@
           "meaning": "function 1"
         },
         {
-          "offset": 608,
+          "offset": 604,
           "bytes": 4,
           "table": "Locations",
           "field": "Locations · block",
@@ -7086,7 +7162,7 @@
           "meaning": "block 0"
         },
         {
-          "offset": 612,
+          "offset": 608,
           "bytes": 4,
           "table": "Locations",
           "field": "Locations · instruction",
@@ -7094,7 +7170,7 @@
           "meaning": "instruction 0"
         },
         {
-          "offset": 616,
+          "offset": 612,
           "bytes": 4,
           "table": "Locations",
           "field": "Locations · file",
@@ -7102,7 +7178,7 @@
           "meaning": "“main.c”"
         },
         {
-          "offset": 620,
+          "offset": 616,
           "bytes": 4,
           "table": "Locations",
           "field": "Locations · line",
@@ -7110,7 +7186,7 @@
           "meaning": "line 1"
         },
         {
-          "offset": 624,
+          "offset": 620,
           "bytes": 4,
           "table": "Locations",
           "field": "Locations · column",
@@ -7118,12 +7194,44 @@
           "meaning": "column 1"
         },
         {
-          "offset": 628,
+          "offset": 624,
           "bytes": 4,
           "table": "Locations",
           "field": "Locations · bindings",
           "hex": "00000000",
           "meaning": "0 bindings"
+        },
+        {
+          "offset": 628,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · length",
+          "hex": "06000000",
+          "meaning": "6 bytes"
+        },
+        {
+          "offset": 632,
+          "bytes": 4,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "04080f1c",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 636,
+          "bytes": 2,
+          "table": "Lines",
+          "field": "Lines · payload",
+          "hex": "0000",
+          "meaning": "source lines"
+        },
+        {
+          "offset": 638,
+          "bytes": 2,
+          "table": "Lines",
+          "field": "Lines · padding",
+          "hex": "0000",
+          "meaning": "zero padding"
         }
       ],
       "differs": [
@@ -7134,7 +7242,8 @@
         "Modules",
         "Functions",
         "Entry",
-        "Locations"
+        "Locations",
+        "Lines"
       ]
     }
   ]

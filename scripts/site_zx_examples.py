@@ -32,12 +32,12 @@ FIELD_LIMIT = 1024
 # The appendix prints a byte view of each word only for images this small.
 BYTE_VIEW_LIMIT = 4096
 TABLES = ['Header', 'Text', 'Bytes', 'Signatures', 'Descriptors', 'Imports',
-          'Modules', 'Functions', 'Resources', 'Entry', 'Locations']
+          'Modules', 'Functions', 'Resources', 'Entry', 'Locations', 'Parents', 'Lines']
 # Field that starts a new record inside each table.
 RECORD_FIELD = {
     'Text': 'units', 'Bytes': 'length', 'Signatures': 'parameters', 'Descriptors': 'count',
     'Imports': 'interface', 'Modules': 'identity', 'Functions': 'byte length', 'Resources': 'mime',
-    'Locations': 'function',
+    'Locations': 'function', 'Parents': 'kind',
 }
 
 
@@ -70,6 +70,8 @@ class Page(Image):
                 continue  # descriptor records come from the structural walk
             starts = [word['offset'] for word in self.words
                       if word['table'] == table and word['field'] == field]
+            if not starts:
+                continue
             finish = self.end(table)
             for index, start in enumerate(starts):
                 stop = starts[index + 1] if index + 1 < len(starts) else finish
@@ -85,7 +87,9 @@ class Page(Image):
         spans.append((0, 16, 'header', 'Header'))
         # Every count word belongs to its table, not to a record.
         for name, start, _ in self.tables:
-            if name not in ('Header', 'Entry'):
+            if name == 'Lines':
+                spans.append((start, self.end(name), 'lines-0', name))
+            elif name not in ('Header', 'Entry'):
                 spans.append((start, start + 4, f'{name.lower()}-count', name))
         records: dict[int, dict] = {}
         for start, end, rid, table in spans:
@@ -124,7 +128,7 @@ class Page(Image):
             return self.signature(index)
         if table == 'modules':
             return self.graph['modules'][index]['identity']
-        if table == 'bytes':
+        if table in ('bytes', 'lines'):
             return words[0]['value']
         return ' · '.join(f'{word["field"]}: {word["value"]}' for word in words)
 
@@ -638,25 +642,9 @@ def explore_examples(work: Path, write=False):
                 stem = Path(entry).stem
                 if record['modules'] != [stem] or tables['Locations'] != bytes(4):
                     raise SystemExit(f'{entry} requires one root named {stem} and no locations')
-                if outputs:
-                    reference = next(iter(outputs.values()))
-                    original = records[0]['modules'][0]
-                    if stem == original:
-                        if image.data != reference:
-                            raise SystemExit(f'{entry} differs in {record["differs"]}')
-                    else:
-                        # Check the exact identity payload. No other text or bytes can differ.
-                        start = image.strings[image.graph['text'].index(stem)] + 4
-                        end = start + len(stem)
-                        if (record['differs'] != ['Text'] or len(stem) != len(original)
-                                or image.data[start:end] != stem.encode('ascii')
-                                or reference[start:end] != original.encode('ascii')
-                                or image.data[:start] != reference[:start]
-                                or image.data[end:] != reference[end:]):
-                            raise SystemExit(f'{entry} differs beyond its entry filename stem')
-                        record['differenceReason'] = (
-                            f'The Text table preserves the entry filename stem “{stem}” '
-                            f'from {entry}. The reference uses “{original}”. All other bytes match.')
+                # Different source files can put the same statements on different lines.
+                if any(name != 'Lines' for name in record.get('differs', [])):
+                    raise SystemExit(f'{entry} differs outside its source lines')
             records.append(record)
             outputs[path.name] = image.data
         manifest = {'format': 1, 'title': title, 'description': description,

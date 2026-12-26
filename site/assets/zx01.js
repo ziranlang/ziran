@@ -382,11 +382,16 @@
       } catch {}
     }
   }
+  function activate(tab) {
+    showLanguage(tab.dataset.language, true);
+    const panel = document.getElementById(tab.getAttribute("aria-controls"));
+    history.replaceState(null, "", "#" + panel.querySelector("[data-variant]").id);
+  }
   for (const list of tablists) {
     list.addEventListener("click", (event) => {
       const tab = event.target.closest('[role="tab"]');
       if (tab) {
-        showLanguage(tab.dataset.language, true);
+        activate(tab);
       }
     });
     list.addEventListener("keydown", (event) => {
@@ -398,7 +403,7 @@
       }
       event.preventDefault();
       const next = tabs[(at + step + tabs.length) % tabs.length];
-      showLanguage(next.dataset.language, true);
+      activate(next);
       next.focus();
     });
   }
@@ -412,27 +417,15 @@
   // its own address, such as #explore/hello-world/lua.
   const chooser = document.getElementById("zx-example");
   const examples = [...document.querySelectorAll("#explore [data-example]")];
-  function chooseVariant(example, variant) {
-    const variants = [...example.querySelectorAll("[data-variant]")];
-    const shown = variant ?? variants.find((item) => !item.hidden) ?? variants[0];
-    for (const item of variants) {
-      item.hidden = variants.length > 1 && item !== shown;
-    }
-    for (const link of example.querySelectorAll(".zx-languages a")) {
-      if (link.hash.slice(1) === shown?.id) {
-        link.setAttribute("aria-current", "page");
-      } else {
-        link.removeAttribute("aria-current");
-      }
-    }
-  }
   function chooseExample(id, variant) {
     chooser.value = id;
     for (const example of examples) {
       example.hidden = example.id !== id;
     }
     const example = document.getElementById(id);
-    chooseVariant(example, variant);
+    if (variant) {
+      showLanguage(variant.dataset.variant, false);
+    }
     document.querySelector('.zx-contents a[href="#explore"]').textContent =
       example.querySelector("h2").textContent;
   }
@@ -801,7 +794,8 @@
     }
     const example = examples.find((item) => item.contains(target));
     if (example) {
-      chooseExample(example.id, target.closest("[data-variant]"));
+      const panel = target.closest(".zx-language");
+      chooseExample(example.id, panel?.querySelector("[data-variant]"));
     }
     const explorer = explorers.find((view) => view.fields.includes(target));
     if (explorer) {
@@ -821,8 +815,7 @@
         window.scrollTo(0, 0);
       } else if (target.matches("[data-variant]")) {
         // Keep the language tabs in view above the chosen language.
-        const languages = target.parentElement.querySelector(".zx-languages");
-        (languages ?? target).scrollIntoView({ block: "start" });
+        example.querySelector(".zx-code-tabs").scrollIntoView({ block: "start" });
       } else {
         target.scrollIntoView({ block: "start" });
       }

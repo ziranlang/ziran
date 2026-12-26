@@ -165,6 +165,32 @@ export function main() {}`
     "TS1308",
     "AwaitExpression"
   );
+  reject(
+    "postfix-field-type",
+    "class Box { data?: string?; }",
+    "TS17019",
+    "PropertyDeclaration"
+  );
+  reject(
+    "earlier-uninitialized-field",
+    "class Box { missing: number; } let n!: number = 1;",
+    "TS2564",
+    "PropertyDeclaration"
+  );
+  run(
+    "computed-accessor-pair",
+    "const obj = new Box(); obj[key] = 6; print(obj[key]);",
+    "6",
+    "const key = 'item'; class Box { value = 0; get [key]() { return this.value; } set [key](v) { this.value = v; } }",
+    "GetAccessor"
+  );
+  run(
+    "protected-super-call",
+    "new Child().read();",
+    "7",
+    "class Parent { protected missing?(): void; protected show() { print(7); } } class Child extends Parent { read() { super.missing && super.missing(); super.show(); } }",
+    "MethodDeclaration"
+  );
   run(
     "optional-method-omitted",
     "const obj = new Box(); print(obj.read?.() ?? 3);",

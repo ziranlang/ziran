@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 import loop_shapes
-from js_json_adapter import ROOT
+from js_json_adapter import ROOT, run
 from loop_shapes import SHOW, check
 
 SHARED = '''const waste = (n: any): any => { let k: any = 0; for (let i = 0; i < n; i++) k += [i, { i }].length; return k; };
@@ -204,13 +204,19 @@ class Records:
 REMADE = '''class P { x: number; y: number; constructor(x: number, y: number) { this.x = x; this.y = y; } }
 let kept: P | null = null;
 const best = (run: () => number): number => {
+  const sum = run();
+  if (sum !== 44999850000) throw new Error(`wrong record sum: ${sum}`);
   let least = 1e9;
-  for (let i = 0; i < 9; i++) { const start = performance.now(); run(); least = Math.min(least, performance.now() - start); }
+  for (let i = 0; i < 9; i++) {
+    const start = performance.now();
+    run();
+    least = Math.min(least, performance.now() - start);
+  }
   return least;
 };
 const dropped = best(() => { let s = 0; for (let i = 0; i < 300000; i++) { const p = new P(i, 1); s += p.x; } return s; });
 const stored = best(() => { let s = 0; for (let i = 0; i < 300000; i++) { const p = new P(i, 1); kept = p; s += p.x; } return s; });
-console.log(dropped * 5 < stored ? "remade" : `${dropped} ms instead of a fifth of ${stored}`);
+console.log(dropped, stored);
 '''
 
 
@@ -219,10 +225,11 @@ def remade():
     with tempfile.TemporaryDirectory(dir=ROOT / 'build') as folder:
         source, program = Path(folder) / 'remade.ts', Path(folder) / 'remade'
         source.write_text(REMADE)
-        for command in [loop_shapes.COMPILER, 'build', source, '--target', 'native', '-o', program], [program]:
-            done = subprocess.run([str(part) for part in command], capture_output=True, text=True, timeout=300)
-        if done.stdout != 'remade\n':
-            sys.exit(f'record_shapes: a dropped record takes {done.stdout}{done.stderr[:300]}')
+        run(loop_shapes.COMPILER, 'build', source, '--target', 'native', '-o', program, timeout=300)
+        dropped, stored = map(float, run(program, timeout=300).split())
+        print(f'record_shapes: dropped {dropped} ms, retained {stored} ms')
+        if not 0 < dropped * 5 < stored:
+            sys.exit('record_shapes: expected dropped records to take less than a fifth of retained time')
 
 
 def main():

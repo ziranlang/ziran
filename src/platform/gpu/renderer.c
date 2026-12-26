@@ -114,6 +114,7 @@ struct GpuRenderer {
   GLuint vao, buffer;
   GpuVertex *packed;
   size_t packed_capacity;
+  int stream_stride, stream_first;
   int compact;
   Texture *textures;
   size_t texture_count, deferred_count;
@@ -1184,7 +1185,34 @@ static int upload_visible(GpuRenderer *r, const GpuScene *s) {
   for (size_t i = 0; i < r->next_count; i++) {
     memcpy(r->packed + 6 * i, s->vertices + r->next[i].first, 6 * sizeof(GpuVertex));
   }
-  glBufferData(GL_ARRAY_BUFFER, count * sizeof(GpuVertex), r->packed, GL_STREAM_DRAW);
+
+  /* Keep the two most recently submitted frames intact. Rotate within a
+   * bounded store instead of replacing it whenever a row enters or leaves.
+   * Large scenes still stream once without tripling their GPU footprint. */
+  enum { SLOTS = 3, SLOT_VERTICES = (256 * 1024) / sizeof(GpuVertex) };
+
+  if (count > SLOT_VERTICES) {
+    r->stream_stride = r->stream_first = 0;
+    glBufferData(GL_ARRAY_BUFFER, count * sizeof(GpuVertex), r->packed, GL_STREAM_DRAW);
+  } else if (count) {
+    if (count > (size_t)r->stream_stride) {
+      int stride = 96;
+      while ((size_t)stride < count) {
+        stride *= 2;
+      }
+      r->stream_stride = stride < SLOT_VERTICES ? stride : SLOT_VERTICES;
+      r->stream_first = 0;
+      glBufferData(GL_ARRAY_BUFFER, SLOTS * r->stream_stride * sizeof(GpuVertex), NULL,
+                   GL_STREAM_DRAW);
+    } else {
+      r->stream_first += r->stream_stride;
+      if (r->stream_first == SLOTS * r->stream_stride) {
+        r->stream_first = 0;
+      }
+    }
+    glBufferSubData(GL_ARRAY_BUFFER, r->stream_first * sizeof(GpuVertex),
+                    count * sizeof(GpuVertex), r->packed);
+  }
   return 1;
 }
 
@@ -1215,7 +1243,8 @@ static int upload_fades(GpuRenderer *r, const GpuScene *s, int defer) {
     if (r->previous[i].key != r->next[i].key) {
       GpuVertex *quad = r->packed + 6 * i;
       memcpy(quad, s->vertices + r->next[i].first, 6 * sizeof *quad);
-      glBufferSubData(GL_ARRAY_BUFFER, 6 * i * sizeof *quad, 6 * sizeof *quad, quad);
+      glBufferSubData(GL_ARRAY_BUFFER, (r->stream_first + 6 * i) * sizeof *quad,
+                      6 * sizeof *quad, quad);
     }
   }
   return 1;
@@ -1245,6 +1274,7 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
   if (r->compact) {
     return upload_visible(r, s);
   }
+  r->stream_stride = r->stream_first = 0;
   glBufferData(GL_ARRAY_BUFFER, s->vertex_count * sizeof(GpuVertex), s->vertices,
                GL_STATIC_DRAW);
   return 1;
@@ -1299,7 +1329,7 @@ static void draw_tile(GpuRenderer *r, GLuint id, const Tile *tile, int first,
     glUniform4fv(p->tile_mapping, 1, tile->mapping);
   }
   glBindTexture(GL_TEXTURE_2D, id);
-  glDrawArrays(GL_TRIANGLES, first, count);
+  glDrawArrays(GL_TRIANGLES, r->stream_first + first, count);
 }
 
 typedef struct {
@@ -1774,7 +1804,7 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
         fill_ready = 1;
       }
       glBindTexture(GL_TEXTURE_2D, texture ? texture->storage.whole : 0);
-      glDrawArrays(GL_TRIANGLES, range.first, range.count);
+      glDrawArrays(GL_TRIANGLES, r->stream_first + range.first, range.count);
     } else {
       set_clips(r, b, &settled, &r->general);
       if (texture) {
@@ -1899,6 +1929,8 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
     }
   }
   if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
+    r->stream_stride = r->stream_first = 0;
+    gpu_renderer_forget(r);
     return fail(r, "GPU scene submission failed");
   }
   remember(r, s, fbo, w, h);

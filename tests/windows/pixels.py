@@ -85,7 +85,7 @@ def run_linux(work):
     test = work / "gpu-scene-linux"
     subprocess.run(
         ["cc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-Isrc",
-         *[f"-Wl,--wrap,{name}" for name in ("glDrawArrays", "glBufferData",
+         *[f"-Wl,--wrap,{name}" for name in ("glDrawArrays", "glBufferData", "glBufferSubData",
                                              "glTexImage2D", "glScissor", "glUniform4fv",
                                              "glDeleteTextures", "qsort")],
          "tests/gpu_scene_test.c", "src/platform/gpu/scene.c", "src/platform/gpu/pace.c", "src/ui/glide.c",

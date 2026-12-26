@@ -148,42 +148,12 @@ static void print_json(ZxRuntime *runtime, ZxValue value) {
   }
 }
 
-/* A page can still settle promises from its own work. */
-static void drain(ZxRuntime *runtime) {
-  for (;;) {
-    if (zx_async_pending(runtime) && zx_async_pump(runtime)) {
-      continue;
-    }
-#ifdef ZIRAN_POSIX_RUNNER
-    double delay = zx_run_html_timers(runtime, 1);
-    if (delay == 0) {
-      continue;
-    }
-    if (delay > 0) {
-      unsigned wait = zx_async_wait_us(runtime);
-      usleep(delay * 1000 < wait ? (unsigned)(1000 * delay) + 1 : wait);
-      continue;
-    }
-#endif
-    int pending = zx_async_pending(runtime);
-#ifdef ZIRAN_CONFIGURABLE_RUNNER
-    int page = zx_run_html_active(runtime);
-#else
-    int page = 0;
-#endif
-    if (!page && (!pending || zx_async_stuck(runtime))) {
-      zx_async_check_root(runtime);
-      break;
-    }
-    if (!pending) {
-      break;
-    }
+static void wait_us(unsigned delay) {
 #ifdef _WIN32
-    Sleep((zx_async_wait_us(runtime) + 999) / 1000);
+  Sleep((delay + 999) / 1000);
 #else
-    usleep(zx_async_wait_us(runtime));
+  usleep(delay);
 #endif
-  }
 }
 
 #ifdef _WIN32
@@ -346,7 +316,13 @@ int main(int argc, char **argv) {
     if (view && show) {
       show(&runtime);
     } else {
-      drain(&runtime);
+#ifdef ZIRAN_POSIX_RUNNER
+      zx_launch_drain(&runtime, wait_us, zx_run_html_timers, zx_run_html_active);
+#elif defined(ZIRAN_CONFIGURABLE_RUNNER)
+      zx_launch_drain(&runtime, wait_us, NULL, zx_run_html_active);
+#else
+    zx_launch_drain(&runtime, wait_us, NULL, NULL);
+#endif
       ZxValue result = zx_launch_result(&runtime);
       if (name) {
         print_json(&runtime, result);

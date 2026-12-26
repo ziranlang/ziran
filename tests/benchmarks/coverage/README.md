@@ -92,3 +92,13 @@ node tests/benchmarks/coverage/three-members.ts buffers tests/benchmarks/coverag
 ```
 
 Each run verifies the pinned r180 inventory, builds one ZX probe from the coverage fixture and compiles that image to native code. The reference uses the same function with the upstream package. One warmup and nine rotating rounds check every observation on each target. The runner rejects changes to the recorded inputs during measurement. Elapsed times include startup, output and exit, including TypeScript loading in Node. The focused results do not update catalog counts.
+
+## Tkinter widget behavior
+
+Run the pinned CPython 3.13.5 reference and the current ZX interpreter from the SDK root. The fixture uses a new Xvfb display and an isolated home directory for each process.
+
+```sh
+python3 tests/benchmarks/coverage/tkinter_behavior.py tests/benchmarks/coverage/tkinter.json
+```
+
+Each target completes a warmup and four timed runs in alternating order. The benchmark compares every named observation, including callback error output, and rejects duplicate or unknown names. Time includes display startup, Tk event loops, scheduled modal dialog responses, output and exit. Native execution and the separate C99 bindings are checked by `npm run coverage:tkinter`.

@@ -87,12 +87,16 @@ export async function python(
   if (!programs.length) {
     throw Error(`No Python program matches ${only?.join(", ")}`);
   }
-  const { compiler, runner, worker, finish, capture, sourceRoot } = freeze(
-    "python",
-    root,
-    directory,
-    run
-  );
+  const {
+    compiler,
+    runner,
+    worker,
+    finish,
+    capture,
+    sourceRoot,
+    addArtifacts,
+    verifyInputs
+  } = freeze("python", root, directory, run);
   environment.ZIRAN_ROOT = sourceRoot;
   // The page builder needs the whole SDK, not only the frozen imports.
   const engine = programs.some(({ stdin }) => stdin)
@@ -100,6 +104,14 @@ export async function python(
         run("env", [`ZIRAN_ROOT=${root}`, command, ...args])
       )
     : undefined;
+  if (engine) {
+    addArtifacts({
+      web_worker: engine.worker,
+      web_module: engine.module,
+      web_wasm: engine.wasm
+    });
+    verifyInputs();
+  }
   for (const { source } of programs) {
     const input = `tests/coverage/python/programs/${path.basename(source)}`;
     const hash = createHash("sha256").update(fs.readFileSync(source)).digest("hex");

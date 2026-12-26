@@ -1,0 +1,17 @@
+diff --git a/embedded.c b/embedded.c
+index dfa73fd..54233ed 100644
+--- a/embedded.c
++++ b/embedded.c
+@@ -1002,7 +1002,11 @@ static ZxValue open_app(ZxRuntime *r, void *state, ZxValue request) {
+                            .interpreted = 1};
+   ZxRoots roots = {.parent = r->roots, .values = &app->owner, .count = 1};
+   r->roots = &roots;
+-  int loaded = zx_protected_load(&app->child, bytes, length, NULL, 0);
++  /* Only built-in resources have a stable owner through guest execution.
++     External inputs are released immediately after eager validation. */
++  int borrow = !external && getenv("ZX_BENCH_BORROW_GUEST") != NULL;
++  int loaded = borrow ? zx_protected_load_borrowed(&app->child, bytes, length, NULL, 0)
++                      : zx_protected_load(&app->child, bytes, length, NULL, 0);
+   free(external);
+   ZxValue result = zx_void();
+   if (!loaded) {

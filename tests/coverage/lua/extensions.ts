@@ -7,15 +7,20 @@ const probes: Record<string, string> = {
   "debug.upvalueid": `local x=1; local function a() return x end; local function b() return x end; print(debug.upvalueid(a,1)==debug.upvalueid(b,1))`,
   "debug.upvaluejoin": `local x,y=1,2; local function a() return x end; local function b() return y end; debug.upvaluejoin(a,1,b,1); y=3; print(a(),b())`,
   gcinfo: `print(type(gcinfo()), gcinfo()>0)`,
-  newproxy: `local p=newproxy(true); local q=newproxy(p); print(type(q), p~=q, getmetatable(p)==getmetatable(q))`,
+  newproxy: `local p=newproxy(true); local q=newproxy(p); print(type(q), p~=q, getmetatable(p)==getmetatable(q))
+local plain=newproxy(false); print(type(plain),getmetatable(plain),pcall(function() newproxy(plain) end) == false)
+getmetatable(p).__index={answer=42}; print(q.answer,pcall(function() return q[1] end))`,
   "package.config": `print(package.config)`,
   "package.searchpath": `local f=assert(io.open('sample.lua','w')); f:close(); print(package.searchpath('sample','missing/?.lua;?.lua')); os.remove('sample.lua')`,
-  "table.clear": `local clear=require('table.clear'); local t={1,2,x=3}; local alias=t; clear(t); print(next(alias)==nil)`,
+  "table.clear": `local clear=require('table.clear'); local t={1,2,x=3}; local alias=t; local mt={}; setmetatable(t,mt); clear(t); print(next(alias)==nil,getmetatable(t)==mt,clear==table.clear)
+t[1]=2; t.x=4; print(alias[1],alias.x)`,
   "table.foreach": `print(table.foreach({x=7},function(k,v) return k..v end))`,
   "table.foreachi": `print(table.foreachi({3,7,9},function(i,v) if i==2 then return v end end))`,
   "table.getn": `print(table.getn({}),table.getn({1,2,x=3}))`,
-  "table.move": `local t={1,2,3}; print(table.move(t,1,2,2,t)==t,table.concat(t,','))`,
-  "table.new": `local new=require('table.new'); local t=new(2,1); t[1]=4; t.x=7; print(#t,t[1],t.x)`,
+  "table.move": `local t={1,2,3}; print(table.move(t,1,2,2,t)==t,table.concat(t,','))
+table.move(t,2,3,1); local dest={5,6,7}; table.move({[0]=4,[2]=8},0,2,1,dest)
+print(t[1],t[2],dest[1],dest[2],dest[3],table.move(t,3,2,1,dest)==dest)`,
+  "table.new": `print(table.new==nil); local new=require('table.new'); print(new==table.new,new==require('table.new')); local t=new(2,1); t[1]=4; t.x=7; print(#t,t[1],t.x)`,
   ffi: `print(require('ffi')==ffi, type(ffi))`,
   "ffi.C": `ffi.cdef 'int abs(int);'; print(ffi.C.abs(-7))`,
   "ffi.abi": `print(ffi.abi('le'),ffi.abi('be'))`,

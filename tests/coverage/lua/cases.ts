@@ -975,7 +975,15 @@ local t = setmetatable({}, {__mode = "v"})
 t[1] = {}
 t[2] = "string stays"
 collectgarbage()
-print(t[1], t[2])`
+print(t[1], t[2])
+local keep = {}
+t.live, t.dead = keep, {}
+collectgarbage()
+print(t.live == keep, t.dead, t[2])
+setmetatable(t, nil)
+t[1] = {}
+collectgarbage()
+print(type(t[1]))`
   },
   {
     id: "metamethod-metatable",

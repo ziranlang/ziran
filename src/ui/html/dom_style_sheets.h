@@ -1393,14 +1393,14 @@ static void rule_constants(ZxRuntime *r, ZxValue object) {
 
 static int node_class_named(const char *);
 
+#include "dom_viewport.h"
+
 static ZxValue query_matches(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   (void)args;
   (void)count;
-  char *media = zx_to_utf8(r, fn.heap->items[1]);
-  int matches = media_matches(r, unwrap(fn.heap->items[0]), media);
-  free(media);
-  return zx_boolean(matches);
+  ZxValue state = fn.heap->items[0];
+  return zx_boolean(query_result(r, unwrap(state.heap->items[QUERY_DOCUMENT]), state));
 }
 
 /* The old names of listening for changes. */
@@ -1416,12 +1416,12 @@ static ZxValue match_media(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   char *media = zx_to_utf8(r, zx_text(r, args[0]));
   ZxValue query = target_object(r, "MediaQueryList"),
           desc = zx_object(r, NULL, NULL, 0);
-  ZxValue state[] = {fn.heap->items[0], media_form(r, media)};
+  ZxValue text = media_form(r, media);
   ZxValue matches[] = {query, zx_utf8(r, "matches"), desc};
   free(media);
-  put(r, query, "media", state[1]);
-  put(r, query, "onchange", zx_null());
-  put(r, desc, "get", zx_native_closure(r, query_matches, state, 2));
+  put(r, query, "media", text);
+  ZxValue state = init_query_observer(r, query, fn.heap->items[0], text);
+  put(r, desc, "get", zx_native_closure(r, query_matches, &state, 1));
   put(r, desc, "enumerable", zx_boolean(1));
   put(r, desc, "configurable", zx_boolean(1));
   zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), matches, 3);

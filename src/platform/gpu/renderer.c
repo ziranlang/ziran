@@ -67,7 +67,7 @@ typedef struct {
 
   enum { TEXTURE_PENDING, TEXTURE_DEFERRED, TEXTURE_READY } state;
 
-  int next; /* one-based link while matching pending slots */
+  int next; /* one-based link during matching, then during upload */
 
   uint64_t hash, image;
   int width, height, mask;
@@ -1020,11 +1020,10 @@ static int upload_pixels(GpuRenderer *r, Texture *out, const GpuTexture *t) {
   return 1;
 }
 
-static int upload_texture(GpuRenderer *r, const GpuScene *s, size_t index,
-                          int *unpacking) {
+static int stage_texture(GpuRenderer *r, const GpuScene *s, size_t index, int *head) {
   Texture *out = &r->textures[index];
   const GpuTexture *t = &s->textures[index];
-  if (!*unpacking) {
+  if (!*head) {
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
     /* Ordinary grid images are tightly packed. Set the unpack state once
      * per batch. Only a tiled upload changes it and restores it afterward. */
@@ -1032,7 +1031,6 @@ static int upload_texture(GpuRenderer *r, const GpuScene *s, size_t index,
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
     glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
     glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
-    *unpacking = 1;
   }
   if (out->state == TEXTURE_DEFERRED) {
     r->deferred_count--;
@@ -1041,14 +1039,27 @@ static int upload_texture(GpuRenderer *r, const GpuScene *s, size_t index,
   if (upload_pixels(r, out, t) < 0) {
     return -1;
   }
-  if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
+  out->next = *head;
+  *head = (int)index + 1;
+  return 1;
+}
+
+/* Check all transfers together before releasing any CPU pixels. On failure
+ * the pending slots cannot match, so the next draw retries the entire batch. */
+static int finish_textures(GpuRenderer *r, const GpuScene *s, int head) {
+  if (head && CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
     return fail(r, "GPU scene texture upload failed");
   }
-  out->state = TEXTURE_READY;
-  if (t->image && t->image->renewable) {
-    gpu_image_retain(t->image);
-    out->owner = t->image;
-    gpu_image_uploaded(t->image);
+  while (head) {
+    Texture *out = &r->textures[head - 1];
+    GpuImage *image = s->textures[head - 1].image;
+    head = out->next;
+    out->state = TEXTURE_READY;
+    if (image && image->renewable) {
+      gpu_image_retain(image);
+      out->owner = image;
+      gpu_image_uploaded(image);
+    }
   }
   return 1;
 }
@@ -1073,14 +1084,14 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int 
   if (!same && match_textures(r, s, w, h) < 0) {
     return -1;
   }
-  int unpacking = 0;
+  int staged = 0;
   if (!same || !defer) {
     for (size_t i = 0; i < s->texture_count; i++) {
       const Texture *t = &r->textures[i];
       if (t->state == TEXTURE_READY || (defer && t->state == TEXTURE_DEFERRED)) {
         continue;
       }
-      if (upload_texture(r, s, i, &unpacking) < 0) {
+      if (stage_texture(r, s, i, &staged) < 0) {
         return -1;
       }
     }
@@ -1093,11 +1104,11 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int 
   for (size_t i = 0; r->deferred_count && i < r->next_count; i++) {
     int index = r->next[i].texture;
     if (index >= 0 && r->textures[index].state == TEXTURE_DEFERRED &&
-        upload_texture(r, s, index, &unpacking) < 0) {
+        stage_texture(r, s, index, &staged) < 0) {
       return -1;
     }
   }
-  return 1;
+  return finish_textures(r, s, staged);
 }
 
 /* Visible quads are already in paint order. Pack long scrolling lists once

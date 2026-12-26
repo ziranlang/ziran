@@ -113,13 +113,18 @@ static AppImage *add(int id, const File *file, int x, int y, int size) {
 }
 
 /* A scene of the app at SCALE, on the display if SHOWN. */
-static void show(float scale, int shown) {
+static GpuScene *capture_scene(float scale, int shown) {
   char error[128];
   gpu_pictures_begin(app, scale, shown);
   GpuCapture capture = {.image = capture_image, .scale = scale};
   GpuScene *next = gpu_scene_capture(app, &capture, error, sizeof error);
   assert(next);
   gpu_pictures_end(app);
+  return next;
+}
+
+static void show(float scale, int shown) {
+  GpuScene *next = capture_scene(scale, shown);
   if (!shown) {
     gpu_scene_destroy(next);
     return;
@@ -152,13 +157,23 @@ static void pixel(int x, int y, int r, int g, int b) {
   }
 }
 
-static int textures;
+static int textures, fail_texture, error_checks;
+GLenum __real_glGetError(void);
+
+GLenum __wrap_glGetError(void) {
+  error_checks++;
+  return __real_glGetError();
+}
+
 void __real_glTexImage2D(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum,
                          const void *);
 
 void __wrap_glTexImage2D(GLenum t, GLint l, GLint i, GLsizei w, GLsizei h, GLint b,
                          GLenum f, GLenum y, const void *p) {
   textures++;
+  if (textures == fail_texture) {
+    w = -1;
+  }
   __real_glTexImage2D(t, l, i, w, h, b, f, y, p);
 }
 
@@ -174,6 +189,38 @@ static const File red = {.w = 400, .h = 400, .color = {255, 0, 0, 255}};
 static const File green = {.w = 400, .h = 400, .color = {0, 255, 0, 255}};
 static const File blue = {.w = 400, .h = 400, .color = {0, 0, 255, 255}};
 static const File broken = {.w = 10, .h = 10, .broken = 1};
+
+/* A driver error on the middle image leaves all three pictures retryable.
+ * The repeated first picture shares one transfer with its other quad. */
+static void retry_batch(void) {
+  restart(0);
+  add(1, &red, 0, 0, 32);
+  add(2, &green, 32, 0, 32);
+  add(3, &blue, 64, 0, 32);
+  add(1, &red, 96, 0, 32);
+  GpuScene *next = capture_scene(1, 1);
+  assert(next->texture_count == 3);
+  int before = textures, checks = error_checks;
+  fail_texture = before + 2;
+  assert(gpu_renderer_draw(renderer, next, 0, 1) == -1);
+  assert(strstr(gpu_renderer_error(renderer), "texture upload failed"));
+  assert(textures == before + 3 && error_checks == checks + 1);
+  for (int i = 0; i < 3; i++) {
+    assert(next->textures[i].image->pixels);
+  }
+  fail_texture = 0;
+  assert(gpu_renderer_draw(renderer, next, 0, 1) == 1);
+  /* One check for all uploads and one for the draw. */
+  assert(textures == before + 6 && error_checks == checks + 3);
+  for (int i = 0; i < 3; i++) {
+    assert(!next->textures[i].image->pixels);
+  }
+  pixel(16, 16, 255, 0, 0);
+  pixel(48, 16, 0, 255, 0);
+  pixel(80, 16, 0, 0, 255);
+  pixel(112, 16, 255, 0, 0);
+  gpu_scene_destroy(next);
+}
 
 static void replace_picture(AppImage *image, int resource, const File *file) {
   gpu_picture_gone(image->resource);
@@ -1043,6 +1090,7 @@ int main(void) {
   open_context();
   app = calloc(1, sizeof *app);
   assert(app);
+  retry_batch();
   recycling();
   sizes();
   failures();

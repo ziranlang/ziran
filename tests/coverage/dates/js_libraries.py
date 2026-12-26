@@ -47,12 +47,19 @@ with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
     project(folder)
     probes = ['date_fns_calendar.js', 'js_libraries.js']
+    probes.extend(path.name for path in sorted(HERE.glob('*_extra.js')))
+    if '--probe' in sys.argv:
+        probe = sys.argv[sys.argv.index('--probe') + 1]
+        if probe not in probes:
+            raise SystemExit('Unknown probe: ' + probe)
+        probes = [probe]
     if '--calendar-only' in sys.argv:
         probes = probes[:1]
     for probe in probes:
         source = (HERE / probe).read_text()
         typed = source.replace("function check(id, value)", "function check(id: string, value: unknown)")
         typed = typed.replace("fns[key]", "(fns as any)[key]")
+        typed = typed.replace(".map((d) => d.getTime()", ".map((d: Date) => d.getTime()")
         for zone in ['UTC', 'America/New_York']:
             env = dict(os.environ, TZ=zone)
             expected = subprocess.check_output(['node', '--input-type=module'], input=source, cwd=REF, text=True, env=env)
@@ -69,7 +76,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 key = row.split('=', 1)[0]
                 counts[key] = counts.get(key, 0) + 1
                 programs.setdefault(key, set()).add(probe)
-if '--calendar-only' in sys.argv:
+if '--calendar-only' in sys.argv or '--probe' in sys.argv:
     print(len(counts), 'calendar APIs')
     raise SystemExit(0)
 for name, data in inventory.items():

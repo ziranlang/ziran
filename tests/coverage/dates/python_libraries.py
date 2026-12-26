@@ -89,10 +89,21 @@ def main():
         if version(package).split('+')[0] != pin:
             raise SystemExit(f'Requires {package}=={pin}')
     members = {key: {'status': 'untested', 'cases': []} for key in sorted(set(inventory()))}
-    for case, groups in CASES.items():
+    cases = CASES.copy()
+    for package in ('pendulum', 'dateutil'):
+        for path in sorted(HERE.glob(f'python_libraries_{package}*.txt')):
+            names = path.read_text().split()
+            if not names or len(names) != len(set(names)) or any(
+                not key.startswith(package + '.') or key not in members for key in names
+            ):
+                raise ValueError(f'Invalid comparison names in {path}')
+            cases[path.stem] = {package: ' '.join(key.split('.', 1)[1] for key in names)}
+    for case, groups in cases.items():
         source = HERE / (case + '.py')
         expected, actual = [subprocess.check_output([*cmd, source], cwd=ROOT, text=True, timeout=120)
                             for cmd in ([sys.executable], ['./ziran', 'run'])]
+        if not expected.strip():
+            raise ValueError(f"Empty reference output for {case}")
         if actual != expected:
             raise SystemExit(''.join(unified_diff(expected.splitlines(True), actual.splitlines(True),
                                                   'CPython', 'Ziran')))

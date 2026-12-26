@@ -75,16 +75,27 @@ void gpu_queue_wait(GpuQueue *q, double interval) {
   if (q->count == 2 && !q->done(q->pictures[0], 0)) {
     q->behind = 1;
   }
-  int last = q->count - 1;
-  if (q->behind && !q->done(q->pictures[last], 0)) {
-    double start = q->times[last];
-    if (last && !q->done(q->pictures[0], 0)) {
-      q->done(q->pictures[0], PATIENCE);
-      start = q->clock();
-    }
-    q->done(q->pictures[last], PATIENCE);
-    q->behind = q->clock() - start > interval;
+  if (!q->behind) {
+    return;
   }
+  int last = q->count - 1;
+  /* A completed newest fence means all earlier submissions have caught up.
+   * Resume overlapping work immediately, even after a long idle gap. */
+  if (q->done(q->pictures[last], 0)) {
+    q->behind = 0;
+    gpu_queue_clear(q);
+    return;
+  }
+  double start = q->times[last], remaining = PATIENCE;
+  if (last && !q->done(q->pictures[0], 0)) {
+    double before = q->clock();
+    q->done(q->pictures[0], remaining);
+    start = q->clock();
+    remaining = fmax(0, PATIENCE - (start - before));
+  }
+  /* The wait limit applies to the entire queue, including a stalled GPU. */
+  int finished = q->done(q->pictures[last], remaining);
+  q->behind = !finished || q->clock() - start > interval;
   if (q->behind) {
     gpu_queue_clear(q);
   }

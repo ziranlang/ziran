@@ -2378,6 +2378,37 @@ static double queue_run(GpuQueue *q, double gpu, int *shown) {
   return oldest;
 }
 
+static void queue_picture(GpuQueue *q, double ready) {
+  double *picture = malloc(sizeof *picture);
+  assert(picture);
+  queue_live++;
+  *picture = ready;
+  gpu_queue_add(q, picture);
+}
+
+static void queue_recovery_test(void) {
+  GpuQueue q = {.done = queue_done, .drop = queue_drop, .clock = queue_clock};
+  queue_now = 0;
+  queue_picture(&q, 25);
+  queue_picture(&q, 50);
+  gpu_queue_wait(&q, 16);
+  assert(q.behind && queue_now == 50);
+  /* After an idle gap, the newest fence is already signaled. The next frame
+   * must overlap GPU work again instead of waiting another 12 ms. */
+  queue_picture(&q, 60);
+  queue_now = 80;
+  gpu_queue_wait(&q, 16);
+  queue_picture(&q, 92);
+  gpu_queue_wait(&q, 16);
+  assert(!q.behind && queue_now == 80);
+  gpu_queue_clear(&q);
+  /* Two stuck fences share a single patience budget. */
+  queue_picture(&q, 1e9);
+  queue_picture(&q, 1e9);
+  gpu_queue_wait(&q, 16);
+  assert(queue_now == 330 && q.behind && !queue_live);
+}
+
 static void queue_test(void) {
   int shown;
   GpuQueue q = {.done = queue_done, .drop = queue_drop, .clock = queue_clock};
@@ -2670,6 +2701,7 @@ int main(void) {
   list_cadence_test();
   pace_test();
   queue_test();
+  queue_recovery_test();
   gpu_renderer_destroy(renderer);
   renewable_test();
   distance_test();

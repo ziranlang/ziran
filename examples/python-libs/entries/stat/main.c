@@ -18,6 +18,42 @@ int main(void) {
     zxv_print(zx("FAIL stat: assertion"));
     return 1;
   };
+  if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_ISFIFO"), 4512),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL stat: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_ISFIFO"), 16877),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL stat: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "filemode"), 4512),
+                "prw-r-----")) {
+    zxv_print(zx("FAIL stat: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_import("ziran/python-pathlib/stat", "ST_SIZE"), 6)) {
+    zxv_print(zx("FAIL stat: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_import("ziran/python-pathlib/stat", "UF_HIDDEN"), 32768)) {
+    zxv_print(zx("FAIL stat: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_import("ziran/python-pathlib/stat", "SF_ARCHIVED"), 65536)) {
+    zxv_print(zx("FAIL stat: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_import("ziran/python-pathlib/stat", "FILE_ATTRIBUTE_DIRECTORY"),
+                16)) {
+    zxv_print(zx("FAIL stat: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_import("ziran/python-pathlib/stat", "SF_RESTRICTED"), 524288)) {
+    zxv_print(zx("FAIL stat: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS stat -> modules/python-pathlib/stat.c"));
   return 0;
 }

@@ -10,6 +10,30 @@ public class Main {
         if (!(Values.equal(Library.S_IMODE(16877), 493))) {
             throw new RuntimeException("Library.S_IMODE(16877)");
         };
+        if (!(Values.equal(Library.S_ISFIFO(4512), true))) {
+            throw new RuntimeException("Library.S_ISFIFO(4512)");
+        };
+        if (!(Values.equal(Library.S_ISFIFO(16877), false))) {
+            throw new RuntimeException("Library.S_ISFIFO(16877)");
+        };
+        if (!(Values.equal(Library.filemode(4512), "prw-r-----"))) {
+            throw new RuntimeException("Library.filemode(4512)");
+        };
+        if (!(Values.equal(Library.ST_SIZE, 6))) {
+            throw new RuntimeException("Library.ST_SIZE");
+        };
+        if (!(Values.equal(Library.UF_HIDDEN, 32768))) {
+            throw new RuntimeException("Library.UF_HIDDEN");
+        };
+        if (!(Values.equal(Library.SF_ARCHIVED, 65536))) {
+            throw new RuntimeException("Library.SF_ARCHIVED");
+        };
+        if (!(Values.equal(Library.FILE_ATTRIBUTE_DIRECTORY, 16))) {
+            throw new RuntimeException("Library.FILE_ATTRIBUTE_DIRECTORY");
+        };
+        if (!(Values.equal(Library.SF_RESTRICTED, 524288))) {
+            throw new RuntimeException("Library.SF_RESTRICTED");
+        };
         System.out.println(("PASS stat -> modules/python-pa"
             + "thlib/stat.c"));
     }

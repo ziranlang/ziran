@@ -11,5 +11,29 @@ export function main() {
   if (!(m.S_IMODE(16877) == 493)) {
     throw new Error("m.S_IMODE(16877)");
   }
+  if (!(m.S_ISFIFO(4512) == true)) {
+    throw new Error("m.S_ISFIFO(4512)");
+  }
+  if (!(m.S_ISFIFO(16877) == false)) {
+    throw new Error("m.S_ISFIFO(16877)");
+  }
+  if (!(m.filemode(4512) == "prw-r-----")) {
+    throw new Error("m.filemode(4512)");
+  }
+  if (!(m.ST_SIZE == 6)) {
+    throw new Error("m.ST_SIZE");
+  }
+  if (!(m.UF_HIDDEN == 32768)) {
+    throw new Error("m.UF_HIDDEN");
+  }
+  if (!(m.SF_ARCHIVED == 65536)) {
+    throw new Error("m.SF_ARCHIVED");
+  }
+  if (!(m.FILE_ATTRIBUTE_DIRECTORY == 16)) {
+    throw new Error("m.FILE_ATTRIBUTE_DIRECTORY");
+  }
+  if (!(m.SF_RESTRICTED == 524288)) {
+    throw new Error("m.SF_RESTRICTED");
+  }
   print("PASS stat -> modules/python-pathlib/stat.c");
 }

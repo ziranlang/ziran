@@ -375,6 +375,20 @@ revision. A UI without a service export or advertised capabilities records
 `ui_service: false` and opens without a request listener. An app advertising
 capabilities must still export its service.
 
+Linux UI packages carry `ziran-app-id` and the PNG from `[package].icon` or
+`assets/icon.png` next to the renderer. Keep those files with `ziran-ui`.
+The default registry installer uses Python 3.11 and Pillow to publish seven
+hicolor sizes and update matching desktop launchers. It preserves arguments,
+localized names and actions. Private registries (`ZIRAN_APPS_ROOT`) and
+services leave the desktop alone. To refresh the launchers of an existing
+UI, run `python3 tools/linux-desktop.py /path/to/ziran.toml`.
+
+The X11 renderer also serves XWayland. An explicit `windowClass` takes
+priority over `ZIRAN_DESKTOP_ID`, the registry ID, the packaged ID and the
+executable name. Match `StartupWMClass` to that value. A standalone native
+binary can use a matching PNG under `icons/hicolor/512x512/apps` in the
+user data directory.
+
 For a UI with a service, requests go to the running process while its window is open. A
 background request to a closed window starts the same installed executable
 without a display. That invocation reserves the same per-revision socket

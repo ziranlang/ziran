@@ -1,0 +1,35 @@
+"""Run with python3 tests/registry/desktop.py. Uses a private XDG tree."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from PIL import Image
+
+sdk = Path(__file__).resolve().parents[2]
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    env = dict(os.environ, HOME=tmp, XDG_DATA_HOME=str(root / 'data'))
+    manifest = root / 'ziran.toml'
+    manifest.write_text('[app]\nid="probe"\n[package]\nicon="art.png"\n')
+    Image.new('RGBA', (32, 32), (123, 45, 67, 128)).save(root / 'art.png')
+    command = [sys.executable, sdk / 'tools/linux-desktop.py', manifest]
+    subprocess.run(command, env=env, check=True)
+    apps = root / 'data/applications'
+    entry, = apps.glob('*.desktop')
+    original = entry.read_text()
+    assert 'StartupWMClass=probe\n' in original and 'Icon=probe\n' in original
+    assert f'Exec="{sdk}/tools/open-app" probe\n' in original
+    action = '[Desktop Action New]\nName=New\nIcon=other\nExec=other\n'
+    entry.write_text(original.replace('Icon=probe\n', 'Name[fr]=Essai\n') + action)
+    unrelated = apps / 'probe.desktop'
+    unrelated.write_text('[Desktop Entry]\nExec=other\n')
+    for _ in range(2):
+        subprocess.run(command, env=env, check=True)
+    assert entry.read_text().endswith(action)
+    assert 'Name[fr]=Essai\n' in entry.read_text()
+    assert entry.read_text().count('Icon=probe\n') == 1
+    assert unrelated.read_text() == '[Desktop Entry]\nExec=other\n'
+    for n in (16, 32, 48, 64, 128, 256, 512):
+        with Image.open(root / f'data/icons/hicolor/{n}x{n}/apps/probe.png') as image:
+            assert image.size == (n, n) and image.getpixel((0, 0))[3] == 128

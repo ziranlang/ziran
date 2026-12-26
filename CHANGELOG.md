@@ -8,7 +8,7 @@
 - Fast swipes stay within painted rows. Rounded thumbnails draw faster and scrolling reuses the paint order between frames. Small control updates reuse unchanged styles, parse relative selectors once per search and skip unrelated text and dropdown work.
 - Refresh the Jungle Academy application benchmark for the current library: startup, first interaction, chapter-grid scrolling, total interaction and peak memory, measured for the interpreter and native AOT execution modes of the same compiler, and the same scenes on a Moto e6 play through the device AOT package.
 - The portable spreadsheet engine joins the SDK as `ziran/spreadsheet`, with formulas, looks, undo, charts and `.gnumeric`, `.xlsx`, `.ods` and CSV files.
-- Linux windows can identify their desktop launcher and use floating popovers and text measurement at startup. Embedded game windows no longer require X11 picture dragging.
+- Linux apps show their icons in launchers, docks and windows and support floating popovers and startup text measurement. Embedded game windows no longer require X11 picture dragging.
 - Android displays AVIF pictures and 3D textures on older devices and handles painted canvas labels without crashing.
 - Android scans new text and emoji images faster on ARM devices.
 - Lists reuse unchanged rows, skip redundant width calculations and check ancestor styles only when needed.

@@ -1329,7 +1329,6 @@ typedef struct {
   AppShape shape, outer_shape;
   float transform[6];
   int scrolling, sx, sy, begin_x, max_x, max_y;
-  Style style;
   long long list_ordinal;
 } CachedGeometry;
 
@@ -1352,6 +1351,7 @@ struct LayoutCache {
   AppPaint *paint;
   char **lines;
   int *text_line, *button_line;
+  Style styles[];
 };
 
 void bundle_layout_cache_free(struct LayoutCache *cache) {
@@ -1423,7 +1423,8 @@ static int existing_line(const Bundle *b, const char *text, LayoutMark from) {
 
 static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutKey *key,
                                        LayoutMark from, int x, int y, int bottom) {
-  struct LayoutCache *cache = calloc(1, sizeof *cache);
+  int nodes = b->node[index].retained_end - index;
+  struct LayoutCache *cache = calloc(1, sizeof *cache + (size_t)nodes * sizeof(Style));
   if (!cache) {
     bundle_fatal("cannot retain layout");
   }
@@ -1451,7 +1452,7 @@ static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutK
   cache->x = x;
   cache->y = y;
   cache->bottom = bottom;
-  cache->nodes = b->node[index].retained_end - index;
+  cache->nodes = nodes;
   cache->geometry = calloc((size_t)cache->nodes, sizeof *cache->geometry);
   if (!cache->geometry) {
     bundle_fatal("cannot retain element boxes");
@@ -1488,8 +1489,8 @@ static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutK
                          .sy = scroll ? scroll->y : 0,
                          .begin_x = scroll ? scroll->begin_x : 0,
                          .max_x = scroll ? scroll->max_x : 0,
-                         .max_y = scroll ? scroll->max_y : 0,
-                         .style = b->style[node->style_id]};
+                         .max_y = scroll ? scroll->max_y : 0};
+    memcpy(&cache->styles[i], style, sizeof *style);
     memcpy(cache->geometry[i].transform, node->transform, sizeof node->transform);
   }
   cache->text =
@@ -1536,17 +1537,27 @@ static int layout_matches(const Bundle *b, int index, const LayoutKey *key,
       cache->nodes != b->node[index].retained_end - index) {
     return 0;
   }
+  /* Retained rows normally have adjacent style slots. Check one span at
+   * a time, keeping the boxes packed for the subsequent geometry restore.
+   * A shared or nonadjacent slot starts another span. */
+  int start = 0;
   for (int i = 0; i < cache->nodes; i++) {
     const Node *node = &b->node[index + i];
-    const Style *style = &b->style[node->style_id];
     const ScrollBox *scroll = node->scroll;
     const CachedGeometry *box = &cache->geometry[i];
     if (box->scrolling != (scroll != NULL) ||
         box->list_ordinal != layout_list_ordinal(b, index + i) ||
         (scroll && (box->sx != scroll->x || box->sy != scroll->y ||
-                    box->begin_x != scroll->begin_x)) ||
-        memcmp(&box->style, style, sizeof *style)) {
+                    box->begin_x != scroll->begin_x))) {
       return 0;
+    }
+    if (i + 1 == cache->nodes || node[1].style_id != node->style_id + 1) {
+      const Style *styles = &b->style[b->node[index + start].style_id];
+      if (memcmp(cache->styles + start, styles,
+                 (size_t)(i + 1 - start) * sizeof *styles)) {
+        return 0;
+      }
+      start = i + 1;
     }
   }
   return 1;

@@ -1,6 +1,7 @@
 import {
   array,
   assign,
+  equal,
   expr,
   field,
   index,
@@ -36,13 +37,14 @@ const toggle = kwargs({ action: member("ap", "BooleanOptionalAction") });
 const mode = spec("--mode", kwargs({ default: "fast" }));
 const names = array("-n", "--number");
 const action = ap("Action", names, "number");
-const formatterCases = [
+const formatterNames = [
   "HelpFormatter",
   "RawTextHelpFormatter",
   "RawDescriptionHelpFormatter",
   "ArgumentDefaultsHelpFormatter",
   "MetavarTypeHelpFormatter"
-].map((name) => {
+];
+const formatterCases = formatterNames.map((name) => {
   const opts = kwargs({
     prog: "build",
     description: "first  line\nsecond",
@@ -60,6 +62,115 @@ const formatterCases = [
       })
     )
   ]);
+});
+
+const fmt = variable("fmt");
+const option = variable("option");
+const flag = variable("flag");
+const begin = (title: string) => step(method(fmt, "start_section", title));
+const end = step(method(fmt, "end_section"));
+const text = (message: string) => step(method(fmt, "add_text", message));
+const formatterMethods = formatterNames.flatMap((name) => {
+  const setup = [assign("fmt", ap(name, "build"))];
+  const argumentsForHelp = [
+    parser,
+    assign(
+      "option",
+      method(
+        p,
+        "add_argument",
+        "-n",
+        "--number",
+        kwargs({
+          type: expr("int", '"int"', '"int"', '"int"'),
+          default: 5,
+          help: "line  one\nline two"
+        })
+      )
+    ),
+    assign(
+      "flag",
+      method(
+        p,
+        "add_argument",
+        "--verbose",
+        kwargs({ action: "store_true", help: "print details" })
+      )
+    )
+  ];
+  const render = (feature: string, steps: Expr[]) =>
+    probe(`${name}.${feature}`, method(fmt, "format_help"), [...setup, ...steps]);
+  return [
+    render("add_text", [text("%(prog)s  input\n  file"), text("next  line")]),
+    render("start_section", [
+      begin("Files"),
+      text("one  file"),
+      begin("Names"),
+      text("second\nline"),
+      end,
+      end
+    ]),
+    render("end_section", [
+      begin("Skipped"),
+      end,
+      begin("Options"),
+      text("in section"),
+      end,
+      text("outside")
+    ]),
+    render("add_usage", [
+      ...argumentsForHelp,
+      step(method(fmt, "add_usage", null, array(option, flag), array(), "run: "))
+    ]),
+    render("add_argument", [
+      ...argumentsForHelp,
+      begin("Input"),
+      step(method(fmt, "add_argument", option)),
+      end
+    ]),
+    render("add_arguments", [
+      ...argumentsForHelp,
+      begin("Arguments"),
+      step(method(fmt, "add_arguments", array(option, flag))),
+      end
+    ]),
+    render("format_help", [
+      ...argumentsForHelp,
+      step(method(fmt, "add_usage", "%(prog)s FILE", array(), array())),
+      text("first  line\nsecond"),
+      begin("Settings"),
+      step(method(fmt, "add_argument", option)),
+      end,
+      text("done")
+    ])
+  ];
+});
+const exceptionCases = ["ArgumentError", "ArgumentTypeError"].flatMap((name) => {
+  const err = variable("err");
+  const init = assign(
+    "err",
+    name === "ArgumentError"
+      ? ap(name, action, "not numeric")
+      : ap(name, "invalid value")
+  );
+  const args = field(err, "args");
+  return [
+    probe(
+      `${name}.args`,
+      name === "ArgumentError"
+        ? array(field(index(args, 0), "dest"), index(args, 1))
+        : index(args, 0),
+      [init]
+    ),
+    probe(`${name}.add_note`, field(err, "__notes__"), [
+      init,
+      step(method(err, "add_note", "first")),
+      step(method(err, "add_note", "second"))
+    ]),
+    probe(`${name}.with_traceback`, equal(method(err, "with_traceback", null), err), [
+      init
+    ])
+  ];
 });
 
 function exitProbe(name: string, argument: Arg) {
@@ -92,6 +203,41 @@ export const argparseCases = [
     (k) => probe(k, member("ap", k))
   ),
   ...formatterCases,
+  ...formatterMethods,
+  probe(
+    "HelpFormatter.add_argument",
+    method(fmt, "format_help"),
+    [
+      assign(
+        "fmt",
+        ap(
+          "HelpFormatter",
+          "sync",
+          kwargs({ indent_increment: 4, max_help_position: 18, width: 48 })
+        )
+      ),
+      parser,
+      assign(
+        "option",
+        method(
+          p,
+          "add_argument",
+          "--destination-folder",
+          kwargs({ help: "keep this description" })
+        )
+      ),
+      begin("Output"),
+      step(method(fmt, "add_argument", option)),
+      end
+    ],
+    "formatter-long-option"
+  ),
+  ...exceptionCases,
+  probe("Action.format_usage", method(action, "format_usage")),
+  probe(
+    "BooleanOptionalAction.format_usage",
+    method(ap("BooleanOptionalAction", array("-q", "--quiet"), "quiet"), "format_usage")
+  ),
   probe("ArgumentParser", field(p, "prog"), [parser]),
   probe("Namespace", field(ap("Namespace", kwargs({ level: 12 })), "level")),
   probe("Action", array(field(action, "option_strings"), field(action, "dest"))),

@@ -10,7 +10,8 @@ if (
   group === "datetime" ||
   group === "itertools" ||
   group === "pathlib" ||
-  group === "collections"
+  group === "collections" ||
+  group === "argparse"
 ) {
   const drivers = await import("../../coverage/pylibs/run.ts");
   const { SUITE_CASES } = await import("../../coverage/pylibs/cases.ts");

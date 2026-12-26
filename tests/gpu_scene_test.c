@@ -489,7 +489,9 @@ static void sliding_images_test(void) {
     if (i) {
       assert(gpu_scene_move(s, poses[i].time, NULL));
     }
+    int start = draws;
     assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+    assert(draws == start + 1);
     int row = rows[i];
     pixel(24, 62, row == 0 ? 255 : 0, row == 1 ? 255 : 0, row == 2 ? 255 : 0);
     assert(textures - before == expected[i]);

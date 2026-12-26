@@ -126,7 +126,7 @@ struct GpuRenderer {
   Texture *held; /* renewable images outside the scene that someone still holds */
   size_t held_count, held_capacity;
   Spare spare[SPARES];
-  size_t spare_count, moving_tiles;
+  size_t spare_count, moving_tiles, thumbnail_slot;
   Target layers[GPU_MAX_GROUPS], three, warm;
   VisibleQuad *previous, *next;
   uint64_t previous_capture;
@@ -929,11 +929,22 @@ static int match_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
   reuse_textures(s, next, wanted, r->kept, r->kept_count);
   reuse_textures(s, next, wanted, r->held, r->held_count);
   r->deferred_count = 0;
-  r->moving_tiles = 0;
+  r->moving_tiles = r->thumbnail_slot = 0;
+  /* The table includes decoded tiles around the viewport. Measure their
+   * common size here, before a glide can outrun the visible pictures. */
+  int matches = 0, width = 0, height = 0;
   for (size_t i = 0; i < s->texture_count; i++) {
     const GpuTexture *t = &s->textures[i];
     if (s->motion_count && r->moving_tiles < SPARES && can_recycle(t->image)) {
       r->moving_tiles++;
+      if (width != t->width || height != t->height) {
+        width = t->width;
+        height = t->height;
+        matches = 0;
+      }
+      if (++matches == 4 && width <= r->texture_limit && height <= r->texture_limit) {
+        r->thumbnail_slot = i + 1;
+      }
     }
     if (next[i].state == TEXTURE_READY) {
       continue;
@@ -1001,33 +1012,23 @@ static GLuint create_texture(const GpuTexture *t, int w, int h,
  * retire. On a moving frame with no transfers, prepare at most one empty
  * slot for a repeated thumbnail size. Leave clipped pixels on the CPU. */
 static int reserve_thumbnail(GpuRenderer *r, const GpuScene *s) {
-  if (!s->follow.gesture || r->spare_count >= r->moving_tiles ||
+  if (!r->thumbnail_slot || r->spare_count >= r->moving_tiles ||
       r->previous_capture != s->capture_id || s->fade_base) {
     return 1;
   }
-  const GpuTexture *sample = NULL;
-  int matches = 0;
-  for (size_t i = 0; i < r->next_count; i++) {
-    int index = r->next[i].texture;
-    if (index < 0 || r->textures[index].tile_count ||
-        !can_recycle(s->textures[index].image)) {
+  for (size_t i = 0; i < s->motion_count; i++) {
+    if (!s->motions[i].axis) {
       continue;
     }
-    const GpuTexture *t = &s->textures[index];
-    if (!sample || sample->width != t->width || sample->height != t->height) {
-      sample = t;
-      matches = 0;
+    const GpuTexture *t = &s->textures[r->thumbnail_slot - 1];
+    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    GLuint id = create_texture(t, t->width, t->height, NULL);
+    if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
+      glDeleteTextures(1, &id);
+      return fail(r, "GPU thumbnail allocation failed");
     }
-    if (++matches == 4) {
-      glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-      GLuint id = create_texture(t, t->width, t->height, NULL);
-      if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
-        glDeleteTextures(1, &id);
-        return fail(r, "GPU thumbnail allocation failed");
-      }
-      r->spare[r->spare_count++] = (Spare){id, t->width, t->height};
-      break;
-    }
+    r->spare[r->spare_count++] = (Spare){id, t->width, t->height};
+    break;
   }
   return 1;
 }

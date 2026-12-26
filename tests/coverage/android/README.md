@@ -1,7 +1,8 @@
 # Android
 
 `npm run coverage:android -- --report /tmp/android-coverage.json` measures
-Android constant access and class identity against the full pinned public API inventory.
+Android constant access, class identity and enum behavior against the full pinned
+public API inventory.
 `npm run coverage:android` runs the same comparisons without saving a report.
 `python3 tests/coverage/android/run.py --inventory-only` checks inventory
 integrity without exercising APIs or adding passing credit.
@@ -119,12 +120,17 @@ See [NDK math behavior](../compatibility/ndk.md) for native comparisons.
 
 Run `node tests/coverage/android/behavior.ts --bluetooth --report "$TMPDIR/bluetooth.json"`
 for a separate `android-bluetooth` report. The denominator includes every pinned
-`android.bluetooth` type and member, including subpackages. Only individually
-verified constants earn API credit.
+`android.bluetooth` type and member, including subpackages. The same constant, type
+and enum checks as the full suite earn credit once per verified entry. The current
+Bluetooth inventory has no enum probes.
 
 `BleHeartRate.java` exercises [Heart Rate Service 1.0, §3.1.1](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/HRS_v1.0/out/en/index-en.html)
-notifications with the same packet conventions as Sleep. The JVM and three ZX
-paths must agree with explicit BPM and RR values for narrow and wide readings,
-optional energy, multiple intervals, and rejected packets. Sleep excludes lost
-contact, reserved flags and readings outside 1–300 BPM. These protocol cases
-are reported separately and do not test radio access, scanning or GATT callbacks.
+notifications as signed Java `byte[]` values, using Sleep’s packet conventions. The
+JVM and three ZX paths must agree with explicit BPM and RR values for narrow and
+wide readings, optional energy, multiple intervals, and rejected packets. Sleep
+excludes lost contact, reserved flags and readings outside 1–300 BPM. A sequence of
+notifications also checks Sleep’s elapsed-time rows, oldest-first RR ticks, the
+ten-second limit for BPM-only samples, and continuity after lost contact, repeated
+timestamps and suppressed samples. The report separates packet cases and stream
+steps from SDK credit. These host checks do not test radio access, scanning, GATT
+callbacks, storage or an installed app.

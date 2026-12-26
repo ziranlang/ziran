@@ -168,7 +168,6 @@ try {
       (row) =>
         !additional &&
         !enums &&
-        !bluetooth &&
         !longs &&
         !inherited &&
         row.modifiers !== undefined &&
@@ -185,7 +184,6 @@ try {
     .filter(
       (row) =>
         !additional &&
-        !bluetooth &&
         !types &&
         !protectedOnly &&
         !longs &&
@@ -421,16 +419,29 @@ try {
   let heartRate;
   if (bluetooth) {
     const file = path.join(root, "tests/coverage/android/BleHeartRate.java");
-    const expected =
-      [
-        "260/1024/960/1088",
-        "60/1024",
-        "60",
-        "60",
-        "255",
-        "256",
-        ...Array(12).fill("invalid")
-      ].join("\n") + "\n";
+    const packets = [
+      "260/1024/960/1088",
+      "60/1024",
+      "60",
+      "60",
+      "255",
+      "256",
+      "300/65535",
+      ...Array(12).fill("invalid")
+    ];
+    const stream = [
+      "0,61,start,1,992",
+      "900,62,rr,2,960,1024",
+      "rejected",
+      "1900,61,start,1,992",
+      "rejected",
+      "2900,61,start,1,992",
+      "suppressed",
+      "12900,61,start,1,992",
+      "22900,64",
+      "23000,61,start,1,992"
+    ];
+    const expected = [...packets, ...stream].join("\n") + "\n";
     run("javac", ["--release", "21", "-d", classes, file]);
     const reference = run("java", ["-cp", classes, "BleHeartRate"]);
     if (reference !== expected) {
@@ -449,10 +460,13 @@ try {
     }
     heartRate = {
       characteristic: "0x2A37",
-      cases: expected.trim().split("\n").length,
+      cases: packets.length,
+      streamSteps: stream.length,
       sha256: createHash("sha256").update(fs.readFileSync(file)).digest("hex")
     };
-    console.log(`BLE Heart Rate Measurement: ${heartRate.cases} cases passed`);
+    console.log(
+      `BLE Heart Rate Measurement: ${heartRate.cases} packets and ${heartRate.streamSteps} stream steps passed`
+    );
   }
   if (JSON.stringify(inputs) !== JSON.stringify(androidInputs())) {
     throw Error("Android probe sources changed during measurement");

@@ -1849,26 +1849,35 @@ void bundle_layout_all(Bundle *b) {
   b->nlines = 0;
   ui_selection_begin(b);
   a11y_layout_changed();
+  /* Reset geometry and collect sticky roots together. Most scenes need
+   * no second walk, including when a previous layout had a sticky child. */
+  int first_sticky = b->nnode, last_sticky = -1;
   for (int i = 0; i < b->nnode; i++) {
-    b->node[i].sticky_within = 0;
-  }
-  for (int i = 0; i < b->nnode; i++) {
-    if (b->style[b->node[i].style_id].position == POSITION_STICKY) {
-      for (int at = i; at >= 0 && !b->node[at].sticky_within; at = b->node[at].parent) {
-        b->node[at].sticky_within = 1;
+    Node *node = &b->node[i];
+    node->sticky_within = b->style[node->style_id].position == POSITION_STICKY;
+    if (node->sticky_within) {
+      if (last_sticky < 0) {
+        first_sticky = i;
       }
+      last_sticky = i;
     }
-  }
-  for (int i = 0; i < b->nnode; i++) {
-    b->node[i].stuck = 0;
-    b->node[i].clipped = 0;
-    b->node[i].shape_count = 0;
-    b->node[i].transformed = 0;
-    b->node[i].outer_shape_count = 0;
-    if (b->node[i].scroll) {
-      ScrollBox *scroll = b->node[i].scroll;
+    node->stuck = 0;
+    node->clipped = 0;
+    node->shape_count = 0;
+    node->transformed = 0;
+    node->outer_shape_count = 0;
+    if (node->scroll) {
+      ScrollBox *scroll = node->scroll;
       scroll->retained = scroll->slides = 0;
       scroll->clip_count = scroll->paint_clips = 0;
+    }
+  }
+  for (int i = first_sticky; i <= last_sticky; i++) {
+    if (b->node[i].sticky_within) {
+      for (int at = b->node[i].parent; at >= 0 && !b->node[at].sticky_within;
+           at = b->node[at].parent) {
+        b->node[at].sticky_within = 1;
+      }
     }
   }
   int outer_height = containing_height;

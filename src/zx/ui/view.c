@@ -881,6 +881,16 @@ static int retain_dialog_scroll(DialogLayer *layer, int previous) {
   return present_retained_scroll(0, (AppScrollPaint){0});
 }
 
+static int mounted_scroll_range(void) {
+  for (const ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    if ((box->layout_x != box->x || box->layout_y != box->y) &&
+        (box->y < box->ready_from || box->y > box->ready_to)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 static int retain_scrollport(void) {
   // Android dispatches ordinary finger scrolls while the pointer is down,
   // without a capture. Keep the fixed dialog and translate only its body.
@@ -893,7 +903,8 @@ static int retain_scrollport(void) {
     return 0;
   }
   UiBounds *measurements = &zx_ui.measurements;
-  if (ui_bounds_scrollport_moves_read(measurements, zx_ui.bundle)) {
+  if (!mounted_scroll_range() ||
+      ui_bounds_scrollport_moves_read(measurements, zx_ui.bundle)) {
     return 0;
   }
   Bundle *bundle = zx_ui.bundle;
@@ -901,9 +912,6 @@ static int retain_scrollport(void) {
   for (const ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
     if (box->layout_x == box->x && box->layout_y == box->y) {
       continue;
-    }
-    if (box->y < box->ready_from || box->y > box->ready_to) {
-      return 0;
     }
     // A focus outline is painted separately, outside the moving commands.
     if (!ui_dialog_allows(bundle, box->index) ||
@@ -1012,6 +1020,16 @@ static int show_scrolled(int handled, int retain) {
   }
   if (!handled && retain && retain_scrollport()) {
     return ZX_UI_PIXELS;
+  }
+  /* Two nested boxes can move in one step. They cannot share a single
+   * retained translation, but layout can place both from the mounted tree
+   * when no binding depends on their descendants' new coordinates. */
+  if (!handled && retain && can_keep_scene() && !zx_ui.editor_refresh_at &&
+      !zx_ui.refresh_pending && !zx_ui.pending_scrolls && !zx_ui.pointer.capture &&
+      mounted_scroll_range() &&
+      !ui_bounds_scrollport_moves_read(&zx_ui.measurements, zx_ui.bundle)) {
+    zx_ui_update_frame(zx_frame_clock(), 0);
+    return ZX_UI_CHANGED;
   }
   if (!handled) {
     /* Render with the new positions of measured scrollport descendants.

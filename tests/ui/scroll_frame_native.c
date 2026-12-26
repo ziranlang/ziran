@@ -751,7 +751,9 @@ static void wheel_checks(void) {
   zx_ui_wheel_step(48);
   int inner = node("inside")->scroll->y, outer = node("outside")->scroll->y;
   assert(inner == 150 && outer > 0);
+  unsigned long generation = zx_ui.runtime->jsx_generation;
   assert(zx_ui_frame(time += 16) != ZX_UI_UNCHANGED);
+  assert(zx_ui.runtime->jsx_generation == generation);
   assert(node("inside")->scroll->layout_y == inner);
   assert(node("outside")->scroll->layout_y == outer);
 

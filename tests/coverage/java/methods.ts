@@ -162,7 +162,7 @@ probe(
 );
 probe(
   "java.lang.Thread.isAlive()",
-  "!before && !t.isAlive()",
+  "Thread.currentThread().isAlive() && !before && !t.isAlive()",
   worker + "boolean before=t.isAlive();" + run,
   "",
   "static int count;"
@@ -270,4 +270,17 @@ probe(
   "Stage.CLOSED.ordinal()*10+Stage.OPEN.ordinal()",
   "",
   stages
+);
+probe(
+  "java.lang.Thread.setDaemon(boolean)",
+  "caught && t.isAlive() && !t.isDaemon()",
+  "Thread t=Thread.currentThread(); boolean caught=false; try {t.setDaemon(true);} catch(IllegalThreadStateException ex){caught=true;}"
+);
+probe(
+  "java.lang.Thread.isDaemon()",
+  "inherited && !Thread.currentThread().isDaemon()",
+  "Thread t=new Thread(() -> {Thread child=new Thread(() -> {}); inherited=child.isDaemon();}); t.setDaemon(true);" +
+    run,
+  "",
+  "static boolean inherited=false;"
 );

@@ -44,5 +44,6 @@ typedef struct {
 int zx_frames_call_with_types(const ZxUiFrames *, Bundle *, ZxRuntime *, ZxValue events,
                               double time, ZxFrameRequests *);
 double zx_frame_clock(void);
+void zx_ui_frame_span(const char *phase, double start);
 void zx_frames_dispose(ZxUiFrames *);
 #endif

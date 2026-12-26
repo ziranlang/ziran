@@ -4,6 +4,7 @@ import { atomics } from "./atomics.ts";
 import { buffers } from "./buffers.ts";
 import { calendar } from "./calendar.ts";
 import { descriptors } from "./descriptors.ts";
+import { events } from "./events.ts";
 import { geometry } from "./geometry.ts";
 import { maps } from "./maps.ts";
 import { printing } from "./printing.ts";
@@ -408,5 +409,6 @@ methods.push(
   ...calendar,
   ...swing,
   ...atomics,
-  ...printing
+  ...printing,
+  ...events
 );

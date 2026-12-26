@@ -24,12 +24,23 @@ COMPILER = ROOT / 'build/ziran-compile'
 RUNNER = ROOT / 'build/ziran-run'
 
 
+COMPLEX = ('cacos casin catan ccos csin ctan cacosh casinh catanh ccosh csinh ctanh '
+           'cexp clog csqrt conj cproj cpow').split()
+MULTI = {name + suffix for name in COMPLEX + ['frexp', 'modf', 'remquo']
+         for suffix in ('', 'f', 'l')}
+
+
 def cases():
     # Dyadic inputs are represented exactly at all three precisions. Compare
     # long double results after conversion to double (ZX uses binary64).
     for names, arguments in [
         ('acos asin atan cos sin tan asinh atanh cosh sinh tanh exp exp2 expm1 '
          'log1p cbrt fabs erf erfc', ('-0.75', '0.5', '0.125')),
+        (' '.join(COMPLEX[:-1] + ['cabs', 'carg', 'creal', 'cimag']),
+         ('0.5 + 0.25 * I', '-0.75 + 1.25 * I', '2.0 - 0.5 * I')),
+        ('cpow', ('0.5 + 0.25 * I, 2.0', '-0.75 + 1.25 * I, 0.5 + I', '2.0 - 0.5 * I, -1.0')),
+        ('frexp modf', ('-3.25', '0.125', '8.5')),
+        ('remquo', ('5.5, 2.0', '-3.5, 1.0', '0.75, -0.5')),
         ('acosh', ('1.0', '1.25', '3.5')),
         ('sqrt log log10 log2 logb ilogb lgamma tgamma', ('0.5', '1.25', '8.0')),
         ('ceil floor nearbyint rint round trunc lrint llrint lround llround',
@@ -46,15 +57,24 @@ def cases():
 
 
 def program():
-    lines = ['#include <math.h>', '#include <stdio.h>',
+    lines = ['#include <math.h>', '#include <complex.h>', '#include <stdio.h>',
              'static void emit(double x) {',
              '  union { double value; unsigned words[2]; } u;',
              '  u.value = x;',
              '  printf(" %u %u", u.words[0], u.words[1]);',
+             '}', 'static void emit_complex(double complex z) {',
+             '  emit(creal(z));', '  emit(cimag(z));',
              '}', 'int main(void) {']
     for name, args, _ in cases():
         lines.append(f'  printf("{name}");')
-        lines.extend(f'  emit((double){name}({arg}));' for arg in args)
+        for arg in args:
+            if name.startswith(('frexp', 'modf', 'remquo')):
+                kind = {'modf': 'double', 'modff': 'float', 'modfl': 'long double'}.get(name, 'int')
+                lines.append(f'  {{ {kind} out = 0; emit({name}({arg}, &out)); emit(out); }}')
+            elif name in MULTI:
+                lines.append(f'  emit_complex({name}({arg}));')
+            else:
+                lines.append(f'  emit((double){name}({arg}));')
         lines.append('  printf("\\n");')
     return '\n'.join([*lines, '  return 0;', '}', ''])
 
@@ -105,9 +125,10 @@ def parse(output):
     result = {}
     for row, (name, args, _) in zip(rows, cases()):
         key, *values = row.split()
-        if key != name or len(values) != 2 * len(args) or key in result:
+        count = len(args) * (2 if name in MULTI else 1)
+        if key != name or len(values) != 2 * count or key in result:
             raise ValueError(f'Unexpected NDK math row: {row}')
-        result[key] = list(struct.unpack('<3d', struct.pack('<6I', *map(int, values))))
+        result[key] = list(struct.unpack(f'<{count}d', struct.pack(f'<{2*count}I', *map(int, values))))
     return result
 
 
@@ -115,7 +136,8 @@ def compare(inventory, outputs):
     checks = {}
     for name, args, tolerance in cases():
         expected = outputs['reference'][name]
-        if not all(map(math.isfinite, expected)):
+        count = len(args) * (2 if name in MULTI else 1)
+        if len(expected) != count or not all(map(math.isfinite, expected)):
             raise ValueError(f'Invalid NDK reference for {name}')
         results = {}
         for target in ('zx', 'native'):
@@ -148,7 +170,8 @@ def measure(inventory, samples=0):
     archive = tools / 'sysroot/usr/lib' / ABI / 'libm.a'
     command('make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run')
     inputs = [archive, archive.with_name('libc.a'), tools / BUILTINS, COMPILER, RUNNER,
-              Path(__file__), HERE / 'native.py', ROOT / 'src/compiler/frontends/c99/include/math.h']
+              Path(__file__), HERE / 'native.py', ROOT / 'src/compiler/frontends/c99/include/math.h',
+              ROOT / 'src/compiler/frontends/c99/include/complex.h']
     before = {p.name: digest(p) for p in inputs}
     if any(before[name] != digest for name, digest in ARCHIVES.items()):
         raise ValueError('NDK math archive differs from the pinned implementation')

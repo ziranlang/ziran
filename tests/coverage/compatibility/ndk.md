@@ -11,7 +11,9 @@ remaining tested functions in libm. Linux provides startup and stdout. The SDK's
 shared objects are link stubs and never supply reference behavior.
 
 One C99 program makes three calls per function, writes each binary64 result as two
-words, and runs through the ZX interpreter and native compiler. Both must agree
+words, and runs through the ZX interpreter and native compiler. For complex
+results it checks real and imaginary parts separately. For `modf`, `remquo`
+and `frexp` it checks both the return value and output argument. Both must agree
 with the reference on signs, including zero, and within relative tolerance 2e-6
 for float or 2e-13 otherwise. Long double is compared after conversion to double.
 The check covers these finite values only. It cannot establish dynamic binding,

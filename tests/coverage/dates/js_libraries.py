@@ -42,6 +42,7 @@ inventory = json.loads(subprocess.check_output(['node', HERE / 'js_libraries_inv
 if {name: data['version'] for name, data in inventory.items()} != PINS:
     raise SystemExit('Install the pinned oracle versions in README.md')
 counts = {}
+programs = {}
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
     project(folder)
@@ -67,11 +68,13 @@ with tempfile.TemporaryDirectory() as tmp:
             for row in actual.splitlines():
                 key = row.split('=', 1)[0]
                 counts[key] = counts.get(key, 0) + 1
+                programs.setdefault(key, set()).add(probe)
 if '--calendar-only' in sys.argv:
     print(len(counts), 'calendar APIs')
     raise SystemExit(0)
 for name, data in inventory.items():
     data['checks'] = {key: counts.pop(name + '.' + key) for key in data['members'] if name + '.' + key in counts}
+    data['programs'] = {key: sorted(programs[name + '.' + key]) for key in data['checks']}
     print(name, len(data['checks']), 'of', len(data['members']))
 if counts:
     raise SystemExit(f'Unknown API identifiers {counts}')

@@ -158,7 +158,7 @@
         <div class="suite-overview">
           <div>
             <h1>Day.js API</h1>
-            <p><strong>20 / 40 passed</strong> · 0 failing · 20 untested</p>
+            <p><strong>34 / 40 passed</strong> · 0 failing · 6 untested</p>
             <p>
               JavaScript and TypeScript imports compared with Node under UTC and
               America/New_York. The inventory covers reflected names, excluding plugins,
@@ -181,7 +181,7 @@
             aria-labelledby="dayjs-api-diagram-title"
           >
             <title id="dayjs-api-diagram-title">
-              Day.js API · 20 passed, 0 failing, 20 untested
+              Day.js API · 34 passed, 0 failing, 6 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -189,7 +189,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="138.23008 276.46015"
+              stroke-dasharray="234.99113 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -198,14 +198,14 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-138.23008"
+              stroke-dashoffset="-234.99113"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">50%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">85%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
-        <h2 id="dayjs-api-pass">Passed · 20</h2>
+        <h2 id="dayjs-api-pass">Passed · 34</h2>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -229,7 +229,12 @@
               <tr>
                 <th scope="row">Dayjs.date</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 22 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">Dayjs.day</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 20 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">Dayjs.daysInMonth</th>
@@ -237,19 +242,44 @@
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
               </tr>
               <tr>
+                <th scope="row">Dayjs.diff</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 90 comparisons</td>
+              </tr>
+              <tr>
                 <th scope="row">Dayjs.endOf</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 36 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 116 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">Dayjs.format</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 32 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">Dayjs.get</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 80 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">Dayjs.hour</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 22 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">Dayjs.isAfter</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 80 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">Dayjs.isBefore</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 80 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">Dayjs.isSame</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 80 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">Dayjs.isValid</th>
@@ -257,29 +287,39 @@
                 <td data-label="Case IDs">js_libraries.js · 14 comparisons</td>
               </tr>
               <tr>
+                <th scope="row">Dayjs.locale</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 10 comparisons</td>
+              </tr>
+              <tr>
                 <th scope="row">Dayjs.millisecond</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 22 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">Dayjs.minute</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 22 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">Dayjs.month</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 22 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">Dayjs.second</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 22 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">Dayjs.set</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 80 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">Dayjs.startOf</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 36 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 116 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">Dayjs.subtract</th>
@@ -297,9 +337,24 @@
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
               </tr>
               <tr>
+                <th scope="row">Dayjs.toJSON</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">Dayjs.toString</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 10 comparisons</td>
+              </tr>
+              <tr>
                 <th scope="row">Dayjs.unix</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">Dayjs.utcOffset</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 10 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">Dayjs.valueOf</th>
@@ -309,17 +364,32 @@
               <tr>
                 <th scope="row">Dayjs.year</th>
                 <td data-label="Check">ZX runtime</td>
-                <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+                <td data-label="Case IDs">js_libraries.js · 22 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">default</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
               </tr>
+              <tr>
+                <th scope="row">isDayjs</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 20 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">locale</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">unix</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 10 comparisons</td>
+              </tr>
             </tbody>
           </table>
         </div>
-        <h2 id="dayjs-api-untested">Untested · 20</h2>
+        <h2 id="dayjs-api-untested">Untested · 6</h2>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -331,67 +401,12 @@
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Dayjs.day</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">Dayjs.diff</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">Dayjs.get</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">Dayjs.init</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">Dayjs.isAfter</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">Dayjs.isBefore</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">Dayjs.isSame</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">Dayjs.locale</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">Dayjs.parse</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">Dayjs.set</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">Dayjs.toJSON</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">Dayjs.toString</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">Dayjs.utcOffset</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -411,22 +426,7 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">isDayjs</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">locale</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">p</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">unix</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>

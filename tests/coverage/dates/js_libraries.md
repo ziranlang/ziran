@@ -6,6 +6,9 @@ Run from the SDK root with the npm prefix prepared in [README.md](README.md).
 python3 tests/coverage/dates/js_libraries.py "$refs"
 ```
 
+Use `--calendar-only` for the focused date-fns calendar checks. The full run
+executes both `date_fns_calendar.js` and `js_libraries.js`.
+
 The runner links the local SDK entries in a temporary project. It runs the
 same source in Node, Ziran JavaScript and Ziran TypeScript under UTC and
 America/New_York. It compares each output line, including the member name,
@@ -18,7 +21,7 @@ symbols and names beginning with `$`, `#` or `_`. Reflection can include
 undocumented helpers. It does not enumerate plugins, subpaths or overloads.
 
 `members` is the pinned upstream surface. `checks` contains only members
-with matching behavior in the probes. Other members are untested. A match
+with matching behavior in the probes. `programs` records the source files that exercised each checked member. Other members are untested. A match
 covers the tested inputs only. Run the six-frontend examples separately
 with `examples/module-libraries/verify.py` and `--module javascript/date-fns`,
 `--module javascript/dayjs` and `--module javascript/luxon`.

@@ -254,30 +254,700 @@
       "yearsToQuarters"
     ],
     "checks": {
+      "addBusinessDays": 30,
       "addDays": 12,
       "addHours": 12,
       "addMilliseconds": 12,
       "addMinutes": 12,
       "addMonths": 12,
+      "addQuarters": 30,
       "addSeconds": 12,
+      "addWeeks": 30,
       "addYears": 12,
+      "compareAsc": 24,
+      "compareDesc": 24,
+      "daysToWeeks": 8,
+      "differenceInCalendarDays": 24,
+      "differenceInCalendarISOWeekYears": 24,
+      "differenceInCalendarISOWeeks": 24,
+      "differenceInCalendarMonths": 24,
+      "differenceInCalendarQuarters": 24,
+      "differenceInCalendarWeeks": 24,
+      "differenceInCalendarYears": 24,
+      "differenceInDays": 10,
+      "differenceInHours": 24,
+      "differenceInMilliseconds": 24,
+      "differenceInMinutes": 24,
+      "differenceInSeconds": 24,
+      "differenceInWeeks": 10,
       "endOfDay": 12,
+      "endOfDecade": 10,
+      "endOfHour": 10,
+      "endOfISOWeek": 10,
+      "endOfISOWeekYear": 10,
+      "endOfMinute": 10,
       "endOfMonth": 12,
+      "endOfQuarter": 10,
+      "endOfSecond": 10,
+      "endOfWeek": 10,
       "endOfYear": 12,
       "format": 12,
+      "formatDate": 10,
+      "fromUnixTime": 8,
+      "getDate": 12,
+      "getDay": 12,
+      "getDayOfYear": 12,
+      "getDaysInMonth": 12,
+      "getDaysInYear": 12,
+      "getDecade": 12,
+      "getHours": 12,
+      "getISODay": 12,
+      "getISOWeek": 12,
+      "getISOWeekYear": 12,
+      "getISOWeeksInYear": 12,
+      "getMilliseconds": 12,
+      "getMinutes": 12,
+      "getMonth": 12,
+      "getQuarter": 12,
+      "getSeconds": 12,
+      "getTime": 12,
+      "getUnixTime": 12,
+      "getWeek": 12,
+      "getWeekOfMonth": 12,
+      "getWeekYear": 12,
+      "getWeeksInMonth": 12,
+      "getYear": 12,
+      "hoursToMilliseconds": 8,
+      "hoursToMinutes": 8,
+      "hoursToSeconds": 8,
+      "isAfter": 24,
+      "isBefore": 24,
+      "isDate": 12,
+      "isEqual": 24,
+      "isExists": 12,
+      "isFirstDayOfMonth": 12,
+      "isFriday": 12,
+      "isLastDayOfMonth": 12,
+      "isLeapYear": 12,
+      "isMonday": 12,
+      "isSameDay": 24,
+      "isSameHour": 24,
+      "isSameISOWeek": 24,
+      "isSameISOWeekYear": 24,
+      "isSameMinute": 24,
+      "isSameMonth": 24,
+      "isSameQuarter": 24,
+      "isSameSecond": 24,
+      "isSameWeek": 24,
+      "isSameYear": 24,
+      "isSaturday": 12,
+      "isSunday": 12,
+      "isThursday": 12,
+      "isTuesday": 12,
       "isValid": 8,
+      "isWednesday": 12,
+      "isWeekend": 12,
+      "isWithinInterval": 10,
+      "lastDayOfDecade": 10,
+      "lastDayOfISOWeek": 10,
+      "lastDayOfISOWeekYear": 10,
+      "lastDayOfMonth": 10,
+      "lastDayOfQuarter": 10,
+      "lastDayOfWeek": 10,
+      "lastDayOfYear": 10,
+      "max": 10,
+      "millisecondsToHours": 8,
+      "millisecondsToMinutes": 8,
+      "millisecondsToSeconds": 8,
+      "min": 10,
+      "minutesToHours": 8,
+      "minutesToMilliseconds": 8,
+      "minutesToSeconds": 8,
+      "monthsToQuarters": 8,
+      "monthsToYears": 8,
+      "nextDay": 12,
+      "nextFriday": 12,
+      "nextMonday": 12,
+      "nextSaturday": 12,
+      "nextSunday": 12,
+      "nextThursday": 12,
+      "nextTuesday": 12,
+      "nextWednesday": 12,
       "parseISO": 12,
+      "previousDay": 12,
+      "previousFriday": 12,
+      "previousMonday": 12,
+      "previousSaturday": 12,
+      "previousSunday": 12,
+      "previousThursday": 12,
+      "previousTuesday": 12,
+      "previousWednesday": 12,
+      "quartersToMonths": 8,
+      "quartersToYears": 8,
+      "secondsToHours": 8,
+      "secondsToMilliseconds": 8,
+      "secondsToMinutes": 8,
+      "setDate": 30,
+      "setDay": 30,
+      "setDayOfYear": 30,
+      "setHours": 30,
+      "setISODay": 30,
+      "setISOWeek": 30,
+      "setMilliseconds": 30,
+      "setMinutes": 30,
+      "setMonth": 30,
+      "setQuarter": 30,
+      "setSeconds": 30,
+      "setWeek": 30,
+      "setYear": 30,
       "startOfDay": 12,
+      "startOfDecade": 10,
+      "startOfHour": 10,
+      "startOfISOWeek": 10,
+      "startOfISOWeekYear": 10,
+      "startOfMinute": 10,
       "startOfMonth": 12,
+      "startOfQuarter": 10,
+      "startOfSecond": 10,
+      "startOfWeek": 10,
+      "startOfWeekYear": 10,
       "startOfYear": 12,
+      "subBusinessDays": 30,
       "subDays": 12,
       "subHours": 12,
       "subMilliseconds": 12,
       "subMinutes": 12,
       "subMonths": 12,
+      "subQuarters": 30,
       "subSeconds": 12,
+      "subWeeks": 30,
       "subYears": 12,
-      "toDate": 12
+      "toDate": 12,
+      "weeksToDays": 8,
+      "yearsToDays": 8,
+      "yearsToMonths": 8,
+      "yearsToQuarters": 8
+    },
+    "programs": {
+      "addBusinessDays": [
+        "date_fns_calendar.js"
+      ],
+      "addDays": [
+        "js_libraries.js"
+      ],
+      "addHours": [
+        "js_libraries.js"
+      ],
+      "addMilliseconds": [
+        "js_libraries.js"
+      ],
+      "addMinutes": [
+        "js_libraries.js"
+      ],
+      "addMonths": [
+        "js_libraries.js"
+      ],
+      "addQuarters": [
+        "date_fns_calendar.js"
+      ],
+      "addSeconds": [
+        "js_libraries.js"
+      ],
+      "addWeeks": [
+        "date_fns_calendar.js"
+      ],
+      "addYears": [
+        "js_libraries.js"
+      ],
+      "compareAsc": [
+        "date_fns_calendar.js"
+      ],
+      "compareDesc": [
+        "date_fns_calendar.js"
+      ],
+      "daysToWeeks": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInCalendarDays": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInCalendarISOWeekYears": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInCalendarISOWeeks": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInCalendarMonths": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInCalendarQuarters": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInCalendarWeeks": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInCalendarYears": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInDays": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInHours": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInMilliseconds": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInMinutes": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInSeconds": [
+        "date_fns_calendar.js"
+      ],
+      "differenceInWeeks": [
+        "date_fns_calendar.js"
+      ],
+      "endOfDay": [
+        "js_libraries.js"
+      ],
+      "endOfDecade": [
+        "date_fns_calendar.js"
+      ],
+      "endOfHour": [
+        "date_fns_calendar.js"
+      ],
+      "endOfISOWeek": [
+        "date_fns_calendar.js"
+      ],
+      "endOfISOWeekYear": [
+        "date_fns_calendar.js"
+      ],
+      "endOfMinute": [
+        "date_fns_calendar.js"
+      ],
+      "endOfMonth": [
+        "js_libraries.js"
+      ],
+      "endOfQuarter": [
+        "date_fns_calendar.js"
+      ],
+      "endOfSecond": [
+        "date_fns_calendar.js"
+      ],
+      "endOfWeek": [
+        "date_fns_calendar.js"
+      ],
+      "endOfYear": [
+        "js_libraries.js"
+      ],
+      "format": [
+        "js_libraries.js"
+      ],
+      "formatDate": [
+        "date_fns_calendar.js"
+      ],
+      "fromUnixTime": [
+        "date_fns_calendar.js"
+      ],
+      "getDate": [
+        "date_fns_calendar.js"
+      ],
+      "getDay": [
+        "date_fns_calendar.js"
+      ],
+      "getDayOfYear": [
+        "date_fns_calendar.js"
+      ],
+      "getDaysInMonth": [
+        "date_fns_calendar.js"
+      ],
+      "getDaysInYear": [
+        "date_fns_calendar.js"
+      ],
+      "getDecade": [
+        "date_fns_calendar.js"
+      ],
+      "getHours": [
+        "date_fns_calendar.js"
+      ],
+      "getISODay": [
+        "date_fns_calendar.js"
+      ],
+      "getISOWeek": [
+        "date_fns_calendar.js"
+      ],
+      "getISOWeekYear": [
+        "date_fns_calendar.js"
+      ],
+      "getISOWeeksInYear": [
+        "date_fns_calendar.js"
+      ],
+      "getMilliseconds": [
+        "date_fns_calendar.js"
+      ],
+      "getMinutes": [
+        "date_fns_calendar.js"
+      ],
+      "getMonth": [
+        "date_fns_calendar.js"
+      ],
+      "getQuarter": [
+        "date_fns_calendar.js"
+      ],
+      "getSeconds": [
+        "date_fns_calendar.js"
+      ],
+      "getTime": [
+        "date_fns_calendar.js"
+      ],
+      "getUnixTime": [
+        "date_fns_calendar.js"
+      ],
+      "getWeek": [
+        "date_fns_calendar.js"
+      ],
+      "getWeekOfMonth": [
+        "date_fns_calendar.js"
+      ],
+      "getWeekYear": [
+        "date_fns_calendar.js"
+      ],
+      "getWeeksInMonth": [
+        "date_fns_calendar.js"
+      ],
+      "getYear": [
+        "date_fns_calendar.js"
+      ],
+      "hoursToMilliseconds": [
+        "date_fns_calendar.js"
+      ],
+      "hoursToMinutes": [
+        "date_fns_calendar.js"
+      ],
+      "hoursToSeconds": [
+        "date_fns_calendar.js"
+      ],
+      "isAfter": [
+        "date_fns_calendar.js"
+      ],
+      "isBefore": [
+        "date_fns_calendar.js"
+      ],
+      "isDate": [
+        "date_fns_calendar.js"
+      ],
+      "isEqual": [
+        "date_fns_calendar.js"
+      ],
+      "isExists": [
+        "date_fns_calendar.js"
+      ],
+      "isFirstDayOfMonth": [
+        "date_fns_calendar.js"
+      ],
+      "isFriday": [
+        "date_fns_calendar.js"
+      ],
+      "isLastDayOfMonth": [
+        "date_fns_calendar.js"
+      ],
+      "isLeapYear": [
+        "date_fns_calendar.js"
+      ],
+      "isMonday": [
+        "date_fns_calendar.js"
+      ],
+      "isSameDay": [
+        "date_fns_calendar.js"
+      ],
+      "isSameHour": [
+        "date_fns_calendar.js"
+      ],
+      "isSameISOWeek": [
+        "date_fns_calendar.js"
+      ],
+      "isSameISOWeekYear": [
+        "date_fns_calendar.js"
+      ],
+      "isSameMinute": [
+        "date_fns_calendar.js"
+      ],
+      "isSameMonth": [
+        "date_fns_calendar.js"
+      ],
+      "isSameQuarter": [
+        "date_fns_calendar.js"
+      ],
+      "isSameSecond": [
+        "date_fns_calendar.js"
+      ],
+      "isSameWeek": [
+        "date_fns_calendar.js"
+      ],
+      "isSameYear": [
+        "date_fns_calendar.js"
+      ],
+      "isSaturday": [
+        "date_fns_calendar.js"
+      ],
+      "isSunday": [
+        "date_fns_calendar.js"
+      ],
+      "isThursday": [
+        "date_fns_calendar.js"
+      ],
+      "isTuesday": [
+        "date_fns_calendar.js"
+      ],
+      "isValid": [
+        "js_libraries.js"
+      ],
+      "isWednesday": [
+        "date_fns_calendar.js"
+      ],
+      "isWeekend": [
+        "date_fns_calendar.js"
+      ],
+      "isWithinInterval": [
+        "date_fns_calendar.js"
+      ],
+      "lastDayOfDecade": [
+        "date_fns_calendar.js"
+      ],
+      "lastDayOfISOWeek": [
+        "date_fns_calendar.js"
+      ],
+      "lastDayOfISOWeekYear": [
+        "date_fns_calendar.js"
+      ],
+      "lastDayOfMonth": [
+        "date_fns_calendar.js"
+      ],
+      "lastDayOfQuarter": [
+        "date_fns_calendar.js"
+      ],
+      "lastDayOfWeek": [
+        "date_fns_calendar.js"
+      ],
+      "lastDayOfYear": [
+        "date_fns_calendar.js"
+      ],
+      "max": [
+        "date_fns_calendar.js"
+      ],
+      "millisecondsToHours": [
+        "date_fns_calendar.js"
+      ],
+      "millisecondsToMinutes": [
+        "date_fns_calendar.js"
+      ],
+      "millisecondsToSeconds": [
+        "date_fns_calendar.js"
+      ],
+      "min": [
+        "date_fns_calendar.js"
+      ],
+      "minutesToHours": [
+        "date_fns_calendar.js"
+      ],
+      "minutesToMilliseconds": [
+        "date_fns_calendar.js"
+      ],
+      "minutesToSeconds": [
+        "date_fns_calendar.js"
+      ],
+      "monthsToQuarters": [
+        "date_fns_calendar.js"
+      ],
+      "monthsToYears": [
+        "date_fns_calendar.js"
+      ],
+      "nextDay": [
+        "date_fns_calendar.js"
+      ],
+      "nextFriday": [
+        "date_fns_calendar.js"
+      ],
+      "nextMonday": [
+        "date_fns_calendar.js"
+      ],
+      "nextSaturday": [
+        "date_fns_calendar.js"
+      ],
+      "nextSunday": [
+        "date_fns_calendar.js"
+      ],
+      "nextThursday": [
+        "date_fns_calendar.js"
+      ],
+      "nextTuesday": [
+        "date_fns_calendar.js"
+      ],
+      "nextWednesday": [
+        "date_fns_calendar.js"
+      ],
+      "parseISO": [
+        "js_libraries.js"
+      ],
+      "previousDay": [
+        "date_fns_calendar.js"
+      ],
+      "previousFriday": [
+        "date_fns_calendar.js"
+      ],
+      "previousMonday": [
+        "date_fns_calendar.js"
+      ],
+      "previousSaturday": [
+        "date_fns_calendar.js"
+      ],
+      "previousSunday": [
+        "date_fns_calendar.js"
+      ],
+      "previousThursday": [
+        "date_fns_calendar.js"
+      ],
+      "previousTuesday": [
+        "date_fns_calendar.js"
+      ],
+      "previousWednesday": [
+        "date_fns_calendar.js"
+      ],
+      "quartersToMonths": [
+        "date_fns_calendar.js"
+      ],
+      "quartersToYears": [
+        "date_fns_calendar.js"
+      ],
+      "secondsToHours": [
+        "date_fns_calendar.js"
+      ],
+      "secondsToMilliseconds": [
+        "date_fns_calendar.js"
+      ],
+      "secondsToMinutes": [
+        "date_fns_calendar.js"
+      ],
+      "setDate": [
+        "date_fns_calendar.js"
+      ],
+      "setDay": [
+        "date_fns_calendar.js"
+      ],
+      "setDayOfYear": [
+        "date_fns_calendar.js"
+      ],
+      "setHours": [
+        "date_fns_calendar.js"
+      ],
+      "setISODay": [
+        "date_fns_calendar.js"
+      ],
+      "setISOWeek": [
+        "date_fns_calendar.js"
+      ],
+      "setMilliseconds": [
+        "date_fns_calendar.js"
+      ],
+      "setMinutes": [
+        "date_fns_calendar.js"
+      ],
+      "setMonth": [
+        "date_fns_calendar.js"
+      ],
+      "setQuarter": [
+        "date_fns_calendar.js"
+      ],
+      "setSeconds": [
+        "date_fns_calendar.js"
+      ],
+      "setWeek": [
+        "date_fns_calendar.js"
+      ],
+      "setYear": [
+        "date_fns_calendar.js"
+      ],
+      "startOfDay": [
+        "js_libraries.js"
+      ],
+      "startOfDecade": [
+        "date_fns_calendar.js"
+      ],
+      "startOfHour": [
+        "date_fns_calendar.js"
+      ],
+      "startOfISOWeek": [
+        "date_fns_calendar.js"
+      ],
+      "startOfISOWeekYear": [
+        "date_fns_calendar.js"
+      ],
+      "startOfMinute": [
+        "date_fns_calendar.js"
+      ],
+      "startOfMonth": [
+        "js_libraries.js"
+      ],
+      "startOfQuarter": [
+        "date_fns_calendar.js"
+      ],
+      "startOfSecond": [
+        "date_fns_calendar.js"
+      ],
+      "startOfWeek": [
+        "date_fns_calendar.js"
+      ],
+      "startOfWeekYear": [
+        "date_fns_calendar.js"
+      ],
+      "startOfYear": [
+        "js_libraries.js"
+      ],
+      "subBusinessDays": [
+        "date_fns_calendar.js"
+      ],
+      "subDays": [
+        "js_libraries.js"
+      ],
+      "subHours": [
+        "js_libraries.js"
+      ],
+      "subMilliseconds": [
+        "js_libraries.js"
+      ],
+      "subMinutes": [
+        "js_libraries.js"
+      ],
+      "subMonths": [
+        "js_libraries.js"
+      ],
+      "subQuarters": [
+        "date_fns_calendar.js"
+      ],
+      "subSeconds": [
+        "js_libraries.js"
+      ],
+      "subWeeks": [
+        "date_fns_calendar.js"
+      ],
+      "subYears": [
+        "js_libraries.js"
+      ],
+      "toDate": [
+        "js_libraries.js"
+      ],
+      "weeksToDays": [
+        "date_fns_calendar.js"
+      ],
+      "yearsToDays": [
+        "date_fns_calendar.js"
+      ],
+      "yearsToMonths": [
+        "date_fns_calendar.js"
+      ],
+      "yearsToQuarters": [
+        "date_fns_calendar.js"
+      ]
     }
   },
   "dayjs": {
@@ -327,24 +997,158 @@
     "checks": {
       "Dayjs.add": 36,
       "Dayjs.clone": 12,
-      "Dayjs.date": 12,
+      "Dayjs.date": 22,
+      "Dayjs.day": 20,
       "Dayjs.daysInMonth": 12,
-      "Dayjs.endOf": 36,
-      "Dayjs.format": 12,
-      "Dayjs.hour": 12,
+      "Dayjs.diff": 90,
+      "Dayjs.endOf": 116,
+      "Dayjs.format": 36,
+      "Dayjs.get": 80,
+      "Dayjs.hour": 22,
+      "Dayjs.isAfter": 80,
+      "Dayjs.isBefore": 80,
+      "Dayjs.isSame": 80,
       "Dayjs.isValid": 14,
-      "Dayjs.millisecond": 12,
-      "Dayjs.minute": 12,
-      "Dayjs.month": 12,
-      "Dayjs.second": 12,
-      "Dayjs.startOf": 36,
+      "Dayjs.locale": 10,
+      "Dayjs.millisecond": 22,
+      "Dayjs.minute": 22,
+      "Dayjs.month": 22,
+      "Dayjs.second": 22,
+      "Dayjs.set": 80,
+      "Dayjs.startOf": 116,
       "Dayjs.subtract": 36,
       "Dayjs.toDate": 12,
       "Dayjs.toISOString": 12,
+      "Dayjs.toJSON": 10,
+      "Dayjs.toString": 10,
       "Dayjs.unix": 12,
+      "Dayjs.utcOffset": 10,
       "Dayjs.valueOf": 12,
-      "Dayjs.year": 12,
-      "default": 12
+      "Dayjs.year": 22,
+      "Ls": 2,
+      "default": 12,
+      "en": 2,
+      "extend": 2,
+      "isDayjs": 20,
+      "locale": 10,
+      "p": 2,
+      "unix": 10
+    },
+    "programs": {
+      "Dayjs.add": [
+        "js_libraries.js"
+      ],
+      "Dayjs.clone": [
+        "js_libraries.js"
+      ],
+      "Dayjs.date": [
+        "js_libraries.js"
+      ],
+      "Dayjs.day": [
+        "js_libraries.js"
+      ],
+      "Dayjs.daysInMonth": [
+        "js_libraries.js"
+      ],
+      "Dayjs.diff": [
+        "js_libraries.js"
+      ],
+      "Dayjs.endOf": [
+        "js_libraries.js"
+      ],
+      "Dayjs.format": [
+        "js_libraries.js"
+      ],
+      "Dayjs.get": [
+        "js_libraries.js"
+      ],
+      "Dayjs.hour": [
+        "js_libraries.js"
+      ],
+      "Dayjs.isAfter": [
+        "js_libraries.js"
+      ],
+      "Dayjs.isBefore": [
+        "js_libraries.js"
+      ],
+      "Dayjs.isSame": [
+        "js_libraries.js"
+      ],
+      "Dayjs.isValid": [
+        "js_libraries.js"
+      ],
+      "Dayjs.locale": [
+        "js_libraries.js"
+      ],
+      "Dayjs.millisecond": [
+        "js_libraries.js"
+      ],
+      "Dayjs.minute": [
+        "js_libraries.js"
+      ],
+      "Dayjs.month": [
+        "js_libraries.js"
+      ],
+      "Dayjs.second": [
+        "js_libraries.js"
+      ],
+      "Dayjs.set": [
+        "js_libraries.js"
+      ],
+      "Dayjs.startOf": [
+        "js_libraries.js"
+      ],
+      "Dayjs.subtract": [
+        "js_libraries.js"
+      ],
+      "Dayjs.toDate": [
+        "js_libraries.js"
+      ],
+      "Dayjs.toISOString": [
+        "js_libraries.js"
+      ],
+      "Dayjs.toJSON": [
+        "js_libraries.js"
+      ],
+      "Dayjs.toString": [
+        "js_libraries.js"
+      ],
+      "Dayjs.unix": [
+        "js_libraries.js"
+      ],
+      "Dayjs.utcOffset": [
+        "js_libraries.js"
+      ],
+      "Dayjs.valueOf": [
+        "js_libraries.js"
+      ],
+      "Dayjs.year": [
+        "js_libraries.js"
+      ],
+      "Ls": [
+        "js_libraries.js"
+      ],
+      "default": [
+        "js_libraries.js"
+      ],
+      "en": [
+        "js_libraries.js"
+      ],
+      "extend": [
+        "js_libraries.js"
+      ],
+      "isDayjs": [
+        "js_libraries.js"
+      ],
+      "locale": [
+        "js_libraries.js"
+      ],
+      "p": [
+        "js_libraries.js"
+      ],
+      "unix": [
+        "js_libraries.js"
+      ]
     }
   },
   "luxon": {
@@ -648,24 +1452,301 @@
       "DateTime.fromISO": 24,
       "DateTime.fromJSDate": 24,
       "DateTime.fromMillis": 24,
+      "DateTime.fromObject": 24,
+      "DateTime.fromSeconds": 24,
+      "DateTime.invalid": 2,
+      "DateTime.isDateTime": 48,
+      "DateTime.local": 2,
+      "DateTime.max": 24,
+      "DateTime.min": 24,
+      "DateTime.now": 2,
       "DateTime.prototype.day": 24,
       "DateTime.prototype.daysInMonth": 24,
-      "DateTime.prototype.endOf": 72,
+      "DateTime.prototype.daysInYear": 24,
+      "DateTime.prototype.diff": 216,
+      "DateTime.prototype.endOf": 288,
+      "DateTime.prototype.equals": 48,
+      "DateTime.prototype.get": 384,
+      "DateTime.prototype.hasSame": 216,
       "DateTime.prototype.hour": 24,
+      "DateTime.prototype.invalidExplanation": 2,
+      "DateTime.prototype.invalidReason": 2,
+      "DateTime.prototype.isInDST": 24,
+      "DateTime.prototype.isInLeapYear": 24,
+      "DateTime.prototype.isOffsetFixed": 24,
       "DateTime.prototype.isValid": 26,
+      "DateTime.prototype.isWeekend": 24,
+      "DateTime.prototype.localWeekNumber": 24,
+      "DateTime.prototype.localWeekYear": 24,
+      "DateTime.prototype.localWeekday": 24,
       "DateTime.prototype.millisecond": 24,
-      "DateTime.prototype.minus": 72,
+      "DateTime.prototype.minus": 96,
       "DateTime.prototype.minute": 24,
       "DateTime.prototype.month": 24,
-      "DateTime.prototype.plus": 72,
+      "DateTime.prototype.monthLong": 4,
+      "DateTime.prototype.monthShort": 4,
+      "DateTime.prototype.offset": 24,
+      "DateTime.prototype.ordinal": 24,
+      "DateTime.prototype.plus": 96,
+      "DateTime.prototype.quarter": 24,
       "DateTime.prototype.second": 24,
-      "DateTime.prototype.startOf": 72,
+      "DateTime.prototype.set": 24,
+      "DateTime.prototype.setZone": 24,
+      "DateTime.prototype.startOf": 288,
+      "DateTime.prototype.toBSON": 24,
       "DateTime.prototype.toFormat": 24,
+      "DateTime.prototype.toHTTP": 24,
+      "DateTime.prototype.toISO": 24,
       "DateTime.prototype.toISODate": 24,
+      "DateTime.prototype.toISOTime": 24,
+      "DateTime.prototype.toISOWeekDate": 24,
       "DateTime.prototype.toJSDate": 24,
+      "DateTime.prototype.toJSON": 24,
+      "DateTime.prototype.toLocal": 24,
       "DateTime.prototype.toMillis": 24,
+      "DateTime.prototype.toObject": 24,
+      "DateTime.prototype.toRFC2822": 4,
+      "DateTime.prototype.toSQL": 24,
+      "DateTime.prototype.toSQLDate": 24,
+      "DateTime.prototype.toSQLTime": 24,
+      "DateTime.prototype.toSeconds": 24,
+      "DateTime.prototype.toString": 24,
+      "DateTime.prototype.toUTC": 24,
+      "DateTime.prototype.toUnixInteger": 24,
       "DateTime.prototype.valueOf": 24,
-      "DateTime.prototype.year": 24
+      "DateTime.prototype.weekNumber": 24,
+      "DateTime.prototype.weekYear": 24,
+      "DateTime.prototype.weekday": 24,
+      "DateTime.prototype.weekdayLong": 4,
+      "DateTime.prototype.weekdayShort": 4,
+      "DateTime.prototype.weeksInLocalWeekYear": 24,
+      "DateTime.prototype.weeksInWeekYear": 24,
+      "DateTime.prototype.year": 24,
+      "DateTime.utc": 2
+    },
+    "programs": {
+      "DateTime.fromISO": [
+        "js_libraries.js"
+      ],
+      "DateTime.fromJSDate": [
+        "js_libraries.js"
+      ],
+      "DateTime.fromMillis": [
+        "js_libraries.js"
+      ],
+      "DateTime.fromObject": [
+        "js_libraries.js"
+      ],
+      "DateTime.fromSeconds": [
+        "js_libraries.js"
+      ],
+      "DateTime.invalid": [
+        "js_libraries.js"
+      ],
+      "DateTime.isDateTime": [
+        "js_libraries.js"
+      ],
+      "DateTime.local": [
+        "js_libraries.js"
+      ],
+      "DateTime.max": [
+        "js_libraries.js"
+      ],
+      "DateTime.min": [
+        "js_libraries.js"
+      ],
+      "DateTime.now": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.day": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.daysInMonth": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.daysInYear": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.diff": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.endOf": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.equals": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.get": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.hasSame": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.hour": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.invalidExplanation": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.invalidReason": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.isInDST": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.isInLeapYear": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.isOffsetFixed": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.isValid": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.isWeekend": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.localWeekNumber": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.localWeekYear": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.localWeekday": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.millisecond": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.minus": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.minute": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.month": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.monthLong": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.monthShort": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.offset": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.ordinal": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.plus": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.quarter": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.second": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.set": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.setZone": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.startOf": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toBSON": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toFormat": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toHTTP": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toISO": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toISODate": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toISOTime": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toISOWeekDate": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toJSDate": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toJSON": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toLocal": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toMillis": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toObject": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toRFC2822": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toSQL": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toSQLDate": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toSQLTime": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toSeconds": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toString": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toUTC": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.toUnixInteger": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.valueOf": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.weekNumber": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.weekYear": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.weekday": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.weekdayLong": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.weekdayShort": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.weeksInLocalWeekYear": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.weeksInWeekYear": [
+        "js_libraries.js"
+      ],
+      "DateTime.prototype.year": [
+        "js_libraries.js"
+      ],
+      "DateTime.utc": [
+        "js_libraries.js"
+      ]
     }
   }
 }

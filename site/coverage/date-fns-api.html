@@ -158,7 +158,7 @@
         <div class="suite-overview">
           <div>
             <h1>date-fns API</h1>
-            <p><strong>24 / 250 passed</strong> · 0 failing · 226 untested</p>
+            <p><strong>173 / 250 passed</strong> · 0 failing · 77 untested</p>
             <p>
               JavaScript and TypeScript imports compared with Node under UTC and
               America/New_York. The inventory covers reflected names, excluding plugins,
@@ -181,7 +181,7 @@
             aria-labelledby="date-fns-api-diagram-title"
           >
             <title id="date-fns-api-diagram-title">
-              date-fns API · 24 passed, 0 failing, 226 untested
+              date-fns API · 173 passed, 0 failing, 77 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -189,7 +189,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="26.54017 276.46015"
+              stroke-dasharray="191.31043 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -198,14 +198,14 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-26.54017"
+              stroke-dashoffset="-191.31043"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">9.6%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">69.2%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
-        <h2 id="date-fns-api-pass">Passed · 24</h2>
+        <h2 id="date-fns-api-pass">Passed · 173</h2>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -216,6 +216,11 @@
               </tr>
             </thead>
             <tbody>
+              <tr>
+                <th scope="row">addBusinessDays</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
               <tr>
                 <th scope="row">addDays</th>
                 <td data-label="Check">ZX runtime</td>
@@ -242,9 +247,19 @@
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
               </tr>
               <tr>
+                <th scope="row">addQuarters</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
                 <th scope="row">addSeconds</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">addWeeks</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">addYears</th>
@@ -252,14 +267,134 @@
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
               </tr>
               <tr>
+                <th scope="row">compareAsc</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">compareDesc</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">daysToWeeks</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInCalendarDays</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInCalendarISOWeekYears</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInCalendarISOWeeks</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInCalendarMonths</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInCalendarQuarters</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInCalendarWeeks</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInCalendarYears</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInDays</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInHours</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInMilliseconds</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInMinutes</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInSeconds</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">differenceInWeeks</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
                 <th scope="row">endOfDay</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
               </tr>
               <tr>
+                <th scope="row">endOfDecade</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">endOfHour</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">endOfISOWeek</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">endOfISOWeekYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">endOfMinute</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
                 <th scope="row">endOfMonth</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">endOfQuarter</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">endOfSecond</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">endOfWeek</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">endOfYear</th>
@@ -272,9 +407,409 @@
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
               </tr>
               <tr>
+                <th scope="row">formatDate</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">fromUnixTime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getDate</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getDay</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getDayOfYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getDaysInMonth</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getDaysInYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getDecade</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getHours</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getISODay</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getISOWeek</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getISOWeekYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getISOWeeksInYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getMilliseconds</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getMinutes</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getMonth</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getQuarter</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getSeconds</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getTime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getUnixTime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getWeek</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getWeekOfMonth</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getWeekYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getWeeksInMonth</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">getYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">hoursToMilliseconds</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">hoursToMinutes</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">hoursToSeconds</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isAfter</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isBefore</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isDate</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isEqual</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isExists</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isFirstDayOfMonth</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isFriday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isLastDayOfMonth</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isLeapYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isMonday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isSameDay</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isSameHour</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isSameISOWeek</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isSameISOWeekYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isSameMinute</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isSameMonth</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isSameQuarter</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isSameSecond</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isSameWeek</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isSameYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isSaturday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isSunday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isThursday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isTuesday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
                 <th scope="row">isValid</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isWednesday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isWeekend</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">isWithinInterval</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">lastDayOfDecade</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">lastDayOfISOWeek</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">lastDayOfISOWeekYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">lastDayOfMonth</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">lastDayOfQuarter</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">lastDayOfWeek</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">lastDayOfYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">max</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">millisecondsToHours</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">millisecondsToMinutes</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">millisecondsToSeconds</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">min</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">minutesToHours</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">minutesToMilliseconds</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">minutesToSeconds</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">monthsToQuarters</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">monthsToYears</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">nextDay</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">nextFriday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">nextMonday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">nextSaturday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">nextSunday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">nextThursday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">nextTuesday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">nextWednesday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">parseISO</th>
@@ -282,9 +817,164 @@
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
               </tr>
               <tr>
+                <th scope="row">previousDay</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">previousFriday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">previousMonday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">previousSaturday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">previousSunday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">previousThursday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">previousTuesday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">previousWednesday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">quartersToMonths</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">quartersToYears</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">secondsToHours</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">secondsToMilliseconds</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">secondsToMinutes</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setDate</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setDay</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setDayOfYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setHours</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setISODay</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setISOWeek</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setMilliseconds</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setMinutes</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setMonth</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setQuarter</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setSeconds</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setWeek</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">setYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
                 <th scope="row">startOfDay</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">startOfDecade</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">startOfHour</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">startOfISOWeek</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">startOfISOWeekYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">startOfMinute</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">startOfMonth</th>
@@ -292,9 +982,34 @@
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
               </tr>
               <tr>
+                <th scope="row">startOfQuarter</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">startOfSecond</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">startOfWeek</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">startOfWeekYear</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 10 comparisons</td>
+              </tr>
+              <tr>
                 <th scope="row">startOfYear</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">subBusinessDays</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">subDays</th>
@@ -322,9 +1037,19 @@
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
               </tr>
               <tr>
+                <th scope="row">subQuarters</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
+              </tr>
+              <tr>
                 <th scope="row">subSeconds</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">subWeeks</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 30 comparisons</td>
               </tr>
               <tr>
                 <th scope="row">subYears</th>
@@ -336,10 +1061,30 @@
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">js_libraries.js · 12 comparisons</td>
               </tr>
+              <tr>
+                <th scope="row">weeksToDays</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">yearsToDays</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">yearsToMonths</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">yearsToQuarters</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">date_fns_calendar.js · 8 comparisons</td>
+              </tr>
             </tbody>
           </table>
         </div>
-        <h2 id="date-fns-api-untested">Untested · 226</h2>
+        <h2 id="date-fns-api-untested">Untested · 77</h2>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -356,22 +1101,7 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">addBusinessDays</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">addISOWeekYears</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">addQuarters</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">addWeeks</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -396,16 +1126,6 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">compareAsc</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">compareDesc</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">constructFrom</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
@@ -416,72 +1136,12 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">daysToWeeks</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">differenceInBusinessDays</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">differenceInCalendarDays</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">differenceInCalendarISOWeekYears</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">differenceInCalendarISOWeeks</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">differenceInCalendarMonths</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">differenceInCalendarQuarters</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">differenceInCalendarWeeks</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">differenceInCalendarYears</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">differenceInDays</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">differenceInHours</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">differenceInISOWeekYears</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">differenceInMilliseconds</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">differenceInMinutes</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -492,16 +1152,6 @@
               </tr>
               <tr>
                 <th scope="row">differenceInQuarters</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">differenceInSeconds</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">differenceInWeeks</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -561,41 +1211,6 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">endOfDecade</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">endOfHour</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">endOfISOWeek</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">endOfISOWeekYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">endOfMinute</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">endOfQuarter</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">endOfSecond</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">endOfToday</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
@@ -606,17 +1221,7 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">endOfWeek</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">endOfYesterday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">formatDate</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -681,147 +1286,12 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">fromUnixTime</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getDate</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getDay</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getDayOfYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getDaysInMonth</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getDaysInYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getDecade</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">getDefaultOptions</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">getHours</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getISODay</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getISOWeek</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getISOWeekYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getISOWeeksInYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getMilliseconds</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getMinutes</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getMonth</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">getOverlappingDaysInIntervals</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getQuarter</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getSeconds</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getTime</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getUnixTime</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getWeek</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getWeekOfMonth</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getWeekYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getWeeksInMonth</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">getYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">hoursToMilliseconds</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">hoursToMinutes</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">hoursToSeconds</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -846,52 +1316,7 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">isAfter</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isBefore</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isDate</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isEqual</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isExists</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isFirstDayOfMonth</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isFriday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">isFuture</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isLastDayOfMonth</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isLeapYear</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -901,72 +1326,7 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">isMonday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">isPast</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isSameDay</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isSameHour</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isSameISOWeek</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isSameISOWeekYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isSameMinute</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isSameMonth</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isSameQuarter</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isSameSecond</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isSameWeek</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isSameYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isSaturday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isSunday</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -1011,11 +1371,6 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">isThursday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">isToday</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
@@ -1026,62 +1381,7 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">isTuesday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isWednesday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isWeekend</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">isWithinInterval</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">isYesterday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">lastDayOfDecade</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">lastDayOfISOWeek</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">lastDayOfISOWeekYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">lastDayOfMonth</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">lastDayOfQuarter</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">lastDayOfWeek</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">lastDayOfYear</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -1101,97 +1401,7 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">max</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">milliseconds</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">millisecondsToHours</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">millisecondsToMinutes</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">millisecondsToSeconds</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">min</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">minutesToHours</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">minutesToMilliseconds</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">minutesToSeconds</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">monthsToQuarters</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">monthsToYears</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">nextDay</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">nextFriday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">nextMonday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">nextSaturday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">nextSunday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">nextThursday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">nextTuesday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">nextWednesday</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -1211,56 +1421,6 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">previousDay</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">previousFriday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">previousMonday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">previousSaturday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">previousSunday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">previousThursday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">previousTuesday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">previousWednesday</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">quartersToMonths</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">quartersToYears</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">roundToNearestHours</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
@@ -1271,37 +1431,7 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">secondsToHours</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">secondsToMilliseconds</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">secondsToMinutes</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">set</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">setDate</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">setDay</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">setDayOfYear</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -1311,97 +1441,12 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">setHours</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">setISODay</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">setISOWeek</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">setISOWeekYear</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">setMilliseconds</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">setMinutes</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">setMonth</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">setQuarter</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">setSeconds</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">setWeek</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">setWeekYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">setYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">startOfDecade</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">startOfHour</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">startOfISOWeek</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">startOfISOWeekYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">startOfMinute</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">startOfQuarter</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">startOfSecond</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
@@ -1416,16 +1461,6 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">startOfWeek</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">startOfWeekYear</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">startOfYesterday</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
@@ -1436,47 +1471,12 @@
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">subBusinessDays</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">subISOWeekYears</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>
               <tr>
-                <th scope="row">subQuarters</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">subWeeks</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
                 <th scope="row">transpose</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">weeksToDays</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">yearsToDays</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">yearsToMonths</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">yearsToQuarters</th>
                 <td data-label="Check">No recorded case</td>
                 <td data-label="Case IDs"></td>
               </tr>

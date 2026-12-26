@@ -359,15 +359,22 @@ def library_inventory(js, py):
     for key, total in JS_LIBRARIES.items():
         report = js[key]
         names, checks = report["members"], report["checks"]
-        if (report["version"] != INFO[key][3].split()[-1] or len(names) != total
+        programs = report["programs"]
+        if (programs.keys() != checks.keys() or report["version"] != INFO[key][3].split()[-1] or len(names) != total
                 or len(set(names)) != total or checks.keys() - set(names)
                 or any(type(n) is not int or n <= 0 for n in checks.values())):
             raise ValueError(f"Invalid {key} API evidence")
         for name in names:
             n = checks.get(name, 0)
+            sources = programs.get(name, [])
+            if n and (not sources or len(sources) != len(set(sources)) or any(
+                path not in ("date_fns_calendar.js", "js_libraries.js") or not (DATA / path).is_file()
+                for path in sources
+            )):
+                raise ValueError(f"Invalid {name} comparison program")
             yield key + "-api", (name, "pass" if n else "untested",
                                  "ZX runtime" if n else "No recorded case",
-                                 f"js_libraries.js · {n} comparisons" if n else "")
+                                 f"{', '.join(sources)} · {n} comparisons" if n else "")
     counts = Counter()
     for name, record in py["members"].items():
         key, _, member = name.partition(".")

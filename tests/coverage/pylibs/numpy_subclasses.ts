@@ -1,5 +1,6 @@
 import {
   array,
+  expr,
   assign,
   field,
   index,
@@ -19,6 +20,26 @@ const data = array(array(2, 4, 6), array(1, 0, 3));
 const val = variable("val");
 const values = (x: Expr) => method(x, "tolist");
 
+function rejected(key: string, callback: Expr, setup: Expr[]) {
+  return probe(
+    key,
+    expr(
+      "type(failure).__name__",
+      "failure.kind",
+      "failure.kind",
+      'zx_get(failure,"kind")'
+    ),
+    [
+      ...setup,
+      expr(
+        `try:\n        ${callback.py}()\n    except Exception as error:\n        failure = error`,
+        `let failure:any; try { ${callback.ts}(); } catch(error:any) { failure=error; }`,
+        `local ok, failure=pcall(${callback.lua})`,
+        `Value failure=zx_get(zxv_protect(${callback.c}),1);`
+      )
+    ]
+  );
+}
 function subclass(owner: "matrix" | "memmap") {
   const file = "subclass.bin";
   const setup =
@@ -95,6 +116,32 @@ function subclass(owner: "matrix" | "memmap") {
           )
         ]
       : []),
+    ...["itemset", "newbyteorder", ...(owner === "memmap" ? ["ptp"] : [])].map((k) =>
+      rejected(
+        owner + "." + k,
+        moduleCall("fn")("partial", moduleCall("op")("attrgetter", k), val),
+        setup
+      )
+    ),
+    ...(owner === "memmap"
+      ? [add("base", field(prop("base"), "closed"))]
+      : [add("ptp", values(method(val, "ptp", 1)))]),
+    add("resize", values(val), [step(method(val, "resize", 3, 2))]),
+    add("choose", values(method(val, "choose", array(0, 2, 4, 6, 8, 10, 12)))),
+    rejected(
+      owner + ".searchsorted",
+      moduleCall("fn")("partial", field(val, "searchsorted"), 3),
+      setup
+    ),
+    add("dump", values(np("load", "subclass.pkl", null, true)), [
+      step(method(val, "dump", "subclass.pkl"))
+    ]),
+    add(
+      "dumps",
+      values(
+        method(np("frombuffer", method(val, "dumps"), "uint8"), "take", array(0, 1, -1))
+      )
+    ),
     add("item", method(val, "item", 1, 2)),
     add("trace", { ...method(val, "trace"), py: "int(val.trace())" }),
     add("nonzero", array(values(index(pair, 0)), values(index(pair, 1)))),
@@ -150,7 +197,77 @@ const flat = field(matrix, "flat");
 const advanceFlat = step({ ...method(val, "next"), py: "next(val)" });
 const addFn = member("np", "add");
 const dtypes = array(np("dtype", "int16"), np("dtype", "float32"), null);
+const nextValue = (x: Expr) => ({
+  ...field(method(x, "next"), "value"),
+  py: `next(${x.py})`
+});
 export const subclassCases = [
+  probe(
+    "broadcast.iters",
+    array(
+      ...[0, 1].map((i) => values(field(index(field(broadcast, "iters"), i), "base")))
+    )
+  ),
+  probe("broadcast.reset", array(field(val, "index"), list(nextValue(val))), [
+    assign("val", broadcast),
+    advanceFlat,
+    advanceFlat,
+    step(method(val, "reset"))
+  ]),
+  probe("ndindex.ndincr", list(nextValue(val)), [
+    assign("val", np("ndindex", 2, 3)),
+    step(method(val, "ndincr"))
+  ]),
+  probe("nditer.itviews", values(index(field(val, "itviews"), 0)), [iterator]),
+  probe("nditer.copy", array(field(val, "index"), field(variable("other"), "index")), [
+    iterator,
+    advance,
+    assign("other", method(val, "copy")),
+    advance
+  ]),
+  probe(
+    "nditer.remove_axis",
+    array(list(field(val, "shape")), values(index(field(val, "itviews"), 0))),
+    [
+      assign("val", np("nditer", matrix, array("multi_index"))),
+      step(method(val, "remove_axis", 0))
+    ]
+  ),
+  probe(
+    "nditer.remove_multi_index",
+    array(
+      field(val, "has_multi_index"),
+      list(field(val, "shape")),
+      field(val, "index")
+    ),
+    [iterator, advance, step(method(val, "remove_multi_index"))]
+  ),
+  probe("nditer.enable_external_loop", values(field(val, "value")), [
+    assign("val", np("nditer", matrix)),
+    step(method(val, "enable_external_loop"))
+  ]),
+  rejected(
+    "nditer.debug_print",
+    moduleCall("fn")("partial", field(val, "debug_print"), 123),
+    [iterator]
+  ),
+  probe(
+    "busdaycalendar.holidays",
+    values(
+      method(
+        field(
+          np(
+            "busdaycalendar",
+            "1111100",
+            array("2024-06-03", "2024-06-02", "2024-05-01", "2024-06-03")
+          ),
+          "holidays"
+        ),
+        "astype",
+        "int64"
+      )
+    )
+  ),
   probe("ufunc.types", field(addFn, "types")),
   probe("ufunc.ntypes", field(addFn, "ntypes")),
   probe("ufunc.outer", values(method(addFn, "outer", array(2, 3), array(-1, 0, 4)))),

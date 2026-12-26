@@ -92,8 +92,26 @@ def main():
             'os.date("!*t",0).yday, type(os.date("!",0)))',
             "43200\t43138\t世界 1970\t59\t5\t1\tstring\n",
         )
-        assert {"os_scalar_time", "os_scalar_date", "os_date_field"} <= linked
+        assert {"os_scalar_time", "os_component_date", "os_date_field"} <= linked
         assert not {"os_prepare", "os_field", "arith_entry", "os_set"} & linked
+        linked = check(
+            work,
+            "components.lua",
+            'print(os.date("!%A %B %e 世界 %% %",-1),os.date("!%Y",1e18))',
+            "Wednesday December 31 世界 % %\tnil\n",
+        )
+        assert "os_component_date" in linked
+        assert not {"os_conversion", "os_mktime", "os_iso_week"} & linked
+        for count in (63, 64):
+            linked = check(
+                work,
+                "length.lua",
+                'print(os.date("!x' + '%Y' * count + '",0))',
+                "x" + "1970" * count + "\n",
+            )
+            assert ("os_component_date" if count == 63 else "os_scalar_date") in linked
+        linked = check(work, "compound.lua", 'print(os.date("!%F %T",0))', "1970-01-01 00:00:00\n")
+        assert {"os_scalar_date", "os_conversion"} <= linked
         linked = check(
             work,
             "civil.lua",

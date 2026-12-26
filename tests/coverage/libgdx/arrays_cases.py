@@ -110,6 +110,11 @@ def fixtures():
     for name, primitive in TYPES:
         for signature, body in scenarios(name, primitive):
             yield name, signature, body
+    # No short cast here. The int overload narrows the value after growing storage.
+    for value in (-2147483648, -65537, -32769, -32768, -1, 0, 32767, 32768, 65535, 65536, 2147483647):
+        start = f'ShortArray a = new ShortArray(1); a.add((short)7); a.add({value}); '
+        yield 'ShortArray', 'add(int)', start + 'return a.get(1);'
+        yield 'ShortArray', 'add(int)', start + 'return a.items[0] * 100 + a.items.length * 10 + a.size;'
 
 
 def cases():

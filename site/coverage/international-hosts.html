@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Unicode 15.1 and RFC 3986" />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/international-hosts" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>IDNA and URI resolution · Ziran</title>
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../zx.html">Specification</a>
+          <a href="../coverage.html" aria-current="page">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section>
+        <div class="suite-overview">
+          <div>
+            <h1>IDNA and URI resolution</h1>
+            <p>
+              <strong>12,579 / 12,579 checks passed</strong> · Unicode 15.1 and RFC 3986
+            </p>
+            <p>
+              Strict nontransitional UTS #46 checks apply DNS length constraints in both
+              directions. Native tests also check URL boundaries. The Python example
+              exercises the ZX bindings.
+            </p>
+            <p>
+              Module pins and test files matched at publication ·
+              2026-12-26T02:53:14+00:00
+            </p>
+            <nav class="report-links">
+              <a href="/coverage?category=Networking">Networking</a>
+              <a href="https://www.unicode.org/Public/idna/15.1.0/">Reference</a
+              ><a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/international-hosts"
+                >Examples</a
+              >
+              <a href="/assets/network-text.json?v=4859f0c2c441"
+                >Results and source hashes</a
+              >
+            </nav>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="international-hosts-diagram-title"
+          >
+            <title id="international-hosts-diagram-title">
+              IDNA and URI resolution · 12,579 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+        </div>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Behavior</th>
+                <th scope="col">Execution</th>
+                <th scope="col">Passed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">IDNA to ASCII and Unicode</th>
+                <td data-label="Execution">Native C99 · Linux</td>
+                <td data-label="Passed">12,530 / 12,530</td>
+              </tr>
+              <tr>
+                <th scope="row">RFC 3986 reference resolution</th>
+                <td data-label="Execution">Native C99 · Linux</td>
+                <td data-label="Passed">48 / 48</td>
+              </tr>
+              <tr>
+                <th scope="row">International host example</th>
+                <td data-label="Execution">Python · Linux ZX</td>
+                <td data-label="Passed">1 / 1</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h2>Reproduce locally</h2>
+        <pre><code>python3 tests/coverage/standards/network_text.py</code></pre>
+        <p>
+          Counts apply to the listed checks. Each language run counts once per listed
+          example or operation. Other platforms remain unverified in this run.
+        </p>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

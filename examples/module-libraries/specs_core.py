@@ -187,6 +187,12 @@ CASES = {
         ('thrown_literal = fixture("callbacks.c", "attempt", lambda: m.read("NaN!", {"literals": ["NaN"], "onLiteral": fail_literal}))', None),
         ('thrown_literal[0]', False), ('thrown_literal[1]', 'NaN'),
     ],
+    'text/standards': [
+        ('m.transform("Straße", 4)', 'strasse'),
+        ('m.transform("Å", 1)', 'Å'),
+        ('breaks = m.boundaries("ÅB", 0)', None), ('breaks[1]', 2),
+        ('order = m.visualOrder("אב", -1)', None), ('order[0]', 1),
+    ],
     'text/casing': [('m.lowercase("CAFÉ 😀")', 'café 😀'), ('m.uppercase("Straße 😀")', 'STRASSE 😀'), ('m.lowercase("ΟΣ")', 'ος'), ('m.lowercase("Iİ", 1)', 'ıi'), ('m.lowercase("Í", 2)', 'i̇́')],
     'text/pattern': [
         ('hit = m.matchAt([97, 98, 99, 0, 255], [40, 37, 97, 43, 41, 37, 122, 46])', None),

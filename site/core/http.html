@@ -106,21 +106,21 @@
           <p class="lead">HTTP text and byte transfers with explicit host providers.</p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#headers">C99 headers (5)</a><a href="#consumers">Used by (3)</a>
+            ><a href="#headers">C99 headers (7)</a><a href="#consumers">Used by (3)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 5f042e63f</p>
+          <p class="eyebrow">C99 module · 4f6fcd713</p>
           <a
-            href="https://git.waozi.xyz/ziran/http/src/commit/5f042e63f73f25003b0478ba94a3f977cdcd84ed/validation.h"
+            href="https://git.waozi.xyz/ziran/http/src/commit/4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc/validation.h"
             >validation.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/http/src/commit/5f042e63f73f25003b0478ba94a3f977cdcd84ed/zx-package.json"
+            href="https://git.waozi.xyz/ziran/http/src/commit/4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/http/commit/5f042e63f73f25003b0478ba94a3f977cdcd84ed"
+            href="https://git.waozi.xyz/ziran/http/commit/4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc"
             >Pinned commit ↗</a
           >
         </div>
@@ -568,7 +568,7 @@ export interface Request {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/5f042e63f73f25003b0478ba94a3f977cdcd84ed/text.c"
+                href="https://git.waozi.xyz/ziran/http/src/commit/4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc/text.c"
                 >Source · text.c ↗</a
               >
               <div class="tags">
@@ -647,7 +647,7 @@ export interface MimeResult {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/5f042e63f73f25003b0478ba94a3f977cdcd84ed/mime.c"
+                href="https://git.waozi.xyz/ziran/http/src/commit/4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc/mime.c"
                 >Source · mime.c ↗</a
               >
               <div class="tags">
@@ -687,8 +687,63 @@ export interface MimeResult {
             <p class="eyebrow">Native C99 interface</p>
             <h2>C99 headers</h2>
           </div>
-          <span class="muted">5 public headers</span>
+          <span class="muted">7 public headers</span>
         </div>
+        <details class="entry header-entry" id="header-transport-h">
+          <summary>
+            <div class="entry-title">
+              <code>transport.h</code><span class="entry-count">10 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;transport.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline CURLcode zx_http_transport(CURL *easy, const char *url, long version, int local_only);
+SET_HTTP(CURLOPT_URL, url);
+SET_HTTP(CURLOPT_PROTOCOLS_STR, &quot;http,https&quot;);
+SET_HTTP(CURLOPT_SSL_VERIFYPEER, 1L);
+SET_HTTP(CURLOPT_SSL_VERIFYHOST, 2L);
+SET_HTTP(CURLOPT_SSL_OPTIONS, (long)CURLSSLOPT_NATIVE_CA);
+SET_HTTP(CURLOPT_CAINFO, NULL);
+SET_HTTP(CURLOPT_FOLLOWLOCATION, 0L);
+SET_HTTP(CURLOPT_NOSIGNAL, 1L);
+SET_HTTP(CURLOPT_NETRC, (long)CURL_NETRC_IGNORED);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/http/src/commit/4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc/transport.h"
+                >Header · transport.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-sse-h">
+          <summary>
+            <div class="entry-title">
+              <code>sse.h</code><span class="entry-count">2 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;sse.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  char line[8192], data[65536], event[8192], id[8192];
+  size_t length, used, event_length, id_length;
+  uint32_t retry_ms;
+  int started, cr, has_retry, failed;
+} ZxSse;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int zx_sse_line(ZxSse *s, ZxSseHandler emit, void *context);
+static inline int zx_sse_feed(ZxSse *s, const char *bytes, size_t n, ZxSseHandler emit, void *context);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/http/src/commit/4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc/sse.h"
+                >Header · sse.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
         <details class="entry header-entry" id="header-protocol-h">
           <summary>
             <div class="entry-title">
@@ -735,7 +790,7 @@ int zx_http_utf8(const unsigned char *, size_t);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/5f042e63f73f25003b0478ba94a3f977cdcd84ed/protocol.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc/protocol.h"
                 >Header · protocol.h ↗</a
               >
             </div>
@@ -766,7 +821,7 @@ static inline void zx_multipart_end(ZxMultipart *out, const char *boundary);</co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/5f042e63f73f25003b0478ba94a3f977cdcd84ed/multipart.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc/multipart.h"
                 >Header · multipart.h ↗</a
               >
             </div>
@@ -790,7 +845,7 @@ static inline int http_start_fields_with_url(ZxRuntime *r, ZxValue v, ZxHttpRequ
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/5f042e63f73f25003b0478ba94a3f977cdcd84ed/request.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc/request.h"
                 >Header · request.h ↗</a
               >
             </div>
@@ -830,7 +885,7 @@ static inline int http_valid_header(const char *name, const char *value);</code>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/5f042e63f73f25003b0478ba94a3f977cdcd84ed/validation.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc/validation.h"
                 >Header · validation.h ↗</a
               >
             </div>
@@ -874,7 +929,7 @@ static inline zx_value http_mime_extensions(zx_value inverse, zx_value key);</co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/5f042e63f73f25003b0478ba94a3f977cdcd84ed/mime.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc/mime.h"
                 >Header · mime.h ↗</a
               >
             </div>

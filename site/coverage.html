@@ -402,9 +402,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>54</strong><span>entries</span></div>
+            <div><strong>60</strong><span>entries</span></div>
             <div><strong>10</strong><span>categories</span></div>
-            <div><strong>41</strong><span>references</span></div>
+            <div><strong>43</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -458,8 +458,10 @@
               <option>Tcl/Tk</option>
               <option>Test262</option>
               <option>TypeScript</option>
+              <option>Unicode</option>
               <option>Windows</option>
               <option>XML 1.0</option>
+              <option>Ziran</option>
               <option>libGDX</option>
               <option>raygui</option>
               <option>raylib</option>
@@ -468,7 +470,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >54 entries</output
+            >60 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -497,7 +499,7 @@
       <div id="catalog">
         <section class="catalog-group" id="text">
           <span id="document-apis" class="catalog-anchor" aria-hidden="true"></span>
-          <h2 class="coverage-category">Text<span aria-label="4 entries">4</span></h2>
+          <h2 class="coverage-category">Text<span aria-label="6 entries">6</span></h2>
           <div class="catalog-grid">
             <article
               id="re-card"
@@ -838,6 +840,166 @@
                   title="Runnable examples in six languages"
                   aria-label="GFM examples in six languages"
                   >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="unicode-card"
+              class="standard-card catalog-card"
+              data-category="Text"
+              data-tags="Unicode"
+              data-search="unicode 17 unicode official vectors · native c99 text normalizationtest casefolding cf casefolding cs casefolding t graphemebreaktest wordbreaktest sentencebreaktest linebreaktest biditest bidicharactertest"
+            >
+              <div class="card-heading">
+                <h3 id="unicode-card-title">Unicode 17</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.unicode.org/Public/17.0.0/ucd/"
+                  title="reference: Unicode · Unicode 17"
+                  aria-label="reference: Unicode · Unicode 17"
+                  ><span class="tag-prefix">reference:</span> Unicode<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="unicode-diagram-title"
+              >
+                <title id="unicode-diagram-title">
+                  Unicode 17 · 1,288,287 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Unicode 17">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >1,288,287</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Official vectors · native C99</small
+                ><a
+                  class="card-link"
+                  href="/coverage/unicode"
+                  aria-label="Unicode 17 details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="text-operations-card"
+              class="standard-card catalog-card"
+              data-category="Text"
+              data-tags="Ziran"
+              data-search="text operations ziran examples · six languages text unicode folding, composition, grapheme boundary and visual order greek, turkish and lithuanian casing utf-8 and terminal width pattern captures, backreferences and errors html fragment and character references ansi screen controls and resizing english and spanish message selection utf-8, utf-16, utf-32 and wide buffers including invalid input"
+            >
+              <div class="card-heading">
+                <h3 id="text-operations-card-title">Text operations</h3>
+                <a
+                  class="card-tag"
+                  href="https://git.waozi.xyz/ziran/text"
+                  title="reference: Ziran · Text operations"
+                  aria-label="reference: Ziran · Text operations"
+                  ><span class="tag-prefix">reference:</span> Ziran<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="text-operations-diagram-title"
+              >
+                <title id="text-operations-diagram-title">
+                  Text operations · 43 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Text operations">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >43</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Examples · six languages</small
+                ><a
+                  class="card-link"
+                  href="/coverage/text-operations"
+                  aria-label="Text operations details"
+                  >Details</a
                 >
               </div>
             </article>
@@ -2382,7 +2544,7 @@
         </section>
         <section class="catalog-group" id="networking">
           <h2 class="coverage-category">
-            Networking<span aria-label="3 entries">3</span>
+            Networking<span aria-label="7 entries">7</span>
           </h2>
           <div class="catalog-grid">
             <article
@@ -2642,6 +2804,326 @@
                   title="Runnable examples in six languages"
                   aria-label="TCP/IP examples in six languages"
                   >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="wire-card"
+              class="standard-card catalog-card"
+              data-category="Networking"
+              data-tags="IETF"
+              data-search="internet messages ietf message codecs · six languages networking dns a query · rfc 1035 mdns and dns-sd ptr query · rfc 6762 / 6763 dns over https get parameter · rfc 8484 dns compressed a answer · rfc 1035 mqtt 3.1.1 retained qos 0 publish ntpv4 request · rfc 5905 stun binding request · rfc 8489 turn allocate request · rfc 8656 sftp v3 init ssh identification · rfc 4253 smtp ehlo · rfc 5321 imap capability · rfc 9051 pop3 user · rfc 1939"
+            >
+              <div class="card-heading">
+                <h3 id="wire-card-title">Internet messages</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.rfc-editor.org/rfc/rfc1035"
+                  title="reference: IETF · Internet messages"
+                  aria-label="reference: IETF · Internet messages"
+                  ><span class="tag-prefix">reference:</span> IETF<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="wire-diagram-title"
+              >
+                <title id="wire-diagram-title">
+                  Internet messages · 78 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Internet messages">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >78</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Message codecs · six languages</small
+                ><a
+                  class="card-link"
+                  href="/coverage/wire"
+                  aria-label="Internet messages details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="web-protocols-card"
+              class="standard-card catalog-card"
+              data-category="Networking"
+              data-tags="IETF"
+              data-search="http, tls and websocket ietf local servers · native linux networking http/1.1 http/2 over tls with alpn http/3 over quic reject an untrusted certificate reject a hostname mismatch cookie isolation etag validation and 304 redirect disabled absolute request target through http proxy bypass proxy on loopback server-sent events across byte boundaries websocket text, binary and close 1000 websocket local echo example"
+            >
+              <div class="card-heading">
+                <h3 id="web-protocols-card-title">HTTP, TLS and WebSocket</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.rfc-editor.org/rfc/rfc9110"
+                  title="reference: IETF · HTTP, TLS and WebSocket"
+                  aria-label="reference: IETF · HTTP, TLS and WebSocket"
+                  ><span class="tag-prefix">reference:</span> IETF<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="web-protocols-diagram-title"
+              >
+                <title id="web-protocols-diagram-title">
+                  HTTP, TLS and WebSocket · 18 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="HTTP, TLS and WebSocket">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >18</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Local servers · native Linux</small
+                ><a
+                  class="card-link"
+                  href="/coverage/web-protocols"
+                  aria-label="HTTP, TLS and WebSocket details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="network-peers-card"
+              class="standard-card catalog-card"
+              data-category="Networking"
+              data-tags="IETF"
+              data-search="tcp/ip interoperability ietf linux peers and packet fixtures networking ipv6 neighbor solicitation hop limit and solicited advertisement lwip dhcp discover/offer/request/ack and arp reply for leased address ipv4/ipv6 udp checksums, tcp streams and syn retransmission linux af_inet fragmented udp, reset, tcp echo and fin linux af_inet6 fragmented udp, reset, tcp echo and fin both families reordered inbound data and retransmitted lost echo ipv6 udp and ipv4 tcp loopback example"
+            >
+              <div class="card-heading">
+                <h3 id="network-peers-card-title">TCP/IP interoperability</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.rfc-editor.org/rfc/rfc9293"
+                  title="reference: IETF · TCP/IP interoperability"
+                  aria-label="reference: IETF · TCP/IP interoperability"
+                  ><span class="tag-prefix">reference:</span> IETF<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="network-peers-diagram-title"
+              >
+                <title id="network-peers-diagram-title">
+                  TCP/IP interoperability · 12 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="TCP/IP interoperability">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >12</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Linux peers and packet fixtures</small
+                ><a
+                  class="card-link"
+                  href="/coverage/network-peers"
+                  aria-label="TCP/IP interoperability details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="international-hosts-card"
+              class="standard-card catalog-card"
+              data-category="Networking"
+              data-tags="Unicode"
+              data-search="idna and uri resolution unicode unicode 15.1 and rfc 3986 networking idna to ascii and unicode rfc 3986 reference resolution international host example"
+            >
+              <div class="card-heading">
+                <h3 id="international-hosts-card-title">IDNA and URI resolution</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.unicode.org/Public/idna/15.1.0/"
+                  title="reference: Unicode · IDNA and URI resolution"
+                  aria-label="reference: Unicode · IDNA and URI resolution"
+                  ><span class="tag-prefix">reference:</span> Unicode<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="international-hosts-diagram-title"
+              >
+                <title id="international-hosts-diagram-title">
+                  IDNA and URI resolution · 12,579 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="IDNA and URI resolution">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >12,579</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Unicode 15.1 and RFC 3986</small
+                ><a
+                  class="card-link"
+                  href="/coverage/international-hosts"
+                  aria-label="IDNA and URI resolution details"
+                  >Details</a
                 >
               </div>
             </article>

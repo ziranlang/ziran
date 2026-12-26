@@ -169,6 +169,12 @@
   <url><loc>https://ziran-lang.org/mui/utilities</loc></url>
   <url><loc>https://ziran-lang.org/mui/zoom</loc></url>
   <url><loc>https://ziran-lang.org/coverage</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/international-hosts</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/network-peers</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/text-operations</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/unicode</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/web-protocols</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/wire</loc></url>
   <url><loc>https://ziran-lang.org/coverage/android</loc></url>
   <url><loc>https://ziran-lang.org/coverage/argparse</loc></url>
   <url><loc>https://ziran-lang.org/coverage/behavior</loc></url>

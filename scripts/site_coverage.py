@@ -21,6 +21,7 @@ import coverage_validation as validation
 import coverage_shards
 from coverage_provenance import HISTORICAL_COMPILER, original_input, published_inputs
 import site_behavior
+import site_network_text
 import site_linux
 import site_android
 import site_compatibility
@@ -166,12 +167,12 @@ SPREADSHEET_FORMATS = ('gnumeric', 'ods', 'xlsx')
 
 
 GROUPS = {
-    'text': ('Text', ('re', 'marked', 'commonmark', 'gfm')),
+    'text': ('Text', ('re', 'marked', 'commonmark', 'gfm', *site_network_text.GROUPS['text'])),
     'documents': ('Documents', DOCUMENT_FORMATS),
     'numbers': ('Numbers & math', ('numpy', 'random')),
     'time': ('Dates & time', ('datetime',)),
     'formats': ('Data formats', ('json', 'xml', 'csv', 'tsv', 'compression', 'struct', *SPREADSHEET_FORMATS)),
-    'networking': ('Networking', ('requests', 'ip', 'tcpip')),
+    'networking': ('Networking', ('requests', 'ip', 'tcpip', *site_network_text.GROUPS['networking'])),
     'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
     'ui': ('UI', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter',
                   'love', 'libgdx', 'react', 'react-native', 'react-dom', 'mui', 'html', 'css')),
@@ -203,6 +204,9 @@ REFERENCE_TAGS = {
     'gnumeric': 'Gnumeric', 'ods': 'ODF', 'xlsx': 'ECMA-376',
     'android': 'Android', 'android-ndk': 'Android NDK', 'linux': 'Linux', 'windows': 'Windows',
 }
+
+
+REFERENCE_TAGS.update({key: value[1] for key, value in site_network_text.INFO.items()})
 
 
 def reference_tag_anchor(name, href, version):
@@ -359,6 +363,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
     for key, label, report in site_compatibility.export_reports():
         # The React suite compares React DOM's exports by the same names.
         catalog[key] = catalog_export_card(key, label, report, read_snapshot('react')['react'])
+    site_network_text.publish(catalog, catalog_card, reference_tag_anchor, write_page, coverage_ring)
     order = [key for _, names in GROUPS.values() for key in names]
     if set(order) != catalog.keys() or len(order) != len(catalog):
         raise ValueError('Each compatibility card needs one category')
@@ -381,7 +386,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         text = re.sub(r'  <url><loc>https://ziran-lang.org/coverage/[^<]+</loc></url>\n', '', sitemap.read_text())
         marker = '  <url><loc>https://ziran-lang.org/coverage</loc></url>\n'
         entries = ''.join(f'  <url><loc>https://ziran-lang.org/coverage/{name}</loc></url>\n'
-                          for name in sorted(REPORTS))
+                          for name in sorted(REPORTS.keys() | site_network_text.INFO.keys()))
         text = text.replace(marker, marker + entries)
         text = re.sub(r'  <url><loc>https://ziran-lang.org/examples/[^<]+</loc></url>\n', '', text)
         marker = '  <url><loc>https://ziran-lang.org/examples</loc></url>\n'

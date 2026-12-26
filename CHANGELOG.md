@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Coverage now shows Unicode, international hostnames, packet codecs, Linux interoperability and six-language text examples.
 - TypeScript page scripts can traverse node lists with item(), forEach(), tree walkers and node iterators.
 - Web views reuse text measurements to lay out repeated labels faster.
 - Scrolling reuses row styles and avoids rebuilding controls for small finger movements and nested scrolling. Small edits reuse scroll boxes and clear stale references.

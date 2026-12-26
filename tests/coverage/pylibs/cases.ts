@@ -13,6 +13,7 @@ import { numpyJoinCases } from "./numpy_join.ts";
 import { numpyIoCases } from "./numpy_io.ts";
 import { numpyIndexCases } from "./numpy_index.ts";
 import { numpyDatesCases } from "./numpy_dates.ts";
+import { numpyNamespaceCases } from "./numpy_namespaces.ts";
 import { randomCases } from "./random.ts";
 import { collectionsCases } from "./collections.ts";
 import { pathlibCases } from "./pathlib.ts";
@@ -755,12 +756,14 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
   numpy: {
     pyImports: [
       "import numpy as np",
+      "import io",
       "import itertools",
       "import functools",
       "import operator as op"
     ],
     mods: {
       np: "numpy/numpy.c",
+      streams: "python-io/io.c",
       st: "python-struct/struct.c",
       it: "python-itertools/itertools.c",
       fn: "python-itertools/functools.c",
@@ -768,6 +771,7 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
       values: "../tests/coverage/pylibs/java_values.c"
     },
     probes: [
+      ...numpyNamespaceCases,
       ...numpyDatesCases,
       ...numpyIndexCases,
       ...numpyIoCases,

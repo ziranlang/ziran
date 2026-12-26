@@ -1,11 +1,11 @@
 {
   "scope": "all executable probes",
-  "cases": 6866,
+  "cases": 6928,
   "version": "1.14.2",
   "jar_sha256": "a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc",
   "java": "openjdk 21.0.13.1 2026-11-17",
   "inputs": {
-    "build/ziran-compile": "b16ddd6219e9a3e3fd695540d938c77e9334c39e45c8132a9b4633c552a1fdc5",
+    "build/ziran-compile": "7f5f67946599cf0e502dd467136cb1d21b225c6e987419cea9ba479375f50df4",
     "build/ziran-run": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
     "build/zx-modules.so": "41a38a1346acd8357b72eb290d42aa1208f89511fdab1e31afee559a549ddf40",
     "modules/bytes/ieee754.h": "5307acaae94536f601c02b2f10cdf804c8ffb699215b79ce2bcb2dbb2842ac2e",
@@ -30,8 +30,8 @@
     "modules/gdx/counters.h": "a74d0bd7e63bccacc78a4347fef469792098c57a37cc5ec25abb80703261a9c7",
     "modules/gdx/game.c": "6adaec2b1d2bf5632c770e2d432dffc7e7915428a0452c28e7cb8ecfec34c417",
     "modules/gdx/game.d.ts": "b156876704ac8282d55c77a03fdcdc7591b6248be672067c2e39bb9372a57748",
-    "modules/gdx/gdx.c": "9bfe0f261830624481f6b33ded4b6655797518aa2d38a22a6267f15b7ff1eb4d",
-    "modules/gdx/gdx.d.ts": "a01b146be398080734f7617e1a25ecff2c03396a7d8c274cce94459e26385ba3",
+    "modules/gdx/gdx.c": "0004d83b83e66ee3b821424550938c1d1ab54c58a9a00523655e09a856f8cacd",
+    "modules/gdx/gdx.d.ts": "af3a26bacd2a1bd897c38feb5b15cfac0750e405ca3e24ae4aa54e78aabc5659",
     "modules/gdx/geometry.c": "69f609463c2e92b1f7b21bd11f26883b239f02531d5410259831c2568191821e",
     "modules/gdx/geometry.c.d.ts": "b5277e97ba9919fdf08cc747f323696f257be37195e7eac19fd446e0def0c282",
     "modules/gdx/geometry.d.ts": "22daba9cef5470568caeca18a338218c368d63c24e8eb22630648d3e5db19b99",
@@ -53,12 +53,12 @@
     "modules/gdx/vector3.c.d.ts": "cffb401ff80616604af4b1351f5d4a8323a0ccaedcc715d36fe7e76b55ab72b2",
     "modules/gdx/vector3.d.ts": "377e19a7473e943075eaae0642d1553d1d498ad0cfc15d87febc5adfd44e1911",
     "modules/gdx/vector_values.h": "cdd04e0dcf83b6fbda7fe4f4fe32f75c2c523e0898167c7904995d58855c4b97",
-    "modules/gdx/zx-package.json": "90e2ed6ae2932760fef38ecc5f82cad89dca667d808910d9073c263306a77103",
+    "modules/gdx/zx-package.json": "27a6324c098fdd266c018f0e8b7ac6f1b76b0be7d6f3c03f95c6d75b363054fb",
     "modules/math/ziran_vector.h": "63da2374e62810eab834719a9441cceb1b6671ac45f4fd6be8e170f09863c71b",
     "modules/math/ziran_vector3.h": "bc61f8051f1ea1bffe55127cb0e7f8a2b3ce975cbfad22ef86b0bdad94f80852",
     "modules/text/ziran_text.h": "9b5aa0083294ee8097d0ae4e2af77d890bd64b9d0f757bc49560a1ff700b97bb",
     "modules/ui/components.h": "5f5190bb1171b5ca24b8ced1cf3b1115ace432cb0eeaf106ed07ca7b4d1a7412",
-    "tests/benchmarks/libgdx/benchmark.py": "48a23faa6d04457cf73de373a2ace7a6cf0130e88987ea296074156648373244",
+    "tests/benchmarks/libgdx/benchmark.py": "dfac37fcad1835fd51944008a33f4d37d21f2fbb9c178ea1061e733f87d313f0",
     "tests/coverage/libgdx/Inventory.java": "3fb1eeb3c41b350f71b7544267f8bbb9939d19906eeaad63e367033cb3d65a38",
     "tests/coverage/libgdx/JavaText.java": "190d38ef18e33eab0f834656e84ce94564b7cbcaaa5a7a0c1446d1f0280fb0f0",
     "tests/coverage/libgdx/array_extra_cases.py": "133a8aa91f70294864639db78b9888af6e835edb4bc3feb82694e3939e4ef9b3",
@@ -83,51 +83,52 @@
     "tests/coverage/libgdx/queue_cases.py": "b8632b0d00fc0f24da224916739d8a11b125430827163f379b4e830abffc1340",
     "tests/coverage/libgdx/records_cases.py": "873a5bf767dfe10d86cf70400c9bf79de5cb95e934c1531fb34703c45e4a7991",
     "tests/coverage/libgdx/records_inventory.json": "9d7dbeea62851539d5de259033474571450c7747c584e5ec3f6c3273e085a27c",
-    "tests/coverage/libgdx/run.py": "dc6e4f180a535003d2f8c20ff2e87fd3b4d63a9dd6be8cd4d198c96045fa1e26",
+    "tests/coverage/libgdx/rectangle_cases.py": "9cbbf8d2e76bfb630e2fee6ecfa3d2f2a9bf413a3500849e6b843585034afc10",
+    "tests/coverage/libgdx/run.py": "53c4564fb438d8be0349be48a5022e4d331f077cdf13cc3781bff8f8c6e06e8d",
     "tests/coverage/libgdx/unicode_cases.py": "3e0619e652cb5cf02ff054472f0fc14dcdc09babe1998ba793d426b7f980221f",
     "tests/coverage/libgdx/vector_cases.py": "25ff30e738001f2e3fa7c2e8b1ac25ecf772baf4fe5fdeb94a933b48bead370a"
   },
   "images": {
     "java-zx": {
-      "build_ns": 32637970653,
-      "bytes": 2256628,
-      "sha256": "77021e3793d008eaa2421b37c407721719b010e74eb1021a6b833ccb70637aef"
+      "build_ns": 44269567271,
+      "bytes": 2272212,
+      "sha256": "eb077c11dfa35cf2908e736eaa6568fc26184be6118d3e45458589281d8996f1"
     },
     "typescript-zx": {
-      "build_ns": 649138261,
-      "bytes": 1872564,
-      "sha256": "0eb097e40fd6acf2a903643edcf4037f2ede2c76d593ba34c3e1aef4c90a62ef"
+      "build_ns": 1239052910,
+      "bytes": 1882768,
+      "sha256": "b7f5a6f047e36afafab6f3ad8446f25f308152aa749a243fd21365b49d5fcb62"
     }
   },
   "samples_ns": {
     "libgdx-jvm": [
-      133913838,
-      136215025,
-      134646432,
-      126977340,
-      117866036,
-      132491736
+      358414468,
+      206974811,
+      187615569,
+      174209707,
+      512193169,
+      468626603
     ],
     "java-zx": [
-      164411392,
-      227288160,
-      170350427,
-      204886788,
-      169618514,
-      192095785
+      327692899,
+      400580955,
+      248652857,
+      266641895,
+      247592135,
+      414368082
     ],
     "typescript-zx": [
-      203173454,
-      219265868,
-      205033549,
-      187956835,
-      185133486,
-      172754903
+      428633769,
+      411044759,
+      304121679,
+      305603747,
+      252524356,
+      505997326
     ]
   },
   "median_ns": {
-    "libgdx-jvm": 133202787.0,
-    "java-zx": 181223106.0,
-    "typescript-zx": 195565144.5
+    "libgdx-jvm": 282694639.5,
+    "java-zx": 297167397.0,
+    "typescript-zx": 358324253.0
   }
 }

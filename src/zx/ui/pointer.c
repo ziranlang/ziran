@@ -966,9 +966,14 @@ static void move_pointer(int x, int y) {
   }
   int target = ui_pointer_target(&zx_ui.pointer, zx_ui.bundle);
   int invoked;
+  /* A small move can arrive before the list claims the finger. Keep the
+   * deferred press deferred when handlers changed nothing. The scheduled
+   * style pass samples the latest coordinates if the finger stays down. */
   if (zx_ui_pointer_hover(target, 1, &invoked)) {
     zx_ui_update();
-  } else if (ui_pointer_sync_target(&zx_ui.pointer, zx_ui.bundle, target,
+  } else if (!(captured && zx_ui.press_style_pending &&
+               zx_ui.press_style_revision == zx_ui_update_count()) &&
+             ui_pointer_sync_target(&zx_ui.pointer, zx_ui.bundle, target,
                                     ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
                                     zx_ui.dialogs.keyboard)) {
     if (invoked) {

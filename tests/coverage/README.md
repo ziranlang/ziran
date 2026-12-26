@@ -7,6 +7,20 @@ The spreadsheet profiles measure import and export separately. ODS and XLSX
 also exercise the portable workbook reader on original and modified packages.
 Marked keeps its pinned upstream API oracle.
 
+## Networking and text measurements
+
+Run `python3 tests/coverage/standards/network_text.py` on Linux with `uv`,
+the SDK dependencies and user network namespaces enabled. This runs the
+pinned Unicode vectors, international host checks, Linux socket peers,
+local web servers and six ZX frontends. A failed run leaves the last
+successful `site/assets/network-text.json` in place.
+
+Run `python3 scripts/site_network_text.py` to publish that evidence into
+the local catalog and six reports. Review and commit the measurement
+and generated pages together. `python3 scripts/site_deploy.py --check`
+checks that each report references the same measurement and each catalog
+card matches its total. Deployment is separate from pushing to Git.
+
 ## Networking
 
 Run `node tests/coverage/run.ts ip`, `node tests/coverage/run.ts tcpip` and

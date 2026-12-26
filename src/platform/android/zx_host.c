@@ -23,6 +23,7 @@
 #include "../../zx/image.h"
 #include "../../zx/picture_file.h"
 #include "../../accessibility.h"
+#include "../../zx/ui/access_actions.h"
 #include "../../platform.h"
 #include "../../ui/text_input.h"
 #include "../../ui/tree.h"
@@ -904,6 +905,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStop(JNIEnv *env,
   (void)self;
   jni = env;
   android_gpu_stop();
+  clear_access_actions();
   text_masks_clear();
   if (android_scene3d_capture_reset) {
     android_scene3d_capture_reset();
@@ -3038,12 +3040,40 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_runtimeNode(JNIEnv 
       node->name, node->role, node->value,    node->placeholder, children,
       flags,      bounds,     parent,         node->id_attr,     min,
       max,        now,        node->haspopup, node->description};
-  jobjectArray result =
-      (*env)->NewObjectArray(env, 14, (*env)->FindClass(env, "java/lang/String"), NULL);
+  ZxValue actions = access_items(access_record(node));
+  size_t count = actions.type == ZX_ARRAY ? actions.heap->length : 0;
+  jobjectArray result = (*env)->NewObjectArray(
+      env, 14 + 2 * count, (*env)->FindClass(env, "java/lang/String"), NULL);
+  if (!result) {
+    free(children);
+    return NULL;
+  }
   for (int i = 0; i < 14; i++) {
     jstring value = java_text(values[i] ? values[i] : "");
     (*env)->SetObjectArrayElement(env, result, i, value);
     (*env)->DeleteLocalRef(env, value);
+  }
+  /* Append id/label pairs. Keep labels as UTF-16, including non-BMP text. */
+  for (size_t i = 0; i < count; i++) {
+    ZxValue item = actions.heap->items[i];
+    if (item.type != ZX_OBJECT) {
+      continue;
+    }
+    int action = access_action_id(zx_ui_get(item, "name"));
+    if (!action) {
+      continue;
+    }
+    char number[24];
+    snprintf(number, sizeof number, "%d", action);
+    jstring key = (*env)->NewStringUTF(env, number);
+    ZxValue label = zx_ui_get(item, "label");
+    jstring text = label.type == ZX_STRING
+                       ? (*env)->NewString(env, label.heap->text, label.heap->length)
+                       : (*env)->NewStringUTF(env, "");
+    (*env)->SetObjectArrayElement(env, result, 14 + 2 * i, key);
+    (*env)->SetObjectArrayElement(env, result, 15 + 2 * i, text);
+    (*env)->DeleteLocalRef(env, key);
+    (*env)->DeleteLocalRef(env, text);
   }
   free(children);
   return result;
@@ -3058,11 +3088,17 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeRange(
     return JNI_FALSE;
   }
   const A11yNode *node = a11y_node(id);
-  if (node && direction && (node->flags & (A11Y_SCROLL_BACK | A11Y_SCROLL_ON))) {
+  if (!node || (node->flags & (A11Y_DISABLED | A11Y_INERT))) {
+    return JNI_FALSE;
+  }
+  if (direction && perform_access_action(node, direction > 0 ? 4096 : 8192)) {
+    return JNI_TRUE;
+  }
+  if (direction && (node->flags & (A11Y_SCROLL_BACK | A11Y_SCROLL_ON))) {
     return zx_ui_scroll_view(node->source, direction) ? JNI_TRUE : JNI_FALSE;
   }
-  if (!node || !(node->flags & A11Y_RANGE) || !node->role ||
-      strcmp(node->role, "slider") || !node->id_attr) {
+  if (!(node->flags & A11Y_RANGE) || !node->role || strcmp(node->role, "slider") ||
+      !node->id_attr) {
     return JNI_FALSE;
   }
   Bundle *b = bundle_active();
@@ -3088,8 +3124,11 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeAction(JNIEnv *e
     return JNI_FALSE;
   }
   const A11yNode *node = a11y_node(id);
-  if (!node || (node->flags & A11Y_DISABLED)) {
+  if (!node || (node->flags & (A11Y_DISABLED | A11Y_INERT))) {
     return JNI_FALSE;
+  }
+  if (perform_access_action(node, action)) {
+    return JNI_TRUE;
   }
   if (action == 16 && (node->flags & (A11Y_CLICKABLE | A11Y_FOCUSABLE))) {
     // A multiline field's center can be outside the viewport. Activate the

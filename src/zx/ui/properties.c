@@ -692,6 +692,12 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
     node->pointer_yields = (int)zx_ui.events.heap->length;
     zx_set(zx_ui.runtime, zx_ui.events, zx_number(node->pointer_yields), yields);
   }
+  ZxValue actions = zx_ui_get(props, "accessibilityActions");
+  node->access_actions = EVENT_ENTRY;
+  if (actions.type == ZX_OBJECT) {
+    node->access_actions = (int)zx_ui.events.heap->length;
+    zx_set(zx_ui.runtime, zx_ui.events, zx_number(node->access_actions), actions);
+  }
   bind_scroll_rules(node, zx_ui_evaluate(zx_ui_get(props, "scrollRules")));
   node->sticky_pushed = zx_ui_numeric(props, "stickyPushed", 0);
   ZxValue slop = zx_ui_evaluate(zx_ui_get(props, "pressSlop"));

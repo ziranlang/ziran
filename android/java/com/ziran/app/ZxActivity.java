@@ -403,7 +403,12 @@ public class ZxActivity extends ResultActivity {
     }
     private native boolean runtimeAction(int id, int action);
     private boolean nativeAction(int id, int action) {
-        return CheckedRuntime.call(() -> runtimeAction(id, action));
+        return CheckedRuntime.call(() -> {
+            boolean handled = runtimeAction(id, action);
+            if (handled)
+                view.frames.wake();
+            return handled;
+        });
     }
 
     private final SvgRenderer vectors = new SvgRenderer();
@@ -2737,6 +2742,18 @@ public class ZxActivity extends ResultActivity {
                             AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
                         info.addAction(
                             AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS);
+                    }
+                    // Add declared actions last so their labels replace default labels.
+                    for (int i = 14; i + 1 < data.length; i += 2) {
+                        if (data[i] == null)
+                            continue;
+                        int action = Integer.parseInt(data[i]);
+                        if (action == AccessibilityNodeInfo.ACTION_CLICK)
+                            info.setClickable(true);
+                        if (action == AccessibilityNodeInfo.ACTION_LONG_CLICK)
+                            info.setLongClickable(true);
+                        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                            action, data[i + 1]));
                     }
                     String[] xywh = data[6].split(",");
                     int x = Math.round(Integer.parseInt(xywh[0]) * scale + offsetX);

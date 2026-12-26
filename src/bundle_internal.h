@@ -42,6 +42,7 @@ typedef struct {
   int key_event;
   int document_key_event;
   int outside_event;
+  int access_actions;
   int submit_event;
   int toggle_event;
   int nkids;

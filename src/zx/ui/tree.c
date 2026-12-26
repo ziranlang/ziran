@@ -710,13 +710,14 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
     int parent = node->parent;
     int ancestor_changed = parent >= 0 && selectors[parent];
     selectors[i] = ancestor_changed || css_state_affects_descendants(css, changed);
-    /* A transient focus path can cross the entire screen. Keep the state
-     * for events, but preserve the initial style when no selector reads it. */
-    if (changed == CSS_FOCUS_WITHIN && !related_change && !selectors[i] &&
+    /* A press can change hover, focus and active together. Retain the
+     * interaction state for hit testing, but skip the cascade if none of
+     * the changed bits can affect this element or its relatives. */
+    if (changed && !(changed & ~pointer_states) && !related_change && !selectors[i] &&
         !(parent >= 0 && inherited[parent]) && !node->placeholder_style &&
         !retained[i].base.native_appearance) {
       CssNode probe = *css;
-      probe.state = CSS_FOCUS_WITHIN;
+      probe.state = changed;
       if (!css_cache_state(&probe)) {
         css->state = node->control_state = state;
         continue;

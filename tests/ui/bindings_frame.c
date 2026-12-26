@@ -195,6 +195,17 @@ static void rotate_pages(ZxRuntime *r) {
     printf("carousel page %d: %u CSS calls vs %u fresh\n", page, calls, total_styles);
     assert(slide_styles == 6 && calls < total_styles);
   }
+  /* Matching inputs remain live even if the element has no rules for
+   * this combination of pointer states. */
+  int plain = node("steady")->arg;
+  unsigned before = steady_styles;
+  zx_ui.pointer.state[plain] = CSS_ACTIVE | CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN;
+  zx_ui_tree_restyle(1);
+  assert((node("steady")->control_state & zx_ui.pointer.state[plain]) ==
+         zx_ui.pointer.state[plain]);
+  zx_ui.pointer.state[plain] = 0;
+  zx_ui_tree_restyle(1);
+  assert(steady_styles == before);
   css_add_text("#steady { color: #a13627 } #steady:hover { color: #010203 }"
                ".slide > #active:nth-child(3) { color: #123456 }"
                ".caption + #active { color: #654321 }");
@@ -202,8 +213,8 @@ static void rotate_pages(ZxRuntime *r) {
   assert(b->style[node("steady")->style_id].color == 0xa13627);
   assert(b->style[node("active")->style_id].color == 0x123456);
   int footer = node("steady")->arg;
-  zx_ui.pointer.state[footer] = CSS_HOVER;
-  zx_ui_tree_refresh();
+  zx_ui.pointer.state[footer] = CSS_HOVER | CSS_ACTIVE;
+  zx_ui_tree_restyle(1);
   assert(b->style[node("steady")->style_id].color == 0x010203);
   zx_ui.pointer.state[footer] = 0;
   zx_event_call(r, zx_ui.events.heap->items[node("pages-next")->event], zx_void());

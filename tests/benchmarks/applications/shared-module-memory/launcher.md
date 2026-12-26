@@ -71,3 +71,18 @@ All 12 pairs saved memory at two and five windows. The five-window minimum savin
 Across 60 launches per arm, first-frame median was 664.32 ms private and 656.98 ms shared. The corresponding p95 was 866.22 and 764.66 ms. One shared third launch took 35,081 ms during an automatic rebuild with the same resulting renderer hash. It remains in the results. Five-window CPU had a paired median saving of 87.5 ticks with a 95% interval from −25 to 126. The slow run used 3,955 additional ticks. These are warm-cache desktop observations with concurrent checkout activity. Do not infer a speedup or a production tail bound.
 
 Every pair required identical application, compiler and renderer hashes across both arms. Compiler `a4b797e0` and the app were fixed. The two early pairs with UI `7a2dac7b` predate atomic publication and saved a median 86,877 KiB at five windows. One with `19928f3b` saved 84,282 KiB. Nine with `85ab51b4` saved a median 88,860 KiB. The latter ten include the atomic fix. Three attempts with build changes were rejected and retried in the original order. `results/breeze-launch-interrupted.jsonl` preserves a separate stopped campaign with compiler drift. None of it enters the table.
+
+## Standalone Workbook and rollout decision
+
+`python3 -B launch_pairs.py results/workbook-launch.jsonl` audits twelve balanced pairs with two windows. Run `python3 -B launch_pairs.py NEW.jsonl workbook 2 12` to repeat. Every accepted arm generated two independent 4,097-row sheets and checked both sheets after saving and again after close. All 48 accepted documents passed. The renderer matched within each pair. Eight pairs ran with `85ab51b4`, one with `b2451047` and three with `3439b463`. The compiler and application stayed fixed. Pair 8 retried after build drift. Pair 9 stopped before the first frame when the SDK build detected edits to `tree.c` and `view.c` during compilation. After rebuilding successfully we used `--resume` to rerun that rejected pair and finish in the original order. Both rejections remain in the ledger.
+
+| Windows | Private PSS KiB | Shared PSS KiB | Median paired saving KiB | 95% interval KiB | Sampled peak saving KiB |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 112858.5 | 113367.5 | −219 | −1022 to 244.5 | 57 |
+| 2 | 208143 | 207401.5 | 421.5 | −757.5 to 3158.5 | 1558.5 |
+
+Two-window image PSS always fell from 1,392 to 696 KiB. Whole-process PSS increased by up to 5,676 KiB in one pair. The net gain is inconclusive. Single-window private memory increased by a paired median of 106 KiB. Across 24 launches per arm the first nonblank frame median changed from 354.53 to 353.93 ms and p95 from 496.98 to 457.99 ms. Edit through observed save replacement changed from 345.34 to 335.44 ms median and 365.77 to 346.15 ms p95. This includes key injection and polling. Tail observations are exploratory.
+
+On the last build `python3 -B launch_cold.py` released five waiting processes together, each with its own private display and profile. [All five](results/launch-cold.json) mapped one image, saved distinct values and passed post-close readback. The [producer loss and rollback rerun](results/launch-survivor-atomic.json) also passed with atomic publication.
+
+Keep Linux exchange opt-in. Breeze benefits materially, while Workbook fails the net memory gate. The header validation record in `zx-runner/src/platform/image_file.h` and the installed artifact integrity check in `zx-runner/src/zx/apps.c` do not classify a user-owned file as distributable. Size alone cannot make that decision. Unknown or sensitive programs should stay private. No cross-image benefit, platform expansion, release or installation is implied. The separate native resource optimization remains independent of this setting.

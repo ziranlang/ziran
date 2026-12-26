@@ -150,6 +150,165 @@ export function scalarCases(numeric: string[], abstract: string[]) {
         `${v.lua} == nil`,
         `zx_bool(zx_equal(${v.c}, zx_null()))`
       );
+    const extended = ["float128", "longdouble", "complex256", "clongdouble"].includes(
+      type
+    );
+    const octets = (b: Expr) => list(np("frombuffer", b, "uint8"));
+    if (text || binary || date || extended) {
+      // x87 has ten payload bytes and six indeterminate padding bytes per component.
+      function payload(bytes: Expr, swap = false) {
+        if (!extended) {
+          return octets(bytes);
+        }
+        const indices = Array.from(
+          { length: complex ? 20 : 10 },
+          (_, i) => i + 6 * Math.floor(i / 10) + (swap ? 6 : 0)
+        );
+        return list(
+          method(np("frombuffer", bytes, "uint8"), "take", array(...indices))
+        );
+      }
+      add("data", payload(method(get("data"), "tobytes")));
+      add("getfield", call("getfield", "uint16", 0));
+      if (text || extended) {
+        for (const k of ["tobytes", "tostring"]) {
+          add(k, payload(call(k)));
+        }
+      }
+      for (const k of ["tofile", "dump", "dumps"]) {
+        const path = `scalar-${owner}-${k}.bin`;
+        const setup =
+          k === "dumps"
+            ? []
+            : [
+                step(method(np("array", array(0), "uint8"), "tofile", path)),
+                step(call(k, path))
+              ];
+        const data =
+          k === "dumps"
+            ? np("frombuffer", call(k), "uint8")
+            : np("fromfile", path, "uint8");
+        if (extended) {
+          // Skip the BINUNICODE length and x87 padding, whose encoded size varies.
+          // Compare the dtype, first significand and exponent, and pickle trailer.
+          if (k === "tofile") {
+            add(k, payload(method(data, "tobytes")), setup);
+          } else {
+            const indices = np(
+              "concatenate",
+              array(np("arange", 117), np("arange", 121, 132), np("arange", -28, 0))
+            );
+            add(k, list(method(data, "take", indices)), setup);
+          }
+        } else {
+          add(k, list(data), setup);
+        }
+      }
+      if (text || binary) {
+        out.push(rejected(key("byteswap"), fn("byteswap"), [self, true], true));
+      } else {
+        add("byteswap", payload(invoke(fn("tobytes"), call("byteswap")), true));
+      }
+    } else if (complex) {
+      add("byteswap", octets(invoke(fn("tobytes"), call("byteswap"))));
+    }
+    if (text || binary || date) {
+      for (const k of [
+        "sum",
+        "mean",
+        "prod",
+        "cumsum",
+        "cumprod",
+        "std",
+        "var",
+        "choose",
+        "clip",
+        ...(date ? [] : ["min", "max"])
+      ]) {
+        const args = k === "clip" ? [0, 3] : k === "choose" ? [array(2, 3)] : [];
+        if (owner === "timedelta64" && ["clip", "sum", "mean", "cumsum"].includes(k)) {
+          add(
+            k,
+            k === "cumsum"
+              ? list(method(call(k), "astype", "int64"))
+              : method(call(k, ...args), "astype", "int64")
+          );
+        } else {
+          out.push(
+            rejected(
+              key(k),
+              fn(k),
+              [self, ...args],
+              k !== "choose" &&
+                !(
+                  (text || owner === "bytes_") &&
+                  ["sum", "mean", "cumsum", "std", "var"].includes(k)
+                )
+            )
+          );
+        }
+      }
+    }
+    if (owner === "record") {
+      const rows = method(
+        member("np", "rec"),
+        "fromarrays",
+        array(array(42), array(7)),
+        null,
+        null,
+        "i2,i4",
+        "x,count"
+      );
+      add("pprint", invoke(fn("pprint"), method(rows, "__getitem__", 0)));
+    }
+    if (binary || date) {
+      for (const [k, args] of Object.entries({
+        flatten: [],
+        ravel: [],
+        reshape: [array(1, 1)],
+        take: [array(0, 0)],
+        repeat: [3],
+        compress: [array(true)]
+      })) {
+        const result = call(k, ...args);
+        const val = variable("val");
+        const contents = date
+          ? list(method(val, "astype", "int64"))
+          : octets(index(method(method(val, "ravel"), "tolist"), 0));
+        add(k, array({ ...field(val, "shape"), py: "list(val.shape)" }, contents), [
+          assign("val", result)
+        ]);
+      }
+      if (binary) {
+        const digits = moduleCall("st")("pack", "2B", 52, 50);
+        add(
+          "astype",
+          invoke(fn("astype"), np(owner, { ...digits, py: "b'42'" }), "int32")
+        );
+      } else {
+        for (const k of ["item", "tolist"]) {
+          add(
+            k,
+            owner === "datetime64"
+              ? method(call(k), "isoformat")
+              : method(call(k), "total_seconds")
+          );
+        }
+      }
+      if (owner === "timedelta64") {
+        add("numerator", method(get("numerator"), "astype", "int64"));
+        add("denominator", get("denominator"));
+        add("is_integer", call("is_integer"));
+      }
+      if (owner === "record" || owner === "void") {
+        for (const k of ["argmin", "argmax"]) {
+          out.push(rejected(key(k), fn(k), [self]));
+        }
+        out.push(
+          rejected(key("setfield"), fn("setfield"), [self, 7, "uint16", 1], true)
+        );
+      }
+    }
     add("base", none(get("base")));
     for (const k of ["device", "itemsize", "nbytes", "ndim", "size"]) {
       add(k, get(k));
@@ -188,13 +347,18 @@ export function scalarCases(numeric: string[], abstract: string[]) {
       put: [array(0), array(0)]
     })) {
       if ((binary || date) && ["fill", "put"].includes(k)) {
-        continue;
+        if (owner === "void" || owner === "record") {
+          out.push(rejected(key(k), fn(k), [self, ...args]));
+          continue;
+        }
       }
       const val = variable("val"),
         result = invoke(fn(k), val, ...args);
       const unchanged =
         binary || date
-          ? method(fn("nbytes"), "__get__", val)
+          ? date
+            ? method(val, "astype", "int64")
+            : octets(invoke(fn("tobytes"), val))
           : complex
             ? field(val, "imag")
             : bool
@@ -302,9 +466,7 @@ export function scalarCases(numeric: string[], abstract: string[]) {
       observe(k, call(k));
     }
     add("astype", list(np("asarray", call("astype", "int32"))));
-    if (!complex) {
-      observe("clip", call("clip", 0, 3));
-    }
+    observe("clip", call("clip", 0, 3));
     if ((integer || bool) && !(type.startsWith("u") && !widths[type])) {
       add(
         "choose",

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { arrays } from "./arrays.ts";
+import { atomics } from "./atomics.ts";
 import { buffers } from "./buffers.ts";
 import { calendar } from "./calendar.ts";
 import { descriptors } from "./descriptors.ts";
@@ -404,5 +405,6 @@ methods.push(
   ...vectors,
   ...geometry,
   ...calendar,
-  ...swing
+  ...swing,
+  ...atomics
 );

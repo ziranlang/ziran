@@ -617,6 +617,33 @@ static void cancel_neighbours(void) {
   pixel(16, 16, 0, 255, 0);
 }
 
+/* All resources share a bucket. Leaving the scene and leaving the visible
+ * range cancel different batches, without taking a prepared or running job. */
+static void prune_batches(void) {
+  restart(1 << 20);
+  AppImage hint = *add(255, &red, 0, 0, 16);
+  assert(gpu_picture_prepare(&hint));
+  clear();
+  for (int i = 0; i < 6; i++) {
+    add(-1 - 256 * i, &green, 20 * i, 0, 16)->result = NULL;
+  }
+  show(1, 1);
+  assert(queued == 7 && gpu_picture_wanted(queue[2].job));
+  app->nimage = 4;
+  app->npaint = 0;
+  gpu_pictures_begin(app, 1, 1);
+  for (int i = 0; i < 6; i++) {
+    assert(gpu_picture_known(-1 - 256 * i) == (i < 4));
+  }
+  gpu_pictures_end(app);
+  for (int i = 0; i < 6; i++) {
+    assert(gpu_picture_known(-1 - 256 * i) == (i == 1));
+  }
+  assert(gpu_picture_known(255));
+  decode_wanted(queue[2].job, &queue[2].file);
+  assert(work_off() && decoded == 2);
+}
+
 /* Workers that take the next picture get the nearest one, whatever came first. */
 static void nearest(void) {
   enum { Rows = 12 };
@@ -1332,6 +1359,7 @@ int main(void) {
   pending_pictures();
   partial_collection();
   cancel_neighbours();
+  prune_batches();
   nearest();
   gliding();
   drag_back();

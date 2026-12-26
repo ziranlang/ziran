@@ -41,8 +41,9 @@ class DateCoverageTest(unittest.TestCase):
     def test_type_and_execution_evidence(self):
         rows = dates.load("typescript-results.json")
         self.assertEqual(411, len(rows))
-        self.assertEqual(320, sum(len(v["runtime"]) for v in rows.values()))
+        self.assertEqual(412, sum(len(v["runtime"]) for v in rows.values()))
         self.assertEqual(340, sum(len(v["cases"]) - len(v["runtime"]) for v in rows.values()))
+        self.assertEqual(13, sum(not v["runtime"] for v in rows.values()))
         rows["library/Date"]["runtime"].append("unrecorded")
         with self.assertRaises(ValueError):
             list(dates.inventory("typescript", rows))
@@ -53,7 +54,7 @@ class DateCoverageTest(unittest.TestCase):
         self.assertEqual(
             set(re.findall(r'id="([\w-]+)-card"', section)), set(coverage.GROUPS["time"][1])
         )
-        self.assertEqual(len(coverage.GROUPS["time"][1]), 19)
+        self.assertEqual(len(coverage.GROUPS["time"][1]), 27)
         for key, title, _, _, scope, _, entries, counts in dates.panels():
             with self.subTest(key=key):
                 detail = (dates.SITE / "coverage" / (key + ".html")).read_text()

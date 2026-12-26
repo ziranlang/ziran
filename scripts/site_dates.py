@@ -14,8 +14,59 @@ DATA = ROOT / "tests/coverage/dates"
 SOURCE = "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/dates"
 PY = "https://docs.python.org/3.13/library/"
 TS = "TypeScript 7.0.2 · Node 26.15.0"
-LIBRARY = "Ten day and month shifts on Gregorian dates. Each result compares the shared civil module with the upstream library. Package imports and other library APIs are outside this comparison."
+LIBRARY = "Day and month shifts and month boundaries on Gregorian dates. Each result compares the shared civil module with the upstream library. Package imports and other library APIs are outside this comparison."
+UTC_CASES = "UTC date, day of year and ISO week for 17 Unix timestamps, including negative values and the signed 32-bit boundary."
 INFO = {
+    "c-time": (
+        "C time.h",
+        "C99",
+        "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf",
+        "C99 TC3 §7.23 · glibc 2.41",
+        UTC_CASES,
+    ),
+    "java-time": (
+        "java.time",
+        "Java",
+        "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/package-summary.html",
+        "Java 21.0.13.1",
+        UTC_CASES,
+    ),
+    "go-time": ("Go time", "Go", "https://pkg.go.dev/time@go1.27.4", "Go 1.27.4", UTC_CASES),
+    "chrono": (
+        "Chrono",
+        "Rust",
+        "https://docs.rs/chrono/0.4.42/chrono/",
+        "Chrono 0.4.42",
+        UTC_CASES,
+    ),
+    "julian": (
+        "Julian calendar",
+        "ICU",
+        "https://unicode-org.github.io/icu/userguide/datetime/calendar/",
+        "ICU 76.1",
+        "Julian civil dates and integer Julian day numbers for 17 UTC instants from 1582 through 9999.",
+    ),
+    "icu": (
+        "Thai Buddhist calendar",
+        "Unicode",
+        "https://unicode-org.github.io/icu/userguide/datetime/calendar/",
+        "ICU 76.1 · CLDR 46.0",
+        "Thai Buddhist calendar year, month and day compared with ICU at 17 UTC instants.",
+    ),
+    "unix-time": (
+        "Unix time and 2038",
+        "Python",
+        PY + "datetime.html",
+        "CPython 3.13.5",
+        "UTC text to Unix milliseconds and back across the epoch and signed and unsigned 32-bit boundaries.",
+    ),
+    "rfc9557": (
+        "Annotated timestamps",
+        "IETF",
+        "https://www.rfc-editor.org/rfc/rfc9557",
+        "RFC 9557",
+        "Normalize the instant to UTC. Check annotation syntax, order, duplicates and critical flags. Critical named zones are rejected because this parser cannot verify their offsets.",
+    ),
     "calendar": (
         "calendar",
         "Python",
@@ -70,14 +121,14 @@ INFO = {
         "ISO",
         "https://www.iso.org/standard/70907.html",
         "ISO 8601-1:2019",
-        "ISO week dates and UTC timestamp parsing and formatting at millisecond precision. Includes year boundaries and the 2038 transition.",
+        "Basic and extended ordinal and week dates, calendar dates and UTC timestamp parsing and formatting at millisecond precision. Includes year boundaries and the 2038 transition.",
     ),
     "rfc3339": (
         "RFC 3339",
         "IETF",
         "https://www.rfc-editor.org/rfc/rfc3339#section-5.6",
         "RFC 3339 §5.6",
-        "Numeric offsets, UTC, fractions and malformed timestamps. Fractions truncate to milliseconds. Leap seconds are outside this profile.",
+        "Numeric offsets, UTC, fractions and malformed timestamps. Text normalization retains decimal digits and checks leap seconds against all 27 positive adjustments in IANA 2026f. Numeric results use milliseconds.",
     ),
     "gregorian": (
         "Gregorian calendar",
@@ -89,8 +140,8 @@ INFO = {
     "intervals": (
         "Durations and intervals",
         "Ziran",
-        "https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/README.md",
-        "ziran/time c8a4dc6",
+        "https://git.waozi.xyz/ziran/time/src/commit/5983022360b7a564bc539d33aac85aea2ab2fc7c/README.md",
+        "ziran/time 5983022",
         "Half-open interval lengths and elapsed time labels at second and minute boundaries.",
     ),
     "monotonic": (
@@ -140,7 +191,7 @@ INFO = {
         "IETF",
         "https://www.rfc-editor.org/rfc/rfc5545#section-3.3.10",
         "RFC 5545 §3.3.10",
-        "Date-only daily, weekly, monthly and yearly occurrences compared with python-dateutil 2.9.0. Invalid dates are skipped. The input is a frequency, interval and index, without RRULE text or BY clauses.",
+        "Date-only daily, weekly, monthly and yearly occurrences compared with python-dateutil 2.9.0. Invalid dates are skipped. Additional RRULE cases cover date and time frequencies, BY filters, limits and invalid rules.",
     ),
 }
 PREFIXES = {
@@ -151,16 +202,24 @@ PREFIXES = {
     "intl-datetime": "library/Intl.",
 }
 TOTALS = {
-    "date-fns": 10,
-    "dayjs": 10,
-    "luxon": 10,
-    "dateutil": 10,
-    "pendulum": 10,
+    "c-time": 51,
+    "java-time": 51,
+    "go-time": 51,
+    "chrono": 51,
+    "julian": 34,
+    "icu": 17,
+    "unix-time": 34,
+    "rfc9557": 23,
+    "date-fns": 30,
+    "dayjs": 30,
+    "luxon": 30,
+    "dateutil": 30,
+    "pendulum": 30,
     "gregorian": 140,
-    "iso8601": 80,
-    "rfc5545": 40,
+    "iso8601": 125,
+    "rfc5545": 95,
     "intervals": 14,
-    "rfc3339": 14,
+    "rfc3339": 46,
     "zoneinfo": 18,
     "monotonic": 1,
 }
@@ -181,6 +240,8 @@ def checked_results(data):
         for name in (
             "time.c",
             "civil.c",
+            "timestamps.h",
+            "recurrence.c",
             "gregorian.h",
             "zone.h",
             "clock.c",
@@ -190,6 +251,21 @@ def checked_results(data):
         )
     }
     required.update(("tests/coverage/dates/run.py", "tests/coverage/dates/references.cjs"))
+    required.update("tests/coverage/dates/" + name for name in ("comparisons.py", "recurrences.py"))
+    required.update(
+        "tests/coverage/dates/oracles/" + name
+        for name in (
+            "Cargo.toml",
+            "Cargo.lock",
+            "chrono.rs",
+            "dates.c",
+            "dates.go",
+            "Dates.java",
+            "icu.c",
+        )
+    )
+    if data["engines"] != {"go-time": "go1.27.4", "java-time": "21.0.13.1", "c-time": "glibc 2.41"}:
+        raise ValueError("Unexpected native reference engine version")
     if required != data["inputs"].keys():
         raise ValueError("Missing date sources")
     for path, digest in data["inputs"].items():

@@ -37,7 +37,7 @@ def main():
     source_c, native = stem.with_suffix('.c'), stem.with_suffix('.native')
     source_tal, rom = stem.with_suffix('.tal'), stem.with_suffix('.rom')
     try:
-        for case in ('integer', 'control', 'calls', 'strings', 'collections', 'io'):
+        for case in ('integer', 'control', 'calls', 'strings', 'collections', 'allocation', 'io'):
             kind = run.CASES.index(case)
             inputs = [(n, b'') for n in (0, 1, 2, 3, 7, 31, 255, 256, 257, 513, run.ROUNDS)]
             if case == 'io':

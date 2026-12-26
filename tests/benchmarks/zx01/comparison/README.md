@@ -19,8 +19,8 @@ closure are recorded. It is not a stock LuaJIT CLI startup measurement.
 | Strings | Scan 13 ASCII bytes/code units, sum modulo 65536 | implemented | gated | implemented | implemented | source | implemented | implemented | — |
 | Collections | Write/read 256 indexed values | implemented | gated | implemented | implemented | source | implemented | implemented | — |
 | I/O | Sum 4096 stdin bytes, exact decimal stdout | implemented | gated | implemented | implemented | source | implemented | implemented | — |
-| Allocation | Allocate/populate/reduce 256-element storage per round | implemented | gated | — | — | source | implemented | implemented | — |
-| Uxn scalar | Existing 60,000-round 16-bit xorshift, exact hex stdout | implemented | gated | implemented | — | — | — | — | — |
+| Allocation | Allocate/populate/reduce 256-element storage per round | implemented | gated | implemented | implemented | source | implemented | implemented | — |
+| Uxn scalar | Existing 60,000-round 16-bit xorshift, exact hex stdout | implemented | gated | implemented | implemented | — | implemented | implemented | — |
 
 This table describes implemented contracts, not measured performance. The JSON
 cells carry the actual status and reason. Gated means a coordinated current
@@ -29,7 +29,7 @@ this harness, not that the runtime cannot implement it. Lua CLI and Dis tools
 are absent from this host's PATH; LuaJIT's installed library is available.
 No score is imputed for an unsupported, failed, unavailable or unmeasured cell.
 The Uxn sources, tool manifest and pinned primary upstream provenance are
-reused read-only from `../uxn`; both ROMs are assembled fresh and checked.
+reused read-only from `../uxn`; all ROMs are assembled fresh and checked.
 
 ## Run and provenance
 
@@ -159,19 +159,29 @@ executes recursive Fibonacci, the ASCII case loads all thirteen bytes each
 round, and the indexed case writes and reads 256 values in fresh zeroed RAM
 at `8000..81ff`. Its slots are 16 bits; C/JVM use their declared integer widths
 and Lua uses table values. Matching value semantics do not imply identical
-storage layout or memory traffic. Uxn float and allocation remain unsupported
-contracts in this harness.
+storage layout or memory traffic. The allocation case uses a LIFO arena in Uxn RAM and
+one guest stack frame per call in freestanding Wasm. Each round acquires
+256 slots, writes them all, reads them back and releases the frame. The
+contract measures the complete operation, without assuming a libc heap.
+Uxn has no f64 instruction for the floating-point contract.
+
+The scalar case uses the original C and Uxntal programs and their independent
+Python oracle. Wasm emits hex digits through `putchar`, LuaJIT uses its bit
+library and Java masks each shift to 16 bits. All participants must print
+`00010000` at startup and `6a3c1477` after 60,000 rounds, followed by LF.
+The scalar checks run even if the official Uxn tools are unavailable on a
+host, with the Uxn cell explicitly marked unavailable in that case.
 
 `check_uxn.py` builds fresh ROMs and native C references, then checks both against
 the independent Python oracle for rounds 0, 1, 2, 3, 7, 31, 255, 256, 257, 513
 and 2000. It also checks both I/O variants with empty input, NUL, `ff`, newlines,
-all byte values and the full 4096-byte input. All 67 triples must match exact
+all byte values and the full 4096-byte input. All 78 triples must match exact
 stdout, empty stderr and exit zero. The JSON preserves input, tool, source and
 artifact hashes, build commands and reference outputs; it contains no timings.
 Its output must not already exist. A saved pass identifies its exact source
 snapshot, rather than certifying later edits.
 The [untimed verification record](../../suites/zx01-comparison-uxn-validation.json)
-retains these differential checks separately from process timing captures.
+retains the original 67 checks separately from process timing captures.
 
 The pinned [primary CLI source](https://git.sr.ht/~rabbits/uxncli/tree/8cfc77a7f9d1bfbb2ed74354a5412c9b7f0e21eb/item/src/uxncli.c)
 defines console type 1 for stdin bytes and type 4 for the end event. The Uxn

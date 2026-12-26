@@ -7,7 +7,7 @@ The owner plan is `/home/wao/plans/ziran/Compiler speedup.md`.
 
 ## Latest evidence
 
-The accepted target is 2× full fresh compilation; it is not yet achieved. [Language results](language-results.md) give the fixed nine-input clean/warm/edit matrix, CPU, memory and budgets. [Counter columns](counter-results.md) retain a phase and sparse-memory improvement with mixed full-build timings. [Liveness worklist](liveness-results.md) was rejected after real app controls. [Compiler and libc attribution](library-attribution.md) resolves sampled library offsets with exact-build-ID debug data; it is diagnostic evidence rather than a speedup result.
+The accepted target is 2× full fresh compilation; it is not yet achieved. [Language results](language-results.md) give the fixed nine-input clean/warm/edit matrix, CPU, memory and budgets. [Counter columns](counter-results.md) retain a phase and sparse-memory improvement with mixed full-build timings. [Liveness worklist](liveness-results.md) was rejected after real app controls. [Compiler and libc attribution](library-attribution.md) resolves sampled library offsets with exact-build-ID debug data. [GDB caller paths](gdb-callgraph.md) add 209 complete samples with matched direct/sampled app images and exact libc names. These profiles are diagnostic evidence rather than speedup results.
 
 ## Original matrix
 

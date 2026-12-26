@@ -1,4 +1,5 @@
 """Private fixture only. Link the existing solver as oracle and wrap its entry for the probe."""
+import argparse
 from collections import Counter
 import json
 import os
@@ -71,6 +72,10 @@ def chain():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check-preimage', action='store_true',
+                        help='verify the reviewed build and diagnostic inputs without compiling')
+    args = parser.parse_args()
     start = time.monotonic()
     text, patch = D['instrument']()
     subprocess.run(['git', 'apply', '--check', '-'], cwd=ROOT/'src/compiler', input=patch,
@@ -82,7 +87,9 @@ def main():
     manifest = cache/'compiler.json'
     fixture = HERE/'held-diagnostic-fixture.c'
     flow = HEADER.with_name('flow_effects.h')
-    inputs = [*archives, manifest, fixture, flow, HEADER, ROOT/'build/ziran-compile']
+    tools = [HERE/name for name in ('held-diagnostic.py', 'held-diagnostic.h',
+                                    'held-diagnostic-test.py')]
+    inputs = [*archives, manifest, fixture, flow, HEADER, ROOT/'build/ziran-compile', *tools]
 
     def hashes():
         return {p.name: sha(p.read_bytes()) for p in inputs}
@@ -101,11 +108,17 @@ def main():
                 check(sha(file.read_bytes()) == digest, f'stale archive dependency {file.name}')
                 dependencies[str(file.relative_to(ROOT))] = digest
     check(str(flow.relative_to(ROOT)) in dependencies, 'missing FlowDoubt dependency')
+    report = {'inputs': before, 'dependencies': dependencies, 'patch': sha(patch.encode()), 'patched': sha(text.encode())}
+    if args.check_preimage:
+        reviewed = json.loads((HERE/'held-diagnostic-results.json').read_text())
+        for key, value in report.items():
+            check(reviewed[key] == value, f'preimage mismatch in {key}')
+        print('Verified reviewed diagnostic inputs and build', before['ziran-compile'])
+        return
     definition = flow.read_text().split('struct FlowDoubt {', 1)[1].split('};', 1)[0]
     source = fixture.read_text().replace('/* FLOW_DOUBT_DEFINITION */',
                                          'struct FlowDoubt {' + definition + '};')
     probe = '#define frontend_held_types __wrap_frontend_held_types\n#define check_covers diagnostic_covers\n' + text + '\n#undef frontend_held_types\n#undef check_covers\n'
-    report = {'inputs': before, 'dependencies': dependencies, 'patch': sha(patch.encode()), 'patched': sha(text.encode())}
     report['fixture_binaries'] = {}
     with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as directory:
         tmp = Path(directory)

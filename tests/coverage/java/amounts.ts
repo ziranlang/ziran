@@ -1,0 +1,121 @@
+import type { Case } from "./cases.ts";
+
+export const amounts: Case[] = [];
+const t = "java.time.",
+  tp = t + "temporal.",
+  unit = tp + "ChronoUnit.",
+  date = t + "LocalDate.of(2024,2,29)",
+  time = date + ".atTime(23,55,33,123456789)";
+for (const period of [true, false]) {
+  const owner = t + (period ? "Period" : "Duration"),
+    init = owner + (period ? ".of(1,-14,3)" : ".ofSeconds(-93662,123456789)"),
+    other = owner + (period ? ".ofMonths(3)" : ".ofMillis(1357)"),
+    target = period ? date : time;
+  function add(
+    sig: string,
+    expr: string,
+    setup = `var a=${init};`,
+    api = owner + "." + sig
+  ) {
+    amounts.push({
+      api,
+      id: "amount-" + api,
+      section: "",
+      batch: true,
+      expression: expr,
+      setup
+    });
+  }
+  function value(sig: string, expr: string) {
+    add(sig, expr + ".toString()");
+  }
+  for (const part of period
+    ? ["Years", "Months", "Days"]
+    : ["Days", "Hours", "Minutes", "Seconds", "Millis", "Nanos"]) {
+    value(`of${part}(${period ? "int" : "long"})`, `${owner}.of${part}(-15)`);
+    for (const fn of ["plus", "minus"]) {
+      value(`${fn}${part}(long)`, `a.${fn}${part}(28)`);
+    }
+    if (period || ["Seconds", "Nanos"].includes(part)) {
+      value(
+        `with${part}(${period || part === "Nanos" ? "int" : "long"})`,
+        `a.with${part}(32)`
+      );
+    }
+    if (!period) {
+      for (const suffix of ["", "Part"]) {
+        add(`to${part}${suffix}()`, `a.to${part}${suffix}()`);
+      }
+    }
+  }
+  for (const fn of period
+    ? [
+        "getYears",
+        "getMonths",
+        "getDays",
+        "isNegative",
+        "isZero",
+        "toTotalMonths",
+        "hashCode",
+        "toString"
+      ]
+    : ["getSeconds", "getNano", "isNegative", "isZero", "isPositive", "toString"]) {
+    add(fn + "()", `a.${fn}()`);
+  }
+  value("negated()", "a.negated()");
+  value(`multipliedBy(${period ? "int" : "long"})`, "a.multipliedBy(-3)");
+  add("equals(java.lang.Object)", `a.equals(${init})+"/"+a.equals(${other})`);
+  for (const fn of ["addTo", "subtractFrom"]) {
+    value(`${fn}(${tp}Temporal)`, `a.${fn}(${target})`);
+  }
+  value(`from(${tp}TemporalAmount)`, `${owner}.from(a)`);
+  add(`get(${tp}TemporalUnit)`, `a.get(${unit}${period ? "MONTHS" : "NANOS"})`);
+  for (const fn of ["plus", "minus"]) {
+    value(`${fn}(${period ? tp + "TemporalAmount" : owner})`, `a.${fn}(${other})`);
+    if (!period) {
+      value(`${fn}(long,${tp}TemporalUnit)`, `a.${fn}(17,${unit}MICROS)`);
+    }
+    for (const type of period
+      ? ["Year", "YearMonth", "LocalDate", "LocalDateTime", "OffsetDateTime"]
+      : ["LocalTime", "OffsetTime"]) {
+      const input = (
+        {
+          Year: "java.time.Year.of(2000)",
+          YearMonth: "java.time.YearMonth.of(2000,1)",
+          LocalDate: date,
+          LocalDateTime: time,
+          OffsetDateTime: time + ".atOffset(java.time.ZoneOffset.ofHours(-2))",
+          LocalTime: time + ".toLocalTime()",
+          OffsetTime: time + ".toLocalTime().atOffset(java.time.ZoneOffset.ofHours(2))"
+        } as Record<string, string>
+      )[type];
+      add(
+        "",
+        `x.${fn}(a).toString()`,
+        `var x=${input};var a=${type === "Year" ? owner + ".ofYears(2)" : type === "YearMonth" ? other : init};`,
+        `${t + type}.${fn}(${tp}TemporalAmount)`
+      );
+    }
+  }
+  if (period) {
+    value("of(int,int,int)", init);
+    value("ofWeeks(int)", owner + ".ofWeeks(-3)");
+    value("normalized()", "a.normalized()");
+    value(
+      "between(java.time.LocalDate,java.time.LocalDate)",
+      `${owner}.between(${date},java.time.LocalDate.of(2025,4,1))`
+    );
+  } else {
+    value("ofSeconds(long,long)", init);
+    value(`of(long,${tp}TemporalUnit)`, `${owner}.of(37,${unit}MINUTES)`);
+    value("abs()", "a.abs()");
+    value(`truncatedTo(${tp}TemporalUnit)`, `a.truncatedTo(${unit}MINUTES)`);
+    value("dividedBy(long)", "a.dividedBy(7)");
+    add("dividedBy(java.time.Duration)", `a.dividedBy(${other})`);
+    add("compareTo(java.time.Duration)", `a.compareTo(${other})`);
+    value(
+      `between(${tp}Temporal,${tp}Temporal)`,
+      `${owner}.between(${time},${time}.minusNanos(37))`
+    );
+  }
+}

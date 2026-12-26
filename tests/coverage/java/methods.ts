@@ -1,10 +1,12 @@
 import fs from "node:fs";
 import { accessors } from "./accessors.ts";
+import { amounts } from "./amounts.ts";
 import { arrays } from "./arrays.ts";
 import { atomics } from "./atomics.ts";
 import { buffers } from "./buffers.ts";
 import { builders } from "./builders.ts";
 import { calendar } from "./calendar.ts";
+import { dataBuffers } from "./dataBuffers.ts";
 import { descriptors } from "./descriptors.ts";
 import { events } from "./events.ts";
 import { geometry } from "./geometry.ts";
@@ -416,5 +418,7 @@ methods.push(
   ...events,
   ...accessors,
   ...builders,
-  ...temporal
+  ...temporal,
+  ...amounts,
+  ...dataBuffers
 );

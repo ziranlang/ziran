@@ -105,11 +105,16 @@ export function c() {
       const source = path.join(directory, test.id + ".c");
       fs.writeFileSync(source, test.source);
       const oracle = path.join(directory, test.id + "-oracle");
+      let referenceSource = source;
+      if (test.oracleSource) {
+        referenceSource = path.join(directory, test.id + "-oracle.c");
+        fs.writeFileSync(referenceSource, test.oracleSource);
+      }
       const checked = command(compiler, [
         "-std=c99",
         "-pedantic-errors",
         "-O0",
-        source,
+        referenceSource,
         "-lm",
         "-o",
         oracle

@@ -3,6 +3,7 @@ export type Case = {
   feature: string;
   apis?: string[];
   source: string;
+  oracleSource?: string;
   diagnostic?: RegExp;
   abort?: boolean;
   typedComplex?: boolean;

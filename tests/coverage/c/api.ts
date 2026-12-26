@@ -1,3 +1,4 @@
+import { optional } from "./optional.ts";
 import { readFileSync } from "node:fs";
 import { fixture, type Case } from "./fixture.ts";
 
@@ -7,7 +8,7 @@ export function apiCases(sections: Case[]) {
   const inventory = JSON.parse(
     readFileSync(new URL("./inventory.json", import.meta.url), "utf8")
   ).features as { id: string; category: string; name: string }[];
-  const probes: Case[] = [];
+  const probes: Case[] = [...optional];
   const byId = new Map(sections.map((test) => [test.id, test]));
   function add(header: string, name: string, body: string, extra = "") {
     const id = `api-${header}-${name}`;

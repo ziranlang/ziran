@@ -369,7 +369,11 @@ static double milliseconds(void) {
   return now.tv_sec * 1e3 + now.tv_nsec / 1e6;
 }
 
-static float way_shift(const Way *way, double time) {
+/* Predict the position when a worker finishes decoding. */
+static float way_shift(const Way *way, double now) {
+  enum { DECODING = 40 };
+
+  double time = now + DECODING;
   int i = 0;
   while (i + 1 < way->count && way->time[i + 1] <= time) {
     i++;
@@ -415,15 +419,14 @@ static float way_distance(const Way *way, float from, float to, float shift) {
 /* The order in which workers take pictures, the lowest first. While their contents
  * glide, it goes by the moment when the picture would be there: those in sight then,
  * the longest first, then those that are still to come, and last what has gone past. */
-static float turn(const Job *job, double now) {
-  enum { DECODING = 40, PASSED = 1000 };
+static float turn(const Job *job, float shift) {
+  enum { PASSED = 1000 };
 
   if (!job->way) {
     return job->distance;
   }
   const Way *way = &work.ways[job->way - 1];
-  float shift = way_shift(way, now + DECODING),
-        left = way->shift[way->count - 1] - shift,
+  float left = way->shift[way->count - 1] - shift,
         distance = way_distance(way, job->from, job->to, shift);
   if (fabsf(left) < 1) {
     return distance;
@@ -434,43 +437,69 @@ static float turn(const Job *job, double now) {
                         : -until / (way->to - way->from);
 }
 
-/* Whether a worker takes A before B. */
-static int nearer(const Job *a, const Job *b, double now) {
-  if (a->prepared != b->prepared) {
-    return !a->prepared;
-  }
-  /* After mounted pictures, finish the pages requested by the current
-   * view before unrelated assets from the host's speculative icon scan. */
-  if (a->prepared && a->paged != b->paged) {
-    return a->paged;
-  }
-  if (a->tiny != b->tiny) {
-    return a->tiny;
-  }
-  float first = turn(a, now), second = turn(b, now);
-  return first != second ? first < second : a->id < b->id;
+/* Mounted pictures precede requested pages, then speculative icons. Within
+ * each group, take tiny previews before the pictures they stand in for. */
+static int job_group(const Job *job) {
+  int group = !job->prepared ? 0 : job->paged ? 1 : 2;
+  return 2 * group + !job->tiny;
 }
 
-int gpu_picture_next(unsigned char **bytes, size_t *length,
-                     char mime[GPU_PICTURE_MIME]) {
-  int id = 0, alone = 0, passed = 0;
-  double now = milliseconds();
-  pthread_mutex_lock(&work.lock);
-  Job *next = NULL;
+/* A large photo may have to wait for another one to finish. */
+static int large_photo_running(void) {
   for (Job *job = work.jobs; job; job = job->next) {
-    alone |= job->alone && job->state == Running;
+    if (job->alone && job->state == Running) {
+      return 1;
+    }
   }
+  return 0;
+}
+
+/* Called with the queue locked. All pictures on a slide share its position
+ * for this selection. The next worker samples the slides again. */
+static Job *next_job(double now) {
+  int alone = large_photo_running(), passed = 0;
+  Job *next = NULL;
+  int best_group = 0;
+  float best_turn = 0;
+  float shifts[WAYS + 1] = {0}; /* zero is for stationary pictures */
+  int sampled[WAYS + 1] = {1};
   for (Job *job = work.jobs; job; job = job->next) {
     if (job->state != Queued || !job->bytes) {
       continue;
     }
     if (alone && job->alone) {
       passed = 1;
-    } else if (!next || nearer(job, next, now)) {
+      continue;
+    }
+    if (!next && !job->next) {
+      return job;
+    }
+    int group = job_group(job);
+    if (next && group > best_group) {
+      continue;
+    }
+    if (!sampled[job->way]) {
+      shifts[job->way] = way_shift(&work.ways[job->way - 1], now);
+      sampled[job->way] = 1;
+    }
+    float order = turn(job, shifts[job->way]);
+    if (!next || group < best_group || order < best_turn ||
+        (order == best_turn && job->id < next->id)) {
       next = job;
+      best_group = group;
+      best_turn = order;
     }
   }
   work.passed += passed && !next;
+  return next;
+}
+
+int gpu_picture_next(unsigned char **bytes, size_t *length,
+                     char mime[GPU_PICTURE_MIME]) {
+  int id = 0;
+  double now = milliseconds();
+  pthread_mutex_lock(&work.lock);
+  Job *next = next_job(now);
   if (next) {
     id = next->id;
     next->state = Running;
@@ -606,14 +635,21 @@ static void wake(void) {
   }
 }
 
+static int coming_into_view(const Job *job) {
+  if (!job->way) {
+    return 0;
+  }
+  const Way *way = &work.ways[job->way - 1];
+  return turn(job, way_shift(way, milliseconds())) <= 0;
+}
+
 int gpu_pictures_collect(void) {
   int ready = 0, waiting = 0;
   for (Job *job = work.jobs, *next; job; job = next) {
     next = job->next;
     if (job_state(job) == Done) {
       /* Or it has come into sight since the last scene. */
-      ready |=
-          job->awaited || store.refused || (job->way && turn(job, milliseconds()) <= 0);
+      ready |= job->awaited || store.refused || coming_into_view(job);
       store.refused = 0;
       store.untold |= job->listener;
       keep(job);

@@ -101,3 +101,14 @@ without initializing the classes. The 4,526 type cases compare the binary name
 and modifiers of each class literal. They give no credit to constructors,
 methods or fields of that class. Each batched expression gets a separate
 result against the live JDK on all three executors.
+
+## JDK objects and arrays
+
+`python3 tests/coverage/java/descriptors.py` reads immutable singleton state and
+alias identity from JDK 21. The separate test manifest contains only field
+names and families. Field probes observe objects through their public APIs.
+Method probes receive separate IDs and execute their own calls.
+
+`arrays.ts` compares whole arrays and subranges, including copy padding, search
+insertion points, and mutation boundaries. Batched setups run in separate Java
+blocks. Sorting checks the resulting order and makes no concurrency claim.

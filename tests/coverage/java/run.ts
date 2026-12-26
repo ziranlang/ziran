@@ -65,7 +65,11 @@ export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Res
     const source = path.join(directory, "current", pkg, "Main.java");
     fs.mkdirSync(path.dirname(source), { recursive: true });
     const body = group
-      .map((test) => `System.out.println(${test.expression});`)
+      .map((test) =>
+        test.setup
+          ? `{ ${test.setup} System.out.println(${test.expression}); }`
+          : `System.out.println(${test.expression});`
+      )
       .join("\n");
     fs.writeFileSync(
       source,

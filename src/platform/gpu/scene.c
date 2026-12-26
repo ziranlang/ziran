@@ -239,6 +239,48 @@ static GpuBatch *batch(GpuBuilder *b, int kind, int texture) {
   return batch_with_clips(b, kind, texture, b->state.clips, b->state.clip_count);
 }
 
+static void include_bounds(float *area, const float *bounds) {
+  for (int axis = 0; axis < 2; axis++) {
+    area[axis] = fminf(area[axis], bounds[axis]);
+    area[axis + 2] = fmaxf(area[axis + 2], bounds[axis + 2]);
+  }
+}
+
+/* The two triangles share the diagonal between corners 1 and 2. */
+static const int corner_vertex[4] = {0, 1, 2, 5};
+
+static void quad_bounds(GpuScene *s, int first) {
+  const GpuVertex *v = s->vertices + first;
+  float *bounds = s->quads[first / 6].bounds;
+  for (int axis = 0; axis < 2; axis++) {
+    float low = v[0].position[axis], high = low;
+    for (int i = 1; i < 4; i++) {
+      float at = v[corner_vertex[i]].position[axis];
+      low = fminf(low, at);
+      high = fmaxf(high, at);
+    }
+    bounds[axis] = low;
+    bounds[axis + 2] = high;
+  }
+}
+
+static void place_quad(GpuVertex *v, const float *m, const float *edges,
+                       const float *uv, GpuVertex style) {
+  for (int i = 0; i < 4; i++) {
+    int x = i & 1 ? 2 : 0, y = i & 2 ? 3 : 1;
+    float px = edges[x], py = edges[y];
+    style.position[0] = m[0] * px + m[2] * py + m[4];
+    style.position[1] = m[1] * px + m[3] * py + m[5];
+    style.local[0] = px;
+    style.local[1] = py;
+    style.uv[0] = uv[x];
+    style.uv[1] = uv[y];
+    v[corner_vertex[i]] = style;
+  }
+  v[3] = v[2];
+  v[4] = v[1];
+}
+
 static int emit(GpuBuilder *b, const float *m, float x, float y, float w, float h,
                 float radius, float border, float mode, const float *color,
                 const float *uv) {
@@ -252,43 +294,24 @@ static int emit(GpuBuilder *b, const float *m, float x, float y, float w, float 
             sizeof(GpuQuad))) {
     return fail(b, "vertex allocation failed");
   }
-  GpuQuad *q = &s->quads[s->vertex_count / 6];
-  *q = (GpuQuad){0, b->source, {INFINITY, INFINITY, -INFINITY, -INFINITY}};
+  int first = (int)s->vertex_count;
+  s->vertex_count += 6;
+  GpuQuad *q = &s->quads[first / 6];
+  *q = (GpuQuad){.source = b->source};
   b->source = 0;
-  static const int corners[6] = {0, 1, 2, 2, 1, 3};
-  const float own[4] = {x, y, w, h}, *box = b->whole ? b->whole : own;
+  float edges[4] = {x - b->pad, y - b->pad, x + (w + b->pad), y + (h + b->pad)};
   float r = fmaxf(0, fminf(radius, fminf(w, h) * .5f));
-  float *g = b->group_count ? b->bounds[b->group_count - 1] : NULL;
-  for (int i = 0; i < 6; i++) {
-    int k = corners[i];
-    GpuVertex *v = &s->vertices[s->vertex_count++];
-    float px = x + (k & 1 ? w + b->pad : -b->pad);
-    float py = y + (k & 2 ? h + b->pad : -b->pad);
-    v->position[0] = m[0] * px + m[2] * py + m[4];
-    v->position[1] = m[1] * px + m[3] * py + m[5];
-    v->local[0] = px;
-    v->local[1] = py;
-    v->uv[0] = uv[k & 1 ? 2 : 0];
-    v->uv[1] = uv[k & 2 ? 3 : 1];
-    v->color[0] = color[0];
-    v->color[1] = color[1];
-    v->color[2] = color[2];
-    v->color[3] = color[3];
-    memcpy(v->box, box, sizeof v->box);
-    v->params[0] = r;
-    v->params[1] = border;
-    v->params[2] = mode > 2 ? mode + (b->contrast + 1) / 32 : mode;
-    v->params[3] = b->sweep;
-    q->bounds[0] = fminf(q->bounds[0], v->position[0]);
-    q->bounds[1] = fminf(q->bounds[1], v->position[1]);
-    q->bounds[2] = fmaxf(q->bounds[2], v->position[0]);
-    q->bounds[3] = fmaxf(q->bounds[3], v->position[1]);
-    if (g) {
-      g[0] = fminf(g[0], v->position[0]);
-      g[1] = fminf(g[1], v->position[1]);
-      g[2] = fmaxf(g[2], v->position[0]);
-      g[3] = fmaxf(g[3], v->position[1]);
-    }
+  GpuVertex style = {
+      .box = {x, y, w, h},
+      .params = {r, border, mode > 2 ? mode + (b->contrast + 1) / 32 : mode, b->sweep}};
+  memcpy(style.color, color, sizeof style.color);
+  if (b->whole) {
+    memcpy(style.box, b->whole, sizeof style.box);
+  }
+  place_quad(s->vertices + first, m, edges, uv, style);
+  quad_bounds(s, first);
+  if (b->group_count) {
+    include_bounds(b->bounds[b->group_count - 1], q->bounds);
   }
   return 1;
 }
@@ -1866,6 +1889,13 @@ static void group_area(const GpuScene *s, const float *bounds, float *out) {
   }
 }
 
+static void group_uv(float *uv, const float *area, const float *span) {
+  uv[0] = area[0] / span[0];
+  uv[1] = 1 - area[1] / span[1];
+  uv[2] = area[2] / span[0];
+  uv[3] = 1 - area[3] / span[1];
+}
+
 /* Keep the opening clip across growth of either array at the closing batch. */
 static int close_group(GpuBuilder *b, int open) {
   GpuScene *s = b->scene;
@@ -1893,6 +1923,8 @@ static int group_end(GpuBuilder *b) {
   group_area(s, b->bounds[top], begin->bounds);
   float x0 = begin->bounds[0], y0 = begin->bounds[1], x1 = begin->bounds[2],
         y1 = begin->bounds[3];
+  float uv[4];
+  group_uv(uv, begin->bounds, span);
   if (!close_group(b, b->groups[top])) {
     return 0;
   }
@@ -1901,7 +1933,6 @@ static int group_end(GpuBuilder *b) {
     return 1;
   }
   float a = b->alpha[top], c[4] = {a, a, a, a};
-  float uv[4] = {x0 / span[0], 1 - y0 / span[1], x1 / span[0], 1 - y1 / span[1]};
   if (!emit(b, identity, x0, y0, x1 - x0, y1 - y0, 0, 0, 1, c, uv)) {
     return 0;
   }
@@ -2042,8 +2073,12 @@ static void finish(GpuScene *s) {
       continue;
     }
     g->dirty = 0;
-    g->extent[0] = g->extent[1] = INFINITY;
-    g->extent[2] = g->extent[3] = -INFINITY;
+    if (g->count) {
+      memcpy(g->extent, s->quads[g->first / 6].bounds, sizeof g->extent);
+    } else {
+      g->extent[0] = g->extent[1] = INFINITY;
+      g->extent[2] = g->extent[3] = -INFINITY;
+    }
     uint64_t clips = 0;
     int need_clips = g->clip_count;
     const GpuTexture *t = g->texture >= 0 ? &s->textures[g->texture] : NULL;
@@ -2053,9 +2088,8 @@ static void finish(GpuScene *s) {
     for (int v = g->first; v < g->first + g->count; v += 6) {
       GpuQuad *q = &s->quads[v / 6];
       const GpuVertex *x = &s->vertices[v];
-      for (int k = 0; k < 2; k++) {
-        g->extent[k] = fminf(g->extent[k], q->bounds[k]);
-        g->extent[k + 2] = fmaxf(g->extent[k + 2], q->bounds[k + 2]);
+      if (v != g->first) {
+        include_bounds(g->extent, q->bounds);
       }
       /* Damage compares only quads intersecting the scene. Keep geometry
        * for later motion, which marks the batch dirty before a row enters. */
@@ -2462,18 +2496,6 @@ double gpu_scene_moves_until(const GpuScene *s, const GpuHold *hold) {
   return until;
 }
 
-static void quad_bounds(GpuScene *s, int first) {
-  float *bounds = s->quads[first / 6].bounds;
-  bounds[0] = bounds[1] = INFINITY;
-  bounds[2] = bounds[3] = -INFINITY;
-  for (int i = first; i < first + 6; i++) {
-    for (int k = 0; k < 2; k++) {
-      bounds[k] = fminf(bounds[k], s->vertices[i].position[k]);
-      bounds[k + 2] = fmaxf(bounds[k + 2], s->vertices[i].position[k]);
-    }
-  }
-}
-
 /* OUT = A after B, with the precision a small scale needs. */
 static void compose(const double *a, const double *b, double *out) {
   double m[6] = {a[0] * b[0] + a[2] * b[1],        a[1] * b[0] + a[3] * b[1],
@@ -2643,29 +2665,21 @@ static void regroup(GpuScene *s) {
         g->dirty = 1;
         group_area(s, bounds[depth + 1], area);
       }
-      for (int v = 0; v < g->count && !g->stretched; v++) {
-        /* The corners in the order of emit. */
-        GpuVertex *x = &s->vertices[g->first + v];
-        static const int corners[6] = {0, 1, 2, 2, 1, 3};
-        x->position[0] = x->local[0] = area[corners[v] & 1 ? 2 : 0];
-        x->position[1] = x->local[1] = area[corners[v] & 2 ? 3 : 1];
-        x->uv[0] = x->position[0] / span[0];
-        x->uv[1] = 1 - x->position[1] / span[1];
-        x->box[0] = area[0];
-        x->box[1] = area[1];
-        x->box[2] = area[2] - area[0];
-        x->box[3] = area[3] - area[1];
-      }
       if (g->count && !g->stretched) {
+        GpuVertex *v = s->vertices + g->first;
+        float uv[4];
+        group_uv(uv, area, span);
+        GpuVertex style = *v;
+        style.box[0] = area[0];
+        style.box[1] = area[1];
+        style.box[2] = area[2] - area[0];
+        style.box[3] = area[3] - area[1];
+        place_quad(v, identity, area, uv, style);
         quad_bounds(s, g->first);
       }
     }
     for (int v = g->first; depth && v < g->first + g->count; v += 6) {
-      const float *q = s->quads[v / 6].bounds;
-      for (int k = 0; k < 2; k++) {
-        bounds[depth][k] = fminf(bounds[depth][k], q[k]);
-        bounds[depth][k + 2] = fmaxf(bounds[depth][k + 2], q[k + 2]);
-      }
+      include_bounds(bounds[depth], s->quads[v / 6].bounds);
     }
   }
 }

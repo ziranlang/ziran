@@ -329,6 +329,16 @@ static int present(int force) {
         offset = motion->offset - (int)lroundf(motion->now.transform[motion->axis]);
         least = motion->least;
         most = motion->most;
+        /* ZX_PHASE 2 marks the sampled interval when the renderer reaches
+         * its last pose. Correlate with the following swap by log order. */
+        if (!motion->follows && motion->count > 1) {
+          const AppPose *poses = scene->poses + motion->pose;
+          double last = poses[motion->count - 1].time;
+          if (gpu.pace.shown >= last && last > poses[0].time && poses[0].time > 0) {
+            __android_log_print(ANDROID_LOG_INFO, "ZX_PHASE", "ZX_PHASE\t2\t%.0f\t%.0f",
+                                poses[0].time * 1e6, last * 1e6);
+          }
+        }
       }
     }
     for (size_t i = 0; i < scene->fade_count; i++) {
@@ -430,6 +440,22 @@ void android_gpu_unfinished(void) {
   }
 }
 
+/* ZX_PHASE 1 measures time blocked before taking the next scene or pose.
+ * Ignore sub-millisecond checks to keep logging out of ordinary frames. */
+static void wait_for_gpu(void) {
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t start = frame_now();
+#endif
+  gpu_queue_wait(&gpu.queue, gpu.pace.interval);
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t end = frame_now();
+  if (start && end >= start + UINT64_C(1000000)) {
+    __android_log_print(ANDROID_LOG_INFO, "ZX_PHASE",
+                        "ZX_PHASE\t1\t%" PRIu64 "\t%" PRIu64, start, end);
+  }
+#endif
+}
+
 static void late(void *unused);
 
 /* Look again when the next scene is late while views move. */
@@ -441,7 +467,7 @@ static void watch(const GpuHold *hold) {
 
 static void late(void *unused) {
   (void)unused;
-  gpu_queue_wait(&gpu.queue, gpu.pace.interval);
+  wait_for_gpu();
   pthread_mutex_lock(&gpu.lock);
   GpuHold hold = gpu.hold;
   int queued = gpu.queued;
@@ -516,7 +542,7 @@ void android_gpu_warm(GpuScene *scene) {
 
 static void draw(void *unused) {
   (void)unused;
-  gpu_queue_wait(&gpu.queue, gpu.pace.interval);
+  wait_for_gpu();
   pthread_mutex_lock(&gpu.lock);
   GpuScene *next = gpu.pending;
 #if ZIRAN_ANDROID_INPUT_TIMING

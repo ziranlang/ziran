@@ -139,7 +139,7 @@ int main(void) {
 def main():
     source = (ROOT / "src/platform/android/gpu.c").read_text()
     production = "\n\n".join(function(source, signature) for signature in (
-        "static void draw(void *unused) {", "static ZxExecutor *executor(",
+        "static void wait_for_gpu(void) {", "static void draw(void *unused) {", "static ZxExecutor *executor(",
         "void android_gpu_submit(", "static void finger_moved(", "void android_gpu_finger(",
     ))
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:

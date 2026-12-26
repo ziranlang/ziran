@@ -35,7 +35,7 @@ def queue(work):
         'JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeInputTimingEnd(',
     ))
     production = '\n'.join(function(gpu, signature) for signature in (
-        'static void draw(void *unused) {', 'static ZxExecutor *executor(',
+        'static void wait_for_gpu(void) {', 'static void draw(void *unused) {', 'static ZxExecutor *executor(',
         'void android_gpu_submit(', 'static void finger_moved(', 'void android_gpu_finger(',
     ))
     prelude = r'''
@@ -168,6 +168,7 @@ def native(work):
                 assert 'ZX_FRAME' in outputs['combined'], target
                 assert 'ZX_SCROLL' in outputs['combined'], target
                 assert 'ZX_SCROLL' not in outputs['disabled'], target
+                assert 'ZX_PHASE' in outputs['combined'] and 'ZX_PHASE' not in outputs['enabled'], target
                 assert 'ZX_TOUCH' in outputs['combined'] and 'ZX_TOUCH' not in outputs['disabled'], target
         print('PASS ' + target + ': disabled native IR unchanged except assert locations')
 

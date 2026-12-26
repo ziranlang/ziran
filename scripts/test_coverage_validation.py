@@ -345,10 +345,16 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
             site.validated_capture(suite)
 
-    def test_typescript_frozen_artifacts(self):
+    def test_typescript_browser_and_provider_inputs(self):
         paths = {item['path'] for item in site.capture('typescript')['inputs']}
-        self.assertTrue({'tests/coverage/console.ts', 'tests/coverage/web-engine.ts',
-                         'tools/native-env', 'src/ui/html/provider.c'} <= paths)
+        required = {'tests/coverage/console.ts', 'tests/coverage/web-engine.ts',
+                    'tools/native-env', 'src/ui/html/provider.c', 'modules/text/html/reflection.c',
+                    'modules/text/html/internal.h', 'node_modules/playwright-core/package.json',
+                    'node_modules/playwright-core/index.js', 'node_modules/playwright-core/browsers.json'}
+        self.assertFalse(required - paths)
+        self.assertTrue(any(p.startswith('node_modules/playwright-core/lib/') for p in paths))
+
+    def test_typescript_frozen_artifacts(self):
         base = {'compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers'}
         web = {'web_worker', 'web_module', 'web_wasm'}
         # Retain the two earlier formats for measurements taken before each addition.

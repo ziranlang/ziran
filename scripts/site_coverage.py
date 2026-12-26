@@ -528,8 +528,8 @@ def capture(name):
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
         directories += ["tools/runner", "tools/web"]
         paths.add("tools/native-env")
-        # The frozen browser worker uses the installed Playwright driver to
-        # control a private Chromium process, including real user activation.
+    if name in {"raylib", "raygui", "typescript"}:
+        # The frozen browser workers load the installed driver at run time.
         paths.update(str(p.relative_to(ROOT)) for p in
                      (ROOT / "node_modules/playwright-core/lib").rglob("*") if p.is_file())
         paths.add("node_modules/playwright-core/package.json")
@@ -556,6 +556,9 @@ def capture(name):
     if name == "javascript":
         directories.append("tests/coverage/conformance")
     if name == "typescript":
+        # The HTML provider builds the shared parser through src/ui/html wrappers.
+        directories.append("modules/text/html")
+        paths.add("node_modules/playwright-core/browsers.json")
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
         paths.update({"tests/coverage/conformance/corpus.py", "tools/native-env"})
     if name in {"c", "java", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:

@@ -19,14 +19,23 @@ type Optimization = "-O0" | "-O2";
 export function nativeBatch(
   images: string[],
   directory: string,
-  optimization: Optimization = "-O2"
+  optimization: Optimization = "-O2",
+  compiler = path.resolve(root, process.env.BUILD_DIR ?? "build", "ziran-compile"),
+  frozen?: string
 ) {
   // The check below then proves that this build linked the executable.
   const binary = path.join(directory, "lua-native");
   fs.rmSync(binary, { force: true });
   const result = spawnSync(
     process.execPath,
-    ["--disable-warning=ExperimentalWarning", script, directory, optimization],
+    [
+      "--disable-warning=ExperimentalWarning",
+      script,
+      directory,
+      optimization,
+      compiler,
+      ...(frozen ? [frozen] : [])
+    ],
     {
       cwd: root,
       input: JSON.stringify(images),
@@ -146,8 +155,10 @@ function objectCache() {
   return path.join(home, "ziran/projects", project, "compiler/native");
 }
 
-async function build(images: string[], directory: string, optimization: Optimization) {
-  const started = performance.now();
+export async function prepareHost(
+  directory: string,
+  optimization: Optimization = "-O2"
+) {
   // The io and os families reach the C library through the host natives.
   const host = registration("modules/host/native.json", "host");
   // The checked-in Makefile supplies the same core used by the production host.
@@ -180,11 +191,8 @@ async function build(images: string[], directory: string, optimization: Optimiza
   ];
   const main = path.join(directory, "native-main.c");
   const hostObject = path.join(directory, "native-host.o");
-  const dispatch = path.join(directory, "native-dispatch.c");
-  const dispatchObject = path.join(directory, "native-dispatch.o");
+  const runtime = path.join(directory, "native-runtime.o");
   const plan = path.join(directory, "native-link.json");
-  const objects = images.map((_, index) => path.join(directory, `native-${index}.o`));
-  const binary = path.join(directory, "lua-native");
   try {
     fs.writeFileSync(
       main,
@@ -204,6 +212,68 @@ async function build(images: string[], directory: string, optimization: Optimiza
       "-o",
       hostObject
     ]);
+    // The runtime and provider units go through the production native object
+    // cache. Their keys cover the preprocessed text, compiler and flags, so a
+    // changed source or header recompiles; the executable is linked anew.
+    fs.writeFileSync(
+      plan,
+      JSON.stringify([
+        [
+          cc,
+          ...flags,
+          "-r",
+          "-nostdlib",
+          ...core,
+          "src/zx/execute.c",
+          "-Imodules/host",
+          ...host.sources.map((source: string) =>
+            path.resolve(root, "modules/host", source)
+          ),
+          "-o",
+          runtime
+        ],
+        null
+      ])
+    );
+    await run("python3", [
+      path.join(root, "tools/compiler-cache.py"),
+      "--native",
+      objectCache(),
+      plan
+    ]);
+  } finally {
+    fs.rmSync(plan, { force: true });
+    fs.rmSync(main, { force: true });
+  }
+}
+
+async function build(
+  images: string[],
+  directory: string,
+  optimization: Optimization,
+  compiler: string,
+  frozen?: string
+) {
+  const started = performance.now();
+  const cc = process.env.CC ?? "cc";
+  const flags = [
+    "-std=gnu11",
+    optimization,
+    "-Wall",
+    "-Wextra",
+    "-DZIRAN_NATIVE",
+    "-Isrc"
+  ];
+  const hostObject = path.join(frozen ?? directory, "native-host.o");
+  const runtime = path.join(frozen ?? directory, "native-runtime.o");
+  const dispatch = path.join(directory, "native-dispatch.c");
+  const dispatchObject = path.join(directory, "native-dispatch.o");
+  const objects = images.map((_, index) => path.join(directory, `native-${index}.o`));
+  const binary = path.join(directory, "lua-native");
+  try {
+    if (!frozen) {
+      await prepareHost(directory, optimization);
+    }
     const hosted = performance.now();
     const jobs = buildJobs();
     await inOrder(images.length, jobs, async (index) => {
@@ -212,10 +282,7 @@ async function build(images: string[], directory: string, optimization: Optimiza
       const combined = path.join(directory, `native-${index}-combined.o`);
       const entry = `coverage_entry_${index}`;
       try {
-        await run(
-          path.resolve(root, process.env.BUILD_DIR ?? "build", "ziran-compile"),
-          ["emit-native", images[index], "-o", ir]
-        );
+        await run(compiler, ["emit-native", images[index], "-o", ir]);
         await run("clang", ["-c", "-O2", "-Wno-override-module", ir, "-o", program]);
         // Resolve host-to-image references before localizing all definitions
         // except the entry. Undefined references still resolve against the
@@ -249,35 +316,14 @@ async function build(images: string[], directory: string, optimization: Optimiza
         "\n  return 2;\n}\n"
     );
     await run(cc, [...flags, "-c", dispatch, "-o", dispatchObject]);
-    // The runtime and provider units go through the production native object
-    // cache. Their keys cover the preprocessed text, compiler and flags, so a
-    // changed source or header recompiles; the executable is linked anew.
-    fs.writeFileSync(
-      plan,
-      JSON.stringify([
-        [
-          cc,
-          ...flags,
-          dispatchObject,
-          ...objects,
-          ...core,
-          "src/zx/execute.c",
-          "-Imodules/host",
-          ...host.sources.map((source: string) =>
-            path.resolve(root, "modules/host", source)
-          ),
-          "-lm",
-          "-o",
-          binary
-        ],
-        null
-      ])
-    );
-    const linked = await run("python3", [
-      path.join(root, "tools/compiler-cache.py"),
-      "--native",
-      objectCache(),
-      plan
+    const linked = await run(cc, [
+      ...flags,
+      dispatchObject,
+      ...objects,
+      runtime,
+      "-lm",
+      "-o",
+      binary
     ]);
     if (process.env.ZIRAN_BUILD_TIMINGS === "1") {
       const seconds = (from: number, to: number) => ((to - from) / 1000).toFixed(3);
@@ -293,7 +339,12 @@ async function build(images: string[], directory: string, optimization: Optimiza
       );
     }
   } finally {
-    for (const file of [main, hostObject, dispatch, dispatchObject, plan, ...objects]) {
+    for (const file of [
+      ...(frozen ? [] : [hostObject, runtime]),
+      dispatch,
+      dispatchObject,
+      ...objects
+    ]) {
       fs.rmSync(file, { force: true });
     }
   }
@@ -307,20 +358,24 @@ function invokedDirectly() {
   }
 }
 
-// `node native.ts DIRECTORY OPTIMIZATION` reads the image list from stdin.
+// `node native.ts DIRECTORY OPTIMIZATION COMPILER` reads the image list from stdin.
 if (invokedDirectly()) {
-  const [directory, optimization] = process.argv.slice(2);
+  const [directory, optimization, compiler, frozen] = process.argv.slice(2);
   if (optimization !== "-O0" && optimization !== "-O2") {
-    throw Error("usage: native.ts DIRECTORY -O0|-O2 < images.json");
+    throw Error("usage: native.ts DIRECTORY -O0|-O2 COMPILER < images.json");
   }
   // Node starts children with only their standard streams, so an inherited
   // cache lease descriptor never reaches the tools. The native object cache
   // then takes its own lease, as it does for a production native build.
   delete process.env.ZIRAN_CACHE_LEASE_FD;
-  build(JSON.parse(fs.readFileSync(0, "utf8")), directory, optimization).catch(
-    (error: unknown) => {
-      process.stderr.write(error instanceof Error ? error.message : String(error));
-      process.exitCode = 1;
-    }
-  );
+  build(
+    JSON.parse(fs.readFileSync(0, "utf8")),
+    directory,
+    optimization,
+    compiler,
+    frozen
+  ).catch((error: unknown) => {
+    process.stderr.write(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
 }

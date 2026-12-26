@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from "node:util";
 import { once } from "node:events";
 import { Worker } from "node:worker_threads";
 import { buildSync } from "esbuild";
-import { compileImage, buildCompiler, compilerBuild } from "./compiler.ts";
+import { buildCompiler, compilerBuild } from "./compiler.ts";
 import { decode } from "../../src/zx/format.ts";
 import type { prepareNatives } from "../../src/platform/web/native.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
@@ -21,8 +21,9 @@ import { referenceEngine } from "./conformance/adapter.ts";
 import { oracle as tsOracle } from "./typescript/oracle.ts";
 import { freeze, freezeWebEngine, webArguments } from "./freeze.ts";
 import { cases as luaCases } from "./lua/cases.ts";
+import { luaMeasurement } from "./lua/measurement.ts";
 import { luaOracle } from "./lua/oracle.ts";
-import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
+import { nativeBatch as luaNativeBatch, prepareHost } from "./lua/native.ts";
 import { consoleCases } from "./console.ts";
 import { javascript } from "./javascript/run.ts";
 import { python } from "./python/run.ts";
@@ -946,10 +947,13 @@ type WebEnvironment = {
 };
 
 // The engine that the web build of an image has.
-async function webModule(image: string): Promise<WebEnvironment["createModule"]> {
+async function webModule(
+  image: string,
+  compiler: string
+): Promise<WebEnvironment["createModule"]> {
   const output = image.replace(/\.zx$/, "-web");
   requireCommand(
-    path.join(compilerBuild, "ziran-compile"),
+    compiler,
     ["build", image, "--target", "web", "-o", output],
     root,
     600000
@@ -960,7 +964,10 @@ async function webModule(image: string): Promise<WebEnvironment["createModule"]>
 /* Lua cases share a production C/Wasm module. Each case starts a new instance
    with its own image and filesystem. With ZIRAN_COVERAGE_CUT=1 each has the module of
    its own web build, which holds only what the case needs. */
-async function webEnvironment(directory: string): Promise<WebEnvironment> {
+async function webEnvironment(
+  directory: string,
+  compiler: string
+): Promise<WebEnvironment> {
   // Reach io, os and coroutines so the shared web module carries their host natives
   // and stack switching. A program that opens others gets every part of the engine.
   fs.writeFileSync(
@@ -973,7 +980,7 @@ async function webEnvironment(directory: string): Promise<WebEnvironment> {
     'import "./standard.lua";\nimport { service } from "ziran";\nservice("apps");\n'
   );
   const image = path.join(directory, "web-bootstrap.zx");
-  fs.writeFileSync(image, compileImage(source));
+  requireCommand(compiler, ["source", source, "-o", image]);
   // The production bridge contains const enums. Use the web packager's pinned
   // bundler so Node's strip-only TS loader does not have to interpret them.
   const bridge = path.join(directory, "web-bridge.mjs");
@@ -985,7 +992,7 @@ async function webEnvironment(directory: string): Promise<WebEnvironment> {
   });
   const { prepareNatives } = await import(pathToFileURL(bridge).href);
   return {
-    createModule: await webModule(image),
+    createModule: await webModule(image, compiler),
     prepareNatives
   };
 }
@@ -1070,9 +1077,15 @@ async function lua(reference: Inventory): Promise<Result[]> {
   const oracle = await luaOracle(interpreter);
   const directory = path.join(scratch, "lua");
   fs.mkdirSync(directory);
-  buildCompiler();
+  const measurement = luaMeasurement(directory, oracle, (name, args) =>
+    requireCommand(name, args, root, 600000)
+  );
+  const { compiler, runner } = measurement;
   // A missing tool or failed web build is a runner error, not a Lua failure.
-  const environment = await webEnvironment(directory);
+  const environment = await webEnvironment(directory, compiler);
+  await prepareHost(directory);
+  measurement.ready();
+  const outputs: string[][] = [];
   const results: Result[] = [];
   const prepared: {
     result: Result;
@@ -1116,10 +1129,13 @@ async function lua(reference: Inventory): Promise<Result[]> {
     if (!expected.ok) {
       throw Error(`Invalid oracle case ${id}: ${expected.stderr}`);
     }
+    outputs.push([id, expected.stdout]);
     const result: Result = { id, feature, status: "fail", backends: {} };
+    const image = path.join(caseDirectory, id + ".zx");
     let bytes: Buffer;
     try {
-      bytes = compileImage(filename);
+      requireCommand(compiler, ["source", filename, "-o", image]);
+      bytes = fs.readFileSync(image);
     } catch (error) {
       result.backends = { compile: "fail" };
       result.detail = String(error)
@@ -1128,8 +1144,7 @@ async function lua(reference: Inventory): Promise<Result[]> {
       results.push(result);
       continue;
     }
-    const image = path.join(caseDirectory, id + ".zx");
-    fs.writeFileSync(image, bytes);
+
     results.push(result);
     prepared.push({
       result,
@@ -1143,8 +1158,12 @@ async function lua(reference: Inventory): Promise<Result[]> {
   }
   const binary = luaNativeBatch(
     prepared.map((test) => test.image),
+    directory,
+    "-O2",
+    compiler,
     directory
   );
+  measurement.linked(binary);
   for (const [index, test] of prepared.entries()) {
     const {
       result,
@@ -1155,21 +1174,13 @@ async function lua(reference: Inventory): Promise<Result[]> {
       variables
     } = test;
     const checks = {
-      zx: () =>
-        command(
-          path.join(root, "ziran"),
-          ["run", image],
-          test.directory,
-          60000,
-          "",
-          caseEnvironment
-        ),
+      zx: () => command(runner, [image], test.directory, 60000, "", caseEnvironment),
       native: () =>
         command(binary, [String(index)], test.directory, 60000, "", caseEnvironment),
       portable: async () =>
         webRun(
           process.env.ZIRAN_COVERAGE_CUT === "1"
-            ? { ...environment, createModule: await webModule(image) }
+            ? { ...environment, createModule: await webModule(image, compiler) }
             : environment,
           bytes,
           test.directory,
@@ -1189,7 +1200,7 @@ async function lua(reference: Inventory): Promise<Result[]> {
       result.detail = details.join("; ").replaceAll(directory + "/", "");
     }
   }
-  return results;
+  return Object.assign(results, { measurement: measurement.finish(outputs) });
 }
 
 function rootCommit() {

@@ -77,7 +77,8 @@ export const extensions: Case[] = Object.entries(probes).map(([name, body]) => {
     setup += `jit.flush()\njit.opt.start('hotloop=2')\nlocal sum=0\nfor i=1,100 do sum=sum+i end\n`;
   }
   return {
-    id: name.replaceAll(".", "-"),
+    // A file named ffi.lua or jit.lua would resolve its own require.
+    id: name === "ffi" || name === "jit" ? `${name}-module` : name.replaceAll(".", "-"),
     feature: `library/${name}`,
     source: setup + body
   };

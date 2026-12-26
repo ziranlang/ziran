@@ -1,0 +1,12 @@
+{
+  "hashes": {
+    "ziran-compile": "dcc860f5c49e0ce4aeb273894aff2c60b6c1de3f077527d702f184b837f7f943",
+    "ziran-ui": "b5df040810c73389465dfd07d58b6cf81487baf53de1f38e34b9f3010e78289e",
+    "workbook.zx": "2ef428bf2d57d76f42448bb65a7cd8b16a257fd8a11d36417a21078597e8c120",
+    "werk": "2a1d0cba9584da8f832dcf30b92caa9aa7872307ba8c26ca63e3e59b8d716c24",
+    "workbook.zx.bin": "892d243c71eb2284b082bff9e61678d2e75d60bd113ca186f5de2c4999f18a4f",
+    "probe": "469f938bad70bae1adfb0d3a4de73d53fa8b84732a7c11073d2f3a0cd0fba9a7"
+  },
+  "denied_before_and_after": true,
+  "private_saves": 2
+}

@@ -12,6 +12,7 @@ import { maps } from "./maps.ts";
 import { printing } from "./printing.ts";
 import { sequences } from "./sequences.ts";
 import { swing } from "./swing.ts";
+import { temporal } from "./temporal.ts";
 import { vectors } from "./vectors.ts";
 import type { Case } from "./cases.ts";
 
@@ -414,5 +415,6 @@ methods.push(
   ...printing,
   ...events,
   ...accessors,
-  ...builders
+  ...builders,
+  ...temporal
 );

@@ -133,7 +133,50 @@ const broadcast = np(
   np("array", array(array(1), array(2))),
   np("array", array(3, 4, 5))
 );
+const matrix = np("array", data);
+const iterator = assign("val", np("nditer", matrix, array("multi_index", "c_index")));
+const advance = step(method(val, "iternext"));
+const flat = field(matrix, "flat");
+const advanceFlat = step({ ...method(val, "next"), py: "next(val)" });
 export const subclassCases = [
+  ...["nin", "nout", "identity"].map((k) =>
+    probe("ufunc." + k, field(member("np", "add"), k))
+  ),
+  probe("flatiter.base", values(field(flat, "base"))),
+  probe("flatiter.copy", values(method(flat, "copy"))),
+  probe("flatiter.index", field(val, "index"), [
+    assign("val", flat),
+    advanceFlat,
+    advanceFlat
+  ]),
+  probe("flatiter.coords", list(field(val, "coords")), [
+    assign("val", flat),
+    advanceFlat
+  ]),
+  ...["itersize", "nop", "has_index", "has_multi_index", "index", "iterindex"].map(
+    (k) => probe("nditer." + k, field(val, k), [iterator, advance, advance])
+  ),
+  probe("nditer.multi_index", list(field(val, "multi_index")), [
+    iterator,
+    advance,
+    advance,
+    advance
+  ]),
+  probe("nditer.value", values(field(val, "value")), [iterator, advance]),
+  probe("nditer.operands", values(index(field(val, "operands"), 0)), [iterator]),
+  probe("nditer.iternext", array(method(val, "iternext"), field(val, "index")), [
+    iterator
+  ]),
+  probe("nditer.finished", field(val, "finished"), [
+    iterator,
+    ...Array(6).fill(advance)
+  ]),
+  probe("nditer.reset", field(val, "index"), [
+    iterator,
+    advance,
+    step(method(val, "reset"))
+  ]),
+  probe("nditer.close", method(val, "close"), [iterator, advance]),
   ...subclass("matrix"),
   ...subclass("memmap"),
   ...["c", "coef", "coeffs", "coefficients"].map((k) =>

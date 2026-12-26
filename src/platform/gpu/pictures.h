@@ -19,7 +19,8 @@ typedef struct {
   int late;    /* only the first scene waits for its packaged pictures */
   int spare; /* milliseconds that a scene may spend on small pictures in sight, so that
               * those a list jumps to are there with it */
-  int fades; /* the window draws a scene again while a picture in it appears */
+  int prepare_tiles; /* the render thread can upload between frames */
+  int fades;         /* the window draws a scene again while a picture in it appears */
 } GpuPictureHost;
 
 void gpu_pictures_open(const GpuPictureHost *);
@@ -38,8 +39,8 @@ void gpu_picture_gone(int resource);
 const char *gpu_pictures_error(void);
 /* Takes finished pictures. Returns whether a scene waits for one of them. */
 int gpu_pictures_collect(void);
-/* Render thread only. Take one reference to a decoded list thumbnail before
- * the next capture collects it. Never waits for a worker or starts a decode. */
+/* Render thread only. Take one reference to a decoded list thumbnail until
+ * the next capture is ready. Never waits for a worker or starts a decode. */
 GpuImage *gpu_picture_ready_tile(void);
 
 /* Decodes a packaged picture before a scene has it. */

@@ -113,6 +113,11 @@ static struct {
   pthread_mutex_t lock;
   pthread_cond_t done;
   Way ways[WAYS];
+  /* Once collected, a decode is no longer a job and may not yet be in a
+   * scene. Keep at most one screen of references across that interval. */
+  GpuImage *tiles[VISIBLE_JOBS];
+  float ranks[VISIBLE_JOBS];
+  int tile_count;
   Job *jobs;
   int id;
   int passed; /* workers that found only pictures that had to wait for another */
@@ -683,6 +688,28 @@ static int coming_into_view(const Job *job) {
   return turn(job, way_shift(way, milliseconds())) <= 0;
 }
 
+/* Packaged pictures may still need their CPU pixels for tinting. */
+static int tile_candidate(const Job *job) {
+  return job->state == Done && !job->offered && job->way && job->source.resource < 0 &&
+         job->pixels && !job->mask && !job->paged &&
+         (size_t)job->pixels->width * job->pixels->height <= GPU_THUMBNAIL_PIXELS;
+}
+
+static void clear_tiles(void) {
+  if (!store.host.prepare_tiles) {
+    return;
+  }
+  GpuImage *tiles[VISIBLE_JOBS];
+  pthread_mutex_lock(&work.lock);
+  int count = work.tile_count;
+  memcpy(tiles, work.tiles, count * sizeof *tiles);
+  work.tile_count = 0;
+  pthread_mutex_unlock(&work.lock);
+  for (int i = 0; i < count; i++) {
+    gpu_image_release(tiles[i]);
+  }
+}
+
 GpuImage *gpu_picture_ready_tile(void) {
   if (pthread_mutex_trylock(&work.lock)) {
     return NULL;
@@ -692,11 +719,7 @@ GpuImage *gpu_picture_ready_tile(void) {
   float nearest = 0;
   Positions positions = {0};
   for (Job *job = work.jobs; job; job = job->next) {
-    /* Only dynamic images. Packaged pictures can still need their CPU
-     * pixels for tinting before the first scene has used them. */
-    if (job->state != Done || job->offered || !job->way || job->source.resource >= 0 ||
-        !job->pixels || job->mask || job->paged ||
-        (size_t)job->pixels->width * job->pixels->height > GPU_THUMBNAIL_PIXELS) {
+    if (!tile_candidate(job)) {
       continue;
     }
     float rank = job_turn(job, &positions, now);
@@ -705,8 +728,20 @@ GpuImage *gpu_picture_ready_tile(void) {
       nearest = rank;
     }
   }
+  int slot = -1;
+  for (int i = 0; i < work.tile_count; i++) {
+    if ((!best && slot < 0) || work.ranks[i] < nearest) {
+      slot = i;
+      nearest = work.ranks[i];
+    }
+  }
   GpuImage *image = NULL;
-  if (best) {
+  if (slot >= 0) {
+    image = work.tiles[slot];
+    int last = --work.tile_count;
+    work.tiles[slot] = work.tiles[last];
+    work.ranks[slot] = work.ranks[last];
+  } else if (best) {
     best->offered = 1;
     image = best->pixels;
     gpu_image_retain(image);
@@ -720,10 +755,21 @@ int gpu_pictures_collect(void) {
    * pass signals another collection, just as it would after a lone job. */
   Job *finished = NULL, **tail = &finished;
   int waiting = 0;
+  Positions positions = {0};
+  double now = store.host.prepare_tiles ? milliseconds() : 0;
   pthread_mutex_lock(&work.lock);
   for (Job *job = work.jobs, *next; job; job = next) {
     next = job->next;
     if (job->state == Done) {
+      if (store.host.prepare_tiles && work.tile_count < VISIBLE_JOBS &&
+          tile_candidate(job)) {
+        float rank = job_turn(job, &positions, now);
+        if (rank <= 0) {
+          gpu_image_retain(job->pixels);
+          work.ranks[work.tile_count] = rank;
+          work.tiles[work.tile_count++] = job->pixels;
+        }
+      }
       job_unlink_locked(job);
       *tail = job;
       tail = &job->next;
@@ -1341,6 +1387,10 @@ void gpu_pictures_begin(const App *app, float scale, int shown) {
   store.capturing = 1;
   store.spent = store.spent_tiny = 0;
   store.glides = app->ahead;
+  /* Rank finished decodes against the glide that requested them, before
+   * replacing those curves with the new capture's coordinates. */
+  store.scenes += store.scenes < 2;
+  gpu_pictures_collect();
   double offset = app->ahead ? milliseconds() - app->ahead->time : 0;
   pthread_mutex_lock(&work.lock);
   for (int i = 0; i < WAYS; i++) {
@@ -1353,8 +1403,6 @@ void gpu_pictures_begin(const App *app, float scale, int shown) {
     job->way = 0;
   }
   pthread_mutex_unlock(&work.lock);
-  store.scenes += store.scenes < 2;
-  gpu_pictures_collect();
   store.untold = 0;
   for (int i = 0; i < app->nimage; i++) {
     const AppImage *image = &app->image[i];
@@ -1407,6 +1455,7 @@ void gpu_pictures_end(const App *app) {
     }
   }
   if (!store.ahead) {
+    clear_tiles();
     prune_jobs(OUT_OF_REACH);
   }
   store.capturing = 0;
@@ -1436,6 +1485,7 @@ static void trim_picture(Picture *p) {
 }
 
 int gpu_pictures_trim(int scarce, int hidden) {
+  clear_tiles();
   trim.scarce = scarce;
   trim.hidden = hidden;
   trim.pages = 0;
@@ -1456,6 +1506,7 @@ void gpu_pictures_open(const GpuPictureHost *host) {
 }
 
 void gpu_pictures_close(void) {
+  clear_tiles();
   each(forget);
   pthread_mutex_lock(&work.lock);
   Job *jobs = work.jobs;

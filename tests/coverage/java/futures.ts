@@ -33,7 +33,7 @@ for (const owner of [cf, future]) {
     ["isCancelled", "a.cancel(true);"],
     ["isDone", done],
     ["resultNow", done],
-    ["state", done],
+    ["state", `boolean running=${v}.state()==${future}.State.RUNNING;` + done],
     ["exceptionNow", 'a.completeExceptionally(new RuntimeException("failed"));']
   ]) {
     add(
@@ -41,7 +41,11 @@ for (const owner of [cf, future]) {
       method + "()",
       create + typed + body,
       `${v}.${method}()` +
-        (method === "state" ? ".name()" : method === "exceptionNow" ? "!=null" : "")
+        (method === "state"
+          ? `.name()+"/"+running+"/"+(${v}.state()==${future}.State.SUCCESS)`
+          : method === "exceptionNow"
+            ? "!=null"
+            : "")
     );
   }
   add(

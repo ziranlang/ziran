@@ -35,6 +35,7 @@ import { vectors } from "./vectors.ts";
 import { xmlDom } from "./xmlDom.ts";
 import { accessibility } from "./accessibility.ts";
 import { swingText } from "./swingText.ts";
+import { factories } from "./factories.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -458,5 +459,6 @@ methods.push(
   ...callbacks,
   ...accessibility,
   ...swingText,
+  ...factories,
   ...splitting
 );

@@ -37,7 +37,11 @@ public final class DragTest {
     final Gesture gesture = new Gesture();
     int dx, dy, taps, ends;
     boolean capture, allowYield, gliding;
-    boolean runtimePanTouch(int x, int y) { return gliding; }
+    boolean runtimePanTouch(int x, int y, int finger, float tx, float ty) {
+        if (finger != 1 || tx != x * 2 || ty != y * 2)
+            throw new AssertionError("missing physical finger position on press");
+        return gliding;
+    }
     int runtimePointer(int kind, int x, int y, int modifiers, int tool) { return capture ? 1 : 0; }
     boolean runtimePointerYield(int x, int y, int xDelta, int yDelta) { return allowYield; }
     void runtimePan(int x, int y, int finger, float tx, float ty) { dx += x; dy += y; }

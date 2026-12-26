@@ -118,6 +118,26 @@ class CoverageEvidenceTest(unittest.TestCase):
             else:
                 self.assertEqual(suite['categories']['Conformance files']['total'], 5908)
 
+    def test_language_cards_match_saved_runs(self):
+        index = ' '.join((site.SITE / 'coverage.html').read_text().split())
+        for name in site.GROUPS['languages'][1]:
+            with self.subTest(name=name):
+                snapshot = site.read_snapshot(name)
+                suite, measured = snapshot[name], snapshot['measurements'][name]
+                card = index.split(f'id="{name}-card"', 1)[1].split('</article>', 1)[0]
+                passed, failed, untested = site.catalog_counts(name, suite)
+                self.assertIn(f'{passed:,} passed, {failed:,} failing, {untested:,} untested', card)
+                scope = card.split('<small>', 1)[1].split('</small', 1)[0]
+                if suite.get('previous_inventory'):
+                    self.assertIn('Inventory only', scope)
+                else:
+                    kind = 'Archived' if measured.get('archived_toolchain') else 'Measured'
+                    self.assertIn(f"{kind} {measured['generated_at'][:10]}", scope)
+                if name == 'typescript':
+                    self.assertIn('TypeScript ' + suite['inventory_version'], scope)
+                if name == 'lua':
+                    self.assertIn(site.lua_references(suite)[1], scope)
+
     def test_format_cards_match_saved_results(self):
         index = ' '.join((site.SITE / 'coverage.html').read_text().split())
         for name in site.GROUPS['formats'][1]:

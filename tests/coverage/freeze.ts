@@ -230,7 +230,12 @@ export function webArguments(
 
 // The native DOM host executes inside the compiler. Freeze only the artifact
 // actually exercised by those comparisons, rather than claiming other runners.
-export function freezeCompiler(suite: "xml", root: string, dir: string, run: Run) {
+export function freezeCompiler(
+  suite: "xml" | "x-charts",
+  root: string,
+  dir: string,
+  run: Run
+) {
   function capture() {
     const file = path.join(dir, "inputs.json");
     run("python3", ["scripts/site_coverage.py", "capture", suite, "--output", file]);

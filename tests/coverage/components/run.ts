@@ -15,6 +15,7 @@ import {
 } from "./browser.ts";
 import type { Browser, Page } from "playwright-core";
 import { buildCompiler } from "../compiler.ts";
+import { freezeCompiler } from "../freeze.ts";
 import { cases as react } from "../react/cases.ts";
 import { cases as mui } from "../mui/cases.ts";
 import { cases as charts } from "../x-charts/cases.ts";
@@ -384,7 +385,20 @@ export async function components(
 ) {
   const library = libraries[reference.suite];
   verifyReference(reference);
-  buildCompiler();
+  const frozen =
+    reference.suite === "x-charts"
+      ? freezeCompiler("x-charts", root, scratch, (command, args) =>
+          execFileSync(command, args, {
+            cwd: root,
+            env,
+            encoding: "utf8",
+            timeout: 180000
+          })
+        )
+      : undefined;
+  if (!frozen) {
+    buildCompiler();
+  }
   const browser = await launchBrowser(env);
   const results = [];
   try {
@@ -414,7 +428,7 @@ export async function components(
           });
           continue;
         }
-        compileWeb(input, dir, env);
+        compileWeb(input, dir, env, frozen?.compiler);
         page = await browser.newPage();
         page.setDefaultTimeout(5000);
         page.on("pageerror", (e) => errors.push(e.message));
@@ -464,6 +478,13 @@ export async function components(
     }
   } finally {
     await browser.close();
+  }
+  if (frozen) {
+    return Object.assign(results, {
+      measurement: frozen.finish(
+        results.map((row) => JSON.stringify([row.id, row.expected]))
+      )
+    });
   }
   return results;
 }

@@ -56,9 +56,14 @@ export function launchBrowser(env: NodeJS.ProcessEnv) {
   });
 }
 
-export function compileWeb(input: string, dir: string, env: NodeJS.ProcessEnv) {
+export function compileWeb(
+  input: string,
+  dir: string,
+  env: NodeJS.ProcessEnv,
+  compiler = path.join(compilerBuild, "ziran-compile")
+) {
   execFileSync(
-    path.join(compilerBuild, "ziran-compile"),
+    compiler,
     ["build", input, "--target", "web", "-o", path.join(dir, "view")],
     {
       cwd: root,

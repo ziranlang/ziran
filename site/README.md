@@ -33,7 +33,7 @@ first paint. The site theme and exported Material UI theme are independent.
   before refreshing that file.
 - `/coverage` compares the saved local measurements. Each report in
   `coverage/<suite>.html` serves its own `/coverage/<suite>` URL for `c`,
-  `javascript`, `typescript`, `java`, `python`, `lua`, `love`, `libgdx`, `three`, `html`, `css`, `react`, `mui`,
+  `javascript`, `typescript`, `java`, `python`, `lua`, `love`, `libgdx`, `three`, `html`, `css`, `react`, `mui`, `x-charts`,
   `cui`, `xterm`, `marked`, `raylib`, `raygui`, `direct2d`, `json`, `xml`, `re`, `pathlib`,
   `collections`, `datetime`, `struct`, `random`, `requests`, `numpy`, `itertools`,
   `argparse` and `tkinter`. Each page embeds summary and measurement
@@ -56,6 +56,12 @@ first paint. The site theme and exported Material UI theme are independent.
   TypeScript card counts syntax, declarations and conformance files. React Native and React DOM
   show absent exports as failing. Exposed names and declarations without behavioral evidence stay untested. Select either card for the names. Related checks belong
   in the individual reports. Keep overlapping samples out of inventory totals.
+- Each language card shows the reference and date from its saved measurement. Refreshing
+  an individual library leaves the language measurement unchanged.
+- To measure [MUI X Charts](coverage/x-charts.html), run
+  `node --experimental-transform-types tests/coverage/run.ts x-charts --output "$TMPDIR/chart-report.json"`
+  and `python3 scripts/site_coverage.py update --report "$TMPDIR/chart-report.json"`.
+  Multiple chart examples can exercise the same export.
 - The Python card opens the [Python 3.13 compatibility report](coverage/python.html).
   Use the [Python coverage workflow](../tests/coverage/README.md#python) to update it.
 - The Java language card opens the [Java SE 21 report](coverage/java.html). Use

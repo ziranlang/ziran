@@ -152,6 +152,15 @@ static void sort_pairs(ZxValue list) {
   }
 }
 
+/* Each URL retains one live parameter list. A standalone URLSearchParams
+ * has no owner, including one constructed from an existing list. */
+static void update_url_query(ZxRuntime *r, ZxValue fn, ZxValue list) {
+  ZxValue owner = fn.heap->items[3];
+  if (owner.type == ZX_ARRAY) {
+    owner.heap->items[0] = url_query(r, owner.heap->items[0], encode_pairs(r, list));
+  }
+}
+
 static ZxValue pair_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   ZxValue list = fn.heap->items[0];
@@ -172,6 +181,7 @@ static ZxValue pair_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (!strcmp(op, "sort")) {
     sort_pairs(list);
+    update_url_query(r, fn, list);
     return zx_void();
   }
   int set = !strcmp(op, "set"), append_value = !strcmp(op, "append"),
@@ -182,6 +192,7 @@ static ZxValue pair_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue key = zx_text(r, args[0]);
   if (append_value) {
     add_pair(r, list, key, args[1]);
+    update_url_query(r, fn, list);
     return zx_void();
   }
   ZxValue result = zx_array(r, NULL, 0), only = zx_void();
@@ -218,6 +229,9 @@ static ZxValue pair_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (set && !found) {
     add_pair(r, list, key, args[1]);
   }
+  if (set || remove) {
+    update_url_query(r, fn, list);
+  }
   if (!strcmp(op, "get")) {
     return zx_null();
   }
@@ -243,7 +257,7 @@ static ZxValue pair_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (token_in("append set delete get getAll has keys values entries forEach", name) ||
       (params && token_in("toString sort", name)) ||
       (zx_is_symbol(args[1]) && zx_same_value(args[1], well_known(r, "iterator")))) {
-    ZxValue state[] = {list, args[1], args[0], params ? zx_boolean(1) : zx_void()};
+    ZxValue state[] = {list, args[1], args[0], params ? fn.heap->items[2] : zx_void()};
     return zx_native_closure(r, pair_action, state, 4);
   }
   return read_own(r, fn.heap->items[1], args[1]);
@@ -296,9 +310,30 @@ static ZxValue search_params(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     decode_pairs(r, list, zx_text(r, source));
   }
   r->roots = roots.parent;
-  ZxValue data[] = {list, zx_void()};
+  ZxValue data[] = {list, zx_void(), zx_boolean(1)};
   return zx_userdata(r, &params_class, NULL,
-                     zx_native_closure(r, pair_access, data, 2));
+                     zx_native_closure(r, pair_access, data, 3));
+}
+
+static ZxValue url_params(ZxRuntime *r, ZxValue state) {
+  if (state.heap->length == 1) {
+    ZxValue query = url_part(r, state.heap->items[0], "search");
+    ZxValue params = search_params(r, zx_void(), &query, 1);
+    params.heap->items[0].heap->items[2] = state;
+    push(r, state, params);
+  }
+  return state.heap->items[1];
+}
+
+static void refresh_url_params(ZxRuntime *r, ZxValue state) {
+  if (state.heap->length > 1) {
+    ZxValue params = state.heap->items[1];
+    ZxValue list = params.heap->items[0].heap->items[0];
+    while (list.heap->length) {
+      remove_index(list, list.heap->length - 1);
+    }
+    decode_pairs(r, list, url_part(r, state.heap->items[0], "search"));
+  }
 }
 
 static void select_values(ZxRuntime *r, Node *select, ZxValue list, ZxValue name) {

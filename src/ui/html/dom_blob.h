@@ -244,6 +244,11 @@ static void blob_constructors(ZxRuntime *r, ZxValue fields) {
     ZxValue captures[] = {zx_boolean(i), field(r, fields, "origin")};
     put(r, statics, ops[i], zx_native_closure(r, blob_url, captures, 2));
   }
+  for (int i = 0; i < 2; i++) {
+    ZxValue predicate = zx_boolean(i);
+    put(r, statics, i ? "canParse" : "parse",
+        zx_native_closure(r, url_parse, &predicate, 1));
+  }
   ZxValue url = zx_native_closure(r, url_constructor, &statics, 1);
   url.heap->function_properties = url.heap->items;
   put(r, fields, "URL", url);

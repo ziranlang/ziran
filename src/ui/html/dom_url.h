@@ -1,13 +1,21 @@
 /* Resolve references before asking the HTML URL parser to normalize network
  * hosts, ports, percent escapes and dot segments. Opaque URLs have no host. */
-static ZxValue resolve_url(ZxRuntime *r, ZxValue input, ZxValue base) {
-  char *text = zx_to_utf8(r, input);
-  char *prefix = base.type == ZX_STRING ? zx_to_utf8(r, base) : NULL;
+static ZxValue try_url(ZxRuntime *r, ZxValue input, ZxValue base) {
+  char *prefix = NULL;
+  if (base.type != ZX_VOID) {
+    char *raw = zx_to_utf8(r, zx_text(r, base));
+    prefix = html_url_normalize(raw);
+    free(raw);
+    if (!prefix) {
+      return zx_null();
+    }
+  }
+  char *text = zx_to_utf8(r, zx_text(r, input));
   size_t length = strcspn(text, ":/?#");
   if (!length || text[length] != ':') {
     if (!prefix) {
       free(text);
-      dom_exception(r, "TypeError", "relative URL without a base");
+      return zx_null();
     }
     char *end = prefix + strcspn(prefix, "#");
     if (*text && *text != '#') {
@@ -17,7 +25,7 @@ static ZxValue resolve_url(ZxRuntime *r, ZxValue input, ZxValue base) {
         if (!scheme) {
           free(prefix);
           free(text);
-          dom_exception(r, "TypeError", "opaque base URL");
+          return zx_null();
         }
         char *path = scheme + 3 + strcspn(scheme + 3, "/?#");
         if (text[0] == '/' && text[1] == '/') {
@@ -48,11 +56,19 @@ static ZxValue resolve_url(ZxRuntime *r, ZxValue input, ZxValue base) {
   char *canonical = html_url_normalize(text);
   free(text);
   if (!canonical) {
-    dom_exception(r, "TypeError", "invalid URL");
+    return zx_null();
   }
   ZxValue result = zx_utf8(r, canonical);
   free(canonical);
   return result;
+}
+
+static ZxValue resolve_url(ZxRuntime *r, ZxValue input, ZxValue base) {
+  ZxValue url = try_url(r, input, base);
+  if (url.type == ZX_NULL) {
+    dom_exception(r, "TypeError", "invalid URL");
+  }
+  return url;
 }
 
 static ZxValue url_part(ZxRuntime *r, ZxValue address, const char *name) {
@@ -64,6 +80,11 @@ static ZxValue url_part(ZxRuntime *r, ZxValue address, const char *name) {
   int authority = colon && !strncmp(colon, "://", 3);
   const char *host = authority ? colon + 3 : url;
   const char *path = authority ? host + strcspn(host, "/?#") : colon ? colon + 1 : url;
+  const char *user = host, *at = authority ? memchr(host, '@', path - host) : NULL;
+  const char *password = at ? memchr(user, ':', at - user) : NULL;
+  if (at) {
+    host = at + 1;
+  }
   const char *port = authority ? host + strcspn(host, ":/?#") : host;
   const char *query = path + strcspn(path, "?#");
   const char *hash = query + strcspn(query, "#");
@@ -73,11 +94,20 @@ static ZxValue url_part(ZxRuntime *r, ZxValue address, const char *name) {
   }
   if (!strcmp(name, "origin")) {
     if (authority) {
-      end = path;
+      if (at) {
+        memmove((char *)user, host, path - host);
+      }
+      end = user + (path - host);
     } else {
       first = "null";
       end = first + 4;
     }
+  } else if (!strcmp(name, "username") && at) {
+    first = user;
+    end = password ? password : at;
+  } else if (!strcmp(name, "password") && password) {
+    first = password + 1;
+    end = at;
   } else if (!strcmp(name, "host") && authority) {
     first = host;
     end = path;
@@ -154,8 +184,20 @@ static ZxValue url_to_string(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 #include "dom_reflect.h"
 
-/* What a URL has in a browser and not here. */
-static const char url_gaps[] = "searchParams username password";
+static ZxValue url_params(ZxRuntime *, ZxValue);
+static void refresh_url_params(ZxRuntime *, ZxValue);
+
+static ZxValue url_query(ZxRuntime *r, ZxValue url, ZxValue search) {
+  char *text = zx_to_utf8(r, url);
+  const char *hash = text + strcspn(text, "#");
+  ZxValue head = zx_utf8_bytes(r, text, strcspn(text, "?#"));
+  ZxValue tail = zx_utf8(r, hash);
+  free(text);
+  if (search.heap->length && search.heap->text[0] != '?') {
+    head = zx_join_strings(r, head, zx_utf8(r, "?"));
+  }
+  return zx_join_strings(r, zx_join_strings(r, head, search), tail);
+}
 
 static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   ZxValue state = fn.heap->items[0];
@@ -183,7 +225,9 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       url = zx_join_strings(r, url, fragment);
     } else if (!strcmp(key, "href")) {
       url = resolve_url(r, args[2], doc ? url : zx_void());
-    } else if (token_in(url_gaps, key)) {
+    } else if (!doc && !strcmp(key, "search")) {
+      url = resolve_url(r, url_query(r, url, zx_text(r, args[2])), zx_void());
+    } else if (token_in("searchParams username password", key)) {
       zx_error("unsupported URL setter %s", key);
     } else {
       write_own(r, &fn.heap->items[1], args[1], args[2]);
@@ -200,6 +244,9 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       }
     } else {
       state.heap->items[0] = url;
+      if (strcmp(key, "hash")) {
+        refresh_url_params(r, state);
+      }
     }
     return zx_void();
   }
@@ -214,11 +261,13 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     }
     return list_new(r, STRING_LIST, NULL, FOUND, zx_void(), zx_void(), result);
   }
-  if (token_in("href origin hash search pathname host hostname port protocol", key)) {
+  if (token_in("href origin hash search pathname host hostname port protocol username "
+               "password",
+               key)) {
     return url_part(r, url, key);
   }
-  if (token_in(url_gaps, key)) {
-    zx_error("unsupported URL property %s", key);
+  if (!doc && !strcmp(key, "searchParams")) {
+    return url_params(r, state);
   }
   return read_own(r, fn.heap->items[1], args[1]);
 }
@@ -244,4 +293,15 @@ static ZxValue url_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   ZxValue url = resolve_url(r, args[0], count > 1 ? args[1] : zx_void());
   return url_object(r, zx_array(r, &url, 1));
+}
+
+static ZxValue url_parse(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  if (!count) {
+    dom_exception(r, "TypeError", "URL parsing requires an address");
+  }
+  ZxValue url = try_url(r, args[0], count > 1 ? args[1] : zx_void());
+  if (fn.heap->items[0].number) {
+    return zx_boolean(url.type != ZX_NULL);
+  }
+  return url.type == ZX_NULL ? url : url_object(r, zx_array(r, &url, 1));
 }

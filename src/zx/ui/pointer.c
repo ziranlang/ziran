@@ -1119,6 +1119,7 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
  * cannot style a different control and force another layout. Keep the usual
  * event order when a pointer-leave handler needs the hovered path. */
 void zx_ui_pointer_tap(int x, int y) {
+  zx_ui.pointer_at = zx_frame_clock();
   zx_ui_respond(TOUCH_END, x, y);
   if (tap_dismisses) {
     zx_ui_click(x, y);

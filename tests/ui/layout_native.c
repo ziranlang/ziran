@@ -616,6 +616,7 @@ int main(int argc, char **argv) {
   size_t early = runtime.next_collection_bytes - runtime.next_collection_bytes / 6;
   assert(early > 0);
   runtime.allocation_bytes = early;
+  zx_ui.pointer_at = 0; /* Begin the synthetic frame clock without recent input. */
   scrolled = find("scrolled")->scroll;
   zx_ui_pan_move(scrolled, 1, scrolled->y ? 0 : 10);
   zx_ui_frame(1080);
@@ -623,6 +624,24 @@ int main(int argc, char **argv) {
   zx_ui_frame(1380);
   assert(!zx_ui_panning() && runtime.allocation_bytes >= early);
   zx_ui_frame(1396);
+  assert(runtime.allocation_bytes < early);
+
+  /* A combined tap updates the release time even after a long press.
+   * Both a queued frame timestamp and a new tap postpone idle collection. */
+  zx_ui.pointer_at = 0;
+  zx_ui_pointer_tap(-1, -1);
+  assert(zx_ui.pointer_at > 0);
+  zx_ui.pointer_at = 1400;
+  early = runtime.next_collection_bytes - runtime.next_collection_bytes / 6;
+  runtime.allocation_bytes = early;
+  zx_ui_frame(1399);
+  zx_ui_frame(1416);
+  zx_ui_frame(1649);
+  assert(runtime.allocation_bytes >= early);
+  zx_ui.pointer_at = 1649;
+  zx_ui_frame(1650);
+  assert(runtime.allocation_bytes >= early);
+  zx_ui_frame(1899);
   assert(runtime.allocation_bytes < early);
 
   zx_ui_close();

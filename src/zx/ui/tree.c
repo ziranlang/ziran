@@ -757,7 +757,12 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
   }
   if (!keep_scene || result == ZX_RESTYLE_CHANGED) {
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
-      zx_ui.bundle->style[zx_ui.bundle->node[i].style_id] = retained[i].base;
+      /* Binding and frame edits publish their own styles. Only a changed
+       * cascade or a sampled animation can leave the scene off its base.
+       * Reset motion before sampling it again, including finished fills. */
+      if (inherited[i] || retained[i].base.motion) {
+        zx_ui.bundle->style[zx_ui.bundle->node[i].style_id] = retained[i].base;
+      }
     }
   }
   return result;

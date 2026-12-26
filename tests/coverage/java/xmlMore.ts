@@ -3,6 +3,8 @@ import { xmlParsers } from "./xmlParsers.ts";
 import { xmlPath } from "./xmlPath.ts";
 import { xmlData } from "./xmlData.ts";
 import { xmlErrors } from "./xmlErrors.ts";
+import { xmlMeta } from "./xmlMeta.ts";
+import { xmlEvents } from "./xmlEvents.ts";
 
 export const xmlMore: Case[] = [];
 const stream = "javax.xml.stream.",
@@ -285,4 +287,11 @@ for (const [sig, setup] of [
     "String prefix;" + checked(setup + 'prefix=x.getPrefix("urn:test");')
   );
 }
-xmlMore.push(...xmlParsers, ...xmlPath, ...xmlData, ...xmlErrors);
+xmlMore.push(
+  ...xmlParsers,
+  ...xmlPath,
+  ...xmlData,
+  ...xmlErrors,
+  ...xmlMeta,
+  ...xmlEvents
+);

@@ -1,4 +1,4 @@
-// Generate structural types only for complete data records. A DOM declaration
+// Generate structural types for complete data records and event maps. A declaration
 // must never introduce a global constructor or a host operation.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -64,7 +64,52 @@ const lines = [
   " * Copyright Microsoft Corporation. Licensed under the Apache License, Version 2.0.",
   " * https://www.apache.org/licenses/LICENSE-2.0 */"
 ];
-for (const node of program.getSourceFile(file)!.statements) {
+// Resolve event types from the map, including inherited members and default
+// type parameters. Their Window constructors are registered by the host.
+const statements = program.getSourceFile(file)!.statements;
+const eventMap = statements.find(
+  (n): n is ts.InterfaceDeclaration =>
+    ts.isInterfaceDeclaration(n) && n.name.text === "GlobalEventHandlersEventMap"
+)!;
+const events = new Map<string, ts.Type>();
+const entries = eventMap.members.map((member) => {
+  if (
+    !ts.isPropertySignature(member) ||
+    !ts.isStringLiteral(member.name) ||
+    !member.type
+  ) {
+    throw Error("Invalid DOM event map member");
+  }
+  const value = checker.getTypeFromTypeNode(member.type);
+  const name = value.getSymbol()!.getName();
+  events.set(name, value);
+  return `${JSON.stringify(member.name.text)}: ${name};`;
+});
+
+function record(name: string, fields: string[]) {
+  lines.push(
+    `{"${name}", 0,`,
+    ...["{", ...fields, "}"].map((s) => `    ${JSON.stringify(s)}`),
+    "},"
+  );
+}
+
+record(eventMap.name.text, entries);
+for (const [name, event] of events) {
+  record(
+    name,
+    event.getProperties().map((member) => {
+      const decl = member.valueDeclaration!;
+      const readonly = ts.getCombinedModifierFlags(decl) & ts.ModifierFlags.Readonly;
+      const type = checker.getTypeOfSymbol(member);
+      const value =
+        render(type) ??
+        checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation);
+      return `${readonly ? "readonly " : ""}${member.name}: ${value};`;
+    })
+  );
+}
+for (const node of statements) {
   if (!ts.isInterfaceDeclaration(node) || node.typeParameters) {
     continue;
   }
@@ -100,11 +145,7 @@ for (const node of program.getSourceFile(file)!.statements) {
     return true;
   });
   if (complete && fields.length) {
-    lines.push(
-      `{"${node.name.text}", 0,`,
-      ...["{", ...fields, "}"].map((s) => `    ${JSON.stringify(s)}`),
-      "},"
-    );
+    record(node.name.text, fields);
   }
 }
 fs.writeFileSync(

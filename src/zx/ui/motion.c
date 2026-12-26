@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "../../ui/css/motion.h"
+#include "../../ui/css/border.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -258,6 +259,36 @@ static void release_node(MotionNode *node) {
   free(node);
 }
 
+/* A label-free button with its own background and independently colored
+ * children has no consumer for its foreground. Keep the transition and its
+ * start time for reversals and later restyles, without requesting frames. */
+static int unused_foreground(const Bundle *bundle, const Node *item,
+                             const MotionNode *node) {
+  const Style *style = &node->base;
+  if (item->tag != UI_TAG_button || item->text_length || !item->nkids ||
+      node->animations || !node->transitions || node->transitions->next ||
+      style->native_appearance || !(style->flags & STYLE_BG) ||
+      !(style->flags & STYLE_DISPLAY) || style->display != STYLE_DISPLAY_FLEX ||
+      style->outline || style->shadows.count || style->background_gradient ||
+      !(css_motion_properties("color") &
+        (UINT64_C(1) << node->transitions->property))) {
+    return 0;
+  }
+  for (int side = 0; side < 4; side++) {
+    if (css_border_width(style, side)) {
+      return 0;
+    }
+  }
+  for (int i = 0; i < item->nkids; i++) {
+    const Node *child = &bundle->node[item->kids[i]];
+    const Style *face = &bundle->style[child->style_id];
+    if (!(face->flags & STYLE_COLOR) || face->motion || child->inline_object) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 void zx_ui_motion_refresh(double now) {
   Bundle *bundle = zx_ui.bundle;
   int transitions = css_has_transition_rules(), relevant = transitions;
@@ -313,7 +344,8 @@ void zx_ui_motion_refresh(double now) {
     node->style_id = item->style_id;
     // Static nodes retain their base for future transitions. Their style is
     // already that exact base, so there is nothing to sample or copy back.
-    if ((node->animations || node->transitions) && sample_node(node, now, style)) {
+    if ((node->animations || node->transitions) && sample_node(node, now, style) &&
+        !unused_foreground(bundle, item, node)) {
       pending[pending_count++] = node;
     }
   }

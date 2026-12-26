@@ -1,5 +1,5 @@
 #include "../../src/zx/ui/internal.h"
-#include "../../src/platform/gpu/scene.h"
+#include "../../src/platform/gpu/internal.h"
 #include "../../src/ui/tree.h"
 #include "../../src/accessibility.h"
 #include "../../src/ui/glide.h"
@@ -93,8 +93,7 @@ static int no_editor(void *user, GpuBuilder *b, const AppEditor *item) {
   return 1;
 }
 
-/* Count body labels that the GPU capture draws inside their clips. */
-static int captured_body_labels(void) {
+static GpuScene *capture_frame(void) {
   App *scene = &zx_ui.bundle->scene;
   GpuCapture capture = {.user = scene,
                         .text = body_text,
@@ -106,7 +105,12 @@ static int captured_body_labels(void) {
   shown_labels = 0;
   GpuScene *frame = gpu_scene_capture(scene, &capture, error, sizeof error);
   assert(frame);
-  gpu_scene_destroy(frame);
+  return frame;
+}
+
+/* Count body labels that the GPU capture draws inside their clips. */
+static int captured_body_labels(void) {
+  gpu_scene_destroy(capture_frame());
   return shown_labels;
 }
 
@@ -579,6 +583,54 @@ static void glide_density_check(void) {
   zx_ui_pan_density(1);
 }
 
+static int caught_at(GpuScene *frame, double time) {
+  GpuHold hold = {0};
+  gpu_hold_add(&hold, APP_GLIDE_OWNER, time);
+  gpu_scene_move(frame, time + 16, &hold);
+  for (size_t i = 0; i < frame->motion_count; i++) {
+    const GpuMotion *m = &frame->motions[i];
+    if (m->axis == 5) {
+      return m->offset - (int)lroundf(m->now.transform[5]);
+    }
+  }
+  abort();
+}
+
+/* A press can catch two captures of the same glide while the UI handles it.
+ * The second capture must not move the list under a stationary finger. */
+static void catch_glide_check(void) {
+  zx_ui_pan_reset();
+  ScrollBox *list = node("list")->scroll;
+  list->y = 5000;
+  zx_ui_update();
+  const Node *n = node("list");
+  int x = n->x + 10, y = n->y + 40;
+  zx_ui_pointer_down(x, y, "touch");
+  zx_ui_pan_finger(11, x, y);
+  zx_ui_pan(0, 1);
+  double released = floor(zx_frame_clock());
+  zx_ui_pan_seen(released);
+  int origin = list->y;
+  zx_ui_pan_end(0, 1200, 50, 1.75);
+  zx_ui_pointer_up(x, y, 0);
+  zx_ui_frame(released + 17);
+  GpuScene *first = capture_frame();
+  zx_ui_frame(released + 39);
+  GpuScene *second = capture_frame();
+  Glide expected;
+  ui_glide_start(&expected, released, 1.75f, GLIDE_FRICTION, (int)lround(origin * 1.75),
+                 1200, INT_MIN, INT_MAX, 0);
+  for (int ms = 40; ms < 240; ms++) {
+    double time = released + ms;
+    assert(ui_glide_move(&expected, time));
+    int a = caught_at(first, time), b = caught_at(second, time);
+    assert(a == b && a == (int)lround(expected.place / 1.75));
+  }
+  gpu_scene_destroy(first);
+  gpu_scene_destroy(second);
+  zx_ui_pan_reset();
+}
+
 static void glide_checks(void) {
   /* android.widget.OverScroller at 160 pixels an inch: 2,000 pixels a second go
    * 647 pixels in 924 ms, 4,000 go 2,156 in 1,540. */
@@ -754,6 +806,7 @@ static void glide_checks(void) {
   window_checks();
   delayed_glide_check();
   glide_density_check();
+  catch_glide_check();
 }
 
 /* Speed in display pixels a second at which plain contents glide by WAY of them. */

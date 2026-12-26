@@ -2491,8 +2491,8 @@ static int list_place(double time) {
 
 static int rounded;
 
-static GpuScene *list_at(double time, int start, float scale, int gliding,
-                         const AppFollow *follow) {
+static GpuScene *capture_list(double time, int start, float scale, int gliding,
+                              const AppFollow *follow, const AppGlide *glide) {
   enum { ROWS = 24, HIGH = 23, STEPS = 40 };
 
   AppPose poses[STEPS + 1];
@@ -2559,6 +2559,15 @@ static GpuScene *list_at(double time, int start, float scale, int gliding,
                                      : (AppFollow){.down = 1,
                                                    .offset = start,
                                                    .most = ROWS * HIGH - port.h}};
+  if (glide) {
+    slide.glide = *glide;
+    AppGlide sample = *glide;
+    for (int i = 1; i <= STEPS; i++) {
+      ui_glide_move(&sample.curve, poses[i].time);
+      poses[i].transform[5] =
+          (float)app_glide_shift(&sample, start, 0, slide.follow.most);
+    }
+  }
   AppAhead ahead = {.time = time, .slides = gliding, .slide = &slide};
   a->ahead = &ahead;
   char error[256] = "";
@@ -2567,6 +2576,11 @@ static GpuScene *list_at(double time, int start, float scale, int gliding,
   free(a);
   assert(s && !*error);
   return s;
+}
+
+static GpuScene *list_at(double time, int start, float scale, int gliding,
+                         const AppFollow *follow) {
+  return capture_list(time, start, scale, gliding, follow, NULL);
 }
 
 static GpuScene *list_scene(double time, float scale, int gliding) {
@@ -2741,6 +2755,27 @@ static void reach_test(GpuRenderer *renderer) {
     s = list_at(1210, offset, 1, 0, NULL);
     assert(!s->follow.gesture && !gpu_scene_move(s, 1220, &hold));
     gpu_scene_destroy(s);
+  }
+}
+
+/* The stop can lie between sampled poses. Compare the rows, nested clips and
+ * scrollbar with a fresh draw through both normal and mirrored motion. */
+static void caught_pixels_test(GpuRenderer *renderer) {
+  for (int way = -1; way <= 1; way += 2) {
+    AppGlide glide = {.density = 1.75, .last = 200, .way = way};
+    ui_glide_start(&glide.curve, 100, 1.75f, GLIDE_FRICTION, 350, 1200, INT_MIN,
+                   INT_MAX, 0);
+    GpuScene *scene = capture_list(100, 200, 1, 1, NULL, &glide);
+    for (int ms = 3; ms < 240; ms += 13) {
+      GpuHold hold = {0};
+      gpu_hold_add(&hold, APP_GLIDE_OWNER, 100 + ms);
+      ui_glide_move(&glide.curve, 100 + ms);
+      int place = 200 + way * ((int)lround(glide.curve.place / 1.75) - 200);
+      gpu_scene_move(scene, 116 + ms, &hold);
+      same_list(renderer, scene, place);
+      assert(!gpu_scene_move(scene, 132 + ms, &hold));
+    }
+    gpu_scene_destroy(scene);
   }
 }
 
@@ -3858,6 +3893,7 @@ int main(void) {
     list_test(renderer);
     follow_test(renderer);
     reach_test(renderer);
+    caught_pixels_test(renderer);
     reversal_test(renderer);
   }
   stretch_test(renderer);

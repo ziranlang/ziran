@@ -108,6 +108,8 @@ struct GpuScene {
   GpuFade *fades;
   size_t fade_count, fade_capacity;
   AppFollow follow;
+  AppGlide glide;
+  int glide_list; /* one-based motion index of the finger's released list */
   AppPose *poses;
   size_t pose_count, pose_capacity;
   void *placed;

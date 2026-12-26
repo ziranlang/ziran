@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 from collections import defaultdict
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -82,6 +83,7 @@ class Comparison:
         ref_data=None,
         header=b"",
         json_count=None,
+        isolated=False,
     ):
         row = {
             "group": group,
@@ -104,7 +106,21 @@ class Comparison:
                 "original": (ref, ref_cwd or cwd, env, ref_data if ref_data is not None else data),
                 "zx": ([RUNNER, image], cwd, env, data),
             }
-            expected, actual = (execute(*args) for args in commands.values())
+
+            def observe(key, verified=None):
+                cmd, directory, environment, stdin = commands[key]
+                # A pathlib client creates, replaces and unlinks real files. Give
+                # every invocation a clean directory outside the timed interval.
+                workspace = (
+                    tempfile.TemporaryDirectory(dir=self.work)
+                    if isolated else nullcontext(directory)
+                )
+                with workspace as current:
+                    if verified is None:
+                        return execute(cmd, current, environment, stdin)
+                    return sample(self.peak, cmd, current, environment, stdin, verified)
+
+            expected, actual = (observe(key) for key in commands)
             if not expected.startswith(header):
                 raise ValueError("Unexpected oracle version header")
             expected = expected[len(header) :]
@@ -127,11 +143,7 @@ class Comparison:
             for _ in range(self.runs):
                 for key in order:
                     values[key].append(
-                        sample(
-                            self.peak,
-                            *commands[key],
-                            header + expected if key == "original" else actual,
-                        )
+                        observe(key, header + expected if key == "original" else actual)
                     )
                 order.reverse()
             for key, observations in values.items():
@@ -200,7 +212,7 @@ DATE_GROUPS = [
 
 
 def additional(bench, refs, groups, versions):
-    for group in ("datetime", "itertools"):
+    for group in ("datetime", "itertools", "pathlib"):
         if group not in groups:
             continue
         folder = bench.work / group
@@ -217,6 +229,7 @@ def additional(bench, refs, groups, versions):
                 folder / name,
                 [sys.executable, folder / "probe.py"],
                 json_count=fixtures["count"],
+                isolated=group == "pathlib",
             )
     if "conversions" in groups:
         from conversions import conversions
@@ -316,7 +329,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("refs", type=Path)
     parser.add_argument("--runs", type=int, default=4)
-    parser.add_argument("--groups", nargs="+", choices=[*DATE_GROUPS, "itertools"], default=DATE_GROUPS)
+    parser.add_argument("--groups", nargs="+", choices=[*DATE_GROUPS, "itertools", "pathlib"], default=DATE_GROUPS)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.runs < 2:
@@ -349,6 +362,7 @@ def main():
             "modules/python",
             "modules/python-datetime",
             "modules/python-itertools",
+            "modules/python-pathlib",
             "modules/numpy",
             "modules/javascript",
             "modules/time",

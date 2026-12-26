@@ -345,6 +345,16 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
             site.validated_capture(suite)
 
+    def test_html_and_react_capture_shared_parser(self):
+        for name in ('html', 'react'):
+            with self.subTest(name=name):
+                paths = {item['path'] for item in site.capture(name)['inputs']}
+                required = {'modules/text/html/document.c', 'modules/text/html/reflected_strings.h'}
+                self.assertFalse(required - paths)
+                if name == 'react':
+                    self.assertIn('node_modules/playwright-core/browsers.json', paths)
+                    self.assertTrue(any(p.startswith('node_modules/playwright-core/lib/') for p in paths))
+
     def test_typescript_browser_and_provider_inputs(self):
         paths = {item['path'] for item in site.capture('typescript')['inputs']}
         required = {'tests/coverage/console.ts', 'tests/coverage/web-engine.ts',

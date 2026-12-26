@@ -1,35 +1,35 @@
 {
-  "measured": "2026-12-26T21:32:41.332717+00:00",
+  "measured": "2026-12-26T21:37:01.994809+00:00",
   "scope": "Tkinter behavior on a private Xvfb display per process, including display startup, dialog timers, output and exit. One warmup, four alternating rounds.",
   "python": "3.13.5",
   "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
   "inputs": {
-    "tests/coverage/tkinter/behavior.py": "4a0209299ee4376c6dfa5f4841159a4d6cf526c1600b30eb84753113c68361b4",
+    "tests/coverage/tkinter/behavior.py": "dd0d1c680fd2a133863ed42ab0aae3dc485480afdd6650a2a7ed3136c15cf034",
     "tests/coverage/tkinter/inventory.json": "378cca29cf41e6386bb22e29065d9bb684056a944423988cfc5f37bbddc6d545",
     "tools/private-display": "408f50123d23807f0d7fcfa7a7940a2e7e89fcf4ad9c1c78fdb41b8e25ea95c7",
-    "build/ziran-compile": "8b9e985bf3652ed53a2805280c9d0f1dba852fc23d70a28e43fea9be61ae3e88",
+    "build/ziran-compile": "6e2588cfad79a9e8fc86516ae6001071ec0098381f58a233124c3ba0ebcfef82",
     "build/ziran-run": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
     "src/compiler/frontends/python/tk.h": "4dc1f6a6723f8211002240686da8eb553f5322a66419917299b6e29980448859"
   },
-  "image_sha256": "b5d3f4bfcfb549ee782070346bba626a21ea8bc7ebe843db66a5aaaf33177ff1",
-  "observations": 7661,
-  "observation_sha256": "8669a7955f5c74fff056e8a3b7e89dc77f3885b97240708a4b5248aec586669f",
+  "image_sha256": "422bbc7e74d000b0fa0ac865acc2b0c3222220e61a3825b1cfba93a633f5bd04",
+  "observations": 7847,
+  "observation_sha256": "d385d6cacecbb9c25c5adccd467c233fd2e16b4947e93acd81fa8ecc222e4cb7",
   "samples_ns": {
     "cpython": [
-      6780092288,
-      6549010517,
-      7011192084,
-      7748601472
+      4899714620,
+      5187631166,
+      4997830890,
+      5710254720
     ],
     "zx": [
-      7342690454,
-      8697251847,
-      8717423451,
-      9724393399
+      6295800983,
+      6585877639,
+      6506267534,
+      5469822398
     ]
   },
   "median_ns": {
-    "cpython": 6895642186.0,
-    "zx": 8707337649.0
+    "cpython": 5092731028.0,
+    "zx": 6401034258.5
   }
 }

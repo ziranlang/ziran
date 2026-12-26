@@ -168,6 +168,8 @@ def native(work):
             assert 'ZX_INPUT' in outputs['combined'], (target, name)
             if name == 'gpu.c' and 'frame_now' in current:
                 assert 'ZX_FRAME' in outputs['combined'], target
+                assert 'ZX_SCROLL' in outputs['combined'], target
+                assert 'ZX_SCROLL' not in outputs['disabled'], target
         print('PASS ' + target + ': disabled native IR unchanged except assert locations')
 
 

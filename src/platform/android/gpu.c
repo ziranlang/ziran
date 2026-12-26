@@ -16,6 +16,7 @@
 #define ZIRAN_ANDROID_FRAME_TIMING 0
 #endif
 #if ZIRAN_ANDROID_FRAME_TIMING
+#include "../gpu/internal.h"
 #include <inttypes.h>
 #include <time.h>
 
@@ -289,6 +290,22 @@ static int present(int force) {
 #endif
 #if ZIRAN_ANDROID_FRAME_TIMING
   uint64_t completed = frame_now();
+  /* Keep the established ZX_FRAME record intact. A slide can remain visible
+   * after input ends, and a later scrollbar fade is a separate animation. */
+  if (shown) {
+    int sliding = 0, fading = 0;
+    const GpuScene *scene = gpu.current;
+    for (size_t i = 0; i < scene->motion_count; i++) {
+      sliding |= !!(scene->motions[i].owners & (UINT64_C(1) << APP_GLIDE_OWNER));
+    }
+    for (size_t i = 0; i < scene->fade_count; i++) {
+      const GpuFade *fade = &scene->fades[i];
+      fading |= fade->out && fade->opacity < 1;
+    }
+    __android_log_print(ANDROID_LOG_INFO, "ZX_SCROLL",
+                        "ZX_SCROLL\t%" PRIu64 "\t%" PRIu64 "\t%d\t%d", started,
+                        completed, sliding, fading);
+  }
   if (gpu_renderer_damage(gpu.renderer, rect)) {
     __android_log_print(ANDROID_LOG_INFO, "ZX_DAMAGE",
                         "ZX_DAMAGE\t%" PRIu64 "\t%d\t%d\t%d\t%d", completed, rect[0],

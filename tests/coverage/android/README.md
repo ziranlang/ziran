@@ -70,13 +70,20 @@ integrity without exercising APIs or adding passing credit.
   its 1,220 classes receive no credit from this test.
   These probes never invoke Android stub methods. They do not measure an
   Android device's framework class loader, constructors or method behavior.
-- `--enums` selects 690 fields and 226 generated methods across 113 enums.
-  The first 13 entries exercise both nested `javax.net.ssl.SSLEngineResult`
+- `--enums` selects 1,165 fields and 326 generated methods across 163 enums.
+  The first 13 non-module entries exercise both nested `javax.net.ssl.SSLEngineResult`
   enums. Their field order and membership differ from JDK 21. The runner sets
   `ZIRAN_JAVA_ENUM_SDK=android-37.0` for these shared names and records the
   profile in reports and benchmarks. With the setting unset or set to `jdk-21`,
   the compiler uses JDK ordering for shared names. `android.*` enums always
-  use the Android table. An isolated JVM loads the pinned jar and executes the
+  use the Android table. `--java-enums` isolates 475 fields and 100 methods
+  in 50 `java.*` enums. Each JVM starts with those unmodified class files from
+  the pinned jar in temporary `java.base`, `java.desktop` and `java.sql` module
+  patches. The loader checks each selected class resource against the pinned
+  bytes and rejects unpatched host classes. Two enums remain untested because
+  the reference JVM requires `VarHandle.AccessMode.COUNT` and a working
+  `TimeUnit` implementation during startup. Module checks add no type credit.
+  An isolated JVM loads the pinned jar and executes the
   same assertions as ZX. Fields must return the expected name and ordinal.
   `values()` must return distinct arrays with every member in order, and
   `valueOf(String)` must return the matching singleton for every declared name.
@@ -122,7 +129,8 @@ in `android-isolated.json` with `--types --limit 320`. Use `--protected`
 for the 33 binary-name lookups recorded in `android-protected.json` and
 `--inherited` for the provider columns in `android-inherited.json`.
 Use `--package-fields` to reproduce `android-package-fields.json` for the
-34 protected fields in five packages.
+34 protected fields in five packages. Use `--java-enums` to reproduce the
+module checks in `android-java-enums.json`.
 The focused report retains all 99,518 entries and leaves every other row
 untested. It cannot replace a full measurement. Omit `--additional` to time
 all supported fields and classes. Full runs use batches of up to 640 fields

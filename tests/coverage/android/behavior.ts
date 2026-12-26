@@ -15,7 +15,7 @@ const enumSdk = "android-37.0";
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --package-fields | --long | --enums] [--benchmark FILE]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --package-fields | --long | --enums | --java-enums] [--benchmark FILE]"
   );
 }
 const limit = args.includes("--limit")
@@ -134,7 +134,14 @@ function androidInputs() {
 try {
   const inputs = androidInputs();
   const inventory = path.join(directory, "inventory.json");
-  run("python3", ["tests/coverage/android/constants.py", "--inventory", inventory]);
+  const modules = path.join(directory, "enum-modules");
+  run("python3", [
+    "tests/coverage/android/constants.py",
+    "--inventory",
+    inventory,
+    "--enum-modules",
+    modules
+  ]);
   const {
     pin,
     jar,
@@ -158,7 +165,8 @@ try {
   const protectedOnly = args.includes("--protected");
   const packageFields = args.includes("--package-fields");
   const types = args.includes("--types");
-  const enums = args.includes("--enums");
+  const javaEnums = args.includes("--java-enums");
+  const enums = args.includes("--enums") || javaEnums;
   const longs = args.includes("--long");
   if (
     [
@@ -216,6 +224,7 @@ try {
         !protectedOnly &&
         !longs &&
         !inherited &&
+        (!javaEnums || row.id.startsWith("java/")) &&
         (row.enum_index !== undefined || row.enum_names)
     )
     .sort(
@@ -242,6 +251,7 @@ try {
     bootclasspath?: string;
     classpath?: string;
     loader_sha256?: string;
+    module_enums?: string[];
     types?: string[];
     enums?: string[];
   }[] = [];
@@ -353,8 +363,18 @@ try {
     const file = path.join(directory, `${id}.java`);
     fs.writeFileSync(file, source);
     let reference: string;
+    const patched =
+      checkEnum && selected[0].id.startsWith("java/")
+        ? [...new Set(selected.map((row) => row.id.split("#")[0]))]
+        : [];
+    const patches = patched.length
+      ? fs
+          .readdirSync(modules)
+          .sort()
+          .flatMap((name) => ["--patch-module", `${name}=${path.join(modules, name)}`])
+      : [];
     const referenceArgs = usesJar
-      ? ["-cp", classes, "SdkProbeLoader", jar, classes, id]
+      ? [...patches, "-cp", classes, "SdkProbeLoader", jar, classes, id, ...patched]
       : ["-cp", classes, id];
     const boot =
       usesJar ||
@@ -384,6 +404,7 @@ try {
       id,
       sha256: createHash("sha256").update(source).digest("hex"),
       ...(packageAccess ? { package_sources: packageSources } : {}),
+      ...(patched.length ? { module_enums: patched } : {}),
       ...(boot ? { bootclasspath: pin.sha256 } : {}),
       ...(usesJar
         ? {
@@ -471,7 +492,8 @@ try {
     [fields.filter((row) => row.access_package), fieldBatch],
     [fields.filter((row) => row.qualifiers), 80],
     [classesToTest, 320],
-    [enumsToTest, 144]
+    [enumsToTest.filter((row) => !row.id.startsWith("java/")), 144],
+    [enumsToTest.filter((row) => row.id.startsWith("java/")), 144]
   ] as const) {
     for (let start = 0; start < group.length; start += size) {
       measure(group.slice(start, start + size));

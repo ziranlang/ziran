@@ -1,0 +1,116 @@
+{
+  "pin": {
+    "android_version": "17",
+    "api_level": "37.0",
+    "class_files": 6440,
+    "jar_bytes": 43044472,
+    "packages": 299,
+    "platform": "android-37.0",
+    "platform_revision": 2,
+    "reference": {
+      "constructor": 5645,
+      "field": 32797,
+      "method": 54641,
+      "type": 6435
+    },
+    "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "uncounted_classes": 5
+  },
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "reference": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "metric": "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
+  "total": 99518,
+  "verified": 575,
+  "batches": [
+    {
+      "id": "AndroidBatch0",
+      "sha256": "90090ca0bcff4d99ada63dd20e5057c34c09ace6861c08402acb33732e7cfb69",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch1",
+      "sha256": "624259c5e7b3a5f28922a7967efb72cf52b0adfb477592af2cf169f1f435576d",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch2",
+      "sha256": "f4b6ac047ebdcb0131d00a51f850ee653af5a255a2970e7979733357300d5428",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch3",
+      "sha256": "b6b717e734b28dac885430e85e879c42ee578b92aa80a370564826cef7b62ca9",
+      "count": 143
+    }
+  ],
+  "capture_sha256": "870a60f8dabc68c609f415d1360c0a50e6d6f06363f48d12197409aea1e7fcdc",
+  "android_inputs": {
+    "behavior.ts": "2ffc9e075f5d8ad07e9c6ff9cddf7827a4a39bdcab0a739b587994211fc11ed8",
+    "constants.py": "a1c24b30d2ae8963b3ffab71688a726fba697d725b3159fe27ab4ae11335ade2",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "run.py": "bcbd832a464ca60731236cb9e4c63c743eba75cb5bd53cdb067a6929edf208ca",
+    "SdkProbeLoader.java": "4dba454d95f625c1383dff29c9db36a3c8f72e5e7ed8ffe0ba97da374490d499",
+    "BleHeartRate.java": "89ed8927254d7534b7bf48d8c7c6f8b0a440f19051e81336dbe12bdc32946a64"
+  },
+  "enum_sdk": "android-37.0",
+  "artifacts": {
+    "compiler": "921c8eeb0ad860e896bd4e3ad9629dc4c7e7b8ba0e2f8d37b86d065986bc1b72",
+    "runner": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
+    "worker": "1b1416ff272288b1522669c5a2b0c31e5500129df4f71347c51a2d02c6544b05",
+    "native_runtime": "9dd6971768c5710344ecf5433d05e9534369a3720b977bf5e2dc12f2225599c8",
+    "native_headers": "9178ce7d2af72879b400b7fcd0147281693497167b120ddd7464bdfa9281c2c1",
+    "reference": "c612a0a4f7e079b306041d86fa8f1c32a68a7433d0b212d505064e555039844a"
+  },
+  "samples_ns": {
+    "reference": [
+      2638075177,
+      1334396866,
+      1539076083,
+      1159216702,
+      1533205276,
+      1212990180,
+      1233958139,
+      1433321201,
+      1575556631
+    ],
+    "zx": [
+      266674894,
+      62478515,
+      96376736,
+      63902939,
+      83958017,
+      62217542,
+      89954263,
+      132755441,
+      81972163
+    ],
+    "portable": [
+      2072254091,
+      1947772558,
+      1910178438,
+      1831603966,
+      1592752346,
+      2052443587,
+      1648147793,
+      1941313047,
+      1843385407
+    ],
+    "native": [
+      70556057,
+      112480144,
+      90477876,
+      91083318,
+      76352541,
+      91746769,
+      83142963,
+      121170534,
+      90813095
+    ]
+  },
+  "median_ns": {
+    "reference": 1433321201,
+    "zx": 83958017,
+    "portable": 1910178438,
+    "native": 90813095
+  }
+}

@@ -65,6 +65,31 @@ def inherited_constants(rows, bases, declared, hidden):
                 del row[key]
 
 
+# These two Android enum classes break the reference VM during bootstrap.
+# AccessMode lacks the JDK-private COUNT field and TimeUnit runs a stub.
+BOOT_DEPENDENCIES = {'java/lang/invoke/VarHandle$AccessMode', 'java/util/concurrent/TimeUnit'}
+
+
+def enum_module(owner):
+    if owner.startswith('java/awt/'):
+        return 'java.desktop'
+    if owner.startswith('java/sql/'):
+        return 'java.sql'
+    return 'java.base'
+
+
+def write_modules(jar, rows, directory):
+    """Only supply the exact enum class files to a disposable reference JVM."""
+    with zipfile.ZipFile(jar) as archive:
+        for row in rows:
+            if row.get('member') == 'values' and row['id'].startswith('java/'):
+                owner = row['id'].partition('#')[0]
+                entry = owner + '.class'
+                target = directory / enum_module(owner) / entry
+                target.parent.mkdir(exist_ok=True, parents=True)
+                target.write_bytes(archive.read(entry))
+
+
 def inventory(jar):
     # The JDK list identifies shared fields by name and type only. Values and
     # descriptors (including nested owners) come from the pinned Android jar.
@@ -88,7 +113,7 @@ def inventory(jar):
                 continue
             source_owner = owner.replace('/', '.').replace('$', '.')
             rows.append(dict(id=owner, name=source_owner, kind='type', **(info or {})))
-            enum = not owner.startswith('java/') and access & 0x4000 and owner not in hidden
+            enum = access & 0x4000 and owner not in hidden and owner not in BOOT_DEPENDENCIES
             enum_type = f'L{owner};'.encode('ascii')
             enum_names = []
             for flags, name, descriptor, value in fields:
@@ -231,11 +256,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--inventory', type=Path)
+    parser.add_argument('--enum-modules', type=Path)
     args = parser.parse_args()
     pin = run.load_pin()
     jar = run.resolve_jar(pin)
     run.verify(jar, pin)
     rows = inventory(jar)
+    if args.enum_modules:
+        write_modules(jar, rows, args.enum_modules)
     if args.inventory:
         args.inventory.write_text(json.dumps(dict(pin=pin, jar=str(jar), rows=rows), ensure_ascii=True))
         return

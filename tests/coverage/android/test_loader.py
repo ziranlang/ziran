@@ -7,10 +7,41 @@ import tempfile
 import unittest
 from urllib.parse import unquote, urlparse
 
+import constants
 import run
 
 
 class LoaderTest(unittest.TestCase):
+    def test_java_enum_requires_exact_module_bytes(self):
+        pin = run.load_pin()
+        jar = run.resolve_jar(pin)
+        run.verify(jar, pin)
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            modules = root / 'modules'
+            owner = 'java/time/Month'
+            constants.write_modules(jar, [dict(member='values', id=owner + '#values()[L' + owner + ';')], modules)
+            source = root / 'EnumProbe.java'
+            source.write_text('public class EnumProbe { public static void main(String[] args) { '
+                              'System.out.println(java.time.Month.values().length); } }')
+            loader = Path(__file__).with_name('SdkProbeLoader.java')
+            subprocess.run(['javac', '--release', '21', '-d', root, loader, source], check=True)
+            args = ['-cp', root, 'SdkProbeLoader', jar, root, 'EnumProbe', owner]
+            rejected = subprocess.run(['java', *args], capture_output=True, text=True)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn('Unpatched SDK enum', rejected.stderr)
+            patch = modules / 'java.base'
+            cmd = ['java', '--patch-module', f'java.base={patch}', *args]
+            self.assertEqual(subprocess.check_output(cmd), b'12\n')
+            # Change source-file metadata without invalidating JVM bytecode.
+            target = patch / (owner + '.class')
+            original = target.read_bytes()
+            self.assertIn(b'Month.java', original)
+            target.write_bytes(original.replace(b'Month.java', b'Other.java'))
+            wrong = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertNotEqual(wrong.returncode, 0)
+            self.assertIn('Wrong SDK enum', wrong.stderr)
+
     def test_shared_enum_uses_selected_sdk(self):
         pin = run.load_pin()
         jar = run.resolve_jar(pin)

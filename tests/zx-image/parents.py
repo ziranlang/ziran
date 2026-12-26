@@ -139,14 +139,20 @@ def main():
         commands = {'native': ['build/ziran-run', str(image)],
                     'browser': ['node', driver, str(image)],
                     'browser compiled': ['node', driver, str(image), 'c']}
+        if program in NATIVE:
+            commands = {'native': commands['native']}
+        if program == 'parents_few':
+            # Exercise Map and Set construction without JavaScript's table hooks.
+            binary = image.with_suffix('.native')
+            run('build/ziran-compile', 'build', str(image), '--target', 'native',
+                '-o', str(binary))
+            commands['native compiled'] = [str(binary)]
         for name, command in commands.items():
-            if name != 'native' and program in NATIVE:
-                continue
             done = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
             if (done.stdout != expected or bool(done.returncode) != bool(error)
                     or error and error not in done.stderr):
                 raise AssertionError((name, program, done.stdout, done.stderr[:600]))
-        print(f'PASS {program}: ' + ('native' if program in NATIVE else ', '.join(commands)))
+        print(f'PASS {program}: ' + ', '.join(commands))
 
 
 if __name__ == '__main__':

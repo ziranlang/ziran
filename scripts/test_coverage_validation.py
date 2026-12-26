@@ -329,6 +329,29 @@ class CoverageEvidenceTest(unittest.TestCase):
                         [dict(inputs[0], sha256='0' * 64), *inputs[1:]]):
             self.assertFalse(evidence.same_frozen_inputs(suite, baseline, dict(current, inputs=changed)))
 
+    def test_python_archive_requires_git_proof_of_android_only_change(self):
+        # Real published revisions immediately before and after the host compiler change.
+        def snapshot(revision):
+            data = (site.git('show', f'{revision}:Makefile') + '\n').encode()
+            row = dict(path='Makefile', tracked=True, modified=False, sha256=hashlib.sha256(data).hexdigest())
+            return dict(commit=revision, inputs=[row]), data
+
+        before, original = snapshot('06f676db4d2a4d90fc27bb06529cb56a18e31081')
+        after, updated = snapshot('9bbcdc2b93b16248daa921d4c221210003943d89')
+        self.assertNotEqual(original, updated)
+        self.assertTrue(evidence.archived_python_makefile(before, after))
+        for snapshot in (before, after):
+            row, = snapshot['inputs']
+            for change in (dict(sha256='0' * 64), dict(tracked=False), dict(modified=True)):
+                invalid = dict(snapshot, inputs=[row | change])
+                self.assertFalse(evidence.archived_python_makefile(invalid, after))
+                self.assertFalse(evidence.archived_python_makefile(before, invalid))
+        for altered in (updated.replace(b'CLI_COMPILER_INPUTS', b'OTHER_INPUTS'),
+                        updated.replace(b'ANDROID_PROFILE_CC = ', b'CC = '),
+                        updated.replace(b'profile.c', b'other.c'),
+                        updated + b'\nCC = $(ANDROID_PROFILE_CC)\n'):
+            self.assertNotEqual(evidence.python_build_rules(original), evidence.python_build_rules(altered))
+
     def test_language_archive_keeps_web_inputs_and_proves_harness(self):
         revision = site.git('rev-parse', 'HEAD')
         paths = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py']

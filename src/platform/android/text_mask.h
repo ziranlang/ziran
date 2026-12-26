@@ -11,6 +11,24 @@ typedef struct {
   int left, top, right, bottom, mono;
 } TextInk;
 
+/* Pack only the ink rectangle. The Canvas may have a much wider stride. */
+static inline void text_alpha(unsigned char *restrict dst, const unsigned char *src,
+                              size_t stride, int width, int height) {
+  for (int y = 0; y < height; y++) {
+    const unsigned char *row = src + (size_t)y * stride;
+    int x = 0;
+#ifdef __ARM_NEON
+    for (; x <= width - 8; x += 8) {
+      vst1_u8(dst + x, vld4_u8(row + (size_t)x * 4).val[3]);
+    }
+#endif
+    for (; x < width; x++) {
+      dst[x] = row[(size_t)x * 4 + 3];
+    }
+    dst += width;
+  }
+}
+
 /* Canvas returns premultiplied RGBA. A visible white pixel has RGB equal
  * to alpha. Ignore RGB altogether in transparent padding. */
 static inline TextInk text_ink(const unsigned char *pixels, size_t stride, int width,

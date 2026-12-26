@@ -57,6 +57,19 @@ int main(void) {
       TextInk a = reference(bitmap, 1040, w, 64), b = text_ink(bitmap, 1040, w, 64);
       assert(a.left == b.left && a.top == b.top && a.right == b.right &&
              a.bottom == b.bottom && a.mono == b.mono);
+      int width = b.right - b.left, height = b.bottom - b.top;
+      if (width > 0 && height > 0) {
+        unsigned char *alpha = malloc((size_t)width * height);
+        assert(alpha);
+        const unsigned char *start = bitmap + b.top * 1040 + b.left * 4;
+        text_alpha(alpha, start, 1040, width, height);
+        for (int y = 0; y < height; y++) {
+          for (int x = 0; x < width; x++) {
+            assert(alpha[y * width + x] == start[y * 1040 + 4 * x + 3]);
+          }
+        }
+        free(alpha);
+      }
     }
   }
   puts("1285 text masks match");

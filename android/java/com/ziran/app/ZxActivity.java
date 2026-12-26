@@ -363,7 +363,8 @@ public class ZxActivity extends ResultActivity {
     private native void nativeFinger(int gesture, boolean released, float x, float y,
         double time, float speedX, float speedY, int slowest);
     private native void runtimePanEnd(float x, float y, int slowest, float density);
-    private native boolean runtimePanTouch(int x, int y);
+    private native boolean runtimePanTouch(
+        int x, int y, int gesture, float touchX, float touchY);
     // Text that a long press selects. The places are those of zx_ui_text_ends.
     private native boolean runtimeTextHold(int x, int y);
     private native void runtimeTextPull(int x, int y);
@@ -2911,7 +2912,7 @@ public class ZxActivity extends ResultActivity {
                     startY = lastY = touchY;
                     leftX = leftY = 0;
                     // A touch on gliding contents holds them and is no press.
-                    dragging = runtimePanTouch(x, y);
+                    dragging = runtimePanTouch(x, y, finger, touchX, touchY);
                     int taken = dragging ? 0 : runtimePointer(0, x, y, modifiers, tool);
                     captured = taken == 1;
                     watched = taken == 2;

@@ -1337,14 +1337,20 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeMotionScale(JNIEnv *
   zx_ui_scrollbars(1, dark);
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePanTouch(JNIEnv *env,
-                                                                         jobject self,
-                                                                         jint x,
-                                                                         jint y) {
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePanTouch(
+    JNIEnv *env, jobject self, jint x, jint y, jint gesture, jfloat touch_x,
+    jfloat touch_y) {
   assert_runtime_owner();
   (void)self;
   jni = env;
-  return zx_ui_pan_touch(x, y) ? JNI_TRUE : JNI_FALSE;
+  /* Catching a glide redraws the list immediately, before the first move.
+   * Let that scene follow the new finger even while the runtime is busy. */
+  zx_ui_pan_finger(gesture, touch_x, touch_y);
+  if (zx_ui_pan_touch(x, y)) {
+    return JNI_TRUE;
+  }
+  zx_ui_pan_finger(0, 0, 0);
+  return JNI_FALSE;
 }
 
 JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeTextHold(JNIEnv *env,

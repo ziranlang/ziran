@@ -579,7 +579,12 @@ static void glide_checks(void) {
   zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
   zx_ui_frame(start + 100);
   int place = list->y;
+  zx_ui_pan_finger(18, 20.5f, 80.5f);
   assert(place > 0 && zx_ui_pan_touch(n->x + 10, n->y + 40));
+  const AppAhead *caught = zx_ui.bundle->scene.ahead;
+  assert(caught && caught->slides == 1 && caught->slide->follow.gesture == 18);
+  assert(caught->slide->follow.finger == 80.5f &&
+         caught->slide->follow.offset == place);
   zx_ui_pan_end(0, 0, 50, 1);
   zx_ui_frame(start + 200);
   assert(list->y == place && !zx_ui_panning());

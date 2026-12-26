@@ -413,6 +413,7 @@ export class Runtime extends PageHost<ZxProgram> {
   // Keep constructor properties and prototype writes within this runtime.
   // The native constructors have non-configurable prototype properties, so a
   // Proxy around them cannot expose the guest prototypes to reflection.
+  private realmConstructors = new Map<Function, Function>();
   private prototypes = new Map<object, object>();
   private parents?: Parents;
   private readonly methods = new Methods();
@@ -809,6 +810,7 @@ export class Runtime extends PageHost<ZxProgram> {
     ctor: Function,
     omitted: readonly string[] = []
   ) {
+    this.realmConstructors.set(intrinsic, ctor);
     this.prototypes.set(intrinsic.prototype, prototype);
     Object.setPrototypeOf(ctor, this.functionPrototype);
     const descriptors = Object.getOwnPropertyDescriptors(intrinsic);
@@ -2156,6 +2158,11 @@ export class Runtime extends PageHost<ZxProgram> {
       return Reflect.get(this.objectPrototype, key, obj);
     }
     const member = getProperty(obj, key);
+    // The page exposes host constructors through document.defaultView. Resolve
+    // the actual value so aliases work and guest replacements stay observable.
+    if (typeof member === "function" && obj === globalThis) {
+      return this.realmConstructors.get(member) ?? member;
+    }
     if (
       obj === this.promises.promiseConstructor &&
       member === Function.prototype[Symbol.hasInstance]

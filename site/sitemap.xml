@@ -182,6 +182,7 @@
   <url><loc>https://ziran-lang.org/coverage/cui</loc></url>
   <url><loc>https://ziran-lang.org/coverage/datetime</loc></url>
   <url><loc>https://ziran-lang.org/coverage/direct2d</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/docx</loc></url>
   <url><loc>https://ziran-lang.org/coverage/gfm</loc></url>
   <url><loc>https://ziran-lang.org/coverage/gnumeric</loc></url>
   <url><loc>https://ziran-lang.org/coverage/html</loc></url>
@@ -197,8 +198,12 @@
   <url><loc>https://ziran-lang.org/coverage/method</loc></url>
   <url><loc>https://ziran-lang.org/coverage/mui</loc></url>
   <url><loc>https://ziran-lang.org/coverage/numpy</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/odp</loc></url>
   <url><loc>https://ziran-lang.org/coverage/ods</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/odt</loc></url>
   <url><loc>https://ziran-lang.org/coverage/pathlib</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/pdf</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/pptx</loc></url>
   <url><loc>https://ziran-lang.org/coverage/python</loc></url>
   <url><loc>https://ziran-lang.org/coverage/random</loc></url>
   <url><loc>https://ziran-lang.org/coverage/raygui</loc></url>
@@ -211,6 +216,7 @@
   <url><loc>https://ziran-lang.org/coverage/three</loc></url>
   <url><loc>https://ziran-lang.org/coverage/tkinter</loc></url>
   <url><loc>https://ziran-lang.org/coverage/tsv</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/txt</loc></url>
   <url><loc>https://ziran-lang.org/coverage/typescript</loc></url>
   <url><loc>https://ziran-lang.org/coverage/xlsx</loc></url>
   <url><loc>https://ziran-lang.org/coverage/xml</loc></url>

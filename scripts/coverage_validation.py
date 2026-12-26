@@ -178,6 +178,18 @@ def validate_scores(suite):
             required = {'compile'}  # Compiler diagnostics.
         if name == 'typescript' and 'reference' in targets:
             required = {'reference', 'ziran'}
+        if name in {'txt', 'commonmark', 'gfm', 'csv', 'tsv'}:
+            required = {'typescript/zx'}
+        elif name in {'odt', 'odp', 'docx', 'pptx'}:
+            required = {'c99/native'}
+        elif name == 'pdf':
+            required = {'c99/linux'}
+        elif name in {'ods', 'xlsx'}:
+            required = {'typescript/zx-spreadsheet'}
+            if row['feature'].startswith('import-'):
+                required.add('typescript/zx-libspreadsheet')
+            elif row['feature'].startswith('export-'):
+                required = {'typescript/zx-libspreadsheet'}
         if row['status'] == 'pass' and set(targets) != required:
             raise ValueError(f'{name}: missing or unexpected execution targets')
         if (row['status'] not in {'pass', 'fail', 'unresolved'} or

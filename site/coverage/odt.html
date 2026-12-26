@@ -1,0 +1,1893 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Ziran ODT test results, searchable inventory, case evidence and pinned sources."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/odt" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>ODT coverage · Ziran</title>
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../zx.html">Specification</a>
+          <a href="../coverage.html" aria-current="page">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt" aria-current="page">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section id="odt" aria-labelledby="odt-title">
+        <div class="suite-overview">
+          <div>
+            <h1 id="odt-title">OpenDocument text reader</h1>
+            <p>
+              <strong>Saved run · current inputs unverified</strong> · 2026-12-26 ·
+              <code>74193c5909cc</code><br />Compiler hash unavailable · Runner hash
+              unavailable
+            </p>
+            <p>
+              These checks measure behavior. Portable adapter support is unverified.
+              <a href="/coverage/method">How to read the evidence</a>
+            </p>
+            <p>
+              <strong>110 / 3,468 inventory features passed.</strong> 0 failing · 3,358
+              untested.
+            </p>
+            <nav class="report-links" aria-label="ODT evidence">
+              <a href="#odt-features">Search inventory</a>
+              <a href="#odt-failures">Inventory failures (0)</a>
+
+              <a href="#odt-inputs">Source hashes</a>
+            </nav>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                Text documents and shared OpenDocument declarations. Reading text does
+                not establish pagination or style fidelity.
+              </p>
+              <p>117 / 117 cases passed, 0 failed.</p>
+              <p>Native C99 text reader</p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:author-name/saved-display-text
+                SHA-256
+                <code
+                  >9d9c0ce61c908cfc289329a808de0fb3d9697dc1703970da01b059eb7c7d6bfe</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:author-initials/saved-display-text
+                SHA-256
+                <code
+                  >5e388cfc2c8f4d4ac61d3fd95f122a29d30d0b416a138ba00562d09b358da9b2</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:creator/saved-display-text
+                SHA-256
+                <code
+                  >1c4ab281f0ce24484f432b95df19a4c508926165cb07d56a09e6603159857521</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:initial-creator/saved-display-text
+                SHA-256
+                <code
+                  >09c63bf4ea3c772eb4e55e7456d235d2ddeb12f20fe3424bb883ad6512327eb5</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:title/saved-display-text
+                SHA-256
+                <code
+                  >c74c10eaeb6148769863465b15a9aa84762e4d48c74cf74c3b7bd6e1a0b6a2f6</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:subject/saved-display-text
+                SHA-256
+                <code
+                  >7ab5fc1ae10741a712d52022f8d77cb77d9190f4403509a7025c493b563a7d84</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:keywords/saved-display-text
+                SHA-256
+                <code
+                  >a59e199daf8eb1f3e5ffd12d1098c9899944a27a6e4e4a5a083dfe49931e25c4</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:description/saved-display-text
+                SHA-256
+                <code
+                  >899c6b921b7c92227751a38be7a00452340ae18c7498fb97264c01351bfeb771</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:creation-date/saved-display-text
+                SHA-256
+                <code
+                  >db99400adf912360684d143a9e814013d2e5a3097390776736148152d5f6010c</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:creation-time/saved-display-text
+                SHA-256
+                <code
+                  >af857f69d3eee93d7aef94e046b1f54ac2b6e4532bcbe3f189c6228931d71da0</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:modification-date/saved-display-text
+                SHA-256
+                <code
+                  >b31dad0120c67113db81a07c70cb6f73d0b1bdd5d1e9f6340abebff06b451984</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:modification-time/saved-display-text
+                SHA-256
+                <code
+                  >61eec6baaf4ffb3dec249fcc9c651e4127a6eec3fc1ddda663078b21c4938540</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:print-date/saved-display-text
+                SHA-256
+                <code
+                  >813c6bb03d130c7132dc750436ee597cba9da2827911eaacffbcbbaedd2f3863</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:print-time/saved-display-text
+                SHA-256
+                <code
+                  >319e632e7ed1a83caee0bc1e67ae78650001379e949d44c2711c4efc31cd0633</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:printed-by/saved-display-text
+                SHA-256
+                <code
+                  >5a7c4f9cb710ef76e9d6251bec73ac67ef5a5d20b15fed8c87b9e554ccafdf58</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:editing-cycles/saved-display-text
+                SHA-256
+                <code
+                  >16f265810f4d7b2ccea7da2731f17bc30e5f6f044634f0706475fb1f67377bce</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:editing-duration/saved-display-text
+                SHA-256
+                <code
+                  >57e001f9b48c9f92fdf1cb3069ab8f7de4ab1261985cdf0621426fa5d7423359</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:file-name/saved-display-text
+                SHA-256
+                <code
+                  >89bddb84402eba0a27348ac3926b6bff31c602e3d1a2734126341f467d971044</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:template-name/saved-display-text
+                SHA-256
+                <code
+                  >6f730213fc95985a78e8d0215bfb7493077d6d654259bd4b8dd63f5a2d53a79e</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:page-number/saved-display-text
+                SHA-256
+                <code
+                  >ea0f83b241a3177b0bf1bd2dbe615cfa8d225bd30970022ab82a8d1fec2054fd</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:page-variable-get/saved-display-text
+                SHA-256
+                <code
+                  >58bf6a4ac5b7c25a37b0afac7071a2fc196932533e0dc27c6f067f29d01ea228</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:chapter/saved-display-text
+                SHA-256
+                <code
+                  >abac87de6dc9b1cfc55dd988ec7214e485bbc01db3249bb46b14c5fbe3aeca80</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-firstname/saved-display-text
+                SHA-256
+                <code
+                  >2c6cb788852d8459fa0bb2662d4b92f0928d920bac64a9bcb109a81f1d5a938a</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-lastname/saved-display-text
+                SHA-256
+                <code
+                  >64885f559d5064f22ae16229c71a5166855032fef2466503ad9e61f2cd5d7c94</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-initials/saved-display-text
+                SHA-256
+                <code
+                  >1c8abdb469f74735de34ab1ec93fba9f8acd3b1ba138cc89cd0e6ce9f2397c33</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-company/saved-display-text
+                SHA-256
+                <code
+                  >dba9e25e2b7e2bbd765d92ba6aeba05d3ef61fe76406a9e0079540762784f2c3</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-position/saved-display-text
+                SHA-256
+                <code
+                  >8624e65474402e34ce1a6c823fb85a4b234dba3fb28cca02226b46bbdcd96c64</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-title/saved-display-text
+                SHA-256
+                <code
+                  >04754c94769dfdd3c04e6cd5765d87d9674e5d224f9afc2b75e3aac7bd59f229</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-street/saved-display-text
+                SHA-256
+                <code
+                  >9c64be78782e40d904f8b59dd2e2e0af237f643223969ded4a454295b30dc233</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-city/saved-display-text
+                SHA-256
+                <code
+                  >9247abf2e3c2acc06321da2da6b4aefe85642601bb97905eeafc59fc8697e0a3</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-country/saved-display-text
+                SHA-256
+                <code
+                  >4f7a7b2587365b1ef67d2585199dd5db9d0df8f951c18c323cc3ee22cacd2479</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-postal-code/saved-display-text
+                SHA-256
+                <code
+                  >88d3b33a461228f4ad2cc11aee88a2c0e5e1136c72b0d9e705c2307d98fb1970</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-state-or-province/saved-display-text
+                SHA-256
+                <code
+                  >f6f00e2793030a4a9ad0e9cd558870d92ec52a5c1b072f391c46a5fa27c43a42</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-phone-work/saved-display-text
+                SHA-256
+                <code
+                  >9fd1b582407966b1ee8dc3fa7b481ec247365f1b96d954b2390a4edf92eacab8</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-phone-private/saved-display-text
+                SHA-256
+                <code
+                  >287ae1375dcbe7a403efaf52854cc27a629922b182b9d026648b6b4a07f631ac</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-email/saved-display-text
+                SHA-256
+                <code
+                  >63db18ebff1b69aa1dcb4d2250ce3688aa5283083c2c4f8b99dfa2c7879b3944</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sender-fax/saved-display-text
+                SHA-256
+                <code
+                  >858b5f635bfe5b5b8e207e59f34d2c1c9c494fc7e681856feea3f82d1371790a</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/paragraph-content/element:text:date/saved-display-text
+                SHA-256
+                <code
+                  >dba2c671ff78ed1f0143927129cabd0a05d5025f3c04c239193b0031c4934353</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/paragraph-content/element:text:time/saved-display-text
+                SHA-256
+                <code
+                  >243d7728c2d3930bc1e45b21ad935d1aedb54b0cd9b6361eca890a84a3470ace</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:text-input/saved-display-text
+                SHA-256
+                <code
+                  >e890062cf6209a87336a7c096943aa4d75a1398c45d869d6db4f7d3fe3b16554</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:placeholder/saved-display-text
+                SHA-256
+                <code
+                  >610321784fdb8b34cec9249f5afb546ab621e4bc53f11e3cafda919fc5f9f57d</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:user-defined/saved-display-text
+                SHA-256
+                <code
+                  >4b15a8f750b0f29c59c5910bb824536c3da1a4835374abbb9d5a0eb62e94b53e</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:variable-get/saved-display-text
+                SHA-256
+                <code
+                  >d0cb2de09024aaa023f94f5eff2d87719ed39e3710a0f1e84a0304be8a8d893a</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:variable-input/saved-display-text
+                SHA-256
+                <code
+                  >b852cbac5c0bca6c5126201069f14a522da8eaf33abf7fa49c3c7ee797094566</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:variable-set/saved-display-text
+                SHA-256
+                <code
+                  >a22fa9ddd00b2b781168756b505b1e502dee7ee3e5275515fd668a6a166d2e70</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:user-field-get/saved-display-text
+                SHA-256
+                <code
+                  >761b7e46b60b2fe8de57dc19792ce579a953beaafe23c22fc3ed755c42e48074</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:user-field-input/saved-display-text
+                SHA-256
+                <code
+                  >a832dfeb525febf89d2f9c4ec7e766e44b2e580fde842c972bd88c93720cae70</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:expression/saved-display-text
+                SHA-256
+                <code
+                  >1f6aab4d3c2c82ebff2ffbc45385a484cc2c4c3160057d571bdb404e04c59f15</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sequence/saved-display-text
+                SHA-256
+                <code
+                  >8547c62216a75ee3df537cc9e5bd73b34b159982985075e2910279694733a618</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sequence-ref/saved-display-text
+                SHA-256
+                <code
+                  >46c618bdadac37a5a850409ebee1a984d0f357f1fc7b3cbfd24c0a9cc685d427</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:note-ref/saved-display-text
+                SHA-256
+                <code
+                  >d4f2d0e1d42055b026bfd40a853d5210a92131bd6a63346201e5d4e13c2aa812</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:table-formula/saved-display-text
+                SHA-256
+                <code
+                  >b2b39909c35b6fd810e42cf9f17948695aadee3874625decd1549ebdfd18767e</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/paragraph-content/element:text:meta/saved-display-text
+                SHA-256
+                <code
+                  >506dee29ff1f4867e2808d8b093a3a986cccdb630040ab2c04ca1158fe06a361</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:meta-field/saved-display-text
+                SHA-256
+                <code
+                  >34b1c6ef77d0c5a988fc739f7ba98f60b9323e87c5c508948182ebdbdb754143</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:sheet-name/saved-display-text
+                SHA-256
+                <code
+                  >611cb9f20c281ad457909a65205e2e0d11cdf845b145bd4a694643ab5ca395c9</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/text-a/element:text:a/link-label SHA-256
+                <code
+                  >77468fa9b14cc76c555475c02d09ebb5db298329d8fc0e48b54a9dc39a723c88</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:script/omit-script-source
+                SHA-256
+                <code
+                  >24e7c267519374448729424805fe194ffd1424d1c8b33f0dc03fb00002ce3b5e</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-soft-page-break/element:text:soft-page-break/flow-across-break
+                SHA-256
+                <code
+                  >cd6990127b497b06299a2bee8ae78317499385a9b181c180ea6b44259083786a</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/office-binary-data/element:office:binary-data/omit-image-bytes
+                SHA-256
+                <code
+                  >a9082108b175af01cf88f3c9e1ffaa28d31ed3eebb2ca473e49209e09f9e1843</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/office-annotation-end/element:office:annotation-end/annotated-range
+                SHA-256
+                <code
+                  >e678f3f1aa96e6fd70e4534fc6e13a53fa6a50ae6fb1cbe757c8c8337c5ed1b5</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/office-annotation/element:office:annotation/multiline-comment
+                SHA-256
+                <code
+                  >696452fe160598b7b3b25ad24765a1157711183d2589fb993779e7cc13c4686a</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:note/footnote-citation-only
+                SHA-256
+                <code
+                  >e73074e02337f5f169e120d5d1fec3a4ff52749c9e1a5bb7586ccdf81cc80a08</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/text:note/element:text:note-citation/endnote-citation-only
+                SHA-256
+                <code
+                  >8615daa1c00564a7916036f0cfda08d05a8de069ac60b92e6c7b82a8ef15ceb5</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/text:note/element:text:note-body/footnote-citation-only
+                SHA-256
+                <code
+                  >bdca50c70c7bc8eca58fadd97e26d44ba36fbe481c3df03b905256944656573d</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/text:ruby/element:text:ruby-base/base-with-span
+                SHA-256
+                <code
+                  >6ba42a66b9637d37122104df17b86e880ecb8a4a4fa7f45ac31e0fcd8a5136a3</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-bookmark/element:text:bookmark/preserve-marked-text
+                SHA-256
+                <code
+                  >6177c3e79d45d396ede12ccb592769fd27e53b3d4cc2e3cb0101025a5d6dca34</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-bookmark-start/element:text:bookmark-start/preserve-marked-text
+                SHA-256
+                <code
+                  >2d64f5310ccea3fb8330b2907c3dc5fde75f62f940509de226d86ad0e59db432</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-bookmark-end/element:text:bookmark-end/preserve-marked-text
+                SHA-256
+                <code
+                  >10644be17bb74c3aa823782fbd65aba07abe45aad0d6fdb2d64559128c759287</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:reference-mark/preserve-marked-text
+                SHA-256
+                <code
+                  >7ed681c29fee4d44e3dcb963ef7e139b95db48e93dd0415ad55b014184145e93</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:reference-mark-start/preserve-marked-text
+                SHA-256
+                <code
+                  >e7042a094de731153c9e9081c5e8f26819f39cae7e89b07decc9f387b60d39d8</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:reference-mark-end/preserve-marked-text
+                SHA-256
+                <code
+                  >aa17e76d11c0ccc94bcc4ca3a10b975456abdb49dc3763126db6b7bebb73cc2f</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:hidden-text/suppress-hidden-run
+                SHA-256
+                <code
+                  >dca3b186273d6d6bfe94bfdf0124978e82b8c17e27471cfaa37ae1f5fcfa5187</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-hidden-text-attlist/attribute:text:is-hidden/numeric-true
+                SHA-256
+                <code
+                  >aad5d7096b2799ac1b0abffd99439efa4d62f74d2bbe759264f815ac7c869a52</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-hidden-text-attlist/attribute:text:string-value/visible-attribute
+                SHA-256
+                <code
+                  >5ea1f8d66fb3dc92a82a2458a97fffb591a70b79001ce1f9341f8b18a7702d52</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:hidden-paragraph/retroactive-suppression
+                SHA-256
+                <code
+                  >239fa816ed1badff69be88416cea90e4d94e15b8f133eb7bd4e6dbeae169ebb0</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-hidden-paragraph-attlist/attribute:text:is-hidden/false-then-true
+                SHA-256
+                <code
+                  >fca8cd5ae38334635b59125edf2133e70f3316d433238cc43104fcf0e1073d37</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:conditional-text/cached-condition-true
+                SHA-256
+                <code
+                  >a59fb33e4e60cada96d84e586a210591e2a735c56563497c135e3c6d9d7046c6</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-conditional-text-attlist/attribute:text:current-value/cached-condition-0
+                SHA-256
+                <code
+                  >aa26d0bed85ec051e5a97bd126a7f786f7c1259f88baee67d7f11ffaedb40434</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-conditional-text-attlist/attribute:text:string-value-if-true/cached-condition-1
+                SHA-256
+                <code
+                  >50965c7ccf7f7c2b09b6ef411394995d4e5c76df216f6e09ff40f422459f42a9</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-conditional-text-attlist/attribute:text:string-value-if-false/cached-condition-false
+                SHA-256
+                <code
+                  >6640be64f5fc1539b90d35af7c28a521d46cf8af725e8f52c0bfcaf8a28a3c36</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:conditional-text/saved-result-without-condition-state
+                SHA-256
+                <code
+                  >dd6f417b48d421ac4fb02442b7a095d1fb69dc9130ec68affd352eef86ef45ea</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:variable-set/hidden-assignment
+                SHA-256
+                <code
+                  >fd1b0d5fad0189097402418f53ff52463b7809d9e4ebc24c8e1369d17bd30adf</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/element:text:user-field-get/hidden-user-value
+                SHA-256
+                <code
+                  >b1936cd95c691ad3e340d710d1f52887160b9d153c079d809ac5c7883b01e464</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/text-section/element:text:section/nested-sections
+                SHA-256
+                <code
+                  >4407bf44c27b88a480e97aa8ce9327bf3b570dde3b9dff4199687927c6f92092</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-section-attlist/attribute:text:display/hidden-section
+                SHA-256
+                <code
+                  >65c7479814865cbe2354408f99f90f3c73714ee724edbc0b31e42eb7b25a29de</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/table-table-row-attlist/attribute:table:visibility/collapse
+                SHA-256
+                <code
+                  >20829b2a9d35d5beac6e12e351af574c5322b5e87db1147c5c90fa48087fbf6d</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/table-table-row-attlist/attribute:table:visibility/filter
+                SHA-256
+                <code
+                  >b32c127e9cbda5f91a8ddc8ed795b56203da9764ab4da53c8f8b1f26633e2114</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-tracked-changes/element:text:tracked-changes/deletion
+                SHA-256
+                <code
+                  >322678ef1fba0a7866a7591f54cc7fad8e4c2f841e1513fed871e5e0e8126dba</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/change-marks/element:text:change/deletion SHA-256
+                <code
+                  >c662f6006c0d3aaa8beb2de10441c0701f90c816512a4f03a6adeededec1421b</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/change-marks/element:text:change-start/insertion
+                SHA-256
+                <code
+                  >eb9d3ceb343de6bf5260af321a46cb7994165b5bada1856f9205f73743d63c19</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/change-marks/element:text:change-end/format-change
+                SHA-256
+                <code
+                  >94ff7aacab0c42dd530dd48ee4e464212d55556d8e5eb90e0b90ca3c9f7e7aa9</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/text-numbered-paragraph/element:text:numbered-paragraph/numbered-body
+                SHA-256
+                <code
+                  >d7cf8eee2a322d9aee4f9f7d0fe0d36c688f20afdae04ce27c1fbb3ff2bb00c1</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/table-table-row/element:table:table-row/row-order
+                SHA-256
+                <code
+                  >72bb37689d01a14492998f287bf59ed1bbd9d97d2ee28c99f5621b4cd1e2d273</code
+                >
+              </p>
+              <p class="digest">
+                Frozen package/mime/mime SHA-256
+                <code
+                  >7630690fdd9cbfcd0a05befc775da1b73120bd74dced78e77a480c9ae163e58c</code
+                >
+              </p>
+              <p class="digest">
+                Frozen package/missing/missing SHA-256
+                <code
+                  >9b4e2d4abd3bccef8401611f0652524869ecc5c2f725860063cd3d6265094578</code
+                >
+              </p>
+              <p class="digest">
+                Frozen package/crc/crc SHA-256
+                <code
+                  >9ac183550efe82214ad5e3d3cc96fe2a2af2a242e7db68e3a1d4c31843f3f5d1</code
+                >
+              </p>
+              <p class="digest">
+                Frozen package/content/content SHA-256
+                <code
+                  >110aab0ccf2e096b253f22b708166a245f019f96c404b24833d16edf2e8c2309</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                manifest-schema.rng/file-entry-attlist/attribute:manifest:full-path/path
+                SHA-256
+                <code
+                  >0df4843b1c0d7dbd32940ba1fb27e4195c6f778b9d2ee9ade30d43d94437cd35</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                manifest-schema.rng/file-entry-attlist/attribute:manifest:media-type/media
+                SHA-256
+                <code
+                  >91c95fb312aaf22bd7afe2658956168649aab81e5500d883239e3af8755a7e92</code
+                >
+              </p>
+              <p class="digest">
+                Frozen manifest-schema.rng/manifest/element:manifest:manifest/manifest
+                SHA-256
+                <code
+                  >2c6f471380e07f7180019bc36554b317f97e1a744489700940f6d621676a091a</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/office-document-content/element:office:document-content/root
+                SHA-256
+                <code
+                  >a8748827ed27e2760af31de6ca05f2e54888cb45f492cc9ba3c53e4db74f821f</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/office-body/element:office:body/body SHA-256
+                <code
+                  >60ce851e5c3ce0a1962f5466a3fe0ae36e4aeacc9a9906622df987b0509758e5</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/office-body-content/element:office:text/kind SHA-256
+                <code
+                  >0e4aed55f0a7937f101cf9e2d93ea7b13560092f17308ecf5c90a82374cd8d2e</code
+                >
+              </p>
+              <p class="digest">
+                Frozen package/content/truncated-xml SHA-256
+                <code
+                  >ea59e86a2397bffd4d579067bfeec37d91bed8374856af087db3773e9efe20cb</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/text-p/element:text:p/text SHA-256
+                <code
+                  >433ee821e8d036c9e25c34878bbebf4a87c007d1901752110f6dbb0a27b99d7b</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/text-h/element:text:h/text SHA-256
+                <code
+                  >f772c42331b181c735b8d898970759614658779b2e5908e8944e1eaeb38f9c35</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/heading-attrs/attribute:text:outline-level/text
+                SHA-256
+                <code
+                  >d16865641fa7bdfec1249c684a75db7581fe5018b4ae905d31c196c1d9eb14c8</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/text-list-item/element:text:list-item/text SHA-256
+                <code
+                  >6447e33de2033cd0fee2790327339fa6325dcaaf93bbe5a27631f09cb60ef4d4</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/office-annotation/element:office:annotation/text
+                SHA-256
+                <code
+                  >b9daae664ce1efbee433692573e98e4864e5badae798657972914bc9846786e9</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/table-table-cell/element:table:table-cell/text SHA-256
+                <code
+                  >9c3bb0c00223ba76c54f65864832ae7583aed394355951aadbb614f6796cfd4a</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/paragraph-content/element:text:span/inline SHA-256
+                <code
+                  >fe52c0d19c479e36aadf912c39a67d6ed26048d051506afdc68c44248d2dd07c</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/paragraph-content/element:text:tab/inline SHA-256
+                <code
+                  >3e8622c4dc8c6204125532b0e625e782f133e506f1428ba060cf1e5ea1924823</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/paragraph-content/element:text:line-break/inline
+                SHA-256
+                <code
+                  >97ff5844db0d1816355a9d83f31b0c6ee59fcb0084120de6aa5bf42ee41ce028</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/paragraph-content/element:text:s/inline SHA-256
+                <code
+                  >0ef656e07dba83e1bc1c1d157ba30369b3b27b9902d38199577965eef8a7d288</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/paragraph-content/text:s/attribute:text:c/inline
+                SHA-256
+                <code
+                  >ac85f2f077bd5eee8f7afc9d19d0f07c725c92f3b0af9066e60aac04d3309c46</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/paragraph-content/text:ruby/element:text:ruby-text/inline
+                SHA-256
+                <code
+                  >257eaeed666f0714cfa75419ac4305f2cc07e0f7e2975c08918c01a11e70e575</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/paragraph-content/text:s/attribute:text:c/limit
+                SHA-256
+                <code
+                  >b2473bf814a0ad52290fc7f10fe0a827c738b2775a1323e344979b6e1ee44b83</code
+                >
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/odt?depth=single#odt-features"
+                  >103 with one registered case</a
+                >
+              </p>
+              <p>Targets · c99/native</p>
+              <p>Changes · No previous comparable run</p>
+
+              <p class="measurement">
+                <time datetime="2026-12-26T01:44:27.067028Z"
+                  >2026-12-26 01:44:27.067028 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="OpenDocument 1.2"
+                  href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html"
+                  aria-label="ODT reference, OpenDocument 1.2"
+                  >Reference · OpenDocument 1.2</a
+                >
+              </p>
+            </details>
+          </div>
+          <article id="odt-card" class="standard-card" aria-labelledby="odt-card-title">
+            <div class="card-heading">
+              <h2 id="odt-card-title">Inventory</h2>
+              <a
+                class="card-reference"
+                href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html"
+                title="ODT reference, OpenDocument 1.2"
+                aria-label="ODT reference, OpenDocument 1.2"
+                >OpenDocument 1.2<span aria-hidden="true">↗</span></a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="odt-diagram-title"
+            >
+              <title id="odt-diagram-title">
+                Inventory · 110 passed, 0 failing, 3,358 untested
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="8.76892 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-8.76892"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">3.2%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+            </svg>
+            <ul class="chart-key" aria-label="Inventory">
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/odt?state=pass#odt-features">110</a></strong
+                >
+              </li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  ><a href="/coverage/odt?state=untested#odt-features">3,358</a></strong
+                >
+              </li>
+            </ul>
+          </article>
+        </div>
+
+        <h2>Inventory by category</h2>
+        <div class="table-wrap">
+          <table class="inventory" aria-label="ODT inventory categories">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Total</th>
+                <th scope="col">Passing</th>
+                <th scope="col">Failing</th>
+                <th scope="col">Untested</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">schema.rng</th>
+                <td data-label="Total">
+                  <a href="/coverage/odt?state=all&amp;category=schema.rng#odt-features"
+                    >3,423</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/odt?state=pass&amp;category=schema.rng#odt-features"
+                    >103</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/odt?state=untested&amp;category=schema.rng#odt-features"
+                    >3,320</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">manifest-schema.rng</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/odt?state=all&amp;category=manifest-schema.rng#odt-features"
+                    >41</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/odt?state=pass&amp;category=manifest-schema.rng#odt-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/odt?state=untested&amp;category=manifest-schema.rng#odt-features"
+                    >38</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Package reader</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/odt?state=all&amp;category=Package+reader#odt-features"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/odt?state=pass&amp;category=Package+reader#odt-features"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Execution backends</h3>
+        <div class="table-wrap">
+          <table aria-label="ODT backend results">
+            <thead>
+              <tr>
+                <th scope="col">Backend</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">c99/native</th>
+                <td>
+                  <a href="/coverage/odt?outcome=c99%2Fnative%3Apass#odt-features"
+                    >117</a
+                  >
+                </td>
+                <td>0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details id="odt-failures" class="case-failures">
+          <summary>Observed failures · 0</summary>
+          <ul>
+            <li>None observed.</li>
+          </ul>
+        </details>
+        <details id="odt-features" class="feature-explorer" data-suite="odt">
+          <summary>Explore all 3,468 ODT inventory features</summary>
+          <div class="toolbar">
+            <label
+              >Find a feature<input
+                id="odt-query"
+                type="search"
+                placeholder="Feature, definition or case ID"
+            /></label>
+            <label
+              >Category<select id="odt-category">
+                <option value="all">All categories</option>
+                <option>schema.rng</option>
+                <option>manifest-schema.rng</option>
+                <option>Package reader</option>
+              </select></label
+            >
+            <label
+              >Evidence state<select id="odt-state">
+                <option value="all">All states</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
+                <option value="untested">Untested</option>
+              </select></label
+            >
+            <label
+              >Case coverage<select id="odt-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (103)</option>
+              </select></label
+            >
+            <label
+              >Case result<select id="odt-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="c99/native:pass">c99/native · passed</option>
+              </select></label
+            >
+            <button type="button" id="odt-reset">Reset</button
+            ><output id="odt-count" aria-live="polite"></output>
+          </div>
+          <div
+            class="table-wrap coverage-list"
+            role="region"
+            aria-label="ODT feature matrix"
+            tabindex="0"
+          >
+            <table id="odt-table" class="feature-table">
+              <thead>
+                <tr>
+                  <th scope="col">Inventory feature / definition</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Evidence state / cases</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="odt-empty" hidden>No features match these filters.</p>
+          <noscript><p>Enable JavaScript to search the feature matrix.</p></noscript>
+        </details>
+        <details>
+          <summary>Pinned ODT reference sources</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html"
+                >ODF 1.2 Part 1 · OpenDocument Schema</a
+              ><code class="digest"
+                >SHA-256
+                c3968e6afcfed3618c99191d94c22641ba49d2c36aa3d5b63a343fea175eb161</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part2.html"
+                >ODF 1.2 Part 2 · OpenFormula</a
+              ><code class="digest"
+                >SHA-256
+                976968b02f4a0aecfda5f975195c3e9cbf849672a93c14f5e32e2ae9b7e5f268</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part3.html"
+                >ODF 1.2 Part 3 · Packages</a
+              ><code class="digest"
+                >SHA-256
+                621c08b8da799ec88e79aa445d83afad1af89c77afc59d78e78669eb2618e56d</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-schema.rng"
+                >OASIS OpenDocument 1.2 document schema</a
+              ><code class="digest"
+                >SHA-256
+                ca5d2510858c6f922b20cd27dc76d34959c1a976b9dfc6b5caeadbebfc83dbbb</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-manifest-schema.rng"
+                >OASIS OpenDocument 1.2 manifest schema</a
+              ><code class="digest"
+                >SHA-256
+                75f972902bc785c15e51fb4e112e2f1b24e2327829eb54786cf8687ee39c7631</code
+              >
+            </li>
+          </ul>
+        </details>
+
+        <p class="muted">
+          Measured checkout base <code>74193c5909cc887b27dcde5ab4bd727b4690e8de</code>.
+          Local source changes, where present, are identified by exact input hashes
+          below. This is a saved local measurement, not a CI result.
+        </p>
+        <details id="odt-inputs">
+          <summary>ODT inputs and source hashes</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/engine.h"
+                >modules/formula/engine.h</a
+              ><code class="digest"
+                >SHA-256
+                64af63122dca012a58ef80fc1abb4e657a26e6524bab768268ce562e15ee42eb</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xml.c"
+                >modules/spreadsheet/xml.c</a
+              ><code class="digest"
+                >SHA-256
+                35cfd560f5122d856d35209c9befa0c013473a47b2396340e5278886641aeb27</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xml.h"
+                >modules/spreadsheet/xml.h</a
+              ><code class="digest"
+                >SHA-256
+                8cb4b43690ecca4847ed89fd829a92fbaa33f82c6ee77b55d4a47f79b7105ec2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/ziran_text.h"
+                >modules/text/ziran_text.h</a
+              ><code class="digest"
+                >SHA-256
+                83ef116841d9005337ab103b77c14b95ff35d819afa42412294c0c1b2a21aea4</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.c"
+                >modules/zip/archive.c</a
+              ><code class="digest"
+                >SHA-256
+                e2046797acfaac25b6bc24953d1950570c4ab6ee99ad6779f250d405601e6d2d</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.h"
+                >modules/zip/archive.h</a
+              ><code class="digest"
+                >SHA-256
+                df73acb1c3ba69c6218137f7970418f143319801cfb5c7432188d40fedd623cd</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.c"
+                >modules/zip/deflate.c</a
+              ><code class="digest"
+                >SHA-256
+                255654f4f6bcf8233297f60b844184b3cbdacece5ebc811264b9afa895fe3629</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.h"
+                >modules/zip/deflate.h</a
+              ><code class="digest"
+                >SHA-256
+                75d45cd84932d7ac232b7881e2cbfcb494ae5d0a71499caeb056aaac65c64fd5</code
+              >
+            </li>
+            <li>
+              <code>scripts/coverage_validation.py</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                a774264ca0e318792f286c3c56d2c142dd6fe338af1899242ec40bbf98cc7007</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/src/documents/odf.c"
+                >src/documents/odf.c</a
+              ><code class="digest"
+                >SHA-256
+                3903e184343419b7574fa4aff22935fecacc5dbaff9e860a07905e445b52b6fe</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/src/documents/odf.h"
+                >src/documents/odf.h</a
+              ><code class="digest"
+                >SHA-256
+                4051122525a46fd254178fd88ea1508ba5d87e03dfd385060256678431da5628</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/ods/inventory.json"
+                >tests/coverage/ods/inventory.json</a
+              ><code class="digest"
+                >SHA-256
+                8b5d2c7b003c9c2fe8943a4b810f66dab664da56e0e068f68ad970269440adb2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/odt/inventory.json"
+                >tests/coverage/odt/inventory.json</a
+              ><code class="digest"
+                >SHA-256
+                32d1f1722a10e07eb64411758b2864d29fcf97d82f5dc581cb5fa3b5e941efe2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/formats/office-pins.json"
+                >tests/coverage/standards/formats/office-pins.json</a
+              ><code class="digest"
+                >SHA-256
+                60b692e4c7415b2a4d25a3e6600feff9f44e1a2cd7f4d9de49c21dd52b830a33</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/formats.py"
+                >tests/coverage/standards/formats.py</a
+              ><code class="digest"
+                >SHA-256
+                670548efbe3d80337df8cc3bcf46c378956bcc10f8447dc82671ec40df8804d9</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/odf_readers.py"
+                >tests/coverage/standards/odf_readers.py</a
+              ><code class="digest"
+                >SHA-256
+                eed6f9b6cd72dc5035d1e84facdfc638d83513657d288f141ab378e6c37f2d0f</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/office.py"
+                >tests/coverage/standards/office.py</a
+              ><code class="digest"
+                >SHA-256
+                09cee514044a5d1fcc8aeb56fcae83dd9194de4d6fb9ac444ed827ca5870d7e7</code
+              >
+            </li>
+          </ul>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+    <script type="application/json" id="snapshot-data">
+      {
+        "odt": {
+          "name": "odt",
+          "inventory_version": "OpenDocument 1.2",
+          "sources": [
+            {
+              "name": "ODF 1.2 Part 1 · OpenDocument Schema",
+              "version": "OASIS Standard, 29 September 2011",
+              "url": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html",
+              "sha256": "c3968e6afcfed3618c99191d94c22641ba49d2c36aa3d5b63a343fea175eb161",
+              "license": "OASIS Open 2002–2011, specification copyright notice"
+            },
+            {
+              "name": "ODF 1.2 Part 2 · OpenFormula",
+              "version": "OASIS Standard, 29 September 2011",
+              "url": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part2.html",
+              "sha256": "976968b02f4a0aecfda5f975195c3e9cbf849672a93c14f5e32e2ae9b7e5f268",
+              "license": "OASIS Open 2002–2011, specification copyright notice"
+            },
+            {
+              "name": "ODF 1.2 Part 3 · Packages",
+              "version": "OASIS Standard, 29 September 2011",
+              "url": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part3.html",
+              "sha256": "621c08b8da799ec88e79aa445d83afad1af89c77afc59d78e78669eb2618e56d",
+              "license": "OASIS Open 2002–2011, specification copyright notice"
+            },
+            {
+              "name": "OASIS OpenDocument 1.2 document schema",
+              "version": "ODF 1.2 Relax NG",
+              "url": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-schema.rng",
+              "sha256": "ca5d2510858c6f922b20cd27dc76d34959c1a976b9dfc6b5caeadbebfc83dbbb",
+              "license": "OASIS Open 2002–2011, schema copyright notice"
+            },
+            {
+              "name": "OASIS OpenDocument 1.2 manifest schema",
+              "version": "ODF 1.2 Relax NG",
+              "url": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-manifest-schema.rng",
+              "sha256": "75f972902bc785c15e51fb4e112e2f1b24e2327829eb54786cf8687ee39c7631",
+              "license": "OASIS Open 2002–2011, schema copyright notice"
+            }
+          ],
+          "excluded": [],
+          "summary": {
+            "cases": 117,
+            "passed": 117,
+            "failed": 0,
+            "case_pass_percent": 100,
+            "requirement_inventory_complete": false,
+            "features": 3468,
+            "tested_features": 110,
+            "untested_features": 3358,
+            "tested_feature_percent": 3.17,
+            "inventory_complete": false,
+            "backends": {
+              "c99/native": {
+                "passed": 117,
+                "failed": 0
+              }
+            }
+          },
+          "categories": {
+            "schema.rng": {
+              "total": 3423,
+              "tested": 103,
+              "passing": 103,
+              "failing": 0,
+              "untested": 3320,
+              "tested_percent": 3.01
+            },
+            "manifest-schema.rng": {
+              "total": 41,
+              "tested": 3,
+              "passing": 3,
+              "failing": 0,
+              "untested": 38,
+              "tested_percent": 7.32
+            },
+            "Package reader": {
+              "total": 4,
+              "tested": 4,
+              "passing": 4,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100
+            }
+          },
+          "shards": {
+            "features": ["/assets/coverage/odt/features-0.json?v=4a03e4134c8eaac5"],
+            "results": ["/assets/coverage/odt/results-0.json?v=e635e2a1e6367f49"]
+          }
+        },
+        "measurements": {
+          "odt": {
+            "commit": "74193c5909cc887b27dcde5ab4bd727b4690e8de",
+            "inputs": [
+              {
+                "path": "modules/formula/engine.h",
+                "sha256": "64af63122dca012a58ef80fc1abb4e657a26e6524bab768268ce562e15ee42eb",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/engine.h"
+              },
+              {
+                "path": "modules/spreadsheet/xml.c",
+                "sha256": "35cfd560f5122d856d35209c9befa0c013473a47b2396340e5278886641aeb27",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xml.c"
+              },
+              {
+                "path": "modules/spreadsheet/xml.h",
+                "sha256": "8cb4b43690ecca4847ed89fd829a92fbaa33f82c6ee77b55d4a47f79b7105ec2",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xml.h"
+              },
+              {
+                "path": "modules/text/ziran_text.h",
+                "sha256": "83ef116841d9005337ab103b77c14b95ff35d819afa42412294c0c1b2a21aea4",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/ziran_text.h"
+              },
+              {
+                "path": "modules/zip/archive.c",
+                "sha256": "e2046797acfaac25b6bc24953d1950570c4ab6ee99ad6779f250d405601e6d2d",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.c"
+              },
+              {
+                "path": "modules/zip/archive.h",
+                "sha256": "df73acb1c3ba69c6218137f7970418f143319801cfb5c7432188d40fedd623cd",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.h"
+              },
+              {
+                "path": "modules/zip/deflate.c",
+                "sha256": "255654f4f6bcf8233297f60b844184b3cbdacece5ebc811264b9afa895fe3629",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.c"
+              },
+              {
+                "path": "modules/zip/deflate.h",
+                "sha256": "75d45cd84932d7ac232b7881e2cbfcb494ae5d0a71499caeb056aaac65c64fd5",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.h"
+              },
+              {
+                "path": "scripts/coverage_validation.py",
+                "sha256": "a774264ca0e318792f286c3c56d2c142dd6fe338af1899242ec40bbf98cc7007",
+                "tracked": true,
+                "modified": true
+              },
+              {
+                "path": "src/documents/odf.c",
+                "sha256": "3903e184343419b7574fa4aff22935fecacc5dbaff9e860a07905e445b52b6fe",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "src/documents/odf.h",
+                "sha256": "4051122525a46fd254178fd88ea1508ba5d87e03dfd385060256678431da5628",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "tests/coverage/ods/inventory.json",
+                "sha256": "8b5d2c7b003c9c2fe8943a4b810f66dab664da56e0e068f68ad970269440adb2",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "tests/coverage/odt/inventory.json",
+                "sha256": "32d1f1722a10e07eb64411758b2864d29fcf97d82f5dc581cb5fa3b5e941efe2",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "tests/coverage/standards/formats/office-pins.json",
+                "sha256": "60b692e4c7415b2a4d25a3e6600feff9f44e1a2cd7f4d9de49c21dd52b830a33",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "tests/coverage/standards/formats.py",
+                "sha256": "670548efbe3d80337df8cc3bcf46c378956bcc10f8447dc82671ec40df8804d9",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "tests/coverage/standards/odf_readers.py",
+                "sha256": "eed6f9b6cd72dc5035d1e84facdfc638d83513657d288f141ab378e6c37f2d0f",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "tests/coverage/standards/office.py",
+                "sha256": "09cee514044a5d1fcc8aeb56fcae83dd9194de4d6fb9ac444ed827ca5870d7e7",
+                "tracked": true,
+                "modified": false
+              }
+            ],
+            "generated_at": "2026-12-26T01:44:27.067028Z",
+            "artifacts": {
+              "schema.rng/paragraph-content/element:text:author-name/saved-display-text": "9d9c0ce61c908cfc289329a808de0fb3d9697dc1703970da01b059eb7c7d6bfe",
+              "schema.rng/paragraph-content/element:text:author-initials/saved-display-text": "5e388cfc2c8f4d4ac61d3fd95f122a29d30d0b416a138ba00562d09b358da9b2",
+              "schema.rng/paragraph-content/element:text:creator/saved-display-text": "1c4ab281f0ce24484f432b95df19a4c508926165cb07d56a09e6603159857521",
+              "schema.rng/paragraph-content/element:text:initial-creator/saved-display-text": "09c63bf4ea3c772eb4e55e7456d235d2ddeb12f20fe3424bb883ad6512327eb5",
+              "schema.rng/paragraph-content/element:text:title/saved-display-text": "c74c10eaeb6148769863465b15a9aa84762e4d48c74cf74c3b7bd6e1a0b6a2f6",
+              "schema.rng/paragraph-content/element:text:subject/saved-display-text": "7ab5fc1ae10741a712d52022f8d77cb77d9190f4403509a7025c493b563a7d84",
+              "schema.rng/paragraph-content/element:text:keywords/saved-display-text": "a59e199daf8eb1f3e5ffd12d1098c9899944a27a6e4e4a5a083dfe49931e25c4",
+              "schema.rng/paragraph-content/element:text:description/saved-display-text": "899c6b921b7c92227751a38be7a00452340ae18c7498fb97264c01351bfeb771",
+              "schema.rng/paragraph-content/element:text:creation-date/saved-display-text": "db99400adf912360684d143a9e814013d2e5a3097390776736148152d5f6010c",
+              "schema.rng/paragraph-content/element:text:creation-time/saved-display-text": "af857f69d3eee93d7aef94e046b1f54ac2b6e4532bcbe3f189c6228931d71da0",
+              "schema.rng/paragraph-content/element:text:modification-date/saved-display-text": "b31dad0120c67113db81a07c70cb6f73d0b1bdd5d1e9f6340abebff06b451984",
+              "schema.rng/paragraph-content/element:text:modification-time/saved-display-text": "61eec6baaf4ffb3dec249fcc9c651e4127a6eec3fc1ddda663078b21c4938540",
+              "schema.rng/paragraph-content/element:text:print-date/saved-display-text": "813c6bb03d130c7132dc750436ee597cba9da2827911eaacffbcbbaedd2f3863",
+              "schema.rng/paragraph-content/element:text:print-time/saved-display-text": "319e632e7ed1a83caee0bc1e67ae78650001379e949d44c2711c4efc31cd0633",
+              "schema.rng/paragraph-content/element:text:printed-by/saved-display-text": "5a7c4f9cb710ef76e9d6251bec73ac67ef5a5d20b15fed8c87b9e554ccafdf58",
+              "schema.rng/paragraph-content/element:text:editing-cycles/saved-display-text": "16f265810f4d7b2ccea7da2731f17bc30e5f6f044634f0706475fb1f67377bce",
+              "schema.rng/paragraph-content/element:text:editing-duration/saved-display-text": "57e001f9b48c9f92fdf1cb3069ab8f7de4ab1261985cdf0621426fa5d7423359",
+              "schema.rng/paragraph-content/element:text:file-name/saved-display-text": "89bddb84402eba0a27348ac3926b6bff31c602e3d1a2734126341f467d971044",
+              "schema.rng/paragraph-content/element:text:template-name/saved-display-text": "6f730213fc95985a78e8d0215bfb7493077d6d654259bd4b8dd63f5a2d53a79e",
+              "schema.rng/paragraph-content/element:text:page-number/saved-display-text": "ea0f83b241a3177b0bf1bd2dbe615cfa8d225bd30970022ab82a8d1fec2054fd",
+              "schema.rng/paragraph-content/element:text:page-variable-get/saved-display-text": "58bf6a4ac5b7c25a37b0afac7071a2fc196932533e0dc27c6f067f29d01ea228",
+              "schema.rng/paragraph-content/element:text:chapter/saved-display-text": "abac87de6dc9b1cfc55dd988ec7214e485bbc01db3249bb46b14c5fbe3aeca80",
+              "schema.rng/paragraph-content/element:text:sender-firstname/saved-display-text": "2c6cb788852d8459fa0bb2662d4b92f0928d920bac64a9bcb109a81f1d5a938a",
+              "schema.rng/paragraph-content/element:text:sender-lastname/saved-display-text": "64885f559d5064f22ae16229c71a5166855032fef2466503ad9e61f2cd5d7c94",
+              "schema.rng/paragraph-content/element:text:sender-initials/saved-display-text": "1c8abdb469f74735de34ab1ec93fba9f8acd3b1ba138cc89cd0e6ce9f2397c33",
+              "schema.rng/paragraph-content/element:text:sender-company/saved-display-text": "dba9e25e2b7e2bbd765d92ba6aeba05d3ef61fe76406a9e0079540762784f2c3",
+              "schema.rng/paragraph-content/element:text:sender-position/saved-display-text": "8624e65474402e34ce1a6c823fb85a4b234dba3fb28cca02226b46bbdcd96c64",
+              "schema.rng/paragraph-content/element:text:sender-title/saved-display-text": "04754c94769dfdd3c04e6cd5765d87d9674e5d224f9afc2b75e3aac7bd59f229",
+              "schema.rng/paragraph-content/element:text:sender-street/saved-display-text": "9c64be78782e40d904f8b59dd2e2e0af237f643223969ded4a454295b30dc233",
+              "schema.rng/paragraph-content/element:text:sender-city/saved-display-text": "9247abf2e3c2acc06321da2da6b4aefe85642601bb97905eeafc59fc8697e0a3",
+              "schema.rng/paragraph-content/element:text:sender-country/saved-display-text": "4f7a7b2587365b1ef67d2585199dd5db9d0df8f951c18c323cc3ee22cacd2479",
+              "schema.rng/paragraph-content/element:text:sender-postal-code/saved-display-text": "88d3b33a461228f4ad2cc11aee88a2c0e5e1136c72b0d9e705c2307d98fb1970",
+              "schema.rng/paragraph-content/element:text:sender-state-or-province/saved-display-text": "f6f00e2793030a4a9ad0e9cd558870d92ec52a5c1b072f391c46a5fa27c43a42",
+              "schema.rng/paragraph-content/element:text:sender-phone-work/saved-display-text": "9fd1b582407966b1ee8dc3fa7b481ec247365f1b96d954b2390a4edf92eacab8",
+              "schema.rng/paragraph-content/element:text:sender-phone-private/saved-display-text": "287ae1375dcbe7a403efaf52854cc27a629922b182b9d026648b6b4a07f631ac",
+              "schema.rng/paragraph-content/element:text:sender-email/saved-display-text": "63db18ebff1b69aa1dcb4d2250ce3688aa5283083c2c4f8b99dfa2c7879b3944",
+              "schema.rng/paragraph-content/element:text:sender-fax/saved-display-text": "858b5f635bfe5b5b8e207e59f34d2c1c9c494fc7e681856feea3f82d1371790a",
+              "schema.rng/paragraph-content/element:text:date/saved-display-text": "dba2c671ff78ed1f0143927129cabd0a05d5025f3c04c239193b0031c4934353",
+              "schema.rng/paragraph-content/element:text:time/saved-display-text": "243d7728c2d3930bc1e45b21ad935d1aedb54b0cd9b6361eca890a84a3470ace",
+              "schema.rng/paragraph-content/element:text:text-input/saved-display-text": "e890062cf6209a87336a7c096943aa4d75a1398c45d869d6db4f7d3fe3b16554",
+              "schema.rng/paragraph-content/element:text:placeholder/saved-display-text": "610321784fdb8b34cec9249f5afb546ab621e4bc53f11e3cafda919fc5f9f57d",
+              "schema.rng/paragraph-content/element:text:user-defined/saved-display-text": "4b15a8f750b0f29c59c5910bb824536c3da1a4835374abbb9d5a0eb62e94b53e",
+              "schema.rng/paragraph-content/element:text:variable-get/saved-display-text": "d0cb2de09024aaa023f94f5eff2d87719ed39e3710a0f1e84a0304be8a8d893a",
+              "schema.rng/paragraph-content/element:text:variable-input/saved-display-text": "b852cbac5c0bca6c5126201069f14a522da8eaf33abf7fa49c3c7ee797094566",
+              "schema.rng/paragraph-content/element:text:variable-set/saved-display-text": "a22fa9ddd00b2b781168756b505b1e502dee7ee3e5275515fd668a6a166d2e70",
+              "schema.rng/paragraph-content/element:text:user-field-get/saved-display-text": "761b7e46b60b2fe8de57dc19792ce579a953beaafe23c22fc3ed755c42e48074",
+              "schema.rng/paragraph-content/element:text:user-field-input/saved-display-text": "a832dfeb525febf89d2f9c4ec7e766e44b2e580fde842c972bd88c93720cae70",
+              "schema.rng/paragraph-content/element:text:expression/saved-display-text": "1f6aab4d3c2c82ebff2ffbc45385a484cc2c4c3160057d571bdb404e04c59f15",
+              "schema.rng/paragraph-content/element:text:sequence/saved-display-text": "8547c62216a75ee3df537cc9e5bd73b34b159982985075e2910279694733a618",
+              "schema.rng/paragraph-content/element:text:sequence-ref/saved-display-text": "46c618bdadac37a5a850409ebee1a984d0f357f1fc7b3cbfd24c0a9cc685d427",
+              "schema.rng/paragraph-content/element:text:note-ref/saved-display-text": "d4f2d0e1d42055b026bfd40a853d5210a92131bd6a63346201e5d4e13c2aa812",
+              "schema.rng/paragraph-content/element:text:table-formula/saved-display-text": "b2b39909c35b6fd810e42cf9f17948695aadee3874625decd1549ebdfd18767e",
+              "schema.rng/paragraph-content/element:text:meta/saved-display-text": "506dee29ff1f4867e2808d8b093a3a986cccdb630040ab2c04ca1158fe06a361",
+              "schema.rng/paragraph-content/element:text:meta-field/saved-display-text": "34b1c6ef77d0c5a988fc739f7ba98f60b9323e87c5c508948182ebdbdb754143",
+              "schema.rng/paragraph-content/element:text:sheet-name/saved-display-text": "611cb9f20c281ad457909a65205e2e0d11cdf845b145bd4a694643ab5ca395c9",
+              "schema.rng/text-a/element:text:a/link-label": "77468fa9b14cc76c555475c02d09ebb5db298329d8fc0e48b54a9dc39a723c88",
+              "schema.rng/paragraph-content/element:text:script/omit-script-source": "24e7c267519374448729424805fe194ffd1424d1c8b33f0dc03fb00002ce3b5e",
+              "schema.rng/text-soft-page-break/element:text:soft-page-break/flow-across-break": "cd6990127b497b06299a2bee8ae78317499385a9b181c180ea6b44259083786a",
+              "schema.rng/office-binary-data/element:office:binary-data/omit-image-bytes": "a9082108b175af01cf88f3c9e1ffaa28d31ed3eebb2ca473e49209e09f9e1843",
+              "schema.rng/office-annotation-end/element:office:annotation-end/annotated-range": "e678f3f1aa96e6fd70e4534fc6e13a53fa6a50ae6fb1cbe757c8c8337c5ed1b5",
+              "schema.rng/office-annotation/element:office:annotation/multiline-comment": "696452fe160598b7b3b25ad24765a1157711183d2589fb993779e7cc13c4686a",
+              "schema.rng/paragraph-content/element:text:note/footnote-citation-only": "e73074e02337f5f169e120d5d1fec3a4ff52749c9e1a5bb7586ccdf81cc80a08",
+              "schema.rng/paragraph-content/text:note/element:text:note-citation/endnote-citation-only": "8615daa1c00564a7916036f0cfda08d05a8de069ac60b92e6c7b82a8ef15ceb5",
+              "schema.rng/paragraph-content/text:note/element:text:note-body/footnote-citation-only": "bdca50c70c7bc8eca58fadd97e26d44ba36fbe481c3df03b905256944656573d",
+              "schema.rng/paragraph-content/text:ruby/element:text:ruby-base/base-with-span": "6ba42a66b9637d37122104df17b86e880ecb8a4a4fa7f45ac31e0fcd8a5136a3",
+              "schema.rng/text-bookmark/element:text:bookmark/preserve-marked-text": "6177c3e79d45d396ede12ccb592769fd27e53b3d4cc2e3cb0101025a5d6dca34",
+              "schema.rng/text-bookmark-start/element:text:bookmark-start/preserve-marked-text": "2d64f5310ccea3fb8330b2907c3dc5fde75f62f940509de226d86ad0e59db432",
+              "schema.rng/text-bookmark-end/element:text:bookmark-end/preserve-marked-text": "10644be17bb74c3aa823782fbd65aba07abe45aad0d6fdb2d64559128c759287",
+              "schema.rng/paragraph-content/element:text:reference-mark/preserve-marked-text": "7ed681c29fee4d44e3dcb963ef7e139b95db48e93dd0415ad55b014184145e93",
+              "schema.rng/paragraph-content/element:text:reference-mark-start/preserve-marked-text": "e7042a094de731153c9e9081c5e8f26819f39cae7e89b07decc9f387b60d39d8",
+              "schema.rng/paragraph-content/element:text:reference-mark-end/preserve-marked-text": "aa17e76d11c0ccc94bcc4ca3a10b975456abdb49dc3763126db6b7bebb73cc2f",
+              "schema.rng/paragraph-content/element:text:hidden-text/suppress-hidden-run": "dca3b186273d6d6bfe94bfdf0124978e82b8c17e27471cfaa37ae1f5fcfa5187",
+              "schema.rng/text-hidden-text-attlist/attribute:text:is-hidden/numeric-true": "aad5d7096b2799ac1b0abffd99439efa4d62f74d2bbe759264f815ac7c869a52",
+              "schema.rng/text-hidden-text-attlist/attribute:text:string-value/visible-attribute": "5ea1f8d66fb3dc92a82a2458a97fffb591a70b79001ce1f9341f8b18a7702d52",
+              "schema.rng/paragraph-content/element:text:hidden-paragraph/retroactive-suppression": "239fa816ed1badff69be88416cea90e4d94e15b8f133eb7bd4e6dbeae169ebb0",
+              "schema.rng/text-hidden-paragraph-attlist/attribute:text:is-hidden/false-then-true": "fca8cd5ae38334635b59125edf2133e70f3316d433238cc43104fcf0e1073d37",
+              "schema.rng/paragraph-content/element:text:conditional-text/cached-condition-true": "a59fb33e4e60cada96d84e586a210591e2a735c56563497c135e3c6d9d7046c6",
+              "schema.rng/text-conditional-text-attlist/attribute:text:current-value/cached-condition-0": "aa26d0bed85ec051e5a97bd126a7f786f7c1259f88baee67d7f11ffaedb40434",
+              "schema.rng/text-conditional-text-attlist/attribute:text:string-value-if-true/cached-condition-1": "50965c7ccf7f7c2b09b6ef411394995d4e5c76df216f6e09ff40f422459f42a9",
+              "schema.rng/text-conditional-text-attlist/attribute:text:string-value-if-false/cached-condition-false": "6640be64f5fc1539b90d35af7c28a521d46cf8af725e8f52c0bfcaf8a28a3c36",
+              "schema.rng/paragraph-content/element:text:conditional-text/saved-result-without-condition-state": "dd6f417b48d421ac4fb02442b7a095d1fb69dc9130ec68affd352eef86ef45ea",
+              "schema.rng/paragraph-content/element:text:variable-set/hidden-assignment": "fd1b0d5fad0189097402418f53ff52463b7809d9e4ebc24c8e1369d17bd30adf",
+              "schema.rng/paragraph-content/element:text:user-field-get/hidden-user-value": "b1936cd95c691ad3e340d710d1f52887160b9d153c079d809ac5c7883b01e464",
+              "schema.rng/text-section/element:text:section/nested-sections": "4407bf44c27b88a480e97aa8ce9327bf3b570dde3b9dff4199687927c6f92092",
+              "schema.rng/text-section-attlist/attribute:text:display/hidden-section": "65c7479814865cbe2354408f99f90f3c73714ee724edbc0b31e42eb7b25a29de",
+              "schema.rng/table-table-row-attlist/attribute:table:visibility/collapse": "20829b2a9d35d5beac6e12e351af574c5322b5e87db1147c5c90fa48087fbf6d",
+              "schema.rng/table-table-row-attlist/attribute:table:visibility/filter": "b32c127e9cbda5f91a8ddc8ed795b56203da9764ab4da53c8f8b1f26633e2114",
+              "schema.rng/text-tracked-changes/element:text:tracked-changes/deletion": "322678ef1fba0a7866a7591f54cc7fad8e4c2f841e1513fed871e5e0e8126dba",
+              "schema.rng/change-marks/element:text:change/deletion": "c662f6006c0d3aaa8beb2de10441c0701f90c816512a4f03a6adeededec1421b",
+              "schema.rng/change-marks/element:text:change-start/insertion": "eb9d3ceb343de6bf5260af321a46cb7994165b5bada1856f9205f73743d63c19",
+              "schema.rng/change-marks/element:text:change-end/format-change": "94ff7aacab0c42dd530dd48ee4e464212d55556d8e5eb90e0b90ca3c9f7e7aa9",
+              "schema.rng/text-numbered-paragraph/element:text:numbered-paragraph/numbered-body": "d7cf8eee2a322d9aee4f9f7d0fe0d36c688f20afdae04ce27c1fbb3ff2bb00c1",
+              "schema.rng/table-table-row/element:table:table-row/row-order": "72bb37689d01a14492998f287bf59ed1bbd9d97d2ee28c99f5621b4cd1e2d273",
+              "package/mime/mime": "7630690fdd9cbfcd0a05befc775da1b73120bd74dced78e77a480c9ae163e58c",
+              "package/missing/missing": "9b4e2d4abd3bccef8401611f0652524869ecc5c2f725860063cd3d6265094578",
+              "package/crc/crc": "9ac183550efe82214ad5e3d3cc96fe2a2af2a242e7db68e3a1d4c31843f3f5d1",
+              "package/content/content": "110aab0ccf2e096b253f22b708166a245f019f96c404b24833d16edf2e8c2309",
+              "manifest-schema.rng/file-entry-attlist/attribute:manifest:full-path/path": "0df4843b1c0d7dbd32940ba1fb27e4195c6f778b9d2ee9ade30d43d94437cd35",
+              "manifest-schema.rng/file-entry-attlist/attribute:manifest:media-type/media": "91c95fb312aaf22bd7afe2658956168649aab81e5500d883239e3af8755a7e92",
+              "manifest-schema.rng/manifest/element:manifest:manifest/manifest": "2c6f471380e07f7180019bc36554b317f97e1a744489700940f6d621676a091a",
+              "schema.rng/office-document-content/element:office:document-content/root": "a8748827ed27e2760af31de6ca05f2e54888cb45f492cc9ba3c53e4db74f821f",
+              "schema.rng/office-body/element:office:body/body": "60ce851e5c3ce0a1962f5466a3fe0ae36e4aeacc9a9906622df987b0509758e5",
+              "schema.rng/office-body-content/element:office:text/kind": "0e4aed55f0a7937f101cf9e2d93ea7b13560092f17308ecf5c90a82374cd8d2e",
+              "package/content/truncated-xml": "ea59e86a2397bffd4d579067bfeec37d91bed8374856af087db3773e9efe20cb",
+              "schema.rng/text-p/element:text:p/text": "433ee821e8d036c9e25c34878bbebf4a87c007d1901752110f6dbb0a27b99d7b",
+              "schema.rng/text-h/element:text:h/text": "f772c42331b181c735b8d898970759614658779b2e5908e8944e1eaeb38f9c35",
+              "schema.rng/heading-attrs/attribute:text:outline-level/text": "d16865641fa7bdfec1249c684a75db7581fe5018b4ae905d31c196c1d9eb14c8",
+              "schema.rng/text-list-item/element:text:list-item/text": "6447e33de2033cd0fee2790327339fa6325dcaaf93bbe5a27631f09cb60ef4d4",
+              "schema.rng/office-annotation/element:office:annotation/text": "b9daae664ce1efbee433692573e98e4864e5badae798657972914bc9846786e9",
+              "schema.rng/table-table-cell/element:table:table-cell/text": "9c3bb0c00223ba76c54f65864832ae7583aed394355951aadbb614f6796cfd4a",
+              "schema.rng/paragraph-content/element:text:span/inline": "fe52c0d19c479e36aadf912c39a67d6ed26048d051506afdc68c44248d2dd07c",
+              "schema.rng/paragraph-content/element:text:tab/inline": "3e8622c4dc8c6204125532b0e625e782f133e506f1428ba060cf1e5ea1924823",
+              "schema.rng/paragraph-content/element:text:line-break/inline": "97ff5844db0d1816355a9d83f31b0c6ee59fcb0084120de6aa5bf42ee41ce028",
+              "schema.rng/paragraph-content/element:text:s/inline": "0ef656e07dba83e1bc1c1d157ba30369b3b27b9902d38199577965eef8a7d288",
+              "schema.rng/paragraph-content/text:s/attribute:text:c/inline": "ac85f2f077bd5eee8f7afc9d19d0f07c725c92f3b0af9066e60aac04d3309c46",
+              "schema.rng/paragraph-content/text:ruby/element:text:ruby-text/inline": "257eaeed666f0714cfa75419ac4305f2cc07e0f7e2975c08918c01a11e70e575",
+              "schema.rng/paragraph-content/text:s/attribute:text:c/limit": "b2473bf814a0ad52290fc7f10fe0a827c738b2775a1323e344979b6e1ee44b83"
+            },
+            "execution": "Native C99 text reader"
+          }
+        },
+        "groups": {
+          "single": {
+            "title": "with one registered case",
+            "indices": [
+              33, 34, 35, 1905, 1966, 1969, 1975, 1976, 1985, 2064, 2065, 2067, 2069,
+              2070, 2071, 2077, 2079, 2080, 2081, 2083, 2084, 2085, 2086, 2087, 2088,
+              2089, 2091, 2092, 2093, 2094, 2095, 2096, 2098, 2099, 2101, 2102, 2103,
+              2104, 2105, 2106, 2107, 2109, 2110, 2111, 2112, 2113, 2114, 2115, 2116,
+              2117, 2118, 2119, 2120, 2121, 2122, 2123, 2124, 2125, 2126, 2127, 2128,
+              2129, 2130, 2131, 2132, 2133, 2134, 2135, 2136, 2140, 2142, 2146, 2147,
+              2161, 2162, 2170, 2171, 3115, 3132, 3164, 3210, 3213, 3214, 3224, 3225,
+              3226, 3240, 3242, 3244, 3245, 3303, 3337, 3354, 3365, 3372, 3380, 3404,
+              3448, 3449, 3460, 3464, 3466, 3467
+            ]
+          }
+        }
+      }
+    </script>
+  </body>
+</html>

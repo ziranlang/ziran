@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -102,6 +103,12 @@
         <a href="/coverage/marked">Marked</a>
         <a href="/coverage/commonmark">CommonMark</a>
         <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
         <a href="/coverage/numpy">NumPy</a>
         <a href="/coverage/random">random</a>
         <a href="/coverage/datetime">datetime</a>
@@ -109,6 +116,7 @@
         <a href="/coverage/xml">XML</a>
         <a href="/coverage/csv">CSV</a>
         <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/compression">Compression</a>
         <a href="/coverage/struct">struct</a>
         <a href="/coverage/gnumeric">Gnumeric XML</a>
         <a href="/coverage/ods">ODS</a>
@@ -254,6 +262,19 @@
           that pass their assertions on both ZX and native execution contribute to the
           behavior score. The inventory retains reserved numbers.
         </p>
+        <h2>Document readers</h2>
+        <p>
+          <a href="/coverage/txt">Plain text</a> checks UTF-8 decoding, byte length and
+          encoding. <a href="/coverage/pdf">PDF</a> counts reader behavior, PDF
+          operators and Arlington document model entries. Creating a document earns no
+          credit for reading it.
+        </p>
+        <p>
+          <a href="/coverage/docx">DOCX</a>, <a href="/coverage/pptx">PPTX</a>,
+          <a href="/coverage/odt">ODT</a> and <a href="/coverage/odp">ODP</a> count
+          reader checks and schema declarations separately. A file can open successfully
+          while individual styles, layouts and embedded objects remain untested.
+        </p>
         <p>
           <a href="/coverage/csv">CSV</a> and <a href="/coverage/tsv">TSV</a> measure
           selected constraints from
@@ -274,7 +295,8 @@
           schema, OpenDocument 1.2 clauses or ECMA-376 fifth edition. A ZX client
           imports independently authored files. Separate readers inspect XML and package
           entries exported from new documents. Each property counts once per direction.
-          Named schema declarations count separately. XLSX export remains untested.
+          Named schema declarations count separately. Portable workbook probes also
+          check modified XLSX and ODS files.
         </p>
         <p>
           The <a href="/coverage/marked">Marked suite</a> compares the C, TypeScript and

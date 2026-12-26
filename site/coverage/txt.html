@@ -1,0 +1,1446 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Ziran Plain text test results, searchable inventory, case evidence and pinned sources."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/txt" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>Plain text coverage · Ziran</title>
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../zx.html">Specification</a>
+          <a href="../coverage.html" aria-current="page">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt" aria-current="page">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section id="txt" aria-labelledby="txt-title">
+        <div class="suite-overview">
+          <div>
+            <h1 id="txt-title">UTF-8 decoding and encoding</h1>
+            <p>
+              <strong>Saved run · current inputs unverified</strong> · 2026-12-26 ·
+              <code>74193c5909cc</code><br />Compiler hash unavailable · Runner hash
+              unavailable
+            </p>
+            <p>
+              These checks measure behavior. Portable adapter support is unverified.
+              <a href="/coverage/method">How to read the evidence</a>
+            </p>
+            <p>
+              <strong>19 / 19 inventory features passed.</strong> 0 failing · 0
+              untested.
+            </p>
+            <nav class="report-links" aria-label="Plain text evidence">
+              <a href="#txt-features">Search inventory</a>
+              <a href="#txt-failures">Inventory failures (0)</a>
+
+              <a href="#txt-inputs">Source hashes</a>
+            </nav>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                RFC 3629 grammar boundaries, mixed-width text and malformed input. Each
+                valid input must decode to the reference text, round-trip byte for byte
+                and report its exact byte length.
+              </p>
+              <p>197 / 197 cases passed, 0 failed.</p>
+              <p>TypeScript on the C ZX interpreter against Python strict UTF-8.</p>
+              <p class="digest">
+                Frozen ziran-compile SHA-256
+                <code
+                  >13a1bd24e5a5cd2343ca9515ed0c861f4cbb1bda6baa5cd5b04b60539b6c6349</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ziran-run SHA-256
+                <code
+                  >1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832</code
+                >
+              </p>
+              <p class="digest">
+                Frozen image SHA-256
+                <code
+                  >e87609cecbb5f100f2f790f26c94f22b763fe07ccdf38e0eeae33f9a26725b0a</code
+                >
+              </p>
+
+              <p>Targets · typescript/zx</p>
+              <p>Changes · No previous comparable run</p>
+
+              <p class="measurement">
+                <time datetime="2026-12-26T01:44:20.909956+00:00"
+                  >2026-12-26 01:44:20.909956+00:00</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="RFC 3629 (2003)"
+                  href="https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+                  aria-label="Plain text reference, RFC 3629 (2003)"
+                  >Reference · RFC 3629 (2003)</a
+                >
+              </p>
+            </details>
+          </div>
+          <article id="txt-card" class="standard-card" aria-labelledby="txt-card-title">
+            <div class="card-heading">
+              <h2 id="txt-card-title">Inventory</h2>
+              <a
+                class="card-reference"
+                href="https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+                title="Plain text reference, RFC 3629 (2003)"
+                aria-label="Plain text reference, RFC 3629 (2003)"
+                >RFC 3629 (2003)<span aria-hidden="true">↗</span></a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="txt-diagram-title"
+            >
+              <title id="txt-diagram-title">
+                Inventory · 19 passed, 0 failing, 0 untested
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+            </svg>
+            <ul class="chart-key" aria-label="Inventory">
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/txt?state=pass#txt-features">19</a></strong
+                >
+              </li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
+            </ul>
+          </article>
+        </div>
+
+        <h2>Inventory by category</h2>
+        <div class="table-wrap">
+          <table class="inventory" aria-label="Plain text inventory categories">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Total</th>
+                <th scope="col">Passing</th>
+                <th scope="col">Failing</th>
+                <th scope="col">Untested</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">UTF-8 decoding and encoding</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/txt?state=all&amp;category=UTF-8+decoding+and+encoding#txt-features"
+                    >13</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/txt?state=pass&amp;category=UTF-8+decoding+and+encoding#txt-features"
+                    >13</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Malformed input</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/txt?state=all&amp;category=Malformed+input#txt-features"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/txt?state=pass&amp;category=Malformed+input#txt-features"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Execution backends</h3>
+        <div class="table-wrap">
+          <table aria-label="Plain text backend results">
+            <thead>
+              <tr>
+                <th scope="col">Backend</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">typescript/zx</th>
+                <td>
+                  <a href="/coverage/txt?outcome=typescript%2Fzx%3Apass#txt-features"
+                    >197</a
+                  >
+                </td>
+                <td>0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details id="txt-failures" class="case-failures">
+          <summary>Observed failures · 0</summary>
+          <ul>
+            <li>None observed.</li>
+          </ul>
+        </details>
+        <details id="txt-features" class="feature-explorer" data-suite="txt">
+          <summary>Explore all 19 Plain text inventory features</summary>
+          <div class="toolbar">
+            <label
+              >Find a feature<input
+                id="txt-query"
+                type="search"
+                placeholder="Feature, definition or case ID"
+            /></label>
+            <label
+              >Category<select id="txt-category">
+                <option value="all">All categories</option>
+                <option>UTF-8 decoding and encoding</option>
+                <option>Malformed input</option>
+              </select></label
+            >
+            <label
+              >Evidence state<select id="txt-state">
+                <option value="all">All states</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
+                <option value="untested">Untested</option>
+              </select></label
+            >
+
+            <label
+              >Case result<select id="txt-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="typescript/zx:pass">typescript/zx · passed</option>
+              </select></label
+            >
+            <button type="button" id="txt-reset">Reset</button
+            ><output id="txt-count" aria-live="polite"></output>
+          </div>
+          <div
+            class="table-wrap coverage-list"
+            role="region"
+            aria-label="Plain text feature matrix"
+            tabindex="0"
+          >
+            <table id="txt-table" class="feature-table">
+              <thead>
+                <tr>
+                  <th scope="col">Inventory feature / definition</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Evidence state / cases</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="txt-empty" hidden>No features match these filters.</p>
+          <noscript><p>Enable JavaScript to search the feature matrix.</p></noscript>
+        </details>
+        <details>
+          <summary>Pinned Plain text reference sources</summary>
+          <ul class="evidence">
+            <li>
+              <a href="https://www.rfc-editor.org/rfc/rfc3629.txt"
+                >UTF-8, a transformation format of ISO 10646</a
+              ><code class="digest"
+                >SHA-256
+                a2a3a39457d30420c812f87a38cc2b9194832f6982ef17e619de7d816879d6a6</code
+              >
+            </li>
+          </ul>
+        </details>
+
+        <p class="muted">
+          Measured checkout base <code>74193c5909cc887b27dcde5ab4bd727b4690e8de</code>.
+          Local source changes, where present, are identified by exact input hashes
+          below. This is a saved local measurement, not a CI result.
+        </p>
+        <details id="txt-inputs">
+          <summary>Plain text inputs and source hashes</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/Makefile"
+                >Makefile</a
+              ><code class="digest"
+                >SHA-256
+                011509174821f088a6c27d3794939ec0efa28e9cdaea33c213c21e77adfa7e4b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/sha256.h"
+                >modules/crypto/sha256.h</a
+              ><code class="digest"
+                >SHA-256
+                f84782e1770d216e25da582631658804ae43ed07ec242d9fa82fca614a241a2a</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/ascii.c"
+                >modules/text/ascii.c</a
+              ><code class="digest"
+                >SHA-256
+                57c1aa6735b49b2f68da3a5454198fe81dd3bf447916f13f310c91e66c99e52a</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/ascii.d.ts"
+                >modules/text/ascii.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                3aacb362e387adae9ed4792dd9527da96d9eaa4ed3a334a5c682ebd87a6a75b9</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/case.h"
+                >modules/text/case.h</a
+              ><code class="digest"
+                >SHA-256
+                82307ea2b50408ae970b752ceb90abc66d80f779e3ca088256ba1870e7c50112</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/casing.c"
+                >modules/text/casing.c</a
+              ><code class="digest"
+                >SHA-256
+                f225e25134cc009b0a3bbf2032c2d2ad131c375f99e51c43b6377c7cbf6057bc</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/casing.d.ts"
+                >modules/text/casing.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                378ce715ffb71806c7fb3d0471cd0f7230f8d31abbe0fa2f3448e53fa7c41c6f</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/cells.h"
+                >modules/text/cells.h</a
+              ><code class="digest"
+                >SHA-256
+                aab8e42282bd0bb232898d4e192b03460804fb6b2488aa20c02bf721693bc9ec</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/concat.c"
+                >modules/text/concat.c</a
+              ><code class="digest"
+                >SHA-256
+                ab40d8c89fcbc00ffd9071f2bef63b1fabaf8953384a6c33f726df5efe150797</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/concat.d.ts"
+                >modules/text/concat.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                947077f8915ada113c7c0c3ea6da7b54d27dae42c6ff90e385b6e29af1f34509</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/diagnostic.h"
+                >modules/text/diagnostic.h</a
+              ><code class="digest"
+                >SHA-256
+                2b112acb6e034633b2bd6cacafb0f967c9570dbb949cc96a36d5184977871d07</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/encoding.h"
+                >modules/text/encoding.h</a
+              ><code class="digest"
+                >SHA-256
+                5335fcf6aacd339a1fd430afed12153d14d29c9ab41ee82138d9843526875e33</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/fit.c"
+                >modules/text/fit.c</a
+              ><code class="digest"
+                >SHA-256
+                b2ce30f70cbf437bf8e5f610dba1c7dced0ca35f68ebb91d2c222a5e7de3ecc7</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/fit.d.ts"
+                >modules/text/fit.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                8ce61fe3f94108d9002d8dc831f9143a375a673c175cdc0399067c607f0aad6e</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/format.c"
+                >modules/text/format.c</a
+              ><code class="digest"
+                >SHA-256
+                598270a53b317219171f512ec23895178086cd791ad6c0af0aae70529e69c85a</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/format.d.ts"
+                >modules/text/format.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                ed3228fd58ff98c2c773719d03de6cc3fcc300fc5000185a14d829dd3968ad48</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/html_format.c"
+                >modules/text/html_format.c</a
+              ><code class="digest"
+                >SHA-256
+                d47fc79c6901bb709ab83e2cd86a97df561133a8db795c0545b2631c04b0db82</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/html_format.d.ts"
+                >modules/text/html_format.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                3c612d451f72659c31f438849bef370e28355bd47d4235a9af79fbed3abf2244</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown.c"
+                >modules/text/markdown.c</a
+              ><code class="digest"
+                >SHA-256
+                b0238d21d6be565264e38af6d3fd669fb4ff92f59d138a77936edbc20e2316ee</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown.d.ts"
+                >modules/text/markdown.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                6d83d54ffac93a4447967674253fdbca5027ff33530eac4d3647213227149250</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_blocks.h"
+                >modules/text/markdown_blocks.h</a
+              ><code class="digest"
+                >SHA-256
+                c5577947950ed6508866eb7b9fd52e7ae475126bd3c24d9bed7f53d19f147340</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_document.h"
+                >modules/text/markdown_document.h</a
+              ><code class="digest"
+                >SHA-256
+                5ff75054089e813930d0a0bb847e8ab5a7130bddca9228c34c89a7e5aa762a72</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_entities.h"
+                >modules/text/markdown_entities.h</a
+              ><code class="digest"
+                >SHA-256
+                4429bc0b3e10e05b248b55c4fc2a191701664c9495c39eb2771da0524fee62c9</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_format.c"
+                >modules/text/markdown_format.c</a
+              ><code class="digest"
+                >SHA-256
+                dc730dc352d0341c8f7106759235867adfc161052944b8056df2637e9040f0da</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_format.d.ts"
+                >modules/text/markdown_format.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                eda540ecb3d5279d8b20a77c22ecf99ba0295e41fe756c4a3a03144ec1e22bd7</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_format.h"
+                >modules/text/markdown_format.h</a
+              ><code class="digest"
+                >SHA-256
+                0cf7efb776505a8fd045d8f0522651e95a630fbbebaa439c99b4cea6233f11b0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_inline.h"
+                >modules/text/markdown_inline.h</a
+              ><code class="digest"
+                >SHA-256
+                97184d6867db5afc7041965a76e80214ad0dfa793e607c39863ce979b426c758</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_lines.c"
+                >modules/text/markdown_lines.c</a
+              ><code class="digest"
+                >SHA-256
+                023508bdf11675085008ef5113eb5014bb48998af3251bfb8b66762bde811d91</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_parser.h"
+                >modules/text/markdown_parser.h</a
+              ><code class="digest"
+                >SHA-256
+                de918e08859a1df8f88c40c55bab7d752cf753387198f7440b62b8bf9fdd96be</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_policy.h"
+                >modules/text/markdown_policy.h</a
+              ><code class="digest"
+                >SHA-256
+                d9fc197205546fa067886dd03e5ca9300b44f7f2e243cde8b4379709415f29f5</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_render.h"
+                >modules/text/markdown_render.h</a
+              ><code class="digest"
+                >SHA-256
+                f519b19f7c62834bba79c3f887a8d0e3202603bdc27c5c33cad52324c9c7b825</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_values.h"
+                >modules/text/markdown_values.h</a
+              ><code class="digest"
+                >SHA-256
+                f59d3042f06ed5aaf8d935bdd5ce16311259012c7075241b88713d9afa8245b3</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/pattern.c"
+                >modules/text/pattern.c</a
+              ><code class="digest"
+                >SHA-256
+                5edb94b3e7d8c13e4d825aca0c2df8596e07cb98cc89f1a4f1d543cc7235e7e0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/pattern.d.ts"
+                >modules/text/pattern.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                4a4e1b4df4cbbfbbdaa81b7572cfab45012c3ea82556f191c4d7a17af4c42f93</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/pattern.h"
+                >modules/text/pattern.h</a
+              ><code class="digest"
+                >SHA-256
+                b403452370b812daba4958bee9a9d0de2c0abc86c7d6a80bd4241935c09916ff</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/regex.h"
+                >modules/text/regex.h</a
+              ><code class="digest"
+                >SHA-256
+                07da48b705dd25093569ef169d2eccda1e815cfb666cc5c6393d1b917edaab00</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/rope.h"
+                >modules/text/rope.h</a
+              ><code class="digest"
+                >SHA-256
+                5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/text.c"
+                >modules/text/text.c</a
+              ><code class="digest"
+                >SHA-256
+                12326da3c10ac98e38fc2e98ef508b6b716af4edb790348cdc1749c5919d6525</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/unicode.h"
+                >modules/text/unicode.h</a
+              ><code class="digest"
+                >SHA-256
+                334deb9836b66c7fbf2b3d68ba16402032409e2358f773e2c6d4543827454a11</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/unicode_lower.h"
+                >modules/text/unicode_lower.h</a
+              ><code class="digest"
+                >SHA-256
+                c559fcd910ba8e15e82d78655501173ae68d448ff9111557db535cbc2831f894</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/unicode_upper.h"
+                >modules/text/unicode_upper.h</a
+              ><code class="digest"
+                >SHA-256
+                071655a0a7221f19f71b2fc9c0a99f735d17dde0e5bb3016a89105fabc097dbb</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/uri.h"
+                >modules/text/uri.h</a
+              ><code class="digest"
+                >SHA-256
+                3c19481425fd57d13b9ef06a4d98c5f28a8af517157ca9cfee68a14a134c7198</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/utf8.c"
+                >modules/text/utf8.c</a
+              ><code class="digest"
+                >SHA-256
+                2da23d1938b73542ccf2b409dee246e2ec5289291b9d02f8e1b6a1eb92effe68</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/utf8.d.ts"
+                >modules/text/utf8.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                84dfa895dc44c3810150594144b80e2b902a6ab0ebb2ab733c2d1577cf74a41d</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/value.h"
+                >modules/text/value.h</a
+              ><code class="digest"
+                >SHA-256
+                69ba357958102d966f36bf1d320abc73e2e56905245f28510998d7526d54bada</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/ziran_text.h"
+                >modules/text/ziran_text.h</a
+              ><code class="digest"
+                >SHA-256
+                83ef116841d9005337ab103b77c14b95ff35d819afa42412294c0c1b2a21aea4</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/zx-package.json"
+                >modules/text/zx-package.json</a
+              ><code class="digest"
+                >SHA-256
+                1dbe8b75ee05f8fce97f089d605150dd53514c04c76db8b67892ad64b2fc3861</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/package-lock.json"
+                >package-lock.json</a
+              ><code class="digest"
+                >SHA-256
+                0ba08ad021e66a5dc8c686bffe80cc7c17b3d3bc3118679cbdb526359f64c72f</code
+              >
+            </li>
+            <li>
+              <code>package.json</code> · local source changes<code class="digest"
+                >SHA-256
+                10292e127d10ccd9be854b1bfd0a1a1dd9bd86cbf555838e783eafb2ab83c12e</code
+              >
+            </li>
+            <li>
+              <code>scripts/site_coverage.py</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                405dc37b354168e9d18bffa50f2ffe841ef797076f09dadf292b3bfe81581d16</code
+              >
+            </li>
+            <li>
+              <code>src/compiler/frontends/c99/include/ziran_value.h</code> · local
+              source changes<code class="digest"
+                >SHA-256
+                23986aeecca1b92b67bba2c488186157f9a4ffb8d9cc0d3af5180f6653e6aba7</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/README.md"
+                >tests/coverage/README.md</a
+              ><code class="digest"
+                >SHA-256
+                9f862e0320c83b6407ae9eaa4a40c569bb7191278d43a23dea5f3124af5af999</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/compiler.ts"
+                >tests/coverage/compiler.ts</a
+              ><code class="digest"
+                >SHA-256
+                bec8645db7642e1e31d989d734b6a0f51afa770637b948de33ef084b634d7f9c</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/inventory.schema.json"
+                >tests/coverage/inventory.schema.json</a
+              ><code class="digest"
+                >SHA-256
+                c69bbc18732c10678552ff43bab49682470251e245e8d73cdd84bf89e69ee73b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/run.ts"
+                >tests/coverage/run.ts</a
+              ><code class="digest"
+                >SHA-256
+                b4c631352f4ae53923a99aa00b8d7e3ef0be5b8de5eb2d6d60edfe024e8511c6</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/scoring.ts"
+                >tests/coverage/scoring.ts</a
+              ><code class="digest"
+                >SHA-256
+                ac2fd794d49292d970522f6a42cd2ed0f5240da08d33eb27cc5860b7b0b2a192</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/txt/inventory.json"
+                >tests/coverage/txt/inventory.json</a
+              ><code class="digest"
+                >SHA-256
+                730146bebd3ef8c7b58c5f7481d8c392d27a42349950cd2eca91aa8f4da77a0f</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/txt/run.py"
+                >tests/coverage/txt/run.py</a
+              ><code class="digest"
+                >SHA-256
+                e04d008ec390051911a5a7c9496928003a47650bece124b2dd879e37a8241315</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/ziran"
+                >ziran</a
+              ><code class="digest"
+                >SHA-256
+                d02f8a3ed07bf40698145747897e284c93e44b21ee899406b03a64d512e41e52</code
+              >
+            </li>
+          </ul>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+    <script type="application/json" id="snapshot-data">
+      {
+        "txt": {
+          "name": "txt",
+          "inventory_version": "RFC 3629 (2003)",
+          "sources": [
+            {
+              "name": "UTF-8, a transformation format of ISO 10646",
+              "version": "RFC 3629 (2003)",
+              "url": "https://www.rfc-editor.org/rfc/rfc3629.txt",
+              "definitions": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4",
+              "license": "Internet Society (2003), RFC 3629 copyright statement",
+              "sha256": "a2a3a39457d30420c812f87a38cc2b9194832f6982ef17e619de7d816879d6a6"
+            }
+          ],
+          "summary": {
+            "cases": 197,
+            "passed": 197,
+            "failed": 0,
+            "case_pass_percent": 100,
+            "features": 19,
+            "tested_features": 19,
+            "untested_features": 0,
+            "tested_feature_percent": 100,
+            "inventory_complete": true,
+            "backends": {
+              "typescript/zx": {
+                "passed": 197,
+                "failed": 0
+              }
+            }
+          },
+          "excluded": [],
+          "categories": {
+            "UTF-8 decoding and encoding": {
+              "total": 13,
+              "tested": 13,
+              "passing": 13,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100
+            },
+            "Malformed input": {
+              "total": 6,
+              "tested": 6,
+              "passing": 6,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100
+            }
+          },
+          "shards": {
+            "features": ["/assets/coverage/txt/features-0.json?v=37fde47cc1f1dff5"],
+            "results": ["/assets/coverage/txt/results-0.json?v=4dd4a157f4876fea"]
+          }
+        },
+        "measurements": {
+          "txt": {
+            "suite": "txt",
+            "commit": "74193c5909cc887b27dcde5ab4bd727b4690e8de",
+            "inputs": [
+              {
+                "path": "Makefile",
+                "sha256": "011509174821f088a6c27d3794939ec0efa28e9cdaea33c213c21e77adfa7e4b",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "modules/crypto/sha256.h",
+                "sha256": "f84782e1770d216e25da582631658804ae43ed07ec242d9fa82fca614a241a2a",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/sha256.h"
+              },
+              {
+                "path": "modules/text/ascii.c",
+                "sha256": "57c1aa6735b49b2f68da3a5454198fe81dd3bf447916f13f310c91e66c99e52a",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/ascii.c"
+              },
+              {
+                "path": "modules/text/ascii.d.ts",
+                "sha256": "3aacb362e387adae9ed4792dd9527da96d9eaa4ed3a334a5c682ebd87a6a75b9",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/ascii.d.ts"
+              },
+              {
+                "path": "modules/text/case.h",
+                "sha256": "82307ea2b50408ae970b752ceb90abc66d80f779e3ca088256ba1870e7c50112",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/case.h"
+              },
+              {
+                "path": "modules/text/casing.c",
+                "sha256": "f225e25134cc009b0a3bbf2032c2d2ad131c375f99e51c43b6377c7cbf6057bc",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/casing.c"
+              },
+              {
+                "path": "modules/text/casing.d.ts",
+                "sha256": "378ce715ffb71806c7fb3d0471cd0f7230f8d31abbe0fa2f3448e53fa7c41c6f",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/casing.d.ts"
+              },
+              {
+                "path": "modules/text/cells.h",
+                "sha256": "aab8e42282bd0bb232898d4e192b03460804fb6b2488aa20c02bf721693bc9ec",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/cells.h"
+              },
+              {
+                "path": "modules/text/concat.c",
+                "sha256": "ab40d8c89fcbc00ffd9071f2bef63b1fabaf8953384a6c33f726df5efe150797",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/concat.c"
+              },
+              {
+                "path": "modules/text/concat.d.ts",
+                "sha256": "947077f8915ada113c7c0c3ea6da7b54d27dae42c6ff90e385b6e29af1f34509",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/concat.d.ts"
+              },
+              {
+                "path": "modules/text/diagnostic.h",
+                "sha256": "2b112acb6e034633b2bd6cacafb0f967c9570dbb949cc96a36d5184977871d07",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/diagnostic.h"
+              },
+              {
+                "path": "modules/text/encoding.h",
+                "sha256": "5335fcf6aacd339a1fd430afed12153d14d29c9ab41ee82138d9843526875e33",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/encoding.h"
+              },
+              {
+                "path": "modules/text/fit.c",
+                "sha256": "b2ce30f70cbf437bf8e5f610dba1c7dced0ca35f68ebb91d2c222a5e7de3ecc7",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/fit.c"
+              },
+              {
+                "path": "modules/text/fit.d.ts",
+                "sha256": "8ce61fe3f94108d9002d8dc831f9143a375a673c175cdc0399067c607f0aad6e",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/fit.d.ts"
+              },
+              {
+                "path": "modules/text/format.c",
+                "sha256": "598270a53b317219171f512ec23895178086cd791ad6c0af0aae70529e69c85a",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/format.c"
+              },
+              {
+                "path": "modules/text/format.d.ts",
+                "sha256": "ed3228fd58ff98c2c773719d03de6cc3fcc300fc5000185a14d829dd3968ad48",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/format.d.ts"
+              },
+              {
+                "path": "modules/text/html_format.c",
+                "sha256": "d47fc79c6901bb709ab83e2cd86a97df561133a8db795c0545b2631c04b0db82",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/html_format.c"
+              },
+              {
+                "path": "modules/text/html_format.d.ts",
+                "sha256": "3c612d451f72659c31f438849bef370e28355bd47d4235a9af79fbed3abf2244",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/html_format.d.ts"
+              },
+              {
+                "path": "modules/text/markdown.c",
+                "sha256": "b0238d21d6be565264e38af6d3fd669fb4ff92f59d138a77936edbc20e2316ee",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown.c"
+              },
+              {
+                "path": "modules/text/markdown.d.ts",
+                "sha256": "6d83d54ffac93a4447967674253fdbca5027ff33530eac4d3647213227149250",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown.d.ts"
+              },
+              {
+                "path": "modules/text/markdown_blocks.h",
+                "sha256": "c5577947950ed6508866eb7b9fd52e7ae475126bd3c24d9bed7f53d19f147340",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_blocks.h"
+              },
+              {
+                "path": "modules/text/markdown_document.h",
+                "sha256": "5ff75054089e813930d0a0bb847e8ab5a7130bddca9228c34c89a7e5aa762a72",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_document.h"
+              },
+              {
+                "path": "modules/text/markdown_entities.h",
+                "sha256": "4429bc0b3e10e05b248b55c4fc2a191701664c9495c39eb2771da0524fee62c9",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_entities.h"
+              },
+              {
+                "path": "modules/text/markdown_format.c",
+                "sha256": "dc730dc352d0341c8f7106759235867adfc161052944b8056df2637e9040f0da",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_format.c"
+              },
+              {
+                "path": "modules/text/markdown_format.d.ts",
+                "sha256": "eda540ecb3d5279d8b20a77c22ecf99ba0295e41fe756c4a3a03144ec1e22bd7",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_format.d.ts"
+              },
+              {
+                "path": "modules/text/markdown_format.h",
+                "sha256": "0cf7efb776505a8fd045d8f0522651e95a630fbbebaa439c99b4cea6233f11b0",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_format.h"
+              },
+              {
+                "path": "modules/text/markdown_inline.h",
+                "sha256": "97184d6867db5afc7041965a76e80214ad0dfa793e607c39863ce979b426c758",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_inline.h"
+              },
+              {
+                "path": "modules/text/markdown_lines.c",
+                "sha256": "023508bdf11675085008ef5113eb5014bb48998af3251bfb8b66762bde811d91",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_lines.c"
+              },
+              {
+                "path": "modules/text/markdown_parser.h",
+                "sha256": "de918e08859a1df8f88c40c55bab7d752cf753387198f7440b62b8bf9fdd96be",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_parser.h"
+              },
+              {
+                "path": "modules/text/markdown_policy.h",
+                "sha256": "d9fc197205546fa067886dd03e5ca9300b44f7f2e243cde8b4379709415f29f5",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_policy.h"
+              },
+              {
+                "path": "modules/text/markdown_render.h",
+                "sha256": "f519b19f7c62834bba79c3f887a8d0e3202603bdc27c5c33cad52324c9c7b825",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_render.h"
+              },
+              {
+                "path": "modules/text/markdown_values.h",
+                "sha256": "f59d3042f06ed5aaf8d935bdd5ce16311259012c7075241b88713d9afa8245b3",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/markdown_values.h"
+              },
+              {
+                "path": "modules/text/pattern.c",
+                "sha256": "5edb94b3e7d8c13e4d825aca0c2df8596e07cb98cc89f1a4f1d543cc7235e7e0",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/pattern.c"
+              },
+              {
+                "path": "modules/text/pattern.d.ts",
+                "sha256": "4a4e1b4df4cbbfbbdaa81b7572cfab45012c3ea82556f191c4d7a17af4c42f93",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/pattern.d.ts"
+              },
+              {
+                "path": "modules/text/pattern.h",
+                "sha256": "b403452370b812daba4958bee9a9d0de2c0abc86c7d6a80bd4241935c09916ff",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/pattern.h"
+              },
+              {
+                "path": "modules/text/regex.h",
+                "sha256": "07da48b705dd25093569ef169d2eccda1e815cfb666cc5c6393d1b917edaab00",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/regex.h"
+              },
+              {
+                "path": "modules/text/rope.h",
+                "sha256": "5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/rope.h"
+              },
+              {
+                "path": "modules/text/text.c",
+                "sha256": "12326da3c10ac98e38fc2e98ef508b6b716af4edb790348cdc1749c5919d6525",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/text.c"
+              },
+              {
+                "path": "modules/text/unicode.h",
+                "sha256": "334deb9836b66c7fbf2b3d68ba16402032409e2358f773e2c6d4543827454a11",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/unicode.h"
+              },
+              {
+                "path": "modules/text/unicode_lower.h",
+                "sha256": "c559fcd910ba8e15e82d78655501173ae68d448ff9111557db535cbc2831f894",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/unicode_lower.h"
+              },
+              {
+                "path": "modules/text/unicode_upper.h",
+                "sha256": "071655a0a7221f19f71b2fc9c0a99f735d17dde0e5bb3016a89105fabc097dbb",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/unicode_upper.h"
+              },
+              {
+                "path": "modules/text/uri.h",
+                "sha256": "3c19481425fd57d13b9ef06a4d98c5f28a8af517157ca9cfee68a14a134c7198",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/uri.h"
+              },
+              {
+                "path": "modules/text/utf8.c",
+                "sha256": "2da23d1938b73542ccf2b409dee246e2ec5289291b9d02f8e1b6a1eb92effe68",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/utf8.c"
+              },
+              {
+                "path": "modules/text/utf8.d.ts",
+                "sha256": "84dfa895dc44c3810150594144b80e2b902a6ab0ebb2ab733c2d1577cf74a41d",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/utf8.d.ts"
+              },
+              {
+                "path": "modules/text/value.h",
+                "sha256": "69ba357958102d966f36bf1d320abc73e2e56905245f28510998d7526d54bada",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/value.h"
+              },
+              {
+                "path": "modules/text/ziran_text.h",
+                "sha256": "83ef116841d9005337ab103b77c14b95ff35d819afa42412294c0c1b2a21aea4",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/ziran_text.h"
+              },
+              {
+                "path": "modules/text/zx-package.json",
+                "sha256": "1dbe8b75ee05f8fce97f089d605150dd53514c04c76db8b67892ad64b2fc3861",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/zx-package.json"
+              },
+              {
+                "path": "package-lock.json",
+                "sha256": "0ba08ad021e66a5dc8c686bffe80cc7c17b3d3bc3118679cbdb526359f64c72f",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "package.json",
+                "sha256": "10292e127d10ccd9be854b1bfd0a1a1dd9bd86cbf555838e783eafb2ab83c12e",
+                "modified": true,
+                "tracked": true
+              },
+              {
+                "path": "scripts/site_coverage.py",
+                "sha256": "405dc37b354168e9d18bffa50f2ffe841ef797076f09dadf292b3bfe81581d16",
+                "modified": true,
+                "tracked": true
+              },
+              {
+                "path": "src/compiler/frontends/c99/include/ziran_value.h",
+                "sha256": "23986aeecca1b92b67bba2c488186157f9a4ffb8d9cc0d3af5180f6653e6aba7",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "tests/coverage/README.md",
+                "sha256": "9f862e0320c83b6407ae9eaa4a40c569bb7191278d43a23dea5f3124af5af999",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/compiler.ts",
+                "sha256": "bec8645db7642e1e31d989d734b6a0f51afa770637b948de33ef084b634d7f9c",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/inventory.schema.json",
+                "sha256": "c69bbc18732c10678552ff43bab49682470251e245e8d73cdd84bf89e69ee73b",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/run.ts",
+                "sha256": "b4c631352f4ae53923a99aa00b8d7e3ef0be5b8de5eb2d6d60edfe024e8511c6",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/scoring.ts",
+                "sha256": "ac2fd794d49292d970522f6a42cd2ed0f5240da08d33eb27cc5860b7b0b2a192",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/txt/inventory.json",
+                "sha256": "730146bebd3ef8c7b58c5f7481d8c392d27a42349950cd2eca91aa8f4da77a0f",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/txt/run.py",
+                "sha256": "e04d008ec390051911a5a7c9496928003a47650bece124b2dd879e37a8241315",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "ziran",
+                "sha256": "d02f8a3ed07bf40698145747897e284c93e44b21ee899406b03a64d512e41e52",
+                "modified": false,
+                "tracked": true
+              }
+            ],
+            "generated_at": "2026-12-26T01:44:20.909956+00:00",
+            "artifacts": {
+              "ziran-compile": "13a1bd24e5a5cd2343ca9515ed0c861f4cbb1bda6baa5cd5b04b60539b6c6349",
+              "ziran-run": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+              "image": "e87609cecbb5f100f2f790f26c94f22b763fe07ccdf38e0eeae33f9a26725b0a"
+            },
+            "execution": "TypeScript on the C ZX interpreter against Python strict UTF-8."
+          }
+        },
+        "groups": {}
+      }
+    </script>
+  </body>
+</html>

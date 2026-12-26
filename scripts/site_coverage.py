@@ -2040,6 +2040,30 @@ def validated_capture(suite):
     return capture
 
 
+def update_documents(report_path):
+    """Check every document observation before replacing any saved page."""
+    suites = json.loads(report_path.read_text())['suites']
+    expected = set(DOCUMENT_FORMATS) | {'csv', 'tsv', 'commonmark', 'gfm', 'ods', 'xlsx'}
+    if len(suites) != len(expected) or {s['name'] for s in suites} != expected:
+        raise ValueError('Expected a complete coverage:documents report')
+    for suite in suites:
+        name = suite['name']
+        validation.validate_scores(suite)
+        measured = suite['measurement']
+        if not measured.get('artifacts') or not measured.get('inputs'):
+            raise ValueError(f'{name}: missing measured inputs or artifacts')
+        for item in measured['inputs']:
+            path = (ROOT / item['path']).resolve()
+            if not path.is_relative_to(ROOT) or digest(path) != item['sha256']:
+                raise ValueError(f'{name}: changed input {item["path"]}')
+    for suite in suites:
+        name = suite['name']
+        measured = suite.pop('measurement')
+        if (SITE / 'coverage' / f'{name}.html').exists():
+            evidence_ui.record_comparison(name, read_snapshot(name), suite, measured)
+        write_suite(name, suite, measured)
+
+
 def update(report_path, inputs_path=None):
     report = json.loads(report_path.read_text())
     if inputs_path is None:
@@ -2075,6 +2099,8 @@ def main():
     before = commands.add_parser("capture", help="Capture inputs immediately before running a suite")
     before.add_argument("suite", choices=SUITES)
     before.add_argument("--output", type=Path, required=True)
+    documents = commands.add_parser("documents", help="Refresh reader pages from coverage:documents")
+    documents.add_argument("--report", type=Path, required=True)
     after = commands.add_parser("update", help="Refresh one suite, preserving other saved measurements")
     after.add_argument("--report", type=Path, required=True)
     after.add_argument("--inputs", type=Path)
@@ -2084,6 +2110,9 @@ def main():
             parser.error("Write measurement inputs outside the checkout")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(capture(args.suite), indent=2) + "\n")
+    elif args.command == "documents":
+        update_documents(args.report)
+        render()
     elif args.command == "render":
         render(seed_history=args.seed_history, inventories_only=args.inventories_only)
     else:

@@ -402,9 +402,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>46</strong><span>entries</span></div>
-            <div><strong>9</strong><span>categories</span></div>
-            <div><strong>38</strong><span>references</span></div>
+            <div><strong>52</strong><span>entries</span></div>
+            <div><strong>10</strong><span>categories</span></div>
+            <div><strong>40</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -445,8 +445,10 @@
               <option>Marked</option>
               <option>NumPy</option>
               <option>ODF</option>
+              <option>PDF</option>
               <option>Python</option>
               <option>RFC 1951 · 1950 · 1952 · LZ4</option>
+              <option>RFC 3629</option>
               <option>RFC 4180</option>
               <option>RFC 8259</option>
               <option>React</option>
@@ -465,12 +467,14 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >46 entries</output
+            >52 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
           <button type="button" class="chip active" data-category="">All</button
           ><button type="button" class="chip" data-category="Text">Text</button
+          ><button type="button" class="chip" data-category="Documents">
+            Documents</button
           ><button type="button" class="chip" data-category="Numbers &amp; math">
             Numbers &amp; math</button
           ><button type="button" class="chip" data-category="Dates &amp; time">
@@ -693,7 +697,7 @@
                 aria-labelledby="commonmark-diagram-title"
               >
                 <title id="commonmark-diagram-title">
-                  CommonMark · 652 passed, 0 failing, 45 untested
+                  CommonMark · 697 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -701,7 +705,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="258.61122 276.46015"
+                  stroke-dasharray="276.46015 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -710,10 +714,10 @@
                   cy="60"
                   r="44"
                   stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-258.61122"
+                  stroke-dashoffset="-276.46015"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">93.5%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -722,7 +726,7 @@
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
                     ><a href="/coverage/commonmark?state=pass#commonmark-features"
-                      >652</a
+                      >697</a
                     ></strong
                   >
                 </li>
@@ -733,9 +737,7 @@
                 </li>
                 <li>
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                    ><a href="/coverage/commonmark?state=untested#commonmark-features"
-                      >45</a
-                    ></strong
+                    >0</strong
                   >
                 </li>
               </ul>
@@ -783,7 +785,7 @@
                 aria-labelledby="gfm-diagram-title"
               >
                 <title id="gfm-diagram-title">
-                  GFM · 677 passed, 0 failing, 51 untested
+                  GFM · 728 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -791,7 +793,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="257.09275 276.46015"
+                  stroke-dasharray="276.46015 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -800,10 +802,10 @@
                   cy="60"
                   r="44"
                   stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-257.09275"
+                  stroke-dashoffset="-276.46015"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">93%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -811,7 +813,7 @@
               <ul class="chart-key" aria-label="GFM">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/gfm?state=pass#gfm-features">677</a></strong
+                    ><a href="/coverage/gfm?state=pass#gfm-features">728</a></strong
                   >
                 </li>
                 <li>
@@ -821,7 +823,7 @@
                 </li>
                 <li>
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                    ><a href="/coverage/gfm?state=untested#gfm-features">51</a></strong
+                    >0</strong
                   >
                 </li>
               </ul>
@@ -835,6 +837,494 @@
                   title="Runnable examples in six languages"
                   aria-label="GFM examples in six languages"
                   >Examples</a
+                >
+              </div>
+            </article>
+          </div>
+        </section>
+        <section class="catalog-group" id="documents">
+          <h2 class="coverage-category">
+            Documents<span aria-label="6 entries">6</span>
+          </h2>
+          <div class="catalog-grid">
+            <article
+              id="txt-card"
+              class="standard-card catalog-card"
+              data-category="Documents"
+              data-tags="RFC 3629"
+              data-search="txt plain text documents rfc 3629 utf-8 decoding and encoding"
+            >
+              <div class="card-heading">
+                <h3 id="txt-card-title">Plain text</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+                  title="reference: RFC 3629 · Plain text RFC 3629 (2003)"
+                  aria-label="reference: RFC 3629 · Plain text RFC 3629 (2003)"
+                  ><span class="tag-prefix">reference:</span> RFC 3629<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="txt-diagram-title"
+              >
+                <title id="txt-diagram-title">
+                  Plain text · 19 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Plain text">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/txt?state=pass#txt-features">19</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>UTF-8 decoding and encoding</small
+                ><a
+                  class="card-details"
+                  href="/coverage/txt"
+                  aria-label="Plain text details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/text"
+                  title="Runnable examples in six languages"
+                  aria-label="Plain text examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="pdf-card"
+              class="standard-card catalog-card"
+              data-category="Documents"
+              data-tags="PDF"
+              data-search="pdf pdf documents pdf pdf reader"
+            >
+              <div class="card-heading">
+                <h3 id="pdf-card-title">PDF</h3>
+                <a
+                  class="card-tag"
+                  href="https://pdfa.org/resource/iso-32000-2/"
+                  title="reference: PDF · PDF PDF 2.0 · Arlington 2120429bd7cc"
+                  aria-label="reference: PDF · PDF PDF 2.0 · Arlington 2120429bd7cc"
+                  ><span class="tag-prefix">reference:</span> PDF<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="pdf-diagram-title"
+              >
+                <title id="pdf-diagram-title">
+                  PDF · 121 passed, 0 failing, 3,925 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="8.26784 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-8.26784"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">3%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="PDF">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/pdf?state=pass#pdf-features">121</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/pdf?state=untested#pdf-features"
+                      >3,925</a
+                    ></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>PDF reader</small
+                ><a class="card-link" href="/coverage/pdf" aria-label="PDF details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="docx-card"
+              class="standard-card catalog-card"
+              data-category="Documents"
+              data-tags="ECMA-376"
+              data-search="docx docx documents ecma-376 wordprocessingml reader"
+            >
+              <div class="card-heading">
+                <h3 id="docx-card-title">DOCX</h3>
+                <a
+                  class="card-tag"
+                  href="https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+                  title="reference: ECMA-376 · DOCX 5th edition, December 2016"
+                  aria-label="reference: ECMA-376 · DOCX 5th edition, December 2016"
+                  ><span class="tag-prefix">reference:</span> ECMA-376<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="docx-diagram-title"
+              >
+                <title id="docx-diagram-title">
+                  DOCX · 53 passed, 0 failing, 10,043 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="1.45131 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-1.45131"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">0.5%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="DOCX">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/docx?state=pass#docx-features">53</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/docx?state=untested#docx-features"
+                      >10,043</a
+                    ></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>WordprocessingML reader</small
+                ><a class="card-link" href="/coverage/docx" aria-label="DOCX details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="pptx-card"
+              class="standard-card catalog-card"
+              data-category="Documents"
+              data-tags="ECMA-376"
+              data-search="pptx pptx documents ecma-376 presentationml reader"
+            >
+              <div class="card-heading">
+                <h3 id="pptx-card-title">PPTX</h3>
+                <a
+                  class="card-tag"
+                  href="https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+                  title="reference: ECMA-376 · PPTX 5th edition, December 2016"
+                  aria-label="reference: ECMA-376 · PPTX 5th edition, December 2016"
+                  ><span class="tag-prefix">reference:</span> ECMA-376<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="pptx-diagram-title"
+              >
+                <title id="pptx-diagram-title">
+                  PPTX · 49 passed, 0 failing, 8,375 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="1.60809 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-1.60809"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">0.6%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="PPTX">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/pptx?state=pass#pptx-features">49</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/pptx?state=untested#pptx-features"
+                      >8,375</a
+                    ></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>PresentationML reader</small
+                ><a class="card-link" href="/coverage/pptx" aria-label="PPTX details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="odt-card"
+              class="standard-card catalog-card"
+              data-category="Documents"
+              data-tags="ODF"
+              data-search="odt odt documents odf opendocument text reader"
+            >
+              <div class="card-heading">
+                <h3 id="odt-card-title">ODT</h3>
+                <a
+                  class="card-tag"
+                  href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html"
+                  title="reference: ODF · ODT OpenDocument 1.2"
+                  aria-label="reference: ODF · ODT OpenDocument 1.2"
+                  ><span class="tag-prefix">reference:</span> ODF<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="odt-diagram-title"
+              >
+                <title id="odt-diagram-title">
+                  ODT · 110 passed, 0 failing, 3,358 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="8.76892 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-8.76892"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">3.2%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="ODT">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/odt?state=pass#odt-features">110</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/odt?state=untested#odt-features"
+                      >3,358</a
+                    ></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>OpenDocument text reader</small
+                ><a class="card-link" href="/coverage/odt" aria-label="ODT details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="odp-card"
+              class="standard-card catalog-card"
+              data-category="Documents"
+              data-tags="ODF"
+              data-search="odp odp documents odf opendocument presentation reader"
+            >
+              <div class="card-heading">
+                <h3 id="odp-card-title">ODP</h3>
+                <a
+                  class="card-tag"
+                  href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html"
+                  title="reference: ODF · ODP OpenDocument 1.2"
+                  aria-label="reference: ODF · ODP OpenDocument 1.2"
+                  ><span class="tag-prefix">reference:</span> ODF<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="odp-diagram-title"
+              >
+                <title id="odp-diagram-title">
+                  ODP · 120 passed, 0 failing, 3,348 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="9.56610 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-9.56610"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">3.5%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="ODP">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/odp?state=pass#odp-features">120</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/odp?state=untested#odp-features"
+                      >3,348</a
+                    ></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>OpenDocument presentation reader</small
+                ><a class="card-link" href="/coverage/odp" aria-label="ODP details"
+                  >Details</a
                 >
               </div>
             </article>
@@ -1316,7 +1806,7 @@
                 aria-labelledby="csv-diagram-title"
               >
                 <title id="csv-diagram-title">
-                  CSV · 27 passed, 0 failing, 22 untested
+                  CSV · 49 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -1324,7 +1814,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="152.33519 276.46015"
+                  stroke-dasharray="276.46015 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -1333,10 +1823,10 @@
                   cy="60"
                   r="44"
                   stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-152.33519"
+                  stroke-dashoffset="-276.46015"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">55.1%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -1344,7 +1834,7 @@
               <ul class="chart-key" aria-label="CSV">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/csv?state=pass#csv-features">27</a></strong
+                    ><a href="/coverage/csv?state=pass#csv-features">49</a></strong
                   >
                 </li>
                 <li>
@@ -1354,7 +1844,7 @@
                 </li>
                 <li>
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                    ><a href="/coverage/csv?state=untested#csv-features">22</a></strong
+                    >0</strong
                   >
                 </li>
               </ul>
@@ -1399,7 +1889,7 @@
                 aria-labelledby="tsv-diagram-title"
               >
                 <title id="tsv-diagram-title">
-                  TSV · 9 passed, 0 failing, 7 untested
+                  TSV · 16 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -1407,7 +1897,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="155.50884 276.46015"
+                  stroke-dasharray="276.46015 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -1416,10 +1906,10 @@
                   cy="60"
                   r="44"
                   stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-155.50884"
+                  stroke-dashoffset="-276.46015"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">56.2%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -1427,7 +1917,7 @@
               <ul class="chart-key" aria-label="TSV">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/tsv?state=pass#tsv-features">9</a></strong
+                    ><a href="/coverage/tsv?state=pass#tsv-features">16</a></strong
                   >
                 </li>
                 <li>
@@ -1437,7 +1927,7 @@
                 </li>
                 <li>
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                    ><a href="/coverage/tsv?state=untested#tsv-features">7</a></strong
+                    >0</strong
                   >
                 </li>
               </ul>
@@ -1747,7 +2237,7 @@
                 aria-labelledby="ods-diagram-title"
               >
                 <title id="ods-diagram-title">
-                  ODS · 24 passed, 0 failing, 3,464 untested
+                  ODS · 36 passed, 0 failing, 3,452 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -1755,7 +2245,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="1.90225 276.46015"
+                  stroke-dasharray="2.85337 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -1764,10 +2254,10 @@
                   cy="60"
                   r="44"
                   stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-1.90225"
+                  stroke-dashoffset="-2.85337"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">0.7%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">1%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -1775,7 +2265,7 @@
               <ul class="chart-key" aria-label="ODS">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/ods?state=pass#ods-features">24</a></strong
+                    ><a href="/coverage/ods?state=pass#ods-features">36</a></strong
                   >
                 </li>
                 <li>
@@ -1786,7 +2276,7 @@
                 <li>
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
                     ><a href="/coverage/ods?state=untested#ods-features"
-                      >3,464</a
+                      >3,452</a
                     ></strong
                   >
                 </li>
@@ -1832,7 +2322,7 @@
                 aria-labelledby="xlsx-diagram-title"
               >
                 <title id="xlsx-diagram-title">
-                  XLSX · 11 passed, 0 failing, 12,098 untested
+                  XLSX · 52 passed, 0 failing, 12,057 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -1840,7 +2330,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="0.25114 276.46015"
+                  stroke-dasharray="1.18721 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -1849,10 +2339,10 @@
                   cy="60"
                   r="44"
                   stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-0.25114"
+                  stroke-dashoffset="-1.18721"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">0.1%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">0.4%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -1860,7 +2350,7 @@
               <ul class="chart-key" aria-label="XLSX">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/xlsx?state=pass#xlsx-features">11</a></strong
+                    ><a href="/coverage/xlsx?state=pass#xlsx-features">52</a></strong
                   >
                 </li>
                 <li>
@@ -1871,7 +2361,7 @@
                 <li>
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
                     ><a href="/coverage/xlsx?state=untested#xlsx-features"
-                      >12,098</a
+                      >12,057</a
                     ></strong
                   >
                 </li>

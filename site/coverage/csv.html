@@ -100,6 +100,12 @@
         <a href="/coverage/marked">Marked</a>
         <a href="/coverage/commonmark">CommonMark</a>
         <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
         <a href="/coverage/numpy">NumPy</a>
         <a href="/coverage/random">random</a>
         <a href="/coverage/datetime">datetime</a>
@@ -107,6 +113,7 @@
         <a href="/coverage/xml">XML</a>
         <a href="/coverage/csv" aria-current="page">CSV</a>
         <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/compression">Compression</a>
         <a href="/coverage/struct">struct</a>
         <a href="/coverage/gnumeric">Gnumeric XML</a>
         <a href="/coverage/ods">ODS</a>
@@ -147,8 +154,8 @@
           <div>
             <h1 id="csv-title">RFC 4180 rules and checks</h1>
             <p>
-              <strong>Stale run · source inputs changed</strong> · 2026-12-16 ·
-              <code>3dac826ecbeb</code><br />Compiler hash unavailable · Runner hash
+              <strong>Saved run · current inputs unverified</strong> · 2026-12-26 ·
+              <code>74193c5909cc</code><br />Compiler hash unavailable · Runner hash
               unavailable
             </p>
             <p>
@@ -156,7 +163,7 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>27 / 49 inventory features passed.</strong> 0 failing · 22
+              <strong>49 / 49 inventory features passed.</strong> 0 failing · 0
               untested.
             </p>
             <nav class="report-links" aria-label="CSV evidence">
@@ -171,37 +178,36 @@
               <p>
                 Selected RFC 4180 section 2 ASCII ABNF and equal-width validation checks
                 use independent fields and legal output bytes. API-only empty-input and
-                roundtrip conventions earn no conformance credit. This is a strict
-                selected profile of an Informational RFC, not full specification
-                coverage; header semantics, MIME parameters and charset handling are
-                unmeasured.
+                roundtrip conventions earn no conformance credit. Header and charset
+                checks cover explicit header choices and the UTF-8 and US-ASCII
+                profiles.
               </p>
-              <p>27 / 27 cases passed, 0 failed.</p>
-              <p>TypeScript frontend / frozen C ZX interpreter</p>
+              <p>49 / 49 cases passed, 0 failed.</p>
+              <p>TypeScript language / frozen C ZX interpreter</p>
               <p class="digest">
                 Frozen compiler SHA-256
                 <code
-                  >0f4b214e930b722283040e482ee54046ccea3c73aae515df6e0045d8694fdd84</code
+                  >13a1bd24e5a5cd2343ca9515ed0c861f4cbb1bda6baa5cd5b04b60539b6c6349</code
                 >
               </p>
               <p class="digest">
                 Frozen runner SHA-256
                 <code
-                  >829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474</code
+                  >1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832</code
                 >
               </p>
 
               <p class="depth-links">
                 <a href="/coverage/csv?depth=single#csv-features"
-                  >27 with one registered case</a
+                  >49 with one registered case</a
                 >
               </p>
               <p>Targets · typescript/zx</p>
               <p>Changes · No previous comparable run</p>
 
               <p class="measurement">
-                <time datetime="2026-12-16T22:46:57.473884Z"
-                  >2026-12-16 22:46:57.473884 UTC</time
+                <time datetime="2026-12-26T01:44:30.508415Z"
+                  >2026-12-26 01:44:30.508415 UTC</time
                 >
                 ·
                 <a
@@ -232,7 +238,7 @@
               aria-labelledby="csv-diagram-title"
             >
               <title id="csv-diagram-title">
-                Inventory · 27 passed, 0 failing, 22 untested
+                Inventory · 49 passed, 0 failing, 0 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -240,7 +246,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="152.33519 276.46015"
+                stroke-dasharray="276.46015 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -249,16 +255,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-152.33519"
+                stroke-dashoffset="-276.46015"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">55.1%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  ><a href="/coverage/csv?state=pass#csv-features">27</a></strong
+                  ><a href="/coverage/csv?state=pass#csv-features">49</a></strong
                 >
               </li>
               <li>
@@ -266,7 +272,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  ><a href="/coverage/csv?state=untested#csv-features">22</a></strong
+                  >0</strong
                 >
               </li>
             </ul>
@@ -323,14 +329,13 @@
                     >13</a
                   >
                 </td>
-                <td data-label="Passing">0</td>
-                <td data-label="Failing">0</td>
-                <td data-label="Untested">
-                  <a
-                    href="/coverage/csv?state=untested&amp;category=Grammar#csv-features"
+                <td data-label="Passing">
+                  <a href="/coverage/csv?state=pass&amp;category=Grammar#csv-features"
                     >13</a
                   >
                 </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Record rules</th>
@@ -340,14 +345,14 @@
                     >7</a
                   >
                 </td>
-                <td data-label="Passing">0</td>
-                <td data-label="Failing">0</td>
-                <td data-label="Untested">
+                <td data-label="Passing">
                   <a
-                    href="/coverage/csv?state=untested&amp;category=Record+rules#csv-features"
+                    href="/coverage/csv?state=pass&amp;category=Record+rules#csv-features"
                     >7</a
                   >
                 </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Media type</th>
@@ -356,14 +361,14 @@
                     >2</a
                   >
                 </td>
-                <td data-label="Passing">0</td>
-                <td data-label="Failing">0</td>
-                <td data-label="Untested">
+                <td data-label="Passing">
                   <a
-                    href="/coverage/csv?state=untested&amp;category=Media+type#csv-features"
+                    href="/coverage/csv?state=pass&amp;category=Media+type#csv-features"
                     >2</a
                   >
                 </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
               </tr>
             </tbody>
           </table>
@@ -383,7 +388,7 @@
                 <th scope="row">TypeScript · ZX</th>
                 <td>
                   <a href="/coverage/csv?outcome=typescript%2Fzx%3Apass#csv-features"
-                    >27</a
+                    >49</a
                   >
                 </td>
                 <td>0</td>
@@ -428,7 +433,7 @@
             <label
               >Case coverage<select id="csv-depth">
                 <option value="all">All cases</option>
-                <option value="single">With one registered case (27)</option>
+                <option value="single">With one registered case (49)</option>
               </select></label
             >
             <label
@@ -479,7 +484,7 @@
                 >Selected fixture inventory (canonical JSON digest)</a
               ><code class="digest"
                 >SHA-256
-                dc01fd283a9c0ff5c1668432b0f1665e22461b725391172fd93aa35152042c69</code
+                c01af9a17e9d52f5096901aa0ae8f1ce3d39d90b947e6e8b5654e0355e70ab25</code
               >
             </li>
           </ul>
@@ -496,7 +501,7 @@
           </ul>
         </details>
         <p class="muted">
-          Measured checkout base <code>3dac826ecbeb922c8584136126333e029ea59984</code>.
+          Measured checkout base <code>74193c5909cc887b27dcde5ab4bd727b4690e8de</code>.
           Local source changes, where present, are identified by exact input hashes
           below. This is a saved local measurement, not a CI result.
         </p>
@@ -505,34 +510,34 @@
           <ul class="evidence">
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.c"
                 >modules/csv/csv.c</a
               ><code class="digest"
                 >SHA-256
-                62419e2fe5796301a8f18f06c975d06a50be5348d35010d76e074abe1d490135</code
+                956266b08f803bbb09fb768e1913d427a56a39179d31f193ab12124773b2629e</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c.d.ts"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.c.d.ts"
                 >modules/csv/csv.c.d.ts</a
               ><code class="digest"
                 >SHA-256
-                450845e2292218a021abc0ae90c6d4363b68c203ca828bacd95048868d001901</code
+                5c9585f60af68fa76a4363635744ac5e387a783ab77be74488d2e9a06c6eb925</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.ts"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.ts"
                 >modules/csv/csv.ts</a
               ><code class="digest"
                 >SHA-256
-                dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9</code
+                611b81a598118cd84d9bcf5f27dcbb6fe52dcde50ec07a0f25d54e29cb46b671</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv_rfc4180.h"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv_rfc4180.h"
                 >modules/csv/csv_rfc4180.h</a
               ><code class="digest"
                 >SHA-256
@@ -541,16 +546,16 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/zx-package.json"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/zx-package.json"
                 >modules/csv/zx-package.json</a
               ><code class="digest"
                 >SHA-256
-                96f968ed295405f021341494a0d2891ea0be32d9a0071434dd059d50bfd13a46</code
+                2888340f8a2d8225c6cdcb83320fcb5e3fc64a28745609de2a68b6eff5b58601</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/rope.h"
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/rope.h"
                 >modules/text/rope.h</a
               ><code class="digest"
                 >SHA-256
@@ -558,17 +563,24 @@
               >
             </li>
             <li>
-              <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/src/compiler/c99/include/ziran_value.h"
-                >src/compiler/c99/include/ziran_value.h</a
-              ><code class="digest"
+              <code>src/compiler/frontends/c99/include/ziran_value.h</code> · local
+              source changes<code class="digest"
                 >SHA-256
-                5b7f52ff49422072fdb83128ee6d2e55b26cb1b734034c6e1edc5ed83ac2ac1d</code
+                23986aeecca1b92b67bba2c488186157f9a4ffb8d9cc0d3af5180f6653e6aba7</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/office-pins.json"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/csv/inventory.json"
+                >tests/coverage/csv/inventory.json</a
+              ><code class="digest"
+                >SHA-256
+                5952f63fa43e72e3c364e477eda9f172a7b40e693a0589cdfc5f2d66f03491f5</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/formats/office-pins.json"
                 >tests/coverage/standards/formats/office-pins.json</a
               ><code class="digest"
                 >SHA-256
@@ -577,20 +589,29 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats.py"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/formats.py"
                 >tests/coverage/standards/formats.py</a
               ><code class="digest"
                 >SHA-256
-                e385a676ac0ffbf389361ffc5f393e3385e9334e486092842ccbbee847bca1d2</code
+                670548efbe3d80337df8cc3bcf46c378956bcc10f8447dc82671ec40df8804d9</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/office.py"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/office.py"
                 >tests/coverage/standards/office.py</a
               ><code class="digest"
                 >SHA-256
                 09cee514044a5d1fcc8aeb56fcae83dd9194de4d6fb9ac444ed827ca5870d7e7</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/refresh_formats.py"
+                >tests/coverage/standards/refresh_formats.py</a
+              ><code class="digest"
+                >SHA-256
+                7cc150cd0ea400c0e46d7449a6dfac59a468f93ff2ab7f360b2abeede83642a0</code
               >
             </li>
           </ul>
@@ -620,7 +641,7 @@
               "version": "RFC 4180 §2",
               "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
               "definitions": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "sha256": "dc01fd283a9c0ff5c1668432b0f1665e22461b725391172fd93aa35152042c69",
+              "sha256": "c01af9a17e9d52f5096901aa0ae8f1ce3d39d90b947e6e8b5654e0355e70ab25",
               "license": "See referenced specification and repository licenses"
             }
           ],
@@ -641,7 +662,7 @@
               "passing": 19,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100.0
+              "tested_percent": 100
             },
             "Export": {
               "total": 8,
@@ -649,105 +670,111 @@
               "passing": 8,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100.0
+              "tested_percent": 100
             },
             "Grammar": {
               "total": 13,
-              "tested": 0,
-              "passing": 0,
+              "tested": 13,
+              "passing": 13,
               "failing": 0,
-              "untested": 13,
-              "tested_percent": 0.0
+              "untested": 0,
+              "tested_percent": 100
             },
             "Record rules": {
               "total": 7,
-              "tested": 0,
-              "passing": 0,
+              "tested": 7,
+              "passing": 7,
               "failing": 0,
-              "untested": 7,
-              "tested_percent": 0.0
+              "untested": 0,
+              "tested_percent": 100
             },
             "Media type": {
               "total": 2,
-              "tested": 0,
-              "passing": 0,
+              "tested": 2,
+              "passing": 2,
               "failing": 0,
-              "untested": 2,
-              "tested_percent": 0.0
+              "untested": 0,
+              "tested_percent": 100
             }
           },
           "summary": {
             "features": 49,
-            "tested_features": 27,
-            "untested_features": 22,
-            "tested_feature_percent": 55.1,
-            "cases": 27,
-            "passed": 27,
+            "tested_features": 49,
+            "untested_features": 0,
+            "tested_feature_percent": 100,
+            "cases": 49,
+            "passed": 49,
             "failed": 0,
-            "case_pass_percent": 100.0,
-            "inventory_complete": false,
+            "case_pass_percent": 100,
+            "inventory_complete": true,
             "backends": {
               "typescript/zx": {
-                "passed": 27,
+                "passed": 49,
                 "failed": 0
               }
             },
             "requirement_inventory_complete": false
           },
           "shards": {
-            "features": ["/assets/coverage/csv/features-0.json?v=e10f95ce12404677"],
-            "results": ["/assets/coverage/csv/results-0.json?v=2616d7d204021541"]
+            "features": ["/assets/coverage/csv/features-0.json?v=4974d6be6b8af62a"],
+            "results": ["/assets/coverage/csv/results-0.json?v=a6923327fbc99459"]
           }
         },
         "measurements": {
           "csv": {
-            "commit": "3dac826ecbeb922c8584136126333e029ea59984",
+            "commit": "74193c5909cc887b27dcde5ab4bd727b4690e8de",
             "inputs": [
               {
                 "path": "modules/csv/csv.c",
-                "sha256": "62419e2fe5796301a8f18f06c975d06a50be5348d35010d76e074abe1d490135",
+                "sha256": "956266b08f803bbb09fb768e1913d427a56a39179d31f193ab12124773b2629e",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.c"
               },
               {
                 "path": "modules/csv/csv.c.d.ts",
-                "sha256": "450845e2292218a021abc0ae90c6d4363b68c203ca828bacd95048868d001901",
+                "sha256": "5c9585f60af68fa76a4363635744ac5e387a783ab77be74488d2e9a06c6eb925",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c.d.ts"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.c.d.ts"
               },
               {
                 "path": "modules/csv/csv.ts",
-                "sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+                "sha256": "611b81a598118cd84d9bcf5f27dcbb6fe52dcde50ec07a0f25d54e29cb46b671",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.ts"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.ts"
               },
               {
                 "path": "modules/csv/csv_rfc4180.h",
                 "sha256": "3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv_rfc4180.h"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv_rfc4180.h"
               },
               {
                 "path": "modules/csv/zx-package.json",
-                "sha256": "96f968ed295405f021341494a0d2891ea0be32d9a0071434dd059d50bfd13a46",
+                "sha256": "2888340f8a2d8225c6cdcb83320fcb5e3fc64a28745609de2a68b6eff5b58601",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/zx-package.json"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/zx-package.json"
               },
               {
                 "path": "modules/text/rope.h",
                 "sha256": "5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/rope.h"
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/rope.h"
               },
               {
-                "path": "src/compiler/c99/include/ziran_value.h",
-                "sha256": "5b7f52ff49422072fdb83128ee6d2e55b26cb1b734034c6e1edc5ed83ac2ac1d",
+                "path": "src/compiler/frontends/c99/include/ziran_value.h",
+                "sha256": "23986aeecca1b92b67bba2c488186157f9a4ffb8d9cc0d3af5180f6653e6aba7",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "tests/coverage/csv/inventory.json",
+                "sha256": "5952f63fa43e72e3c364e477eda9f172a7b40e693a0589cdfc5f2d66f03491f5",
                 "modified": false,
                 "tracked": true
               },
@@ -759,7 +786,7 @@
               },
               {
                 "path": "tests/coverage/standards/formats.py",
-                "sha256": "e385a676ac0ffbf389361ffc5f393e3385e9334e486092842ccbbee847bca1d2",
+                "sha256": "670548efbe3d80337df8cc3bcf46c378956bcc10f8447dc82671ec40df8804d9",
                 "modified": false,
                 "tracked": true
               },
@@ -768,14 +795,20 @@
                 "sha256": "09cee514044a5d1fcc8aeb56fcae83dd9194de4d6fb9ac444ed827ca5870d7e7",
                 "modified": false,
                 "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/refresh_formats.py",
+                "sha256": "7cc150cd0ea400c0e46d7449a6dfac59a468f93ff2ab7f360b2abeede83642a0",
+                "modified": false,
+                "tracked": true
               }
             ],
-            "generated_at": "2026-12-16T22:46:57.473884Z",
+            "generated_at": "2026-12-26T01:44:30.508415Z",
             "artifacts": {
-              "compiler": "0f4b214e930b722283040e482ee54046ccea3c73aae515df6e0045d8694fdd84",
-              "runner": "829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474"
+              "compiler": "13a1bd24e5a5cd2343ca9515ed0c861f4cbb1bda6baa5cd5b04b60539b6c6349",
+              "runner": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832"
             },
-            "execution": "TypeScript frontend / frozen C ZX interpreter"
+            "execution": "TypeScript language / frozen C ZX interpreter"
           }
         },
         "groups": {
@@ -783,7 +816,8 @@
             "title": "with one registered case",
             "indices": [
               0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-              21, 22, 23, 24, 25, 26
+              21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38,
+              39, 40, 41, 42, 43, 44, 45, 46, 47, 48
             ]
           }
         }

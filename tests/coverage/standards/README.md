@@ -36,9 +36,9 @@ their existing grammar inventories and saved measurements.
   checks ASCII TEXTDATA, CRLF records, equal field counts and doubled quotes.
   The API treats empty input as no records and quotes a single empty field,
   preserving its distinction from no records on a parse/write round trip.
-  MIME parameters, header semantics, charset negotiation and RFC 7111 fragments
-  remain outside this selected inventory. RFC 4180 is Informational.
-- TSV: nine selected
+  Explicit header and charset checks cover UTF-8 and US-ASCII. RFC 7111
+  fragments remain outside the inventory. RFC 4180 is Informational.
+- TSV: nine file checks plus seven grammar and media type checks against the
   [IANA text/tab-separated-values](https://www.iana.org/assignments/media-types/text/tab-separated-values)
   checks through explicit `parseTsv` / `formatTsv` operations. Quotes remain
   literal; the separate generic quoted dialect receives no conformance credit.
@@ -64,21 +64,32 @@ After deliberately updating a fixture, review the independent expected values
 and use `--record` to renew its digest after schema validation. Each measurement
 checks the authored parts against these digests without requiring the network.
 
-Run via `desktop_run(project=ziran)` under the shared build lock:
+Run via `desktop_run(project=ziran)`. To refresh the document reports, run
+these commands in order. The site generator validates saved feature IDs,
+backend evidence, results and source hashes before writing the pages.
 
 ```sh
-flock /tmp/zx01-perf.aI5Mzl3l/bench.lock npm run coverage:formats -- --output /tmp/ziran-formats.json
+npm run coverage:documents -- --output "$TMPDIR/document-coverage.json"
+python3 scripts/site_coverage.py documents --report "$TMPDIR/document-coverage.json"
+```
+
+`--require-complete` additionally requires every pinned feature to pass. Use
+`--inventory-only` to list the checked-in inventories without invoking readers.
+For the broader formats group, including compression and Gnumeric, run
+
+```sh
+npm run coverage:formats -- --output /tmp/ziran-formats.json
 ```
 
 The registry includes `coverage:commonmark`, `coverage:gfm`, `coverage:csv`,
 `coverage:tsv`, `coverage:gnumeric`, `coverage:ods` and `coverage:xlsx`.
-`coverage:formats` runs all seven serially. Add
+`coverage:formats` runs these suites and the document readers serially. Add
 `--inventory-only` to enumerate the selected scopes without behavior measurements.
 Standalone reports can update the saved site:
 
 ```sh
-flock /tmp/zx01-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites csv tsv gnumeric ods xlsx --output /tmp/ziran-format-site.json --site
-flock /tmp/zx01-perf.aI5Mzl3l/bench.lock python3 scripts/site_coverage.py render
+python3 tests/coverage/standards/formats.py --suites csv tsv gnumeric ods xlsx --output /tmp/ziran-format-site.json --site
+python3 scripts/site_coverage.py render
 ```
 
 The standalone runner accepts `--suites csv tsv` for a focused run;

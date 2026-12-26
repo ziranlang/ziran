@@ -100,6 +100,12 @@
         <a href="/coverage/marked">Marked</a>
         <a href="/coverage/commonmark">CommonMark</a>
         <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
         <a href="/coverage/numpy">NumPy</a>
         <a href="/coverage/random">random</a>
         <a href="/coverage/datetime">datetime</a>
@@ -107,6 +113,7 @@
         <a href="/coverage/xml">XML</a>
         <a href="/coverage/csv">CSV</a>
         <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/compression">Compression</a>
         <a href="/coverage/struct">struct</a>
         <a href="/coverage/gnumeric">Gnumeric XML</a>
         <a href="/coverage/ods" aria-current="page">ODS</a>
@@ -147,8 +154,8 @@
           <div>
             <h1 id="ods-title">ODS · schema and checks</h1>
             <p>
-              <strong>Stale run · source inputs changed</strong> · 2026-12-16 ·
-              <code>3dac826ecbeb</code><br />Compiler hash unavailable · Runner hash
+              <strong>Saved run · current inputs unverified</strong> · 2026-12-26 ·
+              <code>74193c5909cc</code><br />Compiler hash unavailable · Runner hash
               unavailable
             </p>
             <p>
@@ -156,8 +163,8 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>24 / 3,488 schema entries and checks passed.</strong> 0 failing ·
-              3,464 untested.
+              <strong>36 / 3,488 schema entries and checks passed.</strong> 0 failing ·
+              3,452 untested.
             </p>
             <nav class="report-links" aria-label="ODS evidence">
               <a href="#ods-features">Search inventory</a>
@@ -176,7 +183,7 @@
                 examples leave charts, encryption and most OpenFormula functions
                 untested.
               </p>
-              <p>24 / 24 cases passed, 0 failed.</p>
+              <p>36 / 36 cases passed, 0 failed.</p>
               <p>
                 The inventory combines schema declarations and file checks from
                 <a
@@ -184,28 +191,30 @@
                   >OpenDocument 1.2</a
                 >
                 on the Linux libspreadsheet service. Import and export are measured
-                separately.
+                separately. The portable workbook module also reads modified documents
+                on ZX.
               </p>
               <p>
                 TypeScript client on the C ZX interpreter with the Linux libspreadsheet
-                1.12.57 provider.
+                1.12.57 provider. Also opens original and modified packages with the
+                portable C99 spreadsheet module on ZX.
               </p>
               <p class="digest">
                 Frozen compiler SHA-256
                 <code
-                  >0f4b214e930b722283040e482ee54046ccea3c73aae515df6e0045d8694fdd84</code
+                  >13a1bd24e5a5cd2343ca9515ed0c861f4cbb1bda6baa5cd5b04b60539b6c6349</code
                 >
               </p>
               <p class="digest">
                 Frozen runner SHA-256
                 <code
-                  >829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474</code
+                  >1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832</code
                 >
               </p>
               <p class="digest">
                 Frozen image SHA-256
                 <code
-                  >1ea670432add142927882b05f0ca32e37a713fbd3943c75f9ba6e7f9702e2656</code
+                  >c9fa2de8b5556036b307f881edbe47ca1d37e70cc6c815a77312cde2e4b1e9e8</code
                 >
               </p>
               <p class="digest">
@@ -227,23 +236,111 @@
                 >
               </p>
               <p class="digest">
+                Frozen schema.rng/table-table-attlist/attribute:table:name SHA-256
+                <code
+                  >7fe4c64715870447648279c6f48284a49e340a608584d2e16d607cfcdb9130e1</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/table-table-cell-attlist/attribute:table:formula
+                SHA-256
+                <code
+                  >4600a48758228f74a8eed5f427f27f669781b384327f9a6bcf6ec822b0fd2496</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/table-table-cell-attlist/attribute:table:number-columns-repeated
+                SHA-256
+                <code
+                  >4d66a4dd9fa52368875dd70d85eee97347dd9785b4a4dc36f76e9786e90f45fb</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/table-table-cell-attlist/attribute:table:style-name
+                SHA-256
+                <code
+                  >166ea9f0a70275dbfe2163af288a03ef45eda65127a905bca6b6b618eb1b32da</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/table-table-cell-attlist-extra/attribute:table:number-columns-spanned
+                SHA-256
+                <code
+                  >ad421e66ceb9b186e7bda0450f14efab34f16590d7d64d9ce60d54b3b6636b78</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/table-table-row-attlist/attribute:table:visibility
+                SHA-256
+                <code
+                  >ede749208ddfc05af64fdff471b49dbb1c5d92907a1570dc1b962697e7b97302</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/common-decimal-places-attlist/attribute:number:decimal-places
+                SHA-256
+                <code
+                  >d8df492e6d5558eb3868508be79b61f96d90029ce3fd85c09e71120435ccd36e</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                schema.rng/common-value-and-type-attlist/attribute:office:boolean-value
+                SHA-256
+                <code
+                  >985daf1d3fd5617f5996998bb478d5e3f34f962c952b7499cb6c6d2a856b158a</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/common-value-and-type-attlist/attribute:office:value
+                SHA-256
+                <code
+                  >380095feae9ce95ec8e965907aa83ad5d4a0c5f66bed3ca7d53a132692647533</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/style-text-properties-attlist/attribute:fo:font-weight
+                SHA-256
+                <code
+                  >cbf3dfae288d878350fadbc82b05fb06830165cb8c6df85bc627bc96f4e570f5</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/text-p/element:text:p SHA-256
+                <code
+                  >db0160075c097cea95227c1cf1ae9152eaf29fbdaacaaec0f2a18540221e33bf</code
+                >
+              </p>
+              <p class="digest">
+                Frozen schema.rng/table-table-cell/element:table:table-cell SHA-256
+                <code
+                  >51010581c55deabf0f964f1df5998abecb43cb18bd577ddc9ac3c9d7940f31fe</code
+                >
+              </p>
+              <p class="digest">
                 Frozen output SHA-256
                 <code
-                  >96bda661d7ce02b22e67e1c56cf11d2eeeb4ad73d18afc90fe6cfdbfe6bf0159</code
+                  >dab62f092a2bf29d29ff48e21cb053505d6307a321ae28b245105cd0ebbccffe</code
                 >
               </p>
 
               <p class="depth-links">
                 <a href="/coverage/ods?depth=single#ods-features"
-                  >24 with one registered case</a
+                  >36 with one registered case</a
                 >
               </p>
-              <p>Targets · typescript/zx-libspreadsheet</p>
-              <p>Changes · No previous comparable run</p>
+              <p>Targets · typescript/zx-libspreadsheet, typescript/zx-spreadsheet</p>
+              <p>
+                Changes · 13 comparable cases since 2026-12-16 · 0 regressed · 0
+                recovered · 12 added · 0 removed
+              </p>
 
               <p class="measurement">
-                <time datetime="2026-12-16T22:46:58.486704Z"
-                  >2026-12-16 22:46:58.486704 UTC</time
+                <time datetime="2026-12-26T01:44:51.179919Z"
+                  >2026-12-26 01:44:51.179919 UTC</time
                 >
                 ·
                 <a
@@ -274,7 +371,7 @@
               aria-labelledby="ods-diagram-title"
             >
               <title id="ods-diagram-title">
-                Inventory · 24 passed, 0 failing, 3,464 untested
+                Inventory · 36 passed, 0 failing, 3,452 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -282,7 +379,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="1.90225 276.46015"
+                stroke-dasharray="2.85337 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -291,16 +388,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-1.90225"
+                stroke-dashoffset="-2.85337"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">0.7%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">1%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Inventory">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  ><a href="/coverage/ods?state=pass#ods-features">24</a></strong
+                  ><a href="/coverage/ods?state=pass#ods-features">36</a></strong
                 >
               </li>
               <li>
@@ -308,7 +405,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  ><a href="/coverage/ods?state=untested#ods-features">3,464</a></strong
+                  ><a href="/coverage/ods?state=untested#ods-features">3,452</a></strong
                 >
               </li>
             </ul>
@@ -365,12 +462,17 @@
                     >3,423</a
                   >
                 </td>
-                <td data-label="Passing">0</td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/ods?state=pass&amp;category=schema.rng#ods-features"
+                    >12</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">
                   <a
                     href="/coverage/ods?state=untested&amp;category=schema.rng#ods-features"
-                    >3,423</a
+                    >3,411</a
                   >
                 </td>
               </tr>
@@ -415,6 +517,16 @@
                 </td>
                 <td>0</td>
               </tr>
+              <tr>
+                <th scope="row">TypeScript · ZX · portable spreadsheet</th>
+                <td>
+                  <a
+                    href="/coverage/ods?outcome=typescript%2Fzx-spreadsheet%3Apass#ods-features"
+                    >23</a
+                  >
+                </td>
+                <td>0</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -454,7 +566,7 @@
             <label
               >Case coverage<select id="ods-depth">
                 <option value="all">All cases</option>
-                <option value="single">With one registered case (24)</option>
+                <option value="single">With one registered case (36)</option>
               </select></label
             >
             <label
@@ -464,6 +576,9 @@
                 <option value="fail">Failed</option>
                 <option value="typescript/zx-libspreadsheet:pass">
                   typescript/zx-libspreadsheet · passed
+                </option>
+                <option value="typescript/zx-spreadsheet:pass">
+                  typescript/zx-spreadsheet · passed
                 </option>
               </select></label
             >
@@ -551,7 +666,7 @@
         </details>
 
         <p class="muted">
-          Measured checkout base <code>3dac826ecbeb922c8584136126333e029ea59984</code>.
+          Measured checkout base <code>74193c5909cc887b27dcde5ab4bd727b4690e8de</code>.
           Local source changes, where present, are identified by exact input hashes
           below. This is a saved local measurement, not a CI result.
         </p>
@@ -560,7 +675,88 @@
           <ul class="evidence">
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/decimal.h"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.c"
+                >modules/csv/csv.c</a
+              ><code class="digest"
+                >SHA-256
+                956266b08f803bbb09fb768e1913d427a56a39179d31f193ab12124773b2629e</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.c.d.ts"
+                >modules/csv/csv.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                5c9585f60af68fa76a4363635744ac5e387a783ab77be74488d2e9a06c6eb925</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.ts"
+                >modules/csv/csv.ts</a
+              ><code class="digest"
+                >SHA-256
+                611b81a598118cd84d9bcf5f27dcbb6fe52dcde50ec07a0f25d54e29cb46b671</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv_rfc4180.h"
+                >modules/csv/csv_rfc4180.h</a
+              ><code class="digest"
+                >SHA-256
+                3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/zx-package.json"
+                >modules/csv/zx-package.json</a
+              ><code class="digest"
+                >SHA-256
+                2888340f8a2d8225c6cdcb83320fcb5e3fc64a28745609de2a68b6eff5b58601</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/axis.h"
+                >modules/formula/axis.h</a
+              ><code class="digest"
+                >SHA-256
+                cae5e8cfd95bb2174c2a3b06d8dc7db1c283e20f0f052c751df38b151ade6bf2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/calculate.c"
+                >modules/formula/calculate.c</a
+              ><code class="digest"
+                >SHA-256
+                b5f5fbdc6eb6a44838edb218c89e8861525f37af28f985b55ba41069639450d6</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/calculate.d.ts"
+                >modules/formula/calculate.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                ad22bb455304473ba3618f100f8f3fb8017aaf8b1771b677c8a4f5ce76d7adcc</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/dates.h"
+                >modules/formula/dates.h</a
+              ><code class="digest"
+                >SHA-256
+                d43f3a742c00d1b2005c4de61f23575624cd509dc5981792af1d9c91f4e73d82</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/decimal.h"
                 >modules/formula/decimal.h</a
               ><code class="digest"
                 >SHA-256
@@ -569,7 +765,322 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/dialogs.c"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/decimal_digits.h"
+                >modules/formula/decimal_digits.h</a
+              ><code class="digest"
+                >SHA-256
+                4db0030c3dd12eff941a3019ff9f108a8462413572f26afd2875d7aac057bbf7</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/engine.h"
+                >modules/formula/engine.h</a
+              ><code class="digest"
+                >SHA-256
+                64af63122dca012a58ef80fc1abb4e657a26e6524bab768268ce562e15ee42eb</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/evaluate.c"
+                >modules/formula/evaluate.c</a
+              ><code class="digest"
+                >SHA-256
+                66379ed0b2c4deba947f3d0c04333014951e78ddf98a315101b6fdb5c7dd3a6d</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/format.c"
+                >modules/formula/format.c</a
+              ><code class="digest"
+                >SHA-256
+                71bcaaab021cb562cc0ab43f9616542355914eb8370270d692b37d6f8f813460</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/collect.c"
+                >modules/formula/functions/collect.c</a
+              ><code class="digest"
+                >SHA-256
+                fc5a4a5b26615440a87b9ee45b4e2476ea587729dd8ea47be3e500f969ed6bcb</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/condition.c"
+                >modules/formula/functions/condition.c</a
+              ><code class="digest"
+                >SHA-256
+                2c6ac445c487ea8640f104325ecf5fa5692a801ab39c783ac51f13927b48a3b1</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/dates.c"
+                >modules/formula/functions/dates.c</a
+              ><code class="digest"
+                >SHA-256
+                7553c33f03309b881b17109f311de328a41bf5b167415512c12b8e882f845780</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/functions.h"
+                >modules/formula/functions/functions.h</a
+              ><code class="digest"
+                >SHA-256
+                8a740b9c5c7357c7fde0595d6f2ba73f38f793b7c87f85beb5133f229dc5ee18</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/gamma.c"
+                >modules/formula/functions/gamma.c</a
+              ><code class="digest"
+                >SHA-256
+                e47a0fd3dda646f94409425435283f2238065bdda7baacfc2c7f47e7040123ce</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/information.c"
+                >modules/formula/functions/information.c</a
+              ><code class="digest"
+                >SHA-256
+                7f4b69dbea5970f1312a420d4ec480608da474b2231526f0a7ce59af2084799b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/known.c"
+                >modules/formula/functions/known.c</a
+              ><code class="digest"
+                >SHA-256
+                57139b62872aa60af1f9efd016ec2f1b243c51cba155a339888fe9a329016f08</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/logic.c"
+                >modules/formula/functions/logic.c</a
+              ><code class="digest"
+                >SHA-256
+                4a62906e79ae9969f9a14ae63fc2e9e191acb9c0dc86768e7614d0d25d9fb71f</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/lookup.c"
+                >modules/formula/functions/lookup.c</a
+              ><code class="digest"
+                >SHA-256
+                afb555cf0b43a36e931d434e34efcba5f828c7030b41f912f73ee1aa211b27ee</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/math.c"
+                >modules/formula/functions/math.c</a
+              ><code class="digest"
+                >SHA-256
+                d41a3e61fbf31be4b68907e14957a25d0eea58a011e6a033c1cbf27fc8b45775</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/statistics.c"
+                >modules/formula/functions/statistics.c</a
+              ><code class="digest"
+                >SHA-256
+                837ce1418fe84f6dabe8ed1fa6e82b534126889b40573c915a4abb0ffc13b6bf</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/table.c"
+                >modules/formula/functions/table.c</a
+              ><code class="digest"
+                >SHA-256
+                feff08af6247665dd5593565347fcd6dcfeabbc38a5b821f4a270704aa76e85f</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/text.c"
+                >modules/formula/functions/text.c</a
+              ><code class="digest"
+                >SHA-256
+                e152e0c20e54b7d087d09dd9ec2c1061affce503e504d7ea50bc3bf36a435ab0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/integer.c"
+                >modules/formula/integer.c</a
+              ><code class="digest"
+                >SHA-256
+                1fa8eaff967c3d04976db248c947c0a8efb8940a78eaabb2acf7ab57bf5dcdeb</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/integer.c.d.ts"
+                >modules/formula/integer.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                973b900b9406c05e6d16960adedd5f94f0d275fda95081b46d0a48a9e99aecdb</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/integer.ts"
+                >modules/formula/integer.ts</a
+              ><code class="digest"
+                >SHA-256
+                436e833db9d10754038ab0c6b812a5d6c679ecae94758e368011617bccadb652</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/internal.h"
+                >modules/formula/internal.h</a
+              ><code class="digest"
+                >SHA-256
+                fe795e716700c100a4ea033147ce1b7d1ea961d5f0bb5f0d0ad7135501243241</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/number.c"
+                >modules/formula/number.c</a
+              ><code class="digest"
+                >SHA-256
+                b8f64b52287288203fa3a124fcbdecf85f90b7450f4d85ebda6b23e57f520c0e</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/number.c.d.ts"
+                >modules/formula/number.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                4b33dd64555ece8d518d640d85ecad46ae0ef417f17b7509a0eac19afe8d5e96</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/number.ts"
+                >modules/formula/number.ts</a
+              ><code class="digest"
+                >SHA-256
+                01c5c00943129e86706752467302b3da7ecceef2972ef33ba84f7c3f42d376c3</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/parse.c"
+                >modules/formula/parse.c</a
+              ><code class="digest"
+                >SHA-256
+                d041fbe5ad7ea611536dd6275b075e13eb40d144854b6c9b3c92a04c06742bb1</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/reference.c"
+                >modules/formula/reference.c</a
+              ><code class="digest"
+                >SHA-256
+                1788838b2c1af1d829fe199e47be85ceda4737bcc345f7b292fd526c0879818b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/reference.c.d.ts"
+                >modules/formula/reference.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                c902e24dd2058e041a44444ebba9ed4d65732601138de064ff4be3198842a5d4</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/reference.d.ts"
+                >modules/formula/reference.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                7eda66b73218bec99e03ae0db8c30f906b86d64d74c0bcb36d5d7338c192ebaf</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/reference.h"
+                >modules/formula/reference.h</a
+              ><code class="digest"
+                >SHA-256
+                c7919b76822429a833caf287028f070b4630e7e7824c586d382f62b96a2eed6d</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/reference.ts"
+                >modules/formula/reference.ts</a
+              ><code class="digest"
+                >SHA-256
+                2fc864b4fa74968e1652c1fa618e03a2e1bc28c2a857a6a1fb6c196bca516537</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/rewrite.c"
+                >modules/formula/rewrite.c</a
+              ><code class="digest"
+                >SHA-256
+                285b177e3f61b5e05be32e18e6775d446973b9d6747a8e3aa99cfa624237c661</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/typed.c"
+                >modules/formula/typed.c</a
+              ><code class="digest"
+                >SHA-256
+                3592c2b14a6f0ea1e4ed09736dc6dce19172f554c821da592dea6d9af0ec3b9b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/value.c"
+                >modules/formula/value.c</a
+              ><code class="digest"
+                >SHA-256
+                40e87f6c06f40197335e6c5727de5af5c32b19daea0a49c581a23260e0add096</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/value.h"
+                >modules/formula/value.h</a
+              ><code class="digest"
+                >SHA-256
+                bcef2d2f9fbd4f3904e70c1a21dfa2e5c9ccbd7f0c120f56aa978468a0e072fd</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/zx-package.json"
+                >modules/formula/zx-package.json</a
+              ><code class="digest"
+                >SHA-256
+                add13adff5a7609c1f90e07491d4064d6a023b0308ec22b2a2e84c96ab8e68e6</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/0725e6c3879539df908f2bc335daadc5b83b86e9/dialogs.c"
                 >modules/gnumeric/dialogs.c</a
               ><code class="digest"
                 >SHA-256
@@ -578,16 +1089,16 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/gnumeric.c"
+                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/0725e6c3879539df908f2bc335daadc5b83b86e9/gnumeric.c"
                 >modules/gnumeric/gnumeric.c</a
               ><code class="digest"
                 >SHA-256
-                e0a27eaf5b9cae09a2a2fac287c760fbef48c859dfa3a694a23a3f483832885b</code
+                bb29e245301208938e3ac06e5210686dd49a05c0f630fada9b6c179f927b7d62</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/native.json"
+                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/0725e6c3879539df908f2bc335daadc5b83b86e9/native.json"
                 >modules/gnumeric/native.json</a
               ><code class="digest"
                 >SHA-256
@@ -596,7 +1107,7 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/sheet_objects.h"
+                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/0725e6c3879539df908f2bc335daadc5b83b86e9/sheet_objects.h"
                 >modules/gnumeric/sheet_objects.h</a
               ><code class="digest"
                 >SHA-256
@@ -605,7 +1116,7 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/workbook.ts"
+                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/0725e6c3879539df908f2bc335daadc5b83b86e9/workbook.ts"
                 >modules/gnumeric/workbook.ts</a
               ><code class="digest"
                 >SHA-256
@@ -614,16 +1125,16 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/zx-package.json"
+                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/0725e6c3879539df908f2bc335daadc5b83b86e9/zx-package.json"
                 >modules/gnumeric/zx-package.json</a
               ><code class="digest"
                 >SHA-256
-                178cc2d0f7fedfb70f236c59f857710f8c6bccfee0c6880f313ee07c9631036a</code
+                195235c536c75e604d0ad0136dfb4aa5328346e3024b368ea675c74e09dfde3f</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/arguments.h"
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/arguments.h"
                 >modules/process/arguments.h</a
               ><code class="digest"
                 >SHA-256
@@ -632,61 +1143,840 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/native.json"
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/async-hooks.c"
+                >modules/process/async-hooks.c</a
+              ><code class="digest"
+                >SHA-256
+                fd5cff3c9f6557bb61f0c1f8cbf0ef1a92495cce5e3baa9559c9332fb2e09c51</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/async-hooks.d.ts"
+                >modules/process/async-hooks.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                9084068e17f8b8cc66a65e988d0916e51d3167cc1c794de1ea7a13e981985fc0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/capture-host.c"
+                >modules/process/capture-host.c</a
+              ><code class="digest"
+                >SHA-256
+                68ab6b1ecd939113b5dac613afb4502dea09c908a9da08c7af7a0bceee65385a</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/command-host.c"
+                >modules/process/command-host.c</a
+              ><code class="digest"
+                >SHA-256
+                982a3caf7a2df467e93a29f62f552b5eae3b3f534fd96d6ead17fce2ff027652</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/command-web.ts"
+                >modules/process/command-web.ts</a
+              ><code class="digest"
+                >SHA-256
+                4bab0d65f9616f7ea1d8244b9012d420af9417c84f68a894a63887e38a610afe</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/command.c"
+                >modules/process/command.c</a
+              ><code class="digest"
+                >SHA-256
+                cda7c34130740bdd22b04f4756c5e805cd9b30e8b54c57f1e256f5e62a4724ba</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/command.c.d.ts"
+                >modules/process/command.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                fe93bb33472f48ca641a550fc5a6091cd3e49bbf9ad6ebe20a3c58ae8ea8c6d8</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/command.ts"
+                >modules/process/command.ts</a
+              ><code class="digest"
+                >SHA-256
+                cd65b59164818f66cbd1b640b98a87c49181c4b2b1c89465a92e3fbc5eda3428</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/facts.h"
+                >modules/process/facts.h</a
+              ><code class="digest"
+                >SHA-256
+                64377cbdcc13cadf3e20853e55519907a70a8e0e4c8a564f00914c5db5e15797</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/file-host.h"
+                >modules/process/file-host.h</a
+              ><code class="digest"
+                >SHA-256
+                a0e41c6a1fa230e43a69caeec83b6d9b1dfebdbc3ced376adfdac326e65f3e74</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/files-host.c"
+                >modules/process/files-host.c</a
+              ><code class="digest"
+                >SHA-256
+                e919c531edabd6fc179a46d8ac76684515f375c13fcccca319ea8d269af7b283</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/fs-promises.ts"
+                >modules/process/fs-promises.ts</a
+              ><code class="digest"
+                >SHA-256
+                4a673d854f3fd695ae8c43d8d89134fe457f8e26cd44aa904016c109fa37817b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/fs-types.ts"
+                >modules/process/fs-types.ts</a
+              ><code class="digest"
+                >SHA-256
+                83c51e4b49db64b723a1f4526d2c2cf15c0b44745cef88903ce1a0fead9dec36</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/fs.c"
+                >modules/process/fs.c</a
+              ><code class="digest"
+                >SHA-256
+                eebd0fb7bc02775d910525fc2e6aeac5079894015e0898a7da125d896ac512f9</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/fs.c.d.ts"
+                >modules/process/fs.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                796feb6600b918752e6d85366cc8eb95fd4dbea1a6eab98025367c95b45b5a2c</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/fs.ts"
+                >modules/process/fs.ts</a
+              ><code class="digest"
+                >SHA-256
+                070020937eeb692acde86fabe4f627eb80b9f43c443df4d9a01693facdb4f6fc</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/io-internal.h"
+                >modules/process/io-internal.h</a
+              ><code class="digest"
+                >SHA-256
+                9bed672d152c66ff185a5d964eddde6a329c17176c0ce4d75de1b706e61040d1</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/native.json"
                 >modules/process/native.json</a
               ><code class="digest"
                 >SHA-256
-                19e97ccf76bddf3806374e24b5281750b0f85f2471142117395e1a3c461213c1</code
+                4c8cfd23d5aed158166c0c35c127d4e8de3b8d28edba4d4e30c3ef89f7becda5</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/process.c"
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/node.c"
+                >modules/process/node.c</a
+              ><code class="digest"
+                >SHA-256
+                960c54cc36e2c83cd37d11ca75e427274b1a66aa0118fc09ad91f373807a0275</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/node.c.d.ts"
+                >modules/process/node.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                b1a12afb12524fb2da9bc26375f226060224ae14ab7b079779cb814b677d7a7c</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/node.ts"
+                >modules/process/node.ts</a
+              ><code class="digest"
+                >SHA-256
+                9101f6bfade552ea1c713368ce35142c79c7022e9217f0925253d8e40a9afa46</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/os.c"
+                >modules/process/os.c</a
+              ><code class="digest"
+                >SHA-256
+                b1ccceb5068eb622965eac80fb89788aec51d8e8c7aec7b8ab51dc4c58e4a938</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/os.c.d.ts"
+                >modules/process/os.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                8c934eeb02c4a3c4f6bcf07610d5311ff62eb2500956072e632e0db59d4cccc1</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/os.ts"
+                >modules/process/os.ts</a
+              ><code class="digest"
+                >SHA-256
+                62c79df5dd0601f13358b62af012171c9f83f1b28c6425c5480ab50358f2a895</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/path.c"
+                >modules/process/path.c</a
+              ><code class="digest"
+                >SHA-256
+                6f490a526e560d3d74e9e31390ec8681222eafd55e7208b35102a24cc6444f3d</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/path.c.d.ts"
+                >modules/process/path.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                6e9b0fc391f0355c770973af1759e1dd9d8b1caa62c52ad6006f39708a4ab706</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/path.ts"
+                >modules/process/path.ts</a
+              ><code class="digest"
+                >SHA-256
+                2bbd8313034d1cd4050e322dbae52854e484d9248c4e18936469de0236b2640b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/process.c"
                 >modules/process/process.c</a
               ><code class="digest"
                 >SHA-256
-                7e82f1bbb29a82001ba6a78b19c076eb5b709a522e3d97f04c6257586ed49856</code
+                a1631be31ad547d27819bfcf1eccfd7f0163ba9d598dcfc53be1aca0d7206e7d</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/process.ts"
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/process.ts"
                 >modules/process/process.ts</a
               ><code class="digest"
                 >SHA-256
-                d2e91f7ef0dcb907f7ead6ad1cac5fb684a51411ec064bd2d7c6f98b367a338c</code
+                ae58473dd55d3314e13944d319790ef14b46a96e49ed9ea8ef635e3f4e36d939</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/zx-package.json"
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/service.json"
+                >modules/process/service.json</a
+              ><code class="digest"
+                >SHA-256
+                c7675c461fd214dfb4e5f5cbe6225af0eab197e5499dbccdaa89324e37feed81</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/timers-promises.c"
+                >modules/process/timers-promises.c</a
+              ><code class="digest"
+                >SHA-256
+                14b77b741e41290e7a0376e4e13926aa2fedbafa75103da05783558cabbbee15</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/timers-promises.c.d.ts"
+                >modules/process/timers-promises.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                33a75aec5e32626050c16571990eab49ebe28954d8be08bc3b2ec551e80ce256</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/timers-promises.d.ts"
+                >modules/process/timers-promises.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                e5ba9fd4710f8d78bb9fca64539b2495045237ee49b7df72eb5d78c5ddab600c</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/util.c"
+                >modules/process/util.c</a
+              ><code class="digest"
+                >SHA-256
+                bd45c102304fd8057476a4e883a4590452a06d47d4dc19d96ad75e5ec691eb09</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/util.d.ts"
+                >modules/process/util.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                71d0e6c8509a6a4d70402b58e68192c82237a9c56e213cf7044c1963df29ec4e</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/zx-package.json"
                 >modules/process/zx-package.json</a
               ><code class="digest"
                 >SHA-256
-                8a2a9b7ec30536845419fab8c8bf6cabb0561c2cf352493c08f1c2525ae85c65</code
+                af1e6b1ca7036564740d5762f13eecf7f1f28f4838833e9182ba55c52b9f8ab7</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/src/compiler/c99/include/ziran_value.h"
-                >src/compiler/c99/include/ziran_value.h</a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/cells.c"
+                >modules/spreadsheet/cells.c</a
               ><code class="digest"
                 >SHA-256
-                5b7f52ff49422072fdb83128ee6d2e55b26cb1b734034c6e1edc5ed83ac2ac1d</code
+                2ee5a80e616c5fce6af9851b97199b130ef81042f868860513ae36e7597569be</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/src/compiler/run_image.c"
-                >src/compiler/run_image.c</a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/charts.c"
+                >modules/spreadsheet/charts.c</a
               ><code class="digest"
                 >SHA-256
-                051ffecc0e638398700d394ddc67b2155b9a11345453625720c4a3bb22d86a3a</code
+                460d5a79be1a69660fd9a72f6757a24b8d0ee690faede84859af498b3fd0b306</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/src/zx/provider_abi.c"
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/charts.h"
+                >modules/spreadsheet/charts.h</a
+              ><code class="digest"
+                >SHA-256
+                bd9b0fcbf31294cdafe82673e83bb4e6d59d5fb1426a9953c181f8695940edee</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/commands.c"
+                >modules/spreadsheet/commands.c</a
+              ><code class="digest"
+                >SHA-256
+                31e79813fdd04eea9f198a8a49a8703bbf118fcc59a84f5e816334ed37a92a92</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/copy.c"
+                >modules/spreadsheet/copy.c</a
+              ><code class="digest"
+                >SHA-256
+                acfec07860c756c74e8e364f70e22606560b96e0004f8ee405e5ec4c3836ce17</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/document.c"
+                >modules/spreadsheet/document.c</a
+              ><code class="digest"
+                >SHA-256
+                178688b97ff5362f5db47b2fc06bb4d3fa635afb855a6d8fbba5ab9db422e09e</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/files.c"
+                >modules/spreadsheet/files.c</a
+              ><code class="digest"
+                >SHA-256
+                549c1d2ec0af15b3a602aaefbc85d6c34a3ce3cce63e54ad10180542f878609b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/files.h"
+                >modules/spreadsheet/files.h</a
+              ><code class="digest"
+                >SHA-256
+                ca026f04418a414367648109e4d1102d0a09428b3e3dd6dfea4e578ca197f119</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/follow.c"
+                >modules/spreadsheet/follow.c</a
+              ><code class="digest"
+                >SHA-256
+                68a2861f34a8659fa641234381135b1974506e1bceb279d14dac49e047045de2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/gnumeric.c"
+                >modules/spreadsheet/gnumeric.c</a
+              ><code class="digest"
+                >SHA-256
+                81d38a983b866c1cc2db13973211b1bc5fff3dc0de71ed91bbeabceac5ac993a</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/links.c"
+                >modules/spreadsheet/links.c</a
+              ><code class="digest"
+                >SHA-256
+                a6af5f96965b5163c22d46e9d03e582fb24210d2e7f902c2f56e98a7a30d1af0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/looks.c"
+                >modules/spreadsheet/looks.c</a
+              ><code class="digest"
+                >SHA-256
+                96c00fe0206c4827e148fb30848fd070533f97f9fd4dfd774527a9904136ed14</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods.c"
+                >modules/spreadsheet/ods.c</a
+              ><code class="digest"
+                >SHA-256
+                cc79f23d5165bf214e076b3aba661c1fab57f99611e138435d5d0b6d8c9c2828</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods.h"
+                >modules/spreadsheet/ods.h</a
+              ><code class="digest"
+                >SHA-256
+                acef4ea139cf1d3ff8368442933d925fcd237d45c1ec432ad3385ac62df6fbc9</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_charts.c"
+                >modules/spreadsheet/ods_charts.c</a
+              ><code class="digest"
+                >SHA-256
+                1624449658d8547bda33d2a430293aa73365cfb40f5f85b83b250dcc7fe95f58</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_formats.c"
+                >modules/spreadsheet/ods_formats.c</a
+              ><code class="digest"
+                >SHA-256
+                dc9d4c93fd2f4a17b9f8efd06c39ac410e6fb9d9d153370e95164ede79c06040</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_formula.c"
+                >modules/spreadsheet/ods_formula.c</a
+              ><code class="digest"
+                >SHA-256
+                0650a2299df779b9ec51e5c448fe7895959efb06d77f9a6e2c20355dae949a80</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_looks.c"
+                >modules/spreadsheet/ods_looks.c</a
+              ><code class="digest"
+                >SHA-256
+                f9cc425b8eda55bcf4dd8dc598ab177b06d579ecff1acb30e49185625bf38104</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_objects.c"
+                >modules/spreadsheet/ods_objects.c</a
+              ><code class="digest"
+                >SHA-256
+                593318495775a0e5fb1c04725143b748d9c57282c4e1267d0120153e88b4e9b7</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_styles.c"
+                >modules/spreadsheet/ods_styles.c</a
+              ><code class="digest"
+                >SHA-256
+                d0372bf595f39b8fa4f0c0747a17a1faaf4ee183dba2469dfbe72a3b5ae9fdb3</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_write.c"
+                >modules/spreadsheet/ods_write.c</a
+              ><code class="digest"
+                >SHA-256
+                7a7ab08e3f946e17ca73acf91fbaf9e92e234d2d250ae65d8b9f50215895461b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_write_charts.c"
+                >modules/spreadsheet/ods_write_charts.c</a
+              ><code class="digest"
+                >SHA-256
+                1378236b31d243ac2ec8bbdd1ea1a7532fc04bb60b4638e059294f9ae4b8107c</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/pictures.c"
+                >modules/spreadsheet/pictures.c</a
+              ><code class="digest"
+                >SHA-256
+                f8428fe3e170b13f5628d1410928157037988ef63b097969418e7fd34efe635a</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/shapes.c"
+                >modules/spreadsheet/shapes.c</a
+              ><code class="digest"
+                >SHA-256
+                2edbcfdd286f66eee018013a9eb63e4c1189682717ddd09e8951228089118df8</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/store.h"
+                >modules/spreadsheet/store.h</a
+              ><code class="digest"
+                >SHA-256
+                e8b08cca5577f3f4c1de01eba004f93b95656de492ef0dea1b9acb4f25c30262</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/text.c"
+                >modules/spreadsheet/text.c</a
+              ><code class="digest"
+                >SHA-256
+                2ad04fd5c5714eeb4aa6fda0098ace6d6f3404a7780fed142f9e492a83239091</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/workbook.c"
+                >modules/spreadsheet/workbook.c</a
+              ><code class="digest"
+                >SHA-256
+                2914f06154b97acb2724dc648660acb9a3a0fd346904cd0e7048e089b9aebba3</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/workbook.d.ts"
+                >modules/spreadsheet/workbook.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                04c899750694b9c8d30039a49eda397152f3286a79acae23715809c8cd7606b9</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/workbook.h"
+                >modules/spreadsheet/workbook.h</a
+              ><code class="digest"
+                >SHA-256
+                c684df78faf27efe0fd2ee966b7b22ad74b0405d1a28950b007c5124830c8198</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xlsx.c"
+                >modules/spreadsheet/xlsx.c</a
+              ><code class="digest"
+                >SHA-256
+                1a2dbb1eafc7b3f4179b9644379e9b3b2ab24de91f4eb278f22e290a631159eb</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xlsx.h"
+                >modules/spreadsheet/xlsx.h</a
+              ><code class="digest"
+                >SHA-256
+                10205d675110d0d91dcb9ff5d33be794d3fec2390cf6330b71505a06c1e9fbd5</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xlsx_charts.c"
+                >modules/spreadsheet/xlsx_charts.c</a
+              ><code class="digest"
+                >SHA-256
+                79c03979915dac8fdbba43c55bc53a2792953553dcea05f65dd994771f6aa024</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xlsx_drawings.c"
+                >modules/spreadsheet/xlsx_drawings.c</a
+              ><code class="digest"
+                >SHA-256
+                5a9480f96bf0bb33b47efe417c277e80ab8549053bc02860efc4b25a97812ab6</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xlsx_looks.c"
+                >modules/spreadsheet/xlsx_looks.c</a
+              ><code class="digest"
+                >SHA-256
+                cbbee6777969b3f2dfc16eaa7c15ef265134816fbcca2229e5bba2cad45a93c6</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xml.c"
+                >modules/spreadsheet/xml.c</a
+              ><code class="digest"
+                >SHA-256
+                35cfd560f5122d856d35209c9befa0c013473a47b2396340e5278886641aeb27</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xml.h"
+                >modules/spreadsheet/xml.h</a
+              ><code class="digest"
+                >SHA-256
+                8cb4b43690ecca4847ed89fd829a92fbaa33f82c6ee77b55d4a47f79b7105ec2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/zx-package.json"
+                >modules/spreadsheet/zx-package.json</a
+              ><code class="digest"
+                >SHA-256
+                3237888212110629c3f4125bd4c77f3287c461baac6a69ade8739fb5a5dfd7b7</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive-native.c"
+                >modules/zip/archive-native.c</a
+              ><code class="digest"
+                >SHA-256
+                2a82afe14d740c84bda340921176a871be1b84b73aa448b5f0d1a82f61d76d20</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.c"
+                >modules/zip/archive.c</a
+              ><code class="digest"
+                >SHA-256
+                e2046797acfaac25b6bc24953d1950570c4ab6ee99ad6779f250d405601e6d2d</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.h"
+                >modules/zip/archive.h</a
+              ><code class="digest"
+                >SHA-256
+                df73acb1c3ba69c6218137f7970418f143319801cfb5c7432188d40fedd623cd</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/build.c"
+                >modules/zip/build.c</a
+              ><code class="digest"
+                >SHA-256
+                b9a361b0eeb09c0263677c498f83d7e85a7386aa9eaad1be0232a53edaad4001</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/build.h"
+                >modules/zip/build.h</a
+              ><code class="digest"
+                >SHA-256
+                23df05f4a1ef4e2a1a8ad33f80d4288a5e0cf29fdcfb8f29153823f9095cffca</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/client.c"
+                >modules/zip/client.c</a
+              ><code class="digest"
+                >SHA-256
+                68a629ef5dfc65cdfb1d88e2a3bdbd74966c42ad53c883c93569a02dad5a0540</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/client.c.d.ts"
+                >modules/zip/client.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                b2b4c606e6661069eda5597a244a76778db205a54162bf73b2ffdd667c919330</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/codecs.c"
+                >modules/zip/codecs.c</a
+              ><code class="digest"
+                >SHA-256
+                500254749908cb41c807bcb204e8fa90562029cd684b6318fb6685a351e578ef</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/codecs.h"
+                >modules/zip/codecs.h</a
+              ><code class="digest"
+                >SHA-256
+                85c4b4169533a4ec5650f8e08a86dff7da0a49841b64d4ada6b49531b797b459</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.c"
+                >modules/zip/deflate.c</a
+              ><code class="digest"
+                >SHA-256
+                255654f4f6bcf8233297f60b844184b3cbdacece5ebc811264b9afa895fe3629</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.h"
+                >modules/zip/deflate.h</a
+              ><code class="digest"
+                >SHA-256
+                75d45cd84932d7ac232b7881e2cbfcb494ae5d0a71499caeb056aaac65c64fd5</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/files.c"
+                >modules/zip/files.c</a
+              ><code class="digest"
+                >SHA-256
+                985eecaa2ceadf0d554d242ac7b351805e88771b76f64718613f2602450df52a</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/files.h"
+                >modules/zip/files.h</a
+              ><code class="digest"
+                >SHA-256
+                9fa4ba82920a444b24fb00802027c4ccbc01c9f9c73c2241b5d27d08ab0c0243</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/native.json"
+                >modules/zip/native.json</a
+              ><code class="digest"
+                >SHA-256
+                7d8494c57524dd118d1d5f497e577ff30e85b2308f46189bc0801ce87bb8f9a2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/zip.ts"
+                >modules/zip/zip.ts</a
+              ><code class="digest"
+                >SHA-256
+                0e9f8f97be2ea334e2952b0b45d7dfe431cfbeb9e5b862d94bd8c27c3914cd33</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/zlib.c"
+                >modules/zip/zlib.c</a
+              ><code class="digest"
+                >SHA-256
+                ca95cc5636120ec3f77f950b91c0e058df889d7d3a0a1cd93993cc06bc8cb332</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/zlib.d.ts"
+                >modules/zip/zlib.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                6586b0eab0f12a9f7575b0f69cdadd44ca22c7f96a655f5f80d9798af0d0cd29</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/zx-package.json"
+                >modules/zip/zx-package.json</a
+              ><code class="digest"
+                >SHA-256
+                8f3b89918f8f5a4d9abc2b3e223c639be797a8ef1ce0d70ef232333ea31ee20b</code
+              >
+            </li>
+            <li>
+              <code>src/compiler/driver/run_image.c</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                2e8851a977c1a034f9374f186e42e686a725a9aaaff2d2e4f2fd618123f78632</code
+              >
+            </li>
+            <li>
+              <code>src/compiler/frontends/c99/include/ziran_value.h</code> · local
+              source changes<code class="digest"
+                >SHA-256
+                23986aeecca1b92b67bba2c488186157f9a4ffb8d9cc0d3af5180f6653e6aba7</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/src/zx/provider_abi.c"
                 >src/zx/provider_abi.c</a
               ><code class="digest"
                 >SHA-256
@@ -695,7 +1985,16 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/office-pins.json"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/ods/inventory.json"
+                >tests/coverage/ods/inventory.json</a
+              ><code class="digest"
+                >SHA-256
+                8b5d2c7b003c9c2fe8943a4b810f66dab664da56e0e068f68ad970269440adb2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/formats/office-pins.json"
                 >tests/coverage/standards/formats/office-pins.json</a
               ><code class="digest"
                 >SHA-256
@@ -704,7 +2003,7 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheet-inputs.json"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/formats/spreadsheet-inputs.json"
                 >tests/coverage/standards/formats/spreadsheet-inputs.json</a
               ><code class="digest"
                 >SHA-256
@@ -713,7 +2012,7 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheets/ods/META-INF/manifest.xml"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/formats/spreadsheets/ods/META-INF/manifest.xml"
                 >tests/coverage/standards/formats/spreadsheets/ods/META-INF/manifest.xml</a
               ><code class="digest"
                 >SHA-256
@@ -722,7 +2021,7 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheets/ods/content.xml"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/formats/spreadsheets/ods/content.xml"
                 >tests/coverage/standards/formats/spreadsheets/ods/content.xml</a
               ><code class="digest"
                 >SHA-256
@@ -731,7 +2030,7 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheets/ods/mimetype"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/formats/spreadsheets/ods/mimetype"
                 >tests/coverage/standards/formats/spreadsheets/ods/mimetype</a
               ><code class="digest"
                 >SHA-256
@@ -740,16 +2039,16 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats.py"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/formats.py"
                 >tests/coverage/standards/formats.py</a
               ><code class="digest"
                 >SHA-256
-                e385a676ac0ffbf389361ffc5f393e3385e9334e486092842ccbbee847bca1d2</code
+                670548efbe3d80337df8cc3bcf46c378956bcc10f8447dc82671ec40df8804d9</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/office.py"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/office.py"
                 >tests/coverage/standards/office.py</a
               ><code class="digest"
                 >SHA-256
@@ -758,25 +2057,43 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/spreadsheet.py"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/refresh_formats.py"
+                >tests/coverage/standards/refresh_formats.py</a
+              ><code class="digest"
+                >SHA-256
+                7cc150cd0ea400c0e46d7449a6dfac59a468f93ff2ab7f360b2abeede83642a0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/spreadsheet.py"
                 >tests/coverage/standards/spreadsheet.py</a
               ><code class="digest"
                 >SHA-256
-                b0b3eb255e48795574d85efbc447360e224cf4026d79ff5ed2a586aacec3948b</code
+                b1c7c63af4226970dff4d02ba1003d02950c3338b239601aaf899139b5ff5851</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/spreadsheet.ts"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/spreadsheet.ts"
                 >tests/coverage/standards/spreadsheet.ts</a
               ><code class="digest"
                 >SHA-256
-                5d5803cdb7dfd7104320a8d8f0e3b80ebc3781c5028f3d4f756eeb9c2a89e9de</code
+                8e5507a6f3c90b159a5d2b75847e5044b6ed40ef53cc6eb162aa29f898980cc1</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/verify_office.py"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/spreadsheet_cases.py"
+                >tests/coverage/standards/spreadsheet_cases.py</a
+              ><code class="digest"
+                >SHA-256
+                31b96c7043f58413aa9308aab94ce977ffb838e9033e71360624d31560cc2615</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/verify_office.py"
                 >tests/coverage/standards/verify_office.py</a
               ><code class="digest"
                 >SHA-256
@@ -785,7 +2102,7 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tools/native-env"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tools/native-env"
                 >tools/native-env</a
               ><code class="digest"
                 >SHA-256
@@ -858,7 +2175,7 @@
               "passing": 11,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100.0
+              "tested_percent": 100
             },
             "Export": {
               "total": 13,
@@ -866,15 +2183,15 @@
               "passing": 13,
               "failing": 0,
               "untested": 0,
-              "tested_percent": 100.0
+              "tested_percent": 100
             },
             "schema.rng": {
               "total": 3423,
-              "tested": 0,
-              "passing": 0,
+              "tested": 12,
+              "passing": 12,
               "failing": 0,
-              "untested": 3423,
-              "tested_percent": 0.0
+              "untested": 3411,
+              "tested_percent": 0.35
             },
             "manifest-schema.rng": {
               "total": 41,
@@ -882,135 +2199,1062 @@
               "passing": 0,
               "failing": 0,
               "untested": 41,
-              "tested_percent": 0.0
+              "tested_percent": 0
             }
           },
           "summary": {
             "features": 3488,
-            "tested_features": 24,
-            "untested_features": 3464,
-            "tested_feature_percent": 0.69,
-            "cases": 24,
-            "passed": 24,
+            "tested_features": 36,
+            "untested_features": 3452,
+            "tested_feature_percent": 1.03,
+            "cases": 36,
+            "passed": 36,
             "failed": 0,
-            "case_pass_percent": 100.0,
+            "case_pass_percent": 100,
             "inventory_complete": false,
             "backends": {
               "typescript/zx-libspreadsheet": {
                 "passed": 24,
+                "failed": 0
+              },
+              "typescript/zx-spreadsheet": {
+                "passed": 23,
                 "failed": 0
               }
             },
             "requirement_inventory_complete": false
           },
           "shards": {
-            "features": ["/assets/coverage/ods/features-0.json?v=0457f2040b31bc37"],
-            "results": ["/assets/coverage/ods/results-0.json?v=7542fb6c91b17bdb"]
+            "features": ["/assets/coverage/ods/features-0.json?v=c7691d1c75e07902"],
+            "results": ["/assets/coverage/ods/results-0.json?v=64abb58bc463ca61"]
           }
         },
         "measurements": {
           "ods": {
-            "commit": "3dac826ecbeb922c8584136126333e029ea59984",
+            "commit": "74193c5909cc887b27dcde5ab4bd727b4690e8de",
             "inputs": [
+              {
+                "path": "modules/csv/csv.c",
+                "sha256": "956266b08f803bbb09fb768e1913d427a56a39179d31f193ab12124773b2629e",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.c"
+              },
+              {
+                "path": "modules/csv/csv.c.d.ts",
+                "sha256": "5c9585f60af68fa76a4363635744ac5e387a783ab77be74488d2e9a06c6eb925",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.c.d.ts"
+              },
+              {
+                "path": "modules/csv/csv.ts",
+                "sha256": "611b81a598118cd84d9bcf5f27dcbb6fe52dcde50ec07a0f25d54e29cb46b671",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.ts"
+              },
+              {
+                "path": "modules/csv/csv_rfc4180.h",
+                "sha256": "3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv_rfc4180.h"
+              },
+              {
+                "path": "modules/csv/zx-package.json",
+                "sha256": "2888340f8a2d8225c6cdcb83320fcb5e3fc64a28745609de2a68b6eff5b58601",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/zx-package.json"
+              },
+              {
+                "path": "modules/formula/axis.h",
+                "sha256": "cae5e8cfd95bb2174c2a3b06d8dc7db1c283e20f0f052c751df38b151ade6bf2",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/axis.h"
+              },
+              {
+                "path": "modules/formula/calculate.c",
+                "sha256": "b5f5fbdc6eb6a44838edb218c89e8861525f37af28f985b55ba41069639450d6",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/calculate.c"
+              },
+              {
+                "path": "modules/formula/calculate.d.ts",
+                "sha256": "ad22bb455304473ba3618f100f8f3fb8017aaf8b1771b677c8a4f5ce76d7adcc",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/calculate.d.ts"
+              },
+              {
+                "path": "modules/formula/dates.h",
+                "sha256": "d43f3a742c00d1b2005c4de61f23575624cd509dc5981792af1d9c91f4e73d82",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/dates.h"
+              },
               {
                 "path": "modules/formula/decimal.h",
                 "sha256": "22533a7873406395530195b40f178d2c67518a690d2dd774771411119d35e0a5",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/decimal.h"
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/decimal.h"
+              },
+              {
+                "path": "modules/formula/decimal_digits.h",
+                "sha256": "4db0030c3dd12eff941a3019ff9f108a8462413572f26afd2875d7aac057bbf7",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/decimal_digits.h"
+              },
+              {
+                "path": "modules/formula/engine.h",
+                "sha256": "64af63122dca012a58ef80fc1abb4e657a26e6524bab768268ce562e15ee42eb",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/engine.h"
+              },
+              {
+                "path": "modules/formula/evaluate.c",
+                "sha256": "66379ed0b2c4deba947f3d0c04333014951e78ddf98a315101b6fdb5c7dd3a6d",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/evaluate.c"
+              },
+              {
+                "path": "modules/formula/format.c",
+                "sha256": "71bcaaab021cb562cc0ab43f9616542355914eb8370270d692b37d6f8f813460",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/format.c"
+              },
+              {
+                "path": "modules/formula/functions/collect.c",
+                "sha256": "fc5a4a5b26615440a87b9ee45b4e2476ea587729dd8ea47be3e500f969ed6bcb",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/collect.c"
+              },
+              {
+                "path": "modules/formula/functions/condition.c",
+                "sha256": "2c6ac445c487ea8640f104325ecf5fa5692a801ab39c783ac51f13927b48a3b1",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/condition.c"
+              },
+              {
+                "path": "modules/formula/functions/dates.c",
+                "sha256": "7553c33f03309b881b17109f311de328a41bf5b167415512c12b8e882f845780",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/dates.c"
+              },
+              {
+                "path": "modules/formula/functions/functions.h",
+                "sha256": "8a740b9c5c7357c7fde0595d6f2ba73f38f793b7c87f85beb5133f229dc5ee18",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/functions.h"
+              },
+              {
+                "path": "modules/formula/functions/gamma.c",
+                "sha256": "e47a0fd3dda646f94409425435283f2238065bdda7baacfc2c7f47e7040123ce",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/gamma.c"
+              },
+              {
+                "path": "modules/formula/functions/information.c",
+                "sha256": "7f4b69dbea5970f1312a420d4ec480608da474b2231526f0a7ce59af2084799b",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/information.c"
+              },
+              {
+                "path": "modules/formula/functions/known.c",
+                "sha256": "57139b62872aa60af1f9efd016ec2f1b243c51cba155a339888fe9a329016f08",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/known.c"
+              },
+              {
+                "path": "modules/formula/functions/logic.c",
+                "sha256": "4a62906e79ae9969f9a14ae63fc2e9e191acb9c0dc86768e7614d0d25d9fb71f",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/logic.c"
+              },
+              {
+                "path": "modules/formula/functions/lookup.c",
+                "sha256": "afb555cf0b43a36e931d434e34efcba5f828c7030b41f912f73ee1aa211b27ee",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/lookup.c"
+              },
+              {
+                "path": "modules/formula/functions/math.c",
+                "sha256": "d41a3e61fbf31be4b68907e14957a25d0eea58a011e6a033c1cbf27fc8b45775",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/math.c"
+              },
+              {
+                "path": "modules/formula/functions/statistics.c",
+                "sha256": "837ce1418fe84f6dabe8ed1fa6e82b534126889b40573c915a4abb0ffc13b6bf",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/statistics.c"
+              },
+              {
+                "path": "modules/formula/functions/table.c",
+                "sha256": "feff08af6247665dd5593565347fcd6dcfeabbc38a5b821f4a270704aa76e85f",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/table.c"
+              },
+              {
+                "path": "modules/formula/functions/text.c",
+                "sha256": "e152e0c20e54b7d087d09dd9ec2c1061affce503e504d7ea50bc3bf36a435ab0",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/functions/text.c"
+              },
+              {
+                "path": "modules/formula/integer.c",
+                "sha256": "1fa8eaff967c3d04976db248c947c0a8efb8940a78eaabb2acf7ab57bf5dcdeb",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/integer.c"
+              },
+              {
+                "path": "modules/formula/integer.c.d.ts",
+                "sha256": "973b900b9406c05e6d16960adedd5f94f0d275fda95081b46d0a48a9e99aecdb",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/integer.c.d.ts"
+              },
+              {
+                "path": "modules/formula/integer.ts",
+                "sha256": "436e833db9d10754038ab0c6b812a5d6c679ecae94758e368011617bccadb652",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/integer.ts"
+              },
+              {
+                "path": "modules/formula/internal.h",
+                "sha256": "fe795e716700c100a4ea033147ce1b7d1ea961d5f0bb5f0d0ad7135501243241",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/internal.h"
+              },
+              {
+                "path": "modules/formula/number.c",
+                "sha256": "b8f64b52287288203fa3a124fcbdecf85f90b7450f4d85ebda6b23e57f520c0e",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/number.c"
+              },
+              {
+                "path": "modules/formula/number.c.d.ts",
+                "sha256": "4b33dd64555ece8d518d640d85ecad46ae0ef417f17b7509a0eac19afe8d5e96",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/number.c.d.ts"
+              },
+              {
+                "path": "modules/formula/number.ts",
+                "sha256": "01c5c00943129e86706752467302b3da7ecceef2972ef33ba84f7c3f42d376c3",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/number.ts"
+              },
+              {
+                "path": "modules/formula/parse.c",
+                "sha256": "d041fbe5ad7ea611536dd6275b075e13eb40d144854b6c9b3c92a04c06742bb1",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/parse.c"
+              },
+              {
+                "path": "modules/formula/reference.c",
+                "sha256": "1788838b2c1af1d829fe199e47be85ceda4737bcc345f7b292fd526c0879818b",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/reference.c"
+              },
+              {
+                "path": "modules/formula/reference.c.d.ts",
+                "sha256": "c902e24dd2058e041a44444ebba9ed4d65732601138de064ff4be3198842a5d4",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/reference.c.d.ts"
+              },
+              {
+                "path": "modules/formula/reference.d.ts",
+                "sha256": "7eda66b73218bec99e03ae0db8c30f906b86d64d74c0bcb36d5d7338c192ebaf",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/reference.d.ts"
+              },
+              {
+                "path": "modules/formula/reference.h",
+                "sha256": "c7919b76822429a833caf287028f070b4630e7e7824c586d382f62b96a2eed6d",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/reference.h"
+              },
+              {
+                "path": "modules/formula/reference.ts",
+                "sha256": "2fc864b4fa74968e1652c1fa618e03a2e1bc28c2a857a6a1fb6c196bca516537",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/reference.ts"
+              },
+              {
+                "path": "modules/formula/rewrite.c",
+                "sha256": "285b177e3f61b5e05be32e18e6775d446973b9d6747a8e3aa99cfa624237c661",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/rewrite.c"
+              },
+              {
+                "path": "modules/formula/typed.c",
+                "sha256": "3592c2b14a6f0ea1e4ed09736dc6dce19172f554c821da592dea6d9af0ec3b9b",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/typed.c"
+              },
+              {
+                "path": "modules/formula/value.c",
+                "sha256": "40e87f6c06f40197335e6c5727de5af5c32b19daea0a49c581a23260e0add096",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/value.c"
+              },
+              {
+                "path": "modules/formula/value.h",
+                "sha256": "bcef2d2f9fbd4f3904e70c1a21dfa2e5c9ccbd7f0c120f56aa978468a0e072fd",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/value.h"
+              },
+              {
+                "path": "modules/formula/zx-package.json",
+                "sha256": "add13adff5a7609c1f90e07491d4064d6a023b0308ec22b2a2e84c96ab8e68e6",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/zx-package.json"
               },
               {
                 "path": "modules/gnumeric/dialogs.c",
                 "sha256": "d5eb2f84c0ceeee4db963e6602e94c7e1fde110da783018f9f2fc2d86ca0c4b5",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/dialogs.c"
+                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/0725e6c3879539df908f2bc335daadc5b83b86e9/dialogs.c"
               },
               {
                 "path": "modules/gnumeric/gnumeric.c",
-                "sha256": "e0a27eaf5b9cae09a2a2fac287c760fbef48c859dfa3a694a23a3f483832885b",
+                "sha256": "bb29e245301208938e3ac06e5210686dd49a05c0f630fada9b6c179f927b7d62",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/gnumeric.c"
+                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/0725e6c3879539df908f2bc335daadc5b83b86e9/gnumeric.c"
               },
               {
                 "path": "modules/gnumeric/native.json",
                 "sha256": "f89584182977799bfc70e2f637a397a63589e0dd411fbd9b67a0b0e76ac61933",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/native.json"
+                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/0725e6c3879539df908f2bc335daadc5b83b86e9/native.json"
               },
               {
                 "path": "modules/gnumeric/sheet_objects.h",
                 "sha256": "65c13d7f827e40ed86837ffb696c208e3d0816b399eedfc096776131ec268c53",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/sheet_objects.h"
+                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/0725e6c3879539df908f2bc335daadc5b83b86e9/sheet_objects.h"
               },
               {
                 "path": "modules/gnumeric/workbook.ts",
                 "sha256": "e6ad6d5dd63ac712eef1e820e43e0261f22f38c3abbd5499e12db6a8924ead19",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/workbook.ts"
+                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/0725e6c3879539df908f2bc335daadc5b83b86e9/workbook.ts"
               },
               {
                 "path": "modules/gnumeric/zx-package.json",
-                "sha256": "178cc2d0f7fedfb70f236c59f857710f8c6bccfee0c6880f313ee07c9631036a",
+                "sha256": "195235c536c75e604d0ad0136dfb4aa5328346e3024b368ea675c74e09dfde3f",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/zx-package.json"
+                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/0725e6c3879539df908f2bc335daadc5b83b86e9/zx-package.json"
               },
               {
                 "path": "modules/process/arguments.h",
                 "sha256": "00c5990f6b2b90cbd254742217d3336edfc1a491c9cc52e53168112a4d9221e9",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/arguments.h"
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/arguments.h"
+              },
+              {
+                "path": "modules/process/async-hooks.c",
+                "sha256": "fd5cff3c9f6557bb61f0c1f8cbf0ef1a92495cce5e3baa9559c9332fb2e09c51",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/async-hooks.c"
+              },
+              {
+                "path": "modules/process/async-hooks.d.ts",
+                "sha256": "9084068e17f8b8cc66a65e988d0916e51d3167cc1c794de1ea7a13e981985fc0",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/async-hooks.d.ts"
+              },
+              {
+                "path": "modules/process/capture-host.c",
+                "sha256": "68ab6b1ecd939113b5dac613afb4502dea09c908a9da08c7af7a0bceee65385a",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/capture-host.c"
+              },
+              {
+                "path": "modules/process/command-host.c",
+                "sha256": "982a3caf7a2df467e93a29f62f552b5eae3b3f534fd96d6ead17fce2ff027652",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/command-host.c"
+              },
+              {
+                "path": "modules/process/command-web.ts",
+                "sha256": "4bab0d65f9616f7ea1d8244b9012d420af9417c84f68a894a63887e38a610afe",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/command-web.ts"
+              },
+              {
+                "path": "modules/process/command.c",
+                "sha256": "cda7c34130740bdd22b04f4756c5e805cd9b30e8b54c57f1e256f5e62a4724ba",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/command.c"
+              },
+              {
+                "path": "modules/process/command.c.d.ts",
+                "sha256": "fe93bb33472f48ca641a550fc5a6091cd3e49bbf9ad6ebe20a3c58ae8ea8c6d8",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/command.c.d.ts"
+              },
+              {
+                "path": "modules/process/command.ts",
+                "sha256": "cd65b59164818f66cbd1b640b98a87c49181c4b2b1c89465a92e3fbc5eda3428",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/command.ts"
+              },
+              {
+                "path": "modules/process/facts.h",
+                "sha256": "64377cbdcc13cadf3e20853e55519907a70a8e0e4c8a564f00914c5db5e15797",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/facts.h"
+              },
+              {
+                "path": "modules/process/file-host.h",
+                "sha256": "a0e41c6a1fa230e43a69caeec83b6d9b1dfebdbc3ced376adfdac326e65f3e74",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/file-host.h"
+              },
+              {
+                "path": "modules/process/files-host.c",
+                "sha256": "e919c531edabd6fc179a46d8ac76684515f375c13fcccca319ea8d269af7b283",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/files-host.c"
+              },
+              {
+                "path": "modules/process/fs-promises.ts",
+                "sha256": "4a673d854f3fd695ae8c43d8d89134fe457f8e26cd44aa904016c109fa37817b",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/fs-promises.ts"
+              },
+              {
+                "path": "modules/process/fs-types.ts",
+                "sha256": "83c51e4b49db64b723a1f4526d2c2cf15c0b44745cef88903ce1a0fead9dec36",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/fs-types.ts"
+              },
+              {
+                "path": "modules/process/fs.c",
+                "sha256": "eebd0fb7bc02775d910525fc2e6aeac5079894015e0898a7da125d896ac512f9",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/fs.c"
+              },
+              {
+                "path": "modules/process/fs.c.d.ts",
+                "sha256": "796feb6600b918752e6d85366cc8eb95fd4dbea1a6eab98025367c95b45b5a2c",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/fs.c.d.ts"
+              },
+              {
+                "path": "modules/process/fs.ts",
+                "sha256": "070020937eeb692acde86fabe4f627eb80b9f43c443df4d9a01693facdb4f6fc",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/fs.ts"
+              },
+              {
+                "path": "modules/process/io-internal.h",
+                "sha256": "9bed672d152c66ff185a5d964eddde6a329c17176c0ce4d75de1b706e61040d1",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/io-internal.h"
               },
               {
                 "path": "modules/process/native.json",
-                "sha256": "19e97ccf76bddf3806374e24b5281750b0f85f2471142117395e1a3c461213c1",
+                "sha256": "4c8cfd23d5aed158166c0c35c127d4e8de3b8d28edba4d4e30c3ef89f7becda5",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/native.json"
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/native.json"
+              },
+              {
+                "path": "modules/process/node.c",
+                "sha256": "960c54cc36e2c83cd37d11ca75e427274b1a66aa0118fc09ad91f373807a0275",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/node.c"
+              },
+              {
+                "path": "modules/process/node.c.d.ts",
+                "sha256": "b1a12afb12524fb2da9bc26375f226060224ae14ab7b079779cb814b677d7a7c",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/node.c.d.ts"
+              },
+              {
+                "path": "modules/process/node.ts",
+                "sha256": "9101f6bfade552ea1c713368ce35142c79c7022e9217f0925253d8e40a9afa46",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/node.ts"
+              },
+              {
+                "path": "modules/process/os.c",
+                "sha256": "b1ccceb5068eb622965eac80fb89788aec51d8e8c7aec7b8ab51dc4c58e4a938",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/os.c"
+              },
+              {
+                "path": "modules/process/os.c.d.ts",
+                "sha256": "8c934eeb02c4a3c4f6bcf07610d5311ff62eb2500956072e632e0db59d4cccc1",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/os.c.d.ts"
+              },
+              {
+                "path": "modules/process/os.ts",
+                "sha256": "62c79df5dd0601f13358b62af012171c9f83f1b28c6425c5480ab50358f2a895",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/os.ts"
+              },
+              {
+                "path": "modules/process/path.c",
+                "sha256": "6f490a526e560d3d74e9e31390ec8681222eafd55e7208b35102a24cc6444f3d",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/path.c"
+              },
+              {
+                "path": "modules/process/path.c.d.ts",
+                "sha256": "6e9b0fc391f0355c770973af1759e1dd9d8b1caa62c52ad6006f39708a4ab706",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/path.c.d.ts"
+              },
+              {
+                "path": "modules/process/path.ts",
+                "sha256": "2bbd8313034d1cd4050e322dbae52854e484d9248c4e18936469de0236b2640b",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/path.ts"
               },
               {
                 "path": "modules/process/process.c",
-                "sha256": "7e82f1bbb29a82001ba6a78b19c076eb5b709a522e3d97f04c6257586ed49856",
+                "sha256": "a1631be31ad547d27819bfcf1eccfd7f0163ba9d598dcfc53be1aca0d7206e7d",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/process.c"
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/process.c"
               },
               {
                 "path": "modules/process/process.ts",
-                "sha256": "d2e91f7ef0dcb907f7ead6ad1cac5fb684a51411ec064bd2d7c6f98b367a338c",
+                "sha256": "ae58473dd55d3314e13944d319790ef14b46a96e49ed9ea8ef635e3f4e36d939",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/process.ts"
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/process.ts"
+              },
+              {
+                "path": "modules/process/service.json",
+                "sha256": "c7675c461fd214dfb4e5f5cbe6225af0eab197e5499dbccdaa89324e37feed81",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/service.json"
+              },
+              {
+                "path": "modules/process/timers-promises.c",
+                "sha256": "14b77b741e41290e7a0376e4e13926aa2fedbafa75103da05783558cabbbee15",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/timers-promises.c"
+              },
+              {
+                "path": "modules/process/timers-promises.c.d.ts",
+                "sha256": "33a75aec5e32626050c16571990eab49ebe28954d8be08bc3b2ec551e80ce256",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/timers-promises.c.d.ts"
+              },
+              {
+                "path": "modules/process/timers-promises.d.ts",
+                "sha256": "e5ba9fd4710f8d78bb9fca64539b2495045237ee49b7df72eb5d78c5ddab600c",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/timers-promises.d.ts"
+              },
+              {
+                "path": "modules/process/util.c",
+                "sha256": "bd45c102304fd8057476a4e883a4590452a06d47d4dc19d96ad75e5ec691eb09",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/util.c"
+              },
+              {
+                "path": "modules/process/util.d.ts",
+                "sha256": "71d0e6c8509a6a4d70402b58e68192c82237a9c56e213cf7044c1963df29ec4e",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/util.d.ts"
               },
               {
                 "path": "modules/process/zx-package.json",
-                "sha256": "8a2a9b7ec30536845419fab8c8bf6cabb0561c2cf352493c08f1c2525ae85c65",
+                "sha256": "af1e6b1ca7036564740d5762f13eecf7f1f28f4838833e9182ba55c52b9f8ab7",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/zx-package.json"
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/851a322b1784ee21dd57593b5a50558dec868330/zx-package.json"
               },
               {
-                "path": "src/compiler/c99/include/ziran_value.h",
-                "sha256": "5b7f52ff49422072fdb83128ee6d2e55b26cb1b734034c6e1edc5ed83ac2ac1d",
+                "path": "modules/spreadsheet/cells.c",
+                "sha256": "2ee5a80e616c5fce6af9851b97199b130ef81042f868860513ae36e7597569be",
                 "modified": false,
-                "tracked": true
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/cells.c"
               },
               {
-                "path": "src/compiler/run_image.c",
-                "sha256": "051ffecc0e638398700d394ddc67b2155b9a11345453625720c4a3bb22d86a3a",
+                "path": "modules/spreadsheet/charts.c",
+                "sha256": "460d5a79be1a69660fd9a72f6757a24b8d0ee690faede84859af498b3fd0b306",
                 "modified": false,
-                "tracked": true
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/charts.c"
+              },
+              {
+                "path": "modules/spreadsheet/charts.h",
+                "sha256": "bd9b0fcbf31294cdafe82673e83bb4e6d59d5fb1426a9953c181f8695940edee",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/charts.h"
+              },
+              {
+                "path": "modules/spreadsheet/commands.c",
+                "sha256": "31e79813fdd04eea9f198a8a49a8703bbf118fcc59a84f5e816334ed37a92a92",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/commands.c"
+              },
+              {
+                "path": "modules/spreadsheet/copy.c",
+                "sha256": "acfec07860c756c74e8e364f70e22606560b96e0004f8ee405e5ec4c3836ce17",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/copy.c"
+              },
+              {
+                "path": "modules/spreadsheet/document.c",
+                "sha256": "178688b97ff5362f5db47b2fc06bb4d3fa635afb855a6d8fbba5ab9db422e09e",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/document.c"
+              },
+              {
+                "path": "modules/spreadsheet/files.c",
+                "sha256": "549c1d2ec0af15b3a602aaefbc85d6c34a3ce3cce63e54ad10180542f878609b",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/files.c"
+              },
+              {
+                "path": "modules/spreadsheet/files.h",
+                "sha256": "ca026f04418a414367648109e4d1102d0a09428b3e3dd6dfea4e578ca197f119",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/files.h"
+              },
+              {
+                "path": "modules/spreadsheet/follow.c",
+                "sha256": "68a2861f34a8659fa641234381135b1974506e1bceb279d14dac49e047045de2",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/follow.c"
+              },
+              {
+                "path": "modules/spreadsheet/gnumeric.c",
+                "sha256": "81d38a983b866c1cc2db13973211b1bc5fff3dc0de71ed91bbeabceac5ac993a",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/gnumeric.c"
+              },
+              {
+                "path": "modules/spreadsheet/links.c",
+                "sha256": "a6af5f96965b5163c22d46e9d03e582fb24210d2e7f902c2f56e98a7a30d1af0",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/links.c"
+              },
+              {
+                "path": "modules/spreadsheet/looks.c",
+                "sha256": "96c00fe0206c4827e148fb30848fd070533f97f9fd4dfd774527a9904136ed14",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/looks.c"
+              },
+              {
+                "path": "modules/spreadsheet/ods.c",
+                "sha256": "cc79f23d5165bf214e076b3aba661c1fab57f99611e138435d5d0b6d8c9c2828",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods.c"
+              },
+              {
+                "path": "modules/spreadsheet/ods.h",
+                "sha256": "acef4ea139cf1d3ff8368442933d925fcd237d45c1ec432ad3385ac62df6fbc9",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods.h"
+              },
+              {
+                "path": "modules/spreadsheet/ods_charts.c",
+                "sha256": "1624449658d8547bda33d2a430293aa73365cfb40f5f85b83b250dcc7fe95f58",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_charts.c"
+              },
+              {
+                "path": "modules/spreadsheet/ods_formats.c",
+                "sha256": "dc9d4c93fd2f4a17b9f8efd06c39ac410e6fb9d9d153370e95164ede79c06040",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_formats.c"
+              },
+              {
+                "path": "modules/spreadsheet/ods_formula.c",
+                "sha256": "0650a2299df779b9ec51e5c448fe7895959efb06d77f9a6e2c20355dae949a80",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_formula.c"
+              },
+              {
+                "path": "modules/spreadsheet/ods_looks.c",
+                "sha256": "f9cc425b8eda55bcf4dd8dc598ab177b06d579ecff1acb30e49185625bf38104",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_looks.c"
+              },
+              {
+                "path": "modules/spreadsheet/ods_objects.c",
+                "sha256": "593318495775a0e5fb1c04725143b748d9c57282c4e1267d0120153e88b4e9b7",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_objects.c"
+              },
+              {
+                "path": "modules/spreadsheet/ods_styles.c",
+                "sha256": "d0372bf595f39b8fa4f0c0747a17a1faaf4ee183dba2469dfbe72a3b5ae9fdb3",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_styles.c"
+              },
+              {
+                "path": "modules/spreadsheet/ods_write.c",
+                "sha256": "7a7ab08e3f946e17ca73acf91fbaf9e92e234d2d250ae65d8b9f50215895461b",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_write.c"
+              },
+              {
+                "path": "modules/spreadsheet/ods_write_charts.c",
+                "sha256": "1378236b31d243ac2ec8bbdd1ea1a7532fc04bb60b4638e059294f9ae4b8107c",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/ods_write_charts.c"
+              },
+              {
+                "path": "modules/spreadsheet/pictures.c",
+                "sha256": "f8428fe3e170b13f5628d1410928157037988ef63b097969418e7fd34efe635a",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/pictures.c"
+              },
+              {
+                "path": "modules/spreadsheet/shapes.c",
+                "sha256": "2edbcfdd286f66eee018013a9eb63e4c1189682717ddd09e8951228089118df8",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/shapes.c"
+              },
+              {
+                "path": "modules/spreadsheet/store.h",
+                "sha256": "e8b08cca5577f3f4c1de01eba004f93b95656de492ef0dea1b9acb4f25c30262",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/store.h"
+              },
+              {
+                "path": "modules/spreadsheet/text.c",
+                "sha256": "2ad04fd5c5714eeb4aa6fda0098ace6d6f3404a7780fed142f9e492a83239091",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/text.c"
+              },
+              {
+                "path": "modules/spreadsheet/workbook.c",
+                "sha256": "2914f06154b97acb2724dc648660acb9a3a0fd346904cd0e7048e089b9aebba3",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/workbook.c"
+              },
+              {
+                "path": "modules/spreadsheet/workbook.d.ts",
+                "sha256": "04c899750694b9c8d30039a49eda397152f3286a79acae23715809c8cd7606b9",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/workbook.d.ts"
+              },
+              {
+                "path": "modules/spreadsheet/workbook.h",
+                "sha256": "c684df78faf27efe0fd2ee966b7b22ad74b0405d1a28950b007c5124830c8198",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/workbook.h"
+              },
+              {
+                "path": "modules/spreadsheet/xlsx.c",
+                "sha256": "1a2dbb1eafc7b3f4179b9644379e9b3b2ab24de91f4eb278f22e290a631159eb",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xlsx.c"
+              },
+              {
+                "path": "modules/spreadsheet/xlsx.h",
+                "sha256": "10205d675110d0d91dcb9ff5d33be794d3fec2390cf6330b71505a06c1e9fbd5",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xlsx.h"
+              },
+              {
+                "path": "modules/spreadsheet/xlsx_charts.c",
+                "sha256": "79c03979915dac8fdbba43c55bc53a2792953553dcea05f65dd994771f6aa024",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xlsx_charts.c"
+              },
+              {
+                "path": "modules/spreadsheet/xlsx_drawings.c",
+                "sha256": "5a9480f96bf0bb33b47efe417c277e80ab8549053bc02860efc4b25a97812ab6",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xlsx_drawings.c"
+              },
+              {
+                "path": "modules/spreadsheet/xlsx_looks.c",
+                "sha256": "cbbee6777969b3f2dfc16eaa7c15ef265134816fbcca2229e5bba2cad45a93c6",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xlsx_looks.c"
+              },
+              {
+                "path": "modules/spreadsheet/xml.c",
+                "sha256": "35cfd560f5122d856d35209c9befa0c013473a47b2396340e5278886641aeb27",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xml.c"
+              },
+              {
+                "path": "modules/spreadsheet/xml.h",
+                "sha256": "8cb4b43690ecca4847ed89fd829a92fbaa33f82c6ee77b55d4a47f79b7105ec2",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xml.h"
+              },
+              {
+                "path": "modules/spreadsheet/zx-package.json",
+                "sha256": "3237888212110629c3f4125bd4c77f3287c461baac6a69ade8739fb5a5dfd7b7",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/zx-package.json"
+              },
+              {
+                "path": "modules/zip/archive-native.c",
+                "sha256": "2a82afe14d740c84bda340921176a871be1b84b73aa448b5f0d1a82f61d76d20",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive-native.c"
+              },
+              {
+                "path": "modules/zip/archive.c",
+                "sha256": "e2046797acfaac25b6bc24953d1950570c4ab6ee99ad6779f250d405601e6d2d",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.c"
+              },
+              {
+                "path": "modules/zip/archive.h",
+                "sha256": "df73acb1c3ba69c6218137f7970418f143319801cfb5c7432188d40fedd623cd",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.h"
+              },
+              {
+                "path": "modules/zip/build.c",
+                "sha256": "b9a361b0eeb09c0263677c498f83d7e85a7386aa9eaad1be0232a53edaad4001",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/build.c"
+              },
+              {
+                "path": "modules/zip/build.h",
+                "sha256": "23df05f4a1ef4e2a1a8ad33f80d4288a5e0cf29fdcfb8f29153823f9095cffca",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/build.h"
+              },
+              {
+                "path": "modules/zip/client.c",
+                "sha256": "68a629ef5dfc65cdfb1d88e2a3bdbd74966c42ad53c883c93569a02dad5a0540",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/client.c"
+              },
+              {
+                "path": "modules/zip/client.c.d.ts",
+                "sha256": "b2b4c606e6661069eda5597a244a76778db205a54162bf73b2ffdd667c919330",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/client.c.d.ts"
+              },
+              {
+                "path": "modules/zip/codecs.c",
+                "sha256": "500254749908cb41c807bcb204e8fa90562029cd684b6318fb6685a351e578ef",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/codecs.c"
+              },
+              {
+                "path": "modules/zip/codecs.h",
+                "sha256": "85c4b4169533a4ec5650f8e08a86dff7da0a49841b64d4ada6b49531b797b459",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/codecs.h"
+              },
+              {
+                "path": "modules/zip/deflate.c",
+                "sha256": "255654f4f6bcf8233297f60b844184b3cbdacece5ebc811264b9afa895fe3629",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.c"
+              },
+              {
+                "path": "modules/zip/deflate.h",
+                "sha256": "75d45cd84932d7ac232b7881e2cbfcb494ae5d0a71499caeb056aaac65c64fd5",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.h"
+              },
+              {
+                "path": "modules/zip/files.c",
+                "sha256": "985eecaa2ceadf0d554d242ac7b351805e88771b76f64718613f2602450df52a",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/files.c"
+              },
+              {
+                "path": "modules/zip/files.h",
+                "sha256": "9fa4ba82920a444b24fb00802027c4ccbc01c9f9c73c2241b5d27d08ab0c0243",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/files.h"
+              },
+              {
+                "path": "modules/zip/native.json",
+                "sha256": "7d8494c57524dd118d1d5f497e577ff30e85b2308f46189bc0801ce87bb8f9a2",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/native.json"
+              },
+              {
+                "path": "modules/zip/zip.ts",
+                "sha256": "0e9f8f97be2ea334e2952b0b45d7dfe431cfbeb9e5b862d94bd8c27c3914cd33",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/zip.ts"
+              },
+              {
+                "path": "modules/zip/zlib.c",
+                "sha256": "ca95cc5636120ec3f77f950b91c0e058df889d7d3a0a1cd93993cc06bc8cb332",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/zlib.c"
+              },
+              {
+                "path": "modules/zip/zlib.d.ts",
+                "sha256": "6586b0eab0f12a9f7575b0f69cdadd44ca22c7f96a655f5f80d9798af0d0cd29",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/zlib.d.ts"
+              },
+              {
+                "path": "modules/zip/zx-package.json",
+                "sha256": "8f3b89918f8f5a4d9abc2b3e223c639be797a8ef1ce0d70ef232333ea31ee20b",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/zx-package.json"
+              },
+              {
+                "path": "src/compiler/driver/run_image.c",
+                "sha256": "2e8851a977c1a034f9374f186e42e686a725a9aaaff2d2e4f2fd618123f78632",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "src/compiler/frontends/c99/include/ziran_value.h",
+                "sha256": "23986aeecca1b92b67bba2c488186157f9a4ffb8d9cc0d3af5180f6653e6aba7",
+                "modified": true,
+                "tracked": false
               },
               {
                 "path": "src/zx/provider_abi.c",
                 "sha256": "e078ed63d504a9f64582732140648a598c494c39fcc2af82a9007fbdc6aa211b",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/ods/inventory.json",
+                "sha256": "8b5d2c7b003c9c2fe8943a4b810f66dab664da56e0e068f68ad970269440adb2",
                 "modified": false,
                 "tracked": true
               },
@@ -1046,7 +3290,7 @@
               },
               {
                 "path": "tests/coverage/standards/formats.py",
-                "sha256": "e385a676ac0ffbf389361ffc5f393e3385e9334e486092842ccbbee847bca1d2",
+                "sha256": "670548efbe3d80337df8cc3bcf46c378956bcc10f8447dc82671ec40df8804d9",
                 "modified": false,
                 "tracked": true
               },
@@ -1057,14 +3301,26 @@
                 "tracked": true
               },
               {
+                "path": "tests/coverage/standards/refresh_formats.py",
+                "sha256": "7cc150cd0ea400c0e46d7449a6dfac59a468f93ff2ab7f360b2abeede83642a0",
+                "modified": false,
+                "tracked": true
+              },
+              {
                 "path": "tests/coverage/standards/spreadsheet.py",
-                "sha256": "b0b3eb255e48795574d85efbc447360e224cf4026d79ff5ed2a586aacec3948b",
+                "sha256": "b1c7c63af4226970dff4d02ba1003d02950c3338b239601aaf899139b5ff5851",
                 "modified": false,
                 "tracked": true
               },
               {
                 "path": "tests/coverage/standards/spreadsheet.ts",
-                "sha256": "5d5803cdb7dfd7104320a8d8f0e3b80ebc3781c5028f3d4f756eeb9c2a89e9de",
+                "sha256": "8e5507a6f3c90b159a5d2b75847e5044b6ed40ef53cc6eb162aa29f898980cc1",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/spreadsheet_cases.py",
+                "sha256": "31b96c7043f58413aa9308aab94ce977ffb838e9033e71360624d31560cc2615",
                 "modified": false,
                 "tracked": true
               },
@@ -1081,17 +3337,37 @@
                 "tracked": true
               }
             ],
-            "generated_at": "2026-12-16T22:46:58.486704Z",
+            "generated_at": "2026-12-26T01:44:51.179919Z",
             "artifacts": {
-              "compiler": "0f4b214e930b722283040e482ee54046ccea3c73aae515df6e0045d8694fdd84",
-              "runner": "829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474",
-              "image": "1ea670432add142927882b05f0ca32e37a713fbd3943c75f9ba6e7f9702e2656",
+              "compiler": "13a1bd24e5a5cd2343ca9515ed0c861f4cbb1bda6baa5cd5b04b60539b6c6349",
+              "runner": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+              "image": "c9fa2de8b5556036b307f881edbe47ca1d37e70cc6c815a77312cde2e4b1e9e8",
               "input": "4292bc64a8c7055aebfdd9b025d6afae67d5b53f07b6cb6fb350321637b2f5e7",
               "libspreadsheet": "4d0f04c999a7baec12fce34a38d3aec51924315bb587bdafa30b4d3641d35d1f",
               "openoffice": "c93440e421241f3d40f12ac870d8daf34c4d00503cbc740cdf000c876695fd7f",
-              "output": "96bda661d7ce02b22e67e1c56cf11d2eeeb4ad73d18afc90fe6cfdbfe6bf0159"
+              "schema.rng/table-table-attlist/attribute:table:name": "7fe4c64715870447648279c6f48284a49e340a608584d2e16d607cfcdb9130e1",
+              "schema.rng/table-table-cell-attlist/attribute:table:formula": "4600a48758228f74a8eed5f427f27f669781b384327f9a6bcf6ec822b0fd2496",
+              "schema.rng/table-table-cell-attlist/attribute:table:number-columns-repeated": "4d66a4dd9fa52368875dd70d85eee97347dd9785b4a4dc36f76e9786e90f45fb",
+              "schema.rng/table-table-cell-attlist/attribute:table:style-name": "166ea9f0a70275dbfe2163af288a03ef45eda65127a905bca6b6b618eb1b32da",
+              "schema.rng/table-table-cell-attlist-extra/attribute:table:number-columns-spanned": "ad421e66ceb9b186e7bda0450f14efab34f16590d7d64d9ce60d54b3b6636b78",
+              "schema.rng/table-table-row-attlist/attribute:table:visibility": "ede749208ddfc05af64fdff471b49dbb1c5d92907a1570dc1b962697e7b97302",
+              "schema.rng/common-decimal-places-attlist/attribute:number:decimal-places": "d8df492e6d5558eb3868508be79b61f96d90029ce3fd85c09e71120435ccd36e",
+              "schema.rng/common-value-and-type-attlist/attribute:office:boolean-value": "985daf1d3fd5617f5996998bb478d5e3f34f962c952b7499cb6c6d2a856b158a",
+              "schema.rng/common-value-and-type-attlist/attribute:office:value": "380095feae9ce95ec8e965907aa83ad5d4a0c5f66bed3ca7d53a132692647533",
+              "schema.rng/style-text-properties-attlist/attribute:fo:font-weight": "cbf3dfae288d878350fadbc82b05fb06830165cb8c6df85bc627bc96f4e570f5",
+              "schema.rng/text-p/element:text:p": "db0160075c097cea95227c1cf1ae9152eaf29fbdaacaaec0f2a18540221e33bf",
+              "schema.rng/table-table-cell/element:table:table-cell": "51010581c55deabf0f964f1df5998abecb43cb18bd577ddc9ac3c9d7940f31fe",
+              "output": "dab62f092a2bf29d29ff48e21cb053505d6307a321ae28b245105cd0ebbccffe"
             },
-            "execution": "TypeScript client on the C ZX interpreter with the Linux libspreadsheet 1.12.57 provider."
+            "execution": "TypeScript client on the C ZX interpreter with the Linux libspreadsheet 1.12.57 provider. Also opens original and modified packages with the portable C99 spreadsheet module on ZX.",
+            "comparison": {
+              "previous": "2026-12-16T22:46:58.486704Z",
+              "compared": 13,
+              "regressed": [],
+              "recovered": [],
+              "added": 12,
+              "removed": 0
+            }
           }
         },
         "groups": {
@@ -1099,7 +3375,8 @@
             "title": "with one registered case",
             "indices": [
               0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-              21, 22, 23
+              21, 22, 23, 199, 355, 360, 2754, 3112, 3126, 3131, 3132, 3135, 3139, 3153,
+              3378
             ]
           }
         }

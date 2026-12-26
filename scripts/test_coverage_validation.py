@@ -25,6 +25,33 @@ class CoverageEvidenceTest(unittest.TestCase):
         evidence.expand_inventory(suite)
         self.assertFalse(suite['summary']['inventory_complete'])
 
+    def test_partial_document_report(self):
+        from unittest.mock import Mock, patch
+        report = Mock()
+        report.read_text.return_value = json.dumps({'suites': [{'name': 'txt'}]})
+        with patch.object(site, 'write_suite') as write:
+            with self.assertRaisesRegex(ValueError, 'complete coverage:documents'):
+                site.update_documents(report)
+            write.assert_not_called()
+
+    def test_document_pages(self):
+        catalog = (site.SITE / 'coverage.html').read_text()
+        sitemap = (site.SITE / 'sitemap.xml').read_text()
+        for name in (*site.DOCUMENT_FORMATS, 'commonmark', 'gfm', 'csv', 'tsv', 'xlsx', 'ods'):
+            with self.subTest(name=name):
+                self.assertIn(f'href="/coverage/{name}"', catalog)
+                self.assertIn(f'/coverage/{name}</loc>', sitemap)
+                snapshot = site.read_snapshot(name)
+                suite = snapshot[name]
+                evidence.validate_scores(suite)
+                self.assertTrue(snapshot['measurements'][name]['artifacts'])
+                self.assertTrue(suite['results'])
+                self.assertEqual(suite['summary']['inventory_complete'],
+                                 all(f['status'] == 'pass' for f in suite['features']))
+                suite['results'][0]['backends'] = {}
+                with self.assertRaises(ValueError):
+                    evidence.validate_scores(suite)
+
     def test_shard_boundaries_and_integrity(self):
         from unittest.mock import patch
         rows = [{'id': f'é{n}'} for n in range(20)]

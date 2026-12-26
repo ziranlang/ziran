@@ -1,0 +1,2411 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Ziran PPTX test results, searchable inventory, case evidence and pinned sources."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/pptx" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>PPTX coverage · Ziran</title>
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../zx.html">Specification</a>
+          <a href="../coverage.html" aria-current="page">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx" aria-current="page">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section id="pptx" aria-labelledby="pptx-title">
+        <div class="suite-overview">
+          <div>
+            <h1 id="pptx-title">PresentationML reader</h1>
+            <p>
+              <strong>Saved run · current inputs unverified</strong> · 2026-12-26 ·
+              <code>74193c5909cc</code><br />Compiler hash unavailable · Runner hash
+              unavailable
+            </p>
+            <p>
+              These checks measure behavior. Portable adapter support is unverified.
+              <a href="/coverage/method">How to read the evidence</a>
+            </p>
+            <p>
+              <strong>49 / 8,424 inventory features passed.</strong> 0 failing · 8,375
+              untested.
+            </p>
+            <nav class="report-links" aria-label="PPTX evidence">
+              <a href="#pptx-features">Search inventory</a>
+              <a href="#pptx-failures">Inventory failures (0)</a>
+
+              <a href="#pptx-inputs">Source hashes</a>
+            </nav>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                PowerPoint presentations. Reading slide content does not establish
+                visual layout fidelity.
+              </p>
+              <p>49 / 49 cases passed, 0 failed.</p>
+              <p>Native C99 text reader</p>
+              <p class="digest">
+                Frozen probe SHA-256
+                <code
+                  >1d252fe2da353ada3c12656926233cb29d5d266239347d14152f9937548e1851</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/text SHA-256
+                <code
+                  >7234378cdfe668fada53fb5f098b712b461986528401d409dc1cd546f4e76081</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/strict SHA-256
+                <code
+                  >8d7a55f8062b4efa9bc87136065c23b621f110b3d6a3079e1e2b46b84ae5ccb0</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/runs SHA-256
+                <code
+                  >33bb1238137d594fb05da11a81d03e302d5a07ec22ba562750620d8c475e1ce3</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/paragraphs SHA-256
+                <code
+                  >07e42445f556034383d5e1e1c1f47aeb7d046c2868d876aa7121f70e7bba30e4</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/break SHA-256
+                <code
+                  >c7fad4708c3b9ad0ac52a2c5dd8a1b8fbd982d07234ecaa824e2b406eaf41b1f</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/target SHA-256
+                <code
+                  >a444224cc949521723f10293c210e8687f8444e28f44f2503063d58c52b88440</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/missing SHA-256
+                <code
+                  >175d6ba3a54bc721b7f2ccb7c934728108f06fcdef491289a7aa6c20b19e35a3</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/external SHA-256
+                <code
+                  >f5cd2b22f186cbc3c99c7bd6963706c1425b442223e589c1e3f9e8847d3352cd</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/malformed SHA-256
+                <code
+                  >adcca8e995d7bef601556dcddf5c20b37b879a24806c02e6bb4c1b54a0300394</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/foreign SHA-256
+                <code
+                  >e8dac09298503ef6a8092bf9e7ae345a75889891a459413ac50711a79b971615</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/crc SHA-256
+                <code
+                  >00f6e54b91662549daa28053522926da6fe1b8433f0aff29aba74f1e101ee893</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/order SHA-256
+                <code
+                  >3343782153300fecd83ea817f6fb55391ac2b4788fa4d8b6f9466555368a9aa3</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/missing-slide SHA-256
+                <code
+                  >aea6fad0237c98c852ae1bf1583f98b5898b00698f5d59c10d91a4bcf939209e</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/external-slide SHA-256
+                <code
+                  >df9ebfcf52bb6727cfa9b784a963e6fb6dcd7b1c1c6e96a13da55f93273848bf</code
+                >
+              </p>
+              <p class="digest">
+                Frozen reader/shapes SHA-256
+                <code
+                  >8434ec45f3c80c133a735e2f9171357510ac17e55168bd2617ab3903e6c70d23</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma2.zip/opc-relationships.xsd/CT_Relationship/attribute:Id
+                SHA-256
+                <code
+                  >df7de021a906e4bd9a5a35c7fb6bb15e08765668427e3a291dd9c5199ea2acb0</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma2.zip/opc-relationships.xsd/CT_Relationship/attribute:Target
+                SHA-256
+                <code
+                  >c8bf91aae405cb3bf701846a689bfca0df1ba24661d3efd78c4cdcebd3dedb8f</code
+                >
+              </p>
+              <p class="digest">
+                Frozen
+                ecma2.zip/opc-relationships.xsd/CT_Relationship/attribute:TargetMode
+                SHA-256
+                <code
+                  >bd8e9340c76baac4bf7220fe4433000d8fc39aa2bb69cfd4b0237b54310cd3e4</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma2.zip/opc-relationships.xsd/CT_Relationship/attribute:Type
+                SHA-256
+                <code
+                  >8f9a205630d6203d2eda7a9b44eeb2ef9626549acfc561c4975e924521ab907e</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma2.zip/opc-relationships.xsd/element:Relationship SHA-256
+                <code
+                  >84d0d9f2ea33a2dfe1c3468dfc68654da7baf3bab4cf07dc3e7ae36369b266a4</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma2.zip/opc-relationships.xsd/element:Relationships SHA-256
+                <code
+                  >554a43c96c2f89dda01b183f4e816f605256c9c245cf3d2a50ace0a81a246f9a</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/dml-main.xsd/CT_RegularTextRun/element:t SHA-256
+                <code
+                  >fab73b6a475531cc47de65eadc6b62f37a51549b4f73660f97de9dbf227b9b36</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/dml-main.xsd/CT_TextBody/element:p SHA-256
+                <code
+                  >272fc1073b7bd6efbc2960870d324a55ffd99a57e63cd5d4d6b6d1bf9583a689</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/dml-main.xsd/EG_TextRun/element:r SHA-256
+                <code
+                  >efe744e52b4eea9fe0752736a08680402d834a86153801752c183bde53eb052d</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/dml-main.xsd/EG_TextRun/element:br SHA-256
+                <code
+                  >6b5772e9c6a06b0d9181ba11684deb98384ae151cdf4a2838e64077dfde4a291</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/pml.xsd/CT_GroupShape/element:sp SHA-256
+                <code
+                  >1ee16d1b47184e8b3251e2d99c7cba4b77024b7b94dc2ad440febab6e76876c5</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/dml-main.xsd/EG_TextBullet/element:buChar SHA-256
+                <code
+                  >df4b81ac6d2d2d443136d36092bf327911c7856e4acf9efaf05428a7466028ee</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/dml-main.xsd/CT_TextCharBullet/attribute:char SHA-256
+                <code
+                  >88f84afab8737c43aac4c31f4b51304b5bb18dc669c0ac9cc66a88a6cf26ce2c</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/dml-main.xsd/EG_TextRun/element:fld SHA-256
+                <code
+                  >1a70ba240cdb8600a6d5d8d3075422cfac5c668a5faed22dbb90283c105b18e6</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/dml-main.xsd/CT_TableRow/element:tc SHA-256
+                <code
+                  >7e0379ee223d8484fed0906484ea3b80fd059dd494ccee3dbdcab0b55cd1412a</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/dml-main.xsd/CT_Table/element:tr SHA-256
+                <code
+                  >c43602298b560ddd3acc71c2d3bd6f0febb767b862d3757d40644616f813dd7e</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/shared-relationshipReference.xsd/attribute:id SHA-256
+                <code
+                  >c07496f4de56efc8b2de19860d94ab49a84b9f9b054e06d3c6ce7630e00b1086</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/pml.xsd/CT_SlideIdListEntry/attribute:id SHA-256
+                <code
+                  >a16023a8b18380ea9338c49cba8fa5f774920c0e8567ecc8085ee8c711bb69a0</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/pml.xsd/CT_Presentation/element:sldIdLst SHA-256
+                <code
+                  >577538a7c688c55f5d5f29275c3c9d229b6359c1c8cb66e4e339292f4dc713d8</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma1.zip/pml.xsd/CT_SlideIdList/element:sldId SHA-256
+                <code
+                  >13a13e650c44d500f6ab04850e3c61621284dcada5726a03b0f189c2ebf9da23</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/dml-main.xsd/CT_RegularTextRun/element:t SHA-256
+                <code
+                  >7f74eddd6aaeede71ec05a271c1c7c26ee7899b36980cd9084ef4538165d0c2f</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/dml-main.xsd/CT_TextBody/element:p SHA-256
+                <code
+                  >c64bc4e4bb3bb98f669bf0e00684969b614cf24c212f4f056fc35758763c7ea7</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/dml-main.xsd/EG_TextRun/element:r SHA-256
+                <code
+                  >5b31fa0e95df01d52edb2e061a124b8e67dcc1d075b2b26ff16613ac5ff1c88d</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/dml-main.xsd/EG_TextRun/element:br SHA-256
+                <code
+                  >8f248d368ec77260a3117e04f6ec407b228eabc1cde6bb5044c6650a69b8f0b1</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/pml.xsd/CT_GroupShape/element:sp SHA-256
+                <code
+                  >165262dc6a8ac3c2443eb5e6642aad5d943d40eab3480405ed13a8198c2929fc</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/dml-main.xsd/EG_TextBullet/element:buChar SHA-256
+                <code
+                  >873319e43199f03bb0ef1b17b82e715ba02e15f0359527439013927277e2c9c2</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/dml-main.xsd/CT_TextCharBullet/attribute:char SHA-256
+                <code
+                  >20b61e8f31168bd3ba987aa80290fa8012d1529936bf4e644b90812c870b4e55</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/dml-main.xsd/EG_TextRun/element:fld SHA-256
+                <code
+                  >13296cd55cb242275e26c9dd540bad74424e0b7c7945829c7259256159626753</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/dml-main.xsd/CT_TableRow/element:tc SHA-256
+                <code
+                  >7d1b14141c43e011a11e0ade1872d5296a89588d8a7a59495e82bc88f8554137</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/dml-main.xsd/CT_Table/element:tr SHA-256
+                <code
+                  >54977a02b617a91b87480cb8b0f185e07bc48f554ad08a361f92f3dd9bb0836c</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/shared-relationshipReference.xsd/attribute:id SHA-256
+                <code
+                  >980f3eb46aea8df31b4a2c6aa78b5c78909c9ce04ae9eedc4346344195f7101d</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/pml.xsd/CT_SlideIdListEntry/attribute:id SHA-256
+                <code
+                  >83cd393b67dd963bd0c9c5f49378410d5afacfd53e895d9589e376e58de0f918</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/pml.xsd/CT_Presentation/element:sldIdLst SHA-256
+                <code
+                  >45874b1bcf3b8f261aba5c929194f7cc60585d42b43a00c30126ba1e038d9c82</code
+                >
+              </p>
+              <p class="digest">
+                Frozen ecma4.zip/pml.xsd/CT_SlideIdList/element:sldId SHA-256
+                <code
+                  >1a3b57156cac29cee2c34a1f30da07163dc157d0ce27b64727cb0518c0c05a56</code
+                >
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/pptx?depth=single#pptx-features"
+                  >49 with one registered case</a
+                >
+              </p>
+              <p>Targets · c99/native</p>
+              <p>Changes · No previous comparable run</p>
+
+              <p class="measurement">
+                <time datetime="2026-12-26T01:44:26.342061Z"
+                  >2026-12-26 01:44:26.342061 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="5th edition, December 2016"
+                  href="https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+                  aria-label="PPTX reference, 5th edition, December 2016"
+                  >Reference · 5th edition, December 2016</a
+                >
+              </p>
+            </details>
+          </div>
+          <article
+            id="pptx-card"
+            class="standard-card"
+            aria-labelledby="pptx-card-title"
+          >
+            <div class="card-heading">
+              <h2 id="pptx-card-title">Inventory</h2>
+              <a
+                class="card-reference"
+                href="https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+                title="PPTX reference, 5th edition, December 2016"
+                aria-label="PPTX reference, 5th edition, December 2016"
+                >5th edition, December 2016<span aria-hidden="true">↗</span></a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="pptx-diagram-title"
+            >
+              <title id="pptx-diagram-title">
+                Inventory · 49 passed, 0 failing, 8,375 untested
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="1.60809 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-1.60809"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">0.6%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+            </svg>
+            <ul class="chart-key" aria-label="Inventory">
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/pptx?state=pass#pptx-features">49</a></strong
+                >
+              </li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  ><a href="/coverage/pptx?state=untested#pptx-features"
+                    >8,375</a
+                  ></strong
+                >
+              </li>
+            </ul>
+          </article>
+        </div>
+
+        <h2>Inventory by category</h2>
+        <div class="table-wrap">
+          <table class="inventory" aria-label="PPTX inventory categories">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Total</th>
+                <th scope="col">Passing</th>
+                <th scope="col">Failing</th>
+                <th scope="col">Untested</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Native text reader</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=Native+text+reader#pptx-features"
+                    >15</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/pptx?state=pass&amp;category=Native+text+reader#pptx-features"
+                    >15</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/dml-chart.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fdml-chart.xsd#pptx-features"
+                    >730</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fdml-chart.xsd#pptx-features"
+                    >730</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/dml-chartDrawing.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fdml-chartDrawing.xsd#pptx-features"
+                    >70</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fdml-chartDrawing.xsd#pptx-features"
+                    >70</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/dml-diagram.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fdml-diagram.xsd#pptx-features"
+                    >394</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fdml-diagram.xsd#pptx-features"
+                    >394</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/dml-lockedCanvas.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fdml-lockedCanvas.xsd#pptx-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fdml-lockedCanvas.xsd#pptx-features"
+                    >1</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/dml-main.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fdml-main.xsd#pptx-features"
+                    >1,170</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/pptx?state=pass&amp;category=ecma1.zip%2Fdml-main.xsd#pptx-features"
+                    >9</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fdml-main.xsd#pptx-features"
+                    >1,161</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/dml-picture.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fdml-picture.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fdml-picture.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/dml-spreadsheetDrawing.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fdml-spreadsheetDrawing.xsd#pptx-features"
+                    >90</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fdml-spreadsheetDrawing.xsd#pptx-features"
+                    >90</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/dml-wordprocessingDrawing.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fdml-wordprocessingDrawing.xsd#pptx-features"
+                    >132</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fdml-wordprocessingDrawing.xsd#pptx-features"
+                    >132</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/pml.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fpml.xsd#pptx-features"
+                    >749</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/pptx?state=pass&amp;category=ecma1.zip%2Fpml.xsd#pptx-features"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fpml.xsd#pptx-features"
+                    >745</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/shared-additionalCharacteristics.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fshared-additionalCharacteristics.xsd#pptx-features"
+                    >9</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fshared-additionalCharacteristics.xsd#pptx-features"
+                    >9</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/shared-bibliography.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fshared-bibliography.xsd#pptx-features"
+                    >88</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fshared-bibliography.xsd#pptx-features"
+                    >88</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/shared-commonSimpleTypes.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fshared-commonSimpleTypes.xsd#pptx-features"
+                    >21</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fshared-commonSimpleTypes.xsd#pptx-features"
+                    >21</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/shared-customXmlDataProperties.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fshared-customXmlDataProperties.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fshared-customXmlDataProperties.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/shared-customXmlSchemaProperties.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fshared-customXmlSchemaProperties.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fshared-customXmlSchemaProperties.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/shared-documentPropertiesCustom.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fshared-documentPropertiesCustom.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fshared-documentPropertiesCustom.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/shared-documentPropertiesExtended.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fshared-documentPropertiesExtended.xsd#pptx-features"
+                    >32</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fshared-documentPropertiesExtended.xsd#pptx-features"
+                    >32</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/shared-documentPropertiesVariantTypes.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fshared-documentPropertiesVariantTypes.xsd#pptx-features"
+                    >50</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fshared-documentPropertiesVariantTypes.xsd#pptx-features"
+                    >50</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/shared-math.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fshared-math.xsd#pptx-features"
+                    >286</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fshared-math.xsd#pptx-features"
+                    >286</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma1.zip/shared-relationshipReference.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma1.zip%2Fshared-relationshipReference.xsd#pptx-features"
+                    >15</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/pptx?state=pass&amp;category=ecma1.zip%2Fshared-relationshipReference.xsd#pptx-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma1.zip%2Fshared-relationshipReference.xsd#pptx-features"
+                    >14</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma2.zip/opc-contentTypes.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma2.zip%2Fopc-contentTypes.xsd#pptx-features"
+                    >12</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma2.zip%2Fopc-contentTypes.xsd#pptx-features"
+                    >12</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma2.zip/opc-coreProperties.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma2.zip%2Fopc-coreProperties.xsd#pptx-features"
+                    >12</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma2.zip%2Fopc-coreProperties.xsd#pptx-features"
+                    >12</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma2.zip/opc-digSig.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma2.zip%2Fopc-digSig.xsd#pptx-features"
+                    >12</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma2.zip%2Fopc-digSig.xsd#pptx-features"
+                    >12</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma2.zip/opc-relationships.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma2.zip%2Fopc-relationships.xsd#pptx-features"
+                    >9</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/pptx?state=pass&amp;category=ecma2.zip%2Fopc-relationships.xsd#pptx-features"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma2.zip%2Fopc-relationships.xsd#pptx-features"
+                    >3</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/dml-chart.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fdml-chart.xsd#pptx-features"
+                    >739</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fdml-chart.xsd#pptx-features"
+                    >739</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/dml-chartDrawing.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fdml-chartDrawing.xsd#pptx-features"
+                    >70</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fdml-chartDrawing.xsd#pptx-features"
+                    >70</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/dml-diagram.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fdml-diagram.xsd#pptx-features"
+                    >394</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fdml-diagram.xsd#pptx-features"
+                    >394</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/dml-lockedCanvas.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fdml-lockedCanvas.xsd#pptx-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fdml-lockedCanvas.xsd#pptx-features"
+                    >1</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/dml-main.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fdml-main.xsd#pptx-features"
+                    >1,177</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/pptx?state=pass&amp;category=ecma4.zip%2Fdml-main.xsd#pptx-features"
+                    >9</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fdml-main.xsd#pptx-features"
+                    >1,168</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/dml-picture.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fdml-picture.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fdml-picture.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/dml-spreadsheetDrawing.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fdml-spreadsheetDrawing.xsd#pptx-features"
+                    >90</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fdml-spreadsheetDrawing.xsd#pptx-features"
+                    >90</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/dml-wordprocessingDrawing.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fdml-wordprocessingDrawing.xsd#pptx-features"
+                    >132</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fdml-wordprocessingDrawing.xsd#pptx-features"
+                    >132</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/pml.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fpml.xsd#pptx-features"
+                    >778</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/pptx?state=pass&amp;category=ecma4.zip%2Fpml.xsd#pptx-features"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fpml.xsd#pptx-features"
+                    >774</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/shared-additionalCharacteristics.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fshared-additionalCharacteristics.xsd#pptx-features"
+                    >9</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fshared-additionalCharacteristics.xsd#pptx-features"
+                    >9</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/shared-bibliography.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fshared-bibliography.xsd#pptx-features"
+                    >88</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fshared-bibliography.xsd#pptx-features"
+                    >88</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/shared-commonSimpleTypes.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fshared-commonSimpleTypes.xsd#pptx-features"
+                    >28</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fshared-commonSimpleTypes.xsd#pptx-features"
+                    >28</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/shared-customXmlDataProperties.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fshared-customXmlDataProperties.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fshared-customXmlDataProperties.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/shared-customXmlSchemaProperties.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fshared-customXmlSchemaProperties.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fshared-customXmlSchemaProperties.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/shared-documentPropertiesCustom.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fshared-documentPropertiesCustom.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fshared-documentPropertiesCustom.xsd#pptx-features"
+                    >8</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/shared-documentPropertiesExtended.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fshared-documentPropertiesExtended.xsd#pptx-features"
+                    >32</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fshared-documentPropertiesExtended.xsd#pptx-features"
+                    >32</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/shared-documentPropertiesVariantTypes.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fshared-documentPropertiesVariantTypes.xsd#pptx-features"
+                    >50</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fshared-documentPropertiesVariantTypes.xsd#pptx-features"
+                    >50</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/shared-math.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fshared-math.xsd#pptx-features"
+                    >286</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fshared-math.xsd#pptx-features"
+                    >286</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/shared-relationshipReference.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fshared-relationshipReference.xsd#pptx-features"
+                    >15</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/pptx?state=pass&amp;category=ecma4.zip%2Fshared-relationshipReference.xsd#pptx-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fshared-relationshipReference.xsd#pptx-features"
+                    >14</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/vml-main.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fvml-main.xsd#pptx-features"
+                    >200</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fvml-main.xsd#pptx-features"
+                    >200</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/vml-officeDrawing.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fvml-officeDrawing.xsd#pptx-features"
+                    >275</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fvml-officeDrawing.xsd#pptx-features"
+                    >275</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/vml-presentationDrawing.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fvml-presentationDrawing.xsd#pptx-features"
+                    >5</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fvml-presentationDrawing.xsd#pptx-features"
+                    >5</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/vml-spreadsheetDrawing.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fvml-spreadsheetDrawing.xsd#pptx-features"
+                    >72</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fvml-spreadsheetDrawing.xsd#pptx-features"
+                    >72</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">ecma4.zip/vml-wordprocessingDrawing.xsd</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/pptx?state=all&amp;category=ecma4.zip%2Fvml-wordprocessingDrawing.xsd#pptx-features"
+                    >22</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/pptx?state=untested&amp;category=ecma4.zip%2Fvml-wordprocessingDrawing.xsd#pptx-features"
+                    >22</a
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Execution backends</h3>
+        <div class="table-wrap">
+          <table aria-label="PPTX backend results">
+            <thead>
+              <tr>
+                <th scope="col">Backend</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">c99/native</th>
+                <td>
+                  <a href="/coverage/pptx?outcome=c99%2Fnative%3Apass#pptx-features"
+                    >49</a
+                  >
+                </td>
+                <td>0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details id="pptx-failures" class="case-failures">
+          <summary>Observed failures · 0</summary>
+          <ul>
+            <li>None observed.</li>
+          </ul>
+        </details>
+        <details id="pptx-features" class="feature-explorer" data-suite="pptx">
+          <summary>Explore all 8,424 PPTX inventory features</summary>
+          <div class="toolbar">
+            <label
+              >Find a feature<input
+                id="pptx-query"
+                type="search"
+                placeholder="Feature, definition or case ID"
+            /></label>
+            <label
+              >Category<select id="pptx-category">
+                <option value="all">All categories</option>
+                <option>Native text reader</option>
+                <option>ecma1.zip/dml-chart.xsd</option>
+                <option>ecma1.zip/dml-chartDrawing.xsd</option>
+                <option>ecma1.zip/dml-diagram.xsd</option>
+                <option>ecma1.zip/dml-lockedCanvas.xsd</option>
+                <option>ecma1.zip/dml-main.xsd</option>
+                <option>ecma1.zip/dml-picture.xsd</option>
+                <option>ecma1.zip/dml-spreadsheetDrawing.xsd</option>
+                <option>ecma1.zip/dml-wordprocessingDrawing.xsd</option>
+                <option>ecma1.zip/pml.xsd</option>
+                <option>ecma1.zip/shared-additionalCharacteristics.xsd</option>
+                <option>ecma1.zip/shared-bibliography.xsd</option>
+                <option>ecma1.zip/shared-commonSimpleTypes.xsd</option>
+                <option>ecma1.zip/shared-customXmlDataProperties.xsd</option>
+                <option>ecma1.zip/shared-customXmlSchemaProperties.xsd</option>
+                <option>ecma1.zip/shared-documentPropertiesCustom.xsd</option>
+                <option>ecma1.zip/shared-documentPropertiesExtended.xsd</option>
+                <option>ecma1.zip/shared-documentPropertiesVariantTypes.xsd</option>
+                <option>ecma1.zip/shared-math.xsd</option>
+                <option>ecma1.zip/shared-relationshipReference.xsd</option>
+                <option>ecma2.zip/opc-contentTypes.xsd</option>
+                <option>ecma2.zip/opc-coreProperties.xsd</option>
+                <option>ecma2.zip/opc-digSig.xsd</option>
+                <option>ecma2.zip/opc-relationships.xsd</option>
+                <option>ecma4.zip/dml-chart.xsd</option>
+                <option>ecma4.zip/dml-chartDrawing.xsd</option>
+                <option>ecma4.zip/dml-diagram.xsd</option>
+                <option>ecma4.zip/dml-lockedCanvas.xsd</option>
+                <option>ecma4.zip/dml-main.xsd</option>
+                <option>ecma4.zip/dml-picture.xsd</option>
+                <option>ecma4.zip/dml-spreadsheetDrawing.xsd</option>
+                <option>ecma4.zip/dml-wordprocessingDrawing.xsd</option>
+                <option>ecma4.zip/pml.xsd</option>
+                <option>ecma4.zip/shared-additionalCharacteristics.xsd</option>
+                <option>ecma4.zip/shared-bibliography.xsd</option>
+                <option>ecma4.zip/shared-commonSimpleTypes.xsd</option>
+                <option>ecma4.zip/shared-customXmlDataProperties.xsd</option>
+                <option>ecma4.zip/shared-customXmlSchemaProperties.xsd</option>
+                <option>ecma4.zip/shared-documentPropertiesCustom.xsd</option>
+                <option>ecma4.zip/shared-documentPropertiesExtended.xsd</option>
+                <option>ecma4.zip/shared-documentPropertiesVariantTypes.xsd</option>
+                <option>ecma4.zip/shared-math.xsd</option>
+                <option>ecma4.zip/shared-relationshipReference.xsd</option>
+                <option>ecma4.zip/vml-main.xsd</option>
+                <option>ecma4.zip/vml-officeDrawing.xsd</option>
+                <option>ecma4.zip/vml-presentationDrawing.xsd</option>
+                <option>ecma4.zip/vml-spreadsheetDrawing.xsd</option>
+                <option>ecma4.zip/vml-wordprocessingDrawing.xsd</option>
+              </select></label
+            >
+            <label
+              >Evidence state<select id="pptx-state">
+                <option value="all">All states</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
+                <option value="untested">Untested</option>
+              </select></label
+            >
+            <label
+              >Case coverage<select id="pptx-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (49)</option>
+              </select></label
+            >
+            <label
+              >Case result<select id="pptx-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="c99/native:pass">c99/native · passed</option>
+              </select></label
+            >
+            <button type="button" id="pptx-reset">Reset</button
+            ><output id="pptx-count" aria-live="polite"></output>
+          </div>
+          <div
+            class="table-wrap coverage-list"
+            role="region"
+            aria-label="PPTX feature matrix"
+            tabindex="0"
+          >
+            <table id="pptx-table" class="feature-table">
+              <thead>
+                <tr>
+                  <th scope="col">Inventory feature / definition</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Evidence state / cases</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="pptx-empty" hidden>No features match these filters.</p>
+          <noscript><p>Enable JavaScript to search the feature matrix.</p></noscript>
+        </details>
+        <details>
+          <summary>Pinned PPTX reference sources</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://ecma-international.org/wp-content/uploads/ECMA-376-1_5th_edition_december_2016.zip"
+                >ECMA-376 Part 1 · PresentationML, clause 19 (ZIP)</a
+              ><code class="digest"
+                >SHA-256
+                9d0bcad9cf06054785b03762fcfadbf6bab7e54a5f9d69434e34b7fd464d4129</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://ecma-international.org/wp-content/uploads/ECMA-376-2_5th_edition_december_2021.zip"
+                >ECMA-376 Part 2 · Open Packaging Conventions (ZIP)</a
+              ><code class="digest"
+                >SHA-256
+                1d489dc491168ea1f9e9a59063acc8dd5f02b4ad1d21aa7ec19ba9a58d020c70</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://ecma-international.org/wp-content/uploads/ECMA-376-4_5th_edition_december_2016.zip"
+                >ECMA-376 Part 4 · Transitional schemas (ZIP)</a
+              ><code class="digest"
+                >SHA-256
+                bd25da1109f73762356596918bf5ff8b74a1331642dba5f1c1d1dfc6bed34ecd</code
+              >
+            </li>
+          </ul>
+        </details>
+
+        <p class="muted">
+          Measured checkout base <code>74193c5909cc887b27dcde5ab4bd727b4690e8de</code>.
+          Local source changes, where present, are identified by exact input hashes
+          below. This is a saved local measurement, not a CI result.
+        </p>
+        <details id="pptx-inputs">
+          <summary>PPTX inputs and source hashes</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/engine.h"
+                >modules/formula/engine.h</a
+              ><code class="digest"
+                >SHA-256
+                64af63122dca012a58ef80fc1abb4e657a26e6524bab768268ce562e15ee42eb</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xml.c"
+                >modules/spreadsheet/xml.c</a
+              ><code class="digest"
+                >SHA-256
+                35cfd560f5122d856d35209c9befa0c013473a47b2396340e5278886641aeb27</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xml.h"
+                >modules/spreadsheet/xml.h</a
+              ><code class="digest"
+                >SHA-256
+                8cb4b43690ecca4847ed89fd829a92fbaa33f82c6ee77b55d4a47f79b7105ec2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/ziran_text.h"
+                >modules/text/ziran_text.h</a
+              ><code class="digest"
+                >SHA-256
+                83ef116841d9005337ab103b77c14b95ff35d819afa42412294c0c1b2a21aea4</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.c"
+                >modules/zip/archive.c</a
+              ><code class="digest"
+                >SHA-256
+                e2046797acfaac25b6bc24953d1950570c4ab6ee99ad6779f250d405601e6d2d</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.h"
+                >modules/zip/archive.h</a
+              ><code class="digest"
+                >SHA-256
+                df73acb1c3ba69c6218137f7970418f143319801cfb5c7432188d40fedd623cd</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.c"
+                >modules/zip/deflate.c</a
+              ><code class="digest"
+                >SHA-256
+                255654f4f6bcf8233297f60b844184b3cbdacece5ebc811264b9afa895fe3629</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.h"
+                >modules/zip/deflate.h</a
+              ><code class="digest"
+                >SHA-256
+                75d45cd84932d7ac232b7881e2cbfcb494ae5d0a71499caeb056aaac65c64fd5</code
+              >
+            </li>
+            <li>
+              <code>scripts/coverage_validation.py</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                a774264ca0e318792f286c3c56d2c142dd6fe338af1899242ec40bbf98cc7007</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/src/documents/ooxml.c"
+                >src/documents/ooxml.c</a
+              ><code class="digest"
+                >SHA-256
+                1cc972a6d5368da4bbe5b135ef7f33cbca43cf9d89b14431a223fd6b3b71ad85</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/src/documents/ooxml.h"
+                >src/documents/ooxml.h</a
+              ><code class="digest"
+                >SHA-256
+                e092acfe57ef25977af82a24a58f8339193c9a6e456892a243bcefd6f82c9f3e</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/pptx/inventory.json"
+                >tests/coverage/pptx/inventory.json</a
+              ><code class="digest"
+                >SHA-256
+                878290a36de49f6891b078aa96e746d89609fda063e3ee923f973f6e9a71d1e0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/formats/office-pins.json"
+                >tests/coverage/standards/formats/office-pins.json</a
+              ><code class="digest"
+                >SHA-256
+                60b692e4c7415b2a4d25a3e6600feff9f44e1a2cd7f4d9de49c21dd52b830a33</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/formats.py"
+                >tests/coverage/standards/formats.py</a
+              ><code class="digest"
+                >SHA-256
+                670548efbe3d80337df8cc3bcf46c378956bcc10f8447dc82671ec40df8804d9</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/office.py"
+                >tests/coverage/standards/office.py</a
+              ><code class="digest"
+                >SHA-256
+                09cee514044a5d1fcc8aeb56fcae83dd9194de4d6fb9ac444ed827ca5870d7e7</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/ooxml_readers.py"
+                >tests/coverage/standards/ooxml_readers.py</a
+              ><code class="digest"
+                >SHA-256
+                67e5ade289ded7d33cd339a6831c11b59cbfaf70a5762a91d4c94396260a922d</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/74193c5909cc887b27dcde5ab4bd727b4690e8de/tests/coverage/standards/refresh_formats.py"
+                >tests/coverage/standards/refresh_formats.py</a
+              ><code class="digest"
+                >SHA-256
+                7cc150cd0ea400c0e46d7449a6dfac59a468f93ff2ab7f360b2abeede83642a0</code
+              >
+            </li>
+          </ul>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+    <script type="application/json" id="snapshot-data">
+      {
+        "pptx": {
+          "name": "pptx",
+          "inventory_version": "5th edition, December 2016",
+          "sources": [
+            {
+              "name": "ECMA-376 Part 1 · PresentationML, clause 19 (ZIP)",
+              "version": "5th edition, December 2016",
+              "url": "https://ecma-international.org/wp-content/uploads/ECMA-376-1_5th_edition_december_2016.zip",
+              "sha256": "9d0bcad9cf06054785b03762fcfadbf6bab7e54a5f9d69434e34b7fd464d4129",
+              "license": "Ecma International, standard copyright and licensing terms",
+              "definitions": "https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+            },
+            {
+              "name": "ECMA-376 Part 2 · Open Packaging Conventions (ZIP)",
+              "version": "5th edition, December 2021",
+              "url": "https://ecma-international.org/wp-content/uploads/ECMA-376-2_5th_edition_december_2021.zip",
+              "sha256": "1d489dc491168ea1f9e9a59063acc8dd5f02b4ad1d21aa7ec19ba9a58d020c70",
+              "license": "Ecma International, standard copyright and licensing terms",
+              "definitions": "https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+            },
+            {
+              "name": "ECMA-376 Part 4 · Transitional schemas (ZIP)",
+              "version": "5th edition, December 2016",
+              "url": "https://ecma-international.org/wp-content/uploads/ECMA-376-4_5th_edition_december_2016.zip",
+              "sha256": "bd25da1109f73762356596918bf5ff8b74a1331642dba5f1c1d1dfc6bed34ecd",
+              "license": "Ecma International, standard copyright and licensing terms",
+              "definitions": "https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+            }
+          ],
+          "excluded": [],
+          "summary": {
+            "cases": 49,
+            "passed": 49,
+            "failed": 0,
+            "case_pass_percent": 100,
+            "requirement_inventory_complete": false,
+            "features": 8424,
+            "tested_features": 49,
+            "untested_features": 8375,
+            "tested_feature_percent": 0.58,
+            "inventory_complete": false,
+            "backends": {
+              "c99/native": {
+                "passed": 49,
+                "failed": 0
+              }
+            }
+          },
+          "categories": {
+            "Native text reader": {
+              "total": 15,
+              "tested": 15,
+              "passing": 15,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100
+            },
+            "ecma1.zip/dml-chart.xsd": {
+              "total": 730,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 730,
+              "tested_percent": 0
+            },
+            "ecma1.zip/dml-chartDrawing.xsd": {
+              "total": 70,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 70,
+              "tested_percent": 0
+            },
+            "ecma1.zip/dml-diagram.xsd": {
+              "total": 394,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 394,
+              "tested_percent": 0
+            },
+            "ecma1.zip/dml-lockedCanvas.xsd": {
+              "total": 1,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 1,
+              "tested_percent": 0
+            },
+            "ecma1.zip/dml-main.xsd": {
+              "total": 1170,
+              "tested": 9,
+              "passing": 9,
+              "failing": 0,
+              "untested": 1161,
+              "tested_percent": 0.77
+            },
+            "ecma1.zip/dml-picture.xsd": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0
+            },
+            "ecma1.zip/dml-spreadsheetDrawing.xsd": {
+              "total": 90,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 90,
+              "tested_percent": 0
+            },
+            "ecma1.zip/dml-wordprocessingDrawing.xsd": {
+              "total": 132,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 132,
+              "tested_percent": 0
+            },
+            "ecma1.zip/pml.xsd": {
+              "total": 749,
+              "tested": 4,
+              "passing": 4,
+              "failing": 0,
+              "untested": 745,
+              "tested_percent": 0.53
+            },
+            "ecma1.zip/shared-additionalCharacteristics.xsd": {
+              "total": 9,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 9,
+              "tested_percent": 0
+            },
+            "ecma1.zip/shared-bibliography.xsd": {
+              "total": 88,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 88,
+              "tested_percent": 0
+            },
+            "ecma1.zip/shared-commonSimpleTypes.xsd": {
+              "total": 21,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 21,
+              "tested_percent": 0
+            },
+            "ecma1.zip/shared-customXmlDataProperties.xsd": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0
+            },
+            "ecma1.zip/shared-customXmlSchemaProperties.xsd": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0
+            },
+            "ecma1.zip/shared-documentPropertiesCustom.xsd": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0
+            },
+            "ecma1.zip/shared-documentPropertiesExtended.xsd": {
+              "total": 32,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 32,
+              "tested_percent": 0
+            },
+            "ecma1.zip/shared-documentPropertiesVariantTypes.xsd": {
+              "total": 50,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 50,
+              "tested_percent": 0
+            },
+            "ecma1.zip/shared-math.xsd": {
+              "total": 286,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 286,
+              "tested_percent": 0
+            },
+            "ecma1.zip/shared-relationshipReference.xsd": {
+              "total": 15,
+              "tested": 1,
+              "passing": 1,
+              "failing": 0,
+              "untested": 14,
+              "tested_percent": 6.67
+            },
+            "ecma2.zip/opc-contentTypes.xsd": {
+              "total": 12,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 12,
+              "tested_percent": 0
+            },
+            "ecma2.zip/opc-coreProperties.xsd": {
+              "total": 12,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 12,
+              "tested_percent": 0
+            },
+            "ecma2.zip/opc-digSig.xsd": {
+              "total": 12,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 12,
+              "tested_percent": 0
+            },
+            "ecma2.zip/opc-relationships.xsd": {
+              "total": 9,
+              "tested": 6,
+              "passing": 6,
+              "failing": 0,
+              "untested": 3,
+              "tested_percent": 66.67
+            },
+            "ecma4.zip/dml-chart.xsd": {
+              "total": 739,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 739,
+              "tested_percent": 0
+            },
+            "ecma4.zip/dml-chartDrawing.xsd": {
+              "total": 70,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 70,
+              "tested_percent": 0
+            },
+            "ecma4.zip/dml-diagram.xsd": {
+              "total": 394,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 394,
+              "tested_percent": 0
+            },
+            "ecma4.zip/dml-lockedCanvas.xsd": {
+              "total": 1,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 1,
+              "tested_percent": 0
+            },
+            "ecma4.zip/dml-main.xsd": {
+              "total": 1177,
+              "tested": 9,
+              "passing": 9,
+              "failing": 0,
+              "untested": 1168,
+              "tested_percent": 0.76
+            },
+            "ecma4.zip/dml-picture.xsd": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0
+            },
+            "ecma4.zip/dml-spreadsheetDrawing.xsd": {
+              "total": 90,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 90,
+              "tested_percent": 0
+            },
+            "ecma4.zip/dml-wordprocessingDrawing.xsd": {
+              "total": 132,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 132,
+              "tested_percent": 0
+            },
+            "ecma4.zip/pml.xsd": {
+              "total": 778,
+              "tested": 4,
+              "passing": 4,
+              "failing": 0,
+              "untested": 774,
+              "tested_percent": 0.51
+            },
+            "ecma4.zip/shared-additionalCharacteristics.xsd": {
+              "total": 9,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 9,
+              "tested_percent": 0
+            },
+            "ecma4.zip/shared-bibliography.xsd": {
+              "total": 88,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 88,
+              "tested_percent": 0
+            },
+            "ecma4.zip/shared-commonSimpleTypes.xsd": {
+              "total": 28,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 28,
+              "tested_percent": 0
+            },
+            "ecma4.zip/shared-customXmlDataProperties.xsd": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0
+            },
+            "ecma4.zip/shared-customXmlSchemaProperties.xsd": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0
+            },
+            "ecma4.zip/shared-documentPropertiesCustom.xsd": {
+              "total": 8,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 8,
+              "tested_percent": 0
+            },
+            "ecma4.zip/shared-documentPropertiesExtended.xsd": {
+              "total": 32,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 32,
+              "tested_percent": 0
+            },
+            "ecma4.zip/shared-documentPropertiesVariantTypes.xsd": {
+              "total": 50,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 50,
+              "tested_percent": 0
+            },
+            "ecma4.zip/shared-math.xsd": {
+              "total": 286,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 286,
+              "tested_percent": 0
+            },
+            "ecma4.zip/shared-relationshipReference.xsd": {
+              "total": 15,
+              "tested": 1,
+              "passing": 1,
+              "failing": 0,
+              "untested": 14,
+              "tested_percent": 6.67
+            },
+            "ecma4.zip/vml-main.xsd": {
+              "total": 200,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 200,
+              "tested_percent": 0
+            },
+            "ecma4.zip/vml-officeDrawing.xsd": {
+              "total": 275,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 275,
+              "tested_percent": 0
+            },
+            "ecma4.zip/vml-presentationDrawing.xsd": {
+              "total": 5,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 5,
+              "tested_percent": 0
+            },
+            "ecma4.zip/vml-spreadsheetDrawing.xsd": {
+              "total": 72,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 72,
+              "tested_percent": 0
+            },
+            "ecma4.zip/vml-wordprocessingDrawing.xsd": {
+              "total": 22,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 22,
+              "tested_percent": 0
+            }
+          },
+          "shards": {
+            "features": [
+              "/assets/coverage/pptx/features-0.json?v=7fc75a2dc1a1c0b1",
+              "/assets/coverage/pptx/features-1.json?v=91646fb52baa7f70"
+            ],
+            "results": ["/assets/coverage/pptx/results-0.json?v=8ce55d2728fe3598"]
+          }
+        },
+        "measurements": {
+          "pptx": {
+            "commit": "74193c5909cc887b27dcde5ab4bd727b4690e8de",
+            "inputs": [
+              {
+                "path": "modules/formula/engine.h",
+                "sha256": "64af63122dca012a58ef80fc1abb4e657a26e6524bab768268ce562e15ee42eb",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/d4ef7556b3d7ffba13e5bdee6e8cbd8618066203/engine.h"
+              },
+              {
+                "path": "modules/spreadsheet/xml.c",
+                "sha256": "35cfd560f5122d856d35209c9befa0c013473a47b2396340e5278886641aeb27",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xml.c"
+              },
+              {
+                "path": "modules/spreadsheet/xml.h",
+                "sha256": "8cb4b43690ecca4847ed89fd829a92fbaa33f82c6ee77b55d4a47f79b7105ec2",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/spreadsheet/src/commit/cb5cd7314704a11fa69c328cdc170535d41058b3/xml.h"
+              },
+              {
+                "path": "modules/text/ziran_text.h",
+                "sha256": "83ef116841d9005337ab103b77c14b95ff35d819afa42412294c0c1b2a21aea4",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/d62ed37bd0a7710da1f49df39ae261ad3c144dbe/ziran_text.h"
+              },
+              {
+                "path": "modules/zip/archive.c",
+                "sha256": "e2046797acfaac25b6bc24953d1950570c4ab6ee99ad6779f250d405601e6d2d",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.c"
+              },
+              {
+                "path": "modules/zip/archive.h",
+                "sha256": "df73acb1c3ba69c6218137f7970418f143319801cfb5c7432188d40fedd623cd",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.h"
+              },
+              {
+                "path": "modules/zip/deflate.c",
+                "sha256": "255654f4f6bcf8233297f60b844184b3cbdacece5ebc811264b9afa895fe3629",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.c"
+              },
+              {
+                "path": "modules/zip/deflate.h",
+                "sha256": "75d45cd84932d7ac232b7881e2cbfcb494ae5d0a71499caeb056aaac65c64fd5",
+                "tracked": true,
+                "modified": false,
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.h"
+              },
+              {
+                "path": "scripts/coverage_validation.py",
+                "sha256": "a774264ca0e318792f286c3c56d2c142dd6fe338af1899242ec40bbf98cc7007",
+                "tracked": true,
+                "modified": true
+              },
+              {
+                "path": "src/documents/ooxml.c",
+                "sha256": "1cc972a6d5368da4bbe5b135ef7f33cbca43cf9d89b14431a223fd6b3b71ad85",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "src/documents/ooxml.h",
+                "sha256": "e092acfe57ef25977af82a24a58f8339193c9a6e456892a243bcefd6f82c9f3e",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "tests/coverage/pptx/inventory.json",
+                "sha256": "878290a36de49f6891b078aa96e746d89609fda063e3ee923f973f6e9a71d1e0",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "tests/coverage/standards/formats/office-pins.json",
+                "sha256": "60b692e4c7415b2a4d25a3e6600feff9f44e1a2cd7f4d9de49c21dd52b830a33",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "tests/coverage/standards/formats.py",
+                "sha256": "670548efbe3d80337df8cc3bcf46c378956bcc10f8447dc82671ec40df8804d9",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "tests/coverage/standards/office.py",
+                "sha256": "09cee514044a5d1fcc8aeb56fcae83dd9194de4d6fb9ac444ed827ca5870d7e7",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "tests/coverage/standards/ooxml_readers.py",
+                "sha256": "67e5ade289ded7d33cd339a6831c11b59cbfaf70a5762a91d4c94396260a922d",
+                "tracked": true,
+                "modified": false
+              },
+              {
+                "path": "tests/coverage/standards/refresh_formats.py",
+                "sha256": "7cc150cd0ea400c0e46d7449a6dfac59a468f93ff2ab7f360b2abeede83642a0",
+                "tracked": true,
+                "modified": false
+              }
+            ],
+            "generated_at": "2026-12-26T01:44:26.342061Z",
+            "artifacts": {
+              "probe": "1d252fe2da353ada3c12656926233cb29d5d266239347d14152f9937548e1851",
+              "reader/text": "7234378cdfe668fada53fb5f098b712b461986528401d409dc1cd546f4e76081",
+              "reader/strict": "8d7a55f8062b4efa9bc87136065c23b621f110b3d6a3079e1e2b46b84ae5ccb0",
+              "reader/runs": "33bb1238137d594fb05da11a81d03e302d5a07ec22ba562750620d8c475e1ce3",
+              "reader/paragraphs": "07e42445f556034383d5e1e1c1f47aeb7d046c2868d876aa7121f70e7bba30e4",
+              "reader/break": "c7fad4708c3b9ad0ac52a2c5dd8a1b8fbd982d07234ecaa824e2b406eaf41b1f",
+              "reader/target": "a444224cc949521723f10293c210e8687f8444e28f44f2503063d58c52b88440",
+              "reader/missing": "175d6ba3a54bc721b7f2ccb7c934728108f06fcdef491289a7aa6c20b19e35a3",
+              "reader/external": "f5cd2b22f186cbc3c99c7bd6963706c1425b442223e589c1e3f9e8847d3352cd",
+              "reader/malformed": "adcca8e995d7bef601556dcddf5c20b37b879a24806c02e6bb4c1b54a0300394",
+              "reader/foreign": "e8dac09298503ef6a8092bf9e7ae345a75889891a459413ac50711a79b971615",
+              "reader/crc": "00f6e54b91662549daa28053522926da6fe1b8433f0aff29aba74f1e101ee893",
+              "reader/order": "3343782153300fecd83ea817f6fb55391ac2b4788fa4d8b6f9466555368a9aa3",
+              "reader/missing-slide": "aea6fad0237c98c852ae1bf1583f98b5898b00698f5d59c10d91a4bcf939209e",
+              "reader/external-slide": "df9ebfcf52bb6727cfa9b784a963e6fb6dcd7b1c1c6e96a13da55f93273848bf",
+              "reader/shapes": "8434ec45f3c80c133a735e2f9171357510ac17e55168bd2617ab3903e6c70d23",
+              "ecma2.zip/opc-relationships.xsd/CT_Relationship/attribute:Id": "df7de021a906e4bd9a5a35c7fb6bb15e08765668427e3a291dd9c5199ea2acb0",
+              "ecma2.zip/opc-relationships.xsd/CT_Relationship/attribute:Target": "c8bf91aae405cb3bf701846a689bfca0df1ba24661d3efd78c4cdcebd3dedb8f",
+              "ecma2.zip/opc-relationships.xsd/CT_Relationship/attribute:TargetMode": "bd8e9340c76baac4bf7220fe4433000d8fc39aa2bb69cfd4b0237b54310cd3e4",
+              "ecma2.zip/opc-relationships.xsd/CT_Relationship/attribute:Type": "8f9a205630d6203d2eda7a9b44eeb2ef9626549acfc561c4975e924521ab907e",
+              "ecma2.zip/opc-relationships.xsd/element:Relationship": "84d0d9f2ea33a2dfe1c3468dfc68654da7baf3bab4cf07dc3e7ae36369b266a4",
+              "ecma2.zip/opc-relationships.xsd/element:Relationships": "554a43c96c2f89dda01b183f4e816f605256c9c245cf3d2a50ace0a81a246f9a",
+              "ecma1.zip/dml-main.xsd/CT_RegularTextRun/element:t": "fab73b6a475531cc47de65eadc6b62f37a51549b4f73660f97de9dbf227b9b36",
+              "ecma1.zip/dml-main.xsd/CT_TextBody/element:p": "272fc1073b7bd6efbc2960870d324a55ffd99a57e63cd5d4d6b6d1bf9583a689",
+              "ecma1.zip/dml-main.xsd/EG_TextRun/element:r": "efe744e52b4eea9fe0752736a08680402d834a86153801752c183bde53eb052d",
+              "ecma1.zip/dml-main.xsd/EG_TextRun/element:br": "6b5772e9c6a06b0d9181ba11684deb98384ae151cdf4a2838e64077dfde4a291",
+              "ecma1.zip/pml.xsd/CT_GroupShape/element:sp": "1ee16d1b47184e8b3251e2d99c7cba4b77024b7b94dc2ad440febab6e76876c5",
+              "ecma1.zip/dml-main.xsd/EG_TextBullet/element:buChar": "df4b81ac6d2d2d443136d36092bf327911c7856e4acf9efaf05428a7466028ee",
+              "ecma1.zip/dml-main.xsd/CT_TextCharBullet/attribute:char": "88f84afab8737c43aac4c31f4b51304b5bb18dc669c0ac9cc66a88a6cf26ce2c",
+              "ecma1.zip/dml-main.xsd/EG_TextRun/element:fld": "1a70ba240cdb8600a6d5d8d3075422cfac5c668a5faed22dbb90283c105b18e6",
+              "ecma1.zip/dml-main.xsd/CT_TableRow/element:tc": "7e0379ee223d8484fed0906484ea3b80fd059dd494ccee3dbdcab0b55cd1412a",
+              "ecma1.zip/dml-main.xsd/CT_Table/element:tr": "c43602298b560ddd3acc71c2d3bd6f0febb767b862d3757d40644616f813dd7e",
+              "ecma1.zip/shared-relationshipReference.xsd/attribute:id": "c07496f4de56efc8b2de19860d94ab49a84b9f9b054e06d3c6ce7630e00b1086",
+              "ecma1.zip/pml.xsd/CT_SlideIdListEntry/attribute:id": "a16023a8b18380ea9338c49cba8fa5f774920c0e8567ecc8085ee8c711bb69a0",
+              "ecma1.zip/pml.xsd/CT_Presentation/element:sldIdLst": "577538a7c688c55f5d5f29275c3c9d229b6359c1c8cb66e4e339292f4dc713d8",
+              "ecma1.zip/pml.xsd/CT_SlideIdList/element:sldId": "13a13e650c44d500f6ab04850e3c61621284dcada5726a03b0f189c2ebf9da23",
+              "ecma4.zip/dml-main.xsd/CT_RegularTextRun/element:t": "7f74eddd6aaeede71ec05a271c1c7c26ee7899b36980cd9084ef4538165d0c2f",
+              "ecma4.zip/dml-main.xsd/CT_TextBody/element:p": "c64bc4e4bb3bb98f669bf0e00684969b614cf24c212f4f056fc35758763c7ea7",
+              "ecma4.zip/dml-main.xsd/EG_TextRun/element:r": "5b31fa0e95df01d52edb2e061a124b8e67dcc1d075b2b26ff16613ac5ff1c88d",
+              "ecma4.zip/dml-main.xsd/EG_TextRun/element:br": "8f248d368ec77260a3117e04f6ec407b228eabc1cde6bb5044c6650a69b8f0b1",
+              "ecma4.zip/pml.xsd/CT_GroupShape/element:sp": "165262dc6a8ac3c2443eb5e6642aad5d943d40eab3480405ed13a8198c2929fc",
+              "ecma4.zip/dml-main.xsd/EG_TextBullet/element:buChar": "873319e43199f03bb0ef1b17b82e715ba02e15f0359527439013927277e2c9c2",
+              "ecma4.zip/dml-main.xsd/CT_TextCharBullet/attribute:char": "20b61e8f31168bd3ba987aa80290fa8012d1529936bf4e644b90812c870b4e55",
+              "ecma4.zip/dml-main.xsd/EG_TextRun/element:fld": "13296cd55cb242275e26c9dd540bad74424e0b7c7945829c7259256159626753",
+              "ecma4.zip/dml-main.xsd/CT_TableRow/element:tc": "7d1b14141c43e011a11e0ade1872d5296a89588d8a7a59495e82bc88f8554137",
+              "ecma4.zip/dml-main.xsd/CT_Table/element:tr": "54977a02b617a91b87480cb8b0f185e07bc48f554ad08a361f92f3dd9bb0836c",
+              "ecma4.zip/shared-relationshipReference.xsd/attribute:id": "980f3eb46aea8df31b4a2c6aa78b5c78909c9ce04ae9eedc4346344195f7101d",
+              "ecma4.zip/pml.xsd/CT_SlideIdListEntry/attribute:id": "83cd393b67dd963bd0c9c5f49378410d5afacfd53e895d9589e376e58de0f918",
+              "ecma4.zip/pml.xsd/CT_Presentation/element:sldIdLst": "45874b1bcf3b8f261aba5c929194f7cc60585d42b43a00c30126ba1e038d9c82",
+              "ecma4.zip/pml.xsd/CT_SlideIdList/element:sldId": "1a3b57156cac29cee2c34a1f30da07163dc157d0ce27b64727cb0518c0c05a56"
+            },
+            "execution": "Native C99 text reader"
+          }
+        },
+        "groups": {
+          "single": {
+            "title": "with one registered case",
+            "indices": [
+              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 1626, 1682, 1734, 1764,
+              1789, 2002, 2013, 2014, 2015, 2702, 2812, 2849, 2850, 3876, 3920, 3921,
+              3922, 3923, 3926, 3927, 5549, 5605, 5657, 5687, 5712, 5925, 5936, 5937,
+              5938, 6633, 6755, 6794, 6795, 7842
+            ]
+          }
+        }
+      }
+    </script>
+  </body>
+</html>

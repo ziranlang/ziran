@@ -17,6 +17,33 @@ for (const owner of ["Math", "StrictMath"]) {
       expression
     });
   }
+  for (const name of [
+    "abs",
+    "absExact",
+    "negateExact",
+    "incrementExact",
+    "decrementExact"
+  ]) {
+    test(`${name}(long)`, "-4294967297L");
+  }
+  for (const name of ["addExact", "subtractExact", "max", "min"]) {
+    test(`${name}(long,long)`, "4294967297L,-8589934593L");
+  }
+  for (const name of ["floorDiv", "ceilDiv", "floorMod", "ceilMod", "multiplyExact"]) {
+    test(`${name}(long,int)`, "-4294967301L,17");
+    test(
+      `${name}(long,long)`,
+      name === "multiplyExact"
+        ? "2147483649L,-1048575L"
+        : "9007199254740991L,-4294967301L"
+    );
+  }
+  for (const name of ["divideExact", "floorDivExact", "ceilDivExact"]) {
+    test(`${name}(long,long)`, "-9007199254740991L,17L");
+  }
+  test("multiplyHigh(long,long)", "-9007199254740991L,4294967301L");
+  test("unsignedMultiplyHigh(long,long)", "-8589934593L,4294967301L");
+  test("clamp(long,long,long)", "9007199254740991L,-8589934593L,4294967301L");
   const sample = (call: string) => `(int)(1000000.0*${call})`;
   for (const [name, arg] of Object.entries({
     absExact: "-17",
@@ -58,9 +85,9 @@ for (const owner of ["Math", "StrictMath"]) {
       test(signature, arg);
     }
   }
-  test("toIntExact(long)", "-9302");
+  test("toIntExact(long)", "-9302L");
   test("multiplyFull(int,int)", "2147483647,-2147483647");
-  test("clamp(long,int,int)", "120,3,11");
+  test("clamp(long,int,int)", "4294967297L,3,11");
   for (const kind of ["int", "float", "double"]) {
     const x = kind === "int" ? "-19" : kind === "float" ? "-19.25f" : "-19.25";
     const y = kind === "int" ? "-31" : kind === "float" ? "-31.5f" : "-31.5";

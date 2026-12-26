@@ -48,6 +48,23 @@ for (const name of [
       section: ""
     });
   }
+  if (name === "Float") {
+    add("floatToIntBits(float)", "Float.floatToIntBits(-12.5f)");
+    add("floatToRawIntBits(float)", "Float.floatToRawIntBits(-0.0f)");
+    add("intBitsToFloat(int)", "(int)(Float.intBitsToFloat(1069547520)*10)");
+    add("float16ToFloat(short)", "(int)(Float.float16ToFloat((short)15872)*10)");
+    add("floatToFloat16(float)", "Float.floatToFloat16(-2.75f)");
+    add("toHexString(float)", "Float.toHexString(-12.5f)");
+  }
+  if (name === "Double") {
+    add(
+      "longBitsToDouble(long)",
+      "Double.longBitsToDouble(4503599627370496L)==Double.MIN_NORMAL"
+    );
+    add("doubleToLongBits(double)", "Double.doubleToLongBits(Double.MIN_NORMAL)");
+    add("doubleToRawLongBits(double)", "Double.doubleToRawLongBits(Double.MIN_VALUE)");
+    add("toHexString(double)", "Double.toHexString(0.1)");
+  }
   const call = (sig: string, args: string) =>
     add(sig, `${name}.${sig.split("(")[0]}(${args})`);
   if (!boolean && !character) {

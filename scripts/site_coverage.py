@@ -557,6 +557,7 @@ def capture(name):
         directories.append("tests/coverage/conformance")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
+        paths.add("tests/coverage/conformance/corpus.py")
     if name in {"c", "java", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
         paths.add("tests/coverage/freeze.ts")
     if name in {"c", "java", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:

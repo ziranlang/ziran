@@ -1,6 +1,7 @@
 import type { Probes } from "./probes.ts";
 
 export function collections(p: Probes) {
+  insertions(p);
   for (const name of ["Map", "ReadonlyMap"]) {
     const setup = `const m: ${name}<string, number> = new Map([["a", 1], ["b", 2]]);`;
     for (const [key, read] of Object.entries({
@@ -209,4 +210,44 @@ export function iterators(p: Probes) {
     "global.IteratorObject.forEach",
     `${init} let sum = 0; it.forEach(x => { sum += x; }); print(sum);`
   );
+}
+
+export function insertions(p: Probes) {
+  for (const name of ["Map", "WeakMap"]) {
+    const init = `const m = new ${name}<object, number>(); const key = {};`;
+    p.run(
+      `${name}.getOrInsert`,
+      `${init} print(m.getOrInsert(key,3),m.getOrInsert(key,4),m.get(key));`
+    );
+    p.run(
+      `${name}.getOrInsertComputed`,
+      `${init} let count=0; const make=(k:object)=>{count++;return k===key?7:0;}; print(m.getOrInsertComputed(key,make),m.getOrInsertComputed(key,make),count);`
+    );
+  }
+  for (const [field, expr] of [
+    ["object", "{}"],
+    ["symbol", 'Symbol("key")']
+  ]) {
+    p.run(
+      `WeakKeyTypes.${field}`,
+      `const key:WeakKeyTypes["${field}"]=${expr}; const m=new WeakMap();m.set(key,17);print(m.has(key),m.get(key),m.delete(key),m.has(key));`
+    );
+  }
+  for (const name of ["ArrayBuffer", "SharedArrayBuffer"]) {
+    p.run(
+      `ArrayBufferTypes.${name}`,
+      `const buf:ArrayBufferTypes["${name}"]=new ${name}(8); const bytes=new Uint8Array(buf);bytes[1]=19; print(buf.byteLength, new Uint8Array(buf)[1]);`
+    );
+  }
+  p.run(
+    "ArrayConstructor.isArray",
+    "print(Array.isArray([]),Array.isArray({length:0}),Array.isArray(new Uint8Array(2)));"
+  );
+  p.run(
+    "RegExpConstructor.escape",
+    'const escaped=RegExp.escape("a.b-c");print(escaped,new RegExp(escaped).test("a.b-c"));'
+  );
+  p.run("Reflect", 'print(typeof Reflect, Reflect.get({a:9},"a"));');
+  p.run("escape", 'print(escape("a b/λ"));');
+  p.run("unescape", 'print(unescape("a%20b/%u03BB"));');
 }

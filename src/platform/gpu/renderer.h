@@ -28,6 +28,8 @@ void gpu_renderer_trim(GpuRenderer *);
 /* After destroying a scene, release unreferenced pictures. A bounded set of small
  * tiles can serve pending uploads and the next scrolling row. Needs the context. */
 void gpu_renderer_sweep(GpuRenderer *);
+/* Stage a fresh decode before its first capture. Failure keeps CPU pixels. */
+int gpu_renderer_prepare_tile(GpuRenderer *, GpuImage *);
 const char *gpu_renderer_error(const GpuRenderer *);
 int gpu_renderer_damage(const GpuRenderer *, int rect[4]);
 #if ZIRAN_ANDROID_FRAME_TIMING

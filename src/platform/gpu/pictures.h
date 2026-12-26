@@ -38,6 +38,9 @@ void gpu_picture_gone(int resource);
 const char *gpu_pictures_error(void);
 /* Takes finished pictures. Returns whether a scene waits for one of them. */
 int gpu_pictures_collect(void);
+/* Render thread only. Take one reference to a decoded list thumbnail before
+ * the next capture collects it. Never waits for a worker or starts a decode. */
+GpuImage *gpu_picture_ready_tile(void);
 
 /* Decodes a packaged picture before a scene has it. */
 int gpu_picture_known(int resource);

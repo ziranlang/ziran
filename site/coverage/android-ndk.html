@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 280 passed, 0 failing, 18,173 untested
+                Android NDK · 297 passed, 0 failing, 18,156 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="4.19492 276.46015"
+                stroke-dasharray="4.44961 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,22 +200,22 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-4.19492"
+                stroke-dashoffset="-4.44961"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">1.5%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">1.6%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i>Passed<strong>280</strong>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong>297</strong>
               </li>
               <li>
                 <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >18,173</strong
+                  >18,156</strong
                 >
               </li>
             </ul>
@@ -260,9 +260,9 @@
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>280</td>
+                <td>297</td>
                 <td>0</td>
-                <td>4,296</td>
+                <td>4,279</td>
               </tr>
             </tbody>
           </table>
@@ -290,6 +290,21 @@
                 <td>
                   div(-17, 3).quot · div(-17, 3).rem · div(19, -4).quot · div(19,
                   -4).rem · div(6, 2).quot · div(6, 2).rem
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:imaxabs@@LIBC</th>
+                <td>imaxabs(-319) · imaxabs(0) · imaxabs(477)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libc.so:imaxdiv@@LIBC</th>
+                <td>
+                  imaxdiv(-17, 3).quot · imaxdiv(-17, 3).rem · imaxdiv(19, -4).quot ·
+                  imaxdiv(19, -4).rem · imaxdiv(6, 2).quot · imaxdiv(6, 2).rem
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -1511,6 +1526,175 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">libm.so:feclearexcept@@LIBC</th>
+                <td>
+                  feraiseexcept(FE_INVALID | FE_INEXACT) == 0 &amp;&amp;
+                  feclearexcept(FE_INVALID) == 0 &amp;&amp; !fetestexcept(FE_INVALID)
+                  &amp;&amp; fetestexcept(FE_INEXACT) · feraiseexcept(FE_DIVBYZERO |
+                  FE_INEXACT) == 0 &amp;&amp; feclearexcept(FE_DIVBYZERO) == 0
+                  &amp;&amp; !fetestexcept(FE_DIVBYZERO) &amp;&amp;
+                  fetestexcept(FE_INEXACT) · feraiseexcept(FE_OVERFLOW | FE_INEXACT) ==
+                  0 &amp;&amp; feclearexcept(FE_OVERFLOW) == 0 &amp;&amp;
+                  !fetestexcept(FE_OVERFLOW) &amp;&amp; fetestexcept(FE_INEXACT)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fegetenv@@LIBC</th>
+                <td>
+                  feraiseexcept(FE_INVALID) == 0 &amp;&amp; fegetenv(&amp;env) == 0
+                  &amp;&amp; feclearexcept(FE_INVALID) == 0 &amp;&amp;
+                  fesetenv(&amp;env) == 0 &amp;&amp; fetestexcept(FE_INVALID) ·
+                  feraiseexcept(FE_DIVBYZERO) == 0 &amp;&amp; fegetenv(&amp;env) == 0
+                  &amp;&amp; feclearexcept(FE_DIVBYZERO) == 0 &amp;&amp;
+                  fesetenv(&amp;env) == 0 &amp;&amp; fetestexcept(FE_DIVBYZERO) ·
+                  feraiseexcept(FE_OVERFLOW) == 0 &amp;&amp; fegetenv(&amp;env) == 0
+                  &amp;&amp; feclearexcept(FE_OVERFLOW) == 0 &amp;&amp;
+                  fesetenv(&amp;env) == 0 &amp;&amp; fetestexcept(FE_OVERFLOW)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fegetexceptflag@@LIBC</th>
+                <td>
+                  feraiseexcept(FE_INVALID) == 0 &amp;&amp; fegetexceptflag(&amp;flags,
+                  FE_INVALID) == 0 &amp;&amp; feclearexcept(FE_INVALID) == 0 &amp;&amp;
+                  fesetexceptflag(&amp;flags, FE_INVALID) == 0 &amp;&amp;
+                  fetestexcept(FE_INVALID) · feraiseexcept(FE_DIVBYZERO) == 0 &amp;&amp;
+                  fegetexceptflag(&amp;flags, FE_DIVBYZERO) == 0 &amp;&amp;
+                  feclearexcept(FE_DIVBYZERO) == 0 &amp;&amp;
+                  fesetexceptflag(&amp;flags, FE_DIVBYZERO) == 0 &amp;&amp;
+                  fetestexcept(FE_DIVBYZERO) · feraiseexcept(FE_OVERFLOW) == 0
+                  &amp;&amp; fegetexceptflag(&amp;flags, FE_OVERFLOW) == 0 &amp;&amp;
+                  feclearexcept(FE_OVERFLOW) == 0 &amp;&amp; fesetexceptflag(&amp;flags,
+                  FE_OVERFLOW) == 0 &amp;&amp; fetestexcept(FE_OVERFLOW)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fegetround@@LIBC</th>
+                <td>
+                  fesetround(FE_DOWNWARD) == 0 &amp;&amp; fegetenv(&amp;env) == 0
+                  &amp;&amp; fesetround(FE_TONEAREST) == 0 &amp;&amp; fesetenv(&amp;env)
+                  == 0 &amp;&amp; fegetround() == FE_DOWNWARD · fesetround(FE_UPWARD) ==
+                  0 &amp;&amp; fegetenv(&amp;env) == 0 &amp;&amp;
+                  fesetround(FE_TONEAREST) == 0 &amp;&amp; fesetenv(&amp;env) == 0
+                  &amp;&amp; fegetround() == FE_UPWARD · fesetround(FE_TOWARDZERO) == 0
+                  &amp;&amp; fegetenv(&amp;env) == 0 &amp;&amp; fesetround(FE_TONEAREST)
+                  == 0 &amp;&amp; fesetenv(&amp;env) == 0 &amp;&amp; fegetround() ==
+                  FE_TOWARDZERO · fesetround(FE_TONEAREST) == 0 &amp;&amp;
+                  fegetenv(&amp;env) == 0 &amp;&amp; fesetround(FE_TONEAREST) == 0
+                  &amp;&amp; fesetenv(&amp;env) == 0 &amp;&amp; fegetround() ==
+                  FE_TONEAREST
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:feholdexcept@@LIBC</th>
+                <td>
+                  feraiseexcept(FE_INVALID) == 0 &amp;&amp; feholdexcept(&amp;env) == 0
+                  &amp;&amp; !fetestexcept(FE_INVALID) &amp;&amp; fesetenv(&amp;env) ==
+                  0 &amp;&amp; fetestexcept(FE_INVALID) · feraiseexcept(FE_DIVBYZERO) ==
+                  0 &amp;&amp; feholdexcept(&amp;env) == 0 &amp;&amp;
+                  !fetestexcept(FE_DIVBYZERO) &amp;&amp; fesetenv(&amp;env) == 0
+                  &amp;&amp; fetestexcept(FE_DIVBYZERO) · feraiseexcept(FE_OVERFLOW) ==
+                  0 &amp;&amp; feholdexcept(&amp;env) == 0 &amp;&amp;
+                  !fetestexcept(FE_OVERFLOW) &amp;&amp; fesetenv(&amp;env) == 0
+                  &amp;&amp; fetestexcept(FE_OVERFLOW)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:feraiseexcept@@LIBC</th>
+                <td>
+                  feraiseexcept(FE_INVALID) == 0 &amp;&amp; fetestexcept(FE_INVALID) ·
+                  feraiseexcept(FE_DIVBYZERO) == 0 &amp;&amp; fetestexcept(FE_DIVBYZERO)
+                  · feraiseexcept(FE_OVERFLOW) == 0 &amp;&amp; fetestexcept(FE_OVERFLOW)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fesetenv@@LIBC</th>
+                <td>
+                  fegetenv(&amp;env) == 0 &amp;&amp; feraiseexcept(FE_INVALID) == 0
+                  &amp;&amp; fesetenv(&amp;env) == 0 &amp;&amp;
+                  !fetestexcept(FE_INVALID) · fegetenv(&amp;env) == 0 &amp;&amp;
+                  feraiseexcept(FE_DIVBYZERO) == 0 &amp;&amp; fesetenv(&amp;env) == 0
+                  &amp;&amp; !fetestexcept(FE_DIVBYZERO) · fegetenv(&amp;env) == 0
+                  &amp;&amp; feraiseexcept(FE_OVERFLOW) == 0 &amp;&amp;
+                  fesetenv(&amp;env) == 0 &amp;&amp; !fetestexcept(FE_OVERFLOW)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fesetexceptflag@@LIBC</th>
+                <td>
+                  fegetexceptflag(&amp;flags, FE_INVALID) == 0 &amp;&amp;
+                  feraiseexcept(FE_INVALID | FE_INEXACT) == 0 &amp;&amp;
+                  fesetexceptflag(&amp;flags, FE_INVALID) == 0 &amp;&amp;
+                  !fetestexcept(FE_INVALID) &amp;&amp; fetestexcept(FE_INEXACT) ·
+                  fegetexceptflag(&amp;flags, FE_DIVBYZERO) == 0 &amp;&amp;
+                  feraiseexcept(FE_DIVBYZERO | FE_INEXACT) == 0 &amp;&amp;
+                  fesetexceptflag(&amp;flags, FE_DIVBYZERO) == 0 &amp;&amp;
+                  !fetestexcept(FE_DIVBYZERO) &amp;&amp; fetestexcept(FE_INEXACT) ·
+                  fegetexceptflag(&amp;flags, FE_OVERFLOW) == 0 &amp;&amp;
+                  feraiseexcept(FE_OVERFLOW | FE_INEXACT) == 0 &amp;&amp;
+                  fesetexceptflag(&amp;flags, FE_OVERFLOW) == 0 &amp;&amp;
+                  !fetestexcept(FE_OVERFLOW) &amp;&amp; fetestexcept(FE_INEXACT)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fesetround@@LIBC</th>
+                <td>
+                  fesetround(FE_DOWNWARD) == 0 &amp;&amp; fegetround() == FE_DOWNWARD ·
+                  fesetround(FE_UPWARD) == 0 &amp;&amp; fegetround() == FE_UPWARD ·
+                  fesetround(FE_TOWARDZERO) == 0 &amp;&amp; fegetround() ==
+                  FE_TOWARDZERO · fesetround(FE_TONEAREST) == 0 &amp;&amp; fegetround()
+                  == FE_TONEAREST
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fetestexcept@@LIBC</th>
+                <td>
+                  !fetestexcept(FE_INVALID) &amp;&amp; feraiseexcept(FE_INVALID) == 0
+                  &amp;&amp; fetestexcept(FE_INVALID) · !fetestexcept(FE_DIVBYZERO)
+                  &amp;&amp; feraiseexcept(FE_DIVBYZERO) == 0 &amp;&amp;
+                  fetestexcept(FE_DIVBYZERO) · !fetestexcept(FE_OVERFLOW) &amp;&amp;
+                  feraiseexcept(FE_OVERFLOW) == 0 &amp;&amp; fetestexcept(FE_OVERFLOW)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:feupdateenv@@LIBC</th>
+                <td>
+                  feraiseexcept(FE_INVALID) == 0 &amp;&amp; feholdexcept(&amp;env) == 0
+                  &amp;&amp; feraiseexcept(FE_INEXACT) == 0 &amp;&amp;
+                  feupdateenv(&amp;env) == 0 &amp;&amp; fetestexcept(FE_INVALID)
+                  &amp;&amp; fetestexcept(FE_INEXACT) · feraiseexcept(FE_DIVBYZERO) == 0
+                  &amp;&amp; feholdexcept(&amp;env) == 0 &amp;&amp;
+                  feraiseexcept(FE_INEXACT) == 0 &amp;&amp; feupdateenv(&amp;env) == 0
+                  &amp;&amp; fetestexcept(FE_DIVBYZERO) &amp;&amp;
+                  fetestexcept(FE_INEXACT) · feraiseexcept(FE_OVERFLOW) == 0 &amp;&amp;
+                  feholdexcept(&amp;env) == 0 &amp;&amp; feraiseexcept(FE_INEXACT) == 0
+                  &amp;&amp; feupdateenv(&amp;env) == 0 &amp;&amp;
+                  fetestexcept(FE_OVERFLOW) &amp;&amp; fetestexcept(FE_INEXACT)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">libm.so:floor@@LIBC</th>
                 <td>(-2.5) · (2.5) · (-3.75)</td>
                 <td>Passed</td>
@@ -1879,6 +2063,42 @@
               <tr>
                 <th scope="row">libm.so:nearbyintl@@LIBC</th>
                 <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:nextafter@@LIBC</th>
+                <td>
+                  nextafter(1.0, 2.0) · nextafter(1.0, 0.0) · nextafter(-1.5, -2.0) ·
+                  nextafter(-1.5, 0.0)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:nextafterf@@LIBC</th>
+                <td>
+                  nextafterf(1.0, 2.0) · nextafterf(1.0, 0.0) · nextafterf(-1.5, -2.0) ·
+                  nextafterf(-1.5, 0.0)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:nexttoward@@LIBC</th>
+                <td>
+                  nexttoward(1.0, 2.0) · nexttoward(1.0, 0.0) · nexttoward(-1.5, -2.0) ·
+                  nexttoward(-1.5, 0.0)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:nexttowardf@@LIBC</th>
+                <td>
+                  nexttowardf(1.0, 2.0) · nexttowardf(1.0, 0.0) · nexttowardf(-1.5,
+                  -2.0) · nexttowardf(-1.5, 0.0)
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>

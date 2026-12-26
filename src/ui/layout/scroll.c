@@ -118,17 +118,25 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
       i = layout_group_end(b, i);
       continue;
     }
-    AppClip box = {0};
-    if (p->kind == PaintText) {
-      AppText *t = &b->scene.text[p->index];
-      box = (AppClip){t->x, t->y,
-                      text_font_width((TextFont){t->font, t->size, t->weight, t->italic,
-                                                 t->letter_spacing},
-                                      t->text),
-                      platform_text_height(t->font, t->size, t->weight, t->italic)};
-    }
     if (p->clipped) {
       retained = 0;
+    }
+    if (p->kind != PaintText) {
+      continue;
+    }
+    /* A nested viewport already bounds its text. If the entire clip is
+     * inside the measured reach, no glyph can extend a scroll limit. */
+    if (p->clipped &&
+        (p->clip.w <= 0 || p->clip.h <= 0 ||
+         (p->clip.x >= reach.left && p->clip.x + p->clip.w <= reach.right &&
+          p->clip.y + p->clip.h <= reach.bottom))) {
+      continue;
+    }
+    AppText *t = &b->scene.text[p->index];
+    TextFont font = {t->font, t->size, t->weight, t->italic, t->letter_spacing};
+    AppClip box = {t->x, t->y, text_font_width(font, t->text),
+                   platform_text_height(t->font, t->size, t->weight, t->italic)};
+    if (p->clipped) {
       box = app_clip_intersect(box, p->clip);
     }
     extent(box, &reach);

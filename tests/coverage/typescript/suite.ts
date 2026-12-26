@@ -1,3 +1,4 @@
+import { eventValues } from "./events.ts";
 import { reflectionCases } from "./reflection.ts";
 import { elementCases } from "./elements.ts";
 import { documentCases } from "./document.ts";
@@ -23,6 +24,7 @@ export function suite() {
   documentCases(probes);
   elementCases(probes);
   reflectionCases(probes);
+  eventValues(probes);
   symbols(probes);
   intrinsics(probes);
   promises(probes);

@@ -1,0 +1,198 @@
+import type { Probes } from "./probes.ts";
+
+export function eventValues(p: Probes) {
+  function example(name: string, body: string) {
+    p.run(name, body);
+    p.programs[p.programs.length - 1].browser = true;
+  }
+  const modifiers = { altKey: true, ctrlKey: true, shiftKey: true, metaKey: true };
+  const data = {
+    AnimationEvent: {
+      animationName: "slide",
+      elapsedTime: 1.25,
+      pseudoElement: "::before"
+    },
+    ClipboardEvent: { clipboardData: null },
+    CompositionEvent: { data: "ñ" },
+    DragEvent: { dataTransfer: null },
+    ErrorEvent: {
+      colno: 4,
+      lineno: 9,
+      message: "failure",
+      filename: "app.ts",
+      error: "reason"
+    },
+    FocusEvent: { relatedTarget: null },
+    InputEvent: {
+      data: "á",
+      dataTransfer: null,
+      inputType: "insertText",
+      isComposing: true
+    },
+    KeyboardEvent: {
+      ...modifiers,
+      key: "Enter",
+      code: "Enter",
+      location: 1,
+      repeat: true,
+      isComposing: true,
+      keyCode: 13,
+      charCode: 65
+    },
+    MouseEvent: {
+      ...modifiers,
+      button: 1,
+      buttons: 4,
+      clientX: 12,
+      clientY: 23,
+      screenX: 35,
+      screenY: 42,
+      movementX: 2,
+      movementY: 3,
+      relatedTarget: null
+    },
+    PointerEvent: {
+      pointerId: 23,
+      pointerType: "pen",
+      width: 12,
+      height: 19,
+      pressure: 0.5,
+      tangentialPressure: 0.25,
+      isPrimary: true,
+      tiltX: 5,
+      tiltY: 12,
+      twist: 34
+    },
+    ProgressEvent: { lengthComputable: true, loaded: 15, total: 28 },
+    SecurityPolicyViolationEvent: {
+      blockedURI: "https://example.com/x",
+      documentURI: "https://example.com/",
+      lineNumber: 4,
+      columnNumber: 9,
+      disposition: "report",
+      effectiveDirective: "script-src",
+      originalPolicy: "script-src 'none'",
+      referrer: "https://example.com/a",
+      sample: "window.x",
+      sourceFile: "demo.js",
+      statusCode: 200,
+      violatedDirective: "script-src"
+    },
+    SubmitEvent: { submitter: null },
+    ToggleEvent: { oldState: "closed", newState: "open", source: null },
+    TouchEvent: { ...modifiers },
+    TransitionEvent: {
+      elapsedTime: 0.25,
+      propertyName: "opacity",
+      pseudoElement: "::after"
+    },
+    UIEvent: { detail: 5, view: null },
+    WheelEvent: { deltaX: 2, deltaY: -3, deltaZ: 4, deltaMode: 1 }
+  };
+  for (const [name, options] of Object.entries(data)) {
+    const create = `new ${name}("test",${JSON.stringify(options)})`;
+    p.result(name, `${create}.type`, "string", "", "number");
+    example(
+      name,
+      `const event=${create};print(event.type,event instanceof ${name},event instanceof Event);`
+    );
+    example(
+      `${name}.prototype`,
+      `print(Object.getPrototypeOf(${create})===${name}.prototype);`
+    );
+    for (const field of Object.keys(options)) {
+      example(`${name}.${field}`, `const event=${create};print(event.${field});`);
+    }
+  }
+  const form =
+    'const form=new FormData();form.append("name","value");const event=new FormDataEvent("formdata",{formData:form});';
+  example("FormDataEvent", form + "print(event.type,event instanceof FormDataEvent);");
+  example(
+    "FormDataEvent.prototype",
+    form + "print(Object.getPrototypeOf(event)===FormDataEvent.prototype);"
+  );
+  example(
+    "FormDataEvent.formData",
+    form + 'print(event.formData===form,event.formData.get("name"));'
+  );
+
+  // A string key, its class and a real listener must agree. The companion
+  // negative check rejects weak event-map entries such as an implicit any.
+  const groups = {
+    UIEvent: "abort resize",
+    AnimationEvent: "animationcancel animationend animationiteration animationstart",
+    PointerEvent:
+      "auxclick click contextmenu gotpointercapture lostpointercapture pointercancel pointerdown pointerenter pointerleave pointermove pointerout pointerover pointerup",
+    InputEvent: "beforeinput input",
+    Event:
+      "beforematch cancel canplay canplaythrough change close command contextlost contextrestored cuechange durationchange emptied ended invalid load loadeddata loadedmetadata loadstart pause play playing pointerrawupdate ratechange reset scroll scrollend seeked seeking select selectionchange selectstart slotchange stalled suspend timeupdate volumechange waiting webkitanimationend webkitanimationiteration webkitanimationstart webkittransitionend",
+    ToggleEvent: "beforetoggle toggle",
+    FocusEvent: "blur focus focusin focusout",
+    CompositionEvent: "compositionend compositionstart compositionupdate",
+    ClipboardEvent: "copy cut paste",
+    MouseEvent:
+      "dblclick mousedown mouseenter mouseleave mousemove mouseout mouseover mouseup",
+    DragEvent: "drag dragend dragenter dragleave dragover dragstart drop",
+    ErrorEvent: "error",
+    FormDataEvent: "formdata",
+    KeyboardEvent: "keydown keypress keyup",
+    ProgressEvent: "progress",
+    SecurityPolicyViolationEvent: "securitypolicyviolation",
+    SubmitEvent: "submit",
+    TouchEvent: "touchcancel touchend touchmove touchstart",
+    TransitionEvent: "transitioncancel transitionend transitionrun transitionstart",
+    WheelEvent: "wheel"
+  };
+  for (const [type, list] of Object.entries(groups)) {
+    for (const name of list.split(" ")) {
+      const init = type === "FormDataEvent" ? ",{formData:new FormData()}" : "";
+      const feature = `GlobalEventHandlersEventMap.${name}`;
+      const mapped = `GlobalEventHandlersEventMap["${name}"]`;
+      example(
+        feature,
+        `const el=document.createElement("div");
+      const e:${mapped}=new ${type}("${name}"${init});
+      let hits=0;
+      el.addEventListener("${name}",(event:${type})=>{hits++;print(event.type,event===e,event instanceof ${type});});
+      el.dispatchEvent(e);print(hits);`
+      );
+      const fields: Record<string, string> = {
+        UIEvent: "detail",
+        AnimationEvent: "animationName",
+        PointerEvent: "pointerId",
+        InputEvent: "inputType",
+        ToggleEvent: "oldState",
+        CompositionEvent: "data",
+        MouseEvent: "clientX",
+        DragEvent: "clientY",
+        ErrorEvent: "filename",
+        KeyboardEvent: "key",
+        ProgressEvent: "loaded",
+        SecurityPolicyViolationEvent: "documentURI",
+        TouchEvent: "ctrlKey",
+        TransitionEvent: "propertyName",
+        WheelEvent: "deltaX"
+      };
+      const field = fields[type] ?? "type";
+      const value = [
+        "detail",
+        "pointerId",
+        "clientX",
+        "clientY",
+        "loaded",
+        "deltaX"
+      ].includes(field)
+        ? "number"
+        : field === "ctrlKey"
+          ? "boolean"
+          : "string";
+      p.result(
+        feature,
+        `e.${field}`,
+        value,
+        `e:${mapped}`,
+        value === "string" ? "number" : "string"
+      );
+    }
+  }
+}

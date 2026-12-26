@@ -1,0 +1,96 @@
+{
+  "valid": true,
+  "compiler": "255edc5d96d521f9cc162d23ba2d8a54cd8f526786655e3ed7fe7cea2e0972fb",
+  "rows": [
+    {
+      "ms": 16.218548,
+      "cpu_ms": 15.817999999999998,
+      "rss_kib": 29564,
+      "sha256": "aecf672a596810009ce4fae4eec3e6f5fda74177c7da70edb8d98d464a8b3eea",
+      "size": 3248,
+      "ext": "c",
+      "mode": "production",
+      "source": "5d76f5a5e31beaa0b7835f8b6eccfef3f45c19b5629516596592f442853515de"
+    },
+    {
+      "ms": 18.386443,
+      "cpu_ms": 17.782,
+      "rss_kib": 29564,
+      "sha256": "3006366a670566c7a4cabdb1c9aeddca71fd4886285a957b990cb43a265db231",
+      "size": 14636,
+      "ext": "java",
+      "mode": "production",
+      "source": "f178617cc097a5878e442b59d3dd7c7e6acd81930ebddf9ec27fa20ff06f18fb"
+    },
+    {
+      "ms": 12.528502,
+      "cpu_ms": 12.34,
+      "rss_kib": 29564,
+      "sha256": "80b202bff016c564234e93ab0b3461584e895b5ecff684ec8f6dbaa7699374a7",
+      "size": 4196,
+      "ext": "js",
+      "mode": "production",
+      "source": "6074745910ce91b0929914a71b0017bdb51e5e1b340ec5c9d6f7f29ef0a3446e"
+    },
+    {
+      "ms": 63.46968,
+      "cpu_ms": 61.31699999999999,
+      "rss_kib": 37536,
+      "sha256": "7ea84714f59be84b3e6f425f894bf5147c7e8fbee54c2a0e22540c5c25eba559",
+      "size": 97468,
+      "ext": "lua",
+      "mode": "production",
+      "source": "ee287eb566759956bdaf72f815c6ddc9642ef3081124f5f4cbe3358409f984b9"
+    },
+    {
+      "ms": 123.985166,
+      "cpu_ms": 125.354,
+      "rss_kib": 56164,
+      "sha256": "4a393dbc8828d985e0d94b033e0e4f90c24d05be0397144880507ea9701b1d61",
+      "size": 371448,
+      "ext": "py",
+      "mode": "production",
+      "source": "e89ef8e1ae81762630281d4a56d06f429501c424e687f11c4e15d41b1990b4fa"
+    },
+    {
+      "ms": 18.936463,
+      "cpu_ms": 18.508,
+      "rss_kib": 29564,
+      "sha256": "a875a83c048889c99c1a4632e631f16ac76777c5d1f311ef27ecaa2db4aa2371",
+      "size": 3328,
+      "ext": "ts",
+      "mode": "production",
+      "source": "ae3ae8b5e6f7c8a3c18d37b65693b63c11fdf79b37f9a205907cbec99517869b"
+    },
+    {
+      "ms": 12.866592,
+      "cpu_ms": 12.607,
+      "rss_kib": 29564,
+      "sha256": "1c69b4f05c6fc7e261cc10125f010fe6b4ee82693e9af9ed1f5b214f0c86eba8",
+      "size": 1716,
+      "ext": "jsx",
+      "mode": "production",
+      "source": "a3c8c4e70da313ee4dec12ab3af3ae742ec6910d7e4308ff134d5a80d2a7d456"
+    },
+    {
+      "ms": 11.963431,
+      "cpu_ms": 11.727,
+      "rss_kib": 29564,
+      "sha256": "1c69b4f05c6fc7e261cc10125f010fe6b4ee82693e9af9ed1f5b214f0c86eba8",
+      "size": 1716,
+      "ext": "tsx",
+      "mode": "production",
+      "source": "a3c8c4e70da313ee4dec12ab3af3ae742ec6910d7e4308ff134d5a80d2a7d456"
+    },
+    {
+      "ms": 15.037556,
+      "cpu_ms": 14.559,
+      "rss_kib": 29564,
+      "sha256": "ea22d32c370696cba48f9aa4090bb9174fc42d18ceb11f326d127c41daf842ed",
+      "size": 35284,
+      "ext": "html",
+      "mode": "production",
+      "source": "657793d758e87d51114405c8b0252c428ab836e93b00c921c4f812fb9b67ef27"
+    }
+  ]
+}

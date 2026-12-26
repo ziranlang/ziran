@@ -1,15 +1,46 @@
-"""Stream the pinned independent TypeScript fixtures to the inventory runner."""
+"""Stream pinned, standalone TypeScript fixtures to the strict diagnostic runner."""
 import json
 from pathlib import Path
+import re
 import sys
+import tarfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'conformance'))
-from corpus import SOURCES, sample
+from corpus import SOURCES, fetch
+
+
+def standalone(name, source):
+    # Both compilers always use the same strict ESNext profile. Upstream test
+    # metadata about compiler options is a comment in this comparison. Virtual
+    # projects and files that require a different source kind need other hosts.
+    if not name.endswith('.ts') or name.endswith('.d.ts'):
+        return False
+    if re.search(r'^\s*//\s*@(filename|link|symlink)\s*:', source, re.I | re.M):
+        return False
+    return not re.search(r'\b(?:import|require)\b|\bfrom\s*[\'\"]|<reference\b|@ts-', source)
+
+
+def profile():
+    pin = SOURCES['typescript']
+    url = f"https://codeload.github.com/{pin['repo']}/tar.gz/{pin['revision']}"
+    cases = []
+    excluded = 0
+    with tarfile.open(fetch(url, pin['archive']), 'r|gz') as archive:
+        for entry in archive:
+            name = entry.name.partition('/')[2]
+            if not entry.isfile() or not name.startswith('tests/cases/conformance/'):
+                continue
+            try:
+                source = archive.extractfile(entry).read().decode('utf-8-sig')
+            except UnicodeDecodeError:
+                excluded += 1
+                continue
+            if standalone(name, source):
+                cases.append({'id': name, 'source': source})
+            else:
+                excluded += 1
+    return {'archive': pin['archive'], 'cases': cases, 'excluded': excluded}
+
 
 if __name__ == '__main__':
-    profile = sample('typescript', 262, None, {})
-    Path(sys.argv[1]).write_text(json.dumps({
-        'archive': SOURCES['typescript']['archive'],
-        'cases': profile['cases'],
-        'excluded': sum(profile['excluded'].values()),
-    }))
+    Path(sys.argv[1]).write_text(json.dumps(profile()))

@@ -1,8 +1,11 @@
 # TypeScript conformance checks
 
 The inventory includes every entry in the pinned upstream conformance directory.
-`conformance.py` uses the same archive digest and isolated script selection as
-`../conformance/corpus.py`. Files outside that selection remain untested.
+`conformance.py` verifies the archive digest from `../conformance/sources.json`.
+It runs standalone `.ts` scripts regardless of size or compiler-option comments.
+Declaration files, other source kinds, virtual projects, references, dependency
+imports and suppression directives remain visible as untested. The filter is
+conservative and can also exclude files mentioning dependencies in comments.
 
 For each selected script, `conformance.ts` compares acceptance or the first error
 code with TypeScript 7.0.2. Both checkers see one file at a time with strict

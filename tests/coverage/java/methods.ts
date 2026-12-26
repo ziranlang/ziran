@@ -99,6 +99,10 @@ import { stringRegex } from "./stringRegex.ts";
 import { swingEditing } from "./swingEditing.ts";
 import { swingStyles } from "./swingStyles.ts";
 import { swingGeometry } from "./swingGeometry.ts";
+import { archives } from "./archives.ts";
+import { monitorValues } from "./monitorValues.ts";
+import { messageFormats } from "./messageFormats.ts";
+import { atomicUpdates } from "./atomicUpdates.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -586,5 +590,9 @@ methods.push(
   ...swingEditing,
   ...swingStyles,
   ...swingGeometry,
+  ...archives,
+  ...monitorValues,
+  ...messageFormats,
+  ...atomicUpdates,
   ...splitting
 );

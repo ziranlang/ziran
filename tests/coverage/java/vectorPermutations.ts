@@ -117,14 +117,16 @@ for (const [kind, bits] of [
   ["Short", 64],
   ["Int", 128],
   ["Float", 128],
-  ["Double", 256]
+  ["Double", 256],
+  ["Long", 256]
 ] as const) {
   const owner = p + kind + "Vector",
     type = kind.toLowerCase(),
     n = kind === "Byte" ? 8 : 4,
-    arr = (v: number[]) => `new ${type}[]{${v.map((x) => `(${type})${x}`).join(",")}}`,
+    arr = (v: number[]) =>
+      `new ${type}[]{${v.map((x) => (type === "long" ? `${x}L` : `(${type})${x}`)).join(",")}}`,
     values = Array.from({ length: n }, (_, i) => (i + 2) % n),
-    pre = `var s=${owner}.SPECIES_${bits};var a=${owner}.fromArray(s,${arr(values)},0);var b=a.add((${type})5);var m=a.lt((${type})2);var q=${H}.iota(s,1,1,true);`;
+    pre = `var s=${owner}.SPECIES_${bits};var a=${owner}.fromArray(s,${arr(values)},0);var b=a.add(${type === "long" ? "5L" : `(${type})5`});var m=a.lt(${type === "long" ? "2L" : `(${type})2`});var q=${H}.iota(s,1,1,true);`;
   function lanes(sig: string, call: string) {
     check(
       owner,
@@ -138,10 +140,13 @@ for (const [kind, bits] of [
   lanes(`rearrange(${H},${M})`, "a.rearrange(q,m)");
   lanes(`selectFrom(${V})`, "a.selectFrom(b)");
   lanes(`selectFrom(${V},${M})`, "a.selectFrom(b,m)");
+  check(owner, "toLongArray()", "(int)a.toLongArray()[1]", pre);
+  if (kind === "Long") {
+    continue;
+  }
   lanes(`blend(long,${M})`, "a.blend(8L,m)");
   lanes(`broadcast(${S},long)`, `${owner}.broadcast(s,11L)`);
   lanes("broadcast(long)", "a.broadcast(6L)");
-  check(owner, "toLongArray()", "(int)a.toLongArray()[1]", pre);
   for (const [ms, ma] of [
     ["", ""],
     ["," + M, ",m"]

@@ -11,23 +11,26 @@ for (const [type, width] of [
   ["short", 16],
   ["int", 32],
   ["float", 32],
-  ["double", 64]
+  ["double", 64],
+  ["long", 64]
 ] as const) {
   const owner = pkg + type[0].toUpperCase() + type.slice(1) + "Vector";
-  const scalar = (n: number) => (type === "int" ? `${n}` : `(${type})${n}`);
+  const scalar = (n: number) =>
+    type === "long" ? `${n}L` : type === "int" ? `${n}` : `(${type})${n}`;
   const fixed = (bits: number) => owner + ".SPECIES_" + bits;
   const init = `var s=${fixed(width * 8)};`;
   const array = (values: number[]) => `new ${type}[]{${values.map(scalar).join(",")}}`;
-  const data = array([6, -3, 8, 0, -8, 9, 10, 2]);
+  const data = array([type === "long" ? 4294967302 : 6, -3, 8, 0, -8, 9, 10, 2]);
   const other = array([2, -1, 4, 1, 2, 3, -2, 1]);
   const a = `var a=${owner}.fromArray(s,${data},0);`;
   const b = `var b=${owner}.fromArray(s,${other},0);`;
   const m = `var m=${mask}.fromArray(s,new boolean[]{false,true,false,true,true,false,false,true},0);`;
   const setup = init + a + b + m;
   const observe = (item: string) =>
-    Array.from({ length: 8 }, (_, i) => `(int)${item.replace("#", String(i))}`).join(
-      '+"/"+'
-    );
+    Array.from(
+      { length: 8 },
+      (_, i) => `${type === "long" ? "" : "(int)"}${item.replace("#", String(i))}`
+    ).join('+"/"+');
   function add(signature: string, expr: string, pre = setup) {
     const api = owner + "." + signature;
     vectors.push({
@@ -55,7 +58,11 @@ for (const [type, width] of [
   add("lane(int)", '(int)a.lane(1)+"/"+(int)a.lane(6)');
   lanes(`withLane(int,${type})`, `a.withLane(3,${scalar(13)})`);
   lanes("addIndex(int)", "a.addIndex(2)");
-  for (const name of ["abs", "neg", ...(width < 32 || type === "int" ? ["not"] : [])]) {
+  for (const name of [
+    "abs",
+    "neg",
+    ...(width < 32 || type === "int" || type === "long" ? ["not"] : [])
+  ]) {
     lanes(name + "()", `a.${name}()`);
   }
   for (const [param, value] of [
@@ -69,7 +76,7 @@ for (const [type, width] of [
       "div",
       "min",
       "max",
-      ...(["byte", "short", "int"].includes(type) ? ["and", "or"] : [])
+      ...(["byte", "short", "int", "long"].includes(type) ? ["and", "or"] : [])
     ]) {
       lanes(`${fn}(${param})`, `a.${fn}(${value})`);
       if (["add", "sub", "mul", "div"].includes(fn)) {
@@ -93,7 +100,7 @@ for (const [type, width] of [
         `lanewise(${op}Binary,${param}${ms})`,
         `a.lanewise(${op}ADD,${value}${ma})`
       );
-      if (["byte", "short", "int"].includes(type)) {
+      if (["byte", "short", "int", "long"].includes(type)) {
         for (const [p2, v2] of [
           [type, scalar(3)],
           [vector, "b"]
@@ -143,9 +150,17 @@ for (const [type, width] of [
   lanes(`unslice(int,${vector},int,${mask})`, "a.unslice(3,b,0,m)");
   add("equals(java.lang.Object)", 'a.equals(b)+"/"+a.equals(a.withLane(0,a.lane(0)))');
   for (const method of ["toArray", "toDoubleArray", "toIntArray"]) {
-    add(method + "()", observe("dst[#]"), setup + `var dst=a.${method}();`);
+    add(
+      method + "()",
+      type === "long" && method === "toDoubleArray"
+        ? Array.from({ length: 8 }, (_, i) => `(dst[${i}]==a.lane(${i}))`).join('+"/"+')
+        : observe("dst[#]"),
+      (type === "long" && method === "toIntArray"
+        ? setup.replace("4294967302L", "6L")
+        : setup) + `var dst=a.${method}();`
+    );
   }
-  if (["byte", "short", "int"].includes(type)) {
+  if (["byte", "short", "int", "long"].includes(type)) {
     add("toString()", "a.toString()");
   }
 }

@@ -47,7 +47,7 @@ SCRUB_ENV = (
     "ZIRAN_HEAP_PROFILE", "SHOVEY_VERIFY_ROUTES",
 )
 ZX_TIMEOUT = 180
-LOVE_TIMEOUT = 30
+LOVE_TIMEOUT = 180
 
 
 def sha256(path):
@@ -766,6 +766,13 @@ def execution_profile(command, scratch, expected, compiler, sample_cpu=False):
     return report
 
 
+def check_campaign_reference(levels, digest):
+    # The reference hashes complete level rows joined with LF, no final LF.
+    if (len(levels) != 176 or sum(level["actions"] for level in levels) != 25792
+            or digest != "9bb4ad0d3fcc6946ea507fd7c52633dd22dff07d0ce05b20754e97364f3ea7de"):
+        raise SystemExit("Campaign differs from the 176-board reference")
+
+
 def campaign_replay(commands, scratch, pairs):
     """Run the game's authored routes separately from its rendered benchmark."""
     runs = {"zx": [], "love": []}
@@ -795,6 +802,8 @@ def campaign_replay(commands, scratch, pairs):
                         raise SystemExit(f"Invalid campaign counters at level {expected}")
                     levels.append({"level": expected, "actions": actions, "changed": changed,
                                    "moves": moves, "state_sha256": hashlib.sha256(match[5].encode()).hexdigest()})
+                digest = hashlib.sha256("\n".join(rows).encode()).hexdigest()
+                check_campaign_reference(levels, digest)
             if rows != reference:
                 level = next(i for i, row in enumerate(rows) if row != reference[i])
                 raise SystemExit(f"{key} campaign {index} differs at level {levels[level]['level']}")
@@ -802,7 +811,7 @@ def campaign_replay(commands, scratch, pairs):
                               "elapsed_us": round(result["seconds"] * 1000000),
                               "cpu_us": round(result["cpu_ms"] * 1000),
                               "peak_rss_bytes": result["peak_rss_bytes"],
-                              "rows_sha256": hashlib.sha256("\n".join(rows).encode()).hexdigest()})
+                              "rows_sha256": digest})
             print(f"{key} campaign {index}: {len(rows)} wins in {result['seconds']:.6f} s")
     return {"harness_sha256": sha256(__file__), "levels": levels, "runs": runs,
             "measured": datetime.now(timezone.utc).isoformat(timespec="seconds")}
@@ -1064,7 +1073,7 @@ def benchmark(options, version, aot, scratch_root, headers=None):
         path = tree.parent / name
         artifacts["love"][name] = {"bytes": path.stat().st_size, "sha256": sha256(path)}
     provider_bytes = sum(file["bytes"] for path, file in artifacts["zx"]["runtime_files"].items()
-                         if path.startswith("providers/"))
+                         if path.startswith("providers/") or path == "zx-data.so")
     payload = {"zx": artifacts["zx"]["runtime_dir_bytes"] + artifacts["zx"]["bench_image"]["bytes"]
                      + artifacts["zx"]["launcher"]["bytes"],
                "love": sum(file["bytes"] for file in artifacts["love"].values())

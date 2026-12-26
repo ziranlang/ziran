@@ -48,6 +48,18 @@ export default () => {
         >
           <p id="clock">{() => "Time " + tick.value}</p>
         </div>
+        <div style="display:flex;width:180px">
+          <div id="fixed-cell" style="width:90px">
+            <div>Fixed minimum probe</div>
+          </div>
+          <div style="width:50%" />
+        </div>
+        <div style="display:flex;width:140px">
+          <div id="shrink-cell" style="width:90px">
+            <div>S</div>
+          </div>
+          <div style="width:90px" />
+        </div>
       </main>
     </window>
   );

@@ -274,6 +274,16 @@ static int minimum_measured(const Style *style) {
          style->basis_mode == STYLE_PERCENT;
 }
 
+/* With an auto basis and a specified width, layout_preferred_width uses
+ * the same resolved width that caps item_minimum. At exact fit the cap
+ * proves that no descendant can widen the item. Overflow containers use
+ * a padding minimum instead, and content bases ignore the specified width. */
+static int minimum_fits(const Style *s) {
+  return minimum_measured(s) ||
+         (s->basis_mode == STYLE_AUTO && (s->flags & STYLE_WIDTH) &&
+          s->width_mode != STYLE_AUTO && layout_automatic_minimum(s, STYLE_MIN_WIDTH));
+}
+
 static double line_factor(const Style *style, int grow) {
   if (grow) {
     return (style->flags & STYLE_GROW) ? style->grow : 0;
@@ -300,7 +310,7 @@ static void fit_line(Bundle *b, const int *kids, int count, int gap, int cw,
     for (; i < count; i++) {
       const Style *cs = &b->style[b->node[kids[i]].style_id];
       if (widths[i] < minimum[i] ||
-          ((grow || !minimum_measured(cs)) && line_factor(cs, grow))) {
+          ((grow || !minimum_fits(cs)) && line_factor(cs, grow))) {
         break;
       }
     }

@@ -2,6 +2,7 @@
 #include "../../src/zx/ui/internal.h"
 #include "../../src/zx/styles.h"
 #include "../../src/zx/heap.h"
+#include "../../src/ui/layout/internal.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +11,19 @@
 void zx_view_prepare(ZxRuntime *);
 static unsigned roots, presentations;
 static unsigned transitions, stable_styles, resized_styles;
+
+static unsigned fixed_minima, shrink_minima;
+int __real_layout_text_minimum(const Node *, const Style *, TextFont);
+
+int __wrap_layout_text_minimum(const Node *n, const Style *s, TextFont face) {
+  if (n->text && !strcmp(n->text, "Fixed minimum probe")) {
+    fixed_minima++;
+  }
+  if (n->text && !strcmp(n->text, "S")) {
+    shrink_minima++;
+  }
+  return __real_layout_text_minimum(n, s, face);
+}
 
 void __real_css_compute(const CssNode *, Style *);
 
@@ -132,6 +146,10 @@ int main(int argc, char **argv) {
    * settling pass. The ordinary refresh below still runs every producer. */
   assert(roots == 2 && stable_styles == 1 && resized_styles == 2);
   assert(node("resized")->w == 90);
+  fprintf(stderr, "exact-fit minima %u, shrinking minima %u, widths %d/%d\n",
+          fixed_minima, shrink_minima, node("fixed-cell")->w, node("shrink-cell")->w);
+  assert(shrink_minima && node("shrink-cell")->w == 70);
+  assert(!fixed_minima && node("fixed-cell")->w == 90);
   unsigned before = roots;
   unsigned long updates = zx_ui_update_count();
   assert(zx_ui_frame(100) == ZX_UI_CHANGED);

@@ -68,6 +68,9 @@ static struct {
   EGLSurface idle, surface;
   GpuRenderer *renderer;
   int ages, width, height;
+#if ZIRAN_ANDROID_FRAME_TIMING
+  int age, repair[4];
+#endif
   int asked; /* a new scene is on its way */
   int stepping;
   int presented_width, presented_height;
@@ -146,11 +149,17 @@ static int buffer_age(void *unused) {
       !eglQuerySurface(gpu.display, gpu.surface, EGL_BUFFER_AGE_EXT, &age)) {
     return 0;
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  gpu.age = age;
+#endif
   return age;
 }
 
 static void damage_region(void *unused, const int rect[4]) {
   (void)unused;
+#if ZIRAN_ANDROID_FRAME_TIMING
+  memcpy(gpu.repair, rect, sizeof gpu.repair);
+#endif
   EGLint region[4] = {rect[0], rect[1], rect[2], rect[3]};
   if (gpu.set_damage && !gpu.set_damage(gpu.display, gpu.surface, region, 1)) {
     fail("cannot set the GLES3 surface damage region");
@@ -259,6 +268,8 @@ static int present(int force) {
   }
 #if ZIRAN_ANDROID_FRAME_TIMING
   uint64_t started = frame_now();
+  gpu.age = 0;
+  gpu.repair[2] = gpu.repair[3] = 0;
 #endif
   EGLint width = 0, height = 0;
   if (!eglQuerySurface(gpu.display, gpu.surface, EGL_WIDTH, &width) ||
@@ -298,6 +309,14 @@ static int present(int force) {
   /* Keep the established ZX_FRAME record intact. A slide can remain visible
    * after input ends, and a later scrollbar fade is a separate animation. */
   if (shown) {
+    /* Damage describes visible changes. The back buffer may also need
+     * repairs from intervening swaps. Correlate both at the same return. */
+    if (gpu.repair[2] > 0 && gpu.repair[3] > 0) {
+      __android_log_print(ANDROID_LOG_INFO, "ZX_REPAIR",
+                          "ZX_REPAIR\t%" PRIu64 "\t%d\t%d\t%d\t%d\t%d", completed,
+                          gpu.age, gpu.repair[0], gpu.repair[1], gpu.repair[2],
+                          gpu.repair[3]);
+    }
     int sliding = 0, fading = 0, lists = 0;
     int offset = -1, least = -1, most = -1;
     const GpuScene *scene = gpu.current;

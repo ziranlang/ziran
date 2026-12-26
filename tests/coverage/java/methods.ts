@@ -103,6 +103,13 @@ import { archives } from "./archives.ts";
 import { monitorValues } from "./monitorValues.ts";
 import { messageFormats } from "./messageFormats.ts";
 import { atomicUpdates } from "./atomicUpdates.ts";
+import { imageParams } from "./imageParams.ts";
+import { nameResults } from "./nameResults.ts";
+import { jmxExpressions } from "./jmxExpressions.ts";
+import { sqlDates } from "./sqlDates.ts";
+import { sqlCells } from "./sqlCells.ts";
+import { swingDelegates } from "./swingDelegates.ts";
+import { swingIcons } from "./swingIcons.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -594,5 +601,12 @@ methods.push(
   ...monitorValues,
   ...messageFormats,
   ...atomicUpdates,
+  ...imageParams,
+  ...nameResults,
+  ...jmxExpressions,
+  ...sqlDates,
+  ...sqlCells,
+  ...swingDelegates,
+  ...swingIcons,
   ...splitting
 );

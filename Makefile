@@ -61,14 +61,11 @@ $(BUILD_DIR)/ziran-cache: src/compiler/tools/cache-retain.c src/compiler/driver/
 .PHONY: all check android android-install android-run clean
 
 # UI-independent ZX execution and checked TypeScript frontend.
-ZX_CORE := src/zx/value.c src/zx/native.c src/zx/protect.c src/zx/frontend.c src/zx/number.c src/zx/load.c src/zx/resources.c src/zx/verified.c src/zx/apps.c
-ZX_CORE += src/zx/async.c src/zx/fiber.c src/zx/context.c
-# Text patterns and their 16-bit PCRE2 library. Native builds of one program link
-# src/zx/pattern_missing.c instead when nothing in it needs them.
-ZX_CORE += src/zx/pattern.c src/pcre2.c
+include zx-runtime/portable.mk
+include zx-runner/desktop.mk
+ZX_CORE := $(filter-out src/zx/launch.c src/zx/execute.c,$(ZX_PORTABLE)) src/zx/context.c $(ZX_DESKTOP)
 ZX_JSON_HOST := modules/json/host.c
-ZX_POSIX_HOST := src/platform/posix/host.c
-ZX_HEADERS := $(wildcard src/zx/*.h) src/numeric_text.h src/zx/instructions.def
+ZX_HEADERS := zx-runtime/portable.mk zx-runner/desktop.mk $(wildcard src/zx/*.h) src/numeric_text.h src/zx/instructions.def
 ZX_HEADERS += modules/crypto/sha256.h modules/json/host.h
 ZX_HEADERS += src/platform/image.h src/platform/image_file.h
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/platform/window.h
@@ -157,8 +154,8 @@ ziran-compiler-inputs:
 	@printf 'ziran-compile: %s\n' $(filter-out $(FRONTEND_DEPENDENCY_FILES),$(MAKEFILE_LIST)) tools/compiler-cache.py
 	@$(CC) $(COMPILER_FLAGS) -MM -MT ziran-compile $(COMPILER_SRCS) $(ZX_CORE)
 
-ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE) $(ZX_JSON_HOST)
-ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/zx/hot_code.c src/zx/ui/timers.c modules/host/services.c modules/host/c_service.c
+ZX_LAUNCH := $(ZX_DRIVER) src/zx/launch.c src/zx/execute.c $(ZX_CORE) $(ZX_JSON_HOST)
+ZX_RUN_SRCS := $(ZX_LAUNCH) $(ZX_PROVIDER_LOADER) $(addprefix modules/host/,$(ZX_HOST_SERVICES))
 RUNNER_GLOBS := src/ui/css/*.h
 # The HTML document is a provider beside the runner, loaded only by images that use it.
 ZX_HTML_SRCS := src/zx/provider_abi.c src/ui/html/provider.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS)
@@ -363,7 +360,6 @@ $(BUILD_DIR)/zx-core: src/platform/posix/image.h $(BUILD_DIR)/zx-core-execute.o 
 
 # A port supplies the context switches in zx/context.h and its own host.
 # Keep the registry, OS mapping code, dynamic loader and UI out of the archive.
-include zx-runtime/portable.mk
 $(BUILD_DIR)/libzx.a: $(ZX_PORTABLE) src/zx/launch.h $(ZX_HEADERS) Makefile zx-runtime/portable.mk
 	@mkdir -p $(BUILD_DIR) "$(PROJECT_CACHE)"
 	@set -e; dir=$$(mktemp -d "$(PROJECT_CACHE)/portable.XXXXXXXX"); \

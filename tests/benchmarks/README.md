@@ -98,3 +98,12 @@ the unchanged native LÖVE timer are recorded by their exact hashes. The tool
 cannot establish causation or statistical significance. Preserve failed rows
 and compare only complete, validated samples. The specialized runtime, GUI,
 cleverWASM and Shovey formats use their own validators.
+
+Run `python3 -B tests/benchmarks/compare_pairs.py zx01 "$out/zx01.json" --output "$out/zx01-delta.json"`
+for the startup, workload, CPU, RSS and file size measurements. The tool checks
+raw process statistics and output contracts and reports new runtime cells
+without a historical change. Use `gui` and the GUI report paths for Linux and
+web. Only successful native and web pairs contribute rows. Check the separate
+`missing` field for failed or incomplete app runs. Compare both legs with
+their own earlier measurements. Native pixel changes and browser frame
+callbacks have different meanings. No command in this section writes site data.

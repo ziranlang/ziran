@@ -101,7 +101,8 @@ def failures_of(run, app_id, app_entry):
 
 
 def distill_run(path):
-    raw = json.load(open(path))
+    with open(path) as stream:
+        raw = json.load(stream)
     if raw.get("schema") != 1 or "builds" not in raw or "apps" not in raw:
         return None
     apps = {}

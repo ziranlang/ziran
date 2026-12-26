@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 PREFIX = "ZX_INPUT\t"
-FIELDS = {"input": 5, "dispatch": 3, "scene": 3,
+FIELDS = {"input": 5, "dispatch": 3, "cpu": 2, "scene": 3,
           "submit": 2, "swap": 4, "drop": 2}
 NS_PER_MS = 1_000_000
 
@@ -49,6 +49,9 @@ def collect(lines, max_records=100_000):
 
     if not records["input"]:
         raise ValueError("No input timing records; a normal APK emits none")
+    for event in records["cpu"]:
+        if event not in records["dispatch"]:
+            raise ValueError(f"CPU timing {event} has no dispatch record")
     for event in records["dispatch"]:
         if event not in records["input"]:
             raise ValueError(f"Dispatch {event} has no input record")
@@ -88,6 +91,8 @@ def collect(lines, max_records=100_000):
         item.update(dispatch_start_ns=start, dispatch_end_ns=end,
                     receive_to_dispatch_ms=(start - after) / NS_PER_MS,
                     dispatch_ms=(end - start) / NS_PER_MS)
+        if event in records["cpu"]:
+            item["dispatch_cpu_ms"] = records["cpu"][event][0] / NS_PER_MS
         for scene, published in sorted(scenes_by_event.get(event, [])):
             if not start <= published <= end:
                 raise ValueError(f"Scene {scene} was published outside its dispatch")

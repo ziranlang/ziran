@@ -30,12 +30,18 @@ session identifiers or application content belong in the records.
 | --- | --- |
 | `input` | Event ID, event uptime ms, receive uptime ms, monotonic-before ns, monotonic-after ns |
 | `dispatch` | Event ID, dispatch-start ns, dispatch-return ns |
+| `cpu` | Event ID, runtime thread CPU duration in ns during dispatch (optional) |
 | `scene` | Unique capture ID, originating event ID, scene-publication ns |
 | `submit` | Capture ID, submission ns |
 | `swap` | Capture ID, EGL swap-start ns, EGL swap-return ns, status (`1` success, `-1` failure) |
 | `drop` | Superseded pending capture ID, drop ns |
 
-For example, a `dispatch` record has six tab-separated columns:
+`dispatch_cpu_ms` measures CPU used by the dispatching thread. The samples
+sit just inside the elapsed interval. Compare durations, allowing for clock
+resolution. A gap can include blocking or preemption. It does not identify
+which one occurred. Earlier traces and unavailable CPU clocks omit this field.
+
+A `dispatch` record has six tab-separated columns.
 
 ```text
 ZX_INPUT	1	dispatch	EVENT_ID	START_NS	RETURN_NS

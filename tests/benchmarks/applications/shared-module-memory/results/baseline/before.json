@@ -1,0 +1,56 @@
+{
+  "guest.zx": {
+    "256": {
+      "aligned": 1770,
+      "anywhere": 2456,
+      "complete": 2471,
+      "excluded": 136,
+      "guest_blocks": 2471
+    },
+    "4096": {
+      "aligned": 109,
+      "anywhere": 148,
+      "complete": 154,
+      "excluded": 1928,
+      "guest_blocks": 154
+    },
+    "sha256": "f69606f14d7565c29a77ebe8506099d892285d3b61965147a8e0b855e9161520",
+    "size": 632712
+  },
+  "workbook.zx": {
+    "256": {
+      "aligned": 27,
+      "anywhere": 341,
+      "complete": 2763,
+      "excluded": 148,
+      "guest_blocks": 2471
+    },
+    "4096": {
+      "aligned": 0,
+      "anywhere": 3,
+      "complete": 172,
+      "excluded": 2964,
+      "guest_blocks": 154
+    },
+    "sha256": "255b056eeb3056734e26451960c530d65f6595c07766f54d9c0fa031f8cbd124",
+    "size": 707476
+  },
+  "workbook.zx.bin": {
+    "256": {
+      "aligned": 2471,
+      "anywhere": 2471,
+      "complete": 2471,
+      "excluded": 40,
+      "guest_blocks": 2471
+    },
+    "4096": {
+      "aligned": 154,
+      "anywhere": 154,
+      "complete": 154,
+      "excluded": 1832,
+      "guest_blocks": 154
+    },
+    "sha256": "d527214c4823a0ffdd60bdfe6f526de5521cebe5f6062e468b3770c4efa886cc",
+    "size": 632616
+  }
+}

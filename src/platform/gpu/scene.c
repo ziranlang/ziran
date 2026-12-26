@@ -2421,6 +2421,26 @@ static void whole_step(const GpuScene *s, const GpuMotion *m, const AppPose *to,
   }
 }
 
+/* A translation preserves every extremum, even for rotated rows. Apply the
+ * same rounded sum to vertices and bounds without scanning six corners again. */
+static void translate_batch(GpuScene *s, const GpuBatch *g, const double *step) {
+  for (int v = g->first; v < g->first + g->count; v += 6) {
+    float *bounds = s->quads[v / 6].bounds;
+    for (int axis = 0; axis < 2; axis++) {
+      double distance = step[4 + axis];
+      if (distance == 0) {
+        continue;
+      }
+      for (int i = v; i < v + 6; i++) {
+        float *p = &s->vertices[i].position[axis];
+        *p = (float)(*p + distance);
+      }
+      bounds[axis] = (float)(bounds[axis] + distance);
+      bounds[axis + 2] = (float)(bounds[axis + 2] + distance);
+    }
+  }
+}
+
 static int motion_apply(GpuScene *s, GpuMotion *m, const AppPose *to) {
   double from[6], next[6], outer[6], back[6], step[6], undo[6];
   for (int i = 0; i < 6; i++) {
@@ -2443,11 +2463,18 @@ static int motion_apply(GpuScene *s, GpuMotion *m, const AppPose *to) {
     m->now = *to; /* less than a pixel */
     return 0;
   }
-  int flat = !invert(step, undo);
+  int shift = step[0] == 1 && step[1] == 0 && step[2] == 0 && step[3] == 1;
+  int flat = !shift && !invert(step, undo);
   for (int i = m->first; i < m->end; i++) {
     GpuBatch *g = &s->batches[i];
     for (int k = m->clips; k < g->clip_count; k++) {
       GpuClip *c = &g->clips[k];
+      if (shift) {
+        float *a = c->inverse;
+        a[4] = (float)(a[4] - (a[0] * step[4] + a[2] * step[5]));
+        a[5] = (float)(a[5] - (a[1] * step[4] + a[3] * step[5]));
+        continue;
+      }
       double inverse[6];
       for (int j = 0; j < 6; j++) {
         inverse[j] = c->inverse[j];
@@ -2462,6 +2489,10 @@ static int motion_apply(GpuScene *s, GpuMotion *m, const AppPose *to) {
       }
     }
     if (g->kind == GPU_GROUP_END) {
+      continue;
+    }
+    if (shift) {
+      translate_batch(s, g, step);
       continue;
     }
     for (int v = g->first; v < g->first + g->count; v++) {

@@ -109,7 +109,7 @@ class Comparison:
 
             def observe(key, verified=None):
                 cmd, directory, environment, stdin = commands[key]
-                # A pathlib client creates, replaces and unlinks real files. Give
+                # The pathlib and argparse clients write real files. Give
                 # every invocation a clean directory outside the timed interval.
                 workspace = (
                     tempfile.TemporaryDirectory(dir=self.work)
@@ -212,7 +212,7 @@ DATE_GROUPS = [
 
 
 def additional(bench, refs, groups, versions):
-    for group in ("datetime", "itertools", "pathlib", "collections"):
+    for group in ("datetime", "itertools", "pathlib", "collections", "argparse"):
         if group not in groups:
             continue
         folder = bench.work / group
@@ -229,7 +229,7 @@ def additional(bench, refs, groups, versions):
                 folder / name,
                 [sys.executable, folder / "probe.py"],
                 json_count=fixtures["count"],
-                isolated=group == "pathlib",
+                isolated=group in {"pathlib", "argparse"},
             )
     if "conversions" in groups:
         from conversions import conversions
@@ -329,7 +329,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("refs", type=Path)
     parser.add_argument("--runs", type=int, default=4)
-    parser.add_argument("--groups", nargs="+", choices=[*DATE_GROUPS, "itertools", "pathlib", "collections"], default=DATE_GROUPS)
+    parser.add_argument("--groups", nargs="+", choices=[*DATE_GROUPS, "itertools", "pathlib", "collections", "argparse"], default=DATE_GROUPS)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.runs < 2:
@@ -364,6 +364,7 @@ def main():
             "modules/python-itertools",
             "modules/python-pathlib",
             "modules/python-collections",
+            "modules/python-argparse",
             "modules/numpy",
             "modules/javascript",
             "modules/time",

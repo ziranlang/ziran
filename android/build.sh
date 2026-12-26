@@ -976,6 +976,7 @@ fi
 
 KS=$HOME/.android/debug.keystore
 if [ ! -f "$KS" ]; then
+    mkdir -p "$HOME/.android"
     KEYTOOL=$(command -v keytool 2>/dev/null || echo /usr/lib/jvm/default-java/bin/keytool)
     "$KEYTOOL" -genkeypair -keystore "$KS" -storepass android \
         -alias androiddebugkey -keypass android \

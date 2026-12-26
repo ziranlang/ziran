@@ -80,7 +80,13 @@ case "${1:-}" in
                 ;;
         esac
         ;;
-    run|check|bindings|source|encode|inspect|inspect-html) native=no ;;
+    check)
+        if checkout_build && [ "$BUILD_DIR/ziran-compile" -nt "$ZIRAN_ROOT/src/compiler/driver/main.c" ]; then
+            exec "$BUILD_DIR/ziran-compile" --checkout-check "$@"
+        fi
+        native=no
+        ;;
+    run|bindings|source|encode|inspect|inspect-html) native=no ;;
 esac
 make -sr -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-compile"
 if [ "$native" = no ]; then

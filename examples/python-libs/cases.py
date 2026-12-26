@@ -114,7 +114,10 @@ CASES = {
     'contextvars.c': [('v = m.ContextVar("example")', None), ('token = v.set(42)', None), ('v.get()', 42), ('v.reset(token)', None), ('v.get(7)', 7)],
     'io.c': [('s = m.StringIO("alpha\\nbeta")', None), ('s.readline()', 'alpha\n'), ('s.read()', 'beta'), ('s.close()', None), ('s.closed', True)],
     'pyio.c': [('s = m.BytesIO(raw([90, 88]))', None), ('s.read()[1]', 88), ('s.close()', None)],
-    'stat.c': [('m.S_ISDIR(16877)', True), ('m.S_IMODE(16877)', 493)],
+    'stat.c': [('m.S_ISDIR(16877)', True), ('m.S_IMODE(16877)', 493),
+               ('m.S_ISFIFO(4512)', True), ('m.S_ISFIFO(16877)', False),
+               ('m.filemode(4512)', 'prw-r-----'), ('m.ST_SIZE', 6),
+               ('m.UF_HIDDEN', 32768), ('m.SF_ARCHIVED', 65536)],
     'calendar.c': [('m.isleap(2024)', True), ('m.weekday(2024, 2, 29)', 3)],
     'zoneinfo.c': [('m.ZoneInfo("Asia/Kathmandu").key', 'Asia/Kathmandu'), ('m.ZoneInfo("UTC").key', 'UTC')],
     'html.c': [('m.escape("<ZX & C99>")', '&lt;ZX &amp; C99&gt;')],
@@ -191,9 +194,10 @@ CASES = {
 }
 LIMITS = {}
 
-# Distinct Python namespaces sharing the datetime SDK entry. Other frontends
+# Distinct Python namespaces sharing the same SDK entry. Other frontends
 # select the namespace exported by the C implementation explicitly.
 IMPORT_CASES = {
+    'stat': CASES['stat.c'] + [('m.FILE_ATTRIBUTE_DIRECTORY', 16), ('m.SF_RESTRICTED', 524288)],
     'dateutil': [('m._dateutil.parser.isoparse("2024-02-29T23:45:00Z").isoformat()',
                   '2024-02-29T23:45:00+00:00')],
     'dateutil.parser': [('m._dateutil.parser.parse("2000-02-29").weekday()', 1),

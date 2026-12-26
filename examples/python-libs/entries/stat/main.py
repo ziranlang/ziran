@@ -6,4 +6,12 @@ def add(a, b):
 
 assert m.S_ISDIR(16877) == True, "m.S_ISDIR(16877)"
 assert m.S_IMODE(16877) == 493, "m.S_IMODE(16877)"
+assert m.S_ISFIFO(4512) == True, "m.S_ISFIFO(4512)"
+assert m.S_ISFIFO(16877) == False, "m.S_ISFIFO(16877)"
+assert m.filemode(4512) == "prw-r-----", "m.filemode(4512)"
+assert m.ST_SIZE == 6, "m.ST_SIZE"
+assert m.UF_HIDDEN == 32768, "m.UF_HIDDEN"
+assert m.SF_ARCHIVED == 65536, "m.SF_ARCHIVED"
+assert m.FILE_ATTRIBUTE_DIRECTORY == 16, "m.FILE_ATTRIBUTE_DIRECTORY"
+assert m.SF_RESTRICTED == 524288, "m.SF_RESTRICTED"
 print("PASS stat -> modules/python-pathlib/stat.c")

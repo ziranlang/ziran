@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Ziran YAML test results, searchable inventory, case evidence and pinned sources."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/yaml" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>YAML coverage · Ziran</title>
+    <script src="../assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=73d62c610646" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="../ui.html">UI gallery</a>
+              <a href="../showcase.html">Showcase</a>
+              <a href="../coverage.html" aria-current="page">Coverage</a>
+              <a href="../zx.html">Specification</a>
+            </div>
+          </details>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/yaml" aria-current="page">YAML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section id="yaml" aria-labelledby="yaml-title">
+        <div class="suite-overview">
+          <div>
+            <h1 id="yaml-title">PyYAML safe_load</h1>
+            <p>
+              <strong>Saved run · current inputs unverified</strong> · 2026-12-26 ·
+              <code>cac4a75d7e04</code><br />Compiler hash unavailable · Runner hash
+              unavailable
+            </p>
+            <p>
+              These checks measure behavior. Portable adapter support is unverified.
+              <a href="/coverage/method">How to read the evidence</a>
+            </p>
+            <p>
+              <strong>49 / 49 inventory features passed.</strong> 0 failing · 0
+              untested.
+            </p>
+
+            <nav class="report-links" aria-label="YAML evidence">
+              <a href="#yaml-features">Search inventory</a>
+              <a href="#yaml-failures">Inventory failures (0)</a>
+
+              <a href="#yaml-inputs">Source hashes</a>
+            </nav>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                The portable data reader is compared with PyYAML 6.0.2 on selected
+                single documents, scalar values, block and flow collections, and invalid
+                input. Rejection requires a ValueError. This profile excludes general
+                tag construction, anchors, block scalars and serialization.
+              </p>
+              <p>49 / 49 cases passed, 0 failed.</p>
+              <p>TypeScript language / frozen C ZX interpreter</p>
+              <p class="digest">
+                Frozen compiler SHA-256
+                <code
+                  >1b2d7011ad379d016ddfb305321110b07f67bbd1dd94339e1cbaa8c5e167d4f7</code
+                >
+              </p>
+              <p class="digest">
+                Frozen runner SHA-256
+                <code
+                  >0f89534387b4149dbf6fa9537e7b47a96d9566dcc86165da93813d0b81c51151</code
+                >
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/yaml?depth=single#yaml-features"
+                  >49 with one registered case</a
+                >
+              </p>
+              <p>Targets · typescript/zx</p>
+              <p>Changes · No previous comparable run</p>
+
+              <p class="measurement">
+                <time datetime="2026-12-26T03:51:21.361553Z"
+                  >2026-12-26 03:51:21.361553 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="PyYAML 6.0.2 safe_load"
+                  href="https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+                  aria-label="YAML reference, PyYAML 6.0.2 safe_load"
+                  >Reference · PyYAML 6.0.2 safe_load</a
+                >
+              </p>
+            </details>
+          </div>
+          <article
+            id="yaml-card"
+            class="standard-card"
+            aria-labelledby="yaml-card-title"
+          >
+            <div class="card-heading">
+              <h2 id="yaml-card-title">Inventory</h2>
+              <a
+                class="card-reference"
+                href="https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+                title="YAML reference, PyYAML 6.0.2 safe_load"
+                aria-label="YAML reference, PyYAML 6.0.2 safe_load"
+                >PyYAML 6.0.2 safe_load<span aria-hidden="true">↗</span></a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="yaml-diagram-title"
+            >
+              <title id="yaml-diagram-title">
+                Inventory · 49 passed, 0 failing, 0 untested
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+            </svg>
+            <ul class="chart-key" aria-label="Inventory">
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/yaml?state=pass#yaml-features">49</a></strong
+                >
+              </li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
+            </ul>
+          </article>
+        </div>
+
+        <h2>Inventory by category</h2>
+        <div class="table-wrap">
+          <table class="inventory" aria-label="YAML inventory categories">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Total</th>
+                <th scope="col">Passing</th>
+                <th scope="col">Failing</th>
+                <th scope="col">Untested</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Documents</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/yaml?state=all&amp;category=Documents#yaml-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/yaml?state=pass&amp;category=Documents#yaml-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Scalars</th>
+                <td data-label="Total">
+                  <a href="/coverage/yaml?state=all&amp;category=Scalars#yaml-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/yaml?state=pass&amp;category=Scalars#yaml-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Block collections</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/yaml?state=all&amp;category=Block+collections#yaml-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/yaml?state=pass&amp;category=Block+collections#yaml-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Flow collections</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/yaml?state=all&amp;category=Flow+collections#yaml-features"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/yaml?state=pass&amp;category=Flow+collections#yaml-features"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Invalid input</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/yaml?state=all&amp;category=Invalid+input#yaml-features"
+                    >14</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/yaml?state=pass&amp;category=Invalid+input#yaml-features"
+                    >14</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Execution backends</h3>
+        <div class="table-wrap">
+          <table aria-label="YAML backend results">
+            <thead>
+              <tr>
+                <th scope="col">Backend</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">TypeScript · ZX</th>
+                <td>
+                  <a href="/coverage/yaml?outcome=typescript%2Fzx%3Apass#yaml-features"
+                    >49</a
+                  >
+                </td>
+                <td>0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details id="yaml-failures" class="case-failures">
+          <summary>Observed failures · 0</summary>
+          <ul>
+            <li>None observed.</li>
+          </ul>
+        </details>
+        <details id="yaml-features" class="feature-explorer" data-suite="yaml">
+          <summary>Explore all 49 YAML inventory features</summary>
+          <div class="toolbar">
+            <label
+              >Find a feature<input
+                id="yaml-query"
+                type="search"
+                placeholder="Feature, definition or case ID"
+            /></label>
+            <label
+              >Category<select id="yaml-category">
+                <option value="all">All categories</option>
+                <option>Documents</option>
+                <option>Scalars</option>
+                <option>Block collections</option>
+                <option>Flow collections</option>
+                <option>Invalid input</option>
+              </select></label
+            >
+            <label
+              >Evidence state<select id="yaml-state">
+                <option value="all">All states</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
+                <option value="untested">Untested</option>
+              </select></label
+            >
+            <label
+              >Case coverage<select id="yaml-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (49)</option>
+              </select></label
+            >
+            <label
+              >Case result<select id="yaml-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="typescript/zx:pass">typescript/zx · passed</option>
+              </select></label
+            >
+            <button type="button" id="yaml-reset">Reset</button
+            ><output id="yaml-count" aria-live="polite"></output>
+          </div>
+          <div
+            class="table-wrap coverage-list"
+            role="region"
+            aria-label="YAML feature matrix"
+            tabindex="0"
+          >
+            <table id="yaml-table" class="feature-table">
+              <thead>
+                <tr>
+                  <th scope="col">Inventory feature / definition</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Evidence state / cases</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="yaml-empty" hidden>No features match these filters.</p>
+          <noscript><p>Enable JavaScript to search the feature matrix.</p></noscript>
+        </details>
+        <details>
+          <summary>Pinned YAML reference sources</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/yaml_cases.py"
+                >Selected fixture inventory (canonical JSON digest)</a
+              ><code class="digest"
+                >SHA-256
+                d51448ac38ccad05f616d1f5def26f098dbdf9784ed0d273f092a42798fda1f0</code
+              >
+            </li>
+          </ul>
+        </details>
+
+        <p class="muted">
+          Measured checkout base <code>cac4a75d7e041f7753f5be09fedf3256d1a0d155</code>.
+          Local source changes, where present, are identified by exact input hashes
+          below. This is a saved local measurement, not a CI result.
+        </p>
+        <details id="yaml-inputs">
+          <summary>YAML inputs and source hashes</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/python/src/commit/7e8288903fc81655bc4d409a2946b3a7fbc45b9e/py_args.h"
+                >modules/python/py_args.h</a
+              ><code class="digest"
+                >SHA-256
+                e56e0d25c722c50f0c8d164a1f6e8a57894d14aa83c61332a165ea5cb7bef279</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/python/src/commit/7e8288903fc81655bc4d409a2946b3a7fbc45b9e/py_common.h"
+                >modules/python/py_common.h</a
+              ><code class="digest"
+                >SHA-256
+                808230841811095b7ed526b505a70a1bd198f82c7ddfd29d175982ea2e2a13de</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/python/src/commit/7e8288903fc81655bc4d409a2946b3a7fbc45b9e/py_numeric.h"
+                >modules/python/py_numeric.h</a
+              ><code class="digest"
+                >SHA-256
+                068c61bef91b6f53e6966968e8b87c6630df9af5b2ed31d301a7d7bc62c4ddb0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/python/src/commit/7e8288903fc81655bc4d409a2946b3a7fbc45b9e/py_values.h"
+                >modules/python/py_values.h</a
+              ><code class="digest"
+                >SHA-256
+                02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/pyyaml/src/commit/91ab5cb8653dc5838e9ba7d1da433ce8c6d88b19/yaml.c"
+                >modules/pyyaml/yaml.c</a
+              ><code class="digest"
+                >SHA-256
+                cdcef850b04aa8b1db251988348ba67cb98852d61fef032c291b3aa66779486f</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/pyyaml/src/commit/91ab5cb8653dc5838e9ba7d1da433ce8c6d88b19/zx-package.json"
+                >modules/pyyaml/zx-package.json</a
+              ><code class="digest"
+                >SHA-256
+                40f49a212d6f644ba71a9701085174fd42211e56511bc4bb14fd497cb6174272</code
+              >
+            </li>
+            <li>
+              <code>src/compiler/frontends/c99/include/ziran_value.h</code> · local
+              source changes<code class="digest"
+                >SHA-256
+                23986aeecca1b92b67bba2c488186157f9a4ffb8d9cc0d3af5180f6653e6aba7</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/cac4a75d7e041f7753f5be09fedf3256d1a0d155/tests/coverage/standards/formats/yaml.json"
+                >tests/coverage/standards/formats/yaml.json</a
+              ><code class="digest"
+                >SHA-256
+                5bf61f6a836254c6faa326792021aa4f98c50363da7af60d4ab69116df5ea85a</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/cac4a75d7e041f7753f5be09fedf3256d1a0d155/tests/coverage/standards/formats.py"
+                >tests/coverage/standards/formats.py</a
+              ><code class="digest"
+                >SHA-256
+                2b295cbe7da3d03cfbcc1ef36897fd25a5a35842750797aaec94e6a38868d745</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/cac4a75d7e041f7753f5be09fedf3256d1a0d155/tests/coverage/standards/refresh_formats.py"
+                >tests/coverage/standards/refresh_formats.py</a
+              ><code class="digest"
+                >SHA-256
+                743885244ddf03c47936055387a428a9a77f9b9dfcac0f12cb7676a24ff03466</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/cac4a75d7e041f7753f5be09fedf3256d1a0d155/tests/coverage/standards/yaml_cases.py"
+                >tests/coverage/standards/yaml_cases.py</a
+              ><code class="digest"
+                >SHA-256
+                ef008672fb4be8eb6462b2af073251577060e1a18bbb6a0d813554751a91c6f2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/cac4a75d7e041f7753f5be09fedf3256d1a0d155/tests/coverage/yaml/inventory.json"
+                >tests/coverage/yaml/inventory.json</a
+              ><code class="digest"
+                >SHA-256
+                4ffa8c39fa918b4039ede1c4fa47c343a041a12a90c34cec4a7fc13f11316468</code
+              >
+            </li>
+          </ul>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+    <script type="application/json" id="snapshot-data">
+      {
+        "yaml": {
+          "name": "yaml",
+          "inventory_version": "PyYAML 6.0.2 safe_load",
+          "sources": [
+            {
+              "name": "Selected fixture inventory (canonical JSON digest)",
+              "version": "PyYAML 6.0.2 safe_load",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/yaml_cases.py",
+              "definitions": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py",
+              "sha256": "d51448ac38ccad05f616d1f5def26f098dbdf9784ed0d273f092a42798fda1f0",
+              "license": "See referenced specification and repository licenses"
+            }
+          ],
+          "excluded": [],
+          "categories": {
+            "Documents": {
+              "total": 7,
+              "tested": 7,
+              "passing": 7,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            },
+            "Scalars": {
+              "total": 11,
+              "tested": 11,
+              "passing": 11,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            },
+            "Block collections": {
+              "total": 11,
+              "tested": 11,
+              "passing": 11,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            },
+            "Flow collections": {
+              "total": 6,
+              "tested": 6,
+              "passing": 6,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            },
+            "Invalid input": {
+              "total": 14,
+              "tested": 14,
+              "passing": 14,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            }
+          },
+          "summary": {
+            "features": 49,
+            "tested_features": 49,
+            "untested_features": 0,
+            "tested_feature_percent": 100.0,
+            "cases": 49,
+            "passed": 49,
+            "failed": 0,
+            "case_pass_percent": 100.0,
+            "inventory_complete": true,
+            "backends": {
+              "typescript/zx": {
+                "passed": 49,
+                "failed": 0
+              }
+            },
+            "requirement_inventory_complete": false
+          },
+          "shards": {
+            "features": ["/assets/coverage/yaml/features-0.json?v=583aa4abdf30337a"],
+            "results": ["/assets/coverage/yaml/results-0.json?v=4429badb41379923"]
+          }
+        },
+        "measurements": {
+          "yaml": {
+            "commit": "cac4a75d7e041f7753f5be09fedf3256d1a0d155",
+            "inputs": [
+              {
+                "path": "modules/python/py_args.h",
+                "sha256": "e56e0d25c722c50f0c8d164a1f6e8a57894d14aa83c61332a165ea5cb7bef279",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/python/src/commit/7e8288903fc81655bc4d409a2946b3a7fbc45b9e/py_args.h"
+              },
+              {
+                "path": "modules/python/py_common.h",
+                "sha256": "808230841811095b7ed526b505a70a1bd198f82c7ddfd29d175982ea2e2a13de",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/python/src/commit/7e8288903fc81655bc4d409a2946b3a7fbc45b9e/py_common.h"
+              },
+              {
+                "path": "modules/python/py_numeric.h",
+                "sha256": "068c61bef91b6f53e6966968e8b87c6630df9af5b2ed31d301a7d7bc62c4ddb0",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/python/src/commit/7e8288903fc81655bc4d409a2946b3a7fbc45b9e/py_numeric.h"
+              },
+              {
+                "path": "modules/python/py_values.h",
+                "sha256": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/python/src/commit/7e8288903fc81655bc4d409a2946b3a7fbc45b9e/py_values.h"
+              },
+              {
+                "path": "modules/pyyaml/yaml.c",
+                "sha256": "cdcef850b04aa8b1db251988348ba67cb98852d61fef032c291b3aa66779486f",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/pyyaml/src/commit/91ab5cb8653dc5838e9ba7d1da433ce8c6d88b19/yaml.c"
+              },
+              {
+                "path": "modules/pyyaml/zx-package.json",
+                "sha256": "40f49a212d6f644ba71a9701085174fd42211e56511bc4bb14fd497cb6174272",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/pyyaml/src/commit/91ab5cb8653dc5838e9ba7d1da433ce8c6d88b19/zx-package.json"
+              },
+              {
+                "path": "src/compiler/frontends/c99/include/ziran_value.h",
+                "sha256": "23986aeecca1b92b67bba2c488186157f9a4ffb8d9cc0d3af5180f6653e6aba7",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "tests/coverage/standards/formats/yaml.json",
+                "sha256": "5bf61f6a836254c6faa326792021aa4f98c50363da7af60d4ab69116df5ea85a",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats.py",
+                "sha256": "2b295cbe7da3d03cfbcc1ef36897fd25a5a35842750797aaec94e6a38868d745",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/refresh_formats.py",
+                "sha256": "743885244ddf03c47936055387a428a9a77f9b9dfcac0f12cb7676a24ff03466",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/yaml_cases.py",
+                "sha256": "ef008672fb4be8eb6462b2af073251577060e1a18bbb6a0d813554751a91c6f2",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/yaml/inventory.json",
+                "sha256": "4ffa8c39fa918b4039ede1c4fa47c343a041a12a90c34cec4a7fc13f11316468",
+                "modified": false,
+                "tracked": true
+              }
+            ],
+            "generated_at": "2026-12-26T03:51:21.361553Z",
+            "artifacts": {
+              "compiler": "1b2d7011ad379d016ddfb305321110b07f67bbd1dd94339e1cbaa8c5e167d4f7",
+              "runner": "0f89534387b4149dbf6fa9537e7b47a96d9566dcc86165da93813d0b81c51151"
+            },
+            "execution": "TypeScript language / frozen C ZX interpreter"
+          }
+        },
+        "groups": {
+          "single": {
+            "title": "with one registered case",
+            "indices": [
+              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+              21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38,
+              39, 40, 41, 42, 43, 44, 45, 46, 47, 48
+            ]
+          }
+        }
+      }
+    </script>
+  </body>
+</html>

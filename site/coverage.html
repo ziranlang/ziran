@@ -406,9 +406,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>71</strong><span>entries</span></div>
+            <div><strong>72</strong><span>entries</span></div>
             <div><strong>11</strong><span>categories</span></div>
-            <div><strong>50</strong><span>references</span></div>
+            <div><strong>51</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -456,6 +456,7 @@
               <option>NumPy</option>
               <option>ODF</option>
               <option>PDF</option>
+              <option>PyYAML</option>
               <option>Python</option>
               <option>RFC 1950</option>
               <option>RFC 1951</option>
@@ -481,7 +482,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >71 entries</output
+            >72 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -519,7 +520,7 @@
               class="standard-card catalog-card"
               data-category="Text"
               data-tags="Python"
-              data-search="re re text python re (c99)"
+              data-search="re re text python re"
             >
               <div class="card-heading">
                 <h3 id="re-card-title">re</h3>
@@ -1517,7 +1518,7 @@
               class="standard-card catalog-card"
               data-category="Numbers &amp; math"
               data-tags="NumPy"
-              data-search="numpy numpy numbers &amp; math numpy numpy &amp; linalg (c99)"
+              data-search="numpy numpy numbers &amp; math numpy numpy &amp; linalg"
             >
               <div class="card-heading">
                 <h3 id="numpy-card-title">NumPy</h3>
@@ -1605,7 +1606,7 @@
               class="standard-card catalog-card"
               data-category="Numbers &amp; math"
               data-tags="Python"
-              data-search="random random numbers &amp; math python random &amp; statistics (c99)"
+              data-search="random random numbers &amp; math python random &amp; statistics"
             >
               <div class="card-heading">
                 <h3 id="random-card-title">random</h3>
@@ -2340,7 +2341,7 @@
               class="standard-card catalog-card"
               data-category="Dates &amp; time"
               data-tags="Python"
-              data-search="datetime datetime dates &amp; time python datetime (c99)"
+              data-search="datetime datetime dates &amp; time python datetime"
             >
               <div class="card-heading">
                 <h3 id="datetime-card-title">datetime</h3>
@@ -2429,7 +2430,7 @@
         </section>
         <section class="catalog-group" id="formats">
           <h2 class="coverage-category">
-            Data formats<span aria-label="8 entries">8</span>
+            Data formats<span aria-label="9 entries">9</span>
           </h2>
           <div class="catalog-grid">
             <article
@@ -2589,6 +2590,89 @@
                 <small>XML 1.0 grammar</small
                 ><a class="card-link" href="/coverage/xml" aria-label="XML details"
                   >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="yaml-card"
+              class="standard-card catalog-card"
+              data-category="Data formats"
+              data-tags="PyYAML"
+              data-search="yaml yaml data formats pyyaml pyyaml safe_load"
+            >
+              <div class="card-heading">
+                <h3 id="yaml-card-title">YAML</h3>
+                <a
+                  class="card-tag"
+                  href="https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+                  title="reference: PyYAML · YAML PyYAML 6.0.2 safe_load"
+                  aria-label="reference: PyYAML · YAML PyYAML 6.0.2 safe_load"
+                  ><span class="tag-prefix">reference:</span> PyYAML<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="yaml-diagram-title"
+              >
+                <title id="yaml-diagram-title">
+                  YAML · 49 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="YAML">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/yaml?state=pass#yaml-features">49</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>PyYAML safe_load</small
+                ><a class="card-details" href="/coverage/yaml" aria-label="YAML details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs/import_yaml.py"
+                  title="Runnable examples in six languages"
+                  aria-label="YAML examples in six languages"
+                  >Examples</a
                 >
               </div>
             </article>
@@ -2763,7 +2847,7 @@
               class="standard-card catalog-card"
               data-category="Data formats"
               data-tags="Python"
-              data-search="struct struct data formats python struct &amp; base64 (c99)"
+              data-search="struct struct data formats python struct &amp; base64"
             >
               <div class="card-heading">
                 <h3 id="struct-card-title">struct</h3>
@@ -2786,7 +2870,7 @@
                 aria-labelledby="struct-diagram-title"
               >
                 <title id="struct-diagram-title">
-                  struct · 37 passed, 0 failing, 3 untested
+                  struct · 40 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -2794,7 +2878,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="255.72564 276.46015"
+                  stroke-dasharray="276.46015 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -2803,10 +2887,10 @@
                   cy="60"
                   r="44"
                   stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-255.72564"
+                  stroke-dashoffset="-276.46015"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">92.5%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -2815,7 +2899,7 @@
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
                     ><a href="/coverage/struct?state=pass#struct-features"
-                      >37</a
+                      >40</a
                     ></strong
                   >
                 </li>
@@ -2826,9 +2910,7 @@
                 </li>
                 <li>
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                    ><a href="/coverage/struct?state=untested#struct-features"
-                      >3</a
-                    ></strong
+                    >0</strong
                   >
                 </li>
               </ul>
@@ -2876,7 +2958,7 @@
                 aria-labelledby="gnumeric-diagram-title"
               >
                 <title id="gnumeric-diagram-title">
-                  Gnumeric XML · 23 passed, 0 failing, 418 untested
+                  Gnumeric XML · 441 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -2884,7 +2966,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="14.41856 276.46015"
+                  stroke-dasharray="276.46015 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -2893,10 +2975,10 @@
                   cy="60"
                   r="44"
                   stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-14.41856"
+                  stroke-dashoffset="-276.46015"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">5.2%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -2905,7 +2987,7 @@
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
                     ><a href="/coverage/gnumeric?state=pass#gnumeric-features"
-                      >23</a
+                      >441</a
                     ></strong
                   >
                 </li>
@@ -2916,9 +2998,7 @@
                 </li>
                 <li>
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                    ><a href="/coverage/gnumeric?state=untested#gnumeric-features"
-                      >418</a
-                    ></strong
+                    >0</strong
                   >
                 </li>
               </ul>
@@ -3481,7 +3561,7 @@
               class="standard-card catalog-card"
               data-category="Networking"
               data-tags="Python"
-              data-search="requests requests networking python requests &amp; urllib.parse (c99)"
+              data-search="requests requests networking python requests &amp; urllib.parse"
             >
               <div class="card-heading">
                 <h3 id="requests-card-title">requests</h3>
@@ -4069,7 +4149,7 @@
               class="standard-card catalog-card"
               data-category="Storage &amp; data"
               data-tags="Python"
-              data-search="pathlib pathlib storage &amp; data python pathlib &amp; os.path (c99)"
+              data-search="pathlib pathlib storage &amp; data python pathlib &amp; os.path"
             >
               <div class="card-heading">
                 <h3 id="pathlib-card-title">pathlib</h3>
@@ -4159,7 +4239,7 @@
               class="standard-card catalog-card"
               data-category="Storage &amp; data"
               data-tags="Python"
-              data-search="collections collections storage &amp; data python collections, heapq &amp; bisect (c99)"
+              data-search="collections collections storage &amp; data python collections, heapq &amp; bisect"
             >
               <div class="card-heading">
                 <h3 id="collections-card-title">collections</h3>
@@ -4249,7 +4329,7 @@
               class="standard-card catalog-card"
               data-category="Storage &amp; data"
               data-tags="Python"
-              data-search="itertools itertools storage &amp; data python itertools &amp; functools (c99)"
+              data-search="itertools itertools storage &amp; data python itertools &amp; functools"
             >
               <div class="card-heading">
                 <h3 id="itertools-card-title">itertools</h3>
@@ -6211,7 +6291,7 @@
               class="standard-card catalog-card"
               data-category="System &amp; platforms"
               data-tags="Python"
-              data-search="argparse argparse system &amp; platforms python argparse (c99)"
+              data-search="argparse argparse system &amp; platforms python argparse"
             >
               <div class="card-heading">
                 <h3 id="argparse-card-title">argparse</h3>

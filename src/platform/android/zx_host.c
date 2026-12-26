@@ -2511,8 +2511,22 @@ static TextMask *text_insert(const TextKey *key, const char *text, uint64_t hash
   return m;
 }
 
+#if ZIRAN_ANDROID_FRAME_TIMING
+#include <android/log.h>
+
+/* The runtime thread captures one visible scene at a time. Offscreen pages
+ * use the original callbacks. Report totals once, after submitting the scene. */
+static struct CaptureWork {
+  double text, images, controls;
+  unsigned labels, masks, pictures, widgets;
+} capture_work;
+#endif
+
 static TextMask *text_render(const TextKey *key, const AppText *t, int kind, int index,
                              uint64_t hash, int white, int speculative) {
+#if ZIRAN_ANDROID_FRAME_TIMING
+  capture_work.masks++;
+#endif
   char *masked = t->password ? text_input_mask(t->text) : NULL;
   if (t->password && !masked) {
     return NULL;
@@ -2933,6 +2947,40 @@ static int capture_image(void *user, GpuBuilder *b, const AppImage *image) {
   return 1;
 }
 
+#if ZIRAN_ANDROID_FRAME_TIMING
+static int timed_text(void *user, GpuBuilder *b, const AppText *text) {
+  double start = zx_frame_clock();
+  int ok = capture_text(user, b, text);
+  capture_work.text += zx_frame_clock() - start;
+  capture_work.labels++;
+  return ok;
+}
+
+static int timed_image(void *user, GpuBuilder *b, const AppImage *image) {
+  double start = zx_frame_clock();
+  int ok = capture_image(user, b, image);
+  capture_work.images += zx_frame_clock() - start;
+  capture_work.pictures++;
+  return ok;
+}
+
+static int timed_box(void *user, GpuBuilder *b, const AppRect *box) {
+  double start = zx_frame_clock();
+  int ok = capture_box(user, b, box);
+  capture_work.controls += zx_frame_clock() - start;
+  capture_work.widgets++;
+  return ok;
+}
+
+static int timed_button(void *user, GpuBuilder *b, const AppButton *button) {
+  double start = zx_frame_clock();
+  int ok = capture_button(user, b, button);
+  capture_work.controls += zx_frame_clock() - start;
+  capture_work.widgets++;
+  return ok;
+}
+#endif
+
 static int capture_editor(void *user, GpuBuilder *b, const AppEditor *r) {
   (void)user;
   (void)b;
@@ -3043,6 +3091,13 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
                          .retain_three = capture_three,
                          .release_three = release_three,
                          .scale = capture.sx};
+#if ZIRAN_ANDROID_FRAME_TIMING
+  capture_work = (struct CaptureWork){0};
+  provider.text = timed_text;
+  provider.image = timed_image;
+  provider.box = timed_box;
+  provider.button = timed_button;
+#endif
   char error[256];
   if (android_scene3d_window) {
     android_scene3d_window(1);
@@ -3065,6 +3120,16 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
   android_gpu_submit(frame, android_input_capture(&input_timing));
 #else
   android_gpu_submit(frame);
+#endif
+#if ZIRAN_ANDROID_FRAME_TIMING
+  /* Same monotonic start as the parent span. Durations are disjoint sums,
+   * not timestamps. Masks count attempts, including colored label retries. */
+  __android_log_print(ANDROID_LOG_INFO, "ZX_UI_WORK",
+                      "ZX_CAPTURE\t%.0f\t%.0f\t%.0f\t%.0f\t%u\t%u\t%u\t%u",
+                      capture_start * 1e6, capture_work.text * 1e6,
+                      capture_work.images * 1e6, capture_work.controls * 1e6,
+                      capture_work.labels, capture_work.pictures, capture_work.widgets,
+                      capture_work.masks);
 #endif
   if (android_scene3d_page) {
     int canvases = 0;

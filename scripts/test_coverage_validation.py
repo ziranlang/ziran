@@ -414,7 +414,7 @@ class CoverageEvidenceTest(unittest.TestCase):
         self.assertFalse(any('..' in path.split('/') for path in paths))
         required = {'zx-runner/desktop.mk', 'zx-runtime/portable.mk', 'src/ui/html/provider.c',
                     'src/ui/html/dom.c', 'src/ui/html/dom_viewport.h', 'tests/coverage/native.ts',
-                    'tools/runner/register.c', 'modules/time/clock-host.c'}
+                    'tools/runner/register.c', 'modules/time/clock-host.c', 'modules/host/clib.c'}
         self.assertFalse(required - paths)
         artifacts = ('compiler', 'runner', 'worker', 'reference', 'engine262', 'native_runtime',
                      'native_headers', 'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module', 'web_wasm')

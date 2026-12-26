@@ -118,3 +118,10 @@ buffers. The probes inspect cursor and backing-array changes separately.
 `sequences.ts` exercises explicit String collections, including duplicate
 values and removal by index or value. Queue checks cover single-threaded
 operations only. They do not establish blocking or synchronization behavior.
+
+`maps.ts` exercises String maps and sets, including live view sizes, changes to
+existing keys, and queries at and between sorted keys. `vectors.ts` exercises
+fixed 64-, 128-, 256- and 512-bit species, then compares eight lanes across
+byte, short, int, float and double operations. Masked transfers check inactive
+slots too. The probes use small, exactly representable values. They do not
+establish full Java long support, machine-specific vector widths or SIMD speed.

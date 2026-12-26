@@ -594,11 +594,31 @@ static void textures_free(Texture *t, size_t n) {
   free(t);
 }
 
+static int texture_matches(const Texture *old, const GpuTexture *t) {
+  return old->ready && old->image == t->id && old->hash == t->hash &&
+         old->width == t->width && old->height == t->height && old->mask == t->mask;
+}
+
+/* Scrolling or fading often changes only the vertices. Keep the texture slots
+ * in place when every reference still matches, including atlas content. A
+ * resize must also update the cache budget for recently removed pictures. */
+static int same_textures(const GpuRenderer *r, const GpuScene *s, int w, int h) {
+  if (r->texture_count != s->texture_count || w != r->previous_w ||
+      h != r->previous_h) {
+    return 0;
+  }
+  for (size_t i = 0; i < s->texture_count; i++) {
+    if (!texture_matches(&r->textures[i], &s->textures[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 static int texture_take(Texture *out, Texture *from, size_t n, const GpuTexture *t) {
   for (size_t i = 0; i < n; i++) {
     Texture *old = &from[i];
-    if (old->ready && old->image == t->id && old->hash == t->hash &&
-        old->width == t->width && old->height == t->height && old->mask == t->mask) {
+    if (texture_matches(old, t)) {
       *out = *old;
       memset(old, 0, sizeof *old);
       return 1;
@@ -694,7 +714,7 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   free(r);
 }
 
-static int upload(GpuRenderer *r, const GpuScene *s, int w, int h) {
+static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
   Texture *next = calloc(s->texture_count ? s->texture_count : 1, sizeof *next);
   if (!next) {
     return fail(r, "GPU texture table allocation failed");
@@ -791,6 +811,13 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h) {
       out->owner = t->image;
       gpu_image_uploaded(t->image);
     }
+  }
+  return 1;
+}
+
+static int upload(GpuRenderer *r, const GpuScene *s, int w, int h) {
+  if (!same_textures(r, s, w, h) && upload_textures(r, s, w, h) < 0) {
+    return -1;
   }
   glBindBuffer(GL_ARRAY_BUFFER, r->buffer);
   glBufferData(GL_ARRAY_BUFFER, s->vertex_count * sizeof(GpuVertex), s->vertices,

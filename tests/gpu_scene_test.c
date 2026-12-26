@@ -355,8 +355,21 @@ static void image_test(GpuRenderer *renderer) {
   pixel(70, 20, 0, 255, 0);
   pixel(100, 100, 0, 0, 0);
   GpuScene *second = image_scene(photo, mask, 3);
+  /* An unchanged set should skip even pixel unpack setup. */
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 8);
   assert(gpu_renderer_draw(renderer, second, 0, 0) == 1);
+  GLint alignment;
+  glGetIntegerv(GL_UNPACK_ALIGNMENT, &alignment);
+  assert(alignment == 8);
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
   assert(textures == before + 2 && !second->textures[0].hash);
+  /* The same two textures in a different order must change both slots. */
+  GpuScene *reversed = image_scene(mask, photo, 3);
+  assert(gpu_renderer_draw(renderer, reversed, 0, 0) == 1);
+  pixel(30, 30, 0, 255, 0);
+  pixel(70, 20, 0, 0, 255);
+  assert(textures == before + 2);
+  gpu_scene_destroy(reversed);
   gpu_scene_destroy(first);
   assert(photo->references == 2 && mask->references == 2);
   int removed = deleted;

@@ -1,0 +1,1579 @@
+{
+  "page_size": 4096,
+  "images": [
+    {
+      "sha256": "a49edde04ea8c5a17db34ba27f639964c8004f01ead3329a47f4e025acc199e4",
+      "bytes": 476432,
+      "literals": 176272,
+      "lookup": 45054,
+      "mapped": 479232,
+      "slots": 11920,
+      "allocator_slack": 388,
+      "linked": 1013,
+      "executed": 0,
+      "decoded": 47,
+      "resident": 47,
+      "opcodes": 34424,
+      "operands": 53876,
+      "pointers": 34424,
+      "signatures": 1860,
+      "debug": 2884,
+      "headers": 153976
+    },
+    {
+      "sha256": "ded3b88783b76720dc94238b1c99eedb2f7a59601f445c1933d9b4049c2d0d07",
+      "bytes": 1647596,
+      "literals": 286338,
+      "lookup": 152639,
+      "mapped": 1650688,
+      "slots": 14096,
+      "allocator_slack": 3220,
+      "linked": 1461,
+      "executed": 0,
+      "decoded": 55,
+      "resident": 55,
+      "opcodes": 830680,
+      "operands": 1427956,
+      "pointers": 830680,
+      "signatures": 4038,
+      "debug": 2472,
+      "headers": 222072
+    }
+  ],
+  "wire": {
+    "existing": 0,
+    "identical": false,
+    "identical_gain": 0,
+    "aligned_full_pages": 0
+  },
+  "exact": {
+    "functions": 0,
+    "gross": 0,
+    "bindings": 0,
+    "metadata": 0,
+    "padding": 0,
+    "service": 0,
+    "retained_wire": 0,
+    "net": 0
+  },
+  "including_potential": {
+    "functions": 9,
+    "gross": 5012,
+    "bindings": 600,
+    "metadata": 72,
+    "padding": 3108,
+    "service": 0,
+    "retained_wire": 0,
+    "net": 1232
+  },
+  "modules": {
+    "package://ziran/javascript/object.c": {
+      "left": {
+        "allocator_slack": 16,
+        "linked": 12,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 864,
+        "operands": 1384,
+        "pointers": 864,
+        "signatures": 30,
+        "debug": 0,
+        "headers": 1824
+      },
+      "right": {
+        "allocator_slack": 16,
+        "linked": 11,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 864,
+        "operands": 1384,
+        "pointers": 864,
+        "signatures": 21,
+        "debug": 0,
+        "headers": 1672
+      },
+      "potential": 2248,
+      "contribution": 2008
+    },
+    "package://ziran/mui/menu.c": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 27,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 728,
+        "operands": 1196,
+        "pointers": 728,
+        "signatures": 104,
+        "debug": 0,
+        "headers": 4104
+      },
+      "right": {
+        "allocator_slack": 12,
+        "linked": 19,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 728,
+        "operands": 1196,
+        "pointers": 728,
+        "signatures": 70,
+        "debug": 0,
+        "headers": 2888
+      },
+      "potential": 1924,
+      "contribution": 1732
+    },
+    "package://ziran/javascript/operands.c": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 18,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 88,
+        "operands": 124,
+        "pointers": 88,
+        "signatures": 32,
+        "debug": 0,
+        "headers": 2736
+      },
+      "right": {
+        "allocator_slack": 12,
+        "linked": 17,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 88,
+        "operands": 124,
+        "pointers": 88,
+        "signatures": 30,
+        "debug": 0,
+        "headers": 2584
+      },
+      "potential": 212,
+      "contribution": 180
+    },
+    "package://ziran/mui/system.ts": {
+      "left": {
+        "allocator_slack": 24,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 72,
+        "operands": 96,
+        "pointers": 72,
+        "signatures": 1,
+        "debug": 0,
+        "headers": 304
+      },
+      "right": {
+        "allocator_slack": 24,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 72,
+        "operands": 96,
+        "pointers": 72,
+        "signatures": 1,
+        "debug": 0,
+        "headers": 304
+      },
+      "potential": 168,
+      "contribution": 128
+    },
+    "package://ziran/theme/system.ts": {
+      "left": {
+        "allocator_slack": 20,
+        "linked": 3,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 80,
+        "operands": 84,
+        "pointers": 80,
+        "signatures": 0,
+        "debug": 40,
+        "headers": 456
+      },
+      "right": {
+        "allocator_slack": 20,
+        "linked": 3,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 80,
+        "operands": 84,
+        "pointers": 80,
+        "signatures": 0,
+        "debug": 40,
+        "headers": 456
+      },
+      "potential": 164,
+      "contribution": 100
+    },
+    "package://ziran/ui/popover.tsx": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 56,
+        "operands": 60,
+        "pointers": 56,
+        "signatures": 0,
+        "debug": 28,
+        "headers": 152
+      },
+      "right": {
+        "allocator_slack": 12,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 56,
+        "operands": 60,
+        "pointers": 56,
+        "signatures": 0,
+        "debug": 28,
+        "headers": 152
+      },
+      "potential": 116,
+      "contribution": 84
+    },
+    "package://ziran/mui/menu.tsx": {
+      "left": {
+        "allocator_slack": 4,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 48,
+        "operands": 52,
+        "pointers": 48,
+        "signatures": 1,
+        "debug": 0,
+        "headers": 304
+      },
+      "right": {
+        "allocator_slack": 4,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 48,
+        "operands": 52,
+        "pointers": 48,
+        "signatures": 1,
+        "debug": 0,
+        "headers": 304
+      },
+      "potential": 100,
+      "contribution": 60
+    },
+    "package://ziran/mui/theme.c": {
+      "left": {
+        "allocator_slack": 8,
+        "linked": 10,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 24,
+        "operands": 16,
+        "pointers": 24,
+        "signatures": 34,
+        "debug": 0,
+        "headers": 1520
+      },
+      "right": {
+        "allocator_slack": 8,
+        "linked": 11,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 24,
+        "operands": 16,
+        "pointers": 24,
+        "signatures": 37,
+        "debug": 0,
+        "headers": 1672
+      },
+      "potential": 40,
+      "contribution": 24
+    },
+    "package://ziran/mui/colors.c": {
+      "left": {
+        "allocator_slack": 8,
+        "linked": 14,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 24,
+        "operands": 16,
+        "pointers": 24,
+        "signatures": 33,
+        "debug": 0,
+        "headers": 2128
+      },
+      "right": {
+        "allocator_slack": 8,
+        "linked": 19,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 24,
+        "operands": 16,
+        "pointers": 24,
+        "signatures": 43,
+        "debug": 0,
+        "headers": 2888
+      },
+      "potential": 40,
+      "contribution": 24
+    },
+    "package://ziran/javascript/parents.c": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 107,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 4440,
+        "operands": 7180,
+        "pointers": 4440,
+        "signatures": 258,
+        "debug": 0,
+        "headers": 16264
+      },
+      "right": {
+        "allocator_slack": 4,
+        "linked": 156,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 5440,
+        "operands": 8772,
+        "pointers": 5440,
+        "signatures": 360,
+        "debug": 0,
+        "headers": 23712
+      }
+    },
+    "package://ziran/icons/icons.c": {
+      "left": {
+        "allocator_slack": 8,
+        "linked": 17,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 240,
+        "operands": 352,
+        "pointers": 240,
+        "signatures": 48,
+        "debug": 0,
+        "headers": 2584
+      }
+    },
+    "package://ziran/ui/content.c": {
+      "left": {
+        "allocator_slack": 0,
+        "linked": 15,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 1632,
+        "operands": 2776,
+        "pointers": 1632,
+        "signatures": 70,
+        "debug": 0,
+        "headers": 2280
+      },
+      "right": {
+        "allocator_slack": 8,
+        "linked": 14,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 1992,
+        "operands": 3376,
+        "pointers": 1992,
+        "signatures": 61,
+        "debug": 0,
+        "headers": 2128
+      }
+    },
+    "package://ziran/namespace/operations.c": {
+      "left": {
+        "allocator_slack": 0,
+        "linked": 26,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 3408,
+        "operands": 5736,
+        "pointers": 3408,
+        "signatures": 80,
+        "debug": 0,
+        "headers": 3952
+      }
+    },
+    "package://ziran/namespace/directory.c": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 19,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 1640,
+        "operands": 2716,
+        "pointers": 1640,
+        "signatures": 42,
+        "debug": 0,
+        "headers": 2888
+      }
+    },
+    "package://ziran/process/command.c": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 4,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 112,
+        "operands": 156,
+        "pointers": 112,
+        "signatures": 2,
+        "debug": 0,
+        "headers": 608
+      }
+    },
+    "package://ziran/namespace/client.c": {
+      "left": {
+        "allocator_slack": 8,
+        "linked": 5,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 24,
+        "operands": 16,
+        "pointers": 24,
+        "signatures": 7,
+        "debug": 0,
+        "headers": 760
+      }
+    },
+    "package://ziran/namespace/filesystem.c": {
+      "left": {
+        "allocator_slack": 8,
+        "linked": 5,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 24,
+        "operands": 16,
+        "pointers": 24,
+        "signatures": 9,
+        "debug": 0,
+        "headers": 760
+      }
+    },
+    "package://ziran/clipboard/client.c": {
+      "left": {
+        "allocator_slack": 8,
+        "linked": 12,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 704,
+        "operands": 1136,
+        "pointers": 704,
+        "signatures": 35,
+        "debug": 0,
+        "headers": 1824
+      }
+    },
+    "package://ziran/clipboard/api.c": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 88,
+        "operands": 124,
+        "pointers": 88,
+        "signatures": 0,
+        "debug": 0,
+        "headers": 304
+      }
+    },
+    "package://ziran/desktop/client.c": {
+      "left": {
+        "allocator_slack": 4,
+        "linked": 10,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 992,
+        "operands": 1652,
+        "pointers": 992,
+        "signatures": 26,
+        "debug": 0,
+        "headers": 1520
+      }
+    },
+    "package://ziran/ui/surfaces.c": {
+      "left": {
+        "allocator_slack": 0,
+        "linked": 10,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 456,
+        "operands": 712,
+        "pointers": 456,
+        "signatures": 19,
+        "debug": 0,
+        "headers": 1520
+      },
+      "right": {
+        "allocator_slack": 8,
+        "linked": 13,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 648,
+        "operands": 1024,
+        "pointers": 648,
+        "signatures": 23,
+        "debug": 0,
+        "headers": 1976
+      }
+    },
+    "package://ziran/theme/client.c": {
+      "left": {
+        "allocator_slack": 4,
+        "linked": 22,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 2336,
+        "operands": 3924,
+        "pointers": 2336,
+        "signatures": 67,
+        "debug": 0,
+        "headers": 3344
+      },
+      "right": {
+        "allocator_slack": 0,
+        "linked": 22,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 2352,
+        "operands": 3944,
+        "pointers": 2352,
+        "signatures": 67,
+        "debug": 0,
+        "headers": 3344
+      }
+    },
+    "package://ziran/javascript/string-number.c": {
+      "left": {
+        "allocator_slack": 16,
+        "linked": 24,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 1192,
+        "operands": 1864,
+        "pointers": 1192,
+        "signatures": 96,
+        "debug": 0,
+        "headers": 3648
+      },
+      "right": {
+        "allocator_slack": 8,
+        "linked": 24,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 24,
+        "operands": 16,
+        "pointers": 24,
+        "signatures": 82,
+        "debug": 0,
+        "headers": 3648
+      }
+    },
+    "package://ziran/javascript/json.c": {
+      "left": {
+        "allocator_slack": 8,
+        "linked": 129,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 4144,
+        "operands": 6720,
+        "pointers": 4144,
+        "signatures": 583,
+        "debug": 0,
+        "headers": 19608
+      },
+      "right": {
+        "allocator_slack": 12,
+        "linked": 122,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 4128,
+        "operands": 6700,
+        "pointers": 4128,
+        "signatures": 553,
+        "debug": 0,
+        "headers": 18544
+      }
+    },
+    "package://ziran/mui/system.c": {
+      "left": {
+        "allocator_slack": 4,
+        "linked": 14,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 3896,
+        "operands": 6564,
+        "pointers": 3896,
+        "signatures": 46,
+        "debug": 0,
+        "headers": 2128
+      },
+      "right": {
+        "allocator_slack": 0,
+        "linked": 14,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 3912,
+        "operands": 6584,
+        "pointers": 3912,
+        "signatures": 46,
+        "debug": 0,
+        "headers": 2128
+      }
+    },
+    "package://ziran/ui/dialog.tsx": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 88,
+        "operands": 108,
+        "pointers": 88,
+        "signatures": 0,
+        "debug": 44,
+        "headers": 152
+      },
+      "right": {
+        "allocator_slack": 4,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 72,
+        "operands": 84,
+        "pointers": 72,
+        "signatures": 0,
+        "debug": 36,
+        "headers": 152
+      }
+    },
+    "package://ziran/desktop/desktop.ts": {
+      "left": {
+        "allocator_slack": 8,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 96,
+        "operands": 128,
+        "pointers": 96,
+        "signatures": 0,
+        "debug": 0,
+        "headers": 152
+      }
+    },
+    "package://ziran/namespace/filesystem.ts": {
+      "left": {
+        "allocator_slack": 8,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 32,
+        "operands": 32,
+        "pointers": 32,
+        "signatures": 0,
+        "debug": 0,
+        "headers": 152
+      }
+    },
+    "src/capabilities.ts": {
+      "left": {
+        "allocator_slack": 16,
+        "linked": 5,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 80,
+        "operands": 88,
+        "pointers": 80,
+        "signatures": 1,
+        "debug": 0,
+        "headers": 760
+      }
+    },
+    "package://ziran/process/command.ts": {
+      "left": {
+        "allocator_slack": 0,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 48,
+        "operands": 56,
+        "pointers": 48,
+        "signatures": 0,
+        "debug": 0,
+        "headers": 152
+      }
+    },
+    "package://ziran/namespace/directory.ts": {
+      "left": {
+        "allocator_slack": 0,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 80,
+        "operands": 104,
+        "pointers": 80,
+        "signatures": 0,
+        "debug": 0,
+        "headers": 152
+      }
+    },
+    "package://ziran/namespace/operations.ts": {
+      "left": {
+        "allocator_slack": 0,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 80,
+        "operands": 104,
+        "pointers": 80,
+        "signatures": 0,
+        "debug": 0,
+        "headers": 152
+      }
+    },
+    "src/model.ts": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 16,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 352,
+        "operands": 428,
+        "pointers": 352,
+        "signatures": 23,
+        "debug": 0,
+        "headers": 2432
+      }
+    },
+    "src/store.ts": {
+      "left": {
+        "allocator_slack": 16,
+        "linked": 120,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 2720,
+        "operands": 3544,
+        "pointers": 2720,
+        "signatures": 108,
+        "debug": 1360,
+        "headers": 18240
+      },
+      "right": {
+        "allocator_slack": 28,
+        "linked": 63,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 1664,
+        "operands": 2108,
+        "pointers": 1664,
+        "signatures": 55,
+        "debug": 832,
+        "headers": 9576
+      }
+    },
+    "src/artwork.ts": {
+      "left": {
+        "allocator_slack": 0,
+        "linked": 8,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 376,
+        "operands": 472,
+        "pointers": 376,
+        "signatures": 13,
+        "debug": 188,
+        "headers": 1216
+      }
+    },
+    "src/navigation.ts": {
+      "left": {
+        "allocator_slack": 8,
+        "linked": 15,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 408,
+        "operands": 528,
+        "pointers": 408,
+        "signatures": 8,
+        "debug": 204,
+        "headers": 2280
+      }
+    },
+    "src/dialogs.tsx": {
+      "left": {
+        "allocator_slack": 8,
+        "linked": 75,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 240,
+        "operands": 288,
+        "pointers": 240,
+        "signatures": 6,
+        "debug": 0,
+        "headers": 11400
+      }
+    },
+    "src/keys.ts": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 10,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 160,
+        "operands": 188,
+        "pointers": 160,
+        "signatures": 8,
+        "debug": 0,
+        "headers": 1520
+      },
+      "right": {
+        "allocator_slack": 8,
+        "linked": 6,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 112,
+        "operands": 128,
+        "pointers": 112,
+        "signatures": 10,
+        "debug": 0,
+        "headers": 912
+      }
+    },
+    "package://ziran/ui/virtual-list.tsx": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 80,
+        "operands": 108,
+        "pointers": 80,
+        "signatures": 5,
+        "debug": 0,
+        "headers": 304
+      }
+    },
+    "src/drag.ts": {
+      "left": {
+        "allocator_slack": 0,
+        "linked": 6,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 184,
+        "operands": 232,
+        "pointers": 184,
+        "signatures": 7,
+        "debug": 0,
+        "headers": 912
+      }
+    },
+    "src/file-list.tsx": {
+      "left": {
+        "allocator_slack": 4,
+        "linked": 66,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 352,
+        "operands": 500,
+        "pointers": 352,
+        "signatures": 28,
+        "debug": 176,
+        "headers": 10032
+      }
+    },
+    "package://ziran/icons/catalog.ts": {
+      "left": {
+        "allocator_slack": 8,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 112,
+        "operands": 144,
+        "pointers": 112,
+        "signatures": 1,
+        "debug": 56,
+        "headers": 304
+      }
+    },
+    "package://ziran/icons/icon.tsx": {
+      "left": {
+        "allocator_slack": 4,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 48,
+        "operands": 52,
+        "pointers": 48,
+        "signatures": 1,
+        "debug": 0,
+        "headers": 304
+      }
+    },
+    "src/tree.tsx": {
+      "left": {
+        "allocator_slack": 4,
+        "linked": 19,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 136,
+        "operands": 180,
+        "pointers": 136,
+        "signatures": 2,
+        "debug": 68,
+        "headers": 2888
+      }
+    },
+    "src/views.tsx": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 119,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 936,
+        "operands": 1308,
+        "pointers": 936,
+        "signatures": 21,
+        "debug": 468,
+        "headers": 18088
+      }
+    },
+    "src/app.tsx": {
+      "left": {
+        "allocator_slack": 12,
+        "linked": 28,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 336,
+        "operands": 396,
+        "pointers": 336,
+        "signatures": 5,
+        "debug": 168,
+        "headers": 4256
+      },
+      "right": {
+        "allocator_slack": 8,
+        "linked": 9,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 224,
+        "operands": 256,
+        "pointers": 224,
+        "signatures": 2,
+        "debug": 112,
+        "headers": 1368
+      }
+    },
+    "explorer": {
+      "left": {
+        "allocator_slack": 0,
+        "linked": 4,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 168,
+        "operands": 216,
+        "pointers": 168,
+        "signatures": 0,
+        "debug": 84,
+        "headers": 608
+      }
+    },
+    "package://ziran/mui/snackbar.c": {
+      "right": {
+        "allocator_slack": 12,
+        "linked": 35,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 784,
+        "operands": 1244,
+        "pointers": 784,
+        "signatures": 79,
+        "debug": 0,
+        "headers": 5320
+      }
+    },
+    "package://ziran/ui/rich-editor.c": {
+      "right": {
+        "allocator_slack": 4,
+        "linked": 58,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 3896,
+        "operands": 6628,
+        "pointers": 3896,
+        "signatures": 258,
+        "debug": 0,
+        "headers": 8816
+      }
+    },
+    "package://ziran/javascript/promise.c": {
+      "right": {
+        "allocator_slack": 12,
+        "linked": 54,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 1992,
+        "operands": 3100,
+        "pointers": 1992,
+        "signatures": 141,
+        "debug": 0,
+        "headers": 8208
+      }
+    },
+    "package://ziran/javascript/iterator.c": {
+      "right": {
+        "allocator_slack": 8,
+        "linked": 60,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 4456,
+        "operands": 7296,
+        "pointers": 4456,
+        "signatures": 170,
+        "debug": 0,
+        "headers": 9120
+      }
+    },
+    "package://ziran/ui/motion.c": {
+      "right": {
+        "allocator_slack": 12,
+        "linked": 24,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 968,
+        "operands": 1532,
+        "pointers": 968,
+        "signatures": 59,
+        "debug": 0,
+        "headers": 3648
+      }
+    },
+    "package://ziran/mui/progress.c": {
+      "right": {
+        "allocator_slack": 8,
+        "linked": 25,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 24,
+        "operands": 16,
+        "pointers": 24,
+        "signatures": 61,
+        "debug": 0,
+        "headers": 3800
+      }
+    },
+    "package://ziran/mui/progress-ui.c": {
+      "right": {
+        "allocator_slack": 8,
+        "linked": 12,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 880,
+        "operands": 1440,
+        "pointers": 880,
+        "signatures": 38,
+        "debug": 0,
+        "headers": 1824
+      }
+    },
+    "package://ziran/scroll/client.c": {
+      "right": {
+        "allocator_slack": 4,
+        "linked": 7,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 144,
+        "operands": 196,
+        "pointers": 144,
+        "signatures": 21,
+        "debug": 0,
+        "headers": 1064
+      }
+    },
+    "package://ziran/ui/drag.c": {
+      "right": {
+        "allocator_slack": 8,
+        "linked": 13,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 768,
+        "operands": 1264,
+        "pointers": 768,
+        "signatures": 47,
+        "debug": 0,
+        "headers": 1976
+      }
+    },
+    "package://ziran/text/html_format.c": {
+      "right": {
+        "allocator_slack": 760,
+        "linked": 143,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 393288,
+        "operands": 683112,
+        "pointers": 393288,
+        "signatures": 737,
+        "debug": 0,
+        "headers": 21736
+      }
+    },
+    "package://ziran/ui/markdown-view.c": {
+      "right": {
+        "allocator_slack": 8,
+        "linked": 19,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 8824,
+        "operands": 15168,
+        "pointers": 8824,
+        "signatures": 49,
+        "debug": 0,
+        "headers": 2888
+      }
+    },
+    "package://ziran/ui/markdown.c": {
+      "right": {
+        "allocator_slack": 12,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 88,
+        "operands": 124,
+        "pointers": 88,
+        "signatures": 0,
+        "debug": 0,
+        "headers": 304
+      }
+    },
+    "package://ziran/text/markdown_format.c": {
+      "right": {
+        "allocator_slack": 2028,
+        "linked": 128,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 385256,
+        "operands": 661044,
+        "pointers": 385256,
+        "signatures": 600,
+        "debug": 0,
+        "headers": 19456
+      }
+    },
+    "package://ziran/text/markdown_lines.c": {
+      "right": {
+        "allocator_slack": 0,
+        "linked": 31,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 2832,
+        "operands": 4840,
+        "pointers": 2832,
+        "signatures": 185,
+        "debug": 0,
+        "headers": 4712
+      }
+    },
+    "package://ziran/text/markdown.c": {
+      "right": {
+        "allocator_slack": 12,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 88,
+        "operands": 124,
+        "pointers": 88,
+        "signatures": 0,
+        "debug": 0,
+        "headers": 304
+      }
+    },
+    "package://ziran/ui/markdown.css": {
+      "right": {
+        "allocator_slack": 4,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 40,
+        "operands": 36,
+        "pointers": 40,
+        "signatures": 0,
+        "debug": 0,
+        "headers": 152
+      }
+    },
+    "src/title.tsx": {
+      "right": {
+        "allocator_slack": 12,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 32,
+        "operands": 28,
+        "pointers": 32,
+        "signatures": 1,
+        "debug": 0,
+        "headers": 304
+      }
+    },
+    "package://ziran/scroll/index.ts": {
+      "right": {
+        "allocator_slack": 4,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 64,
+        "operands": 84,
+        "pointers": 64,
+        "signatures": 2,
+        "debug": 0,
+        "headers": 304
+      }
+    },
+    "package://ziran/ui/drag.ts": {
+      "right": {
+        "allocator_slack": 4,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 48,
+        "operands": 52,
+        "pointers": 48,
+        "signatures": 1,
+        "debug": 0,
+        "headers": 304
+      }
+    },
+    "package://ziran/ui/animation.ts": {
+      "right": {
+        "allocator_slack": 8,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 32,
+        "operands": 32,
+        "pointers": 32,
+        "signatures": 0,
+        "debug": 0,
+        "headers": 152
+      }
+    },
+    "package://ziran/mui/linear-progress.tsx": {
+      "right": {
+        "allocator_slack": 0,
+        "linked": 2,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 56,
+        "operands": 56,
+        "pointers": 56,
+        "signatures": 1,
+        "debug": 28,
+        "headers": 304
+      }
+    },
+    "src/picker.tsx": {
+      "right": {
+        "allocator_slack": 0,
+        "linked": 29,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 216,
+        "operands": 264,
+        "pointers": 216,
+        "signatures": 11,
+        "debug": 108,
+        "headers": 4408
+      }
+    },
+    "src/layout.ts": {
+      "right": {
+        "allocator_slack": 0,
+        "linked": 15,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 472,
+        "operands": 632,
+        "pointers": 472,
+        "signatures": 27,
+        "debug": 0,
+        "headers": 2280
+      }
+    },
+    "src/extension.ts": {
+      "right": {
+        "allocator_slack": 0,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 32,
+        "operands": 24,
+        "pointers": 32,
+        "signatures": 0,
+        "debug": 0,
+        "headers": 152
+      }
+    },
+    "package://ziran/kanban/kanban.ts": {
+      "right": {
+        "allocator_slack": 8,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 240,
+        "operands": 288,
+        "pointers": 240,
+        "signatures": 0,
+        "debug": 120,
+        "headers": 152
+      }
+    },
+    "package://ziran/process/process.ts": {
+      "right": {
+        "allocator_slack": 0,
+        "linked": 6,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 208,
+        "operands": 248,
+        "pointers": 208,
+        "signatures": 4,
+        "debug": 104,
+        "headers": 912
+      }
+    },
+    "src/board.tsx": {
+      "right": {
+        "allocator_slack": 20,
+        "linked": 140,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 1152,
+        "operands": 1524,
+        "pointers": 1152,
+        "signatures": 53,
+        "debug": 576,
+        "headers": 21280
+      }
+    },
+    "package://ziran/ui/rich-editor.tsx": {
+      "right": {
+        "allocator_slack": 4,
+        "linked": 3,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 136,
+        "operands": 180,
+        "pointers": 136,
+        "signatures": 4,
+        "debug": 68,
+        "headers": 456
+      }
+    },
+    "src/detail.tsx": {
+      "right": {
+        "allocator_slack": 0,
+        "linked": 66,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 400,
+        "operands": 504,
+        "pointers": 400,
+        "signatures": 14,
+        "debug": 200,
+        "headers": 10032
+      }
+    },
+    "src/opener.tsx": {
+      "right": {
+        "allocator_slack": 4,
+        "linked": 16,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 64,
+        "operands": 68,
+        "pointers": 64,
+        "signatures": 2,
+        "debug": 0,
+        "headers": 2432
+      }
+    },
+    "src/command-line.ts": {
+      "right": {
+        "allocator_slack": 12,
+        "linked": 5,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 176,
+        "operands": 220,
+        "pointers": 176,
+        "signatures": 2,
+        "debug": 0,
+        "headers": 760
+      }
+    },
+    "src/menu.tsx": {
+      "right": {
+        "allocator_slack": 8,
+        "linked": 16,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 224,
+        "operands": 272,
+        "pointers": 224,
+        "signatures": 9,
+        "debug": 112,
+        "headers": 2432
+      }
+    },
+    "package://ziran/mui/snackbar.tsx": {
+      "right": {
+        "allocator_slack": 12,
+        "linked": 1,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 56,
+        "operands": 60,
+        "pointers": 56,
+        "signatures": 0,
+        "debug": 28,
+        "headers": 152
+      }
+    },
+    "src/notice.tsx": {
+      "right": {
+        "allocator_slack": 12,
+        "linked": 6,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 32,
+        "operands": 28,
+        "pointers": 32,
+        "signatures": 0,
+        "debug": 0,
+        "headers": 912
+      }
+    },
+    "kanban": {
+      "right": {
+        "allocator_slack": 8,
+        "linked": 4,
+        "executed": 0,
+        "decoded": 1,
+        "resident": 1,
+        "opcodes": 160,
+        "operands": 208,
+        "pointers": 160,
+        "signatures": 0,
+        "debug": 80,
+        "headers": 608
+      }
+    }
+  }
+}

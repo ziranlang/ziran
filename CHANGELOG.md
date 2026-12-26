@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Page scripts can read, prioritize and remove more CSS shorthands and their legacy aliases.
 - ZX folds constant arithmetic and removes redundant integer operations. Native builds reuse typed register values. The compiler resolves repeated package imports once per compilation.
 - Measure Android Bluetooth constant coverage separately and check BLE heart rate packets across ZX, portable and native runtimes.
 - Compile Kotlin programs and scripts to ZX with delegation, generics, constructors and exception handling. Compare their behavior with Kotlin/JVM in the [grammar report](https://ziran-lang.org/coverage/kotlin).

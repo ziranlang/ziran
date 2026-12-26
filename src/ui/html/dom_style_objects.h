@@ -153,7 +153,7 @@ static void computed_text(ZxRuntime *r, Node *node, const char *pseudo, const ch
     return;
   }
   const Shorthand *shorthand = shorthand_named(key);
-  if (shorthand) {
+  if (shorthand && shorthand->kind != SHORT_GROUP) {
     computed_shorthand(r, node, pseudo, shorthand, value);
     if (*value || shorthand->kind != SHORT_BORDER_IMAGE) {
       return;
@@ -555,7 +555,7 @@ static ZxValue style_method(ZxRuntime *r, ZxValue style, const char *name,
     int important = 0;
     own_declarations(r, style, &list);
     const Declaration *own = declaration_named(&list, plain_property(key));
-    const Shorthand *shorthand = shorthand_named(key);
+    const Shorthand *shorthand = shorthand_named(plain_property(key));
     if (own) {
       important = own->important;
     } else if (!shorthand ||
@@ -567,8 +567,10 @@ static ZxValue style_method(ZxRuntime *r, ZxValue style, const char *name,
   }
   if (!strcmp(name, "removeProperty")) {
     need_own_style(r, style, "execute 'removeProperty' on", key);
-    ZxValue old = shorthand_named(plain_property(key)) ? zx_utf8(r, "")
-                                                       : read_style(r, style, key);
+    /* The universal reset stays a single declaration in the style attribute. */
+    ZxValue old = shorthand_named(plain_property(key)) || !strcmp(key, "all")
+                      ? zx_utf8(r, "")
+                      : read_style(r, style, key);
     write_style(r, style, key, zx_utf8(r, ""), 0);
     return old;
   }

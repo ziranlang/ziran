@@ -7,6 +7,10 @@ Object.getOwnPropertyNames(CSSStyleDeclaration.prototype).filter(n => /^(get|set
 s.setProperty('color', 'red'); s.setProperty('margin', '1px 2px', 'important'); s.cssText => color: red; margin: 1px 2px !important;
 s.cssText = 'color:red;margin:1px !important'; s.getPropertyPriority('margin') + '|' + s.getPropertyPriority('margin-top') + '|' + s.getPropertyPriority('color') + '|' + s.getPropertyPriority('x') => important|important||
 s.cssText = 'color:red;margin:1px'; s.removeProperty('margin') + '|' + s.removeProperty('nope') + '|' + s.cssText + '|' + s.length => ||color: red;|1
+s.setProperty('grid-gap', 'initial', 'important'); [s.gap, s.getPropertyPriority('grid-gap'), s.removeProperty('grid-gap'), s.length].join('|') => initial|important||0
+s.pageBreakBefore = 'always'; [s.breakBefore, s.pageBreakBefore, s.removeProperty('page-break-before'), s.length].join('|') => page|always||0
+s.setProperty('grid', 'inherit', 'important'); [s.gridTemplateRows, s.gridAutoFlow, s.getPropertyPriority('grid-template'), s.removeProperty('grid'), s.length].join('|') => inherit|inherit|important||0
+s.scrollMarginInline = '2px 3px'; [s.scrollMarginInlineStart, s.scrollMarginInlineEnd, s.removeProperty('scroll-margin-inline'), s.length].join('|') => 2px|3px||0
 s.cssText = 'color:red;top:1px'; [s.item(0), s.item(1), s.item(2), s[1], s[9], s.length].join('|') => color|top||top||2
 s.cssText = 'color:red;top:1px'; [...s].join() + ' ' + Array.from(s).length => color,top 2
 s.marginTop = '5px'; s.marginTop + s['margin-top'] + s.getPropertyValue('margin-top') => 5px5px5px

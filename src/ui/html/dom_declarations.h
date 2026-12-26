@@ -1165,6 +1165,16 @@ static int split_shorthand(const Shorthand *shorthand, const char *value,
     return 1;
   }
   switch (shorthand->kind) {
+  case SHORT_GROUP:
+    /* Only CSS-wide keywords and pending substitutions distribute uniformly. */
+    return 0;
+  case SHORT_BREAK:
+    if (!token_in("auto avoid", word) &&
+        (!strcmp(names[0], "break-inside") || !token_in("always left right", word))) {
+      return 0;
+    }
+    put_text(out, names[0], !strcmp(word, "always") ? "page" : word, important);
+    return 1;
   case SHORT_SIDES:
   case SHORT_PAIR:
     if (!count || count > parts) {
@@ -1554,6 +1564,14 @@ static int join_shorthand(const Shorthand *shorthand, const char *const *v, int 
     return same == parts;
   }
   switch (shorthand->kind) {
+  case SHORT_GROUP:
+    return 0;
+  case SHORT_BREAK:
+    if (!token_in("auto avoid left right page", v[0])) {
+      return 0;
+    }
+    computed_put(&out, !strcmp(v[0], "page") ? "always" : v[0]);
+    return 1;
   case SHORT_SIDES:
     join_sides(&out, v);
     return 1;
@@ -1669,7 +1687,7 @@ static ZxValue declarations_text(ZxRuntime *r, const Declarations *list) {
     const char *name = d->name, *value = d->pending ? "" : d->value;
     int important = d->important, all = 0;
     for (size_t k = 0; k < sizeof shorthands / sizeof *shorthands; k++) {
-      if (token_in(shorthands[k].parts, d->name) &&
+      if (shorthands[k].kind != SHORT_BREAK && token_in(shorthands[k].parts, d->name) &&
           declared_shorthand(list, &shorthands[k], text, sizeof text, &all)) {
         name = shorthands[k].name;
         value = text;

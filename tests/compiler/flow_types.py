@@ -102,6 +102,10 @@ async (flag: boolean): Promise<number> { if (flag) return 1; }
 (flag: boolean): number { if (flag) return 1; throw new Error(); }
 (flag: boolean): number { if (true) return 1; }
 (flag: boolean): number { if (flag) return 1; for (;;) {} }
+(o: { kind: "a" | "b" }): number { switch (o.kind) { case "a": return 1; case "b": return 2; } }
+(o: { kind: 1 | 2 }): number { switch (o["kind"]) { case 1: return 1; case 2: return 2; } }
+(o: { kind: "a" | "b" | "c" }): number { switch (o.kind) { case "a": return 1; case "b": return 2; } }
+(o: { kind: "a" | "b" }): number { switch (o.kind) { case "a": break; case "b": return 2; } }
 (n: "a" | "b"): number { switch (n) { case "a": return 1; case "b": return 2; } }
 (n: "a" | "b"): number { switch (n) { case "a": return 1; } }
 (n: "a" | "b"): number { switch (n) { case "a": break; case "b": return 2; } }

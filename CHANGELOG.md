@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- TypeScript page scripts can traverse node lists with item(), forEach(), tree walkers and node iterators.
 - Web views reuse text measurements to lay out repeated labels faster.
 - Small finger movements and nested scrolling reuse the current UI tree when controls and measured content stay unchanged.
 - Page scripts receive window resize events and media query changes when a viewport changes size.

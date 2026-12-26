@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timezone
+from io import BytesIO
 import dateutil
 from dateutil import tz, zoneinfo
 from dateutil.tz import DeprecatedTzFormatWarning
@@ -33,3 +34,9 @@ print(db is dateutil.zoneinfo.get_zonefile_instance(), db.metadata, len(db.zones
 print(db.get('UTC'), db.get('missing', 42), zoneinfo.gettz('UTC'), zoneinfo.gettz_db_metadata())
 other = get_zonefile_instance(new_instance=True)
 print(db is other, other is get_zonefile_instance())
+# TZif v1, one standard type, no transitions, UTC+05:45.
+stream = BytesIO(b'TZif' + b'\0' * 35 + b'\1\0\0\0\4\0\0\x50\xdc\0\0NPT\0')
+kathmandu = tz.tzfile(stream, filename='Kathmandu')
+print(stream.closed, datetime(2024, 1, 1, tzinfo=kathmandu).isoformat())
+print(tz.datetime_ambiguous(fall, timezone.utc), tz.datetime_exists(fall, timezone.utc))
+print(tz.tzlocal().utcoffset(datetime(2020, 7, 1)))

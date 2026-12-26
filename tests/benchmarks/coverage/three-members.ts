@@ -8,8 +8,10 @@ import { inventory } from "../../coverage/three/inventory.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const [group, output] = process.argv.slice(2);
-if (!["maths", "buffers", "spatial"].includes(group) || !output) {
-  throw Error("Supply maths, buffers or spatial and the benchmark JSON destination");
+if (!["maths", "buffers", "spatial", "curves"].includes(group) || !output) {
+  throw Error(
+    "Supply maths, buffers, curves or spatial and the benchmark JSON destination"
+  );
 }
 const fixture = `tests/coverage/three/${group}.ts`;
 const operation = (await import(path.join(root, fixture)))[group];
@@ -27,6 +29,7 @@ const inputs = () =>
       fixture,
       "tests/coverage/three/reference.ts",
       "modules/three/buffers.c",
+      "modules/three/curves.c",
       "modules/three/spatial.c",
       "modules/three/space.h",
       pin,

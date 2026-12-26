@@ -101,5 +101,165 @@ export function curves() {
     THREE.ShapeUtils.isClockWise([a, b, c]),
     THREE.ShapeUtils.isClockWise([c, b, a])
   ];
+  // Test each constructor's own members. The base sampling methods use a
+  // custom curve so that stale arc-length tables are observable.
+  const coordinates = (v: any) =>
+    v.toArray().map((n: number) => Math.round(n * 1e9) + 0);
+  const samples = (points: any[]) => points.map((point: any) => point.toArray());
+  result["Curve.instance.type"] = custom.type;
+  result["Curve.instance.arcLengthDivisions"] = [
+    custom.arcLengthDivisions,
+    custom.getLengths().length
+  ];
+  custom.arcLengthDivisions = 4;
+  result["Curve.prototype.getLengths"] = custom.getLengths();
+  result["Curve.instance.cacheArcLengths"] = [
+    custom.cacheArcLengths === custom.getLengths(),
+    custom.cacheArcLengths.slice()
+  ];
+  result["Curve.prototype.getLength"] = custom.getLength();
+  result["Curve.prototype.getPoints"] = samples(custom.getPoints(4));
+  result["Curve.prototype.getSpacedPoints"] = samples(custom.getSpacedPoints(2));
+  result["Curve.prototype.getPointAt"] = custom.getPointAt(0.75).toArray();
+  result["Curve.prototype.getUtoTmapping"] = [
+    custom.getUtoTmapping(0.5),
+    custom.getUtoTmapping(0, 1.25)
+  ];
+  result["Curve.prototype.getTangent"] = coordinates(custom.getTangent(0.5));
+  custom.getPoint = (t: number) => new THREE.Vector2(0, 8 * t);
+  result["Curve.prototype.updateArcLengths"] = [
+    custom.updateArcLengths() === undefined,
+    custom.getLengths()
+  ];
+  function identify(type: string, curve: any) {
+    result[type + ".instance.type"] = curve.type;
+    result[type + ".instance.is" + type] = curve["is" + type];
+  }
+  function controlPoints(type: string, curve: any, first: number, last: number) {
+    identify(type, curve);
+    for (let i = first; i <= last; i++) {
+      result[type + ".instance.v" + i] = curve["v" + i].toArray();
+    }
+    const out = curve.v1.clone();
+    result[type + ".prototype.getPoint"] = [
+      curve.getPoint(0.25, out) === out,
+      out.toArray(),
+      curve.getPoint(1).toArray()
+    ];
+  }
+  function segment(type: string, curve: any) {
+    controlPoints(type, curve, 1, 2);
+    result[type + ".prototype.getPointAt"] = [
+      curve.getPointAt(0).toArray(),
+      curve.getPointAt(0.75).toArray()
+    ];
+    result[type + ".prototype.getTangent"] = [
+      coordinates(curve.getTangent(0)),
+      coordinates(curve.getTangent(0.75))
+    ];
+  }
+  segment("LineCurve", line);
+  segment("LineCurve3", line3);
+  controlPoints("QuadraticBezierCurve", quad, 0, 2);
+  controlPoints(
+    "QuadraticBezierCurve3",
+    new THREE.QuadraticBezierCurve3(p, q, r),
+    0,
+    2
+  );
+  controlPoints("CubicBezierCurve", new THREE.CubicBezierCurve(a, b, c, d), 0, 3);
+  controlPoints("CubicBezierCurve3", new THREE.CubicBezierCurve3(p, q, r, s), 0, 3);
+  identify("ArcCurve", new THREE.ArcCurve(4, -1, 3));
+  const oval: any = new THREE.EllipseCurve(4, -1, 3, 2, 0.25, 1.25, true, 0.5);
+  identify("EllipseCurve", oval);
+  for (const key of [
+    "aX",
+    "aY",
+    "xRadius",
+    "yRadius",
+    "aStartAngle",
+    "aEndAngle",
+    "aClockwise",
+    "aRotation"
+  ]) {
+    result["EllipseCurve.instance." + key] = oval[key];
+  }
+  result["EllipseCurve.prototype.getPoint"] = [
+    coordinates(oval.getPoint(0)),
+    coordinates(oval.getPoint(0.5))
+  ];
+  identify("SplineCurve", spline);
+  result["SplineCurve.instance.points"] = samples(spline.points);
+  result["SplineCurve.prototype.getPoint"] = [
+    spline.getPoint(0.25).toArray(),
+    spline.getPoint(1).toArray()
+  ];
+  identify("CatmullRomCurve3", cat);
+  const open = new THREE.CatmullRomCurve3([p, q, r, s], false, "catmullrom", 0.25);
+  result["CatmullRomCurve3.instance.points"] = samples(open.points);
+  result["CatmullRomCurve3.instance.closed"] = [cat.closed, open.closed];
+  result["CatmullRomCurve3.instance.curveType"] = [cat.curveType, open.curveType];
+  result["CatmullRomCurve3.instance.tension"] = [cat.tension, open.tension];
+  result["CatmullRomCurve3.prototype.getPoint"] = [
+    coordinates(cat.getPoint(0.75)),
+    coordinates(open.getPoint(0.5))
+  ];
+  result["CurvePath.instance.type"] = chain.type;
+  result["CurvePath.instance.curves"] = chain.curves.map((curve: any) => curve.type);
+  result["CurvePath.instance.autoClose"] = [chain.autoClose, chain.getPoints().length];
+  result["CurvePath.prototype.getCurveLengths"] = chain.getCurveLengths();
+  result["CurvePath.prototype.getLength"] = chain.getLength();
+  result["CurvePath.prototype.getPoint"] = [
+    chain.getPoint(0).toArray(),
+    chain.getPoint(1).toArray()
+  ];
+  result["CurvePath.prototype.getPoints"] = samples(chain.getPoints(3));
+  result["CurvePath.prototype.getSpacedPoints"] = samples(chain.getSpacedPoints(2));
+  chain.add(new THREE.LineCurve(c, d));
+  result["CurvePath.prototype.add"] = [
+    chain.curves.length,
+    chain.getPoint(1).toArray()
+  ];
+  chain.closePath();
+  result["CurvePath.prototype.closePath"] = [
+    chain.curves.length,
+    chain.getPoint(1).toArray()
+  ];
+  function draw(type: string, contour: any) {
+    result[type + ".instance.type"] = contour.type;
+    const key = type + ".prototype.";
+    const current = () => (type === "Path" ? contour : contour.currentPath);
+    result[key + "moveTo"] = [
+      contour.moveTo(3, 4) === contour,
+      current().currentPoint.toArray()
+    ];
+    result[key + "lineTo"] = [
+      contour.lineTo(6, -1) === contour,
+      samples(current().getPoints(2))
+    ];
+    result[key + "quadraticCurveTo"] = [
+      contour.quadraticCurveTo(4, 3, 0, 2) === contour,
+      samples(current().getPoints(2))
+    ];
+    result[key + "bezierCurveTo"] = [
+      contour.bezierCurveTo(4, 6, 5, 2, 3, 1) === contour,
+      samples(current().getPoints(2))
+    ];
+  }
+  draw("Path", path);
+  draw("ShapePath", shape);
+  result["Path.instance.currentPoint"] = path.currentPoint.toArray();
+  result["ShapePath.instance.currentPath"] = shape.currentPath === shape.subPaths[2];
+  result["ShapePath.instance.subPaths"] = shape.subPaths.map((segment: any) =>
+    segment.currentPoint.toArray()
+  );
+  result["ShapeUtils.area"] = [
+    THREE.ShapeUtils.area([a, b, c, d]),
+    THREE.ShapeUtils.area([d, c, b, a])
+  ];
+  result["ShapeUtils.isClockWise"] = [
+    THREE.ShapeUtils.isClockWise([a, b, c, d]),
+    THREE.ShapeUtils.isClockWise([d, c, b, a])
+  ];
   return result;
 }

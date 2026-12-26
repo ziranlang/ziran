@@ -81,10 +81,15 @@ cover 1,203 and 409 such declarations respectively. They check reader behavior
 for selected inputs. They do not certify all members of a type, schema validity
 of a modified document or visual fidelity.
 
-For remaining ODS declarations, [the checked reader](odf_readers.py) opens
+For ODS field placement, [the checked reader](odf_readers.py) opens
 three packages per field. Relax NG independently checks the valid placement,
 the same field under another parent and an unrelated field under the original
 parent. The reader must identify both misplaced fields and their parents.
+[Fragment checks](odf_fragments.py) exercise the remaining named productions
+in the shared content and manifest grammars. The native fragment reader must
+agree with Relax NG on valid and invalid inputs. One example can exercise both
+a production and its member. These checks cover the pinned inventory, including
+shared ODF types, without implying full spreadsheet or formula support.
 
 The [XLSX part reader](../../../src/documents/xlsx_structure.c) checks parent
 and namespace membership for SpreadsheetML and drawing fields in ZIP entries.

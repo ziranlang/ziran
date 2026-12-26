@@ -356,6 +356,10 @@ def report(name, rows, results, *, expand=True):
         inventory = 'compression.py'
     # The pinned corpus digest covers only official numbered examples.
     corpus = [r for r in rows if r['id'].startswith('example-')] if name in {'commonmark', 'gfm'} else rows
+    if name in office.SPREADSHEETS:
+        # The fixture digest identifies the authored import and export checks.
+        # The schema declarations have separate pinned upstream sources.
+        corpus = office.inventory(name)
     source = dict(name=('Complete pinned official example corpus (canonical JSON digest)' if name in {'commonmark', 'gfm'} else
                         'Selected fixture inventory (canonical JSON digest)'), version=version,
                   url=f'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/{inventory}', definitions=reference,
@@ -445,7 +449,7 @@ def main():
                         execution += (' Portable C99 workbook imports run on ZX. Native C99 regression checks compare '
                                       'the workbook model with a field present, omitted and in an unrelated namespace. '
                                       'Separate C99 placement checks compare valid and invalid XML against ')
-                        execution += ('Relax NG in ODS packages.' if name == 'ods' else
+                        execution += ('Relax NG in ODS packages and isolated grammar fragments.' if name == 'ods' else
                                       'Strict and Transitional XMLSchema examples in isolated XLSX parts.')
                 else:
                     results = execute(name, rows, scratch, tools, args.markdown_backends)

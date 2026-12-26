@@ -89,10 +89,13 @@ class FormatScope(unittest.TestCase):
                 backends.update((spreadsheet.PORTABLE, spreadsheet_model.BACKEND))
                 formats.site.validation.validate_scores(suite)
                 backends.add('c99/native')
-                placements = [r for r in suite['results'] if 'c99/native' in r['backends']]
+                structural = [r for r in suite['results'] if 'c99/native' in r['backends']]
                 self.assertGreaterEqual(suite['summary']['tested_feature_percent'], 50)
-                self.assertTrue(placements)
-                for row in placements:
+                self.assertTrue(structural)
+                if name == 'ods':
+                    self.assertTrue(suite['summary']['inventory_complete'])
+                    self.assertTrue(any('manifest-schema.rng' in r['feature'] for r in structural))
+                for row in structural:
                     self.assertIn(row['feature'], measured['artifacts'])
                     self.assertEqual(row['backends'], {'c99/native': 'pass'})
                 model = {key for *_, keys in spreadsheet_model.cases(name) for key in keys}

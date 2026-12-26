@@ -32,9 +32,11 @@ def inputs(name):
     if name in ('ods', 'xlsx'):
         paths.extend(spreadsheet_model.inputs(name))
     if name == 'ods':
+        import odf_fragments
         import odf_readers
         import odf_structure
-        paths.extend([Path(odf_readers.__file__), Path(odf_structure.__file__),
+        paths.extend([Path(odf_fragments.__file__), odf_fragments.MANIFEST, odf_fragments.HEADER,
+                      ROOT / 'modules/text/regex.h', Path(odf_readers.__file__), Path(odf_structure.__file__),
                       odf_structure.HEADER, odf_structure.SCHEMA, ROOT / 'src/documents/odf.h',
                       *(ROOT / path for path in odf_readers.SOURCES)])
     if name == 'xlsx':
@@ -253,19 +255,22 @@ def execute(name, rows, scratch, tools):
                                 detail=f'{old!r} → {new!r}\n{field}: expected {wanted!r}\nObserved {values!r}'))
         spreadsheet_model.execute(name, scratch, results, before)
         start = len(results)
+        inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
         if name == 'ods':
+            import odf_fragments
             import odf_readers
-            odf_readers.structure_results(odf_readers.build(scratch), name, results, before)
+            native = odf_readers.build(scratch)
+            odf_readers.structure_results(native, name, results, before)
+            odf_fragments.measure(native, inventory, results, before, 'spreadsheet')
         else:
             import spreadsheet_structure
             spreadsheet_structure.execute(scratch, results, before)
-        inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
-        features = {row['id']: row for row in inventory['features']}
         for result in results[start:]:
             key = result['feature']
-            rows.append(features[key])
             before[key] = before.pop(result['id'])
             result['id'] = key
+        # Keep the pinned order and all untested declarations even on a partial run.
+        rows[:] = inventory['features']
     return results, before
 
 

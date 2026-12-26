@@ -635,19 +635,22 @@ static void grid_texture_test(void) {
 
 /* A moving grid can prepare empty storage without transferring even one
  * clipped image. The next reveal must fill it before it can be sampled. */
-static void thumbnail_reserve_test(void) {
+static void thumbnail_reserve_test(int dragging) {
   char error[128];
   GpuRenderer *renderer = gpu_renderer_create(NULL, error, sizeof error);
   App *a = calloc(1, sizeof *a);
   assert(renderer && a);
   a->w = a->h = 128;
-  AppPose pose = {100, {1, 0, 0, 1, 0, 0}, 1};
+  AppPose poses[] = {{100, {1, 0, 0, 1, 0, 0}, 1},
+                     {110, {1, 0, 0, 1, 0, -8}, 1},
+                     {120, {1, 0, 0, 1, 0, -96}, 1}};
   AppSlide slide = {
       .to = 5,
       .port = {0, 0, 128, 128},
-      .count = 1,
-      .pose = &pose,
-      .follow = {.gesture = 7, .down = 1, .density = 1, .most = 128, .way = 1}};
+      .count = dragging ? 1 : 3,
+      .pose = poses,
+      .follow = {
+          .gesture = dragging ? 7 : 0, .down = 1, .density = 1, .most = 128, .way = 1}};
   AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
   a->ahead = &ahead;
   GpuImage *images[5];
@@ -657,11 +660,14 @@ static void thumbnail_reserve_test(void) {
     a->image[a->nimage++] = (AppImage){.bytes = encoded,
                                        .resource = i,
                                        .x = i % 4 * 32,
-                                       .y = i < 4 ? 32 : 160,
+                                       .y = i < 4 ? (dragging || i < 2 ? 32 : 0) : 160,
                                        .w = 24,
                                        .h = 24};
     a->paint[a->npaint++] =
         (AppPaint){.kind = PaintImage, .index = i, .clipped = 1, .clip = slide.port};
+  }
+  if (!dragging) {
+    a->image[2].h = a->image[3].h = 4;
   }
   GpuScene *s = gpu_scene_capture(a, &(GpuCapture){.user = images, .image = grid_image},
                                   error, sizeof error);
@@ -3441,7 +3447,8 @@ int main(void) {
   queue_recovery_test();
   gpu_renderer_destroy(renderer);
   sliding_images_test();
-  thumbnail_reserve_test();
+  thumbnail_reserve_test(1);
+  thumbnail_reserve_test(0);
   sliding_grid_test();
   grid_texture_test();
   renewable_test();

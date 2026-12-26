@@ -217,8 +217,11 @@ export function runtimeAdapter({
       file,
       `import { print, createRealm } from "ziran";\nexport function main() {\n${body}\n}\n`
     );
+    // Test262 workers compile and execute concurrently. Count queueing and
+    // disk stalls in a bounded wall-clock budget, with no retries or lost errors.
+    const caseTimeout = upstream ? 30000 : undefined;
     try {
-      const result = command(compiler, ["source", file]);
+      const result = command(compiler, ["source", file], undefined, caseTimeout);
       if (result.status !== 0) {
         throw Error(result.stderr.toString() || "Compilation failed");
       }
@@ -258,7 +261,7 @@ export function runtimeAdapter({
     // As in the reference, a Test262 file is judged by its completion: it printed its
     // count. An error of a promise that nothing handles ends the program afterwards.
     function complete(executable: string, args: string[]) {
-      const result = command(executable, args, undefined, 4000);
+      const result = command(executable, args, undefined, caseTimeout ?? 4000);
       const output = result.stdout.toString();
       if (
         result.status === 0 ||
@@ -278,7 +281,7 @@ export function runtimeAdapter({
           ...(upstream ? ["--test262-sync"] : [])
         ],
         undefined,
-        10000
+        caseTimeout ?? 10000
       )
     );
     try {

@@ -27,6 +27,11 @@ The clock includes process startup, execution, printing, output collection and
 exit. The ZX build times and image sizes are separate. Changed compiler, runner,
 module or probe inputs invalidate the measurement.
 
+[Rectangle samples](rectangle.json) cover 62 cases per process, including tangent
+circles, point arrays, failed merges and raw float comparisons. Median times on
+a shared host were 30.93 ms for upstream Java, 6.87 ms for Java on ZX and
+6.65 ms for TypeScript on ZX.
+
 [Unicode samples](unicode.json) cover 365 cases per process, including valid and
 unpaired surrogates, code point offsets, line endings and padding. Median times
 were 57.19 ms for upstream Java, 19.65 ms for Java on ZX and 21.03 ms for
@@ -44,11 +49,11 @@ on ZX and 8.58 ms for TypeScript on ZX on a shared host with the JDK limits abov
 31.08 ms for upstream Java, 8.47 ms for Java on ZX and 8.52 ms for TypeScript
 on ZX on a shared host with the JDK limits shown above.
 
-[All executable probes](executable-probes.json) cover 6,866 cases per process.
-Medians were 133.20 ms for upstream Java, 181.22 ms for Java on ZX and 195.57 ms
+[All executable probes](executable-probes.json) cover 6,928 cases per process.
+Medians were 282.69 ms for upstream Java, 297.17 ms for Java on ZX and 358.32 ms
 for TypeScript on ZX. This diagnostic run limited the JDK to one active processor
-and a 256 MiB heap while the host was shared. The two ZX clients took 1.36 and
-1.47 times the reference median, respectively.
+and a 256 MiB heap while the host was shared. The two ZX clients took 1.05 and
+1.27 times the reference median, respectively.
 
 [Focused samples](math-extensions.json) cover 389 cases per process on a shared
 Linux host. The medians were 83.67 ms for upstream Java, 10.65 ms for Java on

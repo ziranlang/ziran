@@ -95,6 +95,17 @@ export default () => {
           }}
           style={() => collect("width:" + (100 + tick.value / 11) + "px")}
         >
+          {tick.value >= 500 && tick.value < 900 ? (
+            <div id="language">
+              <p id="automatic" dir="auto">
+                {tick.value === 500 ? "Hello" : "שלום"}
+              </p>
+              <select id="choice" value={() => (tick.value === 500 ? "a" : "b")}>
+                <option value="a">A</option>
+                <option value="b">B</option>
+              </select>
+            </div>
+          ) : null}
           <p id="other">Other {tick.value / 11}</p>
           <div
             onFrame={(time: number) => {

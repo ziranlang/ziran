@@ -138,8 +138,6 @@ int zx_ui_scroll_box(ScrollBox *, int down, int place);
 void zx_ui_place_glow(App *);
 /* Puts the bars of moving lists into the scene. */
 void zx_ui_place_bars(App *);
-/* How many milliseconds the bars stay as they are, or -1. */
-int zx_ui_bars_delay(void);
 /* Whether a finger on an element moves something along one axis. */
 int zx_ui_pan_takes(int index, int vertical);
 /* Moves what a finger holds, BOX or whatever is under it. Returns whether a wheel

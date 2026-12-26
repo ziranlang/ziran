@@ -28,11 +28,15 @@ int gpu_pace_scene(GpuPace *p, GpuScene *scene, const GpuHold *hold) {
 }
 
 double gpu_pace_next(const GpuPace *p, const GpuScene *scene, const GpuHold *hold) {
-  if (!scene || !(p->interval > 0) ||
-      (!p->held && gpu_scene_moves_until(scene, hold) <= p->shown)) {
+  if (!scene || !(p->interval > 0)) {
     return 0;
   }
-  return p->shown + p->interval * (1 + LATE);
+  double next = p->held ? p->shown : gpu_scene_next_change(scene, hold, p->shown);
+  if (!isfinite(next)) {
+    return 0;
+  }
+  double idle = floor((next - p->shown) / p->interval);
+  return p->shown + p->interval * (idle + 1 + LATE);
 }
 
 int gpu_pace_due(GpuPace *p, GpuScene *scene, double now, const GpuHold *hold) {

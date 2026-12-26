@@ -27,6 +27,7 @@ HARNESS = r"""
 #include "platform/gpu/pace.h"
 #include "platform/android/input_timing.h"
 #include <assert.h>
+#include <math.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,8 +59,8 @@ void gpu_scene_destroy(GpuScene *scene) {
 static void gpu_renderer_forget(void *renderer) { (void)renderer; abort(); }
 // Scenes in this fixture have no animations, textures or outstanding fences.
 double gpu_scene_time(const GpuScene *scene) { return scene->id; }
-double gpu_scene_moves_until(const GpuScene *scene, const GpuHold *hold) {
-  (void)scene; (void)hold; return 0;
+double gpu_scene_next_change(const GpuScene *scene, const GpuHold *hold, double shown) {
+  (void)scene; (void)hold; (void)shown; return INFINITY;
 }
 int gpu_scene_move(GpuScene *scene, double time, const GpuHold *hold) {
   (void)scene; (void)time; (void)hold; return 0;

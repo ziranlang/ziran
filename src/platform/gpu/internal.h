@@ -60,10 +60,11 @@ typedef struct {
   AppPose now;    /* the place its vertices have */
 } GpuMotion;
 
-/* Quads that appear from one moment to another. */
+/* Quads that appear or disappear from one moment to another. */
 typedef struct {
   int first, count; /* vertices */
   double from, to;
+  int out;
   float color[4], opacity; /* the one its vertices have */
 } GpuFade;
 

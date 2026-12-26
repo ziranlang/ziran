@@ -378,6 +378,7 @@ typedef struct {
   float x, y, w, h;
   AppClip clip;
   unsigned long color;
+  double fade_from, fade_to; /* frame clock, in milliseconds */
 } AppScrollbar;
 
 /* More lists at once show none. */

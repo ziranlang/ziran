@@ -300,8 +300,7 @@ enum { BAR_SIZE = 4, BAR_STAYS = 400, BAR_NEW = 1600, BAR_FADES = 250 };
 
 static struct {
   int shown, dark;
-  double next; /* When the picture of the bars changes, or below zero. */
-} bars = {.next = -1};
+} bars;
 
 void zx_ui_scrollbars(int shown, int dark) {
   bars.shown = shown;
@@ -327,19 +326,15 @@ static void place_bar(App *scene, ScrollBox *box, double now) {
   box->bar_known = 1;
   box->bar_x = box->x;
   box->bar_y = box->y;
-  double left = 1 - fmax(0, now - box->bar_until) / BAR_FADES;
-  if (left <= 0 || scene->nbar == APP_SCROLLBARS) {
+  if (now >= box->bar_until + BAR_FADES || scene->nbar == APP_SCROLLBARS) {
     return;
   }
-  double next = fmax(now, box->bar_until);
-  bars.next = bars.next < 0 ? next : fmin(bars.next, next);
 
   AppClip whole = {node->x, node->y, node->w, node->h};
   float size = down ? node->h : node->w;
   float most = down ? box->max_y : box->max_x, at = down ? box->y : box->x;
   float length = fminf(size, fmaxf(size * size / (size + most), 2 * BAR_SIZE));
   float start = (size - length) * fmaxf(0, fminf(at / most, 1));
-  unsigned strength = (unsigned)(left * (bars.dark ? 93 : 71));
   /* The scenes are compared byte by byte, so what lies between the fields stays zero.
    */
   AppScrollbar *bar = &scene->bar[scene->nbar++];
@@ -351,13 +346,16 @@ static void place_bar(App *scene, ScrollBox *box, double now) {
   bar->w = down ? BAR_SIZE : length;
   bar->h = down ? length : BAR_SIZE;
   bar->clip = node->clipped ? app_clip_intersect(whole, node->clip) : whole;
-  bar->color = style_background_color(bars.dark ? 0xffffff : 0, strength);
+  bar->color = style_background_color(bars.dark ? 0xffffff : 0, bars.dark ? 93 : 71);
+  /* The renderer already owns the thumb. Let it fade without waking the app
+   * or capturing every row again on each display frame. */
+  bar->fade_from = box->bar_until;
+  bar->fade_to = box->bar_until + BAR_FADES;
 }
 
 void zx_ui_place_bars(App *scene) {
   memset(scene->bar, 0, sizeof scene->bar);
   scene->nbar = 0;
-  bars.next = -1;
   if (!bars.shown) {
     return;
   }
@@ -365,10 +363,6 @@ void zx_ui_place_bars(App *scene) {
   for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
     place_bar(scene, box, now);
   }
-}
-
-int zx_ui_bars_delay(void) {
-  return bars.next < 0 ? -1 : (int)ceil(fmax(0, bars.next - bar_clock()));
 }
 
 /* How far the light reaches at most, for contents of this size. Its color is the main
@@ -1133,8 +1127,7 @@ int zx_ui_pan_frame(double time) {
   }
   int stopped = pan.stopped;
   pan.stopped = 0;
-  if ((lit || stopped || (bars.next >= 0 && time >= bars.next)) &&
-      result == ZX_UI_UNCHANGED && zx_ui.bundle) {
+  if ((lit || stopped) && result == ZX_UI_UNCHANGED && zx_ui.bundle) {
     zx_ui_redraw();
     return ZX_UI_PIXELS;
   }

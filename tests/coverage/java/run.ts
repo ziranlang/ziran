@@ -22,7 +22,8 @@ export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Res
       cwd: root,
       env: { ...env, ZIRAN_ROOT: root },
       encoding: "utf8",
-      timeout: 60000
+      // Optimizing large generated LLVM modules can exceed a minute.
+      timeout: command === "clang" ? 180000 : 60000
     });
     if (result.error) {
       throw result.error;

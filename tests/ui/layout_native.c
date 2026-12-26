@@ -208,6 +208,21 @@ int main(int argc, char **argv) {
   zx_ui_motion_refresh(start_motion + 1100);
   assert(zx_ui_motion_pending());
   assert(zx_ui_motion_sample(start_motion + 2200));
+  /* A previously static binding can gain a transition later. It must start
+   * at the last edited color, even after a second unchanged retained pass. */
+  css_add_text(".transition-later { transition: color 1s linear }");
+  Style transition = *icon_style;
+  icon_style->motion = NULL;
+  zx_ui_motion_refresh(start_motion + 2300);
+  icon_style->color = 0x334455;
+  zx_ui_motion_invalidate((int)(icon_button - zx_ui.bundle->node));
+  zx_ui_motion_restyle(start_motion + 2400);
+  zx_ui_motion_restyle(start_motion + 2500);
+  *icon_style = transition;
+  zx_ui_motion_restyle(start_motion + 2600);
+  assert(icon_style->color == 0x334455 && zx_ui_motion_pending());
+  assert(zx_ui_motion_sample(start_motion + 3700));
+  assert(icon_style->color == transition.color && !zx_ui_motion_pending());
   icon_style->outline = 0;
   icon_style->outline_css.set &= ~2;
   Node *stage = find("stage"), *empty = find("empty");

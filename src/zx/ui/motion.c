@@ -36,7 +36,7 @@ enum { MOTION_BUCKETS = 1024 };
 
 static MotionNode *buckets[MOTION_BUCKETS];
 static MotionNode *pending[BUNDLE_MAX_NODE];
-static int pending_count;
+static int pending_count, tracked_count;
 static unsigned generation;
 
 static void *allocate(size_t size) {
@@ -289,7 +289,15 @@ static int unused_foreground(const Bundle *bundle, const Node *item,
   return 1;
 }
 
-void zx_ui_motion_refresh(double now) {
+/* A retained edit can touch bindings, their selector relatives, and frame
+ * styles between samples. Accumulate all such writes until the next refresh. */
+static unsigned char changed_base[BUNDLE_MAX_NODE];
+
+void zx_ui_motion_invalidate(int index) {
+  changed_base[index] = 1;
+}
+
+static void refresh_motion(double now, int retained) {
   Bundle *bundle = zx_ui.bundle;
   int transitions = css_has_transition_rules(), relevant = transitions;
   for (int i = 0; i < bundle->nnode && !relevant; i++) {
@@ -303,6 +311,8 @@ void zx_ui_motion_refresh(double now) {
   static unsigned char displayed[BUNDLE_MAX_NODE];
   memset(siblings, 0, ((size_t)bundle->nnode + 1) * sizeof *siblings);
   pending_count = 0;
+  int unmatched = tracked_count;
+  tracked_count = 0;
   generation++;
   for (int i = 0; i < bundle->nnode; i++) {
     const Node *item = &bundle->node[i];
@@ -328,10 +338,15 @@ void zx_ui_motion_refresh(double now) {
       node->identity = identity;
       node->next = *bucket;
       *bucket = node;
+    } else {
+      unmatched--;
     }
+    tracked_count++;
     /* A retained base can stay untouched while an animation or transition
      * continues to advance. Sampling below still uses the current time. */
-    if (fresh || memcmp(&node->base, style, sizeof *style)) {
+    int compare = !retained || changed_base[i] || node->style_id != item->style_id ||
+                  style->motion || node->base.motion;
+    if (fresh || (compare && memcmp(&node->base, style, sizeof *style))) {
       if (!fresh && (node->base.motion || style->motion)) {
         for (unsigned property = 0; property < CSS_MOTION_PROPERTIES; property++) {
           update_transition(node, style, property, now);
@@ -349,21 +364,33 @@ void zx_ui_motion_refresh(double now) {
       pending[pending_count++] = node;
     }
   }
-  for (int i = 0; i < MOTION_BUCKETS; i++) {
+  /* Each previous entry is matched at most once per generation. A stable
+   * tree needs no second walk through the hash chains to find removals. */
+  for (int i = 0; unmatched && i < MOTION_BUCKETS; i++) {
     MotionNode **entry = &buckets[i];
     while (*entry) {
       MotionNode *node = *entry;
       if (node->generation != generation) {
         *entry = node->next;
         release_node(node);
+        unmatched--;
       } else {
         entry = &node->next;
       }
     }
   }
+  memset(changed_base, 0, (size_t)bundle->nnode);
   if (!relevant) {
     generation = 0;
   }
+}
+
+void zx_ui_motion_refresh(double now) {
+  refresh_motion(now, 0);
+}
+
+void zx_ui_motion_restyle(double now) {
+  refresh_motion(now, 1);
 }
 
 int zx_ui_motion_sample(double now) {
@@ -397,5 +424,6 @@ void zx_ui_motion_dispose(void) {
     }
   }
   pending_count = 0;
+  tracked_count = 0;
   generation = 0;
 }

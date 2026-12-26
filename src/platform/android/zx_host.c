@@ -234,10 +234,12 @@ typedef struct {
   char bytes[LABEL_BYTES];
   jstring string;
   int points, measured;
+  uint32_t used;
   LabelWidth widths[2];
 } Label;
 
 static Label labels[TEXT_SLOTS];
+static uint32_t label_clock;
 
 static struct {
   float size;
@@ -258,17 +260,24 @@ static Label *short_label(const char *s) {
     ascii &= c < 128;
     points += (c & 0xc0) != 0x80;
   }
+  /* A full probe range can contain cold labels left over from startup.
+   * Replace the oldest one so two visible labels sharing a home slot do
+   * not repeatedly evict each other. Unsigned age wraps with the clock. */
+  uint32_t now = ++label_clock;
   Label *entry = &labels[hash % TEXT_SLOTS];
-  // Colliding buttons on one screen would otherwise evict each other on
-  // every layout pass. There are no holes until the entire table resets.
+  unsigned step = (hash >> 16) | 1u;
   for (unsigned offset = 0; offset < 4; offset++) {
-    Label *candidate = &labels[(hash + offset) % TEXT_SLOTS];
+    Label *candidate = &labels[(hash + offset * step) % TEXT_SLOTS];
     if (!candidate->string) {
       entry = candidate;
       break;
     }
     if (!strcmp(candidate->bytes, s)) {
+      candidate->used = now;
       return candidate;
+    }
+    if (now - candidate->used > now - entry->used) {
+      entry = candidate;
     }
   }
   jstring local = ascii ? (*jni)->NewStringUTF(jni, s) : java_text(s);
@@ -284,6 +293,7 @@ static Label *short_label(const char *s) {
     zx_error("cannot retain Android label");
   }
   memcpy(entry->bytes, s, n + 1);
+  entry->used = now;
   entry->points = points;
   entry->measured = 0;
   return entry;
@@ -923,6 +933,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStop(JNIEnv *env,
   }
   android_svg_close(env);
   memset(labels, 0, sizeof labels);
+  label_clock = 0;
   memset(heights, 0, sizeof heights);
   gpu_pictures_close();
   refresh_page_preloads = 0;

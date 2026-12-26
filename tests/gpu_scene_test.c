@@ -1461,6 +1461,44 @@ static void round_coverage_test(GpuRenderer *renderer) {
   free(a);
 }
 
+/* A rounded viewport can give a translation different horizontal and vertical
+ * pixel widths. Compare the specialized program against the full clip shader
+ * for both a one-pixel discrepancy and strongly stretched corners. */
+static void unequal_scale_test(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  rect(a, 5, 7, 118, 70, 25, 0xffa040);
+  rect(a, 21, 85, 72, 38, 0, 0x70a0ff);
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, NULL, error, sizeof error);
+  assert(s && s->batch_count == 1 && s->batches[0].translated_fill);
+  const int sizes[][2] = {{128, 128}, {128, 127}, {61, 119}, {121, 58}};
+  unsigned char pixels[2][128 * 128 * 4];
+  GLint fill = 0;
+  for (int i = 0; i < 4; i++) {
+    int w = sizes[i][0], h = sizes[i][1];
+    gpu_renderer_viewport(renderer, w, h);
+    for (int fast = 1; fast >= 0; fast--) {
+      s->batches[0].translated_fill = fast;
+      assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
+      GLint program;
+      glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+      if (!i && fast) {
+        fill = program;
+      }
+      assert(fill && (program == fill) == fast);
+      glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels[fast]);
+    }
+    for (int k = 0; k < w * h * 4; k++) {
+      assert(abs(pixels[0][k] - pixels[1][k]) <= 2);
+    }
+  }
+  gpu_renderer_viewport(renderer, 0, 0);
+  gpu_scene_destroy(s);
+  free(a);
+}
+
 /* An evenly rounded single-colour box is drawn by the rectangle shader; anything
  * the shader cannot draw keeps its painted bitmap. */
 static void round_fill_test(GpuRenderer *renderer) {
@@ -3271,6 +3309,7 @@ int main(void) {
   shadow_parts_test(renderer);
   round_fill_test(renderer);
   round_coverage_test(renderer);
+  unequal_scale_test(renderer);
   gauge_test(renderer);
   button_test(renderer);
   glyph_image_test(renderer);

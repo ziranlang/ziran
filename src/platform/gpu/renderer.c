@@ -108,7 +108,7 @@ struct GpuRenderer {
   Program general, simple, fill, effect;
   char *effect_source;
   GLint effect_params;
-  GLint fill_scale;
+  GLint fill_pixel;
   Program *current;
   float program_span[2], program_gamma[4];
   GLuint vao, buffer;
@@ -233,17 +233,22 @@ static const char *fragment_source =
     "if(shape.z>.5)c*=" TILE_SAMPLE ";" TILE_CLIP "\n#endif\n"
     "outputColor=c*cover;" TEXT_COVER("*cover") "}";
 
-/* With translation and uniform output scale, every unit normal projects to
- * the same pixel width. Whole color images also need no tile mask or remap. */
+/* A translated box has axis-aligned pixel steps. Even a rounded viewport
+ * can give them different lengths. Project the corner normal onto those
+ * steps only in the antialias band. Whole images need no tile remap. */
 static const char *fill_source =
     "precision highp float;\n"
     "in vec2 p;in vec2 tex;in vec4 tint;in vec4 bounds;in vec4 shape;"
-    "uniform sampler2D image;uniform float scale;" OUTPUTS
+    "uniform sampler2D image;uniform vec2 pixel;" OUTPUTS
     "void main(){vec2 halfSize=bounds.zw*.5;"
     "vec2 q=abs(p-bounds.xy-halfSize)-halfSize+shape.x;"
-    "float d=length(max(q,0.))+min(max(q.x,q.y),0.)-shape.x;"
+    "vec2 o=max(q,0.);float l=length(o);"
+    "float d=l+min(max(q.x,q.y),0.)-shape.x;"
+    "float aa=max(pixel.x,pixel.y);"
+    "if(pixel.x!=pixel.y&&abs(d)<.5*aa){"
+    "aa=l>0.?length((o/l)*pixel):(q.x>q.y?pixel.x:pixel.y);}"
     "vec4 c=tint;if(shape.z>.5)c*=texture(image,tex);"
-    "outputColor=c*clamp(.5-d*scale,0.,1.);\n"
+    "outputColor=c*clamp(.5-d/max(aa,.001),0.,1.);\n"
     "#ifdef TEXT_KINDS\noutputCover=outputColor.aaaa;\n#endif\n}";
 
 static const char *simple_source =
@@ -601,7 +606,7 @@ GpuRenderer *gpu_renderer_create(const GpuRenderHost *host, char *error, size_t 
   if (!built) {
     goto failed;
   }
-  r->fill_scale = glGetUniformLocation(r->fill.program, "scale");
+  r->fill_pixel = glGetUniformLocation(r->fill.program, "pixel");
   GLint texture_limit = 0, renderbuffer_limit = 0;
   glGetIntegerv(GL_MAX_TEXTURE_SIZE, &texture_limit);
   glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &renderbuffer_limit);
@@ -1690,12 +1695,12 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
       glUniform2f(r->effect.size, span[0], span[1]);
       glUniform4fv(r->effect_params, 20, image->fragment->params[0]);
       draw_texture(r, s, range, texture);
-    } else if (!settled.plain && !settled.count && b->translated_fill && sx == sy &&
+    } else if (!settled.plain && !settled.count && b->translated_fill &&
                (!texture || !texture->tile_count)) {
       use(r, &r->fill);
       if (!fill_ready) {
         glUniform2f(r->fill.size, span[0], span[1]);
-        glUniform1f(r->fill_scale, fminf(sx, 1000));
+        glUniform2f(r->fill_pixel, 1 / sx, 1 / sy);
         fill_ready = 1;
       }
       glBindTexture(GL_TEXTURE_2D, texture ? texture->storage.whole : 0);

@@ -30,6 +30,8 @@ void gpu_renderer_trim(GpuRenderer *);
 void gpu_renderer_sweep(GpuRenderer *);
 /* Stage a fresh decode before its first capture. Failure keeps CPU pixels. */
 int gpu_renderer_prepare_tile(GpuRenderer *, GpuImage *);
+/* Stage one captured thumbnail approaching the scroll port at TIME. */
+int gpu_renderer_prepare_reveal(GpuRenderer *, const GpuScene *, double time);
 const char *gpu_renderer_error(const GpuRenderer *);
 int gpu_renderer_damage(const GpuRenderer *, int rect[4]);
 #if ZIRAN_ANDROID_FRAME_TIMING

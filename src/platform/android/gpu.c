@@ -535,14 +535,17 @@ static void prepare_tiles(double due) {
       break;
     }
     GpuImage *tile = gpu_picture_ready_tile();
-    if (!tile) {
-      break;
-    }
 #if ZIRAN_ANDROID_FRAME_TIMING
     starts[count] = frame_now();
 #endif
-    int prepared = gpu_renderer_prepare_tile(gpu.renderer, tile);
-    gpu_image_release(tile);
+    int prepared;
+    if (tile) {
+      prepared = gpu_renderer_prepare_tile(gpu.renderer, tile);
+      gpu_image_release(tile);
+    } else {
+      prepared = gpu_renderer_prepare_reveal(gpu.renderer, gpu.current,
+                                             gpu.pace.shown + 2 * gpu.pace.interval);
+    }
     if (!prepared) {
       break;
     }

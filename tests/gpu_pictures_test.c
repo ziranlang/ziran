@@ -272,6 +272,50 @@ static void retry_reveal(void) {
   show(1, 1);
 }
 
+/* Gliding a captured row into view must not require a new upload if the
+ * renderer had time to transfer it after the preceding swap. */
+static void prepare_reveal(int direction) {
+  restart(0);
+  gpu_renderer_trim(renderer);
+  AppPose poses[] = {{100, {1, 0, 0, 1, 0, 0}, 1},
+                     {200, {1, 0, 0, 1, 0, -150 * direction}, 1}};
+  AppSlide slide = {.to = 3,
+                    .port = {0, 0, 128, 128},
+                    .count = 2,
+                    .pose = poses,
+                    .follow = {.down = 1, .most = 150}};
+  AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
+  app->ahead = &ahead;
+  add(1, &red, 0, 0, 64);
+  add(2, &blue, 0, 150 * direction, 64);
+  add(3, &green, 64, 150 * direction, 64);
+  show(1, 1);
+  work_off();
+  show(1, 1);
+  assert(scene->texture_count == 3 && scene->textures[1].image->pixels);
+  assert(!gpu_renderer_prepare_reveal(renderer, scene, 105));
+  fail_texture = textures + 1;
+  assert(!gpu_renderer_prepare_reveal(renderer, scene, 165));
+  assert(scene->textures[1].image->pixels);
+  fail_texture = 0;
+  assert(gpu_renderer_prepare_reveal(renderer, scene, 165));
+  assert(gpu_renderer_prepare_reveal(renderer, scene, 165));
+  assert(!gpu_renderer_prepare_reveal(renderer, scene, 165));
+  pixel(32, 32, 255, 0, 0);
+  int before = textures;
+  assert(gpu_scene_move(scene, 200, NULL));
+  assert(gpu_renderer_draw(renderer, scene, 0, 0) == 1);
+  assert(textures == before);
+#if ZIRAN_ANDROID_FRAME_TIMING
+  const uint64_t *marks = gpu_renderer_upload_times(renderer);
+  assert(!marks[GPU_CREATE_START] && !marks[GPU_REFILL_START]);
+#endif
+  pixel(32, 32, 0, 0, 255);
+  pixel(96, 32, 0, 255, 0);
+  clear();
+  show(1, 1);
+}
+
 static void replace_picture(AppImage *image, int resource, const File *file) {
   gpu_picture_gone(image->resource);
   image->resource = resource;
@@ -1398,6 +1442,8 @@ int main(void) {
   assert(app);
   retry_batch();
   retry_reveal();
+  prepare_reveal(1);
+  prepare_reveal(-1);
   recycling();
   moving_recycling();
   sizes();

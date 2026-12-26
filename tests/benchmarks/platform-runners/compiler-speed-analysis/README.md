@@ -369,3 +369,5 @@ python3 -B tests/benchmarks/platform-runners/compiler-speed-analysis/sample-hots
 ```
 
 Managed command receipts: accepted capture `48ec70964705d7463faadfd5f001a060577d`, rejected capture `8d8b7ca127a3a8b67bd89eb667d342111503`, known-loop smoke `310464e008ac775b09bf50b0113eae2e6590`, strict C/format check `ab83b31fc364a86c8bdfdb7918883b89746d`, final format/Python syntax `b81f13edb944db1aa136edd3ddb099a28f2f`.
+
+The [builtin-membership experiment](members.md) was rejected: Practice showed no measured speed win, and both Breeze captures failed dependency stability. Exact patch and all rows are retained; no production compiler change ships.

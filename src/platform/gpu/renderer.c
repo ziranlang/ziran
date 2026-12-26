@@ -940,7 +940,29 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
     }
     return 1;
   }
-  size_t need_keys = n + m ? n + m : 1, need_match = n ? n : 1;
+  /* Identical ends cannot cross any paint-order change in the middle.
+   * Peel them before allocating or sorting, even when insertion or deletion
+   * shifts every index in the suffix. */
+  size_t first = 0;
+  while (first < n && first < m && s->quads[first].key == r->previous[first].key) {
+    first++;
+  }
+  while (n > first && m > first && s->quads[n - 1].key == r->previous[m - 1].key) {
+    n--;
+    m--;
+  }
+  n -= first;
+  m -= first;
+  if (!n || !m || (n == 1 && m == 1)) {
+    for (size_t i = 0; i < n; i++) {
+      include(area, s->quads[first + i].bounds);
+    }
+    for (size_t i = 0; i < m; i++) {
+      include(area, r->previous[first + i].bounds);
+    }
+    return 1;
+  }
+  size_t need_keys = n + m, need_match = n;
   if (need_keys > r->keys_capacity) {
     Key *grown = realloc(r->keys, need_keys * sizeof *grown);
     if (!grown) {
@@ -961,10 +983,10 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
   size_t *match = r->match;
   Key *now = keys, *before = keys + n;
   for (size_t i = 0; i < n; i++) {
-    now[i] = (Key){s->quads[i].key, i};
+    now[i] = (Key){s->quads[first + i].key, i};
   }
   for (size_t i = 0; i < m; i++) {
-    before[i] = (Key){r->previous[i].key, i};
+    before[i] = (Key){r->previous[first + i].key, i};
   }
   qsort(now, n, sizeof *now, by_key);
   qsort(before, m, sizeof *before, by_key);
@@ -972,9 +994,9 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
   while (i < n || j < m) {
     if (j == m || (i < n && now[i].key < before[j].key)) {
       match[now[i].index] = SIZE_MAX;
-      include(area, s->quads[now[i++].index].bounds);
+      include(area, s->quads[first + now[i++].index].bounds);
     } else if (i == n || before[j].key < now[i].key) {
-      include(area, r->previous[before[j++].index].bounds);
+      include(area, r->previous[first + before[j++].index].bounds);
     } else {
       match[now[i++].index] = before[j++].index;
     }
@@ -986,7 +1008,7 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
       continue;
     }
     if (seen && match[i] < latest) {
-      include(area, s->quads[i].bounds);
+      include(area, s->quads[first + i].bounds);
     } else {
       latest = match[i];
       seen = 1;

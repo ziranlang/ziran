@@ -582,7 +582,9 @@ static GpuScene *squares(unsigned long first, unsigned long second) {
   assert(a);
   a->w = a->h = 128;
   rect(a, 10, 10, 20, 20, 0, first);
-  rect(a, 60, 10, 20, 20, 0, second);
+  if (second) {
+    rect(a, 60, 10, 20, 20, 0, second);
+  }
   rect(a, 10, 60, 20, 20, 0, 0x0000ff);
   char error[128];
   GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
@@ -663,7 +665,9 @@ static void damage_test(void) {
   full_region(work);
   GpuScene *b = squares(0xff0000, 0xffff00);
   work = draws + uploads + textures;
+  int before_sorts = sorts;
   assert(gpu_renderer_draw(r, b, 0, 0) == 1 && gpu_renderer_damage(r, rect));
+  assert(sorts == before_sorts); /* One changed quad between identical neighbors. */
   assert(rect[0] >= 57 && rect[0] <= 60 && rect[2] >= 20 && rect[2] <= 26);
   assert(rect[1] >= 128 - 33 && rect[3] >= 20 && rect[3] <= 26);
   assert(!memcmp(scissor, rect, sizeof rect));
@@ -693,7 +697,7 @@ static void damage_test(void) {
   gpu_scene_destroy(c);
   age = 0;
   GpuScene *d = squares(0xffffff, 0x00ffff);
-  int before_sorts = sorts;
+  before_sorts = sorts;
   assert(gpu_renderer_draw(r, d, 0, 0) == 1 && !gpu_renderer_damage(r, rect));
   assert(sorts == before_sorts); /* No buffer contents to repair. */
   pixel(70, 20, 0, 255, 255);
@@ -716,6 +720,20 @@ static void damage_test(void) {
   assert(!memcmp(partial, full, sizeof full));
   gpu_scene_destroy(red);
   gpu_scene_destroy(green);
+  /* Removing and adding the middle square shifts the blue suffix. */
+  GpuScene *gap = squares(0xffffff, 0);
+  assert(gpu_renderer_draw(r, d, 0, 1) == 1);
+  for (int i = 0; i < 2; i++) {
+    GpuScene *next = i ? d : gap;
+    before_sorts = sorts;
+    assert(gpu_renderer_draw(r, next, 0, 0) == 1 && gpu_renderer_damage(r, rect));
+    assert(sorts == before_sorts && rect[0] >= 57 && rect[2] <= 26);
+    frame(partial);
+    assert(gpu_renderer_draw(r, next, 0, 1) == 1);
+    frame(full);
+    assert(!memcmp(partial, full, sizeof full));
+  }
+  gpu_scene_destroy(gap);
   gpu_renderer_forget(r);
   gpu_scene_destroy(same);
   gpu_scene_destroy(d);

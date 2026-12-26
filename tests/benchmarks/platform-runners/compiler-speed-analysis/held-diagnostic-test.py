@@ -35,6 +35,7 @@ def validate(log):
             visits, actions, eligible, mutated = values[:4]
             check(visits >= actions >= eligible >= mutated and visits > 0, 'guard counts')
             check(mutated <= sum(values[4:-1]) and bool(mutated) == any(values[4:-1]), 'events')
+            check(not values[-1] or eligible, 'unguarded change request')
             rows[kind] = actions
             totals.update(dict(zip(fields, values)))
             if i > 1:
@@ -46,6 +47,11 @@ def validate(log):
         else:
             check(rows == replay and r['block_bytes'] == rounds[0]['block_bytes'] and
                   r['result_bytes'] >= rounds[-1]['result_bytes'], 'replay or scratch')
+        # Reviewed 64-bit Linux layout, including the block link and count.
+        check(r['block_bytes'] == ((sum(replay.values()) + 1023) // 1024) * 16400, 'block allocation')
+        delta = r['result_bytes'] - (rounds[-1]['result_bytes'] if rounds else 0)
+        check(delta >= 0 and delta % 24 == 0 and delta // 24 <= sum(row[9] for row in r['rows']),
+              'result allocation')
         rounds.append(r)
     check(not rounds or not rounds[-1]['changed'] or len(rounds) == 12, 'early stop')
     return rounds, totals
@@ -133,7 +139,7 @@ def main():
             used = {str((ROOT/h).resolve().relative_to(ROOT)) for h in headers}
             check(used and used <= dependencies.keys(), 'unverified project header')
             report['fixture_binaries'][arm] = sha((tmp/arm).read_bytes())
-        for case, ts in [('snapshot', None), ('plain', 'const a = 1;\n'), ('forward', forward()), ('chain', chain())]:
+        for case, ts in [('snapshot', None), ('replacement', None), ('plain', 'const a = 1;\n'), ('forward', forward()), ('chain', chain())]:
             if ts:
                 (tmp/'held.ts').write_text(ts)
             outputs = []
@@ -142,7 +148,7 @@ def main():
                            ZIRAN_C99_CACHE='0', ZIRAN_COMPILER_PROFILE='0')
                 env.pop('HELD_SNAPSHOT', None)
                 if not ts:
-                    env['HELD_SNAPSHOT'] = '1'
+                    env['HELD_SNAPSHOT'] = case
                 result = subprocess.run([tmp/arm], cwd=tmp, env=env, capture_output=True, timeout=20)
                 check(result.returncode == 0, (case, arm, result.returncode))
                 if ts:
@@ -158,6 +164,8 @@ def main():
             if case == 'snapshot':
                 check([totals[k] for k in fields] == [37, 36, 25, 8, 6, 6, 1, 2, 1, 1, 1, 1, 9],
                       'unexpected snapshot effects')
+            elif case == 'replacement':
+                check(rounds[-1]['result_bytes'] == 24 and totals['result'] == 2, 'result replacement')
             elif case == 'chain':
                 check(len(rounds) == 12 and rounds[-1]['changed'], 'round cap')
             elif case == 'plain':

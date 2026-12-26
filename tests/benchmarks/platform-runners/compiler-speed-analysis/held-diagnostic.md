@@ -37,7 +37,11 @@ by the verified manifest entries, which are checked again after the run. Only th
 fresh processes. The test rechecks the inputs after both arms.
 
 The small shared-node tree produced identical final type-kind and flag snapshots
-and exercised every event category. All three TypeScript images loaded and matched
+and exercised every event category. A second tree sent two loose returns to one
+function, recording two result events for one 24-byte allocation. The earlier call
+widened to cover number, string and boolean in both arms. These selected states
+and counts cannot establish full semantic or traversal-order equivalence.
+All three TypeScript images loaded and matched
 byte for byte. The plain fixture took zero rounds. The 300 forward callers from
 `tests/compiler/held_results.py` needed three rounds across multiple blocks, with
 900 result events. The reverse chain reached round 12 with changes still requested.
@@ -79,8 +83,8 @@ The meter adds 5,032 bytes of fixed state here, with 48 rows reused for at most
 No per-node snapshots, arguments or stack contents are logged. Cumulative solver
 scratch requests are 16,400 bytes per 1,024-entry block plus 24 per result here,
 excluding allocator overhead, spare capacity and frontend allocations. The forward
-fixture requested 152,800 bytes. Preparation took 0.906 s with a largest child RSS
-of 38,144 KiB. This does not predict application memory.
+fixture requested 152,800 bytes. Preparation took 1.351 s with a largest child RSS
+of 37,364 KiB. This does not predict application memory.
 
 App capture remains on hold for review and memory coordination. Revalidate binary
 and source identities before any released capture. Limit each app to one direct

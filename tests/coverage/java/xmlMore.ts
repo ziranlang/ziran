@@ -1,5 +1,6 @@
 import type { Case } from "./cases.ts";
 import { xmlParsers } from "./xmlParsers.ts";
+import { xmlPath } from "./xmlPath.ts";
 
 export const xmlMore: Case[] = [];
 const stream = "javax.xml.stream.",
@@ -282,4 +283,4 @@ for (const [sig, setup] of [
     "String prefix;" + checked(setup + 'prefix=x.getPrefix("urn:test");')
   );
 }
-xmlMore.push(...xmlParsers);
+xmlMore.push(...xmlParsers, ...xmlPath);

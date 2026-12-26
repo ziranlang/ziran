@@ -123,3 +123,11 @@ provide sample storage and square roots. The adapter preserves upstream float
 accumulation order, delayed reporting, mutable counter fields and the positive
 `Float.MIN_NORMAL` starting bound for the maximum. Cases compare wrapped and
 partial samples, reset, copied output, invalid sizes and disabled windows.
+
+The Apache-2.0 `com/badlogic/gdx/utils/Bits.java` in the same source JAR
+uses a Java `long[]`. The portable adapter stores each nonzero 32-bit half in
+an existing ZX map to preserve every bit without converting a 64-bit mask to a
+floating-point value. It tracks the upstream array capacity in 64-bit words.
+Probes compare integer results exactly, including searches across word boundaries,
+copy isolation, aliasing, null arguments, growth during union, and the upstream
+hash exception when the logical length equals the allocated bit count.

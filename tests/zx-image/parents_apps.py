@@ -18,7 +18,8 @@ NAME = 'parents-guest'
 
 def build(program, folder):
     image = folder / f'{program}.zx'
-    run('build/ziran-compile', 'build', f'tests/zx-image/{program}.ts', '-o', str(image))
+    run('build/ziran-compile', 'build', f'tests/zx-image/{program}.ts', '-o', str(image),
+        env={**os.environ, 'ZIRAN_ROOT': str(ROOT)})
     name_parents(image, ((128, 'tag_parent', 0, ('tag',)),), True)
     return image
 

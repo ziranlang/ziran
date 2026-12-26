@@ -1083,10 +1083,20 @@ async function lua(reference: Inventory): Promise<Result[]> {
     environment: NodeJS.ProcessEnv;
     variables?: Record<string, string>;
   }[] = [];
+  const covered = new Set(luaCases.map((test) => test.feature));
+  const missing = reference.features.filter((feature) => !covered.has(feature.id));
+  if (missing.length) {
+    throw Error(
+      `Missing Lua probes: ${missing.map((feature) => feature.id).join(", ")}`
+    );
+  }
   const luaSelected = only ? luaCases.filter(({ id }) => only.includes(id)) : luaCases;
   if (!luaSelected.length) {
     throw Error(`No Lua case matches ${only!.join(", ")}`);
   }
+  const extensions = new Set(
+    reference.features.filter((f) => f.category === "LuaJIT").map((f) => f.id)
+  );
   for (const { id, feature, source, environment: variables } of luaSelected) {
     const caseDirectory = path.join(directory, id);
     fs.mkdirSync(caseDirectory);
@@ -1094,8 +1104,10 @@ async function lua(reference: Inventory): Promise<Result[]> {
     fs.writeFileSync(filename, source.replace(/^\n/, "") + "\n");
     const caseEnvironment = { ...env, ...variables };
     const expected = command(
-      oracle,
-      [id + ".lua"],
+      extensions.has(feature) ? "python3" : oracle,
+      extensions.has(feature)
+        ? [path.join(here, "lua/luajit.py"), id + ".lua"]
+        : [id + ".lua"],
       caseDirectory,
       60000,
       "",

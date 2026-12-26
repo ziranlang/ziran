@@ -2,6 +2,7 @@
 import ctypes as c
 import hashlib
 import json
+import sys
 
 jit = c.CDLL('libluajit-5.1.so.2.1.1737090214')
 jit.luaL_newstate.restype = c.c_void_p
@@ -9,6 +10,14 @@ state = c.c_void_p(jit.luaL_newstate())
 jit.lua_tolstring.restype = c.c_char_p
 try:
     jit.luaL_openlibs(state)
+    if len(sys.argv) == 2:
+        error = (jit.luaL_loadstring(state, b"assert(jit.version == 'LuaJIT 2.1.1737090214')")
+                 or jit.lua_pcall(state, 0, 0, 0)
+                 or jit.luaL_loadfile(state, sys.argv[1].encode())
+                 or jit.lua_pcall(state, 0, 0, 0))
+        if error:
+            raise ValueError(jit.lua_tolstring(state, -1, None))
+        sys.exit(0)
     program = b'''
         assert(jit.version == 'LuaJIT 2.1.1737090214')
         local names = {}

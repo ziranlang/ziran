@@ -32,108 +32,12 @@ export type Case = {
   source: string;
 };
 
+import { extensions } from "./extensions.ts";
+
 const lua = String.raw;
 
-// Pure Lua 5.1 reference implementation of the documented LuaJIT BitOp
-// semantics (http://bitop.luajit.org/api.html, pinned in inventory.json).
-// The stock interpreter that produces each case's expected output has no bit
-// library, so the oracle builds the documented behavior from first principles
-// and the provider's native bit library must reproduce it on every backend.
-const bitReference = lua`
-if not bit then
-  local function norm(x)
-    x = x % 4294967296
-    if x >= 2147483648 then x = x - 4294967296 end
-    return x
-  end
-  local function uns(x) return x % 4294967296 end
-  local function band2(a, b)
-    local r, w = 0, 1
-    for i = 1, 32 do
-      if a % 2 == 1 and b % 2 == 1 then r = r + w end
-      a = (a - a % 2) / 2
-      b = (b - b % 2) / 2
-      w = w * 2
-    end
-    return r
-  end
-  local function bor2(a, b)
-    local r, w = 0, 1
-    for i = 1, 32 do
-      if a % 2 == 1 or b % 2 == 1 then r = r + w end
-      a = (a - a % 2) / 2
-      b = (b - b % 2) / 2
-      w = w * 2
-    end
-    return r
-  end
-  local function bxor2(a, b)
-    local r, w = 0, 1
-    for i = 1, 32 do
-      if (a % 2 == 1) ~= (b % 2 == 1) then r = r + w end
-      a = (a - a % 2) / 2
-      b = (b - b % 2) / 2
-      w = w * 2
-    end
-    return r
-  end
-  local function fold(f, t)
-    local r = t[1]
-    for i = 2, #t do r = f(r, t[i]) end
-    return r
-  end
-  bit = {
-    tobit = function(x) return norm(x) end,
-    bnot = function(x) return norm(4294967295 - uns(x)) end,
-    band = function(...) return norm(fold(band2, {...})) end,
-    bor = function(...) return norm(fold(bor2, {...})) end,
-    bxor = function(...) return norm(fold(bxor2, {...})) end,
-    lshift = function(x, n)
-      local u, s = uns(x), n % 32
-      return norm((u % 2 ^ (32 - s)) * 2 ^ s)
-    end,
-    rshift = function(x, n) return norm(math.floor(uns(x) / 2 ^ (n % 32))) end,
-    arshift = function(x, n) return norm(math.floor(norm(x) / 2 ^ (n % 32))) end,
-    rol = function(x, n)
-      local u, s = uns(x), n % 32
-      if s == 0 then return norm(u) end
-      return norm((u % 2 ^ (32 - s)) * 2 ^ s + math.floor(u / 2 ^ (32 - s)))
-    end,
-    ror = function(x, n)
-      local u, s = uns(x), n % 32
-      if s == 0 then return norm(u) end
-      return norm(math.floor(u / 2 ^ s) + (u % 2 ^ s) * 2 ^ (32 - s))
-    end,
-    bswap = function(x)
-      local u = uns(x)
-      return norm(math.floor(u / 16777216) + math.floor(u / 65536) % 256 * 256 +
-        math.floor(u / 256) % 256 * 65536 + u % 256 * 16777216)
-    end,
-    tohex = function(x, n)
-      local u = uns(x)
-      local count = n or 8
-      local upper = count < 0
-      if upper then count = -count end
-      -- LuaJIT 2.1 writes up to 254 digits: higher nibbles are zeros and a
-      -- width below 8 keeps the low nibbles (tests/zx-image/lua_bit_reference.txt).
-      if count > 254 then count = 254 end
-      local out = {}
-      local position = 1
-      for i = count - 1, 0, -1 do
-        local nibble = math.floor(u / 2 ^ (4 * i)) % 16
-        if upper then
-          out[position] = string.sub("0123456789ABCDEF", nibble + 1, nibble + 1)
-        else
-          out[position] = string.sub("0123456789abcdef", nibble + 1, nibble + 1)
-        end
-        position = position + 1
-      end
-      return table.concat(out)
-    end
-  }
-end`;
-
 export const cases: Case[] = [
+  ...extensions,
   // Language sections.
   {
     id: "lexical-long-strings",
@@ -2130,80 +2034,67 @@ print(t:match("^message\nstack traceback:\n") ~= nil, debug.traceback("x", 1):ma
   {
     id: "bit-table",
     feature: "library/bit",
-    source: lua`${bitReference}
-print(type(bit), type(bit.tobit), type(bit.tohex))`
+    source: lua`print(type(bit), type(bit.tobit), type(bit.tohex))`
   },
   {
     id: "bit-tobit",
     feature: "library/bit.tobit",
-    source: lua`${bitReference}
-print(bit.tobit(0xffffffff), bit.tobit(0xffffffff + 1), bit.tobit(2^40 + 1234), bit.tobit(-1), bit.tobit(0))`
+    source: lua`print(bit.tobit(0xffffffff), bit.tobit(0xffffffff + 1), bit.tobit(2^40 + 1234), bit.tobit(-1), bit.tobit(0))`
   },
   {
     id: "bit-tohex",
     feature: "library/bit.tohex",
-    source: lua`${bitReference}
-print(bit.tohex(1), bit.tohex(-1), bit.tohex(0xffffffff), bit.tohex(-1, -8), bit.tohex(0x21, 4), bit.tohex(0x87654321, 4))
+    source: lua`print(bit.tohex(1), bit.tohex(-1), bit.tohex(0xffffffff), bit.tohex(-1, -8), bit.tohex(0x21, 4), bit.tohex(0x87654321, 4))
 print(bit.tohex(255, 10), bit.tohex(0x1234, 2))`
   },
   {
     id: "bit-bnot",
     feature: "library/bit.bnot",
-    source: lua`${bitReference}
-print(bit.bnot(0), bit.bnot(-1), bit.bnot(0xffffffff), bit.tohex(bit.bnot(0x12345678)))`
+    source: lua`print(bit.bnot(0), bit.bnot(-1), bit.bnot(0xffffffff), bit.tohex(bit.bnot(0x12345678)))`
   },
   {
     id: "bit-band",
     feature: "library/bit.band",
-    source: lua`${bitReference}
-print(bit.tohex(bit.band(0x12345678, 0xff)), bit.band(15, 7, 3), bit.band(0xf0f0, 0x0ff0, 0x1234))`
+    source: lua`print(bit.tohex(bit.band(0x12345678, 0xff)), bit.band(15, 7, 3), bit.band(0xf0f0, 0x0ff0, 0x1234))`
   },
   {
     id: "bit-bor",
     feature: "library/bit.bor",
-    source: lua`${bitReference}
-print(bit.bor(1, 2, 4, 8), bit.bor(0xa0, 0x0a))`
+    source: lua`print(bit.bor(1, 2, 4, 8), bit.bor(0xa0, 0x0a))`
   },
   {
     id: "bit-bxor",
     feature: "library/bit.bxor",
-    source: lua`${bitReference}
-print(bit.tohex(bit.bxor(0xa5a5f0f0, 0xaa55ff00)), bit.bxor(1, 3, 7))`
+    source: lua`print(bit.tohex(bit.bxor(0xa5a5f0f0, 0xaa55ff00)), bit.bxor(1, 3, 7))`
   },
   {
     id: "bit-lshift",
     feature: "library/bit.lshift",
-    source: lua`${bitReference}
-print(bit.lshift(1, 0), bit.lshift(1, 8), bit.lshift(1, 40), bit.tohex(bit.lshift(0x87654321, 12)), bit.lshift(1, -1))`
+    source: lua`print(bit.lshift(1, 0), bit.lshift(1, 8), bit.lshift(1, 40), bit.tohex(bit.lshift(0x87654321, 12)), bit.lshift(1, -1))`
   },
   {
     id: "bit-rshift",
     feature: "library/bit.rshift",
-    source: lua`${bitReference}
-print(bit.rshift(256, 8), bit.rshift(-256, 8), bit.tohex(bit.rshift(0x87654321, 12)), bit.rshift(-1, 1))`
+    source: lua`print(bit.rshift(256, 8), bit.rshift(-256, 8), bit.tohex(bit.rshift(0x87654321, 12)), bit.rshift(-1, 1))`
   },
   {
     id: "bit-arshift",
     feature: "library/bit.arshift",
-    source: lua`${bitReference}
-print(bit.arshift(256, 8), bit.arshift(-256, 8), bit.tohex(bit.arshift(0x87654321, 12)), bit.arshift(-1, 31))`
+    source: lua`print(bit.arshift(256, 8), bit.arshift(-256, 8), bit.tohex(bit.arshift(0x87654321, 12)), bit.arshift(-1, 31))`
   },
   {
     id: "bit-rol",
     feature: "library/bit.rol",
-    source: lua`${bitReference}
-print(bit.tohex(bit.rol(0x12345678, 12)), bit.tohex(bit.rol(0x12345678, 32)), bit.rol(1, -1))`
+    source: lua`print(bit.tohex(bit.rol(0x12345678, 12)), bit.tohex(bit.rol(0x12345678, 32)), bit.rol(1, -1))`
   },
   {
     id: "bit-ror",
     feature: "library/bit.ror",
-    source: lua`${bitReference}
-print(bit.tohex(bit.ror(0x12345678, 12)), bit.tohex(bit.ror(0x12345678, 32)))`
+    source: lua`print(bit.tohex(bit.ror(0x12345678, 12)), bit.tohex(bit.ror(0x12345678, 32)))`
   },
   {
     id: "bit-bswap",
     feature: "library/bit.bswap",
-    source: lua`${bitReference}
-print(bit.tohex(bit.bswap(0x12345678)), bit.tohex(bit.bswap(0x78563412)))`
+    source: lua`print(bit.tohex(bit.bswap(0x12345678)), bit.tohex(bit.bswap(0x78563412)))`
   }
 ];

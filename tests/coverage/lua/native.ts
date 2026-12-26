@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -151,11 +151,22 @@ async function build(images: string[], directory: string, optimization: Optimiza
   // The io and os families reach the C library through the host natives.
   const host = registration("modules/host/native.json", "host");
   // The checked-in Makefile supplies the same core used by the production host.
-  const makefile = fs.readFileSync(path.join(root, "Makefile"), "utf8");
-  const core = [
-    ...makefile.matchAll(/^ZX_(?:CORE|POSIX_HOST|JSON_HOST)\s*(?::=|\+=)\s*(.+)$/gm)
-  ].flatMap((match) => match[1].trim().split(/\s+/));
-  if (!core.length || core.some((source) => !/^(?:src|modules)\/[\w/]+\.c$/.test(source))) {
+  const core = execFileSync(
+    "make",
+    [
+      "-s",
+      "--no-print-directory",
+      "--eval=lua-coverage-sources: ; @echo $(ZX_CORE) $(ZX_POSIX_HOST) $(ZX_JSON_HOST)",
+      "lua-coverage-sources"
+    ],
+    { cwd: root, encoding: "utf8", timeout }
+  )
+    .trim()
+    .split(/\s+/);
+  if (
+    !core.length ||
+    core.some((source) => !/^(?:src|modules)\/[\w/-]+\.c$/.test(source))
+  ) {
     throw Error("cannot resolve the production native runtime sources");
   }
   const cc = process.env.CC ?? "cc";

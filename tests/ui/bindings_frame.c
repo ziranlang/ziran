@@ -8,6 +8,14 @@
 #include <string.h>
 #include <sys/resource.h>
 
+static unsigned descendant_checks;
+int __real_css_state_affects_descendants(const CssNode *, unsigned);
+
+int __wrap_css_state_affects_descendants(const CssNode *node, unsigned changed) {
+  descendant_checks++;
+  return __real_css_state_affects_descendants(node, changed);
+}
+
 static unsigned encodings, scroll_scans;
 void __real_ui_scroll_sync(UiScroll *, Bundle *);
 
@@ -206,6 +214,7 @@ static void rotate_pages(ZxRuntime *r) {
    * this combination of pointer states. */
   int plain = node("steady")->arg;
   unsigned before = steady_styles;
+  descendant_checks = 0;
   zx_ui.pointer.state[plain] = CSS_ACTIVE | CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN;
   zx_ui_tree_restyle(1);
   assert((node("steady")->control_state & zx_ui.pointer.state[plain]) ==
@@ -213,6 +222,9 @@ static void rotate_pages(ZxRuntime *r) {
   zx_ui.pointer.state[plain] = 0;
   zx_ui_tree_restyle(1);
   assert(steady_styles == before);
+  assert(descendant_checks == 2);
+  assert(zx_ui_tree_restyle(0) == ZX_RESTYLE_SAME);
+  assert(descendant_checks == 2);
   css_add_text("#steady { color: #a13627 } #steady:hover { color: #010203 }"
                ".slide > #active:nth-child(3) { color: #123456 }"
                ".caption + #active { color: #654321 }"

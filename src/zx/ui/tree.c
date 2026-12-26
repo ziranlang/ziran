@@ -592,6 +592,31 @@ static void apply_frame_style(const FrameStyle *frame, Style *style) {
   }
 }
 
+/* Keep the pointer pass sequential even when the scene and computed styles
+ * span many pages. A parent precedes its children, so parent + 1 fits in a
+ * node index and zero denotes the window. */
+enum {
+  POINTER_BITS =
+      CSS_HOVER | CSS_ACTIVE | CSS_FOCUS | CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN
+};
+
+_Static_assert(POINTER_BITS <= UINT8_MAX,
+               "pointer states must fit the interaction index");
+
+static struct {
+  uint16_t parent;
+  uint8_t state;
+  uint8_t field : 1, motion : 1;
+} interaction[BUNDLE_MAX_NODE];
+
+static void index_interaction(int i) {
+  const Node *node = &zx_ui.bundle->node[i];
+  interaction[i].parent = (uint16_t)(node->parent + 1);
+  interaction[i].state = retained[i].css.state & POINTER_BITS;
+  interaction[i].field = !!node->placeholder_style;
+  interaction[i].motion = !!retained[i].base.motion;
+}
+
 static void apply_style(int index) {
   Node *node = &zx_ui.bundle->node[index];
   CssNode *css = &retained[index].css;
@@ -613,6 +638,9 @@ static void apply_style(int index) {
   }
   apply_frame_style(&retained[index].frame, base);
   css->computed = base;
+  if (!building_bindings) {
+    interaction[index].motion = !!base->motion;
+  }
   if (node->placeholder_style) {
     CssNode pseudo = *css;
     Style paint;
@@ -649,6 +677,7 @@ static void prepare_selects(void) {
   int active = zx_ui.dropdown.marked ? select_active(&zx_ui.dropdown, b) : -1;
   for (int i = 0; i < b->nnode; i++) {
     Node *node = &b->node[i];
+    index_interaction(i);
     has_select_nodes |= node->tag == UI_TAG_select || node->tag == UI_TAG_option;
     if (!node->select_listed || node->tag != UI_TAG_option) {
       continue;
@@ -667,8 +696,7 @@ static void prepare_selects(void) {
 }
 
 ZxRestyle zx_ui_tree_restyle(int keep_scene) {
-  const unsigned pointer_states =
-      CSS_HOVER | CSS_ACTIVE | CSS_FOCUS | CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN;
+  const unsigned pointer_states = POINTER_BITS;
   if (!styles_settled) {
     return ZX_RESTYLE_REBUILD;
   }
@@ -677,7 +705,7 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
   unsigned relative = css_relative_states() & pointer_states;
   if (relative) {
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
-      if ((retained[i].css.state ^ zx_ui.pointer.state[i]) & relative) {
+      if ((interaction[i].state ^ zx_ui.pointer.state[i]) & relative) {
         related_change = 1;
         break;
       }
@@ -688,6 +716,9 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
     /* :has() may read a later node. Publish every CSS state before matching
        relatives. Keep the old control states for local selectors below. */
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+      if (interaction[i].state == zx_ui.pointer.state[i]) {
+        continue;
+      }
       unsigned state =
           (retained[i].css.state & ~pointer_states) | zx_ui.pointer.state[i];
       retained[i].css.state = state;
@@ -698,13 +729,18 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
   memset(selectors, 0, (size_t)zx_ui.bundle->nnode);
   css_cache_tree(1);
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    int parent = (int)interaction[i].parent - 1;
+    int ancestor_changed = parent >= 0 && selectors[parent];
+    int rematch = related_change && (stale_candidates || structural_candidate[i]);
+    unsigned changed = interaction[i].state ^ zx_ui.pointer.state[i];
+    if (!changed && !interaction[i].field && !rematch && !ancestor_changed &&
+        !(parent >= 0 && inherited[parent])) {
+      continue;
+    }
+    interaction[i].state = zx_ui.pointer.state[i] & POINTER_BITS;
     Node *node = &zx_ui.bundle->node[i];
     CssNode *css = &retained[i].css;
     unsigned state = (css->state & ~pointer_states) | zx_ui.pointer.state[i];
-    unsigned changed = state ^ (related_change ? node->control_state : css->state);
-    /* The structural filter already includes descendants of possible
-     * sibling and :has() targets. Pointer state cannot change that set. */
-    int rematch = related_change && (stale_candidates || structural_candidate[i]);
     if (node->placeholder_style) {
       int editing = zx_ui.focused_input &&
                     !strcmp(zx_ui.focused_input, select_string(node, SEM_ID));
@@ -713,9 +749,8 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
         result = ZX_RESTYLE_CHANGED;
       }
     }
-    int parent = node->parent;
-    int ancestor_changed = parent >= 0 && selectors[parent];
-    selectors[i] = ancestor_changed || css_state_affects_descendants(css, changed);
+    selectors[i] =
+        ancestor_changed || (changed && css_state_affects_descendants(css, changed));
     /* A press can change hover, focus and active together. Retain the
      * interaction state for hit testing, but skip the cascade if none of
      * the changed bits can affect this element or its relatives. */
@@ -755,7 +790,7 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
   }
   css_cache_tree(0);
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
-    const int parent = zx_ui.bundle->node[i].parent;
+    const int parent = (int)interaction[i].parent - 1;
     if (inherited[i] && (misplaced(i) || (parent >= 0 && misplaced(parent)))) {
       return ZX_RESTYLE_REBUILD;
     }
@@ -765,7 +800,7 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
       /* Binding and frame edits publish their own styles. Only a changed
        * cascade or a sampled animation can leave the scene off its base.
        * Reset motion before sampling it again, including finished fills. */
-      if (inherited[i] || retained[i].base.motion) {
+      if (inherited[i] || interaction[i].motion) {
         zx_ui.bundle->style[zx_ui.bundle->node[i].style_id] = retained[i].base;
       }
     }
@@ -3147,6 +3182,7 @@ static int refresh_binding(int index, BindingBatch *batch) {
       css->text = b->node[i].text;
       b->node[i].image.frame_x = old->node.image.frame_x;
       b->node[i].image.frame_y = old->node.image.frame_y;
+      index_interaction(i);
       dispose_node(&old->node);
       free((void *)old->input.css.inline_style);
     }

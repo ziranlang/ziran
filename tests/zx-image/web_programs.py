@@ -406,6 +406,12 @@ make().title = (words as any).word;
 # One page per construct that a C module or the scheduler carries out. Each uses
 # the DOM, so an operation without a browser version stops its build.
 PAGES = {
+    "identity": ("""const value = function sample() {};
+const ctor: Function = value.constructor;
+show([ctor === Function, ctor === Object].join());
+show([globalThis.globalThis === globalThis, globalThis.Array === Array].join());
+show([globalThis.Function === ctor, globalThis.String === String].join());
+""", "true,false\ntrue,true\ntrue,true\n"),
     "promise": ("""new Promise<string>((done) => setTimeout(() => done("later"), 1))
   .then((text) => show(text))
   .finally(() => show("end"));

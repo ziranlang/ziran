@@ -21,12 +21,12 @@ def shell(command):
 
 
 def lines():
-    return re.findall(r'window-\S.*', shell('logcat -d -v raw'))
+    return re.findall(r'window-\S.*', shell(f'logcat -d -T {since} -v raw --pid={pid} -e window-'))
 
 
 def wait(text, seconds=20, times=1):
-    end = time.time() + seconds
-    while time.time() < end:
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
         found = [line.strip() for line in lines()]
         if sum(line.startswith(text) for line in found) >= times:
             return found
@@ -35,11 +35,28 @@ def wait(text, seconds=20, times=1):
 
 
 def start():
-    shell(f'logcat -c; monkey -p {PACKAGE} -c android.intent.category.LAUNCHER 1')
+    global since, pid
+    # The process can survive task removal. Isolate each launch without clearing device logs.
+    since = shell('date +%s.%3N').strip()
+    shell(f'monkey -p {PACKAGE} -c android.intent.category.LAUNCHER 1')
+    end = time.monotonic() + 10
+    while not (process := shell(f'pidof {PACKAGE} || true').strip()):
+        if time.monotonic() >= end:
+            raise AssertionError(f'{PACKAGE} did not start')
+        time.sleep(0.2)
+    pid = int(process)
     saved = [line for line in wait('window-saved') if line.startswith('window-saved')][0]
     wait('window-state active active', 5)
     time.sleep(2)
     return saved
+
+
+def check_writes(saved, cycles):
+    parts = saved.removeprefix('window-saved ').split('|')
+    assert len(parts) == 2, saved
+    for part in parts:
+        states = [word for word in part.split() if word in ('active', 'background')]
+        assert states == ['active', 'background'] * cycles, saved
 
 
 def press(name):
@@ -71,11 +88,7 @@ try:
           f' do :; done; am force-stop {PACKAGE}')
     saved = start()
     print('ended', saved)
-    parts = saved.removeprefix('window-saved ').split('|')
-    assert len(parts) == 2, saved
-    for part in parts:
-        assert [word for word in part.split() if word in ('background', 'active')] == [
-            'active', 'background', 'active', 'background'], saved
+    check_writes(saved, 2)
 
     # Removed from the recent apps right after Home: the same.
     stack = re.search(rf'Stack id=(\d+)[^\n]*\n(?:(?!Stack id)[^\n]*\n)*?[^\n]*{re.escape(PACKAGE)}/',
@@ -87,22 +100,28 @@ try:
     print('removed, process', shell(f'pidof {PACKAGE} || true').strip() or 'ended')
     saved = start()
     print('saved', saved)
-    for part in saved.removeprefix('window-saved ').split('|'):
-        words = [word for word in part.split() if word in ('background', 'active')]
-        assert words[-1:] == ['background'], saved
+    # The preceding launch saved two cycles. A stale value also ends in background.
+    check_writes(saved, 1)
 
     # A listener that takes eight seconds doesn't hold up Android.
     press('slow')
     wait('window-slow')
-    begin = time.time()
+    begin = time.monotonic()
     shell('input keyevent KEYCODE_HOME')
-    while PACKAGE in shell('dumpsys activity activities | grep mResumedActivity'):
-        assert time.time() - begin < 6, 'the pause takes too long'
-    print(f'slow listener: away after {time.time() - begin:.1f} s')
+    while True:
+        resumed = shell('dumpsys activity activities | grep mResumedActivity')
+        elapsed = time.monotonic() - begin
+        assert elapsed < 6, f'the pause took {elapsed:.1f} s'
+        if PACKAGE not in resumed:
+            break
+    print(f'slow listener: away after {elapsed:.1f} s')
     wait('window-slow-done', 12)
-    assert 'ANR in ' + PACKAGE not in shell('logcat -d'), 'Android called the app hanging'
-    assert shell(f'pidof {PACKAGE}').strip(), 'the app has ended'
+    assert 'ANR in ' + PACKAGE not in shell(f'logcat -d -T {since} -e ANR'), 'Android called the app hanging'
+    assert int(shell(f'pidof {PACKAGE}')) == pid, 'the app restarted'
 finally:
-    shell(f'am force-stop {PACKAGE}')
-    subprocess.run(['adb', '-s', SERIAL, 'uninstall', PACKAGE], capture_output=True, timeout=60)
+    try:
+        shell(f'am force-stop {PACKAGE}')
+    finally:
+        subprocess.run(['adb', '-s', SERIAL, 'uninstall', PACKAGE], check=True, timeout=60)
+        assert not shell(f'pm list packages {PACKAGE}').strip(), 'test app still installed'
 print('PASS window state')

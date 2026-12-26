@@ -1,0 +1,45 @@
+# Covers: stdlib.tkinter
+# Observe: widget
+"""Switch themes, configure styles, select and reorder tabs and step a progress bar."""
+import tkinter as tk
+from tkinter import ttk
+
+root = tk.Tk()
+widget = ttk.Style(root)
+current = widget.theme_use()
+print(current in widget.theme_names())
+widget.theme_use('clam')
+print(widget.theme_use(), 'border' in widget.element_names())
+print(sorted(widget.element_options('border')))
+widget.configure('Test.TLabel', foreground='#345678')
+print(widget.lookup('Test.TLabel', 'foreground'), widget.configure('Test.TLabel', 'foreground'))
+widget.theme_use(current)
+
+widget = ttk.Notebook(root)
+widget.pack()
+first = ttk.Frame(widget, name='first')
+second = ttk.Frame(widget, name='second')
+third = ttk.Frame(widget, name='third')
+widget.add(first, text='A')
+widget.add(second, text='B')
+widget.insert(1, third, text='C')
+root.update()
+print(widget.tabs(), widget.index('end'), widget.index(first))
+widget.select(second)
+print(widget.select(), widget.index('current'))
+widget.hide(second)
+print(widget.select(), widget.tabs())
+widget.add(second)
+widget.insert(0, second)
+widget.forget(first)
+print(widget.tabs(), widget.select())
+
+widget = ttk.Progressbar(third, maximum=10)
+widget.start(20000)
+print(int(widget['value']))
+widget.stop()
+widget.step(3)
+print(int(widget['value']))
+widget.step(9)
+print(int(widget['value']))
+root.destroy()

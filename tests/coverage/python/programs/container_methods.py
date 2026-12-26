@@ -1,0 +1,40 @@
+# Covers: builtin.dict.clear builtin.dict.copy builtin.dict.fromkeys builtin.dict.get builtin.dict.items builtin.dict.keys builtin.dict.pop builtin.dict.popitem builtin.dict.setdefault builtin.dict.update builtin.dict.values builtin.list.append builtin.list.clear builtin.list.copy builtin.list.count builtin.list.extend builtin.list.index builtin.list.insert builtin.list.pop builtin.list.remove builtin.list.reverse builtin.list.sort builtin.range.count builtin.range.index builtin.tuple.count builtin.tuple.index
+"""Exercise descriptors directly, checking return values and mutations."""
+values = [3, 1, 3]
+original = list.copy(values)
+list.append(values, 5)
+list.extend(values, (4, 8))
+list.insert(values, 2, 6)
+print(values, original, list.count(values, 3), list.index(values, 3, 1))
+print(list.pop(values, -2))
+list.remove(values, 3)
+list.reverse(values)
+print(values)
+list.sort(values, reverse=True)
+print(values)
+list.clear(values)
+print(values, original)
+items = (8, 7, 7, 3)
+print(tuple.count(items, 7), tuple.index(items, 7, 2))
+span = range(10, -3, -2)
+print(range.index(span, 6), range.count(span, 1))
+d = dict.fromkeys(('x', 'y'), 10)
+print(dict.get(d, 'z', -1), dict.setdefault(d, 'x', 7), dict.setdefault(d, 'z', 4))
+keys = dict.keys(d)
+entries = dict.items(d)
+order = dict.values(d)
+print(list(keys), list(entries), list(order))
+saved = dict.copy(d)
+dict.update(d, {'x': 9}, label='new')
+print(list(keys), list(entries), list(order), saved)
+print(dict.pop(d, 'x'), dict.popitem(d))
+dict.clear(d)
+print(d, list(keys), list(entries), list(order))
+print(range.index(range(2**64), 2**60 + 1), range.count(span, 6.0))
+lookup = range.index
+print(lookup(span, 0), span.count(1.5))
+for receiver in (span, items):
+    try:
+        print(lookup(receiver, 3))
+    except (TypeError, ValueError) as error:
+        print(error)

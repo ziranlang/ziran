@@ -265,6 +265,9 @@ for factory in (ttk.Button, ttk.Checkbutton, ttk.Combobox, ttk.Entry, ttk.Frame,
                 ttk.Progressbar, ttk.Radiobutton, ttk.Scale, ttk.Scrollbar, ttk.Separator,
                 ttk.Sizegrip, ttk.Spinbox, ttk.Treeview):
     exercise(factory(root), True)
+# The capital-W and capital-F constructors are separate public exports.
+exercise(ttk.LabelFrame(root), True)
+exercise(ttk.PanedWindow(root), True)
 exercise(tk.Widget(root, 'frame'))
 choice = tk.StringVar(root, 'a')
 exercise(tk.OptionMenu(root, choice, 'a', 'b'))

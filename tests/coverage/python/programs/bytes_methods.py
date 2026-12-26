@@ -1,0 +1,17 @@
+# Covers: builtin.bytes.capitalize builtin.bytes.center builtin.bytes.count builtin.bytes.decode builtin.bytes.endswith builtin.bytes.expandtabs builtin.bytes.find builtin.bytes.fromhex builtin.bytes.hex builtin.bytes.index builtin.bytes.isalnum builtin.bytes.isalpha builtin.bytes.isascii builtin.bytes.isdigit builtin.bytes.islower builtin.bytes.isspace builtin.bytes.istitle builtin.bytes.isupper builtin.bytes.join builtin.bytes.ljust builtin.bytes.lower builtin.bytes.lstrip builtin.bytes.maketrans builtin.bytes.partition builtin.bytes.removeprefix builtin.bytes.removesuffix builtin.bytes.replace builtin.bytes.rfind builtin.bytes.rindex builtin.bytes.rjust builtin.bytes.rpartition builtin.bytes.rsplit builtin.bytes.rstrip builtin.bytes.split builtin.bytes.splitlines builtin.bytes.startswith builtin.bytes.strip builtin.bytes.swapcase builtin.bytes.title builtin.bytes.translate builtin.bytes.upper builtin.bytes.zfill
+"""Use byte-oriented classification, editing, searching and translation."""
+print(bytes.capitalize(b'aBC'), bytes.lower(b'ABC'), bytes.upper(b'aBc'))
+print(bytes.swapcase(b'B12x'), bytes.title(b'hi there'), bytes.islower(b'abc'), bytes.isupper(b'123'))
+print(bytes.istitle(b'Two Words'), bytes.isascii(b'\xff'), bytes.isdigit(b'12'), bytes.isspace(b' \t'))
+print(bytes.isalpha(b'123'), bytes.isalnum(b'abc8'), bytes.expandtabs(b'X\tY', 3))
+print(bytes.center(b'ab', 6, b'+'), bytes.ljust(b'a', 3, b'#'), bytes.rjust(b'0', 4), bytes.zfill(b'-2', 4))
+print(bytes.strip(b'.hi.', b'.'), bytes.lstrip(b' a '), bytes.rstrip(b'b  '))
+print(bytes.count(b'abab', b'a'), bytes.find(b'aabb', b'c'), bytes.rfind(b'abab', b'b'))
+print(bytes.index(b'abab', b'a'), bytes.rindex(b'abab', b'a'), bytes.replace(b'hi hi', b'hi', b'x', 1))
+print(bytes.startswith(b'abc', b'a'), bytes.endswith(b'abc', b'c'))
+print(bytes.removeprefix(b'header:body', b'header:'), bytes.removesuffix(b'file.txt', b'.txt'))
+print(bytes.split(b'a:b:c', b':', 1), bytes.rsplit(b'a:b:c', b':', 1), bytes.splitlines(b'a\nb'))
+print(bytes.partition(b'x/y/z', b'/'), bytes.rpartition(b'x/y/z', b'/'))
+print(bytes.join(b'/', (b'a', b'b')), bytes.decode(b'\xce\xb1'), bytes.hex(bytes.fromhex('00 ff 32')))
+table = bytes.maketrans(b'az', b'AZ')
+print(bytes.translate(b'zap!', table, b'!'))

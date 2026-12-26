@@ -92,8 +92,7 @@ struct GpuRenderer {
   Program *current;
   GLuint vao, buffer;
   Texture *textures;
-  size_t texture_count;
-  int has_deferred;
+  size_t texture_count, deferred_count;
   Texture kept[KEPT]; /* images of earlier scenes, latest first */
   size_t kept_count;
   Texture *held; /* renewable images outside the scene that someone still holds */
@@ -790,19 +789,22 @@ static int match_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
   if (!next) {
     return fail(r, "GPU texture table allocation failed");
   }
+  r->deferred_count = 0;
   for (size_t i = 0; i < s->texture_count; i++) {
     const GpuTexture *t = &s->textures[i];
+    if (texture_take(&next[i], r->textures, r->texture_count, t) ||
+        texture_take(&next[i], r->kept, r->kept_count, t) ||
+        texture_take(&next[i], r->held, r->held_count, t)) {
+      continue;
+    }
     next[i] = (Texture){.hash = t->hash,
                         .image = t->id,
                         .width = t->width,
                         .height = t->height,
                         .mask = t->mask};
-    if (!texture_take(&next[i], r->textures, r->texture_count, t) &&
-        !texture_take(&next[i], r->kept, r->kept_count, t) &&
-        !texture_take(&next[i], r->held, r->held_count, t)) {
-      if (t->image && t->image->renewable && t->image->pixels && !t->image->fragment) {
-        next[i].state = TEXTURE_DEFERRED;
-      }
+    if (t->image && t->image->renewable && t->image->pixels && !t->image->fragment) {
+      next[i].state = TEXTURE_DEFERRED;
+      r->deferred_count++;
     }
   }
   keep_images(r, 2.0 * 4 * w * h);
@@ -811,115 +813,125 @@ static int match_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
   return 1;
 }
 
-/* Moving scenes keep rows beyond the clip. Their images retain the source
- * pixels until any visible quad needs them. Recheck on motion, even when the
- * texture table is unchanged. Warm draws and stretched layers need all rows. */
-static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
-  int same = same_textures(r, s, w, h);
-  if (same) {
-    if (!r->has_deferred) {
-      return 1;
+static int upload_tiles(GpuRenderer *r, Texture *out, const GpuTexture *t) {
+  if (t->width <= 0 || t->height <= 0 || r->texture_limit < 3) {
+    return fail(r, "invalid scene texture dimensions or GPU limit");
+  }
+  if (t->mask > GPU_MASK && !r->host.text_kinds) {
+    return fail(r, "this renderer was created without the text kinds");
+  }
+  int step_x = t->width > r->texture_limit ? r->texture_limit - 2 : t->width;
+  int step_y = t->height > r->texture_limit ? r->texture_limit - 2 : t->height;
+  size_t cols = 1 + (t->width - 1) / step_x;
+  size_t rows = 1 + (t->height - 1) / step_y;
+  if (cols > SIZE_MAX / rows / sizeof(Tile) ||
+      (size_t)t->width > SIZE_MAX / (size_t)t->height / gpu_pixel_bytes(t->mask)) {
+    return fail(r, "GPU tile size overflow");
+  }
+  out->tiles = calloc(cols * rows, sizeof *out->tiles);
+  if (!out->tiles) {
+    return fail(r, "GPU tile allocation failed");
+  }
+  out->count = cols * rows;
+  const unsigned char *pixels = t->image ? t->image->pixels : t->pixels;
+  if (!pixels) {
+    return fail(r, "an image of the scene went with the context it was drawn in");
+  }
+  glPixelStorei(GL_UNPACK_ROW_LENGTH, t->width);
+  /* A one-texel halo on each interior edge preserves linear filtering. */
+  for (size_t row = 0; row < rows; row++) {
+    for (size_t col = 0; col < cols; col++) {
+      int x = (int)(col * step_x), y = (int)(row * step_y);
+      int cw = t->width - x < step_x ? t->width - x : step_x;
+      int ch = t->height - y < step_y ? t->height - y : step_y;
+      int left = x > 0, top = y > 0;
+      int tw = cw + left + (cw < t->width - x);
+      int th = ch + top + (ch < t->height - y);
+      Tile *tile = &out->tiles[row * cols + col];
+      *tile =
+          (Tile){.bounds = {x ? x / (float)t->width : -FLT_MAX,
+                            y ? y / (float)t->height : -FLT_MAX,
+                            cw < t->width - x ? (x + cw) / (float)t->width : FLT_MAX,
+                            ch < t->height - y ? (y + ch) / (float)t->height : FLT_MAX},
+                 .mapping = {t->width / (float)tw, t->height / (float)th,
+                             -(x - left) / (float)tw, -(y - top) / (float)th}};
+      glGenTextures(1, &tile->id);
+      glBindTexture(GL_TEXTURE_2D, tile->id);
+      glPixelStorei(GL_UNPACK_SKIP_PIXELS, x - left);
+      glPixelStorei(GL_UNPACK_SKIP_ROWS, y - top);
+      int single = gpu_pixel_bytes(t->mask) == 1;
+      glTexImage2D(GL_TEXTURE_2D, 0, single ? GL_R8 : GL_RGBA8, tw, th, 0,
+                   single ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+      GLint wrap = t->image && t->image->fragment ? GL_REPEAT : GL_CLAMP_TO_EDGE;
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
     }
-  } else if (match_textures(r, s, w, h) < 0) {
+  }
+  glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+  glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+  glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+  if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
+    return fail(r, "GPU scene texture upload failed");
+  }
+  return 1;
+}
+
+static int upload_texture(GpuRenderer *r, const GpuScene *s, size_t index,
+                          int *unpacking) {
+  Texture *out = &r->textures[index];
+  const GpuTexture *t = &s->textures[index];
+  if (!*unpacking) {
+    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    *unpacking = 1;
+  }
+  if (out->state == TEXTURE_DEFERRED) {
+    r->deferred_count--;
+    out->state = TEXTURE_PENDING;
+  }
+  if (upload_tiles(r, out, t) < 0) {
     return -1;
   }
-  if (defer) {
-    int revealed = 0;
-    for (size_t i = 0; i < r->next_count; i++) {
-      int texture = r->next[i].texture;
-      if (texture >= 0 && r->textures[texture].state == TEXTURE_DEFERRED) {
-        r->textures[texture].state = TEXTURE_PENDING;
-        revealed = 1;
-      }
-    }
-    if (same && !revealed) {
-      return 1;
-    }
+  out->state = TEXTURE_READY;
+  if (t->image && t->image->renewable) {
+    gpu_image_retain(t->image);
+    out->owner = t->image;
+    gpu_image_uploaded(t->image);
+  }
+  return 1;
+}
+
+/* A new table needs its ordinary textures immediately. Warm draws and
+ * stretched layers also need every row beyond the scrolling clip. */
+static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
+  int same = same_textures(r, s, w, h);
+  if (same && !r->deferred_count) {
+    return 1;
+  }
+  if (!same && match_textures(r, s, w, h) < 0) {
+    return -1;
   }
   int unpacking = 0;
-  r->has_deferred = 0;
-  for (size_t i = 0; i < s->texture_count; i++) {
-    const GpuTexture *t = &s->textures[i];
-    Texture *out = &r->textures[i];
-    if (out->state == TEXTURE_READY) {
-      continue;
-    }
-    if (defer && out->state == TEXTURE_DEFERRED) {
-      r->has_deferred = 1;
-      continue;
-    }
-    out->state = TEXTURE_PENDING;
-    if (!unpacking) {
-      glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-      glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-      unpacking = 1;
-    }
-    if (t->width <= 0 || t->height <= 0 || r->texture_limit < 3) {
-      return fail(r, "invalid scene texture dimensions or GPU limit");
-    }
-    if (t->mask > GPU_MASK && !r->host.text_kinds) {
-      return fail(r, "this renderer was created without the text kinds");
-    }
-    int step_x = t->width > r->texture_limit ? r->texture_limit - 2 : t->width;
-    int step_y = t->height > r->texture_limit ? r->texture_limit - 2 : t->height;
-    size_t cols = 1 + (t->width - 1) / step_x;
-    size_t rows = 1 + (t->height - 1) / step_y;
-    if (cols > SIZE_MAX / rows / sizeof(Tile) ||
-        (size_t)t->width > SIZE_MAX / (size_t)t->height / gpu_pixel_bytes(t->mask)) {
-      return fail(r, "GPU tile size overflow");
-    }
-    out->tiles = calloc(cols * rows, sizeof *out->tiles);
-    if (!out->tiles) {
-      return fail(r, "GPU tile allocation failed");
-    }
-    out->count = cols * rows;
-    const unsigned char *pixels = t->image ? t->image->pixels : t->pixels;
-    if (!pixels) {
-      return fail(r, "an image of the scene went with the context it was drawn in");
-    }
-    glPixelStorei(GL_UNPACK_ROW_LENGTH, t->width);
-    /* A one-texel halo on each interior edge preserves linear filtering. */
-    for (size_t row = 0; row < rows; row++) {
-      for (size_t col = 0; col < cols; col++) {
-        int x = (int)(col * step_x), y = (int)(row * step_y);
-        int cw = t->width - x < step_x ? t->width - x : step_x;
-        int ch = t->height - y < step_y ? t->height - y : step_y;
-        int left = x > 0, top = y > 0;
-        int tw = cw + left + (cw < t->width - x);
-        int th = ch + top + (ch < t->height - y);
-        Tile *tile = &out->tiles[row * cols + col];
-        *tile = (Tile){
-            .bounds = {x ? x / (float)t->width : -FLT_MAX,
-                       y ? y / (float)t->height : -FLT_MAX,
-                       cw < t->width - x ? (x + cw) / (float)t->width : FLT_MAX,
-                       ch < t->height - y ? (y + ch) / (float)t->height : FLT_MAX},
-            .mapping = {t->width / (float)tw, t->height / (float)th,
-                        -(x - left) / (float)tw, -(y - top) / (float)th}};
-        glGenTextures(1, &tile->id);
-        glBindTexture(GL_TEXTURE_2D, tile->id);
-        glPixelStorei(GL_UNPACK_SKIP_PIXELS, x - left);
-        glPixelStorei(GL_UNPACK_SKIP_ROWS, y - top);
-        int single = gpu_pixel_bytes(t->mask) == 1;
-        glTexImage2D(GL_TEXTURE_2D, 0, single ? GL_R8 : GL_RGBA8, tw, th, 0,
-                     single ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        GLint wrap = t->image && t->image->fragment ? GL_REPEAT : GL_CLAMP_TO_EDGE;
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+  if (!same || !defer) {
+    for (size_t i = 0; i < s->texture_count; i++) {
+      const Texture *t = &r->textures[i];
+      if (t->state == TEXTURE_READY || (defer && t->state == TEXTURE_DEFERRED)) {
+        continue;
+      }
+      if (upload_texture(r, s, i, &unpacking) < 0) {
+        return -1;
       }
     }
-    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-    glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
-    glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
-    if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
-      return fail(r, "GPU scene texture upload failed");
-    }
-    out->state = TEXTURE_READY;
-    if (t->image && t->image->renewable) {
-      gpu_image_retain(t->image);
-      out->owner = t->image;
-      gpu_image_uploaded(t->image);
+  }
+  /* Motion can reveal several quads of the same image. Upload it once
+   * on first use without scanning the whole table again for each reveal. */
+  for (size_t i = 0; r->deferred_count && i < r->next_count; i++) {
+    int index = r->next[i].texture;
+    if (index >= 0 && r->textures[index].state == TEXTURE_DEFERRED &&
+        upload_texture(r, s, index, &unpacking) < 0) {
+      return -1;
     }
   }
   return 1;
@@ -1334,7 +1346,7 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   if (fbo == 0 && r->host.damage_region) {
     r->host.damage_region(r->host.user, r->scissor);
   }
-  if (!r->uploaded_id || r->uploaded_id != s->id || (fbo && r->has_deferred)) {
+  if (!r->uploaded_id || r->uploaded_id != s->id || (fbo && r->deferred_count)) {
     uint64_t upload_started = frame_timing() ? timing_now() : 0;
     int defer = !fbo && s->motion_count && !s->stretched;
     if (upload(r, s, w, h, defer) < 0) {
@@ -1492,7 +1504,7 @@ int gpu_renderer_warm(GpuRenderer *r, const GpuScene *s) {
   if (!r || !s) {
     return -1;
   }
-  if (r->drawn_id && r->drawn_id == s->id && !r->has_deferred) {
+  if (r->drawn_id && r->drawn_id == s->id && !r->deferred_count) {
     return 0;
   }
   const GpuCapture *capture = &s->capture;

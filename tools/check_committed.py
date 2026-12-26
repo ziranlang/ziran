@@ -78,7 +78,11 @@ def listed(commit, moved):
         revision = (pins(commit) | moved).get(repository) if repository else commit
         if not revision or not git(ROOT / repository, 'ls-tree', '--name-only', revision, name):
             continue
-        names = SOURCE.findall(git(ROOT / repository, 'show', f'{revision}:{name}'))
+        text = git(ROOT / repository, 'show', f'{revision}:{name}')
+        if name == 'Makefile':
+            for fragment in re.findall(r'^include (src/ui/[\w.-]+\.mk)$', text, re.M):
+                text += '\n' + git(ROOT, 'show', f'{revision}:{fragment}')
+        names = SOURCE.findall(text)
         found.update(f'{label}: {source} is missing' for source in files - set(names))
         found.update(f'{label}: {source} does not exist' for source in set(names) - files)
         found.update(f'{label}: {source} is listed twice' for source in set(names)

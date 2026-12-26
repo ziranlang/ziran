@@ -29,7 +29,8 @@ def digest(path):
 
 
 def inputs():
-    paths = [ROOT / name for name in ('Makefile', 'ziran', 'tools/compiler-cache.py', 'tools/native-env')]
+    paths = [ROOT / name for name in ('Makefile', 'src/ui/graphical.mk', 'ziran',
+                                      'tools/compiler-cache.py', 'tools/native-env')]
     paths.extend(HERE / name for name in ('run', 'measure.py', 'checks.py', 'layout.tsx',
                                           'layout.css', 'scene.tsx', 'canvas.ts'))
     for folder in ('src', 'modules/three', 'modules/graphics', 'modules/host', 'modules/avif'):

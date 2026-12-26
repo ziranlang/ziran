@@ -1,0 +1,22 @@
+{
+  "time_extra": [
+    "time.CLOCK_BOOTTIME",
+    "time.CLOCK_MONOTONIC",
+    "time.CLOCK_MONOTONIC_RAW",
+    "time.CLOCK_PROCESS_CPUTIME_ID",
+    "time.CLOCK_REALTIME",
+    "time.CLOCK_TAI",
+    "time.CLOCK_THREAD_CPUTIME_ID",
+    "time.clock_getres",
+    "time.clock_gettime",
+    "time.clock_gettime_ns",
+    "time.clock_settime",
+    "time.clock_settime_ns",
+    "time.get_clock_info",
+    "time.pthread_getcpuclockid",
+    "time.thread_time",
+    "time.thread_time_ns",
+    "time.tzname",
+    "time.tzset"
+  ]
+}

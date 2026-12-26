@@ -8,6 +8,7 @@ for (const type of [
   "byte",
   "short",
   "int",
+  "long",
   "char",
   "float",
   "double",
@@ -25,9 +26,11 @@ for (const type of [
         ? `${n > 0}`
         : type === "char"
           ? `'${String.fromCharCode(70 + n)}'`
-          : type === "int"
-            ? `${n}`
-            : `(${type})${n}`;
+          : type === "long"
+            ? `${n * 4294967297}L`
+            : type === "int"
+              ? `${n}`
+              : `(${type})${n}`;
   const literal = (ns: number[]) => `new ${type}[]{${ns.map(value).join(",")}}`;
   const source = literal([4, -2, 1, 3, -4]);
   const other = literal([4, -2, -1, 3, 2]);
@@ -41,6 +44,7 @@ for (const type of [
       if (bool) {
         return `(${slot}?1:0)`;
       }
+      if (type === "long") return slot;
       return `(int)${slot}`;
     }).join('+"/"+');
   function check(signature: string, expression: string, setup = "") {
@@ -61,7 +65,7 @@ for (const type of [
       "equals",
       "mismatch",
       "compare",
-      ...(["byte", "short", "int"].includes(type) ? ["compareUnsigned"] : [])
+      ...(["byte", "short", "int", "long"].includes(type) ? ["compareUnsigned"] : [])
     ]) {
       const param = object && name === "compare" ? "java.lang.Comparable[]" : array;
       const pair = `${source}${range},${other}${range}`;

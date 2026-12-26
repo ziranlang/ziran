@@ -70,6 +70,12 @@ typedef struct {
   size_t index;
 } Key;
 
+typedef struct {
+  uint64_t key;
+  float bounds[4];
+  int first;
+} VisibleQuad;
+
 enum { HISTORY = 4, KEPT = 64 };
 
 struct GpuRenderer {
@@ -90,9 +96,9 @@ struct GpuRenderer {
   Texture *held; /* renewable images outside the scene that someone still holds */
   size_t held_count, held_capacity;
   Target layers[GPU_MAX_GROUPS], three, warm;
-  GpuQuad *previous;
+  VisibleQuad *previous, *next;
   uint64_t previous_capture;
-  size_t previous_count, previous_capacity;
+  size_t previous_count, previous_capacity, next_count, next_capacity;
   Key *keys;
   size_t keys_capacity;
   size_t *match;
@@ -338,6 +344,18 @@ static int clean_edge(float edge, float first, float *at) {
   return edge <= first + .001f || fabsf(edge - *at) < .001f;
 }
 
+static int upright_edges(const GpuClip *c, float sx, float sy, float *edge) {
+  const float *m = c->inverse;
+  if (m[1] != 0 || m[2] != 0 || !(m[0] > 0 && m[3] > 0)) {
+    return 0;
+  }
+  edge[0] = (c->box[0] - m[4]) / m[0] * sx;
+  edge[1] = (c->box[1] - m[5]) / m[3] * sy;
+  edge[2] = (c->box[0] + c->box[2] - m[4]) / m[0] * sx;
+  edge[3] = (c->box[1] + c->box[3] - m[5]) / m[3] * sy;
+  return 1;
+}
+
 /* Finds what upright clips leave of a batch, so that no pixel outside them is
  * computed. Those that end between two pixels need no shader at all. Large
  * clipped pictures cost phones several times less this way, and those of a
@@ -354,13 +372,11 @@ static void settle_clips(const GpuScene *s, const GpuBatch *b, float sx, float s
   for (int i = 0; i < b->clip_count; i++) {
     const GpuClip *c = &b->clips[i];
     const float *m = c->inverse;
-    if (m[1] != 0 || m[2] != 0 || !(m[0] > 0 && m[3] > 0)) {
+    float edge[4];
+    if (!upright_edges(c, sx, sy, edge)) {
       out->keep[out->count++] = i;
       continue;
     }
-    float edge[4] = {(c->box[0] - m[4]) / m[0] * sx, (c->box[1] - m[5]) / m[3] * sy,
-                     (c->box[0] + c->box[2] - m[4]) / m[0] * sx,
-                     (c->box[1] + c->box[3] - m[5]) / m[3] * sy};
     float rx = c->radius / m[0] * sx, ry = c->radius / m[3] * sy;
     int across = edge[0] <= see[0] && edge[2] >= see[2];
     int down = edge[1] <= see[1] && edge[3] >= see[3];
@@ -759,6 +775,7 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   glDeleteProgram(r->effect.program);
   free(r->effect_source);
   free(r->previous);
+  free(r->next);
   free(r->keys);
   free(r->match);
   free(r);
@@ -975,6 +992,50 @@ static void include(float *area, const float *bounds) {
   area[3] = fmaxf(area[3], bounds[3]);
 }
 
+/* Clip before combining damage. Two hidden rows on opposite sides of a
+ * scroll port would otherwise invalidate everything between them. Keep raw
+ * scene geometry intact so motion can reveal the rows on a later frame. */
+static int visible_quads(GpuRenderer *r, const GpuScene *s, const float *span, float sx,
+                         float sy) {
+  size_t n = s->vertex_count / 6;
+  if (n > r->next_capacity) {
+    VisibleQuad *grown = realloc(r->next, n * sizeof *grown);
+    if (!grown) {
+      return 0;
+    }
+    r->next = grown;
+    r->next_capacity = n;
+  }
+  r->next_count = 0;
+  for (size_t i = 0; i < s->batch_count; i++) {
+    const GpuBatch *b = &s->batches[i];
+    float box[4] = {0, 0, span[0], span[1]};
+    for (int j = 0; j < b->clip_count; j++) {
+      float edge[4];
+      if (upright_edges(&b->clips[j], sx, sy, edge)) {
+        /* Retain the full softened edge even when the current batch can
+         * use a hard scissor. Batching can change between captures. */
+        box[0] = fmaxf(box[0], floorf(edge[0] - 1) / sx);
+        box[1] = fmaxf(box[1], floorf(edge[1] - 1) / sy);
+        box[2] = fminf(box[2], ceilf(edge[2] + 1) / sx);
+        box[3] = fminf(box[3], ceilf(edge[3] + 1) / sy);
+      }
+    }
+    for (int v = b->first; v < b->first + b->count; v += 6) {
+      const GpuQuad *q = &s->quads[v / 6];
+      const float *p = q->bounds;
+      float x = p[0] > box[0] ? p[0] : box[0];
+      float y = p[1] > box[1] ? p[1] : box[1];
+      float right = p[2] < box[2] ? p[2] : box[2];
+      float bottom = p[3] < box[3] ? p[3] : box[3];
+      if (right > x && bottom > y) {
+        r->next[r->next_count++] = (VisibleQuad){q->key, {x, y, right, bottom}, v};
+      }
+    }
+  }
+  return 1;
+}
+
 static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h,
                    float *area) {
   area[0] = area[1] = INFINITY;
@@ -987,15 +1048,25 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
       memcmp(r->previous_background, s->background, sizeof s->background)) {
     return 0;
   }
-  size_t n = s->vertex_count / 6, m = r->previous_count;
+  size_t n = r->next_count, m = r->previous_count;
   /* Motion and fades update the captured quads in place. Their paint order
    * cannot change until a new capture, even if we skipped animation frames.
    * Scene addresses can be recycled, so compare the original capture IDs. */
-  if (s->capture_id && s->capture_id == r->previous_capture && n == m) {
-    for (size_t i = 0; i < n; i++) {
-      if (s->quads[i].key != r->previous[i].key) {
-        include(area, r->previous[i].bounds);
-        include(area, s->quads[i].bounds);
+  if (s->capture_id && s->capture_id == r->previous_capture) {
+    /* Merge by vertex offset. Rows may enter or leave the clip independently. */
+    size_t i = 0, j = 0;
+    while (i < n || j < m) {
+      if (j == m || (i < n && r->next[i].first < r->previous[j].first)) {
+        include(area, r->next[i++].bounds);
+      } else if (i == n || r->previous[j].first < r->next[i].first) {
+        include(area, r->previous[j++].bounds);
+      } else {
+        if (r->next[i].key != r->previous[j].key) {
+          include(area, r->previous[j].bounds);
+          include(area, r->next[i].bounds);
+        }
+        i++;
+        j++;
       }
     }
     return 1;
@@ -1004,10 +1075,10 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
    * Peel them before allocating or sorting, even when insertion or deletion
    * shifts every index in the suffix. */
   size_t first = 0;
-  while (first < n && first < m && s->quads[first].key == r->previous[first].key) {
+  while (first < n && first < m && r->next[first].key == r->previous[first].key) {
     first++;
   }
-  while (n > first && m > first && s->quads[n - 1].key == r->previous[m - 1].key) {
+  while (n > first && m > first && r->next[n - 1].key == r->previous[m - 1].key) {
     n--;
     m--;
   }
@@ -1015,7 +1086,7 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
   m -= first;
   if (!n || !m || (n == 1 && m == 1)) {
     for (size_t i = 0; i < n; i++) {
-      include(area, s->quads[first + i].bounds);
+      include(area, r->next[first + i].bounds);
     }
     for (size_t i = 0; i < m; i++) {
       include(area, r->previous[first + i].bounds);
@@ -1043,7 +1114,7 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
   size_t *match = r->match;
   Key *now = keys, *before = keys + n;
   for (size_t i = 0; i < n; i++) {
-    now[i] = (Key){s->quads[first + i].key, i};
+    now[i] = (Key){r->next[first + i].key, i};
   }
   for (size_t i = 0; i < m; i++) {
     before[i] = (Key){r->previous[first + i].key, i};
@@ -1054,7 +1125,7 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
   while (i < n || j < m) {
     if (j == m || (i < n && now[i].key < before[j].key)) {
       match[now[i].index] = SIZE_MAX;
-      include(area, s->quads[first + now[i++].index].bounds);
+      include(area, r->next[first + now[i++].index].bounds);
     } else if (i == n || before[j].key < now[i].key) {
       include(area, r->previous[first + before[j++].index].bounds);
     } else {
@@ -1068,7 +1139,7 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
       continue;
     }
     if (seen && match[i] < latest) {
-      include(area, s->quads[first + i].bounds);
+      include(area, r->next[first + i].bounds);
     } else {
       latest = match[i];
       seen = 1;
@@ -1077,21 +1148,14 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
   return 1;
 }
 
-static int remember(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h) {
-  size_t n = s->vertex_count / 6;
-  if (n > r->previous_capacity) {
-    GpuQuad *grown = realloc(r->previous, n * sizeof *grown);
-    if (!grown) {
-      r->previous_valid = 0;
-      return 0;
-    }
-    r->previous = grown;
-    r->previous_capacity = n;
-  }
-  if (n) {
-    memcpy(r->previous, s->quads, n * sizeof *s->quads);
-  }
-  r->previous_count = n;
+static void remember(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h) {
+  VisibleQuad *old = r->previous;
+  size_t capacity = r->previous_capacity;
+  r->previous = r->next;
+  r->previous_capacity = r->next_capacity;
+  r->previous_count = r->next_count;
+  r->next = old;
+  r->next_capacity = capacity;
   r->previous_capture = s->capture_id;
   r->previous_target = fbo;
   r->previous_w = w;
@@ -1100,7 +1164,6 @@ static int remember(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int 
   gpu_scene_span(s, r->previous_span);
   memcpy(r->previous_gamma, s->capture.text_gamma, sizeof r->previous_gamma);
   r->previous_valid = 1;
-  return 1;
 }
 
 static void physical(const float *area, float sx, float sy, int w, int h, int *out) {
@@ -1157,6 +1220,9 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   float span[2];
   gpu_scene_span(s, span);
   float sx = w / span[0], sy = h / span[1];
+  if (!visible_quads(r, s, span, sx, sy)) {
+    return fail(r, "GPU damage state allocation failed");
+  }
   float changed[4], repair[4];
   int age = r->host.buffer_age ? r->host.buffer_age(r->host.user) : 0;
   /* A stretched box shows its contents elsewhere than they were drawn. */
@@ -1167,9 +1233,7 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
    * Advancing history here can lose damage still owed to an older buffer. */
   if (partial && !(changed[2] > changed[0] && changed[3] > changed[1])) {
     r->damaged = 0;
-    if (!remember(r, s, fbo, w, h)) {
-      return fail(r, "GPU damage state allocation failed");
-    }
+    remember(r, s, fbo, w, h);
     if (r->uploaded_id != s->id) {
       r->uploaded_id = 0;
     }
@@ -1344,9 +1408,7 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
     return fail(r, "GPU scene submission failed");
   }
-  if (!remember(r, s, fbo, w, h)) {
-    return fail(r, "GPU damage state allocation failed");
-  }
+  remember(r, s, fbo, w, h);
   r->drawn_id = s->id;
   r->last_target = fbo;
   return 1;

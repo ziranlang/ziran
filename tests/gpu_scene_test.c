@@ -649,6 +649,27 @@ static void frame(unsigned char *out) {
   glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, out);
 }
 
+/* A refill replaces rows above and below the visible list. Their combined
+ * geometry covers the screen, though neither can reach a visible pixel. */
+static GpuScene *refill(unsigned long color, int top) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  a->bg = 0x202020;
+  rect(a, 12, top, 104, 16, 0, color);
+  rect(a, 12, 54, 104, 16, 0, 0x00ff00);
+  rect(a, 12, 105, 104, 16, 0, color);
+  for (int i = 0; i < a->npaint; i++) {
+    a->paint[i].clipped = 1;
+    a->paint[i].clip = (AppClip){10, 32, 108, 64};
+  }
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
+  free(a);
+  assert(s);
+  return s;
+}
+
 static void damage_test(void) {
   char error[256];
   GpuRenderer *r = gpu_renderer_create(
@@ -745,6 +766,27 @@ static void damage_test(void) {
     frame(full);
     assert(!memcmp(partial, full, sizeof full));
   }
+  GpuScene *old_rows = refill(0xff0000, 6), *new_rows = refill(0x0000ff, 6);
+  GpuScene *entering = refill(0x0000ff, 25);
+  assert(gpu_renderer_draw(r, old_rows, 0, 1) == 1);
+  frame(partial);
+  int prior_regions = regions;
+  assert(gpu_renderer_draw(r, new_rows, 0, 0) == 0 && regions == prior_regions);
+  assert(gpu_renderer_draw(r, new_rows, 0, 1) == 1);
+  frame(full);
+  assert(!memcmp(partial, full, sizeof full));
+  for (int i = 0; i < 2; i++) {
+    GpuScene *next = i ? new_rows : entering;
+    assert(gpu_renderer_draw(r, next, 0, 0) == 1 && gpu_renderer_damage(r, rect));
+    assert(rect[3] <= 14);
+    frame(partial);
+    assert(gpu_renderer_draw(r, next, 0, 1) == 1);
+    frame(full);
+    assert(!memcmp(partial, full, sizeof full));
+  }
+  gpu_scene_destroy(old_rows);
+  gpu_scene_destroy(new_rows);
+  gpu_scene_destroy(entering);
   gpu_scene_destroy(gap);
   gpu_renderer_forget(r);
   gpu_scene_destroy(same);

@@ -274,7 +274,8 @@ export function runtimeAdapter({
         process.execPath,
         [
           "--max-old-space-size=192",
-          ...webArguments(image, [worker, "portable"], engine)
+          ...webArguments(image, [worker, "portable"], engine),
+          ...(upstream ? ["--test262-sync"] : [])
         ],
         undefined,
         10000
@@ -309,7 +310,7 @@ export function runtimeAdapter({
     {
       id: "adapter-control",
       source:
-        "assert.sameValue(NaN, NaN); assert.sameValue(-0, -0); assert.sameValue(6 * 7, 42);"
+        "assert.sameValue(NaN, NaN); assert.sameValue(-0, -0); assert.sameValue(6 * 7, 42); Promise.reject(1);"
     },
     true
   );

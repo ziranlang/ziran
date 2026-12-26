@@ -51,6 +51,11 @@ if (process.argv[2] === "portable") {
       process.stdout.write(text + "\n");
     }
   }).start();
+  // Only a completed synchronous Test262 script uses the reference host’s
+  // rejection policy. Startup exceptions still reject the awaited call above.
+  if (process.argv[4] === "--test262-sync") {
+    process.on("unhandledRejection", () => {});
+  }
 } else {
   const { source, harness } = JSON.parse(fs.readFileSync(0, "utf8"));
   const builtins =

@@ -16,3 +16,8 @@ const runtime = new Runtime(decode(image), {
 const natives = await prepareNatives(module.default, () => runtime, image);
 runtime.native = natives.native;
 await natives.start();
+// Only a completed synchronous Test262 script uses the reference host’s
+// rejection policy. Startup exceptions still reject the awaited call above.
+if (process.argv[4] === "--test262-sync") {
+  process.on("unhandledRejection", () => {});
+}

@@ -9,7 +9,6 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
-import subprocess
 
 HERE = Path(__file__).resolve().parent
 # Stream models from the PDF object tables. Encryption dictionary Length is a
@@ -145,7 +144,7 @@ def build_case(document, model, rows, constraints):
     return document('', extra=objects), expected
 
 
-def measure(probe, document):
+def measure(invoke, document):
     inventory = json.loads((HERE / 'inventory.json').read_text())
     constraints = json.loads((HERE / 'constraints.json').read_text())
     models = defaultdict(list)
@@ -154,7 +153,7 @@ def measure(probe, document):
             models[row['category']].append(row)
     for model, rows in models.items():
         data, expected = build_case(document, model, rows, constraints)
-        output = subprocess.check_output([probe, '--inspect', model], input=data, timeout=10)
+        output = invoke('--inspect', model, data)
         observed = {}
         for line in output.splitlines():
             number, key, *record = json.loads(line)

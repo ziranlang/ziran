@@ -10,12 +10,17 @@ This counts declarations, without claiming every ISO requirement, condition,
 version, operand combination or extension is represented.
 
 Run `python3 tests/coverage/pdf/run.py --suites pdf --output "$TMPDIR/pdf.json"`.
-Use `--inventory-only` for an all-untested report. The native probe links the
-same C99 reader used by the Linux provider and receives hand-authored PDF files
-with classic cross-reference tables. Expected page boxes, text and pixel colors
-are independent of the implementation. This does not measure the ZX bridge,
-Android, web or interactive navigation. Passing one case is evidence for that
-particular behavior only. The site is maintained separately.
+Use `--inventory-only` for an all-untested report. The native probe links the shared
+C99 reader with Cairo and zlib. Fixtures include classic cross-reference tables,
+compressed object streams, predicted cross-reference streams and incremental
+updates. Expected page boxes, text and pixel colors are independent of the
+implementation. The site is maintained separately.
+
+Run `python3 tests/coverage/pdf/test_targets.py wasm` with Emscripten and Node,
+or `python3 tests/coverage/pdf/test_targets.py android` with NDK 28.2.13676358,
+the prepared Android Cairo dependencies and the attached Moto e6 play. Each
+runs the same assertions against `reader.c` and `probe.c`. The Android test
+removes its temporary executable. These runs do not change the Linux score.
 
 Every content operator has an observation. The operator checks cover visible
 output and extracted text. For non-painting marked-content points, rendering
@@ -28,11 +33,13 @@ state, shading, annotation appearance, fonts and image decoding independently.
 For an independent integration check, build `build/ziran-compile` and
 `build/ziran-run`, then run `python3 tests/coverage/pdf/test_client.py`.
 This compiles a TypeScript client with its own PDF resource into a ZX image
-and calls `readPage` through the Linux service. Its assertions earn no extra
-inventory credit.
+and calls `readPage` through the Linux service. Add `--web` to check that
+the packaged ZX image is byte-identical and run its WebAssembly service in
+Node. The test compares page and object data, checks image replacement and
+checks each provider's image type. It does not exercise browser display or an
+Android app. Integration assertions earn no extra inventory credit.
 
-The Linux annotation checks require `libqpdf.so.30` for metadata and Poppler
-GLib ABI 8 for painting. Across 24 subtypes, the fixtures change one field
+Across 24 annotation subtypes, the fixtures change one field
 at a time and compare decoded values, including original flags and PDF dates.
 Separate pixel comparisons vary normal appearance streams, selected states and
 optional content visibility. Highlight appearance forms include an explicit

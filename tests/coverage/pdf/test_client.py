@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import argparse
 
 from run import ROOT, document
 
@@ -22,6 +23,9 @@ print(JSON.stringify([source.mime, page, next, readPage(source, 2, 120),
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--web', action='store_true')
+    args = parser.parse_args()
     compiler = ROOT / 'build/ziran-compile'
     env = dict(os.environ, ZIRAN_ROOT=str(ROOT), MAKEFLAGS='-j1')
     with tempfile.TemporaryDirectory() as directory:
@@ -35,6 +39,24 @@ def main():
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
         output = subprocess.check_output([compiler, 'run', image], cwd=ROOT, env=env, text=True)
+        if args.web:
+            web, worker = tmp / 'viewer', tmp / 'worker.mjs'
+            subprocess.run([compiler, 'build', image, '--target', 'web', '-o', web], cwd=ROOT, env=env, check=True)
+            assert image.read_bytes() == (tmp / 'viewer-web.zx').read_bytes()
+            setup = ("import {freezeWorker} from './tests/coverage/freeze.ts';"
+                     "freezeWorker(process.cwd(), process.cwd() + '/tests/coverage/pdf/web.ts', process.argv[2]);")
+            subprocess.run(['node', '--input-type=module', '-e', setup, ROOT / 'tests/coverage/freeze.ts', worker], cwd=ROOT, env=env, check=True)
+            actual = subprocess.check_output(['node', worker, image, tmp / 'viewer-native-module.mjs'],
+                                             cwd=ROOT, env=env, text=True)
+            native_result, web_result = json.loads(output), json.loads(actual)
+            for result in (native_result, web_result):
+                assert result[1] and result[2], (result is web_result, str(result)[:350])
+                assert result[1]['image']['__ziranImage'] != result[2]['image']['__ziranImage']
+                for page in result[1:3]:
+                    assert page['image']['mime'] == ('image/x-ziran-rgba' if result is web_result else 'image/png')
+                    del page['image']
+            assert native_result == web_result, 'Web and native results differ'
+            print('Identical ZX image and matching native and WebAssembly PDF reader results')
         mime, first, second, invalid, *objects = json.loads(output)
         trailer, catalog, tree, annotation, wrong = [{f['key']: f for f in fields} for fields in objects[:5]]
         assert trailer['Root']['objectNumber'] == 1 and catalog['Pages']['objectNumber'] == 2

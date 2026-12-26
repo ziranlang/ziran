@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
@@ -47,15 +48,55 @@ def document(content, attributes='', compressed=False, *, resources='', extra=()
     return data
 
 
+def revisions():
+    # PDF 1.7 compressed page tree with Up-predicted xref rows. An appended
+    # classic xref replaces only the paint stream in the second revision.
+    data = bytearray(b'%PDF-1.7\n%\xf0\xe0\xd0\xc0\n')
+
+    def stream(number, attributes, body):
+        offset = len(data)
+        encoded = zlib.compress(body)
+        data.extend(b'%d 0 obj\n<< %s /Filter /FlateDecode /Length %d >>\nstream\n%s\nendstream\nendobj\n'
+                    % (number, attributes, len(encoded), encoded))
+        return offset
+
+    paint = stream(4, b'', b'1 0 0 rg 0 0 20 20 re f')
+    header, objects = bytearray(), bytearray()
+    for index, obj in enumerate([b'<< /Type /Catalog /Pages 2 0 R >> ',
+                                 b'<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 120 80] >> ',
+                                 b'<< /Type /Page /Resources << >> /Parent 2 0 R /Contents 4 0 R >> '], 1):
+        header.extend(b'%d %d ' % (index, len(objects)))
+        objects.extend(obj)
+    tree = stream(5, b'/Type /ObjStm /N 3 /First %d' % len(header), header + objects)
+    previous, rows = bytes(7), bytearray()
+    for entry in [(0, 0, 65535), (2, 5, 0), (2, 5, 1), (2, 5, 2), (1, paint, 0), (1, tree, 0), (1, len(data), 0)]:
+        row = struct.pack('>BIH', *entry)
+        rows.extend(b'\x02' + bytes((a-b) % 256 for a, b in zip(row, previous)))
+        previous = row
+    base = stream(6, b'/Type /XRef /Size 7 /Root 1 0 R /W [1 4 2] /DecodeParms << /Predictor 12 /Columns 7 >>', rows)
+    data.extend(b'startxref\n%d\n%%%%EOF\n' % base)
+    yield bytes(data)
+    update = stream(4, b'', b'0 0 1 rg 0 0 20 20 re f')
+    data.extend(b'xref\n4 1\n%010d 00000 n \ntrailer\n<< /Size 7 /Root 1 0 R /Prev %d >>\nstartxref\n%d\n%%%%EOF\n'
+                % (update, base, len(data)))
+    yield bytes(data)
+
+
 def execute(tmp):
     probe = tmp / 'probe'
-    flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'gobject-2.0'], text=True)
+    flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
     subprocess.run(['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
-                    HERE / 'probe.c', MODULE / 'reader.c', '-o', probe, *flags.split(), '-ldl', '-lm'], check=True)
+                    HERE / 'probe.c', MODULE / 'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+    def invoke(first, second, data):
+        return subprocess.check_output([probe, first, second], input=data, timeout=10)
+    return measure(invoke), {'probe': sha256(probe.read_bytes()).hexdigest()}
+
+
+def measure(invoke):
     results = []
 
     def read(data, page=0, edge=120, annotations=False):
-        output = subprocess.check_output([probe, str(page), str(edge)], input=data, timeout=10)
+        output = invoke(str(page), str(edge), data)
         if output == b'rejected':
             return None
         header, body = output.split(b'\n', 1)
@@ -78,7 +119,8 @@ def execute(tmp):
                             detail=f'Expected {expected!r}, observed {actual!r}'))
 
     data = document('BT /F1 16 Tf 8 40 Td (First) Tj ET')
-    check('reader/invalid', read(b'not a PDF') is None, True)
+    invalid = [b'not a PDF', data[:-30], data.replace(b'trailer\n<<', b'trailer\n<< /Encrypt 99 0 R')]
+    check('reader/invalid', [read(sample) is None for sample in invalid], [True, True, True])
     check('reader/range', read(data, 2) is None, True)
     check('reader/edge', read(data, edge=4097) is None, True)
     count, size, raster, text, pixel = read(data)
@@ -92,7 +134,8 @@ def execute(tmp):
     check('PageObject/MediaBox', second[1], (40, 60))
     check('PageObject/Rotate', read(document('', '/Rotate 90'))[1], (80, 120))
     check('PageObject/CropBox', read(document('', '/CropBox [10 5 50 65]'))[1], (40, 60))
-    check('reader/flate', read(document('1 0 0 rg 0 0 30 30 re f', compressed=True))[4](10, 10), 'ff0000')
+    samples = [document('1 0 0 rg 0 0 30 30 re f', compressed=True), *revisions()]
+    check('reader/flate', [read(sample)[4](10, 10) for sample in samples], ['ff0000', 'ff0000', '0000ff'])
     for op, value, color in [('rg', '0 1 0', '00ff00'), ('g', '0', '000000'),
                              ('sc', '0', '000000'), ('scn', '0', '000000')]:
         paint = read(document(f'1 g {value} {op} 10 10 30 30 re f'))[4]
@@ -125,8 +168,8 @@ def execute(tmp):
         check('operator/' + op, read(document(f'BT /F1 12 Tf 14 TL 10 50 Td {args} {op} ET'))[3], 'Hello')
     compare(document, read, check)
     compare_annotations(document, read, check)
-    results.extend(object_cases.measure(probe, document))
-    return results, {'probe': sha256(probe.read_bytes()).hexdigest()}
+    results.extend(object_cases.measure(invoke, document))
+    return results
 
 
 def git(folder, *args):
@@ -136,7 +179,7 @@ def git(folder, *args):
 def inputs():
     items = []
     for folder, names in [(HERE, ['run.py', 'object_cases.py', 'constraints.json', 'annotations.py', 'operators.py', 'refresh.py', 'inventory.json', 'probe.c']),
-                          (MODULE, ['reader.h', 'reader.c', 'annotations.h', 'dictionary.h', 'object_model.inc', 'objects.h', 'generate_model.py']), (ROOT / 'scripts', ['coverage_validation.py'])]:
+                          (MODULE, ['reader.h', 'reader.c', 'annotations.h', 'dictionary.h', 'object_model.inc', 'objects.h', 'generate_model.py', 'pdf_text.h', 'glyphs.inc']), (ROOT / 'scripts', ['coverage_validation.py'])]:
         for name in names:
             path = folder / name
             tracked = bool(git(folder, 'ls-files', '--', name))
@@ -181,7 +224,7 @@ def main():
     if results:
         validation.validate_scores(suite)
     measured = dict(commit=git(ROOT, 'rev-parse', 'HEAD'), inputs=before, artifacts=artifacts,
-                    execution='Inventory only' if args.inventory_only else 'Linux C99 reader. Typed object fields via qpdf 12, page output via Poppler GLib and Cairo. Structural passes do not establish rendering or feature semantics.',
+                    execution='Inventory only' if args.inventory_only else 'Shared C99 parser and Cairo painter executed on Linux. Structural passes do not establish rendering or feature semantics.',
                     generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'))
     args.output.write_text(json.dumps({'pdf': dict(suite=suite, measurement=measured)}, indent=2) + '\n')
     print(summary)

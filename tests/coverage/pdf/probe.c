@@ -61,17 +61,13 @@ static int inspect(const unsigned char *input, size_t length, const char *model)
   return ferror(stdout);
 }
 
-int main(int argc, char **argv) {
-  unsigned char input[65536];
-  size_t length = fread(input, 1, sizeof input, stdin);
+static int run(const char *first, const char *second, unsigned char *input,
+               size_t length) {
   PdfPage page = {0};
-  if (argc != 3 || length == sizeof input) {
-    return 2;
+  if (!strcmp(first, "--inspect")) {
+    return inspect(input, length, second);
   }
-  if (!strcmp(argv[1], "--inspect")) {
-    return inspect(input, length, argv[2]);
-  }
-  if (!pdf_read_page(input, length, atoi(argv[1]), atoi(argv[2]), &page)) {
+  if (!pdf_read_page(input, length, atoi(first), atoi(second), &page)) {
     fputs("rejected", stdout);
     return 0;
   }
@@ -93,4 +89,29 @@ int main(int argc, char **argv) {
   }
   pdf_page_clear(&page);
   return ferror(stdout);
+}
+
+int main(int argc, char **argv) {
+  static unsigned char input[65536];
+  if (argc == 2 && !strcmp(argv[1], "--batch")) {
+    char line[256], first[32], second[128];
+    unsigned length;
+    while (fgets(line, sizeof line, stdin)) {
+      if (!strcmp(line, "end\n")) {
+        return 0;
+      }
+      if (sscanf(line, "%31s %127s %u", first, second, &length) != 3 ||
+          length >= sizeof input || fread(input, 1, length, stdin) != length) {
+        return 2;
+      }
+      if (run(first, second, input, length)) {
+        return 3;
+      }
+      puts("\nEND");
+      fflush(stdout);
+    }
+    return ferror(stdin);
+  }
+  size_t length = fread(input, 1, sizeof input, stdin);
+  return argc == 3 && length < sizeof input ? run(argv[1], argv[2], input, length) : 2;
 }

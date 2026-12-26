@@ -1458,6 +1458,14 @@
     "limitations": "Previews an illustrated sheet as a PNG resource and rejects empty preview and export requests. Does not save a completed PDF."
   },
   {
+    "module": "pdf/client",
+    "source": "pdf/client.c",
+    "package": "ziran/pdf",
+    "entry": "client",
+    "example": true,
+    "limitations": "Reads a packaged two-page PDF, checks the first page and catalog, and rejects an out-of-range page."
+  },
+  {
     "module": "place/place",
     "source": "place/place.ts",
     "package": "ziran/place",

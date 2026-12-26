@@ -11,8 +11,25 @@ HARNESS = r'''
 public final class DragTest {
     static class MotionEvent {
         static final int ACTION_DOWN = 0, ACTION_UP = 1, ACTION_MOVE = 2, ACTION_CANCEL = 3;
+        long duration;
+        float x, y;
+        long getEventTime() { return 1000 + duration; }
+        long getDownTime() { return 1000; }
+        float getX() { return x; }
+        float getY() { return y; }
     }
-    final int touchSlop = 8;
+    static class VelocityTracker {
+        static float measured;
+        static VelocityTracker obtain() { return new VelocityTracker(); }
+        void addMovement(MotionEvent event) {}
+        void computeCurrentVelocity(int units, int limit) {}
+        float getXVelocity() { return 0; }
+        float getYVelocity() { return measured; }
+        void recycle() {}
+    }
+    VelocityTracker velocity;
+    float pressX = 100, pressY = 200;
+    final int touchSlop = 8, fastestFling = 8000;
     final Gesture gesture = new Gesture();
     int dx, dy, taps, ends;
     boolean capture, allowYield, gliding;
@@ -44,7 +61,30 @@ public final class DragTest {
         if (dx != x || dy != y || taps != clicks || ends != finishes)
             throw new AssertionError("pan " + dx + "," + dy + " taps " + taps + " ends " + ends);
     }
+    void swipe(long duration, int dx, int dy, int intermediate, float measured, float vx, float vy) {
+        MotionEvent e = new MotionEvent();
+        e.x = pressX;
+        e.y = pressY;
+        VelocityTracker.measured = measured;
+        speed(e, 0);
+        if (intermediate != 0) speed(e, intermediate);
+        e.x += dx;
+        e.y += dy;
+        e.duration = duration;
+        float[] v = speed(e, 1);
+        if (v[0] != vx || v[1] != vy || velocity != null)
+            throw new AssertionError("release " + v[0] + "," + v[1]);
+    }
     public static void main(String[] args) {
+        DragTest sparse = new DragTest();
+        sparse.swipe(50, 100, -200, 0, 0, 2000, -4000);
+        sparse.swipe(45, 0, -900, 0, 0, 0, -8000);
+        sparse.swipe(50, 0, -200, 0, -500, 0, -500);
+        sparse.swipe(50, 0, -200, 2, 0, 0, 0);
+        sparse.swipe(50, 0, -200, 5, 0, 0, 0);
+        sparse.swipe(50, 8, -8, 0, 0, 0, 0);
+        sparse.swipe(0, 0, -200, 0, 0, 0, 0);
+        sparse.swipe(300, 0, -200, 0, 0, 0, 0);
         DragTest lift = new DragTest();
         lift.sample(0, 100, 200, null);
         lift.sample(1, 100, 32, new float[]{100, 32});
@@ -87,7 +127,9 @@ def main():
     end = source.index('        private final Gesture gesture =', start)
     with tempfile.TemporaryDirectory() as directory:
         java = Path(directory) / 'DragTest.java'
-        java.write_text(HARNESS.replace('    PRODUCTION', source[start:end]))
+        speed_start = source.index('        private boolean onlyPress;')
+        speed_end = source.index('        private final int touchSlop', speed_start)
+        java.write_text(HARNESS.replace('    PRODUCTION', source[start:end] + source[speed_start:speed_end]))
         subprocess.run(['javac', str(java)], check=True, timeout=30)
         subprocess.run(['java', '-Xmx64m', '-cp', directory, 'DragTest'], check=True, timeout=10)
 

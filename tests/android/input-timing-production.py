@@ -181,7 +181,7 @@ def java(work):
     # Exercise the build's exact opt-in source selection fragment.
     script = (ROOT / 'android/build.sh').read_text()
     start = script.index('if [ "${ZIRAN_ANDROID_INPUT_TIMING:-0}" = 1 ]; then\n',
-                         script.index('find android/java'))
+                         script.index('>"$BUILD/java-sources"'))
     end = script.index('\nfi', start) + len('\nfi')
     generated = work / 'java-build'
     generated.mkdir()

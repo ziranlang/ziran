@@ -329,7 +329,12 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
         result = {}
         for item in snapshot['inputs']:
             path = item['path']
-            if Path(path).is_absolute() or '..' in Path(path).parts:
+            # The native JS dependency graph includes system libxml2 headers.
+            # Accept only those present in the independently captured graph,
+            # and compare their hashes like every other live input.
+            system_header = (suite['name'] == 'javascript' and path.startswith('/usr/include/libxml2/')
+                             and path.endswith('.h') and any(i['path'] == path for i in current['inputs']))
+            if (Path(path).is_absolute() and not system_header) or '..' in Path(path).parts:
                 raise ValueError('Unsafe archived input path')
             if language:
                 # Keep drivers, cases, SDK imports, web sources and C99 headers

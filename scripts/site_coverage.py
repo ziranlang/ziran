@@ -475,7 +475,8 @@ def javascript_inputs():
     """
     paths.update(json.loads(subprocess.check_output(
         ["node", "--input-type=module", "-e", script], cwd=ROOT, text=True)))
-    return paths
+    # Compiler dependency lists can spell the same header via multiple ../ paths.
+    return {os.path.normpath(path) for path in paths}
 
 
 def python_library_sources():
@@ -581,6 +582,7 @@ def capture(name):
         paths.add("node_modules/playwright-core/browsers.json")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
+    if name in {"typescript", "javascript"}:
         paths.update({"tests/coverage/conformance/corpus.py", "tools/native-env",
                       "tools/runner/register.c", "tools/runner/sources.py"})
         paths.update(f"modules/time/{file}" for file in ("native.json", "clock-host.c", "clock-host.h",
@@ -2168,6 +2170,10 @@ def validated_capture(suite):
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},
     }.get(suite["name"])
+    if suite["name"] == "javascript":
+        inputs = {item["path"] for item in measurement.get("capture", {}).get("inputs", [])}
+        if "tools/runner/register.c" in inputs:
+            expected_artifacts.add("zx-modules.so")
     if suite["name"] == "python":
         # Input fixtures use the bundled web engine. Older captures and runs
         # limited to other fixtures did not build these three artifacts.

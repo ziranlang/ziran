@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { arrays } from "./arrays.ts";
 import { buffers } from "./buffers.ts";
+import { calendar } from "./calendar.ts";
 import { descriptors } from "./descriptors.ts";
 import { geometry } from "./geometry.ts";
 import { maps } from "./maps.ts";
@@ -400,5 +401,6 @@ methods.push(
   ...sequences,
   ...maps,
   ...vectors,
-  ...geometry
+  ...geometry,
+  ...calendar
 );

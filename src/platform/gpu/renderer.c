@@ -135,9 +135,6 @@ static const char *fragment_source =
     "in vec2 p;in vec2 screen;in vec2 tex;in vec4 tint;in vec4 bounds;in vec4 "
     "shape;uniform sampler2D image;" TILE_UNIFORMS "uniform int clips;uniform "
     "vec4 clipA[16];uniform vec4 clipB[16];uniform vec4 clipC[16];" OUTPUTS
-    "float distanceBox(vec2 p,vec4 b,float r){vec2 "
-    "q=abs(p-b.xy-b.zw*.5)-b.zw*.5+r;return "
-    "length(max(q,0.))+min(max(q.x,q.y),0.)-r;}"
     /* The gradient's length, not fwidth's sum of its parts: that sum blurs a
      * diagonal edge over 1.41 pixels. */
     "float coverage(float d){float aa=max(length(vec2(dFdx(d),dFdy(d))),.001);"
@@ -147,13 +144,18 @@ static const char *fragment_source =
      * into a gradient of 1.41 and square corners lost 15% of their cover. The box's
      * own unit gradient, carried through the position's derivatives, is the same on
      * every GL. */
-    "vec2 boxGradient(vec2 p,vec4 b,float r){vec2 v=p-b.xy-b.zw*.5;vec2 "
-    "q=abs(v)-b.zw*.5+r;vec2 o=max(q,0.);float l=length(o);vec2 "
-    "s=vec2(v.x<0.?-1.:1.,v.y<0.?-1.:1.);return "
-    "s*(l>0.?o/l:q.x>q.y?vec2(1.,0.):vec2(0.,1.));}"
+    /* Inside the corner centers the nearest edge is straight. Its projected
+     * half-width is bounded by half the L1 norm of that coordinate's derivatives.
+     * Fully covered pixels need neither a normal nor a distance calculation. */
     "float boxCoverage(vec2 p,vec4 b,float r,vec2 dx,vec2 dy){vec2 "
-    "g=boxGradient(p,b,r);float aa=max(length(vec2(dot(g,dx),dot(g,dy))),.001);"
-    "return clamp(.5-distanceBox(p,b,r)/aa,0.,1.);}"
+    "v=p-b.xy-b.zw*.5;vec2 q=abs(v)-b.zw*.5+r;float edge=max(q.x,q.y);"
+    "vec2 span=abs(dx)+abs(dy);"
+    "if(edge<=0.&&edge-r<=-.5*max(.001,max(span.x,span.y)))return 1.;"
+    "vec2 o=max(q,0.);float l=length(o);vec2 "
+    "s=vec2(v.x<0.?-1.:1.,v.y<0.?-1.:1.);vec2 "
+    "g=s*(l>0.?o/l:q.x>q.y?vec2(1.,0.):vec2(0.,1.));"
+    "float aa=max(length(vec2(dot(g,dx),dot(g,dy))),.001);"
+    "return clamp(.5-(l+min(edge,0.)-r)/aa,0.,1.);}"
     "void main(){vec2 dx=dFdx(p),dy=dFdy(p);float cover=1.;for(int "
     "i=0;i<16;i++){if(i>=clips)break;vec4 "
     "a=clipA[i],b=clipB[i],c=clipC[i];if(c.x<=0.||c.y<=0.)cover=0.;vec2 "

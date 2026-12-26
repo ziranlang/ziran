@@ -960,6 +960,34 @@ static int bitmaps(App *a) {
   return count;
 }
 
+/* Check the whole box against the signed distance, including the transition
+ * from the solid interior to the antialiased corners of small thumbnail tiles. */
+static void round_coverage_test(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  char error[128];
+  unsigned char pixels[128][128][4];
+  for (int radius = 2; radius <= 32; radius *= 4) {
+    a->nrect = a->npaint = 0;
+    rect(a, 16, 32, 96, 64, radius, 0xffffff);
+    GpuScene *s = gpu_scene_capture(a, NULL, error, sizeof error);
+    assert(s && gpu_renderer_draw(renderer, s, 0, 1) == 1);
+    glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    for (int y = 0; y < 128; y++) {
+      for (int x = 0; x < 128; x++) {
+        float u = fabsf(x + .5f - 64) - 48 + radius;
+        float v = fabsf(y + .5f - 64) - 32 + radius;
+        float d = hypotf(fmaxf(u, 0), fmaxf(v, 0)) + fminf(fmaxf(u, v), 0) - radius;
+        int expected = lroundf(255 * fminf(1, fmaxf(0, .5f - d)));
+        assert(abs(pixels[y][x][0] - expected) <= 2);
+      }
+    }
+    gpu_scene_destroy(s);
+  }
+  free(a);
+}
+
 /* An evenly rounded single-colour box is drawn by the rectangle shader; anything
  * the shader cannot draw keeps its painted bitmap. */
 static void round_fill_test(GpuRenderer *renderer) {
@@ -2572,6 +2600,7 @@ int main(void) {
   outline_scale_test(renderer);
   shadow_parts_test(renderer);
   round_fill_test(renderer);
+  round_coverage_test(renderer);
   gauge_test(renderer);
   button_test(renderer);
   glyph_image_test(renderer);

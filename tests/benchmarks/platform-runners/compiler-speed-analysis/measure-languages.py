@@ -17,7 +17,7 @@ LANGUAGES = {'c': 'C99', 'java': 'Java', 'js': 'JavaScript', 'lua': 'Lua',
              'py': 'Python', 'ts': 'TypeScript', 'jsx': 'JSX', 'tsx': 'TSX', 'html': 'HTML'}
 MARKUP = {'jsx', 'tsx', 'html'}
 MODES = ('clean', 'warm', 'edit')
-SETTINGS = dict(ZIRAN_C99_CACHE='0', ZIRAN_ROOT=str(ROOT), MAKEFLAGS='-j1', ZIRAN_BUILD_JOBS='1',
+SETTINGS = dict(ZIRAN_ROOT=str(ROOT), MAKEFLAGS='-j1', ZIRAN_BUILD_JOBS='1',
                 OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
 
 
@@ -121,6 +121,13 @@ def build(entry, output, cache, env, profile):
         data = json.loads(report)
         if data['incomplete'] or data['abandoned_scopes']:
             raise RuntimeError('incomplete compiler profile')
+        elapsed = data['elapsed_ns']
+        records = data['records']
+        if (elapsed <= 0 or data['unscoped_ns'] < 0 or
+                sum(r['self_ns'] for r in records) + data['unscoped_ns'] != elapsed or
+                any(not 0 <= r['self_ns'] <= r['inclusive_ns'] <= elapsed for r in records)):
+            raise RuntimeError('inconsistent compiler profile timings')
+        row['report'] = data
         row['counts'] = {r['phase']: r['count'] for r in data['records'] if r['count']}
         row['modules'] = sorted({r['module'] for r in data['records'] if r['module']})
     row['cache_bytes'] = sum(p.stat().st_size for p in cache.rglob('*') if p.is_file())
@@ -195,6 +202,7 @@ def capture(scratch, repetitions):
             print(trial, ext, flush=True)
     for ext, case in cases.items():
         case['summary'] = summarize(case['rows'])
+        case['target_10x_ms'] = case['summary']['clean']['median_ms'] / 10
         for row in [case['profile'], *case['rows']]:
             path = row['command'][-1]
             if digest(Path(path)) != row['sha256']:
@@ -224,7 +232,7 @@ def capture(scratch, repetitions):
     result['profiled_files'] = modules
     if any(digest(Path(p)) != info['sha256'] for p, info in modules.items()):
         raise RuntimeError('profiled source changed')
-    if identity() != before:
+    if identity() != before or digest(Path(__file__)) != result['harness_sha256']:
         raise RuntimeError('toolchain changed')
     result['valid'] = True
     return result
@@ -240,5 +248,5 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='zx-languages-') as directory:
         data = capture(Path(directory), args.repetitions)
     with args.destination.open('x') as stream:
-        json.dump(data, stream, indent=2)
+        stream.write(json.dumps(data, indent=2).replace(directory, '$SCRATCH'))
         stream.write('\n')

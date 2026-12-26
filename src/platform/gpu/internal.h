@@ -19,6 +19,7 @@ enum { GPU_DRAW, GPU_GROUP_BEGIN, GPU_GROUP_END, GPU_THREE };
 
 typedef struct {
   int kind, texture, first, count, clip_count, end;
+  int dirty;  /* refresh keys and geometry before drawing */
   int simple; /* upright quads without corners or borders, whatever clips them */
   GpuClip clips[GPU_MAX_CLIPS];
   float bounds[4], extent[4];
@@ -64,7 +65,7 @@ typedef struct {
 typedef struct {
   int first, count; /* vertices */
   double from, to;
-  int out;
+  int out, batch;
   float color[4], opacity; /* the one its vertices have */
 } GpuFade;
 

@@ -12,6 +12,7 @@ import { events } from "./events.ts";
 import { geometry } from "./geometry.ts";
 import { maps } from "./maps.ts";
 import { printing } from "./printing.ts";
+import { rasters } from "./rasters.ts";
 import { samples } from "./samples.ts";
 import { sequences } from "./sequences.ts";
 import { swing } from "./swing.ts";
@@ -422,5 +423,6 @@ methods.push(
   ...temporal,
   ...amounts,
   ...dataBuffers,
-  ...samples
+  ...samples,
+  ...rasters
 );

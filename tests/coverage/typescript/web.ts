@@ -1,6 +1,7 @@
 import type { Probes } from "./probes.ts";
 
 export function web(p: Probes) {
+  messagesAndResponses(p);
   p.run(
     "TextEncoder.encode",
     'const b = new TextEncoder().encode("aé"); print(b.length, b[0], b[1], b[2]);'
@@ -301,4 +302,90 @@ function events(p: Probes) {
     "AbortSignal.prototype",
     "print(Object.getPrototypeOf(new AbortController().signal)===AbortSignal.prototype);"
   );
+}
+
+export function messagesAndResponses(p: Probes) {
+  const event = `const e=new MessageEvent("message",{data:42,origin:"https://waozi.xyz",lastEventId:"7",source:null,ports:[]});`;
+  p.run("MessageEvent", event + "print(e.type,e instanceof Event);");
+  p.run(
+    "MessageEvent.prototype",
+    event + "print(Object.getPrototypeOf(e)===MessageEvent.prototype);"
+  );
+  for (const key of ["data", "origin", "lastEventId", "source", "ports"]) {
+    const access = key === "ports" ? "ports.length" : key;
+    p.run(`MessageEvent.${key}`, `${event}print(e.${access});`);
+    p.run(
+      `MessageEventInit.${key}`,
+      `${event}const copy = new MessageEvent("again",{${key}:${key === "ports" ? "[...e.ports]" : `e.${key}`}});print(copy.${access});`
+    );
+  }
+  const init = `const r=new Response("hello",{status:201,statusText:"Created",headers:{"X-Probe":"value"}});`;
+  p.run("Response", init + "print(r.status,r.ok);");
+  for (const key of [
+    "status",
+    "statusText",
+    "headers",
+    "ok",
+    "url",
+    "redirected",
+    "type"
+  ]) {
+    const access = key === "headers" ? 'headers.get("x-probe")' : key;
+    p.run(
+      `Response.${key}`,
+      `${init}print(r.${access},new Response(null,{status:404}).${access});`
+    );
+    if (["status", "statusText", "headers"].includes(key)) {
+      p.run(`ResponseInit.${key}`, `${init}print(r.${access});`);
+    }
+  }
+  p.run(
+    "Headers.get",
+    init + 'print(r.headers.get("X-PROBE"),r.headers.get("missing"));'
+  );
+  p.run(
+    "Headers.has",
+    init + 'print(r.headers.has("x-PROBE"),r.headers.has("missing"));'
+  );
+  for (const [method, body] of Object.entries({
+    text: 'print(await new Response("λ").text());',
+    bytes: 'const b=await new Response("é").bytes();print(b.length,b[0],b[1]);',
+    arrayBuffer:
+      'const b=await new Response("é").arrayBuffer();print(b.byteLength,new Uint8Array(b)[0]);',
+    blob: 'const b=await new Response("hey").blob();print(b.size,b.type);',
+    json: "const v=await new Response('{\"value\":42}').json();print(v.value);",
+    bodyUsed:
+      'const r=new Response("hello");print(r.bodyUsed);await r.text();print(r.bodyUsed);const n=new Response(null);await n.text();print(n.bodyUsed);'
+  })) {
+    p.run(`Body.${method}`, body, undefined, "", true);
+  }
+  p.run(
+    "Response.clone",
+    init +
+      'const other=r.clone();print(await r.text(),await other.text(),other.status,other.headers.get("x-probe"));',
+    undefined,
+    "",
+    true
+  );
+  const headers = `const h=new Headers([["Z"," end "],["A","one"],["a","two"],["Get","method"]]);`;
+  for (const [key, probe] of Object.entries({
+    Headers: 'print(h.get("get"),h.get("a"),h instanceof Headers);',
+    "Headers.prototype": "print(Object.getPrototypeOf(h)===Headers.prototype);",
+    "Headers.append": 'h.append("A"," three ");print(h.get("a"));',
+    "Headers.set": 'h.set("A"," three ");print(h.get("a"));',
+    "Headers.delete": 'h.delete("A");print(h.has("a"),h.get("Z"));',
+    "Headers.getSetCookie":
+      'h.append("Set-Cookie","x=1");h.append("set-cookie","y=2");print(h.getSetCookie().join("|"));',
+    "Headers.entries": 'print([...h.entries()].join("|"));',
+    "Headers.keys": 'print([...h.keys()].join("|"));',
+    "Headers.values": 'print([...h.values()].join("|"));',
+    "Headers.forEach": "h.forEach((v,k,self)=>print(k,v,self===h));",
+    "Headers.[Symbol.iterator]": 'print([...h[Symbol.iterator]()].join("|"));',
+    "HeadersIterator.[Symbol.iterator]":
+      "const it=h.entries();print(it[Symbol.iterator]()===it,[...it].length);",
+    "Response.prototype":
+      "print(Object.getPrototypeOf(new Response())===Response.prototype);"
+  })) {
+    p.run(key, headers + probe);
+  }
 }

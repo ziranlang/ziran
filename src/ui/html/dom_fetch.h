@@ -205,6 +205,8 @@ static char *http_header(const HttpResponse *response, const char *name) {
   return value ? strndup(value, strcspn(value, "\r\n")) : NULL;
 }
 
+#include "dom_headers.h"
+
 /* A body is read like a blob, or in one of these ways. */
 enum { RESPONSE_JSON = BLOB_READERS, RESPONSE_BLOB, RESPONSE_READERS };
 
@@ -219,7 +221,9 @@ static ZxValue response_read(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_promise_reject(
         r, result, dom_error(r, "TypeError", "response body already consumed"));
   }
-  put(r, response, "bodyUsed", zx_boolean(1));
+  if (zx_truth(fn.heap->items[3])) {
+    put(r, response, "bodyUsed", zx_boolean(1));
+  }
   if (reader == RESPONSE_BLOB) {
     return zx_promise_resolve(r, result, body);
   }
@@ -234,35 +238,8 @@ static ZxValue response_read(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_promise_resolve(r, result, content);
 }
 
-/* Response headers resolve case-insensitively against the received fields. */
-static ZxValue response_headers(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                size_t count) {
-  (void)count;
-  ZxValue headers = fn.heap->items[0];
-  if (!count || args[0].type != ZX_STRING) {
-    return zx_null();
-  }
-  char *name = zx_to_utf8(r, args[0]);
-  for (char *c = name; *c; c++) {
-    *c = (char)tolower((unsigned char)*c);
-  }
-  ZxValue value = zx_get(r, headers, zx_utf8(r, name));
-  free(name);
-  return value.type == ZX_VOID ? zx_null() : value;
-}
-
-static ZxValue headers_object(ZxRuntime *r, const HttpResponse *reply, ZxValue init) {
-  ZxValue headers = zx_object(r, NULL, NULL, 0);
-  if (init.type == ZX_OBJECT) {
-    for (size_t i = 0; i < init.heap->length; i++) {
-      char *name = zx_to_utf8(r, init.heap->keys[i]);
-      for (char *c = name; *c; c++) {
-        *c = (char)tolower((unsigned char)*c);
-      }
-      put(r, headers, name, zx_text(r, init.heap->items[i]));
-      free(name);
-    }
-  }
+static ZxValue received_headers(ZxRuntime *r, const HttpResponse *reply) {
+  ZxValue headers = new_headers(r, zx_void(), 1);
   if (reply) {
     for (const char *line = reply->headers.data; line && *line;) {
       const char *newline = strchr(line, '\n');
@@ -279,34 +256,59 @@ static ZxValue headers_object(ZxRuntime *r, const HttpResponse *reply, ZxValue i
           *c = (char)tolower((unsigned char)*c);
         }
         const char *value = colon + 1 + strspn(colon + 1, " \t");
-        put(r, headers, name, zx_utf8_bytes(r, value, strcspn(value, "\r\n")));
+        if (strcmp(name, "set-cookie") && strcmp(name, "set-cookie2")) {
+          header_append(
+              r, header_list(headers), zx_utf8(r, name),
+              header_value(r, zx_utf8_bytes(r, value, strcspn(value, "\r\n"))));
+        }
         free(name);
       }
       line = newline ? newline + 1 : NULL;
     }
   }
-  ZxValue captures[] = {headers};
-  put(r, headers, "get", zx_native_closure(r, response_headers, captures, 1));
   return headers;
 }
 
+static ZxValue response_clone(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
 static ZxValue response_object(ZxRuntime *r, ZxValue address, int status, ZxValue body,
-                               ZxValue headers) {
+                               ZxValue headers, ZxValue reason, int has_body) {
   ZxValue response = zx_object(r, NULL, NULL, 0);
   put(r, response, "url", address);
+  put(r, response, "statusText", reason);
+  put(r, response, "type", zx_utf8(r, address.heap->length ? "basic" : "default"));
+  put(r, response, "redirected", zx_boolean(0));
+  ZxValue state[] = {response, body, zx_boolean(has_body)};
+  put(r, response, "clone", zx_native_closure(r, response_clone, state, 3));
   put(r, response, "status", zx_number(status));
   put(r, response, "ok", zx_boolean(status >= 200 && status < 300));
   put(r, response, "headers", headers);
   put(r, response, "bodyUsed", zx_boolean(0));
   for (int i = 0; i < RESPONSE_READERS; i++) {
-    ZxValue captures[] = {response, body, zx_number(i)};
+    ZxValue captures[] = {response, body, zx_number(i), zx_boolean(has_body)};
     put(r, response,
         i == RESPONSE_JSON   ? "json"
         : i == RESPONSE_BLOB ? "blob"
                              : blob_readers[i],
-        zx_native_closure(r, response_read, captures, 3));
+        zx_native_closure(r, response_read, captures, 4));
   }
   return response;
+}
+
+static ZxValue response_clone(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  (void)args;
+  (void)count;
+  ZxValue original = fn.heap->items[0];
+  if (zx_truth(field(r, original, "bodyUsed"))) {
+    dom_exception(r, "TypeError", "response body already consumed");
+  }
+  ZxValue url = field(r, original, "url");
+  ZxValue headers =
+      new_headers(r, field(r, original, "headers"), url.heap->length != 0);
+  return response_object(r, url, (int)field(r, original, "status").number,
+                         fn.heap->items[1], headers, field(r, original, "statusText"),
+                         zx_truth(fn.heap->items[2]));
 }
 
 static void multipart_text(FILE *stream, ZxRuntime *r, ZxValue item, int header) {
@@ -332,7 +334,19 @@ static ZxValue response_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *arg
   (void)fn;
   ZxValue body = count ? args[0] : zx_void();
   int status = 200;
+  ZxValue init = zx_void(), reason = zx_utf8(r, "");
   if (count > 1 && args[1].type == ZX_OBJECT) {
+    init = field(r, args[1], "headers");
+    ZxValue text = field(r, args[1], "statusText");
+    if (text.type != ZX_VOID) {
+      reason = zx_text(r, text);
+      for (size_t i = 0; i < reason.heap->length; i++) {
+        unsigned c = reason.heap->text[i];
+        if ((c < 32 && c != 9) || c == 127 || c > 255) {
+          dom_exception(r, "TypeError", "invalid HTTP status text");
+        }
+      }
+    }
     ZxValue code = field(r, args[1], "status");
     if (code.type != ZX_VOID) {
       if (code.type != ZX_NUMBER || !(code.number >= 200 && code.number < 600)) {
@@ -341,14 +355,37 @@ static ZxValue response_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *arg
       status = (int)code.number;
     }
   }
-  BlobData *content, *source = zx_userdata_data(body, &blob_class);
-  ZxValue blob =
-      new_blob(r, source ? field(r, body, "type") : zx_utf8(r, ""), &content);
-  if (body.type == ZX_USERDATA && body.heap->userdata_class == &form_data_class) {
-    ZxValue items = body.heap->items[0].heap->items[0];
-    char boundary[64];
+  int has_body = body.type != ZX_VOID && body.type != ZX_NULL;
+  if (has_body && (status == 204 || status == 205 || status == 304)) {
+    dom_exception(r, "TypeError", "status disallows a response body");
+  }
+  ZxValue headers = new_headers(r, init, 0), list = header_list(headers),
+          key = zx_utf8(r, "content-type");
+  ZxValue type = header_lookup(r, list, key);
+  int form = body.type == ZX_USERDATA && body.heap->userdata_class == &form_data_class;
+  char boundary[64];
+  if (form) {
     snprintf(boundary, sizeof boundary, "----ZXFormBoundary%016llx",
              (unsigned long long)(monotonic_ms() * 1000000));
+  }
+  if (type.type == ZX_NULL) {
+    type = zx_utf8(r, "");
+    if (form) {
+      type = zx_join_strings(r, zx_utf8(r, "multipart/form-data; boundary="),
+                             zx_utf8(r, boundary));
+    } else if (zx_userdata_data(body, &blob_class)) {
+      type = field(r, body, "type");
+    } else if (body.type == ZX_STRING) {
+      type = zx_utf8(r, "text/plain;charset=UTF-8");
+    }
+    if (type.heap->length) {
+      header_append(r, list, key, type);
+    }
+  }
+  BlobData *content;
+  ZxValue blob = new_blob(r, type, &content);
+  if (form) {
+    ZxValue items = body.heap->items[0].heap->items[0];
     size_t length = 0;
     char *bytes = NULL;
     FILE *stream = open_memstream(&bytes, &length);
@@ -373,8 +410,7 @@ static ZxValue response_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *arg
   } else if (body.type != ZX_VOID && body.type != ZX_NULL) {
     blob_part(r, content, body, 0);
   }
-  return response_object(r, zx_utf8(r, ""), status, blob,
-                         headers_object(r, NULL, count > 1 ? args[1] : zx_void()));
+  return response_object(r, zx_utf8(r, ""), status, blob, headers, reason, has_body);
 }
 
 #include "dom_abort.h"
@@ -467,8 +503,9 @@ static ZxValue window_fetch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     http_dispose(&reply);
     return zx_promise_reject(r, promise, dom_error(r, "TypeError", "Failed to fetch"));
   }
-  ZxValue response_headers = headers_object(r, &reply, zx_void());
-  ZxValue type = field(r, response_headers, "content-type");
+  ZxValue response_headers = received_headers(r, &reply);
+  ZxValue type =
+      header_lookup(r, header_list(response_headers), zx_utf8(r, "content-type"));
   BlobData *content;
   ZxValue payload =
       new_blob(r, type.type == ZX_STRING ? type : zx_utf8(r, ""), &content);
@@ -477,7 +514,11 @@ static ZxValue window_fetch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   int status = reply.status;
   http_dispose(&reply);
-  ZxValue response = response_object(r, address, status, payload, response_headers);
+  ZxValue response =
+      response_object(r, address, status, payload, response_headers, zx_utf8(r, ""),
+                      status != 204 && status != 205 && status != 304 &&
+                          !(method_value.type == ZX_STRING &&
+                            zx_same_value(method_value, zx_utf8(r, "HEAD"))));
   return zx_promise_resolve(r, promise, response);
 }
 

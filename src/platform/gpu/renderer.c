@@ -53,7 +53,9 @@ typedef struct {
 typedef struct {
   Tile *tiles;
   size_t count;
-  int ready;
+
+  enum { TEXTURE_PENDING, TEXTURE_DEFERRED, TEXTURE_READY } state;
+
   uint64_t hash, image;
   int width, height, mask;
   GpuImage *owner; /* a renewable image, whose pixels are only here */
@@ -73,7 +75,7 @@ typedef struct {
 typedef struct {
   uint64_t key;
   float bounds[4];
-  int first;
+  int first, texture;
 } VisibleQuad;
 
 enum { HISTORY = 4, KEPT = 64 };
@@ -91,6 +93,7 @@ struct GpuRenderer {
   GLuint vao, buffer;
   Texture *textures;
   size_t texture_count;
+  int has_deferred;
   Texture kept[KEPT]; /* images of earlier scenes, latest first */
   size_t kept_count;
   Texture *held; /* renewable images outside the scene that someone still holds */
@@ -658,7 +661,7 @@ static void textures_free(Texture *t, size_t n) {
 }
 
 static int texture_matches(const Texture *old, const GpuTexture *t) {
-  return old->ready && old->image == t->id && old->hash == t->hash &&
+  return old->state != TEXTURE_PENDING && old->image == t->id && old->hash == t->hash &&
          old->width == t->width && old->height == t->height && old->mask == t->mask;
 }
 
@@ -681,7 +684,7 @@ static int same_textures(const GpuRenderer *r, const GpuScene *s, int w, int h) 
 static int texture_take(Texture *out, Texture *from, size_t n, const GpuTexture *t) {
   for (size_t i = 0; i < n; i++) {
     Texture *old = &from[i];
-    if (texture_matches(old, t)) {
+    if (old->state == TEXTURE_READY && texture_matches(old, t)) {
       *out = *old;
       memset(old, 0, sizeof *old);
       return 1;
@@ -734,7 +737,8 @@ static void keep_images(GpuRenderer *r, double room) {
       }
       double bytes =
           (double)from[i].width * from[i].height * gpu_pixel_bytes(from[i].mask);
-      if (from[i].ready && from[i].image && count < KEPT && bytes <= room) {
+      if (from[i].state == TEXTURE_READY && from[i].image && count < KEPT &&
+          bytes <= room) {
         next[count++] = from[i];
         room -= bytes;
       } else {
@@ -781,7 +785,7 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   free(r);
 }
 
-static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
+static int match_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
   Texture *next = calloc(s->texture_count ? s->texture_count : 1, sizeof *next);
   if (!next) {
     return fail(r, "GPU texture table allocation failed");
@@ -794,23 +798,61 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
                         .height = t->height,
                         .mask = t->mask};
     if (!texture_take(&next[i], r->textures, r->texture_count, t) &&
-        !texture_take(&next[i], r->kept, r->kept_count, t)) {
-      texture_take(&next[i], r->held, r->held_count, t);
+        !texture_take(&next[i], r->kept, r->kept_count, t) &&
+        !texture_take(&next[i], r->held, r->held_count, t)) {
+      if (t->image && t->image->renewable && t->image->pixels && !t->image->fragment) {
+        next[i].state = TEXTURE_DEFERRED;
+      }
     }
   }
   keep_images(r, 2.0 * 4 * w * h);
   r->textures = next;
   r->texture_count = s->texture_count;
-  glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-  glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-  glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
-  glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+  return 1;
+}
+
+/* Moving scenes keep rows beyond the clip. Their images retain the source
+ * pixels until any visible quad needs them. Recheck on motion, even when the
+ * texture table is unchanged. Warm draws and stretched layers need all rows. */
+static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
+  int same = same_textures(r, s, w, h);
+  if (same) {
+    if (!r->has_deferred) {
+      return 1;
+    }
+  } else if (match_textures(r, s, w, h) < 0) {
+    return -1;
+  }
+  if (defer) {
+    int revealed = 0;
+    for (size_t i = 0; i < r->next_count; i++) {
+      int texture = r->next[i].texture;
+      if (texture >= 0 && r->textures[texture].state == TEXTURE_DEFERRED) {
+        r->textures[texture].state = TEXTURE_PENDING;
+        revealed = 1;
+      }
+    }
+    if (same && !revealed) {
+      return 1;
+    }
+  }
+  int unpacking = 0;
+  r->has_deferred = 0;
   for (size_t i = 0; i < s->texture_count; i++) {
     const GpuTexture *t = &s->textures[i];
-    Texture *out = &next[i];
-    if (out->ready) {
+    Texture *out = &r->textures[i];
+    if (out->state == TEXTURE_READY) {
       continue;
+    }
+    if (defer && out->state == TEXTURE_DEFERRED) {
+      r->has_deferred = 1;
+      continue;
+    }
+    out->state = TEXTURE_PENDING;
+    if (!unpacking) {
+      glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+      glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+      unpacking = 1;
     }
     if (t->width <= 0 || t->height <= 0 || r->texture_limit < 3) {
       return fail(r, "invalid scene texture dimensions or GPU limit");
@@ -873,7 +915,7 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
     if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
       return fail(r, "GPU scene texture upload failed");
     }
-    out->ready = 1;
+    out->state = TEXTURE_READY;
     if (t->image && t->image->renewable) {
       gpu_image_retain(t->image);
       out->owner = t->image;
@@ -883,8 +925,8 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
   return 1;
 }
 
-static int upload(GpuRenderer *r, const GpuScene *s, int w, int h) {
-  if (!same_textures(r, s, w, h) && upload_textures(r, s, w, h) < 0) {
+static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
+  if (upload_textures(r, s, w, h, defer) < 0) {
     return -1;
   }
   glBindBuffer(GL_ARRAY_BUFFER, r->buffer);
@@ -1048,7 +1090,9 @@ static int visible_quads(GpuRenderer *r, const GpuScene *s, const float *span, f
       float right = p[2] < box[2] ? p[2] : box[2];
       float bottom = p[3] < box[3] ? p[3] : box[3];
       if (right > x && bottom > y) {
-        r->next[r->next_count++] = (VisibleQuad){q->key, {x, y, right, bottom}, v};
+        int texture = b->kind == GPU_DRAW ? b->texture : -1;
+        r->next[r->next_count++] =
+            (VisibleQuad){q->key, {x, y, right, bottom}, v, texture};
       }
     }
   }
@@ -1290,9 +1334,10 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   if (fbo == 0 && r->host.damage_region) {
     r->host.damage_region(r->host.user, r->scissor);
   }
-  if (!r->uploaded_id || r->uploaded_id != s->id) {
+  if (!r->uploaded_id || r->uploaded_id != s->id || (fbo && r->has_deferred)) {
     uint64_t upload_started = frame_timing() ? timing_now() : 0;
-    if (upload(r, s, w, h) < 0) {
+    int defer = !fbo && s->motion_count && !s->stretched;
+    if (upload(r, s, w, h, defer) < 0) {
       r->uploaded_id = 0;
       r->previous_valid = r->history_count = 0;
       return -1;
@@ -1378,13 +1423,16 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
     if (!b->count) {
       continue;
     }
+    const Texture *texture =
+        b->kind == GPU_DRAW && b->texture >= 0 ? &r->textures[b->texture] : NULL;
+    if (texture && texture->state == TEXTURE_DEFERRED) {
+      continue;
+    }
     Clipping settled;
     settle_clips(s, b, sx, sy, w, h, &settled);
     if (settled.cut && !cut(r, &settled, h)) {
       continue;
     }
-    const Texture *texture =
-        b->kind == GPU_DRAW && b->texture >= 0 ? &r->textures[b->texture] : NULL;
     const GpuImage *image = texture ? s->textures[b->texture].image : NULL;
     if (image && image->fragment) {
       if (texture->count != 1) {
@@ -1444,7 +1492,7 @@ int gpu_renderer_warm(GpuRenderer *r, const GpuScene *s) {
   if (!r || !s) {
     return -1;
   }
-  if (r->drawn_id && r->drawn_id == s->id) {
+  if (r->drawn_id && r->drawn_id == s->id && !r->has_deferred) {
     return 0;
   }
   const GpuCapture *capture = &s->capture;

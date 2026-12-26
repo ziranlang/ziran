@@ -45,6 +45,7 @@ SUITES = {
     "javascript": ("JavaScript", "Test262 and global APIs", "Every pinned Test262 file counts, including files outside the strict SameValue adapter. ESNext and DOM declarations count separately and require their own cases. Each selected file runs on a pinned reference engine and then as .mjs through Ziran's JavaScript language support on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the assertion count the reference completed. V8 in the pinned Node judges every file first. Where V8 lacks a proposal or fails the file's own assertions, the pinned JavaScriptCore and then the pinned engine262 establish the count. Compiler rejections are failures. A file no reference engine completes is unresolved and receives no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
     "typescript": ("TypeScript", "TypeScript language","The inventory counts syntax, ESNext and DOM declarations, and every pinned conformance file. Type-only successes leave runtime APIs untested. Diagnostic samples are separate. The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
     "python": ("Python", "Python 3.13 compatibility", "This inventory combines 92 abstract grammar alternatives, public builtins and their members, standard library modules and members, Tkinter and ttk exports, and four selected packages. Each entry has equal weight. An untested entry earns no passing credit. A passing row means its listed examples matched CPython output. It makes no claim about untested methods or inputs. Tk examples use a private Linux display and run on the ZX interpreter and native executable. Other examples also run on the engine a web build picks for them: the portable JavaScript interpreter, or the C/Wasm runtime on a page in headless Chromium. An example that reads standard input always uses the portable interpreter. The compiler uses CPython to parse the source. Saved images run independently."),
+    "kotlin": ("Kotlin", "Kotlin grammar", "Each named parser rule counts once. A rule passes when its assigned programs match Kotlin/JVM 2.2.0 on the ZX interpreter, portable JavaScript interpreter and native executable. Multiple rules can share a program. This measures examples of syntax, not every alternative or standard library API."),
     "java": ("Java", "Java language","The inventory counts the most specific sections of chapters 3–18 of the Java SE 21 Language Specification. Each example runs on a reference JDK. Ziran compiles the same source to ZX and compares output on the ZX interpreter, portable JavaScript interpreter and native executable. A passing example covers only the behavior it exercises. Exported JDK types and their public and protected declarations count separately. libGDX has its own inventory."),
     "lua": ("Lua", "Lua language", "Each case compares output and exit status on ZX, native and browser C/Wasm with its reference interpreter. The manual inventory covers language sections, grammar alternatives, metamethods and standard libraries. LuaJIT adds separate extension checks. Exercising every entry does not establish full conformance or C ABI compatibility."),
     "libgdx": ("libGDX", "libGDX core API", "The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled through the ZX interpreter, native and Chromium paths against upstream Java. The portable JavaScript runtime joins when a web build picks it. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions."),
@@ -188,7 +189,7 @@ GROUPS = {
     'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
     'ui': ('UI', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter',
                   'love', 'libgdx', 'react', 'react-native', 'react-dom', 'mui', 'html', 'css')),
-    'languages': ('Languages', ('c', 'javascript', 'typescript', 'python', 'java', 'lua')),
+    'languages': ('Languages', ('c', 'javascript', 'typescript', 'python', 'java', 'kotlin', 'lua')),
     'system': ('System & platforms', ('argparse', 'android', 'android-ndk', 'linux', 'windows')),
 }
 REPORTS = {name: SUITES[name][0] for group, (_, names) in GROUPS.items()
@@ -201,7 +202,7 @@ REPORTS.update(android='Android', linux='Linux', behavior='Behavior checks', con
 # against. Shown as the entry's reference tag and offered as a filter.
 REFERENCE_TAGS = {
     'tcpip': 'IETF', 'ip': 'IETF', 'json': 'RFC 8259', 'xml': 'XML 1.0', 'c': 'C99', 'javascript': 'Test262',
-    'typescript': 'TypeScript', 'python': 'CPython', 'java': 'Java SE',
+    'typescript': 'TypeScript', 'python': 'CPython', 'java': 'Java SE', 'kotlin': 'Kotlin 2.2',
     'lua': 'Lua', 'libgdx': 'libGDX', 'raygui': 'raygui', 'direct2d': 'Direct2D',
     'raylib': 'raylib', 'love': 'LÖVE', 'xterm': 'xterm.js', 'marked': 'Marked',
     'three': 'three.js', 'html': 'HTML', 'css': 'CSS', 'react': 'React',
@@ -556,15 +557,15 @@ def capture(name):
         directories.append("tests/coverage/conformance")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
-    if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
+    if name in {"c", "java", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
         paths.add("tests/coverage/freeze.ts")
-    if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
+    if name in {"c", "java", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
         paths.add("tools/web/reader.c")
-    if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript"}:
+    if name in {"c", "java", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript"}:
         paths.add("tests/coverage/portable.ts")
-    if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript", "three"}:
+    if name in {"c", "java", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript", "three"}:
         paths.update({"tests/coverage/native.ts", "zx-runtime/portable.mk", "zx-runner/desktop.mk"})
-    if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript", "html"}:
+    if name in {"c", "java", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript", "html"}:
         paths.add("tools/compiler-cache.py")
         paths.update(f"modules/host/{file}" for file in ("services.c", "services.h", "c_service.c", "c_service.h"))
     if name in {"html", "css"}:
@@ -617,7 +618,7 @@ def capture(name):
         if name == "react-native":
             directories.append("src/platform/x11")
             paths.add("tests/coverage/compatibility/exports.json")
-    elif name in {"ip", "tcpip", "java", "python", "raylib", "raygui", "direct2d"}:
+    elif name in {"ip", "tcpip", "java", "kotlin", "python", "raylib", "raygui", "direct2d"}:
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/compiler", "src/zx", "src/ui/html", "src/platform/posix",
                         "src/platform/web", "modules/host"]
@@ -1890,7 +1891,7 @@ def section(name, suite, measured):
         backend_names["typescript/zx-libspreadsheet"] = "TypeScript · ZX · Linux libspreadsheet"
     if name in {"csv", "tsv", "yaml"}:
         backend_names["typescript/zx"] = "TypeScript · ZX"
-    if name in {"java", "python", "raylib", "raygui", "direct2d"}:
+    if name in {"java", "kotlin", "python", "raylib", "raygui", "direct2d"}:
         backend_label = "Stage"
         backend_names = {"compile": f"{label} to ZX", "zx": "ZX interpreter",
                          "portable": "Portable JavaScript interpreter", "native": "Native executable"}
@@ -2111,6 +2112,7 @@ def validated_capture(suite):
         "raylib": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "direct2d": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "c": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "kotlin": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "java": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},

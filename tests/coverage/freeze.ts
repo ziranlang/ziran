@@ -223,6 +223,7 @@ export function freeze(
   suite:
     | "c"
     | "java"
+    | "kotlin"
     | "python"
     | "raylib"
     | "raygui"

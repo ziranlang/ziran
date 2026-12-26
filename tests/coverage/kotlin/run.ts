@@ -1,0 +1,61 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { freeze } from "../freeze.ts";
+import { reference } from "./oracle.ts";
+
+export function kotlin(root: string, scratch: string, env: NodeJS.ProcessEnv) {
+  const dir = path.join(scratch, "kotlin");
+  fs.mkdirSync(dir, { recursive: true });
+  function run(file: string, args: string[]) {
+    return execFileSync(file, args, {
+      cwd: root,
+      env: { ...env, ZIRAN_ROOT: root },
+      encoding: "utf8",
+      timeout: 60000,
+      stdio: "pipe"
+    });
+  }
+  const programs = reference(dir);
+  const { compiler, runner, worker, native, finish } = freeze("kotlin", root, dir, run);
+  const results = programs.flatMap(({ id, rules, input, expected }) => {
+    const source = path.join(dir, `${id}.kt`),
+      image = path.join(dir, `${id}.zx`);
+    fs.writeFileSync(source, input);
+    const backends: Record<string, string> = {};
+    const errors: string[] = [];
+    function check(stage: string, execute: () => string) {
+      try {
+        const actual = execute();
+        if (stage !== "compile" && actual !== expected) {
+          throw Error(
+            `expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual.slice(0, 160))}`
+          );
+        }
+        backends[stage] = "pass";
+      } catch (error) {
+        backends[stage] = "fail";
+        errors.push(
+          `${stage}: ${String(error).replaceAll(dir, "<scratch>").slice(0, 350)}`
+        );
+      }
+    }
+    check("compile", () => run(compiler, ["source", source, "-o", image]));
+    if (backends.compile === "pass") {
+      check("zx", () => run(runner, [image]));
+      check("portable", () => run(process.execPath, [worker, image]));
+      check("native", () => run(native(image), []));
+    }
+    const status = errors.length ? ("fail" as const) : ("pass" as const);
+    return rules.map((rule) => ({
+      id: `${id}/${rule}`,
+      feature: `grammar/${rule}`,
+      status,
+      backends,
+      ...(errors.length ? { detail: errors.join("\n") } : {})
+    }));
+  });
+  return Object.assign(results, {
+    measurement: finish(programs.map((test) => test.expected))
+  });
+}

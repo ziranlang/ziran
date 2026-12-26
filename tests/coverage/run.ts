@@ -29,6 +29,7 @@ import { javascript } from "./javascript/run.ts";
 import { python } from "./python/run.ts";
 import { runPyLibSuite } from "./pylibs/run.ts";
 import { java } from "./java/run.ts";
+import { kotlin } from "./kotlin/run.ts";
 import { c } from "./c/run.ts";
 import { direct2d } from "./direct2d/run.ts";
 import { raylib } from "./raylib/run.ts";
@@ -157,6 +158,7 @@ const suiteNames = [
   "lua",
   "c",
   "java",
+  "kotlin",
   "python",
   "love",
   "libgdx",
@@ -1271,6 +1273,7 @@ try {
     c,
     python: () => python(root, scratch, env, only),
     java: () => java(root, scratch, env),
+    kotlin: () => kotlin(root, scratch, env),
     raylib: () => raylib(root, scratch, env),
     raygui: () => raylib(root, scratch, env, "raygui"),
     direct2d: () => direct2d(root, scratch, env),

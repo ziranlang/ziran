@@ -40,6 +40,7 @@
         "lua",
         "c",
         "java",
+        "kotlin",
         "python",
         "love",
         "libgdx",

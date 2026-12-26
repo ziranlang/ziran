@@ -1,0 +1,1060 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "kotlin",
+  "sources": [
+    {
+      "name": "Kotlin syntax grammar",
+      "version": "0f762a2314a9304e4b3fc386b1aceef1d56c7e4c",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4",
+      "sha256": "ad2ca8a1b82e5f6c583512281156f2dbb14a1d144f1a3ce341b5c781319520fc",
+      "license": "Kotlin specification, grammar rule identifiers"
+    }
+  ],
+  "features": [
+    {
+      "id": "grammar/kotlinFile",
+      "name": "kotlinFile",
+      "category": "general",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L11"
+    },
+    {
+      "id": "grammar/script",
+      "name": "script",
+      "category": "general",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L15"
+    },
+    {
+      "id": "grammar/shebangLine",
+      "name": "shebangLine",
+      "category": "general",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L19"
+    },
+    {
+      "id": "grammar/fileAnnotation",
+      "name": "fileAnnotation",
+      "category": "general",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L23"
+    },
+    {
+      "id": "grammar/packageHeader",
+      "name": "packageHeader",
+      "category": "general",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L27"
+    },
+    {
+      "id": "grammar/importList",
+      "name": "importList",
+      "category": "general",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L31"
+    },
+    {
+      "id": "grammar/importHeader",
+      "name": "importHeader",
+      "category": "general",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L35"
+    },
+    {
+      "id": "grammar/importAlias",
+      "name": "importAlias",
+      "category": "general",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L39"
+    },
+    {
+      "id": "grammar/topLevelObject",
+      "name": "topLevelObject",
+      "category": "general",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L43"
+    },
+    {
+      "id": "grammar/typeAlias",
+      "name": "typeAlias",
+      "category": "general",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L47"
+    },
+    {
+      "id": "grammar/declaration",
+      "name": "declaration",
+      "category": "general",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L51"
+    },
+    {
+      "id": "grammar/classDeclaration",
+      "name": "classDeclaration",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L61"
+    },
+    {
+      "id": "grammar/primaryConstructor",
+      "name": "primaryConstructor",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L69"
+    },
+    {
+      "id": "grammar/classBody",
+      "name": "classBody",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L73"
+    },
+    {
+      "id": "grammar/classParameters",
+      "name": "classParameters",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L77"
+    },
+    {
+      "id": "grammar/classParameter",
+      "name": "classParameter",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L81"
+    },
+    {
+      "id": "grammar/delegationSpecifiers",
+      "name": "delegationSpecifiers",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L85"
+    },
+    {
+      "id": "grammar/delegationSpecifier",
+      "name": "delegationSpecifier",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L89"
+    },
+    {
+      "id": "grammar/constructorInvocation",
+      "name": "constructorInvocation",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L97"
+    },
+    {
+      "id": "grammar/annotatedDelegationSpecifier",
+      "name": "annotatedDelegationSpecifier",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L101"
+    },
+    {
+      "id": "grammar/explicitDelegation",
+      "name": "explicitDelegation",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L105"
+    },
+    {
+      "id": "grammar/typeParameters",
+      "name": "typeParameters",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L109"
+    },
+    {
+      "id": "grammar/typeParameter",
+      "name": "typeParameter",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L113"
+    },
+    {
+      "id": "grammar/typeConstraints",
+      "name": "typeConstraints",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L117"
+    },
+    {
+      "id": "grammar/typeConstraint",
+      "name": "typeConstraint",
+      "category": "classes",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L121"
+    },
+    {
+      "id": "grammar/classMemberDeclarations",
+      "name": "classMemberDeclarations",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L127"
+    },
+    {
+      "id": "grammar/classMemberDeclaration",
+      "name": "classMemberDeclaration",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L131"
+    },
+    {
+      "id": "grammar/anonymousInitializer",
+      "name": "anonymousInitializer",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L138"
+    },
+    {
+      "id": "grammar/companionObject",
+      "name": "companionObject",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L142"
+    },
+    {
+      "id": "grammar/functionValueParameters",
+      "name": "functionValueParameters",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L149"
+    },
+    {
+      "id": "grammar/functionValueParameter",
+      "name": "functionValueParameter",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L153"
+    },
+    {
+      "id": "grammar/functionDeclaration",
+      "name": "functionDeclaration",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L157"
+    },
+    {
+      "id": "grammar/functionBody",
+      "name": "functionBody",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L166"
+    },
+    {
+      "id": "grammar/variableDeclaration",
+      "name": "variableDeclaration",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L171"
+    },
+    {
+      "id": "grammar/multiVariableDeclaration",
+      "name": "multiVariableDeclaration",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L175"
+    },
+    {
+      "id": "grammar/propertyDeclaration",
+      "name": "propertyDeclaration",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L179"
+    },
+    {
+      "id": "grammar/propertyDelegate",
+      "name": "propertyDelegate",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L189"
+    },
+    {
+      "id": "grammar/getter",
+      "name": "getter",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L193"
+    },
+    {
+      "id": "grammar/setter",
+      "name": "setter",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L198"
+    },
+    {
+      "id": "grammar/parametersWithOptionalType",
+      "name": "parametersWithOptionalType",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L203"
+    },
+    {
+      "id": "grammar/functionValueParameterWithOptionalType",
+      "name": "functionValueParameterWithOptionalType",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L207"
+    },
+    {
+      "id": "grammar/parameterWithOptionalType",
+      "name": "parameterWithOptionalType",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L211"
+    },
+    {
+      "id": "grammar/parameter",
+      "name": "parameter",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L215"
+    },
+    {
+      "id": "grammar/objectDeclaration",
+      "name": "objectDeclaration",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L219"
+    },
+    {
+      "id": "grammar/secondaryConstructor",
+      "name": "secondaryConstructor",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L226"
+    },
+    {
+      "id": "grammar/constructorDelegationCall",
+      "name": "constructorDelegationCall",
+      "category": "classMembers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L230"
+    },
+    {
+      "id": "grammar/enumClassBody",
+      "name": "enumClassBody",
+      "category": "enumClasses",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L236"
+    },
+    {
+      "id": "grammar/enumEntries",
+      "name": "enumEntries",
+      "category": "enumClasses",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L240"
+    },
+    {
+      "id": "grammar/enumEntry",
+      "name": "enumEntry",
+      "category": "enumClasses",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L244"
+    },
+    {
+      "id": "grammar/type",
+      "name": "type",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L250"
+    },
+    {
+      "id": "grammar/typeReference",
+      "name": "typeReference",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L254"
+    },
+    {
+      "id": "grammar/nullableType",
+      "name": "nullableType",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L259"
+    },
+    {
+      "id": "grammar/quest",
+      "name": "quest",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L263"
+    },
+    {
+      "id": "grammar/userType",
+      "name": "userType",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L268"
+    },
+    {
+      "id": "grammar/simpleUserType",
+      "name": "simpleUserType",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L272"
+    },
+    {
+      "id": "grammar/typeProjection",
+      "name": "typeProjection",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L276"
+    },
+    {
+      "id": "grammar/typeProjectionModifiers",
+      "name": "typeProjectionModifiers",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L281"
+    },
+    {
+      "id": "grammar/typeProjectionModifier",
+      "name": "typeProjectionModifier",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L285"
+    },
+    {
+      "id": "grammar/functionType",
+      "name": "functionType",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L290"
+    },
+    {
+      "id": "grammar/functionTypeParameters",
+      "name": "functionTypeParameters",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L294"
+    },
+    {
+      "id": "grammar/parenthesizedType",
+      "name": "parenthesizedType",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L298"
+    },
+    {
+      "id": "grammar/receiverType",
+      "name": "receiverType",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L302"
+    },
+    {
+      "id": "grammar/parenthesizedUserType",
+      "name": "parenthesizedUserType",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L306"
+    },
+    {
+      "id": "grammar/definitelyNonNullableType",
+      "name": "definitelyNonNullableType",
+      "category": "types",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L310"
+    },
+    {
+      "id": "grammar/statements",
+      "name": "statements",
+      "category": "statements",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L316"
+    },
+    {
+      "id": "grammar/statement",
+      "name": "statement",
+      "category": "statements",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L320"
+    },
+    {
+      "id": "grammar/label",
+      "name": "label",
+      "category": "statements",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L324"
+    },
+    {
+      "id": "grammar/controlStructureBody",
+      "name": "controlStructureBody",
+      "category": "statements",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L328"
+    },
+    {
+      "id": "grammar/block",
+      "name": "block",
+      "category": "statements",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L333"
+    },
+    {
+      "id": "grammar/loopStatement",
+      "name": "loopStatement",
+      "category": "statements",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L337"
+    },
+    {
+      "id": "grammar/forStatement",
+      "name": "forStatement",
+      "category": "statements",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L343"
+    },
+    {
+      "id": "grammar/whileStatement",
+      "name": "whileStatement",
+      "category": "statements",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L348"
+    },
+    {
+      "id": "grammar/doWhileStatement",
+      "name": "doWhileStatement",
+      "category": "statements",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L352"
+    },
+    {
+      "id": "grammar/assignment",
+      "name": "assignment",
+      "category": "statements",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L356"
+    },
+    {
+      "id": "grammar/semi",
+      "name": "semi",
+      "category": "statements",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L360"
+    },
+    {
+      "id": "grammar/semis",
+      "name": "semis",
+      "category": "statements",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L364"
+    },
+    {
+      "id": "grammar/expression",
+      "name": "expression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L370"
+    },
+    {
+      "id": "grammar/disjunction",
+      "name": "disjunction",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L374"
+    },
+    {
+      "id": "grammar/conjunction",
+      "name": "conjunction",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L378"
+    },
+    {
+      "id": "grammar/equality",
+      "name": "equality",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L382"
+    },
+    {
+      "id": "grammar/comparison",
+      "name": "comparison",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L386"
+    },
+    {
+      "id": "grammar/genericCallLikeComparison",
+      "name": "genericCallLikeComparison",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L390"
+    },
+    {
+      "id": "grammar/infixOperation",
+      "name": "infixOperation",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L394"
+    },
+    {
+      "id": "grammar/elvisExpression",
+      "name": "elvisExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L398"
+    },
+    {
+      "id": "grammar/elvis",
+      "name": "elvis",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L402"
+    },
+    {
+      "id": "grammar/infixFunctionCall",
+      "name": "infixFunctionCall",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L406"
+    },
+    {
+      "id": "grammar/rangeExpression",
+      "name": "rangeExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L410"
+    },
+    {
+      "id": "grammar/additiveExpression",
+      "name": "additiveExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L414"
+    },
+    {
+      "id": "grammar/multiplicativeExpression",
+      "name": "multiplicativeExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L418"
+    },
+    {
+      "id": "grammar/asExpression",
+      "name": "asExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L422"
+    },
+    {
+      "id": "grammar/prefixUnaryExpression",
+      "name": "prefixUnaryExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L426"
+    },
+    {
+      "id": "grammar/unaryPrefix",
+      "name": "unaryPrefix",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L430"
+    },
+    {
+      "id": "grammar/postfixUnaryExpression",
+      "name": "postfixUnaryExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L436"
+    },
+    {
+      "id": "grammar/postfixUnarySuffix",
+      "name": "postfixUnarySuffix",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L440"
+    },
+    {
+      "id": "grammar/directlyAssignableExpression",
+      "name": "directlyAssignableExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L448"
+    },
+    {
+      "id": "grammar/parenthesizedDirectlyAssignableExpression",
+      "name": "parenthesizedDirectlyAssignableExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L454"
+    },
+    {
+      "id": "grammar/assignableExpression",
+      "name": "assignableExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L458"
+    },
+    {
+      "id": "grammar/parenthesizedAssignableExpression",
+      "name": "parenthesizedAssignableExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L463"
+    },
+    {
+      "id": "grammar/assignableSuffix",
+      "name": "assignableSuffix",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L467"
+    },
+    {
+      "id": "grammar/indexingSuffix",
+      "name": "indexingSuffix",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L473"
+    },
+    {
+      "id": "grammar/navigationSuffix",
+      "name": "navigationSuffix",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L477"
+    },
+    {
+      "id": "grammar/callSuffix",
+      "name": "callSuffix",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L481"
+    },
+    {
+      "id": "grammar/annotatedLambda",
+      "name": "annotatedLambda",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L485"
+    },
+    {
+      "id": "grammar/typeArguments",
+      "name": "typeArguments",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L489"
+    },
+    {
+      "id": "grammar/valueArguments",
+      "name": "valueArguments",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L493"
+    },
+    {
+      "id": "grammar/valueArgument",
+      "name": "valueArgument",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L497"
+    },
+    {
+      "id": "grammar/primaryExpression",
+      "name": "primaryExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L501"
+    },
+    {
+      "id": "grammar/parenthesizedExpression",
+      "name": "parenthesizedExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L518"
+    },
+    {
+      "id": "grammar/collectionLiteral",
+      "name": "collectionLiteral",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L522"
+    },
+    {
+      "id": "grammar/literalConstant",
+      "name": "literalConstant",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L526"
+    },
+    {
+      "id": "grammar/stringLiteral",
+      "name": "stringLiteral",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L538"
+    },
+    {
+      "id": "grammar/lineStringLiteral",
+      "name": "lineStringLiteral",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L543"
+    },
+    {
+      "id": "grammar/multiLineStringLiteral",
+      "name": "multiLineStringLiteral",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L547"
+    },
+    {
+      "id": "grammar/lineStringContent",
+      "name": "lineStringContent",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L551"
+    },
+    {
+      "id": "grammar/lineStringExpression",
+      "name": "lineStringExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L557"
+    },
+    {
+      "id": "grammar/multiLineStringContent",
+      "name": "multiLineStringContent",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L561"
+    },
+    {
+      "id": "grammar/multiLineStringExpression",
+      "name": "multiLineStringExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L567"
+    },
+    {
+      "id": "grammar/lambdaLiteral",
+      "name": "lambdaLiteral",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L571"
+    },
+    {
+      "id": "grammar/lambdaParameters",
+      "name": "lambdaParameters",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L575"
+    },
+    {
+      "id": "grammar/lambdaParameter",
+      "name": "lambdaParameter",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L579"
+    },
+    {
+      "id": "grammar/anonymousFunction",
+      "name": "anonymousFunction",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L584"
+    },
+    {
+      "id": "grammar/functionLiteral",
+      "name": "functionLiteral",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L595"
+    },
+    {
+      "id": "grammar/objectLiteral",
+      "name": "objectLiteral",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L600"
+    },
+    {
+      "id": "grammar/thisExpression",
+      "name": "thisExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L604"
+    },
+    {
+      "id": "grammar/superExpression",
+      "name": "superExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L609"
+    },
+    {
+      "id": "grammar/ifExpression",
+      "name": "ifExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L614"
+    },
+    {
+      "id": "grammar/whenSubject",
+      "name": "whenSubject",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L621"
+    },
+    {
+      "id": "grammar/whenExpression",
+      "name": "whenExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L625"
+    },
+    {
+      "id": "grammar/whenEntry",
+      "name": "whenEntry",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L629"
+    },
+    {
+      "id": "grammar/whenCondition",
+      "name": "whenCondition",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L634"
+    },
+    {
+      "id": "grammar/rangeTest",
+      "name": "rangeTest",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L640"
+    },
+    {
+      "id": "grammar/typeTest",
+      "name": "typeTest",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L644"
+    },
+    {
+      "id": "grammar/tryExpression",
+      "name": "tryExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L648"
+    },
+    {
+      "id": "grammar/catchBlock",
+      "name": "catchBlock",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L652"
+    },
+    {
+      "id": "grammar/finallyBlock",
+      "name": "finallyBlock",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L656"
+    },
+    {
+      "id": "grammar/jumpExpression",
+      "name": "jumpExpression",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L660"
+    },
+    {
+      "id": "grammar/callableReference",
+      "name": "callableReference",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L669"
+    },
+    {
+      "id": "grammar/assignmentAndOperator",
+      "name": "assignmentAndOperator",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L673"
+    },
+    {
+      "id": "grammar/equalityOperator",
+      "name": "equalityOperator",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L681"
+    },
+    {
+      "id": "grammar/comparisonOperator",
+      "name": "comparisonOperator",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L688"
+    },
+    {
+      "id": "grammar/inOperator",
+      "name": "inOperator",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L695"
+    },
+    {
+      "id": "grammar/isOperator",
+      "name": "isOperator",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L700"
+    },
+    {
+      "id": "grammar/additiveOperator",
+      "name": "additiveOperator",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L705"
+    },
+    {
+      "id": "grammar/multiplicativeOperator",
+      "name": "multiplicativeOperator",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L710"
+    },
+    {
+      "id": "grammar/asOperator",
+      "name": "asOperator",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L716"
+    },
+    {
+      "id": "grammar/prefixUnaryOperator",
+      "name": "prefixUnaryOperator",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L721"
+    },
+    {
+      "id": "grammar/postfixUnaryOperator",
+      "name": "postfixUnaryOperator",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L729"
+    },
+    {
+      "id": "grammar/excl",
+      "name": "excl",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L735"
+    },
+    {
+      "id": "grammar/memberAccessOperator",
+      "name": "memberAccessOperator",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L740"
+    },
+    {
+      "id": "grammar/safeNav",
+      "name": "safeNav",
+      "category": "expressions",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L746"
+    },
+    {
+      "id": "grammar/modifiers",
+      "name": "modifiers",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L752"
+    },
+    {
+      "id": "grammar/parameterModifiers",
+      "name": "parameterModifiers",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L756"
+    },
+    {
+      "id": "grammar/modifier",
+      "name": "modifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L760"
+    },
+    {
+      "id": "grammar/typeModifiers",
+      "name": "typeModifiers",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L771"
+    },
+    {
+      "id": "grammar/typeModifier",
+      "name": "typeModifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L775"
+    },
+    {
+      "id": "grammar/classModifier",
+      "name": "classModifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L780"
+    },
+    {
+      "id": "grammar/memberModifier",
+      "name": "memberModifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L789"
+    },
+    {
+      "id": "grammar/visibilityModifier",
+      "name": "visibilityModifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L794"
+    },
+    {
+      "id": "grammar/varianceModifier",
+      "name": "varianceModifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L801"
+    },
+    {
+      "id": "grammar/typeParameterModifiers",
+      "name": "typeParameterModifiers",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L806"
+    },
+    {
+      "id": "grammar/typeParameterModifier",
+      "name": "typeParameterModifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L810"
+    },
+    {
+      "id": "grammar/functionModifier",
+      "name": "functionModifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L816"
+    },
+    {
+      "id": "grammar/propertyModifier",
+      "name": "propertyModifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L825"
+    },
+    {
+      "id": "grammar/inheritanceModifier",
+      "name": "inheritanceModifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L829"
+    },
+    {
+      "id": "grammar/parameterModifier",
+      "name": "parameterModifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L835"
+    },
+    {
+      "id": "grammar/reificationModifier",
+      "name": "reificationModifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L841"
+    },
+    {
+      "id": "grammar/platformModifier",
+      "name": "platformModifier",
+      "category": "modifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L845"
+    },
+    {
+      "id": "grammar/annotation",
+      "name": "annotation",
+      "category": "annotations",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L852"
+    },
+    {
+      "id": "grammar/singleAnnotation",
+      "name": "singleAnnotation",
+      "category": "annotations",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L856"
+    },
+    {
+      "id": "grammar/multiAnnotation",
+      "name": "multiAnnotation",
+      "category": "annotations",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L860"
+    },
+    {
+      "id": "grammar/annotationUseSiteTarget",
+      "name": "annotationUseSiteTarget",
+      "category": "annotations",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L864"
+    },
+    {
+      "id": "grammar/unescapedAnnotation",
+      "name": "unescapedAnnotation",
+      "category": "annotations",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L868"
+    },
+    {
+      "id": "grammar/simpleIdentifier",
+      "name": "simpleIdentifier",
+      "category": "identifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L875"
+    },
+    {
+      "id": "grammar/identifier",
+      "name": "identifier",
+      "category": "identifiers",
+      "url": "https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4#L926"
+    }
+  ],
+  "excluded": []
+}

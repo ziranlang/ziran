@@ -24,7 +24,7 @@ const rows = Array.from({ length: 64 }, (_, i) => {
 export default () => (
   <window title="Sliding rows" w={400} h={700}>
     <style>{`.row { display:flex; height:48px } .dot { width:24px; background:#edfabc; overflow:hidden }
-      .other + .other { color:red } .dark .dot { color:#114455 }`}</style>
+      :hover:not(*) { color:red } .other + .other { color:red } .dark .dot { color:#114455 }`}</style>
     <button
       id="step"
       onClick={() => {
@@ -43,6 +43,7 @@ export default () => (
       {tick.value}
     </div>
     <main
+      id="sliding"
       className={start.value >= 12 ? "dark" : "light"}
       style={start.value >= 8 ? "padding-left:8px" : "padding-right:8px"}
     >

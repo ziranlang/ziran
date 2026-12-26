@@ -2989,9 +2989,7 @@ public class ZxActivity extends ResultActivity {
                 pressX = touchX;
                 pressY = touchY;
                 dragFrom = null;
-            } else if (dragFrom == null
-                && (Math.abs(touchX - pressX) > touchSlop
-                    || Math.abs(touchY - pressY) > touchSlop))
+            } else if (dragFrom == null && outsideTap(touchX, touchY))
                 dragFrom = new float[] {touchX, touchY};
             float[] from = dragFrom;
             if (action == MotionEvent.ACTION_DOWN
@@ -3074,19 +3072,32 @@ public class ZxActivity extends ResultActivity {
         private final int fastestFling =
             android.view.ViewConfiguration.get(ZxActivity.this)
                 .getScaledMaximumFlingVelocity();
-        // A fast swipe may deliver only a press and lift. In that case Android
-        // can have no move samples from which to measure release speed.
-        private boolean onlyPress;
+        // A quick swipe can leave the tap area for the first time at lift.
+        private boolean insideTap;
+        // Shared by queued presses and moves. Only lifts carry their own velocity.
+        private final float[] noSpeed = new float[2];
+        private boolean outsideTap(float x, float y) {
+            return Math.abs(x - pressX) > touchSlop || Math.abs(y - pressY) > touchSlop;
+        }
         // How fast the finger moves when it lifts, in display pixels a second.
         private float[] speed(MotionEvent event, int action) {
-            float[] speed = new float[2];
+            float[] speed = action == MotionEvent.ACTION_UP ? new float[2] : noSpeed;
             if (action == MotionEvent.ACTION_DOWN) {
                 if (velocity != null)
                     velocity.recycle();
                 velocity = VelocityTracker.obtain();
-                onlyPress = true;
-            } else if (action != MotionEvent.ACTION_UP) {
-                onlyPress = false;
+                insideTap = true;
+            } else if (insideTap) {
+                // A real drag may have stopped before release. Respect zero
+                // velocity even when only the batched history shows the drag.
+                if (action != MotionEvent.ACTION_UP
+                    && (action != MotionEvent.ACTION_MOVE
+                        || outsideTap(event.getX(), event.getY())))
+                    insideTap = false;
+                for (int i = 0; insideTap && i < event.getHistorySize(); i++) {
+                    if (outsideTap(event.getHistoricalX(i), event.getHistoricalY(i)))
+                        insideTap = false;
+                }
             }
             if (velocity == null)
                 return speed;
@@ -3095,7 +3106,7 @@ public class ZxActivity extends ResultActivity {
                 velocity.computeCurrentVelocity(1000, fastestFling);
                 speed[0] = velocity.getXVelocity();
                 speed[1] = velocity.getYVelocity();
-                if (onlyPress && speed[0] == 0 && speed[1] == 0) {
+                if (insideTap && speed[0] == 0 && speed[1] == 0) {
                     long ms = event.getEventTime() - event.getDownTime();
                     float dx = event.getX() - pressX, dy = event.getY() - pressY;
                     // Limit the estimate to a short flick outside the tap area.

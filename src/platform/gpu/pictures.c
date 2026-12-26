@@ -479,6 +479,22 @@ static int large_photo_running(void) {
   return 0;
 }
 
+/* A single queue scan samples each moving list only once, even when a
+ * whole screen of its thumbnails finishes decoding together. */
+typedef struct {
+  float shift[WAYS + 1];
+  int sampled[WAYS + 1];
+} Positions;
+
+static float job_turn(const Job *job, Positions *positions, double now) {
+  int way = job->way;
+  if (way && !positions->sampled[way]) {
+    positions->shift[way] = way_shift(&work.ways[way - 1], now);
+    positions->sampled[way] = 1;
+  }
+  return turn(job, positions->shift[way]);
+}
+
 /* Called with the queue locked. All pictures on a slide share its position
  * for this selection. The next worker samples the slides again. */
 static Job *next_job(double now) {
@@ -486,8 +502,7 @@ static Job *next_job(double now) {
   Job *next = NULL;
   int best_group = 0;
   float best_turn = 0;
-  float shifts[WAYS + 1] = {0}; /* zero is for stationary pictures */
-  int sampled[WAYS + 1] = {1};
+  Positions positions = {0};
   for (Job *job = work.jobs; job; job = job->next) {
     if (job->state != Queued || !job->bytes) {
       continue;
@@ -507,11 +522,7 @@ static Job *next_job(double now) {
     if (next && group > best_group) {
       continue;
     }
-    if (!sampled[job->way]) {
-      shifts[job->way] = way_shift(&work.ways[job->way - 1], now);
-      sampled[job->way] = 1;
-    }
-    float order = turn(job, shifts[job->way]);
+    float order = job_turn(job, &positions, now);
     if (!next || group < best_group || order < best_turn ||
         (order == best_turn && job->id < next->id)) {
       next = job;
@@ -679,6 +690,7 @@ GpuImage *gpu_picture_ready_tile(void) {
   double now = milliseconds();
   Job *best = NULL;
   float nearest = 0;
+  Positions positions = {0};
   for (Job *job = work.jobs; job; job = job->next) {
     /* Only dynamic images. Packaged pictures can still need their CPU
      * pixels for tinting before the first scene has used them. */
@@ -687,7 +699,7 @@ GpuImage *gpu_picture_ready_tile(void) {
         (size_t)job->pixels->width * job->pixels->height > GPU_THUMBNAIL_PIXELS) {
       continue;
     }
-    float rank = turn(job, way_shift(&work.ways[job->way - 1], now));
+    float rank = job_turn(job, &positions, now);
     if (rank <= 0 && (!best || rank < nearest)) {
       best = job;
       nearest = rank;

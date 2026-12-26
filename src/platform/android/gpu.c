@@ -507,12 +507,7 @@ static void wait_for_gpu(void) {
 
 static void late(void *unused);
 
-/* Look again when the next scene is late while views move. */
-static void watch(const GpuHold *hold) {
-  double due = gpu.surface == EGL_NO_SURFACE
-                   ? 0
-                   : gpu_pace_after_swap(&gpu.pace, gpu.current, hold, &gpu.queue);
-  zx_executor_alarm(gpu.executor, due, late, NULL);
+static void prepare_tiles(double due) {
   if (!due || !gpu.queue.count || gpu.queue.behind) {
     return;
   }
@@ -521,7 +516,7 @@ static void watch(const GpuHold *hold) {
     return;
   }
   gpu.prepared_swap = swap;
-  /* Use at most two milliseconds of a quiet gap after presenting. Leave
+  /* Start transfers only in the first two milliseconds after presenting. Leave
    * half a tick free and check for new work between transfers. */
 #if ZIRAN_ANDROID_FRAME_TIMING
   uint64_t starts[4], ends[4];
@@ -563,6 +558,15 @@ static void watch(const GpuHold *hold) {
     }
   }
 #endif
+}
+
+/* Look again when the next scene is late while views move. */
+static void watch(const GpuHold *hold) {
+  double due = gpu.surface == EGL_NO_SURFACE
+                   ? 0
+                   : gpu_pace_after_swap(&gpu.pace, gpu.current, hold, &gpu.queue);
+  zx_executor_alarm(gpu.executor, due, late, NULL);
+  prepare_tiles(due);
 }
 
 static void late(void *unused) {

@@ -40,7 +40,7 @@ static struct {
   GpuQueue queue;
   GpuPace pace;
   GpuHold hold;
-  double interval;
+  double interval, prepared_swap;
   int touched, asked;
   int queued, finger_queued;
 #if ZIRAN_ANDROID_INPUT_TIMING
@@ -87,6 +87,43 @@ static int present(int force) {
   return 1;
 }
 
+static double now, cost;
+static int uploads, releases, interrupt_at;
+static double tile_clock(void) { return now; }
+static GpuImage *gpu_picture_ready_tile(void) { return (GpuImage *)&uploads; }
+static int gpu_renderer_prepare_tile(void *renderer, GpuImage *image) {
+  (void)renderer;
+  assert(image == (GpuImage *)&uploads);
+  now += cost;
+  if (++uploads == interrupt_at) gpu.finger_queued = 1;
+  return 1;
+}
+void gpu_image_release(GpuImage *image) { assert(image == (GpuImage *)&uploads); releases++; }
+#define zx_executor_clock tile_clock
+PREPARE_TILES
+#undef zx_executor_clock
+static void check_tiles(void) {
+  gpu.pace.interval = 16;
+  gpu.queue.count = 1;
+  gpu.queue.times[0] = now = 100;
+  prepare_tiles(116);
+  prepare_tiles(116);
+  assert(uploads == 4); // Only one batch per swap.
+  gpu.queue.times[0] = now = 116;
+  cost = 1;
+  prepare_tiles(132);
+  assert(uploads == 6);
+  gpu.queue.times[0] = now = 132;
+  prepare_tiles(140); // Half a tick left.
+  assert(uploads == 6);
+  gpu.queue.times[0] = now = 148;
+  interrupt_at = 7;
+  prepare_tiles(164);
+  assert(uploads == 7 && releases == 7);
+  gpu.finger_queued = 0;
+  gpu.queue.count = 0;
+}
+
 PRODUCTION
 
 static GpuScene *scene(int id) {
@@ -97,6 +134,7 @@ static GpuScene *scene(int id) {
 }
 static void barrier(void *unused) { (void)unused; }
 int main(void) {
+  check_tiles();
   android_gpu_submit(scene(1));
   pthread_mutex_lock(&gate);
   while (!entered) pthread_cond_wait(&changed, &gate);
@@ -148,7 +186,8 @@ def main():
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
         work = Path(directory)
         code, binary = work / "presentation.c", work / "presentation"
-        code.write_text(HARNESS.replace("PRODUCTION", production))
+        prepare = function(source, "static void prepare_tiles(")
+        code.write_text(HARNESS.replace("PREPARE_TILES", prepare).replace("PRODUCTION", production))
         subprocess.run([
             "cc", "-std=c99", "-D_GNU_SOURCE", "-O2", "-Wall", "-Wextra",
             "-Werror", "-pthread", "-Isrc", str(code),

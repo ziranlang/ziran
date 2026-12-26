@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ENV = {**os.environ, 'ZIRAN_ROOT': str(ROOT)}
 
 INVALID = {
+    'let async; for (async of [1]) {}': 'TS1106',
     'const o = { if };': '',
     'export async function f() { const await = 1; }': '',
     'function* g() { const yield_ = 1; var yield = 2; }': '',
@@ -36,6 +37,13 @@ INVALID = {
 }
 VALID = '''const o = { if: 1, async: 2, \\u0061b: 3 };
 const { if: when, async } = o;
+function escapedTarget() {
+  let async;
+  for (\\u0061sync of [40]) {}
+  for (as\\u0079nc of [async + 2]) {}
+  return async;
+}
+console.log(escapedTarget());
 let rest, first;
 [first, ...rest] = [1, 2, 3];
 ({ if: first, ...rest } = o);
@@ -79,7 +87,7 @@ def main():
         assert built.returncode == 0, built.stderr
         ran = subprocess.run([str(ROOT / 'build/ziran-run'), str(folder / 'good.zx')], env=ENV,
                              text=True, capture_output=True)
-        assert ran.stdout == '1 2 3 1 async,ab static 5 1\n1\n', (ran.stdout, ran.stderr)
+        assert ran.stdout == '42\n1 2 3 1 async,ab static 5 1\n1\n', (ran.stdout, ran.stderr)
     print(f'JavaScript early errors PASS: {len(INVALID)} programs refused')
 
 

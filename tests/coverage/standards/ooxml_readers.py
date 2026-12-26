@@ -4,6 +4,10 @@
 The cache holds the original ecma{1,2,4}.zip publications from office-pins.json.
 Ordinary measurements are offline. Schema declarations and observable reader
 contracts are separate, so opening a package cannot credit its entire schema.
+Run ooxml_properties.py CACHE to reproduce the property corpus from Parts 1 and 4.
+Property cases measure explicit attribute selection and value decoding in isolated
+OPC fragments. They do not establish style inheritance, layout, rendered appearance
+or full document validity. Only text cases compare the resulting document text.
 """
 import argparse
 from datetime import datetime, timezone
@@ -18,6 +22,7 @@ import zipfile
 
 import formats
 import office
+import ooxml_property_cases
 
 ROOT = formats.ROOT
 HERE = Path(__file__).resolve()
@@ -342,6 +347,8 @@ def inputs(path, native):
     files = [HERE, path, office.PINS, Path(office.__file__), HERE.with_name('refresh_formats.py'),
              Path(formats.__file__), ROOT / 'scripts/coverage_validation.py']
     if native:
+        files += [HERE.with_name('ooxml_properties.py'), HERE.with_name('ooxml_properties.jsonl'),
+                  HERE.with_name('ooxml_property_cases.py')]
         files += [ROOT / p for p in SOURCES + ['src/documents/ooxml.h', 'modules/spreadsheet/xml.h',
                   'modules/formula/engine.h', 'modules/zip/archive.h', 'modules/zip/deflate.h',
                   'modules/text/ziran_text.h']]
@@ -389,6 +396,7 @@ def execute(name, folder):
         state = 'pass' if actual == expected else 'fail'
         results.append(dict(id=feature, feature=feature, status=state, backends={'c99/native': state},
                             detail=f'Expected {expected!r}\nObserved {actual!r}'))
+    results.extend(ooxml_property_cases.measure(name, folder, SOURCES, ROOT, artifacts))
     return results, artifacts
 
 
@@ -403,7 +411,7 @@ def report(name, data, results, inputs, artifacts):
     formats.site.validation.validate_inventory(suite, data)
     measurement = dict(commit=formats.site.git('rev-parse', 'HEAD'), inputs=inputs,
                        generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-                       artifacts=artifacts, execution='Native C99 text reader' if results else 'Inventory only')
+                       artifacts=artifacts, execution='Native C99 text and explicit property readers' if results else 'Inventory only')
     return dict(suite=suite, measurement=measurement)
 
 

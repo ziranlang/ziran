@@ -3,7 +3,6 @@
 from hashlib import sha256
 from pathlib import Path
 import re
-import shlex
 import subprocess
 import sys
 import tomllib
@@ -11,7 +10,8 @@ import tomllib
 
 SDK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SDK / 'tools'))
-from desktop import DATA, icons, launcher, publish, mascot as publish_mascot
+from desktop import (DATA, desktop_command, exec_path, icons, launcher,
+                     mascot as publish_mascot, sections, upgrade_runner)
 
 MASCOT = SDK / 'site/assets/logo-capybara.png'
 
@@ -19,15 +19,10 @@ MASCOT = SDK / 'site/assets/logo-capybara.png'
 def mascot():
     publish_mascot(MASCOT)
     path = DATA / 'applications/org.ziran_lang.zx.desktop'
-    legacy = DATA / 'ziran/bootstrap/build/bin/zx'
-    if path.is_file() and not path.is_symlink() and not legacy.exists():
-        text = path.read_text()
-        if f'Exec={legacy} %f' in text.splitlines():
-            runner = str(SDK / 'ziran').replace('%', '%%').replace('"', r'\"')
-            text = text.replace(f'Exec={legacy} %f',
-                                f'Exec=env ZIRAN_DESKTOP_ID=org.ziran_lang.zx "{runner}" run %f', 1)
-            text = text.replace(f'TryExec={legacy}', f'TryExec={SDK / "ziran"}', 1)
-            launcher(path, text, 'org.ziran_lang.zx', 'org.ziran_lang.zx')
+    if path.is_file() and not path.is_symlink():
+        text = upgrade_runner(path.read_text(), SDK / 'ziran', path.stem, sdk=True)
+        if text is not None:
+            launcher(path, text, path.stem, path.stem)
 
 
 def check_id(name):
@@ -58,13 +53,7 @@ def install(manifest):
         if path.is_symlink() or not path.is_file():
             continue
         text = path.read_text(errors='replace')
-        command = re.search(r'(?m)^Exec=(.*)$', text)
-        if not command:
-            continue
-        try:
-            args = shlex.split(command[1])
-        except ValueError:
-            continue
+        _, args = desktop_command(text)
         if args != [runner, name]:
             wrapper = Path.home() / '.local/bin' / name
             if path.stem != name or args[:1] != [str(wrapper)] or not wrapper.is_file():
@@ -78,9 +67,8 @@ def install(manifest):
         path = apps / f'org.ziran_lang.{name}.desktop'
         if path.exists() or path.is_symlink():
             raise ValueError(f'unrelated desktop file exists: {path}')
-        command = runner.replace('%', '%%').replace('"', r'\"')
         text = (f'[Desktop Entry]\nType=Application\nName={title}\n'
-                f'Exec="{command}" {name}\nTerminal=false\nCategories=Utility;\n')
+                f'Exec={exec_path(runner)} {name}\nTerminal=false\nCategories=Utility;\n')
         matches.append((path, text))
     icons(source, name)
     for path, text in matches:
@@ -95,10 +83,10 @@ def legacy_sdl(name):
     if entry.is_symlink() or not entry.is_file() or not binary.is_file():
         raise ValueError(f'missing legacy installation: {name}')
     text = entry.read_text()
-    section = text.split('\n[', 1)[0]
+    section, _ = sections(text)
     if not section.startswith('[Desktop Entry]\n') or 'X-Kryon-Installed=true' not in section.splitlines():
         raise ValueError(f'unmanaged launcher: {entry}')
-    command, = re.findall(r'(?m)^Exec=(.+)$', section)
+    command, args = desktop_command(text)
     icon, = re.findall(r'(?m)^Icon=(.+)$', section)
     artwork = Path(icon)
     if not artwork.is_absolute():
@@ -108,7 +96,6 @@ def legacy_sdl(name):
     if not artwork.is_file():
         raise ValueError(f'missing artwork: {artwork}')
     directory = Path.home() / '.local/libexec/ziran-sdl-icon'
-    args = shlex.split(command)
     if len(args) == 3 and Path(args[0]).parent == directory and re.fullmatch('[0-9a-f]{64}', Path(args[0]).name):
         args = args[2:]
     if args != [str(binary)]:

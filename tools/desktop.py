@@ -3,6 +3,7 @@ from io import BytesIO
 import os
 from pathlib import Path
 import re
+import shlex
 import tempfile
 
 from PIL import Image
@@ -47,8 +48,53 @@ def mascot(source):
         icons(source, name, category, (16, 22, 24, 32, 48, 64, 128, 256, 512))
 
 
+def exec_path(binary):
+    escaped = str(binary).replace('%', '%%').replace('"', r'\"')
+    return f'"{escaped}"'
+
+
+def sections(text):
+    parts = re.split(r'(?m)(?=^\[(?!Desktop Entry\]))', text, maxsplit=1)
+    return parts[0], parts[1] if len(parts) == 2 else ''
+
+
+def desktop_command(text):
+    """Return the one main command. Desktop actions have independent identities."""
+    section, _ = sections(text)
+    commands = re.findall(r'(?m)^Exec=(.*)$', section)
+    if '[Desktop Entry]' not in section.splitlines() or len(commands) != 1:
+        return None, []
+    try:
+        return commands[0], shlex.split(commands[0])
+    except ValueError:
+        return None, []
+
+
+def upgrade_runner(text, binary, identity, *, sdk=False):
+    """Redirect only the retired bootstrap or a known SDK runner command."""
+    command, args = desktop_command(text)
+    legacy = DATA / 'ziran/bootstrap/build/bin/zx'
+    target = exec_path(binary)
+    if sdk:
+        target = f'env ZIRAN_DESKTOP_ID={identity} {target} run'
+    if command == f'{legacy} %f' and not (sdk and legacy.exists()):
+        previous = str(legacy)
+    elif not sdk and command == target + ' %f':
+        return text
+    elif (not sdk and len(args) == 5 and args[:2] == ['env', f'ZIRAN_DESKTOP_ID={identity}']
+          and Path(args[2]).name == 'ziran' and args[3:] == ['run', '%f']):
+        previous = args[2]
+    else:
+        return None
+    section, actions = sections(text)
+    section = re.sub(r'(?m)^Exec=.*$', lambda _: f'Exec={target} %f', section)
+    section = re.sub(r'(?m)^TryExec=' + re.escape(previous) + '$',
+                     lambda _: f'TryExec={binary}', section)
+    return section + actions
+
+
 def launcher(path, text, icon, identity):
-    first, *sections = re.split(r'(?m)(?=^\[(?!Desktop Entry\]))', text)
+    first, actions = sections(text)
     for key, value in [('Icon', icon), ('StartupWMClass', identity)]:
         first = re.sub(f'(?m)^{key}=.*\\n?', '', first).rstrip() + f'\n{key}={value}\n'
-    publish(path, (first + ''.join(sections)).encode())
+    publish(path, (first + actions).encode())

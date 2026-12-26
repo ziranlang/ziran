@@ -206,7 +206,9 @@ suite, CI, UI pixels, release or device install is implied.
 
 ## Source language CLI builds
 
-`languages-final.json` records the current nine cases on compiler `c0611a2`
+[Full results](language-results.md) include CPU, RSS, phases, module costs and the updated 2× comparison budgets. Audit the retained evidence with `python3 -B tests/benchmarks/platform-runners/compiler-speed-analysis/language-review.py`.
+
+`languages-final.json` records the fixed nine-case baseline on compiler `c0611a2`
 with the default C99 header guard optimization. `languages.json` preserves the
 previous capture. All 198 new images matched the earlier SHA-256 values for
 their respective inputs. Run from the SDK root with the compiler built and a

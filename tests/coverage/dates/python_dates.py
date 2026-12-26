@@ -80,6 +80,9 @@ def main():
         f"{len(results)} Python time/calendar members compared with CPython across {len(CASES)} programs"
     )
 
+    if any(r["status"] != "pass" for r in results.values()):
+        raise SystemExit("Date and time behavior differs from CPython")
+
 
 if __name__ == "__main__":
     main()

@@ -1,0 +1,32 @@
+# Dates and time coverage
+
+Run from the SDK root on Linux. The Python comparison uses CPython 3.13.5,
+python-dateutil 2.9.0 and the system IANA database (2026f in the saved run).
+Node 22.24.0 runs the calendar library oracles. The TypeScript comparison
+resolves its own Node 26.15.0 and TypeScript 7.0.2 pins.
+
+```sh
+refs=$(mktemp -d "$TMPDIR/date-oracles.XXXXXXXX")
+npm install --prefix "$refs" --ignore-scripts --no-audit --no-fund date-fns@4.1.0 dayjs@1.11.13 luxon@3.6.1
+python3 -m pip install --target "$refs" --no-deps pendulum==3.1.0
+PYTHONPATH="$refs" python3 tests/coverage/dates/run.py "$refs"
+python3 tests/coverage/dates/python_dates.py
+node --experimental-strip-types tests/coverage/dates/typescript.ts
+python3 scripts/site_dates.py
+PYTHONPATH=scripts python3 -m unittest test_site_dates
+```
+
+`run.py` compares applications importing the portable C99 time module with
+independent library outputs and fixed boundary expectations. Repeated expressions
+are executed once per host zone. The five library panels compare day and month
+arithmetic only. They do not test importing those packages in Ziran. The timezone
+comparison checks local wall time resolution using the host's IANA data against
+Python zoneinfo. Gaps must have no corresponding instant. Timestamp fractions
+are truncated to milliseconds. The date-only recurrence subset excludes BY rules
+and time-of-day expansion. The clock case checks ordering and progress, never an
+absolute epoch.
+
+Python and TypeScript panels retain every member of the relevant pinned
+inventories. Type checks are separate from execution in each detail table.
+Lua reuses the four operating system time entries from the saved language suite.
+These focused results do not rewrite historical language-wide measurements.

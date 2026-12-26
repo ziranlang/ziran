@@ -74,6 +74,21 @@ int main(void) {
     zxv_print(zx("FAIL gdx/arrays: assertion"));
     return 1;
   };
+  zx_method(text, "reverseCodePoints");
+  if (!zx_equal(zx_method(text, "toString"), "éZ😀á")) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  zx_method(text, "replaceFirst", "😀", "λ");
+  if (!zx_equal(zx_method(text, "toString"), "éZλá")) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  zx_method(text, "deleteAll", "Z");
+  if (!zx_equal(zx_method(text, "toString"), "éλá")) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/arrays -> modules/gdx/arrays.c"));
   return 0;
 }

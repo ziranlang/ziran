@@ -10,4 +10,14 @@ assert m.MathUtils.floor(-2.25) == -3, "m.MathUtils.floor(-2.25)"
 assert m.MathUtils.map(0, 10, 20, 40, 5) == 30, "m.MathUtils.map(0, 10, 20, 40, 5)"
 assert m.MathUtils.lerpAngleDeg(350, 10, 0.5) == 0, "m.MathUtils.lerpAngleDeg(350, 10, 0.5)"
 assert m.MathUtils.sinDeg(90) == 1, "m.MathUtils.sinDeg(90)"
+affine = m.Affine2()
+affine.setToTrnScl(4, -3, 2, 5)
+assert affine.det() == 10, "affine.det()"
+matrix = m.Matrix3()
+matrix.set(affine)
+assert matrix.det() == 10, "matrix.det()"
+matrix.translate(1, 2)
+assert matrix.getValues()[6] == 6, "matrix.getValues()[6]"
+assert matrix.getValues()[7] == 7, "matrix.getValues()[7]"
+assert affine.m02 == 4, "affine.m02"
 print("PASS gdx/math -> modules/gdx/math.c")

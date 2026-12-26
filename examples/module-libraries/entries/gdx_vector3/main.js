@@ -29,5 +29,34 @@ export function main() {
   if (!(vector.isZero() == true)) {
     throw new Error("vector.isZero()");
   }
+  const origin = m.Vector3(1, 2, 3);
+  const direction = m.Vector3(0, 3, 4);
+  const ray = m.Ray(origin, direction);
+  ray.getEndPoint(vector, 5);
+  if (!(vector.y == 5)) {
+    throw new Error("vector.y");
+  }
+  if (!(vector.z == 7)) {
+    throw new Error("vector.z");
+  }
+  const box = m.BoundingBox(vector, origin);
+  if (!(box.getHeight() == 3)) {
+    throw new Error("box.getHeight()");
+  }
+  if (!(box.contains(origin) == true)) {
+    throw new Error("box.contains(origin)");
+  }
+  const segment = m.Segment(origin, vector);
+  if (!(segment.len() == 5)) {
+    throw new Error("segment.len()");
+  }
+  const sphere = m.Sphere(origin, 2);
+  if (!(sphere.overlaps(m.Sphere(vector, 3)) == false)) {
+    throw new Error("sphere.overlaps(construct(m.Sphere, vector, 3))");
+  }
+  const plane = m.Plane(direction, -5);
+  if (!(plane.distance(direction) == 0)) {
+    throw new Error("plane.distance(direction)");
+  }
   print("PASS gdx/vector3 -> modules/gdx/vector3.c");
 }

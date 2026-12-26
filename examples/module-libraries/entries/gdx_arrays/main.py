@@ -28,4 +28,10 @@ assert text.charAt(2) == 56832, "text.charAt(2)"
 assert text.substring(1, 3) == "😀", "text.substring(1, 3)"
 text.append("é")
 assert text.toString() == "á😀Zé", "text.toString()"
+text.reverseCodePoints()
+assert text.toString() == "éZ😀á", "text.toString()"
+text.replaceFirst("😀", "λ")
+assert text.toString() == "éZλá", "text.toString()"
+text.deleteAll("Z")
+assert text.toString() == "éλá", "text.toString()"
 print("PASS gdx/arrays -> modules/gdx/arrays.c")

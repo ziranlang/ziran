@@ -10,6 +10,21 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_BoundingBox = zx_import("ziran/gdx/vector3", "BoundingBox");
+  zx_set(api, "BoundingBox", v_BoundingBox);
+  zxv_export("BoundingBox", v_BoundingBox);
+  Value v_Plane = zx_import("ziran/gdx/vector3", "Plane");
+  zx_set(api, "Plane", v_Plane);
+  zxv_export("Plane", v_Plane);
+  Value v_Ray = zx_import("ziran/gdx/vector3", "Ray");
+  zx_set(api, "Ray", v_Ray);
+  zxv_export("Ray", v_Ray);
+  Value v_Segment = zx_import("ziran/gdx/vector3", "Segment");
+  zx_set(api, "Segment", v_Segment);
+  zxv_export("Segment", v_Segment);
+  Value v_Sphere = zx_import("ziran/gdx/vector3", "Sphere");
+  zx_set(api, "Sphere", v_Sphere);
+  zxv_export("Sphere", v_Sphere);
   Value v_Vector3 = zx_import("ziran/gdx/vector3", "Vector3");
   zx_set(api, "Vector3", v_Vector3);
   zxv_export("Vector3", v_Vector3);

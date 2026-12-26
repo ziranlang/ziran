@@ -44,6 +44,44 @@ int main(void) {
     zxv_print(zx("FAIL gdx/vector3: assertion"));
     return 1;
   };
+  Value origin = zx_call(zx_import("ziran/gdx/vector3", "Vector3"), 1, 2, 3);
+  Value direction = zx_call(zx_import("ziran/gdx/vector3", "Vector3"), 0, 3, 4);
+  Value ray = zx_call(zx_import("ziran/gdx/vector3", "Ray"), origin, direction);
+  zx_method(ray, "getEndPoint", vector, 5);
+  if (!zx_equal(zx_get(vector, "y"), 5)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(vector, "z"), 7)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  Value box = zx_call(zx_import("ziran/gdx/vector3", "BoundingBox"), vector, origin);
+  if (!zx_equal(zx_method(box, "getHeight"), 3)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(box, "contains", origin), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  Value segment = zx_call(zx_import("ziran/gdx/vector3", "Segment"), origin, vector);
+  if (!zx_equal(zx_method(segment, "len"), 5)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  Value sphere = zx_call(zx_import("ziran/gdx/vector3", "Sphere"), origin, 2);
+  if (!zx_equal(zx_method(sphere, "overlaps",
+                          zx_call(zx_import("ziran/gdx/vector3", "Sphere"), vector, 3)),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  Value plane = zx_call(zx_import("ziran/gdx/vector3", "Plane"), direction, -5);
+  if (!zx_equal(zx_method(plane, "distance", direction), 0)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/vector3 -> modules/gdx/vector3.c"));
   return 0;
 }

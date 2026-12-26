@@ -10,8 +10,14 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_Affine2 = zx_import("ziran/gdx/math", "Affine2");
+  zx_set(api, "Affine2", v_Affine2);
+  zxv_export("Affine2", v_Affine2);
   Value v_MathUtils = zx_import("ziran/gdx/math", "MathUtils");
   zx_set(api, "MathUtils", v_MathUtils);
   zxv_export("MathUtils", v_MathUtils);
+  Value v_Matrix3 = zx_import("ziran/gdx/math", "Matrix3");
+  zx_set(api, "Matrix3", v_Matrix3);
+  zxv_export("Matrix3", v_Matrix3);
   zxv_export("Library", api);
 }

@@ -23,5 +23,25 @@ export function main() {
   if (!(m.MathUtils.sinDeg(90) == 1)) {
     throw new Error("m.MathUtils.sinDeg(90)");
   }
+  const affine = m.Affine2();
+  affine.setToTrnScl(4, -3, 2, 5);
+  if (!(affine.det() == 10)) {
+    throw new Error("affine.det()");
+  }
+  const matrix = m.Matrix3();
+  matrix.set(affine);
+  if (!(matrix.det() == 10)) {
+    throw new Error("matrix.det()");
+  }
+  matrix.translate(1, 2);
+  if (!(matrix.getValues()[6] == 6)) {
+    throw new Error("matrix.getValues()[6]");
+  }
+  if (!(matrix.getValues()[7] == 7)) {
+    throw new Error("matrix.getValues()[7]");
+  }
+  if (!(affine.m02 == 4)) {
+    throw new Error("affine.m02");
+  }
   print("PASS gdx/math -> modules/gdx/math.c");
 }

@@ -549,8 +549,12 @@ static void glide_checks(void) {
   n = node("yields");
   int press_x = n->x + 10, press_y = n->y + 150;
   assert(zx_ui_touch_down_on_frame(press_x, press_y));
+  /* Moving within touch slop and then yielding changes no bindings. */
+  unsigned long generation = zx_ui.runtime->jsx_generation;
   zx_ui_pointer_move(press_x, press_y + 2);
+  assert(zx_ui.runtime->jsx_generation == generation);
   assert(zx_ui_pointer_yield(press_x, press_y + 100, 0, 10));
+  assert(zx_ui.runtime->jsx_generation == generation);
   zx_ui_pan(0, -90);
   assert(inner->y == inner->max_y - 90 && outer->y == 0);
   zx_ui_pan_end(0, 0, 10, 1);

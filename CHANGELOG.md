@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Tiny finger movements before a scroll no longer rebuild controls whose move handlers report no change.
 - Page scripts receive window resize events and media query changes when a viewport changes size.
 - Python regular expressions expose flag operations, exception notes and formatted error arguments.
 - Use TCP and UDP over IPv4 and IPv6 with `ziran/tcpip`. Normalize addresses and check CIDR membership with `ziran/ip`.

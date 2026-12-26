@@ -33,6 +33,8 @@ export default () => (
           style="height:200px"
           pointerYields={true}
           onPointerDown={() => false}
+          onPointerMove={() => false}
+          onPointerCancel={() => false}
         >
           Gives way
         </div>

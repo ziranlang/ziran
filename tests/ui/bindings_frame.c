@@ -316,7 +316,11 @@ int main(int argc, char **argv) {
       if (repeat) {
         /* Keep the mounted style and leave unrelated navigation alone. */
         assert(!live_styles && !outside_styles && !outside_directions);
-      } else if (tick > 12) {
+      } else if (tick == 12) {
+        /* The first targeted edit after mounting changes text and progress,
+         * but the enclosing control has exactly its original selector inputs. */
+        assert(!live_styles);
+      } else {
         assert(live_styles);
       }
     }

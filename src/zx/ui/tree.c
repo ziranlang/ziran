@@ -876,14 +876,16 @@ static void build_style(int id, Node *node) {
   CssNode *css = &input->css;
   input->next_child = -1;
   /* Within a fixed mount, reuse only the initial style of the same node
-   * under an unchanged path. Linked selectors, interactions and frame
-   * overrides invalidate binding_pass. A partial pass never supplies the
+   * under an unchanged path. The initial mount and a previous binding edit
+   * both qualify. Linked selectors, interactions and frame overrides clear
+   * both flags. A partial pass never supplies the
    * preorder cursor or ancestry token of an ordinary tree build. */
   input->binding_pass = 0;
   if (building_bindings && styled_revision == css_revision()) {
     BindingBackup *previous = &binding_backup[id - binding_first];
     const StyleInput *old = &previous->input;
-    if (old->binding_pass && previous->node.parent == node->parent &&
+    if ((old->first_pass || old->binding_pass) &&
+        previous->node.parent == node->parent &&
         (id == binding_first ||
          (node->parent >= binding_first &&
           binding_backup[node->parent - binding_first].reused)) &&

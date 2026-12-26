@@ -88,7 +88,7 @@ typedef struct {
 
 enum { HISTORY = 4, KEPT = 64 };
 
-/* At most one MiB of RGBA storage, only while more images await upload. */
+/* At most one MiB of RGBA storage for pending uploads and scrolling. */
 enum { SPARES = 16 };
 
 typedef struct {
@@ -122,7 +122,7 @@ struct GpuRenderer {
   Texture *held; /* renewable images outside the scene that someone still holds */
   size_t held_count, held_capacity;
   Spare spare[SPARES];
-  size_t spare_count;
+  size_t spare_count, moving_tiles;
   Target layers[GPU_MAX_GROUPS], three, warm;
   VisibleQuad *previous, *next;
   uint64_t previous_capture;
@@ -790,13 +790,13 @@ static void hold(GpuRenderer *r, Texture *t, Retired *batch) {
 
 /* Small, single-tile pictures can share storage. Masks and fragment programs
  * use different formats or sampling rules. */
-static int can_recycle(const Texture *t, const GpuImage *image) {
-  return image && image->renewable && !image->fragment && !t->mask &&
-         (size_t)t->width * t->height <= GPU_THUMBNAIL_PIXELS;
+static int can_recycle(const GpuImage *image) {
+  return image && image->renewable && !image->fragment && !image->mask &&
+         (size_t)image->width * image->height <= GPU_THUMBNAIL_PIXELS;
 }
 
-/* A live picture keeps its texture. Once its last reference is gone, detach
- * only the storage needed for pending uploads and release the picture. */
+/* A live picture keeps its texture. Only reuse storage after the last
+ * reference is gone, and always release the picture itself. */
 static void sweep(GpuRenderer *r, size_t limit) {
   Retired batch = {0};
   while (r->spare_count > limit) {
@@ -810,7 +810,7 @@ static void sweep(GpuRenderer *r, size_t limit) {
       continue;
     }
     if (r->spare_count < SPARES && r->spare_count < limit && !t->tile_count &&
-        can_recycle(t, t->owner)) {
+        can_recycle(t->owner)) {
       r->spare[r->spare_count++] = (Spare){t->storage.whole, t->width, t->height};
       t->storage.whole = 0;
     }
@@ -822,7 +822,11 @@ static void sweep(GpuRenderer *r, size_t limit) {
 
 void gpu_renderer_sweep(GpuRenderer *r) {
   if (r) {
-    sweep(r, r->deferred_count);
+    /* The previous scene releases its tiles after drawing the new one.
+     * During motion, keep room for the next row even if this draw used
+     * the last pending tile. A memory trim always clears the pool. */
+    size_t limit = r->deferred_count;
+    sweep(r, r->moving_tiles > limit ? r->moving_tiles : limit);
   }
 }
 
@@ -919,11 +923,15 @@ static int match_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
   reuse_textures(s, next, wanted, r->kept, r->kept_count);
   reuse_textures(s, next, wanted, r->held, r->held_count);
   r->deferred_count = 0;
+  r->moving_tiles = 0;
   for (size_t i = 0; i < s->texture_count; i++) {
+    const GpuTexture *t = &s->textures[i];
+    if (s->motion_count && r->moving_tiles < SPARES && can_recycle(t->image)) {
+      r->moving_tiles++;
+    }
     if (next[i].state == TEXTURE_READY) {
       continue;
     }
-    const GpuTexture *t = &s->textures[i];
     next[i] = (Texture){.hash = t->hash,
                         .image = t->id,
                         .width = t->width,
@@ -949,7 +957,7 @@ static int match_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
 /* Refill a whole retired tile. Its dimensions, mapping and GL parameters
  * already match. A new picture always replaces every pixel before drawing. */
 static int refill(GpuRenderer *r, Texture *out, const GpuTexture *t) {
-  if (!can_recycle(out, t->image)) {
+  if (!can_recycle(t->image)) {
     return 0;
   }
   for (size_t i = 0; i < r->spare_count; i++) {
@@ -1111,6 +1119,9 @@ static int finish_textures(GpuRenderer *r, const GpuScene *s, int head) {
  * stretched layers also need every row beyond the scrolling clip. */
 static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
   int same = same_textures(r, s, w, h);
+  if (!s->motion_count) {
+    r->moving_tiles = 0;
+  }
 #if ZIRAN_ANDROID_FRAME_TIMING
   if (same) {
     /* A retained scene has no retirement work. Clear every boundary even

@@ -1,0 +1,97 @@
+{
+  "pin": {
+    "android_version": "17",
+    "api_level": "37.0",
+    "class_files": 6440,
+    "jar_bytes": 43044472,
+    "packages": 299,
+    "platform": "android-37.0",
+    "platform_revision": 2,
+    "reference": {
+      "constructor": 5645,
+      "field": 32797,
+      "method": 54641,
+      "type": 6435
+    },
+    "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "uncounted_classes": 5
+  },
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "reference": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "metric": "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
+  "total": 99518,
+  "verified": 240,
+  "batches": [
+    {
+      "id": "AndroidBatch0",
+      "sha256": "5a79f5bb5a4e94e8fc76a9ca9d364f876e7e942b03da4c313f04de3266aa644a",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch1",
+      "sha256": "66283daa3b6a029a3dfe45e29d3e94dc1c4a64fba989674ffe68594d52debacd",
+      "count": 80
+    }
+  ],
+  "capture_sha256": "728c40345091b6d54375f0268e72649c75e7d8d4212412eb1e9fdef532e2695a",
+  "artifacts": {
+    "compiler": "054fdb2062603b499c31a939ba55369bcc62bca59df2d264544408fb4af0cfbf",
+    "runner": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
+    "worker": "1b1416ff272288b1522669c5a2b0c31e5500129df4f71347c51a2d02c6544b05",
+    "native_runtime": "9dd6971768c5710344ecf5433d05e9534369a3720b977bf5e2dc12f2225599c8",
+    "native_headers": "08efd1066e1a61fbfb11d74e45b2cde9c850895c63c809fce64743869d9e9a5e",
+    "reference": "78e1be958f5fb10e2f09fa2cf01679b6dafa9655d423db913f5bfb26c87a97fb"
+  },
+  "samples_ns": {
+    "reference": [
+      50539811,
+      40631591,
+      43394424,
+      48513873,
+      42346928,
+      44523826,
+      55183126,
+      42762601,
+      52603968
+    ],
+    "zx": [
+      6627205,
+      5055970,
+      6859056,
+      5775312,
+      6131153,
+      5873883,
+      5941013,
+      5311350,
+      5576852
+    ],
+    "portable": [
+      97189754,
+      92152087,
+      95555289,
+      89040085,
+      94482665,
+      93276700,
+      94591506,
+      94287562,
+      92139027
+    ],
+    "native": [
+      5844682,
+      5650701,
+      5744952,
+      4139205,
+      6627245,
+      5900192,
+      5599721,
+      3807644,
+      5486150
+    ]
+  },
+  "median_ns": {
+    "reference": 44523826,
+    "zx": 5873883,
+    "portable": 94287562,
+    "native": 5650701
+  }
+}

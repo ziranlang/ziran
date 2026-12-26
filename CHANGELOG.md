@@ -2,7 +2,7 @@
 ## [Unreleased]
 - Page scripts can read, prioritize and remove more CSS shorthands and their legacy aliases.
 - ZX folds constant arithmetic and removes redundant integer operations. Native builds reuse typed register values. The compiler resolves repeated package imports once per compilation.
-- Compare Java Swing containers and list models, AWT values, XML documents, large numbers and calendar operations with JDK 21. Resolve more Android SDK constants, check BLE heart rate packets and compare math and libc behavior against Android NDK code on x86, x86-64 and ARMv7.
+- Compare Java Swing containers and list models, AWT values, XML documents, large numbers and calendar operations with JDK 21. Resolve Android SDK class literals and more constants, including exact long values, check BLE heart rate packets and compare math and libc behavior against Android NDK code on x86, x86-64 and ARMv7.
 - Compile Kotlin programs and scripts to ZX with delegation, generics, constructors and exception handling. Compare their behavior with Kotlin/JVM in the [grammar report](https://ziran-lang.org/coverage/kotlin).
 - HTML pages can measure wrapped selections, joined Arabic letters and mixed-direction text across spans with Range and locate the caret with `document.caretPositionFromPoint()`. They receive `visibilitychange` and update `document.hidden` when their Linux window hides or returns. Page scripts receive window resize events and media query changes when a viewport changes size. Page and worker scripts can identify message ports, combine abort signals, set timeouts and handle the original cancellation reason.
 - Width-dependent views can avoid a second build when their initial width matches layout.

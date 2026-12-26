@@ -1,0 +1,92 @@
+{
+  "pin": {
+    "android_version": "17",
+    "api_level": "37.0",
+    "class_files": 6440,
+    "jar_bytes": 43044472,
+    "packages": 299,
+    "platform": "android-37.0",
+    "platform_revision": 2,
+    "reference": {
+      "constructor": 5645,
+      "field": 32797,
+      "method": 54641,
+      "type": 6435
+    },
+    "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "uncounted_classes": 5
+  },
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "reference": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "metric": "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
+  "total": 99518,
+  "verified": 160,
+  "batches": [
+    {
+      "id": "AndroidBatch0",
+      "sha256": "28a146ec4a2124eb8ebedeaeba31ff1354ac4bf5c5d0455236f2bf0cf482750a",
+      "count": 160
+    }
+  ],
+  "capture_sha256": "7c19f7cbcdaf08cf752c4a3e92bcabef0dcfadcec01eead014da976039aed74b",
+  "artifacts": {
+    "compiler": "88f243ace4890322f78338f1e6e61a447d60cc380a01d3453dbc7aa45e9faff0",
+    "runner": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
+    "worker": "1b1416ff272288b1522669c5a2b0c31e5500129df4f71347c51a2d02c6544b05",
+    "native_runtime": "9dd6971768c5710344ecf5433d05e9534369a3720b977bf5e2dc12f2225599c8",
+    "native_headers": "2c62128ac2f7e65ff4b88c1e595473f73c57b91ae239e3f73671c29c34830854",
+    "reference": "c87ff3b4d32ffe94222b7ef7af4c075161176e0140c0b17afd941a7abd851620"
+  },
+  "samples_ns": {
+    "reference": [
+      67390960,
+      62351963,
+      57820596,
+      61408859,
+      55367016,
+      70553434,
+      67009940,
+      77245597,
+      62271453
+    ],
+    "zx": [
+      5596481,
+      5144729,
+      9450196,
+      5606932,
+      5515531,
+      5446371,
+      6360534,
+      6319464,
+      5816372
+    ],
+    "portable": [
+      100507195,
+      99071339,
+      109876200,
+      103182394,
+      108795916,
+      109587769,
+      109725008,
+      102990653,
+      99225370
+    ],
+    "native": [
+      6643605,
+      6763245,
+      7398866,
+      8680472,
+      6642454,
+      7801898,
+      8174781,
+      6004463,
+      6706215
+    ]
+  },
+  "median_ns": {
+    "reference": 62351963,
+    "zx": 5606932,
+    "portable": 103182394,
+    "native": 6763245
+  }
+}

@@ -244,3 +244,5 @@ Promise<string>	function defer<T>(x: () => Promise<T>): Promise<T> { return x();
 "v" | null	let y = o.kind !== "u" ? o.kind : null;
 "v"	if (o.kind === "u") return; let y = o.kind;
 1 | 2	function many<T extends number>(...x: T[]): T { return x[0]!; } let y = many(1, 2);
+Merged	let y = Merged.Red; y = Merged.Blue; const z: Merged = y;
+Palette.Color	let y = Palette.Color.Green; y = Palette.Color.Red; const z: Palette.Color = y;

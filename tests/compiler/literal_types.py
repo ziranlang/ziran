@@ -20,6 +20,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 START = '''type K = "u" | "v"; enum E { A = "a", B = "b" }
+namespace Merged { export class Point {} } enum Merged { Red, Blue }
+namespace Palette { export enum Color { Red = "r", Blue = "b" } }
+namespace Palette { export enum Color { Green = "g" } }
 declare const c: boolean, k: K, q: K | null, s: string, o: { kind: K }, list: K[];
 declare function f(): K; declare function id<T>(x: T): T; declare function first<T>(x: T[]): T;
 const cst = { mode: "on", list: ["a", "b"] } as const;
@@ -27,7 +30,7 @@ const cst = { mode: "on", list: ["a", "b"] } as const;
 
 
 def program(lines, never):
-    """One function for each declaration, from the fifth line on."""
+    """One function for each declaration, after the shared declarations."""
     uses = 'function no(): never { return y; }' if never else 'function read(): %s { return y; } function write(v: %s) { y = v; }'
     body = [f'function test{n}(): void {{ {declaration} {uses if never else uses % (kind, kind)} }}'
             for n, (kind, declaration) in enumerate(lines)]
@@ -71,7 +74,7 @@ def main():
     lines = [line.split('\t') for line in (Path(__file__).with_suffix('.txt')).read_text().splitlines() if line]
     checkers = {'ziran': [ROOT / 'build/ziran-compile', 'check']}
     if '--tsc' in sys.argv[1:]:
-        checkers['tsc'] = [ROOT / 'node_modules/.bin/tsc', '--noEmit', '--strict', '--ignoreConfig', '--target', 'esnext', '--types', '']
+        checkers['tsc'] = ['node', ROOT / 'node_modules/typescript-reference/lib/tsc.js', '--noEmit', '--strict', '--ignoreConfig', '--target', 'esnext', '--types', '']
     failed = 0
     with tempfile.TemporaryDirectory(dir=ROOT / 'build') as folder:
         for name, command in checkers.items():

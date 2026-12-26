@@ -343,7 +343,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         if name == 'compression':
             catalog.update(compression_cards(suite))
         else:
-            catalog[name] = catalog_suite_card(name, suite)
+            catalog[name] = catalog_suite_card(name, suite, measured)
         if refresh_all or len(suite['features']) != saved_count:
             write_suite(name, suite, measured)
     for key, label, total, scope, reference in site_compatibility.platform_inventories():
@@ -1429,7 +1429,7 @@ def lua_breakdown(suite):
     return '<p>' + '<br>'.join(rows) + '</p>'
 
 
-def catalog_suite_card(name, suite):
+def catalog_suite_card(name, suite, measured=None):
     label = SUITES[name][0]
     category = next(key for key, (_, names) in GROUPS.items() if name in names)
     url, version = suite_reference_target(name, suite)
@@ -1439,6 +1439,21 @@ def catalog_suite_card(name, suite):
     if name == 'lua':
         manual, _, jit = lua_references(suite)
         scope = f'{manual} + {jit}'
+    if category == 'languages' and measured is not None:
+        if name == 'lua':
+            _, interpreter, jit = lua_references(suite)
+            scope = f'{interpreter} + {jit}'
+        elif name == 'typescript':
+            scope = f'TypeScript {version}'
+        elif name == 'kotlin':
+            scope = f'{REFERENCE_TAGS[name]} · {version[:12]}'
+        else:
+            scope = version
+        if suite.get('previous_inventory'):
+            scope += ' · Inventory only'
+        else:
+            kind = 'Archived' if measured.get('archived_toolchain') else 'Measured'
+            scope += f" · {kind} {measured['generated_at'][:10]}"
 
     def result_link(state, text):
         return evidence_ui.link(name, text, state=state)
@@ -1531,7 +1546,7 @@ def catalog_page(catalog):
     return (f'<header class="catalog-hero">\n'
             f'  <div>\n    <p class="eyebrow">Ziran SDK</p>\n'
             f'    <h1>Compatibility coverage</h1>\n'
-            f'    <p class="catalog-lead">Saved results include behavior checks and export inventories. '
+            f'    <p class="catalog-lead">Each language has its own measurement date. Package checks are reported separately. '
             f'Legacy runtimes can pass these checks. Portable frontend and module support '
             f'remains unverified. <a href="/coverage/method">How to read results</a></p>\n  </div>\n'
             f'  <div class="catalog-panel">\n    <div class="catalog-stats">\n'

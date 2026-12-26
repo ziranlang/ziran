@@ -489,9 +489,11 @@ def refresh():
         re.S,
     ):
         catalog[match[1]] = match[0]
-    catalog["datetime"] = site.catalog_suite_card(
-        "datetime", site.read_snapshot("datetime")["datetime"]
-    )
+    # Rebuild language cards from their own saved reports. A focused date run
+    # must never replace language totals or their measurement timestamps.
+    for name in ("datetime", *site.GROUPS["languages"][1]):
+        snapshot = site.read_snapshot(name)
+        catalog[name] = site.catalog_suite_card(name, snapshot[name], snapshot["measurements"][name])
     publish(
         catalog, site.catalog_card, site.reference_tag_anchor, site.write_page, site.coverage_ring
     )

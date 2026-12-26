@@ -1,14 +1,13 @@
 """Balanced real editor trials. Retain rejected pairs and per-process rollups."""
 import gzip
 import json
-import math
 import os
 import random
-import statistics
+from pathlib import Path
 import sys
 from baseline import HERE, HOST, IMAGES, ROOT, digest
 
-OUT = HERE / 'results/editor'
+OUT = Path(os.environ.get('ZX_EDITOR_OUT', HERE / 'results/editor'))
 SEED = 28467
 
 
@@ -27,20 +26,20 @@ def measure(order, repeats):
     pilot.fixture, pilot.check = fixture, check
     os.umask(0o077)
     OUT.mkdir(parents=True, exist_ok=True)
-    assert b'ZX_BENCH_BORROW_GUEST' in HOST.read_bytes()
+    host = HOST.read_bytes()
+    if b'ZX_BENCH_BORROW_GUEST' not in host or host.count(IMAGES[-1].read_bytes()) != 1:
+        raise ValueError('expected selector host with one matching Workbook guest')
+    del host
     fixed = fingerprints(order)
     log = OUT / (order+'.jsonl')
     previous = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
     assert all(x['inputs'] == fixed and x['planned'] == repeats for x in previous)
     raw = OUT / (order+'.jsonl.gz')
-    if raw.exists():
-        with gzip.open(raw, 'rt') as stream:
-            observed = {json.loads(line)['run'] for line in stream}
-        expected = {r['run'] for x in previous for r in x['arms'].values()}
-        if observed - expected:
-            raise ValueError('unpaired rollups left by interrupted run')
-    elif previous:
-        raise ValueError('missing rollups')
+    if previous:
+        from paired_audit import review
+        review(log)
+    elif raw.exists():
+        raise ValueError('rollups without a paired trial log')
     rng = random.Random(SEED)
     # Balance which loader goes first within each launch order.
     first = [0] * repeats
@@ -82,21 +81,12 @@ def measure(order, repeats):
 
 
 def summary(path):
-    rows = [json.loads(x) for x in path.read_text().splitlines()]
-    keep = [x['arms'] for x in rows if not x['reject']]
-    print(path.stem, len(keep), 'accepted of', len(rows))
-    if not keep:
-        return
-    for key in ['recalc', 'undo-save', 'idle', *sorted(keep[0]['eager']['startup'])]:
-        def values(mode):
-            return [r[mode]['startup'][key]['frame_ms'] if len(key)==1 else r[mode]['pss'][key] for r in keep]
-        a, b = values('eager'), values('borrowed')
-        diff = [x-y for x,y in zip(a,b)]
-        rng = random.Random(SEED)
-        boots = sorted(statistics.median(rng.choices(diff,k=len(diff))) for _ in range(10000))
-        print(key, 'medians', statistics.median(a), statistics.median(b), 'paired saved', round(statistics.median(diff),2),
-              'CI', round(boots[249],2), round(boots[9749],2), 'worst', round(min(diff),2),
-              'p95', *(sorted(x)[math.ceil(len(x)*.95)-1] for x in (a,b)))
+    from paired_audit import review
+    report = review(path)
+    print(path.stem, report['accepted'], 'accepted of', report['attempts'])
+    for key, values in report['metrics'].items():
+        print(key, 'medians', *values['medians'], 'paired saved', values['paired'],
+              'CI', *values['bootstrap95'], 'worst', values['worst'], 'p95', *values['p95'])
 
 
 if __name__ == '__main__':
@@ -104,5 +94,8 @@ if __name__ == '__main__':
         raise RuntimeError('document checks require assertions')
     if len(sys.argv) == 3:
         measure(sys.argv[1], int(sys.argv[2]))
+    elif len(sys.argv) != 1:
+        raise SystemExit('usage: paired.py [B|AB|CD REPEATS]')
     for path in sorted(OUT.glob('*.jsonl')):
-        summary(path)
+        if len(sys.argv) == 1 or path.stem == sys.argv[1]:
+            summary(path)

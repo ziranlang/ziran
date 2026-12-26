@@ -479,16 +479,31 @@ static void sliding_images_test(void) {
   AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
   a->ahead = &ahead;
   for (int i = 0; i < 3; i++) {
-    gpu_image_renewable(strip[i]);
+    /* The last image keeps its CPU copy even after the reveal. */
+    if (i != 2) {
+      gpu_image_renewable(strip[i]);
+    }
     a->image[a->nimage++] = (AppImage){
         .bytes = encoded, .resource = i, .x = 12, .y = 18 + 32 * i, .w = 24, .h = 24};
     a->paint[a->npaint++] =
         (AppPaint){.kind = PaintImage, .index = i, .clipped = 1, .clip = slide.port};
   }
+  /* An idle refresh can retain clipped rows between gestures. The first
+   * moving capture should reuse the one row the refresh already showed. */
+  a->ahead = NULL;
+  int before = textures;
+  GpuScene *idle =
+      gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
+  assert(idle && !idle->motion_count && idle->texture_count == 3);
+  assert(gpu_renderer_draw(renderer, idle, 0, 0) == 1);
+  assert(textures == before + 1 && strip[0]->pixels && !strip[1]->pixels &&
+         strip[2]->pixels);
+  pixel(24, 62, 0, 255, 0);
+  gpu_scene_destroy(idle);
+  a->ahead = &ahead;
   GpuScene *s =
       gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
   assert(s && s->texture_count == 3 && s->motion_count == 1);
-  int before = textures;
   for (int i = 0; i < 4; i++) {
     if (i) {
       assert(gpu_scene_move(s, poses[i].time, NULL));
@@ -500,7 +515,7 @@ static void sliding_images_test(void) {
     int row = rows[i];
     pixel(24, 62, row == 0 ? 255 : 0, row == 1 ? 255 : 0, row == 2 ? 255 : 0);
     assert(textures - before == expected[i]);
-    assert(!strip[row]->pixels && gpu_scene_usable(s));
+    assert(!!strip[row]->pixels == (row == 2) && gpu_scene_usable(s));
   }
   gpu_scene_destroy(s);
   /* A new capture replaces a hidden image. Explicit warm draws should

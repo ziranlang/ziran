@@ -54,3 +54,13 @@ Median first nonblank frame moved from 362.62 to 369.40 ms for standalone and 42
 The full first-call sanitizer run timed out at 1,200 seconds in its address-sanitized stage. A separate four-thread run passed 200 rounds. The full gate remains open. No chart, CSV, browser, installed-platform, sustained editing, tail latency or general platform qualification is claimed. No product selector, new service or migration is needed.
 
 The independent audit reproduced the primary idle and private dirty results from all 323 rollups. The untimed editor checks passed in both launch orders under both loaders, including editing, recalculating and saving after the other editor closed. This exercises orderly closure, not termination during a save. The document checks compare generated content only.
+
+## Ordinary document checks on Omega
+
+Run `python3 -B editor_stress.py csv` and `python3 -B editor_stress.py sustained` here with the baseline prerequisites. These private Xvfb runs clear the benchmark selector and use the default loader. They reused standalone `e49ebfcb7f27`, UI `c220eadb30e6`, Werkzeug `06330b8e6005` and guest `97ee0be2c15b` (SHA-256 prefixes). No app or module bodies were rebuilt.
+
+Standalone opened a two-row CSV, changed A1 from 17 to 51, saved and closed. A fresh launch changed A2 from 42 to 63. Both parsed files matched every expected field, including π, a comma and embedded quotes. The guest kept its own Gnumeric file with 29 and 58. CSV coverage is standalone only.
+
+In [100 rounds](results/ordinary-edits.log), two continuously open Gnumeric documents alternated AB and BA edit order. Each save replaced the file and passed independent ssconvert readback of A1 and the doubled result in B1. Final checks after clean closes found 199/398 and 599/1198. Process-tree samples sum private clean and dirty KiB. From round 50 to 100, A went from 93,328 to 93,400 and B from 139,960 to 141,444. Descriptor counts stayed at 20 and 34. This single run covers sustained editing only. Launch cycling and leak qualification remain open.
+
+`python3 -B chart_import.py` exits 1 on ssconvert 1.12.57. Each source has one anchored bar chart. The converter reports an unexpected `a:graphic` and drops the object. ODS and Gnumeric each contain zero charts before either editor opens them. The first failure belongs to Gnumeric's XLSX import path in the external conversion step. `ziran/modules/gnumeric/gnumeric.c` owns native chart access through libspreadsheet, `waozi/werkzeug/host/workbook.ts` brokers guest calls and `kryon/workbook/src/charts.ts` renders them. Chart retention in those consumers remains unverified.

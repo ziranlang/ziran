@@ -220,6 +220,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   channel_globals(r, doc, fields);
   memory_globals(r, fields);
   put(r, fields, "Response", zx_native_closure(r, response_constructor, NULL, 0));
+  put(r, fields, "Headers", zx_native_closure(r, headers_constructor, NULL, 0));
   module_globals(r, doc, fields);
   performance_globals(r, doc, fields);
   put(r, fields, "originAgentCluster", zx_boolean(doc->opaque_origin || doc->isolated));

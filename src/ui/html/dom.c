@@ -1500,6 +1500,7 @@ static int html_constructor(ZxNative entry) {
                                           search_params,
                                           option_constructor,
                                           response_constructor,
+                                          headers_constructor,
                                           worker_constructor,
                                           event_constructor,
                                           event_target,

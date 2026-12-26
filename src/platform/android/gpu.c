@@ -28,6 +28,27 @@ static uint64_t frame_now(void) {
   }
   return (uint64_t)time.tv_sec * UINT64_C(1000000000) + (uint64_t)time.tv_nsec;
 }
+
+static void frame_phase(int phase, uint64_t start, uint64_t end) {
+  if (start && end >= start + UINT64_C(1000000)) {
+    __android_log_print(ANDROID_LOG_INFO, "ZX_PHASE",
+                        "ZX_PHASE\t%d\t%" PRIu64 "\t%" PRIu64, phase, start, end);
+  }
+}
+
+/* Phases 5–8 divide the texture interval (3). Keep the aggregate for
+ * comparisons with earlier traces and for runs of short uploads. */
+static void upload_phases(const uint64_t *t, uint64_t started) {
+  if (t[GPU_UPLOAD_START] < started) {
+    return; /* Forced redraw reused the previous frame's buffers. */
+  }
+  frame_phase(3, t[GPU_UPLOAD_START], t[GPU_TEXTURES_READY]);
+  frame_phase(4, t[GPU_TEXTURES_READY], t[GPU_VERTICES_READY]);
+  frame_phase(5, t[GPU_UPLOAD_START], t[GPU_TABLE_MATCHED]);
+  frame_phase(6, t[GPU_TABLE_MATCHED], t[GPU_OLD_RETIRED]);
+  frame_phase(7, t[GPU_OLD_RETIRED], t[GPU_IMMEDIATE_READY]);
+  frame_phase(8, t[GPU_IMMEDIATE_READY], t[GPU_TEXTURES_READY]);
+}
 #endif
 
 static int picture_done(void *picture, double wait) {
@@ -330,16 +351,8 @@ static int present(int force) {
                           "ZX_REGIONS\t%" PRIu64 "\t%d\t%d", completed,
                           gpu.repair_count, gpu.repair_pixels);
     }
-    /* Record slow texture (3) and vertex (4) transfers after swapping so
-     * logcat cannot delay submission. Forced redraws may reuse old buffers. */
-    const uint64_t *times = gpu_renderer_upload_times(gpu.renderer);
-    for (int i = 0; i < 2 && times[0] >= started; i++) {
-      if (times[i + 1] >= times[i] + UINT64_C(1000000)) {
-        __android_log_print(ANDROID_LOG_INFO, "ZX_PHASE",
-                            "ZX_PHASE\t%d\t%" PRIu64 "\t%" PRIu64, i + 3, times[i],
-                            times[i + 1]);
-      }
-    }
+    /* Report after swapping so logcat cannot delay submission. */
+    upload_phases(gpu_renderer_upload_times(gpu.renderer), started);
     int sliding = 0, fading = 0, lists = 0;
     int offset = -1, least = -1, most = -1;
     const GpuScene *scene = gpu.current;
@@ -471,11 +484,7 @@ static void wait_for_gpu(void) {
 #endif
   gpu_queue_wait(&gpu.queue, gpu.pace.interval);
 #if ZIRAN_ANDROID_FRAME_TIMING
-  uint64_t end = frame_now();
-  if (start && end >= start + UINT64_C(1000000)) {
-    __android_log_print(ANDROID_LOG_INFO, "ZX_PHASE",
-                        "ZX_PHASE\t1\t%" PRIu64 "\t%" PRIu64, start, end);
-  }
+  frame_phase(1, start, frame_now());
 #endif
 }
 

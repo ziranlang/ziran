@@ -2504,6 +2504,12 @@ static double motion_until(const GpuScene *s, const GpuHold *hold, double shown)
   return until;
 }
 
+/* Only a fresh sample for this gesture can replace a pending UI frame. */
+int gpu_scene_has_input(const GpuScene *s, const GpuHold *hold, double shown) {
+  const GpuFinger *finger = follow_finger(&s->follow, hold);
+  return finger && !finger->stopped && finger->time > shown;
+}
+
 /* Sleep through a scrollbar's hold time unless another view is still moving. */
 double gpu_scene_next_change(const GpuScene *s, const GpuHold *hold, double shown) {
   if (motion_until(s, hold, shown) > shown) {

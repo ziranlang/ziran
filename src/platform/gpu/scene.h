@@ -64,6 +64,8 @@ void gpu_hold_add(GpuHold *, int owner, double time);
 /* The moment SCENE shows, and when its last moving view comes to rest, or 0. */
 double gpu_scene_time(const GpuScene *);
 double gpu_scene_moves_until(const GpuScene *, const GpuHold *);
+/* A live gesture has a sample newer than the frame currently shown. */
+int gpu_scene_has_input(const GpuScene *, const GpuHold *, double shown);
 /* Earliest time after which a frame may change, or infinity at rest. */
 double gpu_scene_next_change(const GpuScene *, const GpuHold *, double shown);
 /* Put the moving views where they belong at TIME. Returns whether that changed the

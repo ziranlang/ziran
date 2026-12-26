@@ -62,6 +62,9 @@ void gpu_scene_destroy(GpuScene *scene) {
 static void gpu_renderer_forget(void *renderer) { (void)renderer; abort(); }
 // Scenes in this fixture have no animations, textures or outstanding fences.
 double gpu_scene_time(const GpuScene *scene) { return scene->id; }
+int gpu_scene_has_input(const GpuScene *scene, const GpuHold *hold, double shown) {
+  (void)scene; (void)hold; (void)shown; return 0;
+}
 double gpu_scene_next_change(const GpuScene *scene, const GpuHold *hold, double shown) {
   (void)scene; (void)hold; (void)shown; return INFINITY;
 }

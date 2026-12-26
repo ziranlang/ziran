@@ -36,11 +36,15 @@ double gpu_pace_next(const GpuPace *p, const GpuScene *scene, const GpuHold *hol
     return 0;
   }
   double idle = floor((next - p->shown) / p->interval);
-  return p->shown + p->interval * (idle + 1 + LATE);
+  /* A newer finger position is already available to this scene. Waiting
+   * another half interval for the program can miss the next scanout. */
+  double grace = !idle && gpu_scene_has_input(scene, hold, p->shown) ? 0 : LATE;
+  return p->shown + p->interval * (idle + 1 + grace);
 }
 
 int gpu_pace_due(GpuPace *p, GpuScene *scene, double now, const GpuHold *hold) {
-  double frames = floor((now - p->shown) / p->interval - LATE);
+  double grace = gpu_scene_has_input(scene, hold, p->shown) ? 0 : LATE;
+  double frames = floor((now - p->shown) / p->interval - grace);
   p->shown += p->interval * fmax(1, frames);
   p->ahead = 1;
   int show = gpu_scene_move(scene, p->shown, hold) || p->held;

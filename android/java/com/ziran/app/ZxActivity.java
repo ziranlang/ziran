@@ -2835,8 +2835,8 @@ public class ZxActivity extends ResultActivity {
             // being rounded away in each one.
             private float leftX, leftY;
 
-            // Where the finger went far enough to be a drag, or null before that. As in
-            // Android's ScrollView, the way up to there moves nothing.
+            // `from` is the first sample outside the touch slop, even when
+            // later moves have been coalesced before reaching the runtime.
             private void drag(
                 int x, int y, float touchX, float touchY, float density, float[] from) {
                 if (from != null && !dragging && !selecting) {
@@ -2846,8 +2846,11 @@ public class ZxActivity extends ResultActivity {
                         captured = !runtimePointerYield(
                             x, y, (int) (dx / density), (int) (dy / density));
                     dragging = !captured;
-                    lastX = from[0];
-                    lastY = from[1];
+                    // Ignore only the distance inside the slop box. The first
+                    // sample beyond it can be the lift at the end of a swipe.
+                    float fraction = touchSlop / Math.max(Math.abs(dx), Math.abs(dy));
+                    lastX = startX + fraction * dx;
+                    lastY = startY + fraction * dy;
                 }
                 if (selecting) {
                     if (from != null)

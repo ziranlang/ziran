@@ -14,6 +14,8 @@ refs=$(mktemp -d "$TMPDIR/date-oracles.XXXXXXXX")
 npm install --prefix "$refs" --ignore-scripts --no-audit --no-fund date-fns@4.1.0 dayjs@1.11.13 luxon@3.6.1
 python3 -m pip install --target "$refs" --no-deps pendulum==3.1.0
 PYTHONPATH="$refs" python3 tests/coverage/dates/run.py "$refs"
+PYTHONPATH="$refs" python3 tests/coverage/dates/python_libraries.py
+python3 tests/coverage/dates/js_libraries.py "$refs"
 python3 tests/coverage/dates/python_dates.py
 python3 tests/coverage/dates/zone_sweep.py
 node --experimental-strip-types tests/coverage/dates/typescript.ts
@@ -24,7 +26,7 @@ PYTHONPATH=scripts python3 -m unittest test_site_dates
 `run.py` compares applications importing the portable C99 time module with
 independent library outputs and fixed boundary expectations. Repeated expressions
 are executed once per host zone. The five library panels compare day and month
-arithmetic and month boundaries. They do not test importing those packages in Ziran. The timezone
+arithmetic and month boundaries. Separate API reports test package imports against CPython and Node. They count a member only when a runtime comparison exercises it. See [JavaScript library comparisons](js_libraries.md) for the reflection rules. The timezone
 comparison checks local wall time resolution using the host's IANA data against
 Python zoneinfo. Gaps must have no corresponding instant. Numeric timestamps use milliseconds. Text normalization
 retains fractional digits and leap seconds. Recurrence tests include bounded

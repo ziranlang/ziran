@@ -184,9 +184,12 @@
   <url><loc>https://ziran-lang.org/coverage/css</loc></url>
   <url><loc>https://ziran-lang.org/coverage/csv</loc></url>
   <url><loc>https://ziran-lang.org/coverage/cui</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/date-fns-api</loc></url>
   <url><loc>https://ziran-lang.org/coverage/date-fns</loc></url>
   <url><loc>https://ziran-lang.org/coverage/datetime</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/dateutil-api</loc></url>
   <url><loc>https://ziran-lang.org/coverage/dateutil</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/dayjs-api</loc></url>
   <url><loc>https://ziran-lang.org/coverage/dayjs</loc></url>
   <url><loc>https://ziran-lang.org/coverage/direct2d</loc></url>
   <url><loc>https://ziran-lang.org/coverage/docx</loc></url>
@@ -219,6 +222,7 @@
   <url><loc>https://ziran-lang.org/coverage/love</loc></url>
   <url><loc>https://ziran-lang.org/coverage/lua-time</loc></url>
   <url><loc>https://ziran-lang.org/coverage/lua</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/luxon-api</loc></url>
   <url><loc>https://ziran-lang.org/coverage/luxon</loc></url>
   <url><loc>https://ziran-lang.org/coverage/marked</loc></url>
   <url><loc>https://ziran-lang.org/coverage/method</loc></url>
@@ -232,6 +236,7 @@
   <url><loc>https://ziran-lang.org/coverage/odt</loc></url>
   <url><loc>https://ziran-lang.org/coverage/pathlib</loc></url>
   <url><loc>https://ziran-lang.org/coverage/pdf</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/pendulum-api</loc></url>
   <url><loc>https://ziran-lang.org/coverage/pendulum</loc></url>
   <url><loc>https://ziran-lang.org/coverage/pptx</loc></url>
   <url><loc>https://ziran-lang.org/coverage/python-time</loc></url>

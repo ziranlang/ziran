@@ -1353,10 +1353,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.Duration.total",
+      "observe-Temporal.Duration.total",
       "type-Temporal.Duration.total"
     ],
     "runtime": [
-      "run-Temporal.Duration.total"
+      "run-Temporal.Duration.total",
+      "observe-Temporal.Duration.total"
     ]
   },
   "library/Temporal.Duration.valueOf": {
@@ -1674,10 +1676,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.Instant.toZonedDateTimeISO",
+      "observe-Temporal.Instant.toZonedDateTimeISO",
       "type-Temporal.Instant.toZonedDateTimeISO"
     ],
     "runtime": [
-      "run-Temporal.Instant.toZonedDateTimeISO"
+      "run-Temporal.Instant.toZonedDateTimeISO",
+      "observe-Temporal.Instant.toZonedDateTimeISO"
     ]
   },
   "library/Temporal.Instant.until": {
@@ -2517,10 +2521,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.PlainDateTime.toZonedDateTime",
+      "observe-Temporal.PlainDateTime.toZonedDateTime",
       "type-Temporal.PlainDateTime.toZonedDateTime"
     ],
     "runtime": [
-      "run-Temporal.PlainDateTime.toZonedDateTime"
+      "run-Temporal.PlainDateTime.toZonedDateTime",
+      "observe-Temporal.PlainDateTime.toZonedDateTime"
     ]
   },
   "library/Temporal.PlainDateTime.until": {
@@ -3469,10 +3475,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime.add",
+      "observe-Temporal.ZonedDateTime.add",
       "type-Temporal.ZonedDateTime.add"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTime.add"
+      "run-Temporal.ZonedDateTime.add",
+      "observe-Temporal.ZonedDateTime.add"
     ]
   },
   "library/Temporal.ZonedDateTime.calendarId": {
@@ -3569,10 +3577,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime.equals",
+      "observe-Temporal.ZonedDateTime.equals",
       "type-Temporal.ZonedDateTime.equals"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTime.equals"
+      "run-Temporal.ZonedDateTime.equals",
+      "observe-Temporal.ZonedDateTime.equals"
     ]
   },
   "library/Temporal.ZonedDateTime.era": {
@@ -3599,10 +3609,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime.getTimeZoneTransition",
+      "observe-Temporal.ZonedDateTime.getTimeZoneTransition",
       "type-Temporal.ZonedDateTime.getTimeZoneTransition"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTime.getTimeZoneTransition"
+      "run-Temporal.ZonedDateTime.getTimeZoneTransition",
+      "observe-Temporal.ZonedDateTime.getTimeZoneTransition"
     ]
   },
   "library/Temporal.ZonedDateTime.hour": {
@@ -3619,10 +3631,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime.hoursInDay",
+      "observe-Temporal.ZonedDateTime.hoursInDay",
       "type-Temporal.ZonedDateTime.hoursInDay"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTime.hoursInDay"
+      "run-Temporal.ZonedDateTime.hoursInDay",
+      "observe-Temporal.ZonedDateTime.hoursInDay"
     ]
   },
   "library/Temporal.ZonedDateTime.inLeapYear": {
@@ -3719,20 +3733,24 @@
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime.offsetNanoseconds",
+      "observe-Temporal.ZonedDateTime.offsetNanoseconds",
       "type-Temporal.ZonedDateTime.offsetNanoseconds"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTime.offsetNanoseconds"
+      "run-Temporal.ZonedDateTime.offsetNanoseconds",
+      "observe-Temporal.ZonedDateTime.offsetNanoseconds"
     ]
   },
   "library/Temporal.ZonedDateTime.round": {
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime.round",
+      "observe-Temporal.ZonedDateTime.round",
       "type-Temporal.ZonedDateTime.round"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTime.round"
+      "run-Temporal.ZonedDateTime.round",
+      "observe-Temporal.ZonedDateTime.round"
     ]
   },
   "library/Temporal.ZonedDateTime.second": {
@@ -3759,30 +3777,36 @@
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime.startOfDay",
+      "observe-Temporal.ZonedDateTime.startOfDay",
       "type-Temporal.ZonedDateTime.startOfDay"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTime.startOfDay"
+      "run-Temporal.ZonedDateTime.startOfDay",
+      "observe-Temporal.ZonedDateTime.startOfDay"
     ]
   },
   "library/Temporal.ZonedDateTime.subtract": {
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime.subtract",
+      "observe-Temporal.ZonedDateTime.subtract",
       "type-Temporal.ZonedDateTime.subtract"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTime.subtract"
+      "run-Temporal.ZonedDateTime.subtract",
+      "observe-Temporal.ZonedDateTime.subtract"
     ]
   },
   "library/Temporal.ZonedDateTime.timeZoneId": {
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime.timeZoneId",
+      "observe-Temporal.ZonedDateTime.timeZoneId",
       "type-Temporal.ZonedDateTime.timeZoneId"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTime.timeZoneId"
+      "run-Temporal.ZonedDateTime.timeZoneId",
+      "observe-Temporal.ZonedDateTime.timeZoneId"
     ]
   },
   "library/Temporal.ZonedDateTime.toInstant": {
@@ -3861,10 +3885,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime.until",
+      "observe-Temporal.ZonedDateTime.until",
       "type-Temporal.ZonedDateTime.until"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTime.until"
+      "run-Temporal.ZonedDateTime.until",
+      "observe-Temporal.ZonedDateTime.until"
     ]
   },
   "library/Temporal.ZonedDateTime.valueOf": {
@@ -3891,10 +3917,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime.with",
+      "observe-Temporal.ZonedDateTime.with",
       "type-Temporal.ZonedDateTime.with"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTime.with"
+      "run-Temporal.ZonedDateTime.with",
+      "observe-Temporal.ZonedDateTime.with"
     ]
   },
   "library/Temporal.ZonedDateTime.withCalendar": {
@@ -3921,10 +3949,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime.withTimeZone",
+      "observe-Temporal.ZonedDateTime.withTimeZone",
       "type-Temporal.ZonedDateTime.withTimeZone"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTime.withTimeZone"
+      "run-Temporal.ZonedDateTime.withTimeZone",
+      "observe-Temporal.ZonedDateTime.withTimeZone"
     ]
   },
   "library/Temporal.ZonedDateTime.year": {
@@ -3961,10 +3991,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTimeConstructor.from",
+      "observe-Temporal.ZonedDateTimeConstructor.from",
       "type-Temporal.ZonedDateTimeConstructor.from"
     ],
     "runtime": [
-      "run-Temporal.ZonedDateTimeConstructor.from"
+      "run-Temporal.ZonedDateTimeConstructor.from",
+      "observe-Temporal.ZonedDateTimeConstructor.from"
     ]
   },
   "library/Temporal.ZonedDateTimeConstructor.prototype": {

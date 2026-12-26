@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="python-dateutil 2.9.0 · APIs" />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/dateutil-api" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>python-dateutil API coverage · Ziran</title>
+    <script src="../assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=bed2cb050e1c" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="../ui.html">UI gallery</a>
+              <a href="../showcase.html">Showcase</a>
+              <a href="../coverage.html" aria-current="page">Coverage</a>
+              <a href="../zx.html">Specification</a>
+            </div>
+          </details>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/yaml">YAML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/kotlin">Kotlin</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section>
+        <div class="suite-overview">
+          <div>
+            <h1>python-dateutil API</h1>
+            <p><strong>17 / 148 passed</strong> · 0 failing · 131 untested</p>
+            <p>
+              Python imports compared with CPython. The inventory includes exported
+              names and public class members. A pass covers only the recorded inputs.
+            </p>
+            <nav class="report-links">
+              <a href="/coverage#time">Dates &amp; time</a>
+              <a href="https://dateutil.readthedocs.io/en/stable/relativedelta.html"
+                >python-dateutil 2.9.0 · APIs</a
+              ><a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/dates"
+                >Test evidence</a
+              >
+            </nav>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="dateutil-api-diagram-title"
+          >
+            <title id="dateutil-api-diagram-title">
+              python-dateutil API · 17 passed, 0 failing, 131 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="31.75556 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-31.75556"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">11.5%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+        </div>
+        <h2 id="dateutil-api-pass">Passed · 17</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Check</th>
+                <th scope="col">Case IDs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">dateutil.easter.EASTER_JULIAN</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.easter.EASTER_ORTHODOX</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.easter.EASTER_WESTERN</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.easter.easter</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  python_libraries_fields, python_libraries_cases
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.isoparse</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parse</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.relativedelta.FR</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.relativedelta.MO</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  python_libraries_fields, python_libraries_cases
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.relativedelta.SA</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.relativedelta.SU</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.relativedelta.TH</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.relativedelta.TU</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.relativedelta.WE</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.relativedelta.relativedelta</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  python_libraries_fields, python_libraries_cases
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.UTC</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzoffset</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzutc</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="dateutil-api-untested">Untested · 131</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Check</th>
+                <th scope="col">Case IDs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">dateutil.easter</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.ParserError</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.ParserError.add_note</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.ParserError.args</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.ParserError.with_traceback</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.UnknownTimezoneWarning</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.UnknownTimezoneWarning.add_note</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.UnknownTimezoneWarning.args</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  dateutil.parser.UnknownTimezoneWarning.with_traceback
+                </th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.isoparser</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.isoparser.isoparse</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.isoparser.parse_isodate</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.isoparser.parse_isotime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.isoparser.parse_tzstr</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parser</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parser.parse</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.AMPM</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.HMS</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.JUMP</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.MONTHS</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.PERTAIN</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.TZOFFSET</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.UTCZONE</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.WEEKDAYS</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.ampm</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.convertyear</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.hms</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.jump</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.month</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.pertain</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.tzoffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.utczone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.validate</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.parser.parserinfo.weekday</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.relativedelta</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.relativedelta.relativedelta.normalized</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.relativedelta.relativedelta.weeks</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.DAILY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.FR</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.HOURLY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.MINUTELY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.MO</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.MONTHLY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.SA</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.SECONDLY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.SU</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.TH</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.TU</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.WE</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.WEEKLY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.YEARLY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rrule</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rrule.after</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rrule.before</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rrule.between</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rrule.count</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rrule.replace</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rrule.xafter</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rruleset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rruleset.after</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rruleset.before</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rruleset.between</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rruleset.count</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rruleset.exdate</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rruleset.exrule</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rruleset.rdate</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rruleset.rrule</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rruleset.xafter</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.rrule.rrulestr</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.DeprecatedTzFormatWarning</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.DeprecatedTzFormatWarning.add_note</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.DeprecatedTzFormatWarning.args</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  dateutil.tz.DeprecatedTzFormatWarning.with_traceback
+                </th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.datetime_ambiguous</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.datetime_exists</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.enfold</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.gettz</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.resolve_imaginary</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzfile</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzfile.dst</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzfile.fromutc</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzfile.is_ambiguous</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzfile.tzname</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzfile.utcoffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzical</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzical.get</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzical.keys</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzlocal</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzlocal.dst</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzlocal.fromutc</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzlocal.is_ambiguous</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzlocal.tzname</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzlocal.utcoffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzoffset.dst</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzoffset.fromutc</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzoffset.is_ambiguous</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzoffset.tzname</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzoffset.utcoffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzrange</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzrange.dst</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzrange.fromutc</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzrange.is_ambiguous</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzrange.transitions</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzrange.tzname</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzrange.utcoffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzstr</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzstr.dst</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzstr.fromutc</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzstr.is_ambiguous</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzstr.transitions</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzstr.tzname</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzstr.utcoffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzutc.dst</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzutc.fromutc</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzutc.is_ambiguous</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzutc.tzname</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzutc.utcoffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzwin</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.tz.tzwinlocal</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.utils</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.utils.default_tzinfo</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.utils.today</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.utils.within_delta</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.zoneinfo</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.zoneinfo.get_zonefile_instance</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.zoneinfo.gettz</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">dateutil.zoneinfo.gettz_db_metadata</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

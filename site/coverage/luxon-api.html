@@ -1,0 +1,1707 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Luxon 3.6.1 · APIs" />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/luxon-api" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>Luxon API coverage · Ziran</title>
+    <script src="../assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=bed2cb050e1c" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="../ui.html">UI gallery</a>
+              <a href="../showcase.html">Showcase</a>
+              <a href="../coverage.html" aria-current="page">Coverage</a>
+              <a href="../zx.html">Specification</a>
+            </div>
+          </details>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/yaml">YAML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/kotlin">Kotlin</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section>
+        <div class="suite-overview">
+          <div>
+            <h1>Luxon API</h1>
+            <p><strong>21 / 293 passed</strong> · 0 failing · 272 untested</p>
+            <p>
+              JavaScript and TypeScript imports compared with Node under UTC and
+              America/New_York. The inventory covers reflected names, excluding plugins,
+              subpaths and overloads. A pass covers only the recorded inputs.
+            </p>
+            <nav class="report-links">
+              <a href="/coverage#time">Dates &amp; time</a>
+              <a href="https://github.com/moment/luxon/tree/3.6.1">Luxon 3.6.1 · APIs</a
+              ><a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/dates"
+                >Test evidence</a
+              >
+            </nav>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="luxon-api-diagram-title"
+          >
+            <title id="luxon-api-diagram-title">
+              Luxon API · 21 passed, 0 failing, 272 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="19.81455 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-19.81455"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">7.2%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+        </div>
+        <h2 id="luxon-api-pass">Passed · 21</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Check</th>
+                <th scope="col">Case IDs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">DateTime.fromISO</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.fromJSDate</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.fromMillis</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.day</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.daysInMonth</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.endOf</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 72 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.hour</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.isValid</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 26 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.millisecond</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.minus</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 72 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.minute</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.month</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.plus</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 72 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.second</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.startOf</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 72 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toFormat</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toISODate</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toJSDate</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toMillis</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.valueOf</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.year</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">js_libraries.js · 24 comparisons</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="luxon-api-untested">Untested · 272</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Check</th>
+                <th scope="col">Case IDs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">DateTime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATETIME_FULL</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATETIME_FULL_WITH_SECONDS</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATETIME_HUGE</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATETIME_HUGE_WITH_SECONDS</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATETIME_MED</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATETIME_MED_WITH_SECONDS</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATETIME_MED_WITH_WEEKDAY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATETIME_SHORT</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATETIME_SHORT_WITH_SECONDS</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATE_FULL</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATE_HUGE</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATE_MED</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATE_MED_WITH_WEEKDAY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.DATE_SHORT</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.TIME_24_SIMPLE</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.TIME_24_WITH_LONG_OFFSET</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.TIME_24_WITH_SECONDS</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.TIME_24_WITH_SHORT_OFFSET</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.TIME_SIMPLE</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.TIME_WITH_LONG_OFFSET</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.TIME_WITH_SECONDS</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.TIME_WITH_SHORT_OFFSET</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.buildFormatParser</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.expandFormat</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.fromFormat</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.fromFormatExplain</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.fromFormatParser</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.fromHTTP</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.fromObject</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.fromRFC2822</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.fromSQL</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.fromSeconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.fromString</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.fromStringExplain</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.invalid</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.isDateTime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.local</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.max</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.min</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.now</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.parseFormatForOpts</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.daysInYear</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.diff</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.diffNow</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.equals</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.get</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.getPossibleOffsets</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.hasSame</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.invalidExplanation</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.invalidReason</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.isInDST</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.isInLeapYear</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.isOffsetFixed</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.isWeekend</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.localWeekNumber</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.localWeekYear</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.localWeekday</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.locale</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.monthLong</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.monthShort</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.numberingSystem</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.offset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.offsetNameLong</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.offsetNameShort</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.ordinal</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.outputCalendar</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.quarter</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.reconfigure</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.resolvedLocaleOptions</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.set</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.setLocale</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.setZone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toBSON</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toHTTP</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toISO</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toISOTime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toISOWeekDate</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toJSON</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toLocal</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toLocaleParts</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toLocaleString</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toObject</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toRFC2822</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toRelative</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toRelativeCalendar</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toSQL</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toSQLDate</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toSQLTime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toSeconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toString</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toUTC</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.toUnixInteger</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.until</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.weekNumber</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.weekYear</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.weekday</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.weekdayLong</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.weekdayShort</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.weeksInLocalWeekYear</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.weeksInWeekYear</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.zone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.prototype.zoneName</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.resetCache</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">DateTime.utc</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.fromDurationLike</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.fromISO</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.fromISOTime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.fromMillis</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.fromObject</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.invalid</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.isDuration</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.normalizeUnit</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.as</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.days</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.equals</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.get</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.hours</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.invalidExplanation</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.invalidReason</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.isValid</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.locale</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.mapUnits</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.milliseconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.minus</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.minutes</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.months</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.negate</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.normalize</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.numberingSystem</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.plus</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.quarters</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.reconfigure</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.rescale</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.seconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.set</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.shiftTo</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.shiftToAll</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.toFormat</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.toHuman</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.toISO</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.toISOTime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.toJSON</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.toMillis</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.toObject</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.toString</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.valueOf</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.weeks</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Duration.prototype.years</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone.instance</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone.parseSpecifier</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone.prototype.equals</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone.prototype.formatOffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone.prototype.ianaName</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone.prototype.isUniversal</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone.prototype.isValid</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone.prototype.name</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone.prototype.offset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone.prototype.offsetName</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone.prototype.type</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">FixedOffsetZone.utcInstance</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone.create</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone.isValidSpecifier</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone.isValidZone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone.prototype.equals</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone.prototype.formatOffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone.prototype.isUniversal</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone.prototype.isValid</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone.prototype.name</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone.prototype.offset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone.prototype.offsetName</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone.prototype.type</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">IANAZone.resetCache</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.eras</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.features</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.getMinimumDaysInFirstWeek</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.getStartOfWeek</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.getWeekendWeekdays</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.hasDST</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.isValidIANAZone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.meridiems</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.months</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.monthsFormat</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.normalizeZone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.weekdays</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Info.weekdaysFormat</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.after</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.before</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.fromDateTimes</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.fromISO</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.invalid</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.isInterval</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.merge</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.abutsEnd</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.abutsStart</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.contains</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.count</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.difference</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.divideEqually</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.end</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.engulfs</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.equals</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.hasSame</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.intersection</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.invalidExplanation</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.invalidReason</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.isAfter</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.isBefore</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.isEmpty</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.isValid</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.lastDateTime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.length</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.mapEndpoints</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.overlaps</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.set</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.splitAt</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.splitBy</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.start</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.toDuration</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.toFormat</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.toISO</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.toISODate</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.toISOTime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.toLocaleString</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.toString</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.prototype.union</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Interval.xor</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">InvalidZone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">InvalidZone.prototype.equals</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">InvalidZone.prototype.formatOffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">InvalidZone.prototype.isUniversal</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">InvalidZone.prototype.isValid</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">InvalidZone.prototype.name</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">InvalidZone.prototype.offset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">InvalidZone.prototype.offsetName</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">InvalidZone.prototype.type</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Settings</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Settings.defaultLocale</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Settings.defaultNumberingSystem</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Settings.defaultOutputCalendar</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Settings.defaultWeekSettings</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Settings.defaultZone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Settings.now</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Settings.resetCaches</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Settings.throwOnInvalid</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Settings.twoDigitCutoffYear</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">SystemZone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">SystemZone.instance</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">SystemZone.prototype.equals</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">SystemZone.prototype.formatOffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">SystemZone.prototype.isUniversal</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">SystemZone.prototype.isValid</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">SystemZone.prototype.name</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">SystemZone.prototype.offset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">SystemZone.prototype.offsetName</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">SystemZone.prototype.type</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">VERSION</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Zone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Zone.prototype.equals</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Zone.prototype.formatOffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Zone.prototype.ianaName</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Zone.prototype.isUniversal</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Zone.prototype.isValid</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Zone.prototype.name</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Zone.prototype.offset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Zone.prototype.offsetName</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">Zone.prototype.type</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

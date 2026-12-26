@@ -1,0 +1,1922 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Pendulum 3.1.0 · APIs" />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/pendulum-api" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>Pendulum API coverage · Ziran</title>
+    <script src="../assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=bed2cb050e1c" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="../ui.html">UI gallery</a>
+              <a href="../showcase.html">Showcase</a>
+              <a href="../coverage.html" aria-current="page">Coverage</a>
+              <a href="../zx.html">Specification</a>
+            </div>
+          </details>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/yaml">YAML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/kotlin">Kotlin</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section>
+        <div class="suite-overview">
+          <div>
+            <h1>Pendulum API</h1>
+            <p><strong>51 / 334 passed</strong> · 0 failing · 283 untested</p>
+            <p>
+              Python imports compared with CPython. The inventory includes exported
+              names and public class members. A pass covers only the recorded inputs.
+            </p>
+            <nav class="report-links">
+              <a href="/coverage#time">Dates &amp; time</a>
+              <a href="https://github.com/python-pendulum/pendulum/tree/3.1.0"
+                >Pendulum 3.1.0 · APIs</a
+              ><a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/dates"
+                >Test evidence</a
+              >
+            </nav>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="pendulum-api-diagram-title"
+          >
+            <title id="pendulum-api-diagram-title">
+              Pendulum API · 51 passed, 0 failing, 283 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="42.21398 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-42.21398"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">15.3%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+        </div>
+        <h2 id="pendulum-api-pass">Passed · 51</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Check</th>
+                <th scope="col">Case IDs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">pendulum.Date</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.add</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.day</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.day_of_year</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.days_in_month</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.end_of</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.format</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.isoformat</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  python_libraries_fields, python_libraries_cases
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.isoweekday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.month</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.quarter</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.replace</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.start_of</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.strftime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.subtract</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.to_date_string</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.toordinal</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.weekday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.year</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.add</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.date</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.day</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.day_of_year</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.days_in_month</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.end_of</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  python_libraries_fields, python_libraries_cases
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.format</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.hour</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.isoformat</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  python_libraries_fields, python_libraries_cases
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.isoweekday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.microsecond</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.minute</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.month</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.quarter</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.replace</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.second</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.start_of</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  python_libraries_fields, python_libraries_cases
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.strftime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.subtract</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.time</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.timestamp</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_date_string</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.toordinal</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.tzname</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.weekday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.year</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.UTC</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.date</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.datetime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  python_libraries_fields, python_libraries_cases
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.from_timestamp</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.naive</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.parse</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">python_libraries_cases</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="pendulum-api-untested">Untested · 283</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Check</th>
+                <th scope="col">Case IDs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">pendulum.DAYS_PER_WEEK</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.age</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.average</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.closest</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.ctime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.day_of_week</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.diff</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.diff_for_humans</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.farthest</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.first_of</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.for_json</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.fromisocalendar</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.fromisoformat</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.fromordinal</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.fromtimestamp</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.is_anniversary</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.is_birthday</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.is_future</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.is_leap_year</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.is_long_year</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.is_past</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.is_same_day</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.isocalendar</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.last_of</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.max</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.min</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.next</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.nth_of</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.previous</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.resolution</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.set</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.timetuple</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.to_formatted_date_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.today</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.week_of_month</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Date.week_of_year</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.EPOCH</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.age</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.astimezone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.at</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.average</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.closest</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.combine</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.create</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.ctime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.day_of_week</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.diff</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.diff_for_humans</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.dst</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.farthest</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.first_of</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.float_timestamp</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.fold</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.for_json</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.fromisocalendar</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.fromisoformat</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.fromordinal</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.fromtimestamp</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.get_offset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.in_timezone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.in_tz</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.instance</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.int_timestamp</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.is_anniversary</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.is_birthday</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.is_dst</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.is_future</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.is_leap_year</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.is_local</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.is_long_year</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.is_past</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.is_same_day</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.is_utc</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.isocalendar</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.last_of</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.max</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.min</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.naive</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.next</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.now</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.nth_of</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.offset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.offset_hours</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.on</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.previous</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.resolution</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.set</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.strptime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.timetuple</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.timetz</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.timezone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.timezone_name</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_atom_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_cookie_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_datetime_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_day_datetime_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_formatted_date_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_iso8601_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_rfc1036_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_rfc1123_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_rfc2822_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_rfc3339_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_rfc822_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_rfc850_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_rss_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_time_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.to_w3c_string</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.today</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.tz</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.tzinfo</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.utcfromtimestamp</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.utcnow</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.utcoffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.utctimetuple</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.week_of_month</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.DateTime.week_of_year</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.as_timedelta</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.days</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.hours</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.in_days</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.in_hours</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.in_minutes</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.in_seconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.in_weeks</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.in_words</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.invert</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.max</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.microseconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.min</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.minutes</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.months</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.remaining_days</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.remaining_seconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.resolution</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.seconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.total_days</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.total_hours</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.total_minutes</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.total_seconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.total_weeks</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.weeks</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Duration.years</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.FixedTimezone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.FixedTimezone.convert</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.FixedTimezone.datetime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.FixedTimezone.dst</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.FixedTimezone.fromutc</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.FixedTimezone.name</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.FixedTimezone.offset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.FixedTimezone.tzname</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.FixedTimezone.utcoffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Formatter</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Formatter.format</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Formatter.parse</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.HOURS_PER_DAY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.as_duration</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.as_timedelta</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.days</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.end</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.hours</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.in_days</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.in_hours</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.in_minutes</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.in_months</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.in_seconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.in_weeks</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.in_words</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.in_years</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.invert</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.max</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.microseconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.min</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.minutes</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.months</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.range</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.remaining_days</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.remaining_seconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.resolution</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.seconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.start</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.total_days</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.total_hours</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.total_minutes</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.total_seconds</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.total_weeks</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.weeks</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Interval.years</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.MINUTES_PER_HOUR</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.MONTHS_PER_YEAR</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.SECONDS_PER_DAY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.SECONDS_PER_HOUR</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.SECONDS_PER_MINUTE</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.add</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.add_timedelta</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.closest</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.diff</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.diff_for_humans</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.dst</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.farthest</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.fold</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.for_json</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.format</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.fromisoformat</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.hour</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.instance</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.isoformat</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.max</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.microsecond</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.min</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.minute</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.replace</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.resolution</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.second</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.strftime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.subtract</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.subtract_timedelta</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.tzinfo</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.tzname</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Time.utcoffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Timezone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Timezone.clear_cache</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Timezone.convert</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Timezone.datetime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Timezone.dst</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Timezone.from_file</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Timezone.fromutc</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Timezone.key</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Timezone.name</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Timezone.no_cache</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Timezone.tzname</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.Timezone.utcoffset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WEEKS_PER_YEAR</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.FRIDAY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.MONDAY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.SATURDAY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.SUNDAY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.THURSDAY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.TUESDAY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.WEDNESDAY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.as_integer_ratio</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.bit_count</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.bit_length</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.conjugate</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.denominator</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.from_bytes</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.imag</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.is_integer</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.numerator</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.real</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.WeekDay.to_bytes</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.YEARS_PER_CENTURY</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.YEARS_PER_DECADE</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.__version__</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.duration</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.format_diff</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.freeze</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.from_format</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.get_locale</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.instance</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.interval</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.local</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.local_timezone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.locale</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.now</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.set_local_timezone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.set_locale</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.test_local_timezone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.time</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.timezone</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.timezones</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.today</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.tomorrow</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.travel</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.travel_back</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.travel_to</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.week_ends_at</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.week_starts_at</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">pendulum.yesterday</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

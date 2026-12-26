@@ -188,6 +188,37 @@ for (const [kind, expression] of Object.entries({
   observe(`Temporal.${kind}.toLocaleString`, `print(${expression});`);
 }
 
+// Exercise real transitions as well as zones whose offsets never change.
+const ny = 'Temporal.ZonedDateTime.from("2024-03-09T12:00[America/New_York]")';
+const fold = '"2024-11-03T01:30[America/New_York]"';
+const gap = '"2024-03-10T02:30[America/New_York]"';
+for (const [member, body] of Object.entries({
+  "ZonedDateTime.getTimeZoneTransition": `const a=${ny}.getTimeZoneTransition("next")!;print(a.toString(),a.getTimeZoneTransition("previous")!.toString(),a.add({nanoseconds:1}).getTimeZoneTransition("previous")!.toString());`,
+  "ZonedDateTime.hoursInDay": `for(const s of [${gap},${fold},"2024-10-06T12:00[Australia/Lord_Howe]","2024-04-07T05:00[Australia/Lord_Howe]"])print(Temporal.ZonedDateTime.from(s).hoursInDay);`,
+  "ZonedDateTime.add": `const a=${ny};print(a.add({days:1}).toString(),a.add({hours:24}).toString());`,
+  "ZonedDateTime.subtract": `const a=${ny}.add({days:1});print(a.subtract({hours:24}).toString(),a.subtract({days:1}).toString());`,
+  "ZonedDateTime.until": `const a=${ny},b=a.add({days:1});print(a.until(b).toString(),a.until(b,{largestUnit:"day"}).toString());`,
+  "ZonedDateTime.withTimeZone": `print(${ny}.withTimeZone("Asia/Kathmandu").toString());`,
+  "ZonedDateTime.startOfDay":
+    'print(Temporal.ZonedDateTime.from("2018-11-04T12:00[America/Sao_Paulo]").startOfDay().toString());',
+  "ZonedDateTime.round":
+    'print(Temporal.ZonedDateTime.from("2024-03-10T12:15[America/New_York]").round("day").toString());',
+  "ZonedDateTime.offsetNanoseconds":
+    'const a=Temporal.ZonedDateTime.from("1890-01-01T00:00Z[Europe/Paris]");print(a.offsetNanoseconds,a.offset,a.toString());',
+  "ZonedDateTime.timeZoneId":
+    'for(const id of ["Pacific/Apia","Etc/UTC","america/new_york","US/Eastern"])print(new Temporal.ZonedDateTime(0n,id).timeZoneId);try{new Temporal.ZonedDateTime(0n,"Missing/Zone");print(false);}catch(e){print(e instanceof RangeError);}',
+  "ZonedDateTime.with": `print(${ny}.with({day:10}).toString());`,
+  "ZonedDateTime.equals": `for(const id of ["America/Toronto","US/Eastern"])print(${ny}.equals(${ny}.withTimeZone(id)));`,
+  "ZonedDateTimeConstructor.from": `for(const s of [${gap},${fold}]){print(Temporal.ZonedDateTime.from(s,{disambiguation:"earlier"}).toString(),Temporal.ZonedDateTime.from(s,{disambiguation:"later"}).toString());try{Temporal.ZonedDateTime.from(s,{disambiguation:"reject"});print(false);}catch(e){print(e instanceof RangeError);}}`,
+  "Instant.toZonedDateTimeISO":
+    'print(Temporal.Instant.from("2050-07-01T00:00Z").toZonedDateTimeISO("America/New_York").getTimeZoneTransition("next")!.toString());',
+  "PlainDateTime.toZonedDateTime":
+    'print(Temporal.PlainDateTime.from("2024-11-03T01:30").toZonedDateTime("America/New_York",{disambiguation:"later"}).toString());',
+  "Duration.total": `print(Temporal.Duration.from("P1D").total({unit:"hours",relativeTo:${ny}}));`
+})) {
+  observe(`Temporal.${member}`, body);
+}
+
 function command(exe: string, args: string[], cwd = root) {
   const r = spawnSync(exe, args, {
     cwd,
@@ -211,7 +242,12 @@ function checked(exe: string, args: string[]) {
 
 const compiler = path.join(root, "build/ziran-compile");
 const runner = path.join(root, "build/ziran-run");
-checked("make", ["-s", "build/ziran-compile", "build/ziran-run"]);
+checked("make", [
+  "-s",
+  "build/ziran-compile",
+  "build/ziran-run",
+  "build/zx-modules.so"
+]);
 const node = referenceEngine("node", checked);
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ts-dates-"));
 try {

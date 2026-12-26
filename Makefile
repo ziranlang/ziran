@@ -268,7 +268,7 @@ $(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/
 	@mkdir -p $(BUILD_DIR)
 	$(STEADY) $(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o "$(PARTIAL)" $(filter %.c,$^) -l:libsqlite3.so.0 -lm && $(PUBLISH)
 
-ZX_PACK_MODULES := modules/math modules/json modules/host modules/lua
+ZX_PACK_MODULES := modules/math modules/json modules/host modules/lua modules/time
 ZX_PACK_INPUTS := $(wildcard src/compiler/frontends/lua/*.c src/compiler/frontends/lua/*.h src/compiler/frontends/lua/runtime-package.json) src/compiler/core/profile.c tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) src/compiler/core/arena.c src/compiler/core/strings.c src/compiler/core/source.h src/compiler/core/frontend.h src/compiler/codegen/emit.h src/compiler/codegen/zx01.c src/compiler/codegen/inline_number.h src/compiler/codegen/word_range.h $(ZX_HEADERS)
 
 ZX_SERVICE_NAMES := clipboard desktop namespace process scroll terminal theme

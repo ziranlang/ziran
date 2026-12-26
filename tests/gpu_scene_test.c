@@ -464,6 +464,48 @@ static GpuScene *strip_scene(const int *which, int count) {
   return s;
 }
 
+/* Changing textures under one circular viewport must not resend its
+ * uniforms. Moving the viewport changes only the origin column. */
+static void shared_clip_test(void) {
+  char error[128];
+  App *a = calloc(1, sizeof *a);
+  GpuRenderer *renderer = gpu_renderer_create(NULL, error, sizeof error);
+  assert(a && renderer);
+  a->w = a->h = 128;
+  a->bg = 0x0000ff;
+  for (int i = 0; i < 4; i++) {
+    strip[i] = plain(255, 60 * i, 0);
+    a->image[a->nimage++] = (AppImage){
+        .bytes = encoded, .resource = i, .x = 32 * i, .y = 0, .w = 32, .h = 128};
+    a->paint[a->npaint++] = (AppPaint){
+        .kind = PaintImage,
+        .index = i,
+        .shape_count = 1,
+        .shape = {.kind = APP_SHAPE_CIRCLE, .x = 4, .y = 8, .w = 112, .h = 112}};
+  }
+  uniform_writes = 0;
+  for (int step = 0; step < 2; step++) {
+    GpuScene *s =
+        gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
+    assert(s && s->batch_count == 4);
+    assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+    /* Two gamma, two tile uniforms, three clip columns, then just one. */
+    assert(uniform_writes == 7 + step);
+    pixel(8, 64, step ? 0 : 255, 0, step ? 255 : 0);
+    pixel(70, 64, 255, 120, 0);
+    gpu_scene_destroy(s);
+    for (int i = 0; i < 4; i++) {
+      a->paint[i].shape.x += 8;
+    }
+  }
+  gpu_renderer_destroy(renderer);
+  for (int i = 0; i < 4; i++) {
+    gpu_image_release(strip[i]);
+    strip[i] = NULL;
+  }
+  free(a);
+}
+
 /* All three rows belong to the same slide, but only one is inside its clip.
  * The other two are still on screen geometrically. A reveal must upload the
  * new row before drawing and a reversal can reuse the row already drawn. */
@@ -3486,6 +3528,7 @@ int main(void) {
   queue_test();
   queue_recovery_test();
   gpu_renderer_destroy(renderer);
+  shared_clip_test();
   sliding_images_test();
   thumbnail_reserve_test(1);
   thumbnail_reserve_test(0);

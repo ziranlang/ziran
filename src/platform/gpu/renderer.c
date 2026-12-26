@@ -78,6 +78,7 @@ typedef struct {
   GLuint program;
   GLint size, clips, clip_a, clip_b, clip_c, tile_bounds, tile_mapping, gamma;
   int whole_texture, clip_count;
+  float clip_values[3][GPU_MAX_CLIPS * 4];
 } Program;
 
 typedef struct {
@@ -506,9 +507,18 @@ static void set_clips(GpuRenderer *r, const GpuBatch *b, const Clipping *settled
     d[i * 4 + 3] = p->kind;
   }
   if (settled->count) {
-    glUniform4fv(g->clip_a, settled->count, a);
-    glUniform4fv(g->clip_b, settled->count, c);
-    glUniform4fv(g->clip_c, settled->count, d);
+    /* Linked programs retain each uniform independently. Scrolling often
+     * changes just the origin, while images share the same clip geometry.
+     * Keep the tail intact when a shorter clip stack temporarily hides it. */
+    const GLint location[] = {g->clip_a, g->clip_b, g->clip_c};
+    const float *values[] = {a, c, d};
+    size_t bytes = settled->count * 4 * sizeof(float);
+    for (int i = 0; i < 3; i++) {
+      if (memcmp(g->clip_values[i], values[i], bytes)) {
+        glUniform4fv(location[i], settled->count, values[i]);
+        memcpy(g->clip_values[i], values[i], bytes);
+      }
+    }
   }
 }
 

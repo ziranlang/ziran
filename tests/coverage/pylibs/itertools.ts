@@ -36,6 +36,13 @@ const grouped = it("groupby", array(-1, 1, 2, -2, 1), op("abs"));
 const cls = expr("int", '"int"', '"int"', 'zx("int")');
 const selfPlus = { ...op("add"), py: "(lambda a,b:a+b)" };
 const selfMinus = { ...op("sub"), py: "(lambda a,b:a-b)" };
+const initial = (n: number) =>
+  expr(
+    `initial=${n}`,
+    `{$keywords: {initial: ${n}}}`,
+    `table.torecord({["$keywords"]=table.torecord({initial=${n}})})`,
+    `zx_props("$keywords",zx_props("initial",${n}))`
+  );
 const lifted = variable("lifted");
 const objClass = expr("Bag", "Bag", "Bag", "Bag");
 const classDef = expr(
@@ -68,6 +75,15 @@ function cached(label: string, decorator: Expr) {
 const series = (name: string, ...args: Arg[]) => probe(name, list(it(name, ...args)));
 export const itertoolsCases = [
   series("batched", seq, 3),
+  probe(
+    "chain.from_iterable",
+    list(
+      invoke(
+        attr(member("it", "chain"), "from_iterable"),
+        array(array(1, 2), array(), array(-3))
+      )
+    )
+  ),
   series("combinations_with_replacement", pool, 2),
   series("compress", seq, array(0, 1, 0, 1)),
   probe("count", limit(it("count", 5, -3), 4)),
@@ -120,6 +136,34 @@ export const itertoolsCases = [
   ),
   probe("functools.partial", invoke(fn("partial", op("sub"), 12), 7)),
   probe(
+    "functools.partial.func",
+    array(invoke(attr(f, "func"), 7, 11), invoke(f, 11)),
+    [assign("wrapped", fn("partial", op("sub"), 40))]
+  ),
+  probe("functools.partial.args", array(list(attr(f, "args")), invoke(f)), [
+    assign("wrapped", fn("partial", op("sub"), 21, -4))
+  ]),
+  probe(
+    "functools.partial.keywords",
+    array(
+      variable("first"),
+      list(invoke(f, initial(-2))),
+      list(invoke(f)),
+      attr(f, "keywords")
+    ),
+    [
+      assign("wrapped", fn("partial", member("it", "accumulate"), pool, initial(5))),
+      assign("first", list(invoke(f))),
+      assign("options", attr(f, "keywords")),
+      expr(
+        'options["initial"] = 8',
+        "options.initial = 8;",
+        "options.initial = 8",
+        'zx_set(options, "initial", 8);'
+      )
+    ]
+  ),
+  probe(
     "functools.partialmethod",
     invoke(method(fn("partialmethod", selfMinus, 3), "__get__", 20, cls))
   ),
@@ -134,6 +178,23 @@ export const itertoolsCases = [
       assign("descriptor", fn("singledispatchmethod", selfPlus)),
       step(method(d, "register", cls, selfMinus)),
       assign("lifted", method(d, "__get__", 20, cls))
+    ]
+  ),
+  probe(
+    "functools.singledispatchmethod.register",
+    array(
+      variable("before"),
+      variable("after"),
+      invoke(lifted, 4),
+      invoke(lifted, 2.5)
+    ),
+    [
+      assign("descriptor", fn("singledispatchmethod", selfPlus)),
+      assign("lifted", method(d, "__get__", 20, cls)),
+      assign("before", invoke(lifted, 4)),
+      step(invoke(method(d, "register", cls), selfMinus)),
+      assign("after", invoke(lifted, 4)),
+      step(method(d, "register", cls, { ...op("mul"), py: "(lambda a,b:a*b)" }))
     ]
   ),
   probe(

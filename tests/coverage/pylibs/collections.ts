@@ -125,7 +125,88 @@ const absKey = { ...key, py: "key=operator.abs" };
 const xs = variable("xs");
 const first = variable("first"),
   second = variable("second");
+
+function userList(k: string, ...args: Arg[]) {
+  const start = assign("bucket", col("UserList", array(4, 7, 4, 2)));
+  const call = method(d, k, ...args);
+  const data = field(d, "data");
+  if (k === "count" || k === "index" || k === "pop") {
+    return probe("UserList." + k, array(result, data), [start, assign("result", call)]);
+  }
+  return probe("UserList." + k, data, [start, step(call)]);
+}
+
+function userMappings() {
+  const dict = (k: string, observation: Expr, ...steps: Expr[]) =>
+    probe("UserDict." + k, observation, [
+      assign("bucket", col("UserDict", pairs)),
+      ...steps
+    ]);
+  const chain = (k: string, observation: Expr, ...steps: Expr[]) =>
+    probe("ChainMap." + k, observation, [
+      assign("first", ordered),
+      assign("second", col("OrderedDict", array(array("c", 11), array("d", 13)))),
+      assign("bucket", col("ChainMap", first, second)),
+      ...steps
+    ]);
+  return [
+    ...["keys", "values", "items"].flatMap((k) => [
+      dict(k, list(method(d, k)), step(method(d, "__setitem__", "b", 81))),
+      chain(k, list(method(d, k)), step(method(second, "__setitem__", "e", 17)))
+    ]),
+    dict(
+      "get",
+      array(method(d, "get", "b"), method(d, "get", "missing", -1), items(d))
+    ),
+    dict("clear", items(d), step(method(d, "clear"))),
+    dict(
+      "pop",
+      array(result, method(d, "pop", "unknown", -1), items(d)),
+      assign("result", method(d, "pop", "a"))
+    ),
+    dict(
+      "setdefault",
+      array(result, method(d, "setdefault", "c", 99), items(d)),
+      assign("result", method(d, "setdefault", "d", 8))
+    ),
+    dict(
+      "update",
+      items(d),
+      step(method(d, "update", array(array("b", -3), array("x", 9))))
+    ),
+    chain(
+      "get",
+      array(method(d, "get", "c"), method(d, "get", "d"), method(d, "get", "z", 99))
+    ),
+    chain(
+      "new_child",
+      array(items(copy), items(d)),
+      assign(
+        "clone",
+        method(d, "new_child", col("OrderedDict", array(array("a", -2))))
+      ),
+      step(method(first, "__setitem__", "b", 42)),
+      step(method(copy, "__setitem__", "d", 11))
+    )
+  ];
+}
+
 export const collectionsCases = [
+  ...userMappings(),
+  userList("append", 3),
+  userList("extend", array(1, 9)),
+  userList("insert", -1, 8),
+  userList("pop", -2),
+  userList("remove", 4),
+  userList("index", 4, 1),
+  userList("count", 4),
+  userList("reverse"),
+  userList("clear"),
+  ...["upper", "lower", "strip"].map((k) =>
+    probe("UserString." + k, array(field(method(d, k), "data"), field(d, "data")), [
+      assign("bucket", col("UserString", "  Café ZIRAN  "))
+    ])
+  ),
   ...["append", "appendleft"].map((k) => queue(k, 7)),
   ...["extend", "extendleft"].map((k) => queue(k, array(5, 6, 7))),
   ...["reverse", "clear", "maxlen", "copy", "pop", "popleft"].map((k) => queue(k)),

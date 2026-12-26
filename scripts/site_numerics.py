@@ -21,8 +21,13 @@ INFO = {
              'Matrix and column products are compared with NumPy using relative and absolute tolerances of 1e-12.'),
     'lapack': ('Linear systems and factorizations', 'LAPACK', 'https://www.netlib.org/lapack/', 'LU, Cholesky and singular values',
                'Solutions, triangular factors and singular values are compared with NumPy using relative and absolute tolerances of 1e-12. Separate cases require rejection of singular or non-positive-definite inputs.'),
+    'ecma-numbers': ('ECMAScript number operations', 'ECMA-262', 'https://tc39.es/ecma262/multipage/numbers-and-dates.html#sec-math', '32-bit conversions and Math operations',
+                     'The C99 scalar operations are compared with V8 in Node.js. Each operation uses 256 edge pairs and 4,096 seeded binary64 pairs. Signed zeros must match bit for bit. NaNs are checked by class.'),
+    'integer-math': ('Integer arithmetic', 'Python', 'https://docs.python.org/3.13/library/math.html#number-theoretic-functions', 'GCD, LCM and integer square root',
+                     'Python integer arithmetic supplies exact answers. Signed operands for GCD and LCM fit in 27 bits, including zero. Square root cases include zero and the values immediately below, at and above perfect squares within the binary64 exact integer range.'),
 }
-TOTALS = dict(zip(INFO, (164856, 5632, 2048, 28292, 36, 156), strict=True))
+TOTALS = {'ieee754': 164856, 'libm': 5632, 'summation': 2048, 'number-conversion': 28292,
+          'blas': 36, 'lapack': 156, 'ecma-numbers': 39168, 'integer-math': 12288}
 
 
 def validate(data):
@@ -57,7 +62,7 @@ def publish(catalog, card, tag, page, ring):
         <a href="{href}">{reference} reference</a><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/numerics">Test source</a>
         <a href="/assets/numerics.json?v={token}">Results and source hashes</a></nav></div>{ring(key, title, counts)}</div>
         <div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">Behavior</th><th scope="col">Passed</th></tr></thead><tbody>{table}</tbody></table></div>
-        <h2>Reproduce locally</h2><p>Run from the SDK root with a C99 compiler, Python, NumPy {escape(data['numpy'])} and mpmath {escape(data['mpmath'])}.</p>
+        <h2>Reproduce locally</h2><p>Run from the SDK root with a C99 compiler, Python, Node.js {escape(data['node'])}, NumPy {escape(data['numpy'])} and mpmath {escape(data['mpmath'])}.</p>
         <pre><code>python3 tests/coverage/numerics/run.py</code></pre><p>Measured {escape(data['utc'])}</p></section>'''
         page(key, title, scope, content)
 

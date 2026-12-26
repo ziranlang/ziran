@@ -9,7 +9,7 @@ class NumericalCoverage(unittest.TestCase):
 
     def test_complete(self):
         rows = reports.validate(self.data)
-        self.assertEqual(sum(sum(entries.values()) for entries in rows.values()), 201020)
+        self.assertEqual(sum(sum(entries.values()) for entries in rows.values()), 252476)
 
     def test_missing_suite(self):
         del self.data['results']['blas']

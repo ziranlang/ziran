@@ -22,6 +22,7 @@ import coverage_shards
 from coverage_provenance import HISTORICAL_COMPILER, original_input, published_inputs
 import site_behavior
 import site_network_text
+import site_numerics
 import site_linux
 import site_android
 import site_compatibility
@@ -64,7 +65,7 @@ SUITES = {
     "collections": ("collections", "collections, heapq & bisect (C99)", "Pinned CPython 3.13 collections (Counter, deque, defaultdict, OrderedDict, namedtuple), heapq and bisect APIs implemented in portable C99 (collections.c, heapq.c, bisect.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
     "datetime": ("datetime", "datetime (C99)", "Pinned CPython 3.13 datetime public classes (date, time, datetime, timedelta, timezone) and formatting/parsing APIs implemented in portable C99 (datetime.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
     "struct": ("struct", "struct & base64 (C99)", "Pinned CPython 3.13 struct and base64 binary packing/encoding APIs implemented in portable C99 (struct.c, base64.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
-    "random": ("random", "random & statistics (C99)", "Pinned CPython 3.13 random (MT19937 PRNG) and statistics public APIs implemented in portable C99 (random.c, statistics.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
+    "random": ("random", "random & statistics (C99)", "Pinned CPython 3.13 random (MT19937 PRNG) and statistics public APIs implemented in portable C99 (random.c, statistics.c). Cases compare Python, TypeScript, JavaScript, Lua, Java and C99 on Linux ZX, plus Python native, against CPython."),
     "requests": ("requests", "requests & urllib.parse (C99)", "Pinned Requests 2.32.3 and CPython 3.13 urllib.parse public exports (Request, PreparedRequest, Response, Session, URL parsing/quoting) implemented in portable C99 (requests.c, urllib_parse.c). Cases compare Python, TypeScript, JavaScript, Lua, Java and C99 callers on Linux ZX, plus Python native, against upstream Requests and CPython. Passing public-name probes do not establish every argument, state or transport option."),
     "numpy": ("NumPy", "NumPy & linalg (C99)", "Pinned NumPy 2.2.4 core ndarray and numpy.linalg public exports implemented in portable C99 (numpy.c, numpy_linalg.c). Cases compare Python, TypeScript, JavaScript, Lua, Java and C99 callers on Linux ZX, plus Python native, against upstream NumPy. Value-only iterator probes do not establish lazy iteration, yielded types or exhaustion. Untested names remain in the inventory."),
     "itertools": ("itertools", "itertools & functools (C99)", "Pinned CPython 3.13 itertools and functools public exports implemented in portable C99 (itertools.c, functools.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
@@ -177,7 +178,7 @@ COMPRESSION = {
 GROUPS = {
     'text': ('Text', ('re', 'marked', 'commonmark', 'gfm', *site_network_text.GROUPS['text'])),
     'documents': ('Documents', DOCUMENT_FORMATS),
-    'numbers': ('Numbers & math', ('numpy', 'random')),
+    'numbers': ('Numbers & math', ('numpy', 'random', *site_numerics.INFO)),
     'time': ('Dates & time', ('datetime',)),
     'formats': ('Data formats', ('json', 'xml', 'csv', 'tsv', 'struct', *SPREADSHEET_FORMATS)),
     'compression': ('Compression', tuple(COMPRESSION)),
@@ -217,6 +218,7 @@ REFERENCE_TAGS = {
 
 REFERENCE_TAGS.update({key: value[2] for key, value in COMPRESSION.items()})
 REFERENCE_TAGS.update({key: value[1] for key, value in site_network_text.INFO.items()})
+REFERENCE_TAGS.update({key: value[1] for key, value in site_numerics.INFO.items()})
 
 
 def reference_tag_anchor(name, href, version):
@@ -377,6 +379,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         # The React suite compares React DOM's exports by the same names.
         catalog[key] = catalog_export_card(key, label, report, read_snapshot('react')['react'])
     site_network_text.publish(catalog, catalog_card, reference_tag_anchor, write_page, coverage_ring)
+    site_numerics.publish(catalog, catalog_card, reference_tag_anchor, write_page, coverage_ring)
     order = [key for _, names in GROUPS.values() for key in names]
     if set(order) != catalog.keys() or len(order) != len(catalog):
         raise ValueError('Each compatibility card needs one category')
@@ -399,7 +402,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         text = re.sub(r'  <url><loc>https://ziran-lang.org/coverage/[^<]+</loc></url>\n', '', sitemap.read_text())
         marker = '  <url><loc>https://ziran-lang.org/coverage</loc></url>\n'
         entries = ''.join(f'  <url><loc>https://ziran-lang.org/coverage/{name}</loc></url>\n'
-                          for name in sorted(REPORTS.keys() | site_network_text.INFO.keys()))
+                          for name in sorted(REPORTS.keys() | site_network_text.INFO.keys() | site_numerics.INFO.keys()))
         text = text.replace(marker, marker + entries)
         text = re.sub(r'  <url><loc>https://ziran-lang.org/examples/[^<]+</loc></url>\n', '', text)
         marker = '  <url><loc>https://ziran-lang.org/examples</loc></url>\n'

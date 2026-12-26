@@ -406,9 +406,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>63</strong><span>entries</span></div>
+            <div><strong>69</strong><span>entries</span></div>
             <div><strong>11</strong><span>categories</span></div>
-            <div><strong>46</strong><span>references</span></div>
+            <div><strong>49</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -430,6 +430,7 @@
               <option value="">All references</option>
               <option>Android</option>
               <option>Android NDK</option>
+              <option>BLAS</option>
               <option>C99</option>
               <option>CPython</option>
               <option>CSS</option>
@@ -441,8 +442,10 @@
               <option>Gnumeric</option>
               <option>HTML</option>
               <option>IANA TSV</option>
+              <option>IEEE 754</option>
               <option>IETF</option>
               <option>Java SE</option>
+              <option>LAPACK</option>
               <option>LZ4 1.10.0</option>
               <option>Linux</option>
               <option>Lua</option>
@@ -477,7 +480,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >63 entries</output
+            >69 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -1505,7 +1508,7 @@
         <section class="catalog-group" id="numbers">
           <span id="science" class="catalog-anchor" aria-hidden="true"></span>
           <h2 class="coverage-category">
-            Numbers &amp; math<span aria-label="2 entries">2</span>
+            Numbers &amp; math<span aria-label="8 entries">8</span>
           </h2>
           <div class="catalog-grid">
             <article
@@ -1683,6 +1686,486 @@
                   title="Runnable examples in six languages"
                   aria-label="random examples in six languages"
                   >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="ieee754-card"
+              class="standard-card catalog-card"
+              data-category="Numbers &amp; math"
+              data-tags="IEEE 754"
+              data-search="floating-point interchange ieee 754 binary16, binary32 and binary64 binary16 · little endian binary16 · little endian · rounding binary16 · big endian binary16 · big endian · rounding binary32 · little endian binary32 · little endian · rounding binary32 · big endian binary32 · big endian · rounding binary64 · little endian binary64 · big endian"
+            >
+              <div class="card-heading">
+                <h3 id="ieee754-card-title">Floating-point interchange</h3>
+                <a
+                  class="card-tag"
+                  href="https://standards.ieee.org/ieee/754/6210/"
+                  title="reference: IEEE 754 · Floating-point interchange"
+                  aria-label="reference: IEEE 754 · Floating-point interchange"
+                  ><span class="tag-prefix">reference:</span> IEEE 754<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="ieee754-diagram-title"
+              >
+                <title id="ieee754-diagram-title">
+                  Floating-point interchange · 164,856 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Floating-point interchange">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >164,856</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Binary16, binary32 and binary64</small
+                ><a
+                  class="card-link"
+                  href="/coverage/ieee754"
+                  aria-label="Floating-point interchange details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="libm-card"
+              class="standard-card catalog-card"
+              data-category="Numbers &amp; math"
+              data-tags="C99"
+              data-search="elementary functions c99 22 real functions acos acosh asin asinh atan atanh cbrt cos cosh exp expm1 log log10 log1p log2 sin sinh tan tanh atan2 hypot pow"
+            >
+              <div class="card-heading">
+                <h3 id="libm-card-title">Elementary functions</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf"
+                  title="reference: C99 · Elementary functions"
+                  aria-label="reference: C99 · Elementary functions"
+                  ><span class="tag-prefix">reference:</span> C99<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="libm-diagram-title"
+              >
+                <title id="libm-diagram-title">
+                  Elementary functions · 5,632 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Elementary functions">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >5,632</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>22 real functions</small
+                ><a
+                  class="card-link"
+                  href="/coverage/libm"
+                  aria-label="Elementary functions details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="summation-card"
+              class="standard-card catalog-card"
+              data-category="Numbers &amp; math"
+              data-tags="IEEE 754"
+              data-search="accurate summation ieee 754 finite binary64 sums cancellation subnormal inputs halfway rounding mixed exponents"
+            >
+              <div class="card-heading">
+                <h3 id="summation-card-title">Accurate summation</h3>
+                <a
+                  class="card-tag"
+                  href="https://standards.ieee.org/ieee/754/6210/"
+                  title="reference: IEEE 754 · Accurate summation"
+                  aria-label="reference: IEEE 754 · Accurate summation"
+                  ><span class="tag-prefix">reference:</span> IEEE 754<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="summation-diagram-title"
+              >
+                <title id="summation-diagram-title">
+                  Accurate summation · 2,048 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Accurate summation">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >2,048</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Finite binary64 sums</small
+                ><a
+                  class="card-link"
+                  href="/coverage/summation"
+                  aria-label="Accurate summation details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="number-conversion-card"
+              class="standard-card catalog-card"
+              data-category="Numbers &amp; math"
+              data-tags="C99"
+              data-search="number conversion c99 decimal and power-of-two bases decimal to binary64 radix 2, 4, 8, 16 and 32"
+            >
+              <div class="card-heading">
+                <h3 id="number-conversion-card-title">Number conversion</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf"
+                  title="reference: C99 · Number conversion"
+                  aria-label="reference: C99 · Number conversion"
+                  ><span class="tag-prefix">reference:</span> C99<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="number-conversion-diagram-title"
+              >
+                <title id="number-conversion-diagram-title">
+                  Number conversion · 28,292 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Number conversion">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >28,292</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Decimal and power-of-two bases</small
+                ><a
+                  class="card-link"
+                  href="/coverage/number-conversion"
+                  aria-label="Number conversion details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="blas-card"
+              class="standard-card catalog-card"
+              data-category="Numbers &amp; math"
+              data-tags="BLAS"
+              data-search="complex matrix products blas complex double precision complex matrix × column complex matrix product"
+            >
+              <div class="card-heading">
+                <h3 id="blas-card-title">Complex matrix products</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.netlib.org/blas/"
+                  title="reference: BLAS · Complex matrix products"
+                  aria-label="reference: BLAS · Complex matrix products"
+                  ><span class="tag-prefix">reference:</span> BLAS<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="blas-diagram-title"
+              >
+                <title id="blas-diagram-title">
+                  Complex matrix products · 36 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Complex matrix products">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >36</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Complex double precision</small
+                ><a
+                  class="card-link"
+                  href="/coverage/blas"
+                  aria-label="Complex matrix products details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="lapack-card"
+              class="standard-card catalog-card"
+              data-category="Numbers &amp; math"
+              data-tags="LAPACK"
+              data-search="linear systems and factorizations lapack lu, cholesky and singular values singular values pivoted lu · one right-hand side cholesky · lower cholesky · upper pivoted lu · multiple right-hand sides singular system rejected non-positive-definite input rejected"
+            >
+              <div class="card-heading">
+                <h3 id="lapack-card-title">Linear systems and factorizations</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.netlib.org/lapack/"
+                  title="reference: LAPACK · Linear systems and factorizations"
+                  aria-label="reference: LAPACK · Linear systems and factorizations"
+                  ><span class="tag-prefix">reference:</span> LAPACK<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="lapack-diagram-title"
+              >
+                <title id="lapack-diagram-title">
+                  Linear systems and factorizations · 156 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Linear systems and factorizations">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >156</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>LU, Cholesky and singular values</small
+                ><a
+                  class="card-link"
+                  href="/coverage/lapack"
+                  aria-label="Linear systems and factorizations details"
+                  >Details</a
                 >
               </div>
             </article>

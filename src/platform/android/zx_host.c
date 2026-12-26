@@ -1930,6 +1930,7 @@ static void open_pictures(JNIEnv *env) {
   size_t most = 44 << 20;
   gpu_pictures_open(&(GpuPictureHost){.decode = picture_decode,
                                       .wake = picture_wake,
+                                      .prepare_tiles = 1,
                                       .fades = 1,
                                       .idle = memory < most ? memory : most});
 }

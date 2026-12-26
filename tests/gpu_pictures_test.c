@@ -787,11 +787,12 @@ static void gliding(void) {
   assert(!take());
 }
 
-/* Complete two decodes before the runtime collects either. The renderer
- * prepares the leading tile first and the ordinary draw retries a failed one. */
-static void prepare_glide_tiles(void) {
+/* Race collection against preparation in both orders. The renderer prepares
+ * the leading tile first and the ordinary draw retries a failed one. */
+static void prepare_glide_tiles(int collected) {
   restart(0);
-  gpu_pictures_open(&(GpuPictureHost){.decode = start, .wake = wake});
+  gpu_pictures_open(
+      &(GpuPictureHost){.decode = start, .wake = wake, .prepare_tiles = 1});
   File first = {.w = 57, .h = 57, .color = {255, 0, 0, 255}};
   File second = {.w = 57, .h = 57, .color = {25, 255, 0, 255}};
   add(-1, &first, 0, 0, 56)->result = NULL;
@@ -804,6 +805,20 @@ static void prepare_glide_tiles(void) {
   gpu_renderer_trim(renderer);
   assert(!gpu_picture_ready_tile());
   assert(take() == 25 && take() == 255 && !take());
+  if (collected) {
+    assert(gpu_pictures_collect());
+    assert(!gpu_pictures_collect());
+  }
+  if (collected >= 2) {
+    if (collected == 2) {
+      gpu_pictures_trim(1, 0);
+    } else {
+      show(1, 1);
+      pixel(20, 90, 25, 255, 0);
+    }
+    assert(!gpu_picture_ready_tile());
+    return;
+  }
   GpuImage *tile = gpu_picture_ready_tile();
   assert(tile && tile->pixels[0] == 25);
   assert(gpu_renderer_prepare_tile(renderer, tile));
@@ -815,7 +830,7 @@ static void prepare_glide_tiles(void) {
   assert(!gpu_renderer_prepare_tile(renderer, tile) && tile->pixels);
   fail_texture = 0;
   gpu_image_release(tile);
-  assert(gpu_pictures_collect());
+  assert(gpu_pictures_collect() == !collected);
   int before = textures;
   show(1, 1);
   assert(textures == before + 1 && decoded == 2);
@@ -1456,7 +1471,10 @@ int main(void) {
   prune_batches();
   nearest();
   gliding();
-  prepare_glide_tiles();
+  prepare_glide_tiles(0);
+  prepare_glide_tiles(1);
+  prepare_glide_tiles(2);
+  prepare_glide_tiles(3);
   drag_back();
   opposite_slides();
   photographs();

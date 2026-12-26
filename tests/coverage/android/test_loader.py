@@ -1,5 +1,6 @@
 """Verify the reference class loader never measures host XML implementations."""
 
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -10,6 +11,43 @@ import run
 
 
 class LoaderTest(unittest.TestCase):
+    def test_shared_enum_uses_selected_sdk(self):
+        pin = run.load_pin()
+        jar = run.resolve_jar(pin)
+        run.verify(jar, pin)
+        build = Path(__file__).resolve().parents[3] / 'build'
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            source = root / 'Shared.java'
+            source.write_text("""public class Shared {
+    public static void main(String[] args) {
+        System.out.println(javax.net.ssl.SSLEngineResult.HandshakeStatus.values().length);
+        System.out.println(javax.net.ssl.SSLEngineResult.Status.OK.ordinal());
+        System.out.println(javax.net.ssl.SSLEngineResult.HandshakeStatus.FINISHED.ordinal());
+    }
+}
+""")
+            loader = Path(__file__).with_name('SdkProbeLoader.java')
+            subprocess.run(['javac', '--release', '21', '-d', root, loader, source], check=True)
+            java = ['java', '-cp', root]
+            jdk = subprocess.check_output([*java, 'Shared'])
+            android = subprocess.check_output([*java, 'SdkProbeLoader', jar, root, 'Shared'])
+            self.assertNotEqual(jdk, android)
+            image = root / 'shared.zx'
+            compile_cmd = [build / 'ziran-compile', 'source', source, '-o', image]
+            env = os.environ.copy()
+            env.pop('ZIRAN_JAVA_ENUM_SDK', None)
+            for sdk, reference in [(None, jdk), ('jdk-21', jdk), ('android-37.0', android)]:
+                with self.subTest(sdk=sdk):
+                    if sdk:
+                        env['ZIRAN_JAVA_ENUM_SDK'] = sdk
+                    subprocess.run(compile_cmd, env=env, check=True)
+                    self.assertEqual(subprocess.check_output([build / 'ziran-run', image]), reference)
+            env['ZIRAN_JAVA_ENUM_SDK'] = 'unknown'
+            rejected = subprocess.run(compile_cmd, env=env, capture_output=True, text=True)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn('ZIRAN_JAVA_ENUM_SDK', rejected.stderr)
+
     def test_protected_class_is_not_a_public_source_type(self):
         pin = run.load_pin()
         jar = run.resolve_jar(pin)

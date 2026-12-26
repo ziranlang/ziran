@@ -11,6 +11,7 @@ import { freeze } from "../freeze.ts";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-android-"));
 const args = process.argv.slice(2);
+const enumSdk = "android-37.0";
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
@@ -24,7 +25,7 @@ const limit = args.includes("--limit")
 function run(command: string, args: string[], timeout = 120000) {
   const result = spawnSync(command, args, {
     cwd: root,
-    env: { ...process.env, ZIRAN_ROOT: root },
+    env: { ...process.env, ZIRAN_ROOT: root, ZIRAN_JAVA_ENUM_SDK: enumSdk },
     encoding: "utf8",
     timeout,
     maxBuffer: 16 * 1024 * 1024
@@ -203,6 +204,10 @@ try {
         !longs &&
         !inherited &&
         (row.enum_index !== undefined || row.enum_names)
+    )
+    .sort(
+      (a, b) =>
+        Number(a.id.startsWith("android/")) - Number(b.id.startsWith("android/"))
     )
     .slice(0, limit - fields.length - classesToTest.length);
   const candidates = [...fields, ...classesToTest, ...enumsToTest];
@@ -512,7 +517,11 @@ try {
   if (JSON.stringify(inputs) !== JSON.stringify(androidInputs())) {
     throw Error("Android probe sources changed during measurement");
   }
-  const measurement = { ...finish(references), android_inputs: inputs };
+  const measurement = {
+    ...finish(references),
+    android_inputs: inputs,
+    enum_sdk: enumSdk
+  };
   const results = rows.map((row) => ({
     id: row.id,
     name: row.name,
@@ -572,6 +581,7 @@ try {
       })),
       capture_sha256: measurement.capture_sha256,
       android_inputs: inputs,
+      enum_sdk: measurement.enum_sdk,
       artifacts: measurement.artifacts,
       samples_ns: timings,
       median_ns

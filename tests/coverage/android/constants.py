@@ -88,7 +88,7 @@ def inventory(jar):
                 continue
             source_owner = owner.replace('/', '.').replace('$', '.')
             rows.append(dict(id=owner, name=source_owner, kind='type', **(info or {})))
-            enum = owner.startswith('android/') and access & 0x4000 and owner not in hidden
+            enum = not owner.startswith('java/') and access & 0x4000 and owner not in hidden
             enum_type = f'L{owner};'.encode('ascii')
             enum_names = []
             for flags, name, descriptor, value in fields:

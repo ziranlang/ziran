@@ -63,8 +63,13 @@ integrity without exercising APIs or adding passing credit.
   its 1,220 classes receive no credit from this test.
   These probes never invoke Android stub methods. They do not measure an
   Android device's framework class loader, constructors or method behavior.
-- `--enums` selects 681 fields and 222 generated methods across 111
-  `android.*` enums. An isolated JVM loads the pinned jar and executes the
+- `--enums` selects 690 fields and 226 generated methods across 113 enums.
+  The first 13 entries exercise both nested `javax.net.ssl.SSLEngineResult`
+  enums. Their field order and membership differ from JDK 21. The runner sets
+  `ZIRAN_JAVA_ENUM_SDK=android-37.0` for these shared names and records the
+  profile in reports and benchmarks. With the setting unset or set to `jdk-21`,
+  the compiler uses JDK ordering for shared names. `android.*` enums always
+  use the Android table. An isolated JVM loads the pinned jar and executes the
   same assertions as ZX. Fields must return the expected name and ordinal.
   `values()` must return distinct arrays with every member in order, and
   `valueOf(String)` must return the matching singleton for every declared name.

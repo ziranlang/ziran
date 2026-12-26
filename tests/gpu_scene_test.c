@@ -22,6 +22,7 @@ static int draws, uploads, textures, deleted, retained, released, three_draws,
     three_width;
 static int sorts, delete_calls;
 static GLsizeiptr vertex_bytes;
+static GLintptr vertex_offset;
 void __real_qsort(void *, size_t, size_t, int (*)(const void *, const void *));
 
 void __wrap_qsort(void *base, size_t count, size_t size,
@@ -51,8 +52,19 @@ void __wrap_glBufferData(GLenum t, GLsizeiptr n, const void *p, GLenum u) {
   uploads++;
   if (t == GL_ARRAY_BUFFER) {
     vertex_bytes = n;
+    vertex_offset = 0;
   }
   __real_glBufferData(t, n, p, u);
+}
+
+void __real_glBufferSubData(GLenum, GLintptr, GLsizeiptr, const void *);
+
+void __wrap_glBufferSubData(GLenum t, GLintptr offset, GLsizeiptr n, const void *p) {
+  if (t == GL_ARRAY_BUFFER) {
+    vertex_bytes = n;
+    vertex_offset = offset;
+  }
+  __real_glBufferSubData(t, offset, n, p);
 }
 
 void __real_glTexImage2D(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum,
@@ -666,6 +678,8 @@ static void sliding_grid_test(void) {
   GpuScene *s =
       gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
   assert(s && s->vertex_count == 6 * (Total + 1));
+  int allocations = uploads;
+  GLintptr stride = 0;
   for (int row = 0; row <= 40; row += 5) {
     if (row) {
       assert(gpu_scene_move(s, 100 + 20 * row, NULL));
@@ -674,6 +688,11 @@ static void sliding_grid_test(void) {
     assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
     assert(draws - start == Visible + 1 &&
            vertex_bytes == (Visible + 1) * 6 * sizeof(GpuVertex));
+    if (row == 5) {
+      stride = vertex_offset;
+      assert(stride >= vertex_bytes);
+    }
+    assert(uploads == allocations + 1 && vertex_offset == (row / 5 % 3) * stride);
     pixel(16, 16, 255, 80 * ((row * Columns) % 3), 0);
     pixel(112, 80, 255, 80 * (((row + 2) * Columns + 3) % 3), 0);
   }

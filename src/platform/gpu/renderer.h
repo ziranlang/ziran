@@ -27,5 +27,9 @@ void gpu_renderer_trim(GpuRenderer *);
 void gpu_renderer_sweep(GpuRenderer *);
 const char *gpu_renderer_error(const GpuRenderer *);
 int gpu_renderer_damage(const GpuRenderer *, int rect[4]);
+#if ZIRAN_ANDROID_FRAME_TIMING
+/* Monotonic nanoseconds at upload start, after textures and after vertices. */
+const uint64_t *gpu_renderer_upload_times(const GpuRenderer *);
+#endif
 void gpu_renderer_destroy(GpuRenderer *);
 #endif

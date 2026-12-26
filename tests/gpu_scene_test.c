@@ -567,6 +567,10 @@ static void grid_texture_test(void) {
     a->paint[a->npaint++] = (AppPaint){.kind = PaintImage, .index = i};
   }
   GpuCapture capture = {.user = images, .image = grid_image};
+  /* The host may have left strided unpack state on this context. */
+  glPixelStorei(GL_UNPACK_ROW_LENGTH, 7);
+  glPixelStorei(GL_UNPACK_SKIP_ROWS, 2);
+  glPixelStorei(GL_UNPACK_SKIP_PIXELS, 1);
   int before = textures;
   for (int pass = 0; pass < 2; pass++) {
     for (int i = 0; i < 2 * Count; i++) {

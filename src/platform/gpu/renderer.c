@@ -80,6 +80,9 @@ enum { HISTORY = 4, KEPT = 64 };
 struct GpuRenderer {
   GpuRenderHost host;
   uint64_t uploaded_id, drawn_id;
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t upload_times[3];
+#endif
   unsigned last_target;
   int output_w, output_h, limit, texture_limit;
   Program general, simple, fill, effect;
@@ -859,7 +862,9 @@ static int upload_tiles(GpuRenderer *r, Texture *out, const GpuTexture *t) {
   if (!pixels) {
     return fail(r, "an image of the scene went with the context it was drawn in");
   }
-  glPixelStorei(GL_UNPACK_ROW_LENGTH, t->width);
+  if (out->count > 1) {
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, t->width);
+  }
   /* A one-texel halo on each interior edge preserves linear filtering. */
   for (size_t row = 0; row < rows; row++) {
     for (size_t col = 0; col < cols; col++) {
@@ -879,8 +884,10 @@ static int upload_tiles(GpuRenderer *r, Texture *out, const GpuTexture *t) {
                              -(x - left) / (float)tw, -(y - top) / (float)th}};
       glGenTextures(1, &tile->id);
       glBindTexture(GL_TEXTURE_2D, tile->id);
-      glPixelStorei(GL_UNPACK_SKIP_PIXELS, x - left);
-      glPixelStorei(GL_UNPACK_SKIP_ROWS, y - top);
+      if (out->count > 1) {
+        glPixelStorei(GL_UNPACK_SKIP_PIXELS, x - left);
+        glPixelStorei(GL_UNPACK_SKIP_ROWS, y - top);
+      }
       int single = gpu_pixel_bytes(t->mask) == 1;
       glTexImage2D(GL_TEXTURE_2D, 0, single ? GL_R8 : GL_RGBA8, tw, th, 0,
                    single ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE, pixels);
@@ -891,9 +898,11 @@ static int upload_tiles(GpuRenderer *r, Texture *out, const GpuTexture *t) {
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
     }
   }
-  glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-  glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
-  glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+  if (out->count > 1) {
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+    glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+  }
   if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
     return fail(r, "GPU scene texture upload failed");
   }
@@ -906,7 +915,12 @@ static int upload_texture(GpuRenderer *r, const GpuScene *s, size_t index,
   const GpuTexture *t = &s->textures[index];
   if (!*unpacking) {
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    /* Ordinary grid images are tightly packed. Set the unpack state once
+     * per batch. Only a tiled upload changes it and restores it afterward. */
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+    glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
     *unpacking = 1;
   }
   if (out->state == TEXTURE_DEFERRED) {
@@ -1011,10 +1025,24 @@ static int upload_fades(GpuRenderer *r, const GpuScene *s, int defer) {
   return 1;
 }
 
+#if ZIRAN_ANDROID_FRAME_TIMING
+static uint64_t timing_now(void);
+
+const uint64_t *gpu_renderer_upload_times(const GpuRenderer *r) {
+  return r->upload_times;
+}
+#endif
+
 static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
+#if ZIRAN_ANDROID_FRAME_TIMING
+  r->upload_times[0] = timing_now();
+#endif
   if (upload_textures(r, s, w, h, defer) < 0) {
     return -1;
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  r->upload_times[1] = timing_now();
+#endif
   glBindBuffer(GL_ARRAY_BUFFER, r->buffer);
   if (upload_fades(r, s, defer)) {
     return 1;
@@ -1453,6 +1481,9 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
       r->previous_valid = r->history_count = 0;
       return -1;
     }
+#if ZIRAN_ANDROID_FRAME_TIMING
+    r->upload_times[2] = timing_now();
+#endif
     r->uploaded_id = s->id;
     if (upload_started) {
       fprintf(stderr, "ZX_UPLOAD\t%llu\t%zu\n",

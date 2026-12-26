@@ -317,6 +317,16 @@ static int present(int force) {
                           gpu.age, gpu.repair[0], gpu.repair[1], gpu.repair[2],
                           gpu.repair[3]);
     }
+    /* Record slow texture (3) and vertex (4) transfers after swapping so
+     * logcat cannot delay submission. Forced redraws may reuse old buffers. */
+    const uint64_t *times = gpu_renderer_upload_times(gpu.renderer);
+    for (int i = 0; i < 2 && times[0] >= started; i++) {
+      if (times[i + 1] >= times[i] + UINT64_C(1000000)) {
+        __android_log_print(ANDROID_LOG_INFO, "ZX_PHASE",
+                            "ZX_PHASE\t%d\t%" PRIu64 "\t%" PRIu64, i + 3, times[i],
+                            times[i + 1]);
+      }
+    }
     int sliding = 0, fading = 0, lists = 0;
     int offset = -1, least = -1, most = -1;
     const GpuScene *scene = gpu.current;

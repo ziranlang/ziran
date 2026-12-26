@@ -8,10 +8,12 @@ import { bigNumbers } from "./bigNumbers.ts";
 import { buffers } from "./buffers.ts";
 import { builders } from "./builders.ts";
 import { calendar } from "./calendar.ts";
+import { callbacks } from "./callbacks.ts";
 import { containers } from "./containers.ts";
 import { dataBuffers } from "./dataBuffers.ts";
 import { descriptors } from "./descriptors.ts";
 import { events } from "./events.ts";
+import { functions } from "./functions.ts";
 import { geometry } from "./geometry.ts";
 import { images } from "./images.ts";
 import { inputs } from "./inputs.ts";
@@ -450,5 +452,7 @@ methods.push(
   ...rows,
   ...sqlErrors,
   ...pipelines,
+  ...functions,
+  ...callbacks,
   ...splitting
 );

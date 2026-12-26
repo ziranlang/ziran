@@ -416,3 +416,24 @@ for (const type of ["Graphics", "Graphics2D"]) {
   check("getTransparency()", "a.getTransparency()");
   check("isCyclic()", "a.isCyclic()");
 }
+{
+  const { check, mutate } = family("geom.AffineTransform", matrix, observe("a"));
+  function factory(name: string, params: string, args: string) {
+    check(`${name}(${params})`, observe("a"), "", `${tx}.${name}(${args})`);
+  }
+  for (const name of ["getTranslateInstance", "getScaleInstance", "getShearInstance"]) {
+    factory(name, "double,double", "3,-5");
+  }
+  factory("getQuadrantRotateInstance", "int", "-1");
+  factory("getQuadrantRotateInstance", "int,double,double", "3,4,7");
+  for (const args of ["0.75", "3,4", "1.25,2,7", "0,-5,3,7"]) {
+    const params = args
+      .split(",")
+      .map(() => "double")
+      .join(",");
+    factory("getRotateInstance", params, args);
+    for (const name of ["rotate", "setToRotation"]) {
+      mutate(name, params, args);
+    }
+  }
+}

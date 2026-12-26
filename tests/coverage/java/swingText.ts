@@ -266,3 +266,109 @@ for (const type of ["StringContent", "GapContent", "AbstractDocument.Content"]) 
     check(name + "()", `a.${name}()`);
   }
 }
+const tabs = pkg + "TabSet",
+  sc = pkg + "StyleConstants";
+const stops = `new ${tab}[]{x,x,new ${tab}(9)}`;
+{
+  const check = family("TabSet", `var x=new ${tab}(4);var a=new ${tabs}(${stops});`);
+  check(`TabSet(${tab}[])`, "a.getTabCount()");
+  check("getTabCount()", "a.getTabCount()");
+  check("getTab(int)", "(int)a.getTab(2).getPosition()");
+  check(`getTabIndex(${tab})`, "a.getTabIndex(x)");
+  check("getTabIndexAfter(float)", "a.getTabIndexAfter(4)");
+  check("getTabAfter(float)", "(int)a.getTabAfter(5).getPosition()");
+  check("equals(java.lang.Object)", `a.equals(new ${tabs}(${stops}))`);
+}
+{
+  const check = family("StyleConstants", `var a=new ${simple}();`);
+  function property(key: string, type: string, value: string, suffix = "") {
+    const getter = (type === "boolean" ? "is" : "get") + key;
+    const read = `${sc}.${getter}(a)${suffix}`;
+    const set = `${sc}.set${key}(a,${value});`;
+    const observe = type === "float" ? `(int)(${read}*4)` : read;
+    check(`${getter}(${attr})`, observe, set);
+    check(
+      `set${key}(${pkg}MutableAttributeSet,${type})`,
+      `a.isDefined(${sc}.${key})+"/"+${observe}`,
+      set
+    );
+  }
+  for (const key of [
+    "Bold",
+    "Italic",
+    "StrikeThrough",
+    "Subscript",
+    "Superscript",
+    "Underline"
+  ]) {
+    property(key, "boolean", "true");
+  }
+  for (const key of [
+    "LeftIndent",
+    "RightIndent",
+    "FirstLineIndent",
+    "SpaceAbove",
+    "SpaceBelow",
+    "LineSpacing"
+  ]) {
+    property(key, "float", "2.25f");
+  }
+  property("FontFamily", "java.lang.String", '"Serif"');
+  property("FontSize", "int", "17");
+  property("BidiLevel", "int", "3");
+  property("Alignment", "int", "2");
+  for (const key of ["Background", "Foreground"]) {
+    property(key, "java.awt.Color", "new java.awt.Color(12,34,56)", ".getRGB()");
+  }
+  property(
+    "TabSet",
+    tabs,
+    `new ${tabs}(new ${tab}[]{new ${tab}(7)})`,
+    ".getTabCount()"
+  );
+}
+for (const type of ["DefaultStyledDocument", "StyledDocument"]) {
+  const style = pkg + "Style";
+  const setup = `${pkg}${type} d=new ${pkg}DefaultStyledDocument();d.insertString(0,"abc\\nxyz",null);var a=new ${simple}();${sc}.setBold(a,true);`;
+  const check = family(type, setup, true);
+  const add = 'var s=d.addStyle("heading",null);';
+  if (type === "DefaultStyledDocument") {
+    check("DefaultStyledDocument()", "d.getLength()");
+    check("getDefaultRootElement()", "d.getDefaultRootElement().getName()");
+    check("getStyleNames()", "d.getStyleNames().hasMoreElements()");
+  }
+  check(`addStyle(java.lang.String,${style})`, "s.getName()", add);
+  check("getStyle(java.lang.String)", 'd.getStyle("heading").getName()', add);
+  check(
+    "removeStyle(java.lang.String)",
+    'd.getStyle("heading")==null',
+    add + 'd.removeStyle("heading");'
+  );
+  check("getLogicalStyle(int)", "d.getLogicalStyle(0).getName()");
+  check(
+    `setLogicalStyle(int,${style})`,
+    "d.getLogicalStyle(5).getName()",
+    add + "d.setLogicalStyle(4,s);"
+  );
+  check("getParagraphElement(int)", "d.getParagraphElement(5).getStartOffset()");
+  const apply = "d.setCharacterAttributes(1,2,a,true);";
+  check("getCharacterElement(int)", "d.getCharacterElement(2).getStartOffset()", apply);
+  check(
+    `setCharacterAttributes(int,int,${attr},boolean)`,
+    `${sc}.isBold(d.getCharacterElement(2).getAttributes())`,
+    apply
+  );
+  check(
+    `setParagraphAttributes(int,int,${attr},boolean)`,
+    `${sc}.getAlignment(d.getParagraphElement(5).getAttributes())`,
+    `${sc}.setAlignment(a,2);d.setParagraphAttributes(4,1,a,false);`
+  );
+  check(`getFont(${attr})`, "d.getFont(a).isBold()");
+  for (const key of ["Foreground", "Background"]) {
+    check(
+      `get${key}(${attr})`,
+      `d.get${key}(a).getRGB()`,
+      `${sc}.set${key}(a,new java.awt.Color(4,5,6));`
+    );
+  }
+}

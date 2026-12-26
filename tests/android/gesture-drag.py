@@ -13,6 +13,10 @@ public final class DragTest {
         static final int ACTION_DOWN = 0, ACTION_UP = 1, ACTION_MOVE = 2, ACTION_CANCEL = 3;
         long duration;
         float x, y;
+        float[] history = new float[0];
+        int getHistorySize() { return history.length / 2; }
+        float getHistoricalX(int i) { return history[2*i]; }
+        float getHistoricalY(int i) { return history[2*i+1]; }
         long getEventTime() { return 1000 + duration; }
         long getDownTime() { return 1000; }
         float getX() { return x; }
@@ -75,12 +79,33 @@ public final class DragTest {
         if (v[0] != vx || v[1] != vy || velocity != null)
             throw new AssertionError("release " + v[0] + "," + v[1]);
     }
+    void stoppedDrag(boolean historical) {
+        MotionEvent e = new MotionEvent();
+        e.x = pressX;
+        e.y = pressY;
+        VelocityTracker.measured = 0;
+        speed(e, 0);
+        e.duration = 20;
+        if (historical) e.history = new float[]{pressX, pressY - 60};
+        else e.y -= 60;
+        speed(e, 2);
+        e.history = new float[0];
+        e.y = pressY - 60;
+        e.duration = 95;
+        float[] v = speed(e, 1);
+        if (v[0] != 0 || v[1] != 0) throw new AssertionError("fling after stop");
+    }
     public static void main(String[] args) {
         DragTest sparse = new DragTest();
         sparse.swipe(50, 100, -200, 0, 0, 2000, -4000);
         sparse.swipe(45, 0, -900, 0, 0, 0, -8000);
         sparse.swipe(50, 0, -200, 0, -500, 0, -500);
-        sparse.swipe(50, 0, -200, 2, 0, 0, 0);
+        // A stationary move supplies no release velocity before a distant lift.
+        sparse.swipe(50, 0, -200, 2, 0, 0, -4000);
+        sparse.swipe(50, 0, -200, 2, -570, 0, -570);
+        sparse.swipe(50, 4, -8, 2, 0, 0, 0);
+        sparse.stoppedDrag(false);
+        sparse.stoppedDrag(true);
         sparse.swipe(50, 0, -200, 5, 0, 0, 0);
         sparse.swipe(50, 8, -8, 0, 0, 0, 0);
         sparse.swipe(0, 0, -200, 0, 0, 0, 0);
@@ -127,7 +152,7 @@ def main():
     end = source.index('        private final Gesture gesture =', start)
     with tempfile.TemporaryDirectory() as directory:
         java = Path(directory) / 'DragTest.java'
-        speed_start = source.index('        private boolean onlyPress;')
+        speed_start = source.index('        private boolean insideTap;')
         speed_end = source.index('        private final int touchSlop', speed_start)
         java.write_text(HARNESS.replace('    PRODUCTION', source[start:end] + source[speed_start:speed_end]))
         subprocess.run(['javac', str(java)], check=True, timeout=30)

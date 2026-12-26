@@ -53,6 +53,7 @@ typedef struct {
   /* A handler fired outside the input path left state dirty; the next frame
    * must rebuild before the host may go idle. */
   int refresh_pending;
+  int frame_timing;  /* opt-in desktop frame diagnostics */
   int hidden;        /* the page is in the background: nothing is drawn */
   int preparing;     /* a page is built that nobody sees yet */
   int interrupted;   /* somebody touched the window meanwhile: leave that page */

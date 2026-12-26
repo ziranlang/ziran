@@ -943,6 +943,8 @@ int zx_ui_run(ZxRuntime *r) {
     zx_error("could not activate the current installed application (already active or "
              "invalid)");
   }
+  const char *timing = getenv("ZIRAN_FRAME_TIMING");
+  zx_ui.frame_timing = timing && !strcmp(timing, "1");
   zx_ui_open(r);
   platform_poll_with(zx_apps_listener(r));
 

@@ -32,7 +32,7 @@ def inside(directory):
     with open(log, 'w') as out:
         page = subprocess.Popen(
             ['timeout', '60', 'stdbuf', '-oL', ROOT / 'build/ziran-compile', 'run',
-             'tests/ui/absolute_rows.tsx'], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT)
+             'tests/ui/absolute_rows.tsx'], cwd=ROOT, stdout=out)
     wait(10, 10, 'ff0000')
     wait(210, 10, '00ff00')
     for x in 120, 320:

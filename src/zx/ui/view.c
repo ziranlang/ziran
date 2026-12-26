@@ -4,6 +4,7 @@
 #include "../../ui/layout/internal.h"
 #include "../../ui/tree.h"
 #include <stdlib.h>
+#include <stdio.h>
 #include <limits.h>
 #include <math.h>
 #include <string.h>
@@ -248,12 +249,23 @@ static void shift_scene(Bundle *bundle, int dy) {
   }
 }
 
+/* Use the same monotonic nanoseconds as ZX_FRAME. The UI and GPU threads
+ * can overlap. Record the work spans independently of GPU completion. */
+static void frame_span(const char *phase, double start) {
+  fprintf(stderr, "ZX_UI_WORK\t%s\t%.0f\t%.0f\n", phase, start * 1e6,
+          zx_frame_clock() * 1e6);
+}
+
 void zx_ui_redraw(void) {
   App *scene = &zx_ui.bundle->scene;
   zx_ui_ahead_publish(scene);
   zx_ui_place_bars(scene);
   zx_ui_place_glow(scene);
+  double start = zx_ui.frame_timing ? zx_frame_clock() : 0;
   platform_redraw(scene);
+  if (zx_ui.frame_timing) {
+    frame_span("submit", start);
+  }
 }
 
 enum Refresh { LAYOUT, REBUILD, RESTYLE, BINDINGS };
@@ -326,7 +338,11 @@ static void update_frame(double time, enum Refresh refresh) {
       ui_bounds_begin(&zx_ui.measurements, zx_ui.scroll_y);
       css_viewport(zx_ui.viewport_w > 0 ? zx_ui.viewport_w : zx_ui.bundle->scene.w,
                    zx_ui.viewport_h > 0 ? zx_ui.viewport_h : zx_ui.bundle->scene.h);
+      double start = zx_ui.frame_timing ? zx_frame_clock() : 0;
       zx_ui_tree_refresh();
+      if (zx_ui.frame_timing) {
+        frame_span("tree", start);
+      }
     }
     if (zx_ui_interrupted()) {
       return;
@@ -371,7 +387,11 @@ static void update_frame(double time, enum Refresh refresh) {
     }
     /* Layout takes every element to its style, as of the latest frame. */
     zx_ui.scene_time = zx_ui.frame_time;
+    double start = zx_ui.frame_timing ? zx_frame_clock() : 0;
     bundle_layout_all(zx_ui.bundle);
+    if (zx_ui.frame_timing) {
+      frame_span("layout", start);
+    }
     if (zx_ui.pending_focus) {
       /* Detach the request first: handlers dispatched while applying it may
        * immediately schedule the next focus or caret restoration. */

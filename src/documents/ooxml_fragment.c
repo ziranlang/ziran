@@ -7,6 +7,7 @@
 typedef enum {
   F_ALTERNATIVE,
   F_ANY,
+  F_ANY_ATTRIBUTE,
   F_ATTR,
   F_CHILD,
   F_CONTENT,
@@ -47,7 +48,11 @@ typedef struct {
   const char *pattern;
 } Model;
 
+#ifdef GNUMERIC_MODELS
+#include "gnumeric_models.h"
+#else
 #include "ooxml_models.h"
+#endif
 
 static int space_id(const char *uri) {
   for (const XmlSpace *s = spaces; s->address; s++) {
@@ -170,8 +175,10 @@ static const Member *member(const Model *model, int space, const char *name,
   const Member *wildcard = NULL;
   for (unsigned i = 0; i < model->count; i++) {
     const Member *m = members + model->start + i;
-    if (!attribute && m->kind == F_ANY &&
-        (m->space == space || !strcmp(m->value, "##any"))) {
+    if (m->kind == (attribute ? F_ANY_ATTRIBUTE : F_ANY) &&
+        (!strcmp(m->value, "##any") ||
+         (!strcmp(m->value, "##other") ? space != XML_NONE && space != model->space
+                                       : m->space == space))) {
       wildcard = m;
     }
     if (attribute ? (m->kind != F_ATTR && m->kind != F_REQUIRED) : m->kind != F_CHILD) {

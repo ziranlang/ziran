@@ -198,6 +198,8 @@ def validate_scores(suite):
             required = {'c99/native'}
         elif name == 'pdf':
             required = {'c99/linux'}
+        elif name == 'gnumeric':
+            required = {'c99/native'} if row['feature'].startswith('gnumeric.xsd/') else {'typescript/zx-libspreadsheet'}
         elif name in {'ods', 'xlsx'}:
             required = {'typescript/zx-spreadsheet'}
             if row['feature'].startswith('import-'):

@@ -1,4 +1,4 @@
-# Covers: stdlib.difflib
+# Covers: stdlib.difflib stdlib.difflib.Differ stdlib.difflib.HtmlDiff stdlib.difflib.IS_CHARACTER_JUNK stdlib.difflib.IS_LINE_JUNK stdlib.difflib.SequenceMatcher stdlib.difflib.context_diff stdlib.difflib.get_close_matches stdlib.difflib.ndiff stdlib.difflib.restore stdlib.difflib.unified_diff
 import difflib
 a = 'one\ntwo\nthree\nfour\n'.splitlines(True); b = 'ore\ntree\nfour\nemu\n'.splitlines(True)
 print(''.join(difflib.ndiff(a, b)), end=''); print(''.join(difflib.unified_diff(a, b, 'x', 'y', n=1)), end=''); print(''.join(difflib.context_diff(a, b, 'x', 'y')), end='')

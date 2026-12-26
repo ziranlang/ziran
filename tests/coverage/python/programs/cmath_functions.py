@@ -1,4 +1,4 @@
-# Covers: stdlib.cmath
+# Covers: stdlib.cmath stdlib.cmath.sin stdlib.cmath.cos stdlib.cmath.tan stdlib.cmath.sinh stdlib.cmath.cosh stdlib.cmath.tanh stdlib.cmath.asin stdlib.cmath.acos stdlib.cmath.atan stdlib.cmath.asinh stdlib.cmath.acosh stdlib.cmath.atanh stdlib.cmath.exp stdlib.cmath.log stdlib.cmath.log10 stdlib.cmath.sqrt stdlib.cmath.isclose stdlib.cmath.rect stdlib.cmath.polar
 import cmath as c
 
 for z in (0.3 + 0.4j, -0.75 + 0.5j, 0.25 - 0.1j):

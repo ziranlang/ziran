@@ -1,4 +1,4 @@
-# Covers: stdlib.struct
+# Covers: stdlib.struct stdlib.struct.Struct stdlib.struct.calcsize stdlib.struct.error stdlib.struct.iter_unpack stdlib.struct.pack stdlib.struct.pack_into stdlib.struct.unpack stdlib.struct.unpack_from
 import struct
 print(struct.unpack('<q', b'\xff\xff\xff\xff\xff\xff\xff\x7f'), struct.unpack('<Q', b'\xff' * 8), struct.pack('<Q', 2**64 - 1), struct.pack('>q', -2**63), struct.unpack('<q', b'\x01' + b'\x00' * 7))
 for f, *v in (('<i', 2.5), ('<B', 300), ('<b', -200), ('<h', 40000), ('<H', -1), ('<I', -1), ('<i', 2**31), ('<q', 2**63), ('<Q', -1), ('<f', 1e40), ('<e', 1e6), ('<i', 'a'), ('<ii', 1), ('<i', 1, 2), ('<c', 'a'), ('<s', 'a'), ('<z', 1), ('B', 300), ('b', 200), ('h', 40000), ('H', -1), ('i', 2**40), ('I', -1), ('q', 2**70), ('<d', 'a'), ('<?', []), ('<3s', b'a'), ('<bi', 1, 2), ('bi', 1, 2), ('bq', 1, 2), ('l', 5), ('n', 5), ('bxh', 1, 2), ('0i',), ('<2h', 1, 2), ('<i', True)):

@@ -1,4 +1,4 @@
-# Covers: stdlib.calendar stdlib.keyword stdlib.html stdlib.genericpath stdlib.stat stdlib._stat
+# Covers: stdlib.calendar stdlib.keyword stdlib.html stdlib.genericpath stdlib.stat stdlib._stat stdlib.calendar.isleap stdlib.calendar.leapdays stdlib.calendar.monthcalendar stdlib.calendar.monthrange stdlib.calendar.weekday stdlib.keyword.iskeyword stdlib.keyword.issoftkeyword stdlib.keyword.kwlist stdlib.keyword.softkwlist stdlib.html.escape stdlib.genericpath.commonprefix
 import calendar
 import keyword
 import html

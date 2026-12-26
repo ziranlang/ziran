@@ -1,4 +1,4 @@
-# Covers: stdlib.fnmatch
+# Covers: stdlib.fnmatch stdlib.fnmatch.filter stdlib.fnmatch.fnmatch stdlib.fnmatch.fnmatchcase stdlib.fnmatch.translate
 import fnmatch
 
 names = ['note.txt', '.hidden', 'A.TXT', 'a/b.txt', 'café.txt', '😀.txt', '\n.txt']

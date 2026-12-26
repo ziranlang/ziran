@@ -1,4 +1,4 @@
-# Covers: stdlib.tokenize
+# Covers: stdlib.tokenize stdlib.tokenize.TokenError stdlib.tokenize.generate_tokens
 from tokenize import generate_tokens, TokenError
 from io import StringIO
 

@@ -1,4 +1,4 @@
-# Covers: stdlib.tokenize stdlib.io
+# Covers: stdlib.tokenize stdlib.io stdlib.tokenize.detect_encoding stdlib.tokenize.tokenize stdlib.tokenize.untokenize
 from tokenize import detect_encoding, tokenize, untokenize
 from io import BytesIO
 

@@ -1,4 +1,4 @@
-# Covers: stdlib.tokenize stdlib.tabnanny
+# Covers: stdlib.tokenize stdlib.tabnanny stdlib.tokenize.open
 import tokenize
 import tabnanny
 from pathlib import Path

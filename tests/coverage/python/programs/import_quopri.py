@@ -1,4 +1,4 @@
-# Covers: stdlib.quopri
+# Covers: stdlib.quopri stdlib.quopri.decodestring stdlib.quopri.encodestring
 import quopri
 
 print(quopri.__name__, quopri.__all__)

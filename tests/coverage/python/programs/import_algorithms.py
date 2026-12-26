@@ -1,4 +1,4 @@
-# Covers: stdlib.bisect stdlib.heapq stdlib.functools stdlib.random
+# Covers: stdlib.bisect stdlib.heapq stdlib.functools stdlib.random stdlib.bisect.bisect_left stdlib.bisect.bisect_right stdlib.heapq.heapify stdlib.heapq.heappop stdlib.heapq.heappush stdlib.functools.reduce stdlib.random.Random stdlib.random.randint stdlib.random.seed
 import bisect
 import heapq
 import functools

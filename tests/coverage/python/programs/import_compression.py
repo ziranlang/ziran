@@ -1,4 +1,4 @@
-# Covers: stdlib.zlib stdlib.gzip stdlib.binascii
+# Covers: stdlib.zlib stdlib.gzip stdlib.binascii stdlib.binascii.crc32 stdlib.binascii.hexlify stdlib.binascii.unhexlify stdlib.gzip.compress stdlib.gzip.decompress stdlib.zlib.adler32 stdlib.zlib.compress stdlib.zlib.crc32 stdlib.zlib.decompress
 import zlib
 import gzip
 import binascii

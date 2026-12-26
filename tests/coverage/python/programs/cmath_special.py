@@ -1,4 +1,4 @@
-# Covers: stdlib.cmath
+# Covers: stdlib.cmath stdlib.cmath.infj stdlib.cmath.nanj stdlib.cmath.inf stdlib.cmath.nan stdlib.cmath.isinf stdlib.cmath.isfinite stdlib.cmath.isnan stdlib.cmath.phase stdlib.cmath.sqrt stdlib.cmath.log stdlib.cmath.isclose
 import cmath as c
 
 for z in (complex(-4, -0.0), complex(-4, 0.0), complex(4, -0.0), complex(-0.0, -0.0)):

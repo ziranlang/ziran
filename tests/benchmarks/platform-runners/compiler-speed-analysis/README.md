@@ -1,6 +1,6 @@
 # Compiler speed evidence
 
-Local observations from 25 December 2026 on a shared Ryzen 9 9950X host. These
+Local observations from 25–26 December 2026 on a shared Ryzen 9 9950X host. These
 measure compilation of existing example programs into ZX images, with an
 already-built host compiler. They do not measure rebuilding the compiler.
 The owner plan is `/home/wao/plans/ziran/Compiler speedup.md`.
@@ -11,7 +11,7 @@ The owner now prioritizes lower real compiler peak memory while improving speed;
 
 [Memory attribution](memory.md) adds validated real-app arena censuses: Breeze 463.868 MiB and Practice 247.515 MiB used frontend storage at release, with exact direct/debugger images. This identifies retained storage; it is not a memory reduction or speedup result.
 
-[Allocation callers](allocation.md) attribute 93.645%/95.001% of retained frontend bytes with private links that preserve exact app images. Repeated C99 adjacent-string prefix copying is the next concrete candidate; this attribution itself establishes no improvement.
+[Allocation callers](allocation.md) attribute 93.645%/95.001% of retained frontend bytes with private links that preserve exact app images. This attribution itself establishes no improvement. The subsequent [C99 string joining change](strings.md) removes repeated prefix copies: seven matched app pairs show median peak RSS reductions of 6.97% in Breeze and 12.33% in Practice with exact output images. Median time changes are modest and Breeze tail latency worsens; whole-build 1.5× remains unproven.
 
 ## Original matrix
 

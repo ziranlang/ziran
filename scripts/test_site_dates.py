@@ -21,7 +21,7 @@ class DateCoverageTest(unittest.TestCase):
 
     def test_no_invented_passes(self):
         rows = list(dates.inventory("python", {}))
-        self.assertEqual(Counter(k for k, v in rows), {"calendar": 217, "python-time": 54})
+        self.assertEqual(Counter(k for k, v in rows), {"calendar": 217, "python-time": 54, "python-zoneinfo": 10})
         self.assertTrue(all(v[1] == "untested" for k, v in rows))
         with self.assertRaises(ValueError):
             list(dates.inventory("python", {"stdlib.time.fake": {}}))
@@ -31,9 +31,9 @@ class DateCoverageTest(unittest.TestCase):
     def test_python_runtime_evidence(self):
         results = dates.load("python-results.json")
         rows = list(dates.inventory("python", results))
-        self.assertEqual(len(results), 271)
+        self.assertEqual(len(results), 281)
         self.assertEqual(Counter(k for k, v in rows if v[1] == "pass"),
-                         {"calendar": 217, "python-time": 54})
+                         {"calendar": 217, "python-time": 54, "python-zoneinfo": 10})
         for case in {name for row in results.values() for name in row["cases"]}:
             self.assertTrue(any((root / (case + ".py")).is_file() for root in
                                 (dates.DATA, dates.DATA.parent / "python/programs")), case)
@@ -54,7 +54,7 @@ class DateCoverageTest(unittest.TestCase):
         self.assertEqual(
             set(re.findall(r'id="([\w-]+)-card"', section)), set(coverage.GROUPS["time"][1])
         )
-        self.assertEqual(len(coverage.GROUPS["time"][1]), 27)
+        self.assertEqual(len(coverage.GROUPS["time"][1]), 28)
         for key, title, _, _, scope, _, entries, counts in dates.panels():
             with self.subTest(key=key):
                 detail = (dates.SITE / "coverage" / (key + ".html")).read_text()

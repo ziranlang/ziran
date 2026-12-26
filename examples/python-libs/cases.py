@@ -116,6 +116,7 @@ CASES = {
     'pyio.c': [('s = m.BytesIO(raw([90, 88]))', None), ('s.read()[1]', 88), ('s.close()', None)],
     'stat.c': [('m.S_ISDIR(16877)', True), ('m.S_IMODE(16877)', 493)],
     'calendar.c': [('m.isleap(2024)', True), ('m.weekday(2024, 2, 29)', 3)],
+    'zoneinfo.c': [('m.ZoneInfo("Asia/Kathmandu").key', 'Asia/Kathmandu'), ('m.ZoneInfo("UTC").key', 'UTC')],
     'html.c': [('m.escape("<ZX & C99>")', '&lt;ZX &amp; C99&gt;')],
     'keyword.c': [('m.iskeyword("while")', True), ('m.iskeyword("ziran")', False)],
     'colorsys.c': [('m.hsv_to_rgb(0, 1, 1)[0]', 1)],

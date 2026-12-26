@@ -169,6 +169,7 @@
   <url><loc>https://ziran-lang.org/mui/utilities</loc></url>
   <url><loc>https://ziran-lang.org/mui/zoom</loc></url>
   <url><loc>https://ziran-lang.org/coverage</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/android-ndk</loc></url>
   <url><loc>https://ziran-lang.org/coverage/android</loc></url>
   <url><loc>https://ziran-lang.org/coverage/argparse</loc></url>
   <url><loc>https://ziran-lang.org/coverage/behavior</loc></url>
@@ -265,6 +266,7 @@
   <url><loc>https://ziran-lang.org/coverage/unicode</loc></url>
   <url><loc>https://ziran-lang.org/coverage/unix-time</loc></url>
   <url><loc>https://ziran-lang.org/coverage/web-protocols</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/windows</loc></url>
   <url><loc>https://ziran-lang.org/coverage/wire</loc></url>
   <url><loc>https://ziran-lang.org/coverage/x-charts</loc></url>
   <url><loc>https://ziran-lang.org/coverage/xlsx</loc></url>

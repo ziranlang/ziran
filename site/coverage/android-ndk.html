@@ -1,0 +1,1675 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Measured Android NDK math behavior on x86-64." />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/android-ndk" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>Android NDK API coverage · Ziran</title>
+    <script src="../assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=bed2cb050e1c" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="../ui.html">UI gallery</a>
+              <a href="../showcase.html">Showcase</a>
+              <a href="../coverage.html" aria-current="page">Coverage</a>
+              <a href="../zx.html">Specification</a>
+            </div>
+          </details>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/yaml">YAML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/x-charts">MUI X Charts</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/kotlin">Kotlin</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section id="android-ndk">
+        <h1>Android NDK</h1>
+        <div class="standards-grid">
+          <article
+            id="android-ndk-card"
+            class="standard-card"
+            aria-labelledby="android-ndk-card-title"
+          >
+            <div class="card-heading">
+              <h2 id="android-ndk-card-title">Android NDK</h2>
+              <a
+                class="card-reference"
+                href="https://github.com/android/ndk/releases/tag/r28c"
+                title="Android NDK reference, r28c · API 35"
+                aria-label="Android NDK reference, r28c · API 35"
+                >r28c · API 35<span aria-hidden="true">↗</span></a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="android-ndk-diagram-title"
+            >
+              <title id="android-ndk-diagram-title">
+                Android NDK · 228 passed, 0 failing, 18,225 untested
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="3.41586 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-3.41586"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">1.2%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+            </svg>
+            <ul class="chart-key" aria-label="Android NDK">
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong>228</strong>
+              </li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >18,225</strong
+                >
+              </li>
+            </ul>
+            <div class="card-actions"><small>Native C APIs</small></div>
+          </article>
+        </div>
+        <p>
+          The inventory counts each symbol per library and ABI at API 35. On Linux
+          x86-64, the ZX interpreter and native compiler each run the same C99 program
+          as the static NDK math reference. These checks cover selected finite results
+          converted to double. Device behavior and dynamic linking remain untested.
+        </p>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th>ABI</th>
+                <th>Passed</th>
+                <th>Failing</th>
+                <th>Untested</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">aarch64-linux-android</th>
+                <td>0</td>
+                <td>0</td>
+                <td>4,576</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi</th>
+                <td>0</td>
+                <td>0</td>
+                <td>4,664</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android</th>
+                <td>0</td>
+                <td>0</td>
+                <td>4,637</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android</th>
+                <td>228</td>
+                <td>0</td>
+                <td>4,348</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="android-ndk-features">Measured functions</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th>Library and function</th>
+                <th>Inputs</th>
+                <th>ZX</th>
+                <th>Native</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">libc.so:ldexp@@LIBC</th>
+                <td>(-1.25, 3) · (0.75, -4) · (2.0, 0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:acos@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:acosf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:acosh@@LIBC</th>
+                <td>(1.0) · (1.25) · (3.5)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:acoshf@@LIBC</th>
+                <td>(1.0) · (1.25) · (3.5)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:acoshl@@LIBC</th>
+                <td>(1.0) · (1.25) · (3.5)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:acosl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:asin@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:asinf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:asinh@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:asinhf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:asinhl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:asinl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:atan2@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:atan2f@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:atan2l@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:atan@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:atanf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:atanh@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:atanhf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:atanhl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:atanl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cabs@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cabsf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cabsl@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cacos@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cacosf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cacosh@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cacoshf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cacoshl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cacosl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:carg@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cargf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cargl@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:casin@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:casinf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:casinh@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:casinhf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:casinhl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:casinl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:catan@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:catanf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:catanh@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:catanhf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:catanhl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:catanl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cbrt@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cbrtf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cbrtl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ccos@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ccosf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ccosh@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ccoshf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ccoshl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ccosl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ceil@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ceilf@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ceill@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cexp@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cexpf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cexpl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cimag@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cimagf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cimagl@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:clog@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:clogf@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:clogl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:conj@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:conjf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:conjl@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:copysign@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:copysignf@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:copysignl@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cos@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cosf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cosh@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:coshf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:coshl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cosl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cpow@@LIBC_O</th>
+                <td>
+                  (0.5 + 0.25 * I, 2.0) · (-0.75 + 1.25 * I, 0.5 + I) · (2.0 - 0.5 * I,
+                  -1.0)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cpowf@@LIBC_O</th>
+                <td>
+                  (0.5 + 0.25 * I, 2.0) · (-0.75 + 1.25 * I, 0.5 + I) · (2.0 - 0.5 * I,
+                  -1.0)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cpowl@@LIBC_O</th>
+                <td>
+                  (0.5 + 0.25 * I, 2.0) · (-0.75 + 1.25 * I, 0.5 + I) · (2.0 - 0.5 * I,
+                  -1.0)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cproj@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cprojf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:cprojl@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:creal@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:crealf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:creall@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:csin@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:csinf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:csinh@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:csinhf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:csinhl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:csinl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:csqrt@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:csqrtf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:csqrtl@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ctan@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ctanf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ctanh@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ctanhf@@LIBC</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ctanhl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ctanl@@LIBC_O</th>
+                <td>(0.5 + 0.25 * I) · (-0.75 + 1.25 * I) · (2.0 - 0.5 * I)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:erf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:erfc@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:erfcf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:erfcl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:erff@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:erfl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:exp2@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:exp2f@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:exp2l@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:exp@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:expf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:expl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:expm1@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:expm1f@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:expm1l@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fabs@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fabsf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fabsl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fdim@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fdimf@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fdiml@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:floor@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:floorf@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:floorl@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fma@@LIBC</th>
+                <td>(1.5, -2.0, 0.25) · (3.25, 2.0, -6.0) · (-0.5, -0.5, 1.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fmaf@@LIBC</th>
+                <td>(1.5, -2.0, 0.25) · (3.25, 2.0, -6.0) · (-0.5, -0.5, 1.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fmal@@LIBC</th>
+                <td>(1.5, -2.0, 0.25) · (3.25, 2.0, -6.0) · (-0.5, -0.5, 1.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fmax@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fmaxf@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fmaxl@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fmin@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fminf@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fminl@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fmod@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fmodf@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:fmodl@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:frexp@@LIBC</th>
+                <td>(-3.25) · (0.125) · (8.5)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:frexpf@@LIBC</th>
+                <td>(-3.25) · (0.125) · (8.5)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:frexpl@@LIBC</th>
+                <td>(-3.25) · (0.125) · (8.5)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:hypot@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:hypotf@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:hypotl@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ilogb@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ilogbf@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ilogbl@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ldexpf@@LIBC</th>
+                <td>(-1.25, 3) · (0.75, -4) · (2.0, 0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:ldexpl@@LIBC</th>
+                <td>(-1.25, 3) · (0.75, -4) · (2.0, 0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:lgamma@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:lgammaf@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:lgammal@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:llrint@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:llrintf@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:llrintl@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:llround@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:llroundf@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:llroundl@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:log10@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:log10f@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:log10l@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:log1p@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:log1pf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:log1pl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:log2@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:log2f@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:log2l@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:log@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:logb@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:logbf@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:logbl@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:logf@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:logl@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:lrint@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:lrintf@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:lrintl@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:lround@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:lroundf@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:lroundl@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:modf@@LIBC</th>
+                <td>(-3.25) · (0.125) · (8.5)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:modff@@LIBC</th>
+                <td>(-3.25) · (0.125) · (8.5)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:modfl@@LIBC</th>
+                <td>(-3.25) · (0.125) · (8.5)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:nearbyint@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:nearbyintf@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:nearbyintl@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:pow@@LIBC</th>
+                <td>(2.0, -3.0) · (0.25, 0.5) · (-3.0, 3.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:powf@@LIBC</th>
+                <td>(2.0, -3.0) · (0.25, 0.5) · (-3.0, 3.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:powl@@LIBC</th>
+                <td>(2.0, -3.0) · (0.25, 0.5) · (-3.0, 3.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:remainder@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:remainderf@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:remainderl@@LIBC</th>
+                <td>(-3.25, 2.0) · (1.5, -2.25) · (5.5, 1.25)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:remquo@@LIBC</th>
+                <td>(5.5, 2.0) · (-3.5, 1.0) · (0.75, -0.5)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:remquof@@LIBC</th>
+                <td>(5.5, 2.0) · (-3.5, 1.0) · (0.75, -0.5)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:remquol@@LIBC</th>
+                <td>(5.5, 2.0) · (-3.5, 1.0) · (0.75, -0.5)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:rint@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:rintf@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:rintl@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:round@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:roundf@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:roundl@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:scalbln@@LIBC</th>
+                <td>(-1.25, 3) · (0.75, -4) · (2.0, 0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:scalblnf@@LIBC</th>
+                <td>(-1.25, 3) · (0.75, -4) · (2.0, 0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:scalblnl@@LIBC</th>
+                <td>(-1.25, 3) · (0.75, -4) · (2.0, 0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:scalbn@@LIBC</th>
+                <td>(-1.25, 3) · (0.75, -4) · (2.0, 0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:scalbnf@@LIBC</th>
+                <td>(-1.25, 3) · (0.75, -4) · (2.0, 0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:scalbnl@@LIBC</th>
+                <td>(-1.25, 3) · (0.75, -4) · (2.0, 0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:sin@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:sinf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:sinh@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:sinhf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:sinhl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:sinl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:sqrt@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:sqrtf@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:sqrtl@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:tan@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:tanf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:tanh@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:tanhf@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:tanhl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:tanl@@LIBC</th>
+                <td>(-0.75) · (0.5) · (0.125)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:tgamma@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:tgammaf@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:tgammal@@LIBC</th>
+                <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:trunc@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:truncf@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">libm.so:truncl@@LIBC</th>
+                <td>(-2.5) · (2.5) · (-3.75)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <a href="/assets/android-ndk-coverage.json" download
+            >Download the inventory and measured values</a
+          >
+        </p>
+        <details>
+          <summary>Reproduce</summary>
+          <pre><code>npm run coverage:android-ndk
+python3 tests/benchmarks/coverage/android_ndk.py</code></pre>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

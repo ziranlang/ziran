@@ -140,6 +140,10 @@ export function primitives(p: Probes) {
     p.run(`Math.${key}`, `print(Math.${key});`);
   }
   p.run("Math.random", "const n = Math.random(); print(n >= 0 && n < 1);", "true");
+  p.run(
+    "Math.f16round",
+    "print(Math.f16round(1.00048828125), Math.f16round(65520), Object.is(Math.f16round(-0), -0));"
+  );
   p.result("Math.f16round", "Math.f16round(1.25)", "number");
   for (const [key, expression] of Object.entries({
     at: '"abcd".at(-1)',

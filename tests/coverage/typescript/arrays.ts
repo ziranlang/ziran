@@ -13,6 +13,7 @@ export function arrays(p: Probes) {
     "Uint16Array",
     "Int32Array",
     "Uint32Array",
+    "Float16Array",
     "Float32Array",
     "Float64Array",
     "BigInt64Array",
@@ -146,7 +147,7 @@ print((await Array.fromAsync([Promise.resolve(4)]))[0] + all.join() + named.join
     );
   }
 
-  // Float16 and byte encodings are declared by ESNext but unavailable in Node 22.
+  // Retain the assignment and rejection checks alongside the executable probes.
   const halves = "a: Float16Array";
   p.result("Float16Array", "new Float16Array([1.5, 2])", "Float16Array");
   for (const [type, accesses] of Object.entries({
@@ -205,6 +206,18 @@ print((await Array.fromAsync([Promise.resolve(4)]))[0] + all.join() + named.join
     ["Hex", "4869"]
   ]) {
     const args = `("${value}")`;
+    p.run(
+      `Uint8ArrayConstructor.from${encoding}`,
+      `const b=Uint8Array.from${encoding}${args}; print(b.length,b[0],b[1]);`
+    );
+    p.run(
+      `Uint8Array.setFrom${encoding}`,
+      `const b=new Uint8Array([9,8,7]); const r=b.setFrom${encoding}${args}; print(r.read,r.written,b[0],b[1],b[2]);`
+    );
+    p.run(
+      `Uint8Array.to${encoding}`,
+      `print(new Uint8Array([72,105,255,0]).to${encoding}());`
+    );
     p.result(
       `Uint8ArrayConstructor.from${encoding}`,
       `Uint8Array.from${encoding}${args}`,
@@ -287,6 +300,7 @@ export function buffers(p: Probes) {
     "Uint16",
     "Int32",
     "Uint32",
+    "Float16",
     "Float32",
     "Float64",
     "BigInt64",

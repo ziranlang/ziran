@@ -964,7 +964,11 @@ int zx_ui_run(ZxRuntime *r) {
     unsigned long key = 0;
     int timeout = -1;
     if (zx_ui_frame_delay(quiet) >= 0) {
-      timeout = (int)fmax(0, fmin(QUIET_INTERVAL, ceil(next_frame - zx_frame_clock())));
+      /* A second wheel step can arrive during the batching interval. Wake
+       * when it ends even if there is no further input before the tick. */
+      double wake =
+          zx_ui_wheel_waits() ? fmin(next_frame, last_wheel + TICK / 2) : next_frame;
+      timeout = (int)fmax(0, fmin(QUIET_INTERVAL, ceil(wake - zx_frame_clock())));
     }
     int event = platform_poll(timeout, &x, &y, &key, NULL, 0);
     int service_change = zx_apps_dispatch(r);
@@ -1070,8 +1074,7 @@ int zx_ui_run(ZxRuntime *r) {
     /* A wheel step can arrive just after a tick. Present it while idle
      * instead of waiting a full tick before starting the layout. Keep
      * bursts batched and leave the animation and timer cadence alone. */
-    if (now < next_frame && (event & PlatformScroll) && zx_ui_wheel_waits() &&
-        now - last_wheel >= TICK / 2) {
+    if (now < next_frame && zx_ui_wheel_waits() && now - last_wheel >= TICK / 2) {
       last_wheel = now;
       zx_ui_wheel_show();
       now = zx_frame_clock();

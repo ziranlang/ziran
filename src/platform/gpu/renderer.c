@@ -90,6 +90,7 @@ struct GpuRenderer {
   GLint effect_params;
   GLint fill_scale;
   Program *current;
+  float program_span[2], program_gamma[4];
   GLuint vao, buffer;
   GpuVertex *packed;
   size_t packed_capacity;
@@ -324,13 +325,21 @@ static void state(GpuRenderer *r, const GpuScene *s, GLuint fbo, int w, int h) {
   glBindVertexArray(r->vao);
   glActiveTexture(GL_TEXTURE0);
   glBindSampler(0, 0);
-  glUseProgram(r->simple.program);
-  glUniform2f(r->simple.size, span[0], span[1]);
-  glUniform4fv(r->simple.gamma, 1, s->capture.text_gamma);
-  glUseProgram(r->general.program);
-  glUniform2f(r->general.size, span[0], span[1]);
-  glUniform4fv(r->general.gamma, 1, s->capture.text_gamma);
-  r->current = &r->general;
+  /* Host rendering can change the active program, but these two linked
+   * programs retain their own uniforms across frames and layer switches. */
+  r->current = NULL;
+  if (memcmp(span, r->program_span, sizeof span) ||
+      memcmp(s->capture.text_gamma, r->program_gamma, sizeof r->program_gamma)) {
+    memcpy(r->program_span, span, sizeof span);
+    memcpy(r->program_gamma, s->capture.text_gamma, sizeof r->program_gamma);
+    Program *programs[] = {&r->simple, &r->general};
+    for (int i = 0; i < 2; i++) {
+      Program *p = programs[i];
+      use(r, p);
+      glUniform2f(p->size, span[0], span[1]);
+      glUniform4fv(p->gamma, 1, r->program_gamma);
+    }
+  }
 }
 
 typedef struct {

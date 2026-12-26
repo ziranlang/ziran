@@ -726,6 +726,12 @@ static void renewable_test(void) {
   assert(gpu_renderer_draw(renderer, twice, 0, 0) == 1);
   /* Two gamma writes and one shared pair of UV bounds and mapping. */
   assert(uniform_writes == 4);
+  glUseProgram(0);
+  assert(gpu_renderer_draw(renderer, twice, 0, 1) == 1);
+  assert(uniform_writes == 4);
+  twice->capture.text_gamma[0] += 0.25f;
+  assert(gpu_renderer_draw(renderer, twice, 0, 1) == 1);
+  assert(uniform_writes == 6);
   assert(textures == before + 3);
   assert(!strip[0]->pixels && !strip[1]->pixels && strip[2]->pixels);
   assert(gpu_image_usable(strip[0]) && gpu_scene_usable(twice));

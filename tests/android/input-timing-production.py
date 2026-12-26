@@ -36,7 +36,7 @@ def queue(work):
     ))
     production = '\n'.join(function(gpu, signature) for signature in (
         'static void draw(void *unused) {', 'static ZxExecutor *executor(',
-        'void android_gpu_submit(',
+        'void android_gpu_submit(', 'static void finger_moved(', 'void android_gpu_finger(',
     ))
     prelude = r'''
 #include <stdarg.h>
@@ -66,8 +66,6 @@ int __android_log_print(int priority, const char *tag, const char *format, ...) 
 }
 '''
     harness = baseline['HARNESS'].replace('scene(', 'make_scene(')
-    harness = harness.replace('int queued;', 'int queued;\n'
-                              '  uint64_t pending_input, current_input;')
     harness = harness.replace('PRODUCTION', prelude + hooks + production)
     harness = harness.replace('result->id = id;', r'''
   uint64_t now = android_input_now();

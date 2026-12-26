@@ -441,10 +441,16 @@ static bool content(OdfDocument *doc, OdfKind kind, XmlReader *r, XmlText *text)
         body = true;
       }
     } else if (r->depth == 3) {
-      if (found || !xml_is(r, OFFICE, kind == ODF_TEXT ? "text" : "presentation")) {
+      const char *body_name = kind == ODF_TEXT           ? "text"
+                              : kind == ODF_PRESENTATION ? "presentation"
+                                                         : "spreadsheet";
+      if (found || !xml_is(r, OFFICE, body_name)) {
         return false;
       }
       found = true;
+      if (kind == ODF_SPREADSHEET && !xml_skip(r)) {
+        return false;
+      }
     } else if (kind == ODF_PRESENTATION && !slide) {
       if (r->depth == 4 && xml_is(r, DRAW, "page")) {
         const char *visibility =
@@ -537,13 +543,114 @@ static bool content(OdfDocument *doc, OdfKind kind, XmlReader *r, XmlText *text)
   return found;
 }
 
-bool odf_read(OdfDocument *out, OdfKind kind, const unsigned char *bytes,
-              size_t length) {
-  if (!out || !bytes || (kind != ODF_TEXT && kind != ODF_PRESENTATION)) {
+typedef struct {
+  const char *name;
+  uint16_t start, count;
+} OdfName;
+
+#include "odf_structure.h"
+
+/* Namespace mappings use the XML reader's resolved URI, never the spelling of
+ * the prefix in the document. ID zero is reserved for a Relax NG wildcard. */
+static unsigned structure_name(int space, size_t address, const char *local) {
+  const char *prefix;
+  if (space == XML_UNKNOWN && address == SIZE_MAX) {
+    prefix = "xml";
+  } else if (space > 0) {
+    prefix = odf_namespaces[space - 1].prefix;
+  } else {
+    return 0;
+  }
+  size_t length = strlen(prefix);
+  size_t lo = 1, hi = sizeof odf_names / sizeof *odf_names;
+  while (lo < hi) {
+    size_t mid = (lo + hi) / 2;
+    const char *key = odf_names[mid].name;
+    int cmp = strncmp(key, prefix, length);
+    if (!cmp) {
+      cmp = key[length] == ':' ? strcmp(key + length + 1, local) : key[length] - ':';
+    }
+    if (cmp == 0) {
+      return (unsigned)mid;
+    }
+    if (cmp < 0) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  return 0;
+}
+
+static bool accepts(unsigned parent, unsigned member, bool attribute) {
+  const OdfName *name = &odf_names[parent];
+  const uint16_t *items = odf_members + name->start;
+  unsigned lo = 0, hi = name->count, target = 2 * member + attribute;
+  while (lo < hi) {
+    unsigned mid = (lo + hi) / 2;
+    if (items[mid] < target) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  return lo < name->count && items[lo] == target;
+}
+
+static bool placement(XmlReader *r, OdfPlacement *issue) {
+  unsigned stack[XML_DEPTH];
+  XmlEvent event;
+  while ((event = xml_next(r)) != XML_END) {
+    if (event == XML_FAILED) {
+      return false;
+    }
+    if (event != XML_OPEN) {
+      continue;
+    }
+    unsigned owner = structure_name(r->space, r->element_address, r->name);
+    if (r->depth > 1) {
+      unsigned parent = stack[r->depth - 2];
+      if (accepts(parent, 0, false)) {
+        if (!xml_skip(r)) {
+          return false;
+        }
+        continue;
+      }
+      if (!owner || !accepts(parent, owner, false)) {
+        *issue = (OdfPlacement){odf_names[parent].name,
+                                owner ? odf_names[owner].name : NULL, false};
+        return false;
+      }
+    } else if (!owner) {
+      return false;
+    }
+    stack[r->depth - 1] = owner;
+    if (!accepts(owner, 0, true)) {
+      for (int i = 0; i < r->attribute_count; i++) {
+        const XmlAttribute *a = &r->attributes[i];
+        unsigned key = structure_name(a->space, a->address, r->store.text + a->name);
+        if (!key || !accepts(owner, key, true)) {
+          *issue = (OdfPlacement){odf_names[owner].name,
+                                  key ? odf_names[key].name : NULL, true};
+          return false;
+        }
+      }
+    }
+  }
+  return true;
+}
+
+static bool read_package(OdfDocument *out, OdfKind kind, const unsigned char *bytes,
+                         size_t length, OdfPlacement *issue) {
+  if (!out || !bytes ||
+      (kind != ODF_TEXT && kind != ODF_PRESENTATION &&
+       !(issue && kind == ODF_SPREADSHEET))) {
     return false;
   }
   *out = (OdfDocument){0};
-  const char *mime = kind == ODF_TEXT ? MIME "text" : MIME "presentation";
+  const char *mime = kind == ODF_TEXT           ? MIME "text"
+                     : kind == ODF_PRESENTATION ? MIME "presentation"
+                                                : MIME "spreadsheet";
   ZiranZipArchive zip = {0};
   bool ok = false;
   XmlText text = {0};
@@ -568,6 +675,15 @@ bool odf_read(OdfDocument *out, OdfKind kind, const unsigned char *bytes,
       if (part == 0) {
         valid = size == strlen(mime) && !memcmp(data, mime, size);
       } else {
+        if (issue && part >= 2) {
+          xml_start(reader, data, size, odf_namespaces);
+          valid = placement(reader, issue);
+          xml_finish(reader);
+          if (!valid) {
+            free(data);
+            break;
+          }
+        }
         xml_start(reader, data, size, spaces);
         valid = part == 1   ? manifest(reader, mime)
                 : part == 2 ? style_part(out, reader)
@@ -588,4 +704,18 @@ bool odf_read(OdfDocument *out, OdfKind kind, const unsigned char *bytes,
     odf_free(out);
   }
   return ok;
+}
+
+bool odf_read(OdfDocument *out, OdfKind kind, const unsigned char *bytes,
+              size_t length) {
+  return read_package(out, kind, bytes, length, NULL);
+}
+
+bool odf_read_checked(OdfDocument *out, OdfKind kind, const unsigned char *bytes,
+                      size_t length, OdfPlacement *issue) {
+  OdfPlacement local = {0};
+  if (issue) {
+    *issue = local;
+  }
+  return read_package(out, kind, bytes, length, issue ? issue : &local);
 }

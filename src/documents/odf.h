@@ -4,7 +4,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-typedef enum { ODF_TEXT, ODF_PRESENTATION } OdfKind;
+/* ODF_SPREADSHEET is for package placement checks only. The workbook module
+ * owns cell evaluation and spreadsheet display. */
+typedef enum { ODF_TEXT, ODF_PRESENTATION, ODF_SPREADSHEET } OdfKind;
 
 typedef enum { ODF_PARAGRAPH, ODF_HEADING, ODF_SLIDE } OdfBlockKind;
 
@@ -20,12 +22,25 @@ typedef struct {
   struct OdfStyles *styles;
 } OdfDocument;
 
+/* The first placement problem, using canonical ODF names with static lifetime.
+ * A NULL name denotes a name outside the ODF 1.2 vocabulary. */
+typedef struct {
+  const char *parent;
+  const char *member;
+  bool attribute;
+} OdfPlacement;
+
 /* Read a packaged document into an empty output. On failure no partial text remains. */
 #if defined(__GNUC__)
 #pragma GCC visibility push(default)
 #endif
 bool odf_read(OdfDocument *out, OdfKind kind, const unsigned char *bytes,
               size_t length);
+/* Also check direct element and attribute placement in content.xml and styles.xml.
+ * This optional check does not enforce value types, order, or cardinality.
+ * Normal viewing still accepts documents with application-specific extensions. */
+bool odf_read_checked(OdfDocument *out, OdfKind kind, const unsigned char *bytes,
+                      size_t length, OdfPlacement *issue);
 /* Resolve a property through the named style, its parents, then family defaults.
  * Use the ODF family, local property group (e.g. "text-properties") and canonical
  * qualified property (e.g. "fo:font-size"). The returned string lives with the

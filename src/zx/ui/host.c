@@ -935,7 +935,7 @@ void zx_ui_close(void) {
       zx_ui.reveal_focus = 0;
 }
 
-#ifndef __ANDROID__
+#if !defined(__ANDROID__) && !defined(ZX_EMBEDDED_VIEW)
 void (*zx_ui_picture_drag)(void);
 
 int zx_ui_run(ZxRuntime *r) {

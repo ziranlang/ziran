@@ -16,8 +16,11 @@ def main():
         env.pop(name, None)
     env["HARMONY_DESKTOP_RECOVERY"] = "0"
     with tempfile.TemporaryDirectory(prefix="ziran-gpu-textures-") as work:
-        for suite in ("texture", "scene", "pictures"):
+        for suite in ("texture", "desktop", "scene", "pictures"):
             binary = str(Path(work) / suite)
+            desktop = suite == "desktop"
+            if desktop:
+                suite = "texture"
             sources = [f"tests/gpu_{suite}_test.c", "src/platform/gpu/renderer.c"]
             wraps = ["glTexImage2D"]
             if suite != "pictures":
@@ -42,7 +45,7 @@ def main():
                 "cc", "-std=c99" if suite == "texture" else "-std=gnu11",
                 "-O2", "-Wall", "-Wextra", "-Werror", "-Isrc",
                 *[f"-Wl,--wrap,{name}" for name in wraps], *sources,
-                "-o", binary, *flags, "-lm"], cwd=ROOT, check=True)
+                "-o", binary, *(["-DZIRAN_GL_CORE", "-lEGL", "-lGL"] if desktop else flags), "-lm"], cwd=ROOT, check=True)
             subprocess.run([ROOT / "tools/private-display", "-s",
                             "-screen 0 256x256x24 -nolisten tcp", binary],
                            cwd=ROOT, env=env, check=True, timeout=180)

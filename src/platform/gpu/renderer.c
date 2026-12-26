@@ -1,7 +1,20 @@
 #define _POSIX_C_SOURCE 200809L
 #include "internal.h"
 #include "renderer.h"
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#if TARGET_OS_OSX
+#define ZIRAN_GL_CORE 1
+#include <OpenGL/gl3.h>
+#else
+#include <OpenGLES/ES3/gl.h>
+#endif
+#elif defined(ZIRAN_GL_CORE)
+#define GL_GLEXT_PROTOTYPES 1
+#include <GL/glcorearb.h>
+#else
 #include <GLES3/gl3.h>
+#endif
 #include <float.h>
 #include <math.h>
 #include <stddef.h>
@@ -238,7 +251,12 @@ static void info_log(GpuRenderer *r, GLuint object, int program) {
 
 static GLuint shader(GpuRenderer *r, GLenum kind, const char *source) {
   GLuint s = glCreateShader(kind);
-  const char *parts[] = {"#version 300 es\n",
+#ifdef ZIRAN_GL_CORE
+  const char *version = "#version 410 core\n";
+#else
+  const char *version = "#version 300 es\n";
+#endif
+  const char *parts[] = {version,
                          r->host.text_kinds && kind == GL_FRAGMENT_SHADER
                              ? "#extension GL_EXT_blend_func_extended:require\n#define "
                                "TEXT_KINDS\n"
@@ -518,7 +536,8 @@ GpuRenderer *gpu_renderer_create(const GpuRenderHost *host, char *error, size_t 
   if (host) {
     r->host = *host;
   }
-  const char *extensions = (const char *)glGetString(GL_EXTENSIONS);
+  const char *extensions =
+      r->host.text_kinds ? (const char *)glGetString(GL_EXTENSIONS) : NULL;
   if (r->host.text_kinds &&
       (!extensions || !strstr(extensions, "GL_EXT_blend_func_extended"))) {
     fail(r, "text needs GL_EXT_blend_func_extended, which this GPU driver lacks");

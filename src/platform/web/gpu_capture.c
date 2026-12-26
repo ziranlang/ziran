@@ -1,7 +1,7 @@
 #include "gpu_capture.h"
 #include "../../platform.h"
 #include "../../ui/text_input.h"
-#include "../../ui/text_field.h"
+#include "../gpu/controls.h"
 #include <emscripten.h>
 #include <math.h>
 #include <stdint.h>
@@ -326,59 +326,9 @@ int web_gpu_capture_button(void *user, GpuBuilder *b, const AppButton *button) {
       !face(user, b, button->x, button->y, button->w, button->h, button->appearance)) {
     return 0;
   }
-  if (!button->label || !*button->label) {
-    return 1;
-  }
-  int width =
-      platform_text_width(button->font, button->size, button->weight, button->italic,
-                          button->letter_spacing, button->label);
-  int height =
-      platform_text_height(button->font, button->size, button->weight, button->italic);
-  AppText label = {.text = button->label,
-                   .x = button->x + (button->w - width) / 2,
-                   .y = button->y + (button->h - height) / 2,
-                   .size = button->size,
-                   .font = button->font,
-                   .weight = button->weight,
-                   .italic = button->italic,
-                   .letter_spacing = button->letter_spacing,
-                   .color = button->foreground};
-  return web_gpu_capture_text(user, b, &label);
-}
-
-typedef struct {
-  void *user;
-  GpuBuilder *builder;
-} Canvas;
-
-static int canvas_fill(void *context, int x, int y, int w, int h, unsigned long color) {
-  const Canvas *canvas = context;
-  return gpu_builder_rect(canvas->builder, x, y, w, h, 0, 0, color, 0);
-}
-
-static int canvas_text(void *context, const AppText *text, int width) {
-  const Canvas *canvas = context;
-  (void)width;
-  return web_gpu_capture_text(canvas->user, canvas->builder, text);
+  return gpu_button_label(user, b, button, web_gpu_capture_text);
 }
 
 int web_gpu_capture_editor(void *user, GpuBuilder *b, const AppEditor *editor) {
-  AppClip area;
-  if (editor->w <= 0 || editor->h <= 0 || !text_field_area(editor, &area)) {
-    return 1;
-  }
-  if (!gpu_builder_push(b, editor->transformed ? editor->transform : NULL, &area)) {
-    return 0;
-  }
-  Canvas canvas = {user, b};
-  const int height =
-      platform_text_height(editor->font, editor->size, editor->weight, editor->italic);
-  const TextFieldPainter painter = {.font_height = height,
-                                    .underline = height - 1,
-                                    .fill = canvas_fill,
-                                    .line = canvas_fill,
-                                    .text = canvas_text};
-  const int ok = text_field_paint(editor, &painter, &canvas);
-  gpu_builder_pop(b);
-  return ok;
+  return gpu_editor_paint(user, b, editor, web_gpu_capture_text);
 }

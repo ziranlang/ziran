@@ -3,17 +3,21 @@ import { accessors } from "./accessors.ts";
 import { amounts } from "./amounts.ts";
 import { arrays } from "./arrays.ts";
 import { atomics } from "./atomics.ts";
+import { awt } from "./awt.ts";
+import { bigNumbers } from "./bigNumbers.ts";
 import { buffers } from "./buffers.ts";
 import { builders } from "./builders.ts";
 import { calendar } from "./calendar.ts";
+import { containers } from "./containers.ts";
 import { dataBuffers } from "./dataBuffers.ts";
 import { descriptors } from "./descriptors.ts";
 import { events } from "./events.ts";
 import { geometry } from "./geometry.ts";
 import { images } from "./images.ts";
 import { inputs } from "./inputs.ts";
-import { outputs } from "./outputs.ts";
+import { listData } from "./listData.ts";
 import { maps } from "./maps.ts";
+import { outputs } from "./outputs.ts";
 import { pipelines } from "./pipelines.ts";
 import { printing } from "./printing.ts";
 import { rasters } from "./rasters.ts";
@@ -26,6 +30,7 @@ import { swing } from "./swing.ts";
 import { temporal } from "./temporal.ts";
 import { trees } from "./trees.ts";
 import { vectors } from "./vectors.ts";
+import { xmlDom } from "./xmlDom.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -423,6 +428,11 @@ methods.push(
   ...geometry,
   ...calendar,
   ...swing,
+  ...bigNumbers,
+  ...awt,
+  ...xmlDom,
+  ...listData,
+  ...containers,
   ...atomics,
   ...printing,
   ...events,

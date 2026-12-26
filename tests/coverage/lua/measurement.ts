@@ -42,17 +42,26 @@ export function luaMeasurement(
   const before = capture();
   const compiler = path.join(directory, "ziran-compile");
   const runner = path.join(directory, "ziran-run");
-  run("make", [
+  const provider = path.join(directory, "zx-modules.so");
+  run("sh", [
+    "tools/native-env",
+    "make",
     "-s",
     "-j1",
     `BUILD_DIR=${compilerBuild}`,
     path.join(compilerBuild, "ziran-compile"),
-    path.join(compilerBuild, "ziran-run")
+    path.join(compilerBuild, "ziran-run"),
+    path.join(compilerBuild, "zx-modules.so")
   ]);
-  for (const file of [compiler, runner]) {
+  for (const file of [compiler, runner, provider]) {
     fs.copyFileSync(path.join(compilerBuild, path.basename(file)), file);
   }
-  const files: Record<string, string> = { compiler, runner, reference: oracle };
+  const files: Record<string, string> = {
+    compiler,
+    runner,
+    "zx-modules.so": provider,
+    reference: oracle
+  };
   const fingerprint = () =>
     Object.fromEntries(Object.entries(files).map(([key, file]) => [key, digest(file)]));
   const artifacts = fingerprint();

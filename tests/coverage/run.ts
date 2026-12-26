@@ -1085,6 +1085,14 @@ async function lua(reference: Inventory): Promise<Result[]> {
   const environment = await webEnvironment(directory, compiler);
   await prepareHost(directory);
   measurement.ready();
+  const probe = path.join(directory, "standard.zx");
+  requireCommand(compiler, [
+    "source",
+    path.join(directory, "standard.lua"),
+    "-o",
+    probe
+  ]);
+  requireCommand(runner, [probe], directory);
   const outputs: string[][] = [];
   const results: Result[] = [];
   const prepared: {

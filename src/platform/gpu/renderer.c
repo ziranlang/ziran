@@ -839,7 +839,13 @@ static void add_spare(GpuRenderer *r, GLuint id, int width, int height) {
 
 static GLuint take_spare(GpuRenderer *r, size_t index) {
   Spare slot = r->spare[index];
-  r->spare[index] = r->spare[--r->spare_count];
+  /* Preserve retirement order. Moving the newest texture into the first
+   * free slot can make the very next refill wait for its last draw. */
+  r->spare_count--;
+  if (index < r->spare_count) {
+    memmove(r->spare + index, r->spare + index + 1,
+            (r->spare_count - index) * sizeof *r->spare);
+  }
   r->spare_pixels -= (size_t)slot.width * slot.height;
   return slot.id;
 }

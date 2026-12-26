@@ -376,6 +376,46 @@ static void recycling(void) {
   show(1, 1);
 }
 
+/* Let three equally sized thumbnails retire on successive sweeps. The
+ * renderer should reuse the oldest available storage first, including
+ * when several uploads happen in the same frame. */
+static void oldest_storage_first(void) {
+  restart(0);
+  show(1, 1);
+  gpu_renderer_trim(renderer);
+  AppPose poses[] = {{100, {1, 0, 0, 1, 0, 0}, 1}, {200, {1, 0, 0, 1, 0, -20}, 1}};
+  AppSlide slide = {.to = 3, .port = {0, 0, 128, 128}, .count = 2, .pose = poses};
+  AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
+  app->ahead = &ahead;
+  for (int i = 0; i < 3; i++) {
+    add(i + 1, &red, 32 * i, 0, 32);
+  }
+  show(1, 1);
+  GLint ids[3];
+  for (int pass = 0; pass < 2; pass++) {
+    GpuImage *images[3];
+    for (int i = 0; i < 3; i++) {
+      images[i] = gpu_image_take(calloc(23 * 31, 4), 23, 31, 0);
+      gpu_image_renewable(images[i]);
+      assert(gpu_renderer_prepare_tile(renderer, images[i]));
+      GLint id;
+      glGetIntegerv(GL_TEXTURE_BINDING_2D, &id);
+      assert(id);
+      if (!pass) {
+        ids[i] = id;
+      } else {
+        assert(id == ids[i]);
+      }
+    }
+    for (int i = 0; i < 3; i++) {
+      gpu_image_release(images[i]);
+      gpu_renderer_sweep(renderer);
+    }
+  }
+  clear();
+  show(1, 1);
+}
+
 /* When a fling crosses a whole row, its successor may be entirely visible.
  * The old scene releases its texture only after that successor was drawn. */
 static void moving_recycling(void) {
@@ -1461,6 +1501,7 @@ int main(void) {
   prepare_reveal(-1);
   recycling();
   moving_recycling();
+  oldest_storage_first();
   sizes();
   placement();
   failures();

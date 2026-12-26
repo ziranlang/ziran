@@ -41,6 +41,11 @@ import { swingActions } from "./swingActions.ts";
 import { synchronizers } from "./synchronizers.ts";
 import { futures } from "./futures.ts";
 import { mathCalls } from "./mathCalls.ts";
+import { chronology } from "./chronology.ts";
+import { xmlSax } from "./xmlSax.ts";
+import { componentBounds } from "./componentBounds.ts";
+import { paths } from "./paths.ts";
+import { wrappers } from "./wrappers.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -470,5 +475,10 @@ methods.push(
   ...synchronizers,
   ...futures,
   ...mathCalls,
+  ...chronology,
+  ...xmlSax,
+  ...componentBounds,
+  ...paths,
+  ...wrappers,
   ...splitting
 );

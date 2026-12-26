@@ -31,13 +31,13 @@ def chunks(rows):
         yield b'[' + b','.join(batch) + b']'
 
 
-def publish(name, suite):
+def publish(name, suite, *, keys=('features', 'results')):
     directory = SITE / 'assets/coverage' / name
     directory.mkdir(exist_ok=True, parents=True)
     manifest = dict(suite)
     manifest['shards'] = {}
     current = set()
-    for key in ('features', 'results'):
+    for key in keys:
         if key not in manifest:
             continue
         urls = []

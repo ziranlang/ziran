@@ -1,0 +1,284 @@
+{
+  "stdlib.calendar.APRIL": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.AUGUST": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.DECEMBER": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.FEBRUARY": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.FRIDAY": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.JANUARY": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.JULY": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.JUNE": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.MARCH": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.MAY": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.MONDAY": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.NOVEMBER": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.OCTOBER": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.SATURDAY": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.SEPTEMBER": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.SUNDAY": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.THURSDAY": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TUESDAY": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.WEDNESDAY": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.firstweekday": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.isleap": {
+    "cases": [
+      "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.leapdays": {
+    "cases": [
+      "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.monthcalendar": {
+    "cases": [
+      "civil_boundaries",
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.monthrange": {
+    "cases": [
+      "civil_boundaries",
+      "monthrange_repr"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.setfirstweekday": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.timegm": {
+    "cases": [
+      "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.weekday": {
+    "cases": [
+      "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.asctime": {
+    "cases": [
+      "clock_utc",
+      "clock_fields"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.ctime": {
+    "cases": [
+      "clock_fields"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.gmtime": {
+    "cases": [
+      "civil_boundaries",
+      "clock_utc"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.strftime": {
+    "cases": [
+      "civil_boundaries",
+      "clock_utc",
+      "clock_format"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.strptime": {
+    "cases": [
+      "clock_parse"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.struct_time": {
+    "cases": [
+      "clock_fields"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.struct_time.tm_gmtoff": {
+    "cases": [
+      "clock_utc"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.struct_time.tm_hour": {
+    "cases": [
+      "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.struct_time.tm_isdst": {
+    "cases": [
+      "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.struct_time.tm_mday": {
+    "cases": [
+      "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.struct_time.tm_min": {
+    "cases": [
+      "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.struct_time.tm_mon": {
+    "cases": [
+      "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.struct_time.tm_sec": {
+    "cases": [
+      "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.struct_time.tm_wday": {
+    "cases": [
+      "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.struct_time.tm_yday": {
+    "cases": [
+      "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.struct_time.tm_year": {
+    "cases": [
+      "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.struct_time.tm_zone": {
+    "cases": [
+      "clock_utc"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.time": {
+    "cases": [
+      "clock_utc"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.time_ns": {
+    "cases": [
+      "clock_utc"
+    ],
+    "status": "pass"
+  }
+}

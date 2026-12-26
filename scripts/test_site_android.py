@@ -41,6 +41,22 @@ class AndroidShards(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, 'enum owner'):
                         site_android.check_enum(row, inventory)
 
+    def test_evidence_preserves_inventory_and_batch_boundaries(self):
+        report = site_android.read_report()
+        row = next(item for item in report['results'] if item['status'] == 'untested')
+        original = row['id']
+        row['id'] += 'Changed'
+        with self.assertRaisesRegex(ValueError, 'pinned API entries'):
+            site_android.check_evidence(report)
+        row['id'] = original
+        first, second = [probe for probe in report['probes'] if len(probe['fields']) > 1][:2]
+        second['fields'].append(first['fields'].pop())
+        with self.assertRaisesRegex(ValueError, 'reference output'):
+            site_android.check_evidence(report)
+        second['id'] = first['id']
+        with self.assertRaisesRegex(ValueError, 'duplicate Android batch'):
+            site_android.check_evidence(report)
+
     def test_measured_report_round_trip(self):
         report = site_android.read_report()
         with tempfile.TemporaryDirectory() as scratch:

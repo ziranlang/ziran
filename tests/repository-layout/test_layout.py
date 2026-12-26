@@ -4,6 +4,7 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
+from test_sources import GraphicalSources
 
 ROOT = Path(__file__).resolve().parents[2]
 layout = runpy.run_path(ROOT / 'tools/check-repository-layout.py')
@@ -62,6 +63,13 @@ class Layout(unittest.TestCase):
         self.catalog.write_text('{}')
         git(self.root, 'add', 'modules/catalog.json', 'modules/sample')
         self.assertEqual(audit(self.root, 'HEAD'), (5, 1, 1))
+
+    def test_unclassified_module(self):
+        folder = self.root / 'modules/unlisted'
+        folder.mkdir()
+        (folder / 'source.c').write_text('')
+        git(self.root, 'add', 'modules/unlisted')
+        self.reject('unclassified module path')
 
     def test_missing_object(self):
         git(self.root, 'update-index', '--cacheinfo', '160000,' + '1' * 40 + ',modules/sample')

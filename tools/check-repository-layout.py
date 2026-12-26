@@ -62,6 +62,13 @@ def audit(root, revision):
     config = configuration(git(root, 'config', '--null', '--blob', revision + ':.gitmodules', '--list'))
     catalog = json.loads(git(root, 'show', revision + ':modules/catalog.json'), object_pairs_hook=unique)
     modules = unique(('modules/' + name, name) for group in catalog.values() for name in group)
+    # An ordinary SDK directory under modules/ would otherwise evade both
+    # the gitlink inventory and the catalog check.
+    metadata = {'README.md', 'catalog.json', 'compatibility.md', 'repositories.md'}
+    for path, (mode, _) in sdk.items():
+        if path.startswith('modules/') and path.count('/') == 1 and mode != '160000':
+            if mode != '100644' or path.split('/')[1] not in metadata:
+                raise ValueError(f'{path} owner=SDK pin={revision}: unclassified module path')
     expected = {**INFRA, **modules}
     rows = git(root, 'show', revision + ':modules/repositories.md')
     docs = unique((path, (label, url)) for path, label, url in re.findall(

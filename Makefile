@@ -20,9 +20,6 @@ comma := ,
 CPPFLAGS += $(if $(wildcard $(SQLITE_HOME)/include/sqlite3.h),-I$(SQLITE_HOME)/include)
 LDFLAGS += $(if $(wildcard $(SQLITE_HOME)/lib/libsqlite3.so),-L$(SQLITE_HOME)/lib -Wl$(comma)-rpath$(comma)$(SQLITE_HOME)/lib)
 
-LAYOUT_SRCS := src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/text.c src/ui/layout/flex.c src/ui/layout/flex_column.c src/ui/layout/grid.c src/ui/layout/scroll.c src/ui/layout/overlays.c src/ui/layout/controls.c src/ui/layout/images.c src/ui/layout/node.c src/ui/layout/transform.c
-
-SCENE3D_SRCS := src/ui/scene3d.c src/ui/scene3d_layout.c src/ui/scene3d_geometry.c src/ui/scene3d_math.c src/ui/scene3d_color.c
 HDRS := src/app.h src/platform.h src/bundle_internal.h src/bundle_format.h src/elements.h src/accessibility.h src/ui/text_input.h src/platform/x11/clipboard.h
 HDRS += src/zx/picture_file.h src/zx/styles.h src/ui/labels.h src/ui/choice.h src/ui/range.h src/ui/select.h src/ui/pointer.h src/ui/damage.h src/ui/css/css.h src/ui/css/internal.h
 HDRS += src/platform/x11/images.h src/platform/x11/text.h src/platform/x11/text_field.h src/ui/text_layout.h src/ui/text_field.h src/ui/bidi.h src/ui/bidi_data.h
@@ -211,11 +208,11 @@ CLI_BINARIES := $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
 ifneq ($(filter-out $(CLI_BINARIES),$(or $(MAKECMDGOALS),all)),)
 ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/text.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/pan.c src/zx/ui/scroll_rules.c src/zx/ui/touch.c src/zx/ui/motion.c src/zx/ui/ahead.c src/zx/ui/timers.c
 
+include src/ui/graphical.mk
+
 # The Canvas and X11 hosts run the same VM, tree, layout and CSS sources.
 ZX_VIEW_CORE := $(ZX_UI_ADAPTER) src/zx/ui/hover.c src/zx/frames.c src/zx/events.c src/zx/styles.c
-ZX_VIEW_CORE += src/ui/text_input.c src/ui/text_layout.c src/ui/text_field.c src/ui/bidi.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/selection.c src/ui/range.c src/ui/range_values.c src/ui/fields.c src/ui/labels.c
-ZX_VIEW_CORE += src/ui/bounds.c src/ui/scroll.c src/ui/glide.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/gauge.c src/ui/damage.c
-ZX_VIEW_CORE += $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c $(SCENE3D_SRCS) src/accessibility.c
+ZX_VIEW_CORE += $(UI_GRAPHICAL_SRCS) src/accessibility.c
 ZX_VIEW_CORE += $(ZX_DOM_CSS) src/platform/posix/zx_data.c $(ZX_POSIX_HOST)
 
 .PHONY: android-runtime-sources
@@ -239,7 +236,7 @@ WINDOWS_UI_HOST += src/platform/windows/gpu_capture.c src/platform/windows/image
 WINDOWS_UI_HOST += src/platform/windows/runner.c
 WINDOWS_UI_HOST += src/platform/gpu/scene.c src/platform/gpu/pace.c src/platform/gpu/renderer.c
 WINDOWS_UI_HOST += src/platform/gpu/three_snapshot.c src/runtime/threading.c
-WINDOWS_UI_HEADERS := src/zx/ui.h src/zx/ui/*.h src/ui/*.h src/ui/layout/*.h
+WINDOWS_UI_HEADERS := src/ui/graphical.mk src/zx/ui.h src/zx/ui/*.h src/ui/*.h src/ui/layout/*.h
 WINDOWS_UI_HEADERS += src/ui/css/*.h src/ui/html/*.h src/accessibility.h
 WINDOWS_UI_HEADERS += src/platform/windows/*.h src/platform/gpu/*.h
 HDRS += src/ui/bounds.h src/ui/scroll.h src/ui/gauge.h
@@ -249,7 +246,7 @@ HDRS += src/platform/x11/gpu.h src/platform/x11/gpu_view.h src/platform/x11/gpu_
 ZX_VIEW_PACKAGES := libxml-2.0 libpng libwebp libavif xft pangocairo xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2
 ZX_VIEW_FLAGS = $(CPPFLAGS) $(shell pkg-config --cflags $(ZX_VIEW_PACKAGES)) -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI
 ZX_VIEW_LIBS = -lm -ldl -lpthread $(LDLIBS) $(shell pkg-config --libs $(ZX_VIEW_PACKAGES))
-ZX_VIEW_HEADERS := src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/css/css.h
+ZX_VIEW_HEADERS := src/ui/graphical.mk src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/css/css.h
 
 # A runner with windows. Both lists have the timers.
 ZX_WINDOW_SRCS := $(filter-out src/zx/ui/timers.c,$(ZX_RUN_SRCS)) $(ZX_UI_HOST)

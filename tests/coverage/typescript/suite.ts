@@ -1,3 +1,4 @@
+import { web } from "./web.ts";
 import { intrinsics } from "./intrinsics.ts";
 import { symbols } from "./symbols.ts";
 import { dom } from "./dom.ts";
@@ -15,6 +16,7 @@ export function suite() {
   const probes = new Probes();
   syntax(probes);
   dom(probes);
+  web(probes);
   symbols(probes);
   intrinsics(probes);
   promises(probes);

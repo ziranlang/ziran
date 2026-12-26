@@ -2,7 +2,7 @@
 ## [Unreleased]
 - TypeScript page scripts can traverse node lists with item(), forEach(), tree walkers and node iterators.
 - Web views reuse text measurements to lay out repeated labels faster.
-- Small finger movements and nested scrolling reuse the current UI tree when controls and measured content stay unchanged.
+- Scrolling reuses unchanged row styles as lists shift, and avoids rebuilding controls for small finger movements and nested scrolling.
 - Page scripts receive window resize events and media query changes when a viewport changes size.
 - Python regular expressions expose flag operations, exception notes and formatted error arguments.
 - Use TCP and UDP over IPv4 and IPv6 with `ziran/tcpip`. Use `ziran/ip` for CIDR, DNS, discovery, time, messaging and mail packets.

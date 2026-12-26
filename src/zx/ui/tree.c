@@ -1088,11 +1088,15 @@ static int restore_region(ZxValue token, Node *parent) {
   }
   node_room(b, end);
   app_room(&b->scene, APP_ROOM_STYLE, first_style + end - id - 1);
-  /* A rebuild can prove that the region still occupies the same
-   * selector path. Its initial styles are then just as reusable as those
-   * accepted by build_style. The normal linked-tree pass still runs for
-   * structural selectors. Never flatten text against a second-pass style. */
-  int matched = !prior_age && style_count && retained[id].next_child == old_id + 1;
+  /* A moving row need not occupy its old preorder slot. A nonzero cache
+   * identity proves the same initial selector and inheritance key, including
+   * observed sibling positions. Never flatten against a second-pass style.
+   * The linked-tree pass still handles structural selectors. */
+  const StyleInput *now = &retained[id], *old_input = &prior_styles[old_id];
+  int matched = !prior_age && style_count &&
+                (now->next_child == old_id + 1 ||
+                 (now->first_pass && old_input->first_pass && now->style_identity &&
+                  now->style_identity == old_input->style_identity));
   for (int i = old_id + 1; matched && i < region->end; i++) {
     matched = prior_styles[i].first_pass;
   }

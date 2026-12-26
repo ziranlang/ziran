@@ -359,7 +359,11 @@ static void update_frame(double time, enum Refresh refresh) {
       return;
     }
     if (refresh != LAYOUT) {
-      zx_ui_motion_refresh(time);
+      if (style == ZX_RESTYLE_REBUILD) {
+        zx_ui_motion_refresh(time);
+      } else {
+        zx_ui_motion_restyle(time);
+      }
       sampled = 1;
     }
     if (zx_ui.viewport_w > 0) {

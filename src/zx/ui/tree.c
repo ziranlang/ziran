@@ -620,6 +620,7 @@ static struct {
 } interaction[BUNDLE_MAX_NODE];
 
 static void index_interaction(int i) {
+  zx_ui_motion_invalidate(i);
   const Node *node = &zx_ui.bundle->node[i];
   interaction[i].parent = (uint16_t)(node->parent + 1);
   interaction[i].state = retained[i].css.state & POINTER_BITS;
@@ -628,6 +629,7 @@ static void index_interaction(int i) {
 }
 
 static void apply_style(int index) {
+  zx_ui_motion_invalidate(index);
   Node *node = &zx_ui.bundle->node[index];
   CssNode *css = &retained[index].css;
   Style *base = &retained[index].base;
@@ -3029,6 +3031,7 @@ int zx_ui_transform_frame(int index, ZxValue result) {
   apply_frame_style(&next, &moved);
   retained[index].first_pass = retained[index].binding_pass = 0;
   retained[index].frame = next;
+  zx_ui_motion_invalidate(index);
   apply_frame_style(&next, &retained[index].base);
   if (ahead == b->node[index].ahead && !memcmp(&moved, style, sizeof moved)) {
     /* The window may show the element further on than it is. */

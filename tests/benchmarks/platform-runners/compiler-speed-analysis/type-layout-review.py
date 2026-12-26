@@ -10,13 +10,13 @@ def read(label):
     return json.loads((HERE / f'type-layout-{label}.json').read_text())
 
 
-def review(name):
-    data = read(name)
+def review(name, *, load=read, sizes=(248, 208)):
+    data = load(name)
     assert data['valid'] and data['app'] == name.removesuffix('-repeat')
     old, new = data['builds']
     assert old['inputs'] == new['inputs'] and old['config'] == new['config']
     assert old['header'] != new['header'] and old['binary'] != new['binary']
-    assert (old['size'], new['size']) == (248, 208)
+    assert (old['size'], new['size']) == sizes
     rows = data['rows']
     assert len(rows) == 18 and all(row['exit'] == 0 for row in rows)
     assert len({(row['image'], row['bytes']) for row in rows}) == 1

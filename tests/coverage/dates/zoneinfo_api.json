@@ -1,0 +1,14 @@
+{
+  "zoneinfo_api": [
+    "zoneinfo.ZoneInfo",
+    "zoneinfo.ZoneInfo.clear_cache",
+    "zoneinfo.ZoneInfo.dst",
+    "zoneinfo.ZoneInfo.from_file",
+    "zoneinfo.ZoneInfo.fromutc",
+    "zoneinfo.ZoneInfo.key",
+    "zoneinfo.ZoneInfo.no_cache",
+    "zoneinfo.ZoneInfo.tzname",
+    "zoneinfo.ZoneInfo.utcoffset",
+    "zoneinfo.ZoneInfoNotFoundError"
+  ]
+}

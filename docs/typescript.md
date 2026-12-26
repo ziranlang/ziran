@@ -311,6 +311,14 @@ layout before painting and reruns bindings if the size or position changed.
 Use this only for geometry that converges from either an estimate or an empty
 measurement. Cached rectangles are bounded and can be discarded at any time.
 
+For a sizing element whose bindings read **only** `bounds(id)?.width`, use
+`data-ziran-measure="width"` with `data-ziran-estimate={initialWidth}`. Supply
+a nonnegative integer in layout pixels. Put the unique probe before its readers.
+On first mount the renderer can use the estimate, then verifies the actual
+width before painting. A mismatch reruns the bindings. On remount the last
+measured width takes precedence. Position and height changes do not trigger
+a retry for this probe. Use ordinary bounds for anchors and scroll positions.
+
 The shared [virtual list](../modules/ui/README.md) uses these measurements to
 keep long, fixed-height lists within the native scene's node limit.
 

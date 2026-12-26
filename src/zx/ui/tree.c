@@ -1724,10 +1724,19 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   const char *css_id = id_prop.type == ZX_VOID
                            ? ""
                            : zx_css_text(zx_ui.runtime, zx_ui_evaluate(id_prop));
-  if (*css_id &&
-      zx_ui_key_is(zx_ui_evaluate(zx_ui_get(props, "data-ziran-measure")), "retain")) {
-    ui_bounds_probe(&zx_ui.measurements, css_id);
-    zx_ui_reads++;
+  if (*css_id) {
+    ZxValue measure = zx_ui_evaluate(zx_ui_get(props, "data-ziran-measure"));
+    if (zx_ui_key_is(measure, "retain")) {
+      ui_bounds_probe(&zx_ui.measurements, css_id);
+      zx_ui_reads++;
+    } else if (zx_ui_key_is(measure, "width")) {
+      ZxValue hint = zx_ui_evaluate(zx_ui_get(props, "data-ziran-estimate"));
+      if (hint.type == ZX_NUMBER && hint.number >= 0 && hint.number <= INT_MAX &&
+          hint.number == (int)hint.number) {
+        ui_bounds_width_probe(&zx_ui.measurements, css_id, (int)hint.number);
+        zx_ui_reads++;
+      }
+    }
   }
   node->virtual_gap =
       node->tag == UI_TAG_div && zx_truth(zx_ui_get(props, "data-ziran-virtual-gap"));

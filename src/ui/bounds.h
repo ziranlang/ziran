@@ -21,7 +21,7 @@ typedef struct {
   UiBoxDetails details;
   uint32_t hash;
   int found, read, seen, duplicate, node_index;
-  unsigned char remember, requested, predicted, mapped;
+  unsigned char remember, requested, predicted, mapped, width_only;
 } UiMeasurement;
 
 typedef struct {
@@ -37,6 +37,9 @@ void ui_bounds_begin(UiBounds *, int scroll);
 void ui_bounds_replace_node(UiBounds *, const Node *before, const Node *after);
 /* An explicitly remounted probe can seed layout from its last settled box. */
 void ui_bounds_probe(UiBounds *, const char *id);
+/* A sizing element whose consumers only depend on width. A cold estimate
+ * must agree with real layout before the frame can be presented. */
+void ui_bounds_width_probe(UiBounds *, const char *id, int estimate);
 int ui_bounds_read(UiBounds *, const char *id, UiBox *);
 /* The details of a box that ui_bounds_read just found. */
 UiBoxDetails ui_bounds_details(UiBounds *, const char *id);

@@ -28,6 +28,13 @@ PRODUCER = r'''
 static uint64_t tick = UINT64_C(1000002000000);
 
 int timing_test_clock(clockid_t clock, struct timespec *time) {
+  if (clock == CLOCK_THREAD_CPUTIME_ID) {
+    static long cpu;
+    time->tv_sec = 42;
+    time->tv_nsec = cpu;
+    cpu += 1250000;
+    return 0;
+  }
   assert(clock == CLOCK_MONOTONIC);
   time->tv_sec = tick / UINT64_C(1000000000);
   time->tv_nsec = tick % UINT64_C(1000000000);
@@ -211,6 +218,14 @@ class Correlation(unittest.TestCase):
             with self.subTest(index=index), self.assertRaises(ValueError):
                 collect(lines)
 
+    def test_cpu_duration_is_optional_and_bound_to_the_dispatch(self):
+        self.assertNotIn("dispatch_cpu_ms", collect(sample())["events"][0])
+        cpu = record("cpu", 1, 0)
+        self.assertEqual(collect([cpu] + sample())["events"][0]["dispatch_cpu_ms"], 0)
+        for bad in ([record("cpu", 2, MS)], [record("cpu", 1, -1)], [cpu, cpu]):
+            with self.assertRaises(ValueError):
+                collect(sample() + bad)
+
     def test_normal_build_log_has_no_fake_samples(self):
         with self.assertRaisesRegex(ValueError, "normal APK emits none"):
             collect(["ZX_FRAME\t1\t2\t1\n"])
@@ -249,6 +264,8 @@ class NativeProducer(unittest.TestCase):
         self.assertEqual(event["scenes"][0]["outcome"], "presented")
         self.assertEqual(event["scenes"][1]["outcome"], "superseded")
         self.assertEqual(event["input_to_swap_bounds_ms"], [15.999, 18])
+        self.assertEqual(event["dispatch_cpu_ms"], 1.25)
+        self.assertEqual(event["dispatch_ms"], 2)
 
     def test_disabled_helper_has_no_clock_log_or_argument_work(self):
         output = subprocess.check_output([self.work / "0"], text=True, timeout=10)

@@ -694,6 +694,18 @@ static void damage_test(void) {
   GpuScene *same = squares(0xffffff, 0xffff00);
   assert(gpu_renderer_draw(r, same, 0, 0) == 0 && draws == before &&
          regions == counted);
+  /* Age two still has an old back buffer. An identical capture should
+   * leave it alone and keep the last real change in the repair history. */
+  age = 2;
+  assert(gpu_renderer_draw(r, c, 0, 0) == 0 && draws == before && regions == counted);
+  GpuScene *later = squares(0xffffff, 0xff00ff);
+  assert(gpu_renderer_draw(r, later, 0, 0) == 1 && gpu_renderer_damage(r, rect));
+  assert(rect[0] >= 57 && scissor[0] <= 10 && scissor[0] + scissor[2] >= 80);
+  frame(partial);
+  assert(gpu_renderer_draw(r, later, 0, 1) == 1);
+  frame(full);
+  assert(!memcmp(partial, full, sizeof full));
+  gpu_scene_destroy(later);
   gpu_scene_destroy(c);
   age = 0;
   GpuScene *d = squares(0xffffff, 0x00ffff);

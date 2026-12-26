@@ -2583,8 +2583,20 @@ static void follow_test(GpuRenderer *renderer) {
   finger->time = 1015;
   finger->y = 341;
   double alarm = gpu_pace_next(&pace, s, &hold);
-  assert(alarm == 1040 && gpu_pace_due(&pace, s, alarm, &hold));
+  /* Its event time is old but its pixels are new. Do not wait half a
+   * frame for the runtime to send the same position. */
+  assert(alarm == 1032 && gpu_pace_due(&pace, s, alarm, &hold));
   same_list(renderer, s, 80);
+  assert(!gpu_scene_has_input(s, &hold, pace.shown));
+  finger->y = 340.5f; /* Same rounded position. */
+  assert(!gpu_scene_has_input(s, &hold, pace.shown));
+  finger->time = pace.shown;
+  finger->y = 345;
+  assert(gpu_pace_next(&pace, s, &hold) == 1048);
+  finger->stopped = pace.shown;
+  assert(!gpu_scene_has_input(s, &hold, pace.shown));
+  finger->stopped = 0;
+  finger->y = 341;
   assert(!gpu_pace_next(&pace, s, &hold));
   /* The end of the list holds it. */
   finger->y = 60;

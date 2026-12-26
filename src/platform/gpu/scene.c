@@ -2507,7 +2507,24 @@ static double motion_until(const GpuScene *s, const GpuHold *hold, double shown)
 /* Only a fresh sample for this gesture can replace a pending UI frame. */
 int gpu_scene_has_input(const GpuScene *s, const GpuHold *hold, double shown) {
   const GpuFinger *finger = follow_finger(&s->follow, hold);
-  return finger && !finger->stopped && finger->time > shown;
+  if (!finger || finger->stopped) {
+    return 0;
+  }
+  if (finger->time > shown) {
+    return 1;
+  }
+  /* Batched touch events can arrive after their sample time. During a drag
+   * the new position is just as usable as an on-time sample. A released
+   * glide, in contrast, changes with time even without another event. */
+  if (!finger->released) {
+    for (size_t i = 0; i < s->motion_count; i++) {
+      const GpuMotion *m = &s->motions[i];
+      if (m->follows && m->axis) {
+        return follow_shift(&s->follow, finger, shown) != m->now.transform[m->axis];
+      }
+    }
+  }
+  return 0;
 }
 
 /* Sleep through a scrollbar's hold time unless another view is still moving. */

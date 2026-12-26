@@ -3000,6 +3000,10 @@ public class ZxActivity extends ResultActivity {
             float touchX = event.getX(), touchY = event.getY();
             float[] speed = speed(event, action);
             if (action == MotionEvent.ACTION_DOWN) {
+                // Deliver the first drag sample without waiting for Android's
+                // next input batch. queuedMove still coalesces runtime work.
+                if (tool == MotionEvent.TOOL_TYPE_FINGER)
+                    requestUnbufferedDispatch(event);
                 pressX = touchX;
                 pressY = touchY;
                 dragFrom = null;

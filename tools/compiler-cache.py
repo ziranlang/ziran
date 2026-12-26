@@ -41,7 +41,11 @@ def lock_file(stack, path):
 
 def read_dependencies(depfile):
     rule = depfile.read_text().replace("\\\n", " ").replace("$$", "$")
-    return shlex.split(rule.split(":", 1)[1])
+    paths = rule.split(":", 1)[1]
+    # Ordinary Make prerequisites need no per-character shell tokenization.
+    if paths.isascii() and not re.search(r"[\\'\"\v\f\x1c-\x1f]", paths):
+        return paths.split()
+    return shlex.split(paths)
 
 
 class Archive:
@@ -272,8 +276,6 @@ def native(cache, plan):
                 "LD_PRELOAD", "SOURCE_DATE_EPOCH", "GCC_COMPARE_DEBUG")}
         ], sort_keys=True).encode()
 
-        changed = []
-
         def compile_one(item):
             position, source = item
             unit_flags = flags
@@ -291,7 +293,7 @@ def native(cache, plan):
             depfile = tmp / (str(position) + ".d")
             run([argv[0], *unit_flags, "-E", "-CC", "-MD", "-MF", depfile, "-MT", "unit",
                  source, "-o", preprocessed], check=True, env=env)
-            changed.extend(dep for dep in read_dependencies(depfile) if newer(dep, begun))
+            dependencies = read_dependencies(depfile)
             digest = hashlib.sha256(configuration)
             digest.update(json.dumps(unit_flags).encode())
             with preprocessed.open("rb") as file:
@@ -311,7 +313,7 @@ def native(cache, plan):
                     stamp.write_text(checksum(staged))
                     os.replace(staged, obj)
                     os.replace(stamp, receipt)
-            return position, str(obj), valid
+            return position, str(obj), valid, dependencies
 
         workers = worker_limit()
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
@@ -320,19 +322,21 @@ def native(cache, plan):
             ordered = sorted(sources, key=lambda item: Path(item[1]).stat().st_size,
                              reverse=True)
             for _ in range(3):
-                changed.clear()
                 begun = time.time_ns()
                 compiled = list(pool.map(compile_one, ordered))
+                # Check shared headers once, after the final unit has finished.
+                dependencies = {dep for _, _, _, deps in compiled for dep in deps}
+                changed = [dep for dep in dependencies if newer(dep, begun)]
                 if not changed:
                     break
         refuse_changes(changed)
-        for position, obj, _ in compiled:
+        for position, obj, _, _ in compiled:
             argv[position] = obj
         prepared = time.monotonic()
         run(argv, check=True, env=env)
         if os.environ.get("ZIRAN_BUILD_TIMINGS") == "1":
             print(f"native-build: units={len(sources)} "
-                  f"reused={sum(hit for _, _, hit in compiled)} jobs={workers} "
+                  f"reused={sum(hit for _, _, hit, _ in compiled)} jobs={workers} "
                   f"compile={prepared - started:.3f}s "
                   f"link={time.monotonic() - prepared:.3f}s", file=sys.stderr)
 

@@ -19,6 +19,11 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         cache = work / 'cache'
+        deps = work / 'unit.d'
+        deps.write_text('unit: main.c common.h \\\n  extra.h $$generated.h\n')
+        assert cache_helper.read_dependencies(deps) == ['main.c', 'common.h', 'extra.h', '$generated.h']
+        deps.write_text(r'unit: escaped\ name.h path\#1.h naïve.h')
+        assert cache_helper.read_dependencies(deps) == ['escaped name.h', 'path#1.h', 'naïve.h']
         include = work / 'include'
         include.mkdir()
         source = work / 'main.c'

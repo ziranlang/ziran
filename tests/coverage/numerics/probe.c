@@ -1,6 +1,7 @@
 /* Native consumers of the SDK headers. No alternate numerical implementation. */
 #include "bytes/ieee754.h"
 #include "math/libm.h"
+#include "math/scalar.h"
 #include "math/sum.h"
 #include "math/ziran_linalg.h"
 
@@ -76,4 +77,16 @@ int cholesky(const double complex *a, double complex *out, int n, int upper) {
 int singular(const double complex *a, double *out, int m, int n) {
   double complex work[m * n];
   return ziran_la_jacobi_svd(a, m, n, out, NULL, NULL, 0, work);
+}
+
+void ecma_numbers(double x, double y, double *out) {
+  out[0] = ziran_modulo_u32(x);
+  out[1] = ziran_signed32(ziran_modulo_u32(x));
+  out[2] = ziran_scalar(ZIRAN_ROUND_HALF_UP, x, y);
+  out[3] = ziran_scalar(ZIRAN_SIGN, x, y);
+  out[4] = ziran_scalar(ZIRAN_CLZ32, x, y);
+  out[5] = ziran_scalar(ZIRAN_IMUL, x, y);
+  out[6] = ziran_scalar(ZIRAN_FROUND, x, y);
+  out[7] = ziran_scalar(ZIRAN_MINIMUM, x, y);
+  out[8] = ziran_scalar(ZIRAN_MAXIMUM, x, y);
 }

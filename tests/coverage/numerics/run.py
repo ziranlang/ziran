@@ -167,6 +167,58 @@ def matrices(lib):
     return blas, lapack
 
 
+def ecma(lib):
+    # Preserve signed zeros, infinities and NaNs across the V8 boundary.
+    rng = random.Random(262)
+    edges = [0., -0., .5, -.5, 1.5, -1.5, math.inf, -math.inf, math.nan,
+             math.nextafter(.5, 0), math.nextafter(-.5, -1), 2**31, 2**32 - 1, 2**53, -2**53, 5e-324]
+    pairs = [(x, y) for x in edges for y in edges]
+    pairs.extend(struct.unpack('<dd', rng.randbytes(16)) for _ in range(4096))
+    script = """
+    const input = require('fs').readFileSync(0);
+    const result = Buffer.alloc(input.length / 2 * 9);
+    let offset = 0;
+    for (let i = 0; i < input.length; i += 16) {
+      const x = input.readDoubleLE(i), y = input.readDoubleLE(i + 8);
+      for (const v of [x >>> 0, x | 0, Math.round(x), Math.sign(x), Math.clz32(x), Math.imul(x, y),
+                       Math.fround(x), Math.min(x, y), Math.max(x, y)]) offset = result.writeDoubleLE(v, offset);
+    }
+    process.stdout.write(result);
+    """
+    raw = subprocess.check_output(['node', '-e', script], input=b''.join(struct.pack('<dd', *xy) for xy in pairs))
+    names = 'ToUint32 ToInt32 Math.round Math.sign Math.clz32 Math.imul Math.fround Math.min Math.max'.split()
+    lib.ecma_numbers.argtypes = [c.c_double, c.c_double, c.POINTER(c.c_double)]
+    lib.ecma_numbers.restype = None
+    counts = Counter()
+    out = (c.c_double * len(names))()
+    for (x, y), refs in zip(pairs, struct.iter_unpack('<9d', raw), strict=True):
+        lib.ecma_numbers(x, y, out)
+        for name, actual, ref in zip(names, out, refs, strict=True):
+            check(math.isnan(actual) if math.isnan(ref) else struct.pack('d', actual) == struct.pack('d', ref),
+                  name, x, y, actual, ref)
+            counts[name] += 1
+    return counts
+
+
+def integers(lib):
+    rng = random.Random(313)
+    counts = Counter()
+    for name in ('gcd', 'lcm', 'isqrt'):
+        operation = getattr(lib, 'zx_math_' + name)
+        operation.argtypes = [c.c_double] * (1 if name == 'isqrt' else 2)
+        operation.restype = c.c_double
+        oracle = getattr(math, name)
+        for i in range(4096):
+            if name == 'isqrt':
+                n = rng.randrange(1, 94906265)
+                args = [n * n + (i % 3) - 1 if i else 0]
+            else:
+                args = [rng.randrange(-2**26, 2**26) if i % k else 0 for k in (17, 19)]
+            check(operation(*args) == oracle(*args), name, args)
+            counts[name] += 1
+    return counts
+
+
 def collect(tmp):
     before = sources()
     check(np.__version__ == '2.2.4' and mp.__version__ == '1.3.0', 'reference version')
@@ -178,15 +230,17 @@ def collect(tmp):
             check('25752 strtod differential' in output and '2540 integer differential' in output, output)
         print(output.strip())
     so = tmp / 'numerics.so'
-    subprocess.run(CC + ['-fPIC', '-shared', HERE / 'probe.c', '-lm', '-o', so], check=True)
+    subprocess.run(CC + ['-fPIC', '-shared', HERE / 'probe.c', MATH / 'numeric.c', '-lm', '-o', so], check=True)
     lib = c.CDLL(str(so))
     results = {'ieee754': floats(lib), 'libm': elementary(lib), 'summation': sums(lib),
                'number-conversion': {'Decimal to binary64': 25752, 'Radix 2, 4, 8, 16 and 32': 2540}}
     results['blas'], results['lapack'] = matrices(lib)
+    results['ecma-numbers'], results['integer-math'] = ecma(lib), integers(lib)
     check(sources() == before, 'Numerical sources changed during execution')
     for key, counts in results.items():
         print(key, sum(counts.values()))
     return dict(utc=datetime.now(timezone.utc).isoformat(timespec='seconds'), inputs=before,
+                node=subprocess.check_output(['node', '-v'], text=True).strip(),
                 numpy=np.__version__, mpmath=mp.__version__, results=results)
 
 

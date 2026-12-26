@@ -205,7 +205,9 @@
   <url><loc>https://ziran-lang.org/coverage/method</loc></url>
   <url><loc>https://ziran-lang.org/coverage/mui</loc></url>
   <url><loc>https://ziran-lang.org/coverage/blas</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/ecma-numbers</loc></url>
   <url><loc>https://ziran-lang.org/coverage/ieee754</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/integer-math</loc></url>
   <url><loc>https://ziran-lang.org/coverage/lapack</loc></url>
   <url><loc>https://ziran-lang.org/coverage/libm</loc></url>
   <url><loc>https://ziran-lang.org/coverage/number-conversion</loc></url>

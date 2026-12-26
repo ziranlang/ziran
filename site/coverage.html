@@ -406,9 +406,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>69</strong><span>entries</span></div>
+            <div><strong>71</strong><span>entries</span></div>
             <div><strong>11</strong><span>categories</span></div>
-            <div><strong>49</strong><span>references</span></div>
+            <div><strong>50</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -437,6 +437,7 @@
               <option>CUI</option>
               <option>CommonMark</option>
               <option>Direct2D</option>
+              <option>ECMA-262</option>
               <option>ECMA-376</option>
               <option>GFM</option>
               <option>Gnumeric</option>
@@ -480,7 +481,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >69 entries</output
+            >71 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -1508,7 +1509,7 @@
         <section class="catalog-group" id="numbers">
           <span id="science" class="catalog-anchor" aria-hidden="true"></span>
           <h2 class="coverage-category">
-            Numbers &amp; math<span aria-label="8 entries">8</span>
+            Numbers &amp; math<span aria-label="10 entries">10</span>
           </h2>
           <div class="catalog-grid">
             <article
@@ -2165,6 +2166,166 @@
                   class="card-link"
                   href="/coverage/lapack"
                   aria-label="Linear systems and factorizations details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="ecma-numbers-card"
+              class="standard-card catalog-card"
+              data-category="Numbers &amp; math"
+              data-tags="ECMA-262"
+              data-search="ecmascript number operations ecma-262 32-bit conversions and math operations touint32 toint32 math.round math.sign math.clz32 math.imul math.fround math.min math.max"
+            >
+              <div class="card-heading">
+                <h3 id="ecma-numbers-card-title">ECMAScript number operations</h3>
+                <a
+                  class="card-tag"
+                  href="https://tc39.es/ecma262/multipage/numbers-and-dates.html#sec-math"
+                  title="reference: ECMA-262 · ECMAScript number operations"
+                  aria-label="reference: ECMA-262 · ECMAScript number operations"
+                  ><span class="tag-prefix">reference:</span> ECMA-262<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="ecma-numbers-diagram-title"
+              >
+                <title id="ecma-numbers-diagram-title">
+                  ECMAScript number operations · 39,168 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="ECMAScript number operations">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >39,168</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>32-bit conversions and Math operations</small
+                ><a
+                  class="card-link"
+                  href="/coverage/ecma-numbers"
+                  aria-label="ECMAScript number operations details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="integer-math-card"
+              class="standard-card catalog-card"
+              data-category="Numbers &amp; math"
+              data-tags="Python"
+              data-search="integer arithmetic python gcd, lcm and integer square root gcd lcm isqrt"
+            >
+              <div class="card-heading">
+                <h3 id="integer-math-card-title">Integer arithmetic</h3>
+                <a
+                  class="card-tag"
+                  href="https://docs.python.org/3.13/library/math.html#number-theoretic-functions"
+                  title="reference: Python · Integer arithmetic"
+                  aria-label="reference: Python · Integer arithmetic"
+                  ><span class="tag-prefix">reference:</span> Python<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="integer-math-diagram-title"
+              >
+                <title id="integer-math-diagram-title">
+                  Integer arithmetic · 12,288 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Integer arithmetic">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    >12,288</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>GCD, LCM and integer square root</small
+                ><a
+                  class="card-link"
+                  href="/coverage/integer-math"
+                  aria-label="Integer arithmetic details"
                   >Details</a
                 >
               </div>

@@ -282,6 +282,15 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Inconsistent frozen evidence'):
             evidence.provenance(suite, measured)
 
+    def test_lua_measurement_inputs(self):
+        capture = site.capture('lua')
+        paths = {row['path'] for row in capture['inputs']}
+        required = {'modules/lua/base.c', 'modules/lua/table.c', 'modules/lua/bit.c',
+                    'tests/coverage/lua/extensions.ts', 'tests/coverage/lua/luajit.py',
+                    'tests/coverage/lua/measurement.ts', 'zx-runner/desktop.mk',
+                    'zx-runtime/portable.mk', 'src/zx/ui/timers.c'}
+        self.assertFalse(required - paths)
+
     def test_c_frozen_artifact_contract(self):
         capture = dict(suite='c', commit='a' * 40,
                        inputs=[dict(path='tests/coverage/c/run.ts', sha256='0' * 64)])

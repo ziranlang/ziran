@@ -44,6 +44,8 @@ IMAGE_FORMAT = f"ZX{IMAGE_VERSION:02d}"
 IMAGE_REVISIONS = (1, 2)
 # Required instruction, block and exact-text features in the current format.
 IMAGE_FEATURES = 7
+# Optional Parents and Lines tables, matching ZX01_OPTIONAL_FEATURES in wire.h.
+IMAGE_OPTIONAL_FEATURES = 16 | 32
 
 NAME_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENTRY_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9_-]*$")

@@ -15,9 +15,20 @@ Compiler `377b402b9e12bb31fa495854b25f726f88640ee1` at preparation.
 | `semantics/checking/held_types.h` | `607ae2fe30bd9327eb9a83e9c4d5a5f36c52a1778bf8d282bf5fbf34d6e2a111` |
 | Generated patch | `6915f4b4593fe59bb0b26997f0def54c9ec1c00ef91174632a5b999c2c3742d9` |
 | Metered header in memory | `ef8c4caaedd808e31f92e84fff9ebd9f6e0f1d80c562828bab68e9d7920bfb97` |
-| Existing `build/ziran-compile` preimage | `255edc5d96d521f9cc162d23ba2d8a54cd8f526786655e3ed7fe7cea2e0972fb` |
+| Observed `build/ziran-compile` | `99d25b7880dfd085c9e83b74ba53f9b8ca802a90b9656b1df0e099049f62d08e` |
 
-[Fixture evidence](held-diagnostic-results.json) includes archive, binary, input and output hashes.
+[Fixture evidence](held-diagnostic-results.json) records the executable only as an observation
+of the shared build. Neither fixture invokes it. The earlier GDB run used a different
+executable (`255edc5d…`). Its identity was incorrectly carried into the initial
+readiness report. The reviewed fixture receipt and the identity recheck both
+observed `99d25b78…`.
+
+Run `python3 tests/benchmarks/platform-runners/compiler-speed-analysis/held-diagnostic-test.py --check-preimage`
+before any authorized diagnostic window. This checks the executable, archives,
+manifest, project dependencies, diagnostic scripts, meter header, fixture and
+patch hashes against the receipt without compiling. A mismatch requires a new
+identity review before capture.
+
 The oracle links the original uninstrumented solver from the archive after checking
 its digest and all project dependencies of `check.c` and `check_flow.c`.
 Both fixture builds emit dependency lists. Every project header must be covered
@@ -68,8 +79,8 @@ The meter adds 5,032 bytes of fixed state here, with 48 rows reused for at most
 No per-node snapshots, arguments or stack contents are logged. Cumulative solver
 scratch requests are 16,400 bytes per 1,024-entry block plus 24 per result here,
 excluding allocator overhead, spare capacity and frontend allocations. The forward
-fixture requested 152,800 bytes. Preparation took 0.907 s with a largest child RSS
-of 37,024 KiB. This does not predict application memory.
+fixture requested 152,800 bytes. Preparation took 0.906 s with a largest child RSS
+of 38,144 KiB. This does not predict application memory.
 
 App capture remains on hold for review and memory coordination. Revalidate binary
 and source identities before any released capture. Limit each app to one direct

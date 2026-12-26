@@ -195,3 +195,72 @@ bigNumbers.push({
   setup: `var x=new ${integer}("-123456789012345678901234567891");`,
   expression: `new ${integer}(x.toByteArray()).toString()`
 });
+const context = "java.math.MathContext",
+  rounding = "java.math.RoundingMode";
+
+function check(api: string, expression: string, setup = "") {
+  bigNumbers.push({
+    api,
+    id: "big-number-" + api,
+    section: "",
+    batch: true,
+    setup,
+    expression
+  });
+}
+
+for (const key of ["DECIMAL32", "DECIMAL64", "DECIMAL128", "UNLIMITED"]) {
+  check(context + "." + key, `${context}.${key}.toString()`);
+}
+for (const [sig, args] of [
+  ["int", "5"],
+  ["int," + rounding, `5,${rounding}.CEILING`],
+  ["java.lang.String", '"precision=7 roundingMode=HALF_DOWN"']
+]) {
+  check(`${context}.MathContext(${sig})`, `new ${context}(${args}).toString()`);
+}
+for (const [sig, expr] of [
+  ["getPrecision()", "getPrecision()"],
+  ["getRoundingMode()", "getRoundingMode().name()"],
+  ["toString()", "toString()"],
+  ["equals(java.lang.Object)", `equals(new ${context}(7,${rounding}.HALF_EVEN))`]
+]) {
+  check(`${context}.${sig}`, `${context}.DECIMAL32.${expr}`);
+}
+const mc = `new ${context}(4,${rounding}.HALF_EVEN)`;
+for (const [sig, args] of [
+  ["double", "0.1"],
+  ["int", "98765"],
+  ["long", `${integer}.valueOf(-123456).longValue()`],
+  ["java.lang.String", '"999.95"'],
+  [integer, `${integer}.valueOf(123456)`],
+  [integer + ",int", `${integer}.valueOf(123456),3`],
+  ["char[]", "new char[]{'2','.','3','4','5','6'}"],
+  ["char[],int,int", "new char[]{'x','2','.','3','4','5','6'},1,6"]
+]) {
+  check(
+    `${decimal}.BigDecimal(${sig},${context})`,
+    `new ${decimal}(${args},${mc}).toString()`
+  );
+}
+const operands = `var a=new ${decimal}("-123.45678");var b=new ${decimal}("7.5");var c=${mc};`;
+for (const f of ["plus", "negate", "abs", "round"]) {
+  check(`${decimal}.${f}(${context})`, `a.${f}(c).toString()`, operands);
+}
+for (const f of [
+  "add",
+  "subtract",
+  "multiply",
+  "divide",
+  "divideToIntegralValue",
+  "remainder"
+]) {
+  check(`${decimal}.${f}(${decimal},${context})`, `a.${f}(b,c).toString()`, operands);
+}
+check(
+  `${decimal}.divideAndRemainder(${decimal},${context})`,
+  'q[0].toString()+","+q[1].toString()',
+  operands + "var q=a.divideAndRemainder(b,c);"
+);
+check(`${decimal}.pow(int,${context})`, "a.pow(3,c).toString()", operands);
+check(rounding + ".valueOf(int)", rounding + ".valueOf(6).name()");

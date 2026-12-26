@@ -162,7 +162,7 @@ ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/zx/hot_code.c src/zx/ui/timers.c
 RUNNER_GLOBS := src/ui/css/*.h
 # The HTML document is a provider beside the runner, loaded only by images that use it.
 ZX_HTML_SRCS := src/zx/provider_abi.c src/ui/html/provider.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS)
-RUNNER_FIXED_HEADERS := src/zx/cpu_profile.h src/zx/execution_profile.h $(HTML_DOCUMENT_HEADERS) src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h src/zx/hot_code.h modules/host/services.h modules/host/c_service.h
+RUNNER_FIXED_HEADERS := src/zx/cpu_profile.h src/zx/execution_profile.h $(HTML_DOCUMENT_HEADERS) src/platform/posix/image.h src/platform/launch_args.h src/platform/launch_json.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h src/zx/hot_code.h modules/host/services.h modules/host/c_service.h
 ZX_RUN_HEADERS := $(RUNNER_FIXED_HEADERS) $(wildcard $(RUNNER_GLOBS))
 ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host
 

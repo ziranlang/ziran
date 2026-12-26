@@ -1,8 +1,8 @@
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
-#include "launch.h"
-#include "../../modules/json/host.h"
+#include "../platform/launch_args.h"
+#include "../platform/launch_json.h"
 #include <stdlib.h>
 #include <string.h>
 #if defined(ZIRAN_POSIX_RUNNER) || defined(_WIN32)
@@ -138,11 +138,7 @@ void zx_view_prepare(ZxRuntime *);
 
 static void print_json(ZxRuntime *runtime, ZxValue value) {
   if (value.type != ZX_VOID) {
-    ZiranJsonHostResult result = ziran_json_host_write(runtime, value);
-    if (result.error) {
-      zx_error("cannot encode export result as JSON data: %s", result.error);
-    }
-    char *text = zx_to_utf8(runtime, result.value);
+    char *text = zx_to_utf8(runtime, zx_launch_json(runtime, value));
     puts(text);
     free(text);
   }
@@ -162,8 +158,9 @@ static int ziran_main(int argc, char **argv) {
 int main(int argc, char **argv) {
 #endif
   ZxRuntime runtime = {0};
-  const char *name = NULL, *arguments = NULL;
-  int list = argc > 1 && !strcmp(argv[1], "--exports");
+  ZxLaunchArgs launch = zx_launch_args(argc, argv);
+  const char *name = launch.name, *arguments = launch.arguments;
+  int list = launch.list;
   if (argc > 1 && !strcmp(argv[1], "--help")) {
     puts("usage: ziran-run [--exports | --call NAME JSON_ARRAY] "
 #ifdef ZIRAN_CONFIGURABLE_RUNNER
@@ -175,18 +172,11 @@ int main(int argc, char **argv) {
          "IMAGE.zx [ARGUMENT...]");
     return 0;
   }
-  if (list) {
-    argc--;
-    argv++;
-  } else if (argc > 1 && !strcmp(argv[1], "--call")) {
-    if (argc < 4) {
-      zx_error("usage: ziran-run --call NAME JSON_ARRAY IMAGE.zx");
-    }
-    name = argv[2];
-    arguments = argv[3];
-    argc -= 3;
-    argv += 3;
+  if (launch.consumed < 0) {
+    zx_error("usage: ziran-run --call NAME JSON_ARRAY IMAGE.zx");
   }
+  argc -= launch.consumed;
+  argv += launch.consumed;
 #ifdef ZIRAN_POSIX_RUNNER
   const char *heap_path = getenv("ZIRAN_HEAP_PROFILE");
   ZxHeapProfile heap_profile = {.runtime = &runtime};
@@ -304,12 +294,8 @@ int main(int argc, char **argv) {
     ZIRAN_PREPARE_SERVICES(&runtime, NULL);
 #endif
     if (name) {
-      ZiranJsonHostResult args =
-          ziran_json_host_read(&runtime, zx_utf8(&runtime, arguments));
-      if (args.error) {
-        zx_error("invalid export argument JSON at %zu: %s", args.offset, args.error);
-      }
-      zx_launch_call(&runtime, zx_utf8(&runtime, name), args.value);
+      zx_launch_call_json(&runtime, zx_utf8(&runtime, name),
+                          zx_utf8(&runtime, arguments));
     } else {
       zx_start(&runtime);
     }

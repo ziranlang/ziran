@@ -129,5 +129,314 @@ export function sceneItems() {
     cone.heightSegments,
     cone.openEnded
   ];
+  result["EventDispatcher.prototype.addEventListener"] = messages.slice();
+  result["EventDispatcher.prototype.dispatchEvent"] = [
+    messages.slice(),
+    event.target === null
+  ];
+  result["EventDispatcher.prototype.hasEventListener"] = [
+    owner.hasEventListener("ready", first),
+    owner.hasEventListener("ready", second)
+  ];
+  owner.removeEventListener("ready", first);
+  owner.dispatchEvent(event);
+  result["EventDispatcher.prototype.removeEventListener"] = [
+    messages.length,
+    owner.hasEventListener("ready", first)
+  ];
+
+  const bits = new THREE.Layers();
+  result["Layers.instance.mask"] = [bits.mask, other.mask];
+  bits.set(31);
+  result["Layers.prototype.set"] = bits.mask;
+  bits.enable(33);
+  result["Layers.prototype.enable"] = bits.mask;
+  result["Layers.prototype.isEnabled"] = [
+    bits.isEnabled(1),
+    bits.isEnabled(31),
+    bits.isEnabled(0)
+  ];
+  bits.toggle(31);
+  result["Layers.prototype.toggle"] = bits.mask;
+  result["Layers.prototype.test"] = [bits.test(layer), bits.test(other)];
+  bits.enableAll();
+  result["Layers.prototype.enableAll"] = bits.mask;
+  bits.disable(31);
+  result["Layers.prototype.disable"] = bits.mask;
+  bits.disableAll();
+  result["Layers.prototype.disableAll"] = [bits.mask, bits.test(other)];
+
+  // Compare state and time relationships, independent of scheduling jitter.
+  const auto = new THREE.Clock();
+  const initial = auto.running;
+  const firstDelta = auto.getDelta();
+  result["Clock.instance.running"] = [initial, auto.running, clock.running];
+  result["Clock.instance.startTime"] = [
+    auto.startTime >= 0,
+    auto.startTime === auto.oldTime
+  ];
+  result["Clock.instance.autoStart"] = [auto.autoStart, clock.autoStart];
+  result["Clock.prototype.getDelta"] = [firstDelta, auto.getDelta() >= 0, idle];
+  result["Clock.instance.oldTime"] = auto.oldTime >= auto.startTime;
+  auto.stop();
+  result["Clock.prototype.stop"] = [auto.autoStart, auto.running, auto.getDelta()];
+  result["Clock.prototype.getElapsedTime"] = [
+    auto.getElapsedTime() === auto.elapsedTime,
+    auto.getElapsedTime() >= 0
+  ];
+  auto.elapsedTime = 42;
+  auto.start();
+  result["Clock.prototype.start"] = [
+    auto.running,
+    auto.startTime === auto.oldTime,
+    auto.elapsedTime
+  ];
+  result["Clock.instance.elapsedTime"] = [auto.elapsedTime, clock.elapsedTime >= 0];
+  auto.stop();
+  result["Timer.prototype.getTimescale"] = timer.getTimescale();
+  result["Timer.prototype.setTimescale"] = [
+    timer.setTimescale(0.5) === timer,
+    timer.getTimescale()
+  ];
+  result["Timer.prototype.update"] = [
+    timer.update(1420) === timer,
+    Math.round(timer.getDelta() * 1000)
+  ];
+  result["Timer.prototype.getDelta"] = [
+    Math.round(timer.getDelta() * 1000),
+    Math.round(timer.getDelta() * 1000)
+  ];
+  result["Timer.prototype.getElapsed"] = Math.round(timer.getElapsed() * 1000);
+  result["Timer.prototype.reset"] = [
+    timer.reset() === timer,
+    Math.round(timer.getElapsed() * 1000),
+    Math.round(timer.getDelta() * 1000)
+  ];
+
+  const scene = new THREE.Scene();
+  scene.add(source, root);
+  result["Group.instance.type"] = source.type;
+  result["Scene.instance.type"] = scene.type;
+  result["Bone.instance.type"] = joint.type;
+  result["Bone.instance.isBone"] = [joint.isBone, tip.isBone];
+  result["Object3D.instance.type"] = root.type;
+  result["Object3D.instance.isObject3D"] = [root.isObject3D, joint.isObject3D];
+  result["Object3D.instance.children"] = [
+    root.children.length,
+    root.children[0] === joint,
+    root.children[1] === light
+  ];
+  result["Object3D.instance.parent"] = [
+    tip.parent === null,
+    joint.parent === root,
+    root.parent === scene
+  ];
+  result["Object3D.instance.layers"] = [root.layers.mask, light.layers.mask];
+  result["Object3D.instance.visible"] = [root.visible, tip.visible];
+  root.position.set(-3, 5, 9);
+  result["Object3D.instance.position"] = [
+    root.position.x,
+    root.position.y,
+    root.position.z
+  ];
+  root.rotation.set(0.5, -1, 2);
+  result["Object3D.instance.rotation"] = [
+    root.rotation.x,
+    root.rotation.y,
+    root.rotation.z
+  ];
+  root.scale.setScalar(2);
+  result["Object3D.instance.scale"] = [
+    root.scale.x,
+    root.scale.y,
+    root.scale.z,
+    joint.scale.x
+  ];
+  const defaultName = root.name;
+  root.name = "rig";
+  joint.name = "arm";
+  tip.name = "hand";
+  light.name = "fill";
+  result["Object3D.instance.name"] = [defaultName, root.name];
+  result["Object3D.prototype.add"] = [
+    joint.add(tip) === joint,
+    tip.parent === joint,
+    joint.children.length
+  ];
+  const visited: string[] = [];
+  root.traverse((object: any) => {
+    visited.push(object.name);
+  });
+  result["Object3D.prototype.traverse"] = visited;
+  const shown: string[] = [];
+  joint.visible = false;
+  tip.visible = true;
+  root.traverseVisible((object: any) => {
+    shown.push(object.name);
+  });
+  result["Object3D.prototype.traverseVisible"] = shown;
+  result["Object3D.prototype.removeFromParent"] = [
+    tip.removeFromParent() === tip,
+    tip.parent === null,
+    joint.children.length
+  ];
+  result["Object3D.prototype.remove"] = [
+    scene.remove(root, source) === scene,
+    scene.children.length,
+    root.parent === null,
+    source.parent === null
+  ];
+
+  result["Light.instance.isLight"] = [light.isLight, point.isLight, spot.isLight];
+  result["Light.instance.type"] = light.type;
+  light.intensity = 0.25;
+  result["Light.instance.intensity"] = light.intensity;
+  result["PointLight.instance.isPointLight"] = point.isPointLight;
+  result["PointLight.instance.type"] = point.type;
+  result["PointLight.instance.distance"] = [
+    point.distance,
+    new THREE.PointLight().distance
+  ];
+  result["PointLight.instance.decay"] = [point.decay, new THREE.PointLight().decay];
+  result["SpotLight.instance.isSpotLight"] = spot.isSpotLight;
+  result["SpotLight.instance.type"] = spot.type;
+  const defaultSpot = new THREE.SpotLight();
+  result["SpotLight.instance.distance"] = [spot.distance, defaultSpot.distance];
+  result["SpotLight.instance.decay"] = [spot.decay, defaultSpot.decay];
+  result["SpotLight.instance.angle"] = [
+    spot.angle,
+    Math.round(defaultSpot.angle * 1000000)
+  ];
+  result["SpotLight.instance.penumbra"] = [spot.penumbra, defaultSpot.penumbra];
+  const plainRing = new THREE.RingGeometry();
+  const plainCylinder = new THREE.CylinderGeometry();
+  const fullCone = new THREE.ConeGeometry(2, 4, 10, 3, true, 1, 4);
+  result["RingGeometry.instance.type"] = plainRing.type;
+  result["CylinderGeometry.instance.type"] = plainCylinder.type;
+  result["ConeGeometry.instance.type"] = fullCone.type;
+  result["RingGeometry.instance.parameters"] = [plainRing.parameters, ring];
+  result["CylinderGeometry.instance.parameters"] = [plainCylinder.parameters, cyl];
+  result["ConeGeometry.instance.parameters"] = [fullCone.parameters, cone];
+  result["Group.instance.isGroup"] = source.isGroup;
+  result["Scene.instance.isScene"] = scene.isScene;
+  result["Object3D.instance.uuid"] = [
+    root.uuid.length,
+    root.uuid[8],
+    root.uuid[13],
+    root.uuid[14],
+    root.uuid[18],
+    "89ab".includes(root.uuid[19]),
+    root.uuid[23],
+    root.uuid !== joint.uuid,
+    root.getObjectByProperty("uuid", joint.uuid) === joint
+  ];
+  result["Object3D.instance.id"] = [
+    Number.isInteger(root.id),
+    root.id < joint.id,
+    joint.id < tip.id,
+    root.id !== source.id
+  ];
+  root.userData.label = "armature";
+  result["Object3D.instance.userData"] = [
+    root.userData.label,
+    joint.userData.label === undefined,
+    root.userData !== joint.userData
+  ];
+  root.up.set(0, 0, 1);
+  result["Object3D.instance.up"] = [root.up.z, joint.up.y, joint.up.z];
+  result["Object3D.instance.animations"] = [
+    root.animations.length,
+    root.animations !== joint.animations
+  ];
+  root.castShadow = true;
+  joint.receiveShadow = true;
+  joint.frustumCulled = false;
+  tip.renderOrder = 7;
+  result["Object3D.instance.castShadow"] = [root.castShadow, joint.castShadow];
+  result["Object3D.instance.receiveShadow"] = [root.receiveShadow, joint.receiveShadow];
+  result["Object3D.instance.frustumCulled"] = [root.frustumCulled, joint.frustumCulled];
+  result["Object3D.instance.renderOrder"] = [root.renderOrder, tip.renderOrder];
+  scene.name = "stage";
+  scene.add(root, source);
+  joint.add(tip);
+  source.name = tip.name;
+  const ancestors: string[] = [];
+  tip.traverseAncestors((parent: any) => {
+    ancestors.push(parent.name);
+  });
+  result["Object3D.prototype.traverseAncestors"] = ancestors;
+  result["Object3D.prototype.getObjectById"] = [
+    scene.getObjectById(tip.id) === tip,
+    scene.getObjectById(scene.id) === scene,
+    scene.getObjectById(-1) === undefined
+  ];
+  result["Object3D.prototype.getObjectByName"] = [
+    scene.getObjectByName("hand") === tip,
+    source.getObjectByName("hand") === source,
+    scene.getObjectByName("missing") === undefined
+  ];
+  result["Object3D.prototype.getObjectByProperty"] = [
+    scene.getObjectByProperty("renderOrder", 7) === tip,
+    scene.getObjectByProperty("renderOrder", "7") === undefined,
+    scene.getObjectByProperty("userData", joint.userData) === joint,
+    scene.getObjectByProperty("parent", null) === scene
+  ];
+  const matches: any[] = [light];
+  const sameTarget = scene.getObjectsByProperty("name", "hand", matches) === matches;
+  const bones = scene.getObjectsByProperty("isBone", true);
+  result["Object3D.prototype.getObjectsByProperty"] = [
+    sameTarget,
+    matches.length,
+    matches[0] === light,
+    matches[1] === tip,
+    matches[2] === source,
+    bones.length,
+    bones[0] === joint,
+    bones[1] === tip,
+    scene.getObjectsByProperty("visible", false).length
+  ];
+  const removed: string[] = [];
+  root.add(point, spot);
+  root.addEventListener("childremoved", (ev: any) => {
+    removed.push(ev.child.name);
+  });
+  joint.addEventListener("removed", () => {
+    source.add(point);
+    root.add(defaultSpot);
+  });
+  point.name = "point";
+  spot.name = "spot";
+  result["Object3D.prototype.clear"] = [
+    root.clear() === root,
+    removed,
+    root.children.length,
+    root.children[0] === defaultSpot,
+    point.parent === source,
+    spot.parent === null,
+    joint.parent === null
+  ];
+
+  const originalPoint = point.power;
+  point.power = 12;
+  result["PointLight.prototype.power"] = [
+    Math.round(originalPoint * 1000000),
+    Math.round(point.intensity * 1000000),
+    Math.round(point.power * 1000000)
+  ];
+  const originalSpot = spot.power;
+  spot.power = 12;
+  result["SpotLight.prototype.power"] = [
+    Math.round(originalSpot * 1000000),
+    Math.round(spot.intensity * 1000000),
+    Math.round(spot.power * 1000000)
+  ];
+  spot.target.position.set(3, 2, 1);
+  result["SpotLight.instance.target"] = [
+    spot.target.type,
+    spot.target.position.x,
+    defaultSpot.target.position.x,
+    spot.target.parent === null
+  ];
+  result["SpotLight.instance.map"] = spot.map === null;
   return result;
 }

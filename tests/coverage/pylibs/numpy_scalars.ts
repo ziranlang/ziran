@@ -5,6 +5,8 @@ import {
   expr,
   field,
   invoke,
+  index,
+  value,
   member,
   method,
   moduleCall,
@@ -356,5 +358,83 @@ export function scalarCases(numeric: string[], abstract: string[]) {
       }
     }
   }
-  return out;
+  return [...out, ...stringCases("str_"), ...stringCases("bytes_")];
+}
+
+function stringCases(owner: string) {
+  const binary = owner === "bytes_";
+  const literal = (text: string) =>
+    binary
+      ? {
+          ...moduleCall("st")(
+            "pack",
+            `${text.length}B`,
+            ...Array.from(text, (c) => c.charCodeAt(0))
+          ),
+          py: `b${JSON.stringify(text)}`
+        }
+      : value(text);
+  const examples: Record<string, [string, ...(string | number)[]]> = {
+    capitalize: ["hELLo"],
+    center: ["ZX", 7, "-"],
+    count: ["abracadabra", "ab"],
+    endswith: ["sample", "le"],
+    expandtabs: ["A\tB", 4],
+    find: ["abracadabra", "ra"],
+    index: ["abracadabra", "ca"],
+    isalnum: ["A7"],
+    isalpha: ["a7"],
+    isascii: ["word"],
+    isdigit: ["234"],
+    islower: ["abc!"],
+    isspace: [" \t"],
+    istitle: ["One Two"],
+    isupper: ["AbC"],
+    ljust: ["ZX", 5, "."],
+    lower: ["AbC"],
+    lstrip: ["  abc  "],
+    partition: ["a/b/c", "/"],
+    removeprefix: ["pre-test", "pre-"],
+    removesuffix: ["test.txt", ".txt"],
+    replace: ["a-b-a", "a", "x", 1],
+    rfind: ["abracadabra", "ra"],
+    rindex: ["abracadabra", "ab"],
+    rjust: ["ZX", 6, "!"],
+    rpartition: ["a/b/c", "/"],
+    rsplit: ["a/b/c", "/", 1],
+    rstrip: [" a  "],
+    split: ["a/b/c", "/", 1],
+    startswith: ["alpha", "al"],
+    strip: [".word.", "."],
+    swapcase: ["aBCd"],
+    title: ["one TWO"],
+    upper: ["aBc"],
+    zfill: ["-52", 6]
+  };
+  return Object.entries(examples).map(([name, [text, ...args]]) => {
+    const result = method(
+      member("np", owner),
+      name,
+      np(owner, literal(text)),
+      ...args.map((x) => (typeof x === "string" ? literal(x) : x))
+    );
+    const key = `${owner}.${name}`;
+    if (!binary || /^(is|count|endswith|starts|r?find|r?index)/.test(name)) {
+      return probe(key, result);
+    }
+    const bytes = (v: Expr) => method(np("frombuffer", v, "uint8"), "tolist");
+    if (name.endsWith("partition") || name.endsWith("split")) {
+      const val = variable("val");
+      return probe(
+        key,
+        array(
+          ...Array.from({ length: name.endsWith("partition") ? 3 : 2 }, (_, i) =>
+            bytes(index(val, i))
+          )
+        ),
+        [assign("val", result)]
+      );
+    }
+    return probe(key, bytes(result));
+  });
 }

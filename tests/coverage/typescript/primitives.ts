@@ -1,6 +1,7 @@
 import type { Probes } from "./probes.ts";
 
 export function primitives(p: Probes) {
+  legacyStrings(p);
   for (const [name, expression] of Object.entries({
     BigInt: 'BigInt("9007199254740993")',
     Boolean: 'Boolean(0), Boolean("0")',
@@ -298,4 +299,24 @@ export function regexps(p: Probes) {
     "RegExpIndicesArray.groups",
     'print(/a(?<digit>\\d)/d.exec("pa2")!.indices!.groups!.digit[1]);'
   );
+}
+
+export function legacyStrings(p: Probes) {
+  for (const name of "big blink bold fixed italics small strike sub sup".split(" ")) {
+    p.run(`String.${name}`, `print("<a>&😀".${name}());`);
+  }
+  for (const name of ["link", "anchor", "fontcolor", "fontsize"]) {
+    p.run(
+      `String.${name}`,
+      `print("x".${name}('a"&"b'));` +
+        (name === "fontsize" ? 'print("x".fontsize(3));' : "")
+    );
+  }
+  p.run("String.trimLeft", 'print("["+"  xy  ".trimLeft()+"]");');
+  p.run("String.trimRight", 'print("["+"  xy  ".trimRight()+"]");');
+  p.programs.push({
+    id: "library-String.substr",
+    feature: "library/String.substr",
+    source: 'export function main(){print("abcde".substr(-3,2));}'
+  });
 }

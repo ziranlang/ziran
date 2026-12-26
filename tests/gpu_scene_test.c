@@ -996,7 +996,14 @@ static void damage_test(void) {
   pixel(50, 50, 0, 255, 0);
   before_sorts = sorts;
   assert(gpu_renderer_draw(r, above, 0, 0) == 1 && gpu_renderer_damage(r, rect));
-  assert(sorts > before_sorts); /* New capture with changed stacking order. */
+  assert(sorts == before_sorts); /* New capture with changed stacking order. */
+  assert(rect[2] <= 34 && rect[3] <= 34);
+  pixel(50, 50, 255, 0, 0);
+  /* Distinct keys sharing a bucket must still match in paint order. */
+  below->quads[0].key = above->quads[1].key = 2;
+  below->quads[1].key = above->quads[0].key = 4;
+  assert(gpu_renderer_draw(r, below, 0, 1) == 1);
+  assert(gpu_renderer_draw(r, above, 0, 0) == 1 && gpu_renderer_damage(r, rect));
   assert(rect[2] <= 34 && rect[3] <= 34);
   pixel(50, 50, 255, 0, 0);
   /* Boxes that only border on the change stay whole. */

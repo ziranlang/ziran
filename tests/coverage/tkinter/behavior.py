@@ -14,12 +14,22 @@ def common(root, w, kind):
         w.pack()
     w.update()
     check('update', w.winfo_ismapped())
-    w.configure(background='ivory')
-    check('configure', w.cget('background'))
-    w.config(background='azure')
-    check('config', w.cget('background'))
-    check('cget', w.cget('background'))
-    check('keys', 'background' in w.keys())
+    if kind.startswith('tkinter.ttk.'):
+        # ttk delegates its palette to the active theme. Keyboard traversal
+        # is a configurable option shared by the themed widgets.
+        w.configure(takefocus='1')
+        check('configure', str(w.cget('takefocus')))
+        w.config(takefocus='0')
+        check('config', str(w.cget('takefocus')))
+        check('cget', str(w.cget('takefocus')))
+        check('keys', 'takefocus' in w.keys())
+    else:
+        w.configure(background='ivory')
+        check('configure', w.cget('background'))
+        w.config(background='azure')
+        check('config', w.cget('background'))
+        check('cget', w.cget('background'))
+        check('keys', 'background' in w.keys())
     check('nametowidget', w.nametowidget(str(w)) == w)
     check('getboolean', w.getboolean('yes'))
     check('getdouble', w.getdouble('2.5'))
@@ -48,7 +58,12 @@ def common(root, w, kind):
     check('winfo_y', w.winfo_y())
     check('winfo_rootx', w.winfo_rootx())
     check('winfo_rooty', w.winfo_rooty())
-    check('winfo_containing', w.winfo_containing(w.winfo_rootx(), w.winfo_rooty()) == w)
+    corner = w.winfo_containing(w.winfo_rootx(), w.winfo_rooty())
+    if kind == 'tkinter.ttk.LabeledScale':
+        check('winfo_containing', (corner == w, str(corner), w.label.winfo_geometry(),
+                                   w.scale.winfo_geometry(), w.winfo_geometry()))
+    else:
+        check('winfo_containing', corner == w)
     check('winfo_depth', w.winfo_depth())
     check('winfo_cells', w.winfo_cells())
     check('winfo_colormapfull', w.winfo_colormapfull())
@@ -99,7 +114,7 @@ def common(root, w, kind):
     check('selection_get', w.selection_get())
     check('selection_own', w.selection_own_get() == w)
     check('selection_own_get', w.selection_own_get() == w)
-    if kind == 'Spinbox':
+    if kind in ('Spinbox', 'tkinter.ttk.Entry', 'tkinter.ttk.Spinbox', 'tkinter.ttk.Combobox'):
         w.insert(0, 'abc')
         w.tk.call(str(w), 'selection', 'range', 0, 2)
         w.selection_clear()
@@ -256,7 +271,12 @@ def common(root, w, kind):
         check('bbox', w.bbox('all'))
     elif kind == 'Text':
         check('bbox', w.bbox('1.0'))
-    elif kind in ('Entry', 'Listbox', 'Spinbox'):
+    elif kind == 'tkinter.ttk.Treeview':
+        item = w.insert('', 'end', text='first')
+        w.update_idletasks()
+        check('bbox', w.bbox(item))
+    elif kind in ('Entry', 'Listbox', 'Spinbox', 'tkinter.ttk.Entry',
+                  'tkinter.ttk.Spinbox', 'tkinter.ttk.Combobox'):
         w.insert(0, 'hi')
         check('bbox', w.bbox(0))
     else:
@@ -288,7 +308,15 @@ def common(root, w, kind):
         check('pack_configure', w.pack_info()['side'])
         check('pack_info', w.pack_info()['side'])
         check('info', w.info()['side'])
-    if kind == 'PanedWindow':
+    if kind == 'tkinter.ttk.Notebook':
+        tab = tk.Frame(w)
+        w.add(tab, text='First')
+        before = len(w.tabs())
+        w.forget(tab)
+        check('forget', (before, len(w.tabs())))
+        tab.destroy()
+        w.pack_forget()
+    elif kind in ('PanedWindow', 'tkinter.ttk.PanedWindow', 'tkinter.ttk.Panedwindow'):
         pane = tk.Frame(w)
         w.add(pane)
         before = len(w.panes())
@@ -343,6 +371,21 @@ def widgets():
     common(root, tk.Widget(root, 'frame'), 'Widget')
     choice = tk.StringVar(root, 'A')
     common(root, tk.OptionMenu(root, choice, 'A', 'B'), 'OptionMenu')
+    for name, factory in [
+        ('Button', ttk.Button), ('Checkbutton', ttk.Checkbutton),
+        ('Combobox', ttk.Combobox), ('Entry', ttk.Entry),
+        ('Frame', ttk.Frame), ('Label', ttk.Label),
+        ('LabelFrame', ttk.LabelFrame), ('Labelframe', ttk.Labelframe),
+        ('Menubutton', ttk.Menubutton), ('Notebook', ttk.Notebook),
+        ('PanedWindow', ttk.PanedWindow), ('Panedwindow', ttk.Panedwindow),
+        ('Progressbar', ttk.Progressbar), ('Radiobutton', ttk.Radiobutton),
+        ('Scale', ttk.Scale), ('Scrollbar', ttk.Scrollbar),
+        ('Separator', ttk.Separator), ('Sizegrip', ttk.Sizegrip),
+        ('Spinbox', ttk.Spinbox), ('Treeview', ttk.Treeview),
+    ]:
+        common(root, factory(root), 'tkinter.ttk.' + name)
+    common(root, ttk.OptionMenu(root, choice, 'A', 'A', 'B'), 'tkinter.ttk.OptionMenu')
+    common(root, ttk.LabeledScale(root, from_=1, to=10), 'tkinter.ttk.LabeledScale')
     root.destroy()
     print('Tk.destroy', root.tk.call('info', 'commands', '.'))
 
@@ -543,9 +586,13 @@ def exports():
     themed['menu'].invoke(0)
     print('tkinter.ttk.OptionMenu', value.get())
     scale = ttk.LabeledScale(root, from_=1, to=10)
+    scale.pack()
+    root.update()
+    initial_x = scale.label.winfo_x()
     scale.value = 4
     root.update()
-    print('tkinter.ttk.LabeledScale', int(scale.scale.get()))
+    print('tkinter.ttk.LabeledScale', int(scale.scale.get()), scale.label.winfo_x() > initial_x)
+    scale.destroy()
     style = ttk.Style(root)
     style.configure('Probe.TLabel', foreground='red')
     print('tkinter.ttk.Style', style.lookup('Probe.TLabel', 'foreground'))

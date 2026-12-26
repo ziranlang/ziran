@@ -457,58 +457,57 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   int pb = box->padding[2], pl = box->padding[3];
   int cy = box->content_y;
 
-  char *label;
-  int tw, bh, bwidth;
   unsigned long bb = (st->flags & STYLE_BG) ? st->bg
                      : is_dark(color)       ? 0xdddddd
                                             : 0x333333;
-
-  if (b->scene.nbutton >= MAX_BUTTON) {
-    bundle_fatal("too many buttons");
-  }
-  if (b->nlines >= MAX_TEXT + MAX_BUTTON) {
-    bundle_fatal("too many text allocations");
-  }
-  app_room(&b->scene, APP_ROOM_LINE, b->nlines + 1);
-  label = layout_styled_text(n, st);
-  b->linepool[b->nlines++] = label;
   int dm, dp;
   float ds;
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int edges_x = layout_box_edges_x(st, dp, 0);
   int edges_y = layout_box_edges_y(st, dp, 0);
   const TextFont face_font = {font, size, weight, italic, st->letter_spacing};
-  const TextBreakMode mode = layout_break_mode(st, label);
-  tw = strchr(label, '\n') ? layout_text_width(n, st, face_font)
-                           : text_font_width(face_font, label);
-  int natural = tw + pl + pr;
-  if (natural > avail) {
-    int minimum = layout_text_minimum(n, st, face_font) + pl + pr;
-    natural = minimum > avail ? minimum : avail;
-  }
-  bwidth =
-      layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : natural, avail, edges_x);
   int visual_children = 0;
   for (int i = 0; i < n->nkids; i++) {
     if (layout_node_visible(b, n->kids[i]) &&
         layout_node_kind(b, &b->node[n->kids[i]]) != ELEM_INLINE) {
-      visual_children++;
+      visual_children = 1;
+      break;
     }
   }
-  if (visual_children && (!(st->flags & STYLE_WIDTH) || st->width_mode == STYLE_AUTO)) {
-    /* A nested label lives on its own node. Measuring the button's direct
-     * text alone would leave only the horizontal padding for its contents. */
-    int preferred =
+  /* Child boxes paint their own labels. Only a direct label needs a line
+   * in the scene's pool, or shaping for wrapping at the final width. */
+  char *label = NULL;
+  int tw = 0, width = bw;
+  TextBreakMode mode = TEXT_SINGLE_LINE;
+  if (!visual_children) {
+    if (b->nlines >= MAX_TEXT + MAX_BUTTON) {
+      bundle_fatal("too many text allocations");
+    }
+    app_room(&b->scene, APP_ROOM_LINE, b->nlines + 1);
+    label = layout_styled_text(n, st);
+    b->linepool[b->nlines++] = label;
+    mode = layout_break_mode(st, label);
+    tw = strchr(label, '\n') ? layout_text_width(n, st, face_font)
+                             : text_font_width(face_font, label);
+    if (!(st->flags & STYLE_WIDTH)) {
+      width = tw + pl + pr;
+      if (width > avail) {
+        int minimum = layout_text_minimum(n, st, face_font) + pl + pr;
+        width = minimum > avail ? minimum : avail;
+      }
+    }
+  } else if (!(st->flags & STYLE_WIDTH) || st->width_mode == STYLE_AUTO) {
+    width =
         layout_content_width(b, n, avail, size, font, weight, italic, SIZE_IN_BUTTON) +
         pl + pr;
-    if (preferred > avail) {
+    if (width > avail) {
       int minimum = layout_content_width(b, n, avail, size, font, weight, italic,
                                          SIZE_IN_BUTTON | SIZE_MINIMUM) +
                     pl + pr;
-      preferred = minimum > avail ? minimum : avail;
+      width = minimum > avail ? minimum : avail;
     }
-    bwidth = layout_limit_width(st, preferred, avail, edges_x);
   }
+  int bwidth = layout_limit_width(st, width, avail, edges_x);
   int content_width = bwidth - pl - pr;
   if (content_width < 1) {
     content_width = 1;
@@ -518,19 +517,22 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
       !visual_children &&
       ((mode != TEXT_SINGLE_LINE && (tw > content_width || strchr(label, '\n'))) ||
        base != BIDI_LTR || !text_layout_plain(label, strlen(label)));
-  int line_height = layout_line_height(st, size, font, weight, italic);
   TextLayout text = {0};
   if (wrapped) {
     text_layout_init_cached(&text, label, content_width, mode, face_font, NULL, 0);
     text_layout_direct(&text, base, NULL, 0);
   }
-  int text_height = line_height * (wrapped ? (int)text.count : 1);
   int intrinsic = visual_children &&
                   (!(st->flags & STYLE_HEIGHT) ||
                    (st->height_mode != STYLE_PX && st->height_mode != STYLE_BORDER_PX));
-  bh = intrinsic ? 0
-                 : layout_limit_height(st, fixed_h ? fixed_h : text_height + pt + pb,
-                                       edges_y);
+  int line_height = wrapped || (!intrinsic && !fixed_h)
+                        ? layout_line_height(st, size, font, weight, italic)
+                        : 0;
+  int text_height = line_height * (wrapped ? (int)text.count : 1);
+  int bh =
+      intrinsic
+          ? 0
+          : layout_limit_height(st, fixed_h ? fixed_h : text_height + pt + pb, edges_y);
   n->x = bx;
   n->y = by;
   n->w = bwidth;
@@ -587,7 +589,6 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   const int flex = (st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX;
   if (visual_children && !flex && has_letters(n)) {
     /* Its text and boxes form lines, in the middle unless the style says otherwise. */
-    b->scene.button[face].label = NULL;
     const unsigned flags = st->flags;
     const unsigned char align = st->text_align;
     if (!(flags & STYLE_TEXT_ALIGN)) {
@@ -613,7 +614,6 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
     }
     b->scene.button[face].h = n->h = bh;
   } else if (visual_children) {
-    b->scene.button[face].label = NULL;
     Style child_layout = *st;
     if (intrinsic) {
       child_layout.padding[0] = pt;

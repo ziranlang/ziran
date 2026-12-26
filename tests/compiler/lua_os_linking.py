@@ -72,6 +72,52 @@ def main():
             'print(os.date("!%Y-%m-%d",0),os.date("!",0)=="", os.date("!*t",0).year)',
             "1970-01-01\ttrue\t1970\n",
         )
+        linked = check(
+            work,
+            "scalar.lua",
+            'local t=os.clock(); print(type(t), t>=0, os.difftime(-4.8,2.2), '
+            'os.difftime(17), type(os.time()))',
+            "number\ttrue\t-6\t17\tnumber\n",
+        )
+        assert {"os_difference", "os_timestamp"} <= linked
+        assert not {"os_prepare", "base_print", "os_init_host", "os_time"} & linked
+        linked = check(work, "clock.lua", "print(type(os.clock()))", "number\n")
+        assert not {"os_prepare", "os_clock", "base_print"} & linked
+        linked = check(
+            work,
+            "calendar.lua",
+            'local y=1970; local t=os.time{day=1,month=1,year=y}; '
+            'print(t, t-os.time{min=1,year=y,month=1,day=1,hour=0,sec=2,isdst=false}, '
+            'os.date("!世界 %Y",0), os.date("!*t",-1).sec, os.date("!*t",0).wday, '
+            'os.date("!*t",0).yday, type(os.date("!",0)))',
+            "43200\t43138\t世界 1970\t59\t5\t1\tstring\n",
+        )
+        assert {"os_scalar_time", "os_scalar_date", "os_date_field"} <= linked
+        assert not {"os_prepare", "os_field", "arith_entry", "os_set"} & linked
+        check(
+            work,
+            "nil.lua",
+            'local t=os.time{year=1969,month=12,day=31,hour=23,min=59,sec=59}; '
+            'local s=os.date("!%Y",1e18); print(t,type(t),s,type(s),t==nil,s==nil)',
+            "nil\tnil\tnil\tnil\ttrue\ttrue\n",
+        )
+        check(
+            work,
+            "fallback.lua",
+            'local type=function(x) return 41 end; '
+            'print(type(os.clock()),os.time{year="1970",month=1,day=1},os.difftime("8",3))',
+            "41\t43200\t5\n",
+        )
+        for expression, message in [
+            ('os.date("!*t",1e18).month', "attempt to index a nil value"),
+            ("os.time{year=1969,month=12,day=31,hour=23,min=59,sec=59}+1",
+             "attempt to perform arithmetic on a nil value"),
+        ]:
+            check(work, "failure.lua", f"print({expression})")
+            failure = subprocess.run(
+                [RUNNER, work / "case.zx"], cwd=ROOT, env=ENV, capture_output=True, timeout=60
+            )
+            assert failure.returncode and f"failure.lua:1: {message}" in failure.stderr.decode(), failure
         # A native with a similar name can still discover arbitrary callbacks.
         for native, retained in [("host.getenv", False), ("host.getenvExtra", True)]:
             (work / "binding.c").write_text(

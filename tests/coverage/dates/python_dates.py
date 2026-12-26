@@ -45,36 +45,80 @@ CASES = {
 }
 
 
+TEXT = ("TextCalendar", "LocaleTextCalendar")
+HTML = ("HTMLCalendar", "LocaleHTMLCalendar")
+FORMATS = "formatday formatweekday formatweek formatweekheader formatmonthname formatmonth formatyear"
+
+
+def members(classes, names):
+    return [f"calendar.{cls}.{name}" for cls in classes for name in names.split()]
+
+
+CLASSES = ("Calendar", *TEXT, *HTML)
+CASES["calendar_grid"] = ["calendar." + cls for cls in CLASSES] + members(
+    CLASSES,
+    "firstweekday getfirstweekday setfirstweekday iterweekdays itermonthdays itermonthdays2 "
+    "itermonthdays3 itermonthdays4 itermonthdates monthdayscalendar monthdays2calendar "
+    "monthdatescalendar yeardayscalendar yeardays2calendar yeardatescalendar",
+)
+CASES["calendar_text"] = members(TEXT, FORMATS + " prweek prmonth pryear")
+CASES["calendar_html"] = members(
+    HTML,
+    FORMATS + " formatyearpage cssclass_month cssclass_month_head cssclass_noday "
+    "cssclass_year cssclass_year_head cssclasses cssclasses_weekday_head",
+)
+CASES["calendar_module"] = [
+    "calendar." + name
+    for name in "day_name day_abbr month_name month_abbr weekheader month calendar prmonth prcal".split()
+]
+CASES["calendar_validation"] = [
+    "calendar.setfirstweekday", "calendar.monthrange", "calendar.IllegalMonthError",
+    "calendar.IllegalWeekdayError", "calendar.TextCalendar.formatmonth",
+    "calendar.TextCalendar.monthdayscalendar", "calendar.TextCalendar.yeardayscalendar",
+    "calendar.TextCalendar.itermonthdays",
+]
+for group in ("calendar_types", "time_extra"):
+    CASES.update(json.loads((HERE / (group + ".json")).read_text()))
+
+
 def main():
     if platform.python_implementation() != "CPython" or platform.python_version() != "3.13.5":
         raise SystemExit("Expected CPython 3.13.5")
     env = dict(os.environ, TZ="UTC", LC_ALL="C", PYTHONHASHSEED="0")
     results = {}
     for case, targets in CASES.items():
-        source = HERE.parent / "python/programs" / (case + ".py")
-        if case in ("monthrange_repr", "calendar_settings", "sequence"):
-            source = HERE / (case + ".py")
+        source = HERE / (case + ".py")
+        if not source.is_file():
+            source = HERE.parent / "python/programs" / (case + ".py")
 
         def run(*cmd):
-            return subprocess.run(
+            result = subprocess.run(
                 [*cmd, source],
                 cwd=ROOT,
                 env=env,
                 text=True,
                 capture_output=True,
                 timeout=120,
-                check=True,
-            ).stdout
+            )
+            if result.returncode:
+                raise SystemExit(f"{case} ({cmd[0]}): {result.stderr[-1000:]}")
+            return result.stdout
 
         expected = run(sys.executable, "-I")
         actual = run("./ziran", "run")
         if not expected or actual != expected:
-            print(f"{case}: expected {expected[:240]!r}, saw {actual[:240]!r}")
+            at = next((i for i, (a, b) in enumerate(zip(expected, actual)) if a != b),
+                      min(len(expected), len(actual)))
+            print(f"{case} at {at}: expected {expected[at:at+120]!r}, saw {actual[at:at+120]!r}")
         for target in targets:
             row = results.setdefault("stdlib." + target, {"status": "pass", "cases": []})
             row["cases"].append(case)
             if not expected or actual != expected:
                 row["status"] = "fail"
+    inventory = json.loads((HERE.parent / "python/inventory.json").read_text())
+    names = {item["id"] for item in inventory["features"] if item["category"] in ("calendar", "time")}
+    if results.keys() != names:
+        raise SystemExit(f"Date case inventory mismatch: {sorted(names ^ results.keys())}")
     (HERE / "python-results.json").write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
     print(
         f"{len(results)} Python time/calendar members compared with CPython across {len(CASES)} programs"

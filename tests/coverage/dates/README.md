@@ -30,3 +30,17 @@ Python and TypeScript panels retain every member of the relevant pinned
 inventories. Type checks are separate from execution in each detail table.
 Lua reuses the four operating system time entries from the saved language suite.
 These focused results do not rewrite historical language-wide measurements.
+
+The Python suite requires Linux with `es_PY.utf8` installed for the reference
+interpreter. It compares complete calendar grids and formatted pages, including
+week boundaries, localization and XML references in ASCII output. Calendar
+formatting uses the existing C99 Gregorian arithmetic, Python date constructor,
+iterators and codecs. CPython's PSF-licensed `calendar` module is the behavior
+reference. The adapter keeps locale data per calendar and avoids changing the
+host process locale. Supported profiles are C/POSIX, US English and Paraguayan
+Spanish. These member counts do not certify every locale or integer subclass
+operation.
+
+Both setter probes pass an invalid clock ID. No system time is changed. The
+Python pthread probe checks invalid input. `modules/time/tests/posix.ts` also
+checks a live CPU clock for the calling thread at the provider boundary.

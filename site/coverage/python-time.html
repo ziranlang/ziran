@@ -10,7 +10,7 @@
     <title>time coverage · Ziran</title>
     <script src="../assets/header.js?v=454920813960"></script>
     <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=73d62c610646" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=bed2cb050e1c" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
   </head>
@@ -145,6 +145,7 @@
         <a href="/coverage/typescript">TypeScript</a>
         <a href="/coverage/python">Python</a>
         <a href="/coverage/java">Java</a>
+        <a href="/coverage/kotlin">Kotlin</a>
         <a href="/coverage/lua">Lua</a>
         <a href="/coverage/argparse">argparse</a>
         <a href="/coverage/android">Android</a>
@@ -157,10 +158,12 @@
         <div class="suite-overview">
           <div>
             <h1>time</h1>
-            <p><strong>36 / 54 passed</strong> · 0 failing · 18 untested</p>
+            <p><strong>54 / 54 passed</strong> · 0 failing · 0 untested</p>
             <p>
-              UTC conversion, clock readings, struct_time fields, parsing and
-              formatting.
+              Linux clock readings, timezone names, UTC conversion, struct_time, parsing
+              and formatting. Clock setters and pthread_getcpuclockid are compared on
+              error paths only. The host supports CPU clock lookup for the current
+              thread.
             </p>
             <nav class="report-links">
               <a href="/coverage#time">Dates &amp; time</a>
@@ -179,7 +182,7 @@
             aria-labelledby="python-time-diagram-title"
           >
             <title id="python-time-diagram-title">
-              time · 36 passed, 0 failing, 18 untested
+              time · 54 passed, 0 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -187,7 +190,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="184.30677 276.46015"
+              stroke-dasharray="276.46015 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -196,14 +199,14 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-184.30677"
+              stroke-dashoffset="-276.46015"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">66.7%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
-        <h2 id="python-time-pass">Passed · 36</h2>
+        <h2 id="python-time-pass">Passed · 54</h2>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -215,6 +218,41 @@
             </thead>
             <tbody>
               <tr>
+                <th scope="row">time.CLOCK_BOOTTIME</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
+                <th scope="row">time.CLOCK_MONOTONIC</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
+                <th scope="row">time.CLOCK_MONOTONIC_RAW</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
+                <th scope="row">time.CLOCK_PROCESS_CPUTIME_ID</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
+                <th scope="row">time.CLOCK_REALTIME</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
+                <th scope="row">time.CLOCK_TAI</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
+                <th scope="row">time.CLOCK_THREAD_CPUTIME_ID</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
                 <th scope="row">time.altzone</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">clocks</td>
@@ -225,6 +263,31 @@
                 <td data-label="Case IDs">clock_utc, clock_fields</td>
               </tr>
               <tr>
+                <th scope="row">time.clock_getres</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
+                <th scope="row">time.clock_gettime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
+                <th scope="row">time.clock_gettime_ns</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
+                <th scope="row">time.clock_settime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
+                <th scope="row">time.clock_settime_ns</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
                 <th scope="row">time.ctime</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">clock_fields</td>
@@ -233,6 +296,11 @@
                 <th scope="row">time.daylight</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.get_clock_info</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
               </tr>
               <tr>
                 <th scope="row">time.gmtime</th>
@@ -278,6 +346,11 @@
                 <th scope="row">time.process_time_ns</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.pthread_getcpuclockid</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
               </tr>
               <tr>
                 <th scope="row">time.sleep</th>
@@ -382,6 +455,16 @@
                 <td data-label="Case IDs">clock_utc</td>
               </tr>
               <tr>
+                <th scope="row">time.thread_time</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
+                <th scope="row">time.thread_time_ns</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
+              </tr>
+              <tr>
                 <th scope="row">time.time</th>
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">clock_utc</td>
@@ -396,109 +479,15 @@
                 <td data-label="Check">ZX runtime</td>
                 <td data-label="Case IDs">clocks</td>
               </tr>
-            </tbody>
-          </table>
-        </div>
-        <h2 id="python-time-untested">Untested · 18</h2>
-        <div class="table-wrap">
-          <table class="inventory">
-            <thead>
-              <tr>
-                <th scope="col">Member</th>
-                <th scope="col">Check</th>
-                <th scope="col">Case IDs</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">time.CLOCK_BOOTTIME</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.CLOCK_MONOTONIC</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.CLOCK_MONOTONIC_RAW</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.CLOCK_PROCESS_CPUTIME_ID</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.CLOCK_REALTIME</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.CLOCK_TAI</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.CLOCK_THREAD_CPUTIME_ID</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.clock_getres</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.clock_gettime</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.clock_gettime_ns</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.clock_settime</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.clock_settime_ns</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.get_clock_info</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.pthread_getcpuclockid</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.thread_time</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
-              <tr>
-                <th scope="row">time.thread_time_ns</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
-              </tr>
               <tr>
                 <th scope="row">time.tzname</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
               </tr>
               <tr>
                 <th scope="row">time.tzset</th>
-                <td data-label="Check">No recorded case</td>
-                <td data-label="Case IDs"></td>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">time_extra</td>
               </tr>
             </tbody>
           </table>

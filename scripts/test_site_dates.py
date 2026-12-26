@@ -28,6 +28,16 @@ class DateCoverageTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(dates.inventory("typescript", {"library/Date": {"status": "pass", "cases": []}}))
 
+    def test_python_runtime_evidence(self):
+        results = dates.load("python-results.json")
+        rows = list(dates.inventory("python", results))
+        self.assertEqual(len(results), 271)
+        self.assertEqual(Counter(k for k, v in rows if v[1] == "pass"),
+                         {"calendar": 217, "python-time": 54})
+        for case in {name for row in results.values() for name in row["cases"]}:
+            self.assertTrue(any((root / (case + ".py")).is_file() for root in
+                                (dates.DATA, dates.DATA.parent / "python/programs")), case)
+
     def test_type_and_execution_evidence(self):
         rows = dates.load("typescript-results.json")
         self.assertEqual(411, len(rows))

@@ -10,8 +10,8 @@
     "modules/time/time.c": "49c801a8913dc286a9e0c28e2f28032112b42e1a5af33cc1316a6860f14521eb",
     "modules/time/gregorian.h": "ca9069ad3cfdd1a4cd058df9a35392fbada923d82bfce4581ccc2cb4f7c2d93b",
     "modules/time/zone.h": "8f0485e7499838af709316ac54acce4098a73c228ee0b2670885ba46c6cfc478",
-    "modules/time/clock.c": "3364b5f8a5bc7be80a0ae18b376052b2e6e0559b44a7a93c470e7a41fe4ebf32",
-    "modules/time/clock-host.c": "d5f2697126d4d517fd0fd3367702bdaf215473804360746aa3221a0d0cacd652",
+    "modules/time/clock.c": "ff52d8e6226273c64a2d39958a65d8246b4849c87cf8e4a13dc9349a5905658f",
+    "modules/time/clock-host.c": "18c9467ab0cf1d8850b80b743cfa20be71bc155572338d32d7a8727326df701b",
     "modules/time/clock-host.h": "6bc94a1f20251925f97508cc7a80399da6cda265d718a68dbc249b2c1b4ec3c8"
   },
   "results": {

@@ -11,9 +11,219 @@
     ],
     "status": "pass"
   },
+  "stdlib.calendar.Calendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.firstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.getfirstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.itermonthdates": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.itermonthdays": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.itermonthdays2": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.itermonthdays3": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.itermonthdays4": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.iterweekdays": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.monthdatescalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.monthdays2calendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.monthdayscalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.setfirstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.yeardatescalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.yeardays2calendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Calendar.yeardayscalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
   "stdlib.calendar.DECEMBER": {
     "cases": [
       "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.FRIDAY": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.MONDAY": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.SATURDAY": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.SUNDAY": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.THURSDAY": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.TUESDAY": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.WEDNESDAY": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.as_integer_ratio": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.bit_count": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.bit_length": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.conjugate": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.denominator": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.from_bytes": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.imag": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.is_integer": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.numerator": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.real": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Day.to_bytes": {
+    "cases": [
+      "calendar_types"
     ],
     "status": "pass"
   },
@@ -26,6 +236,242 @@
   "stdlib.calendar.FRIDAY": {
     "cases": [
       "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.cssclass_month": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.cssclass_month_head": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.cssclass_noday": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.cssclass_year": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.cssclass_year_head": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.cssclasses": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.cssclasses_weekday_head": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.firstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.formatday": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.formatmonth": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.formatmonthname": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.formatweek": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.formatweekday": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.formatweekheader": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.formatyear": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.formatyearpage": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.getfirstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.itermonthdates": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.itermonthdays": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.itermonthdays2": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.itermonthdays3": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.itermonthdays4": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.iterweekdays": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.monthdatescalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.monthdays2calendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.monthdayscalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.setfirstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.yeardatescalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.yeardays2calendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.HTMLCalendar.yeardayscalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.IllegalMonthError": {
+    "cases": [
+      "calendar_validation",
+      "calendar_types_errors"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.IllegalMonthError.add_note": {
+    "cases": [
+      "calendar_types_errors"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.IllegalMonthError.args": {
+    "cases": [
+      "calendar_types_errors"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.IllegalMonthError.with_traceback": {
+    "cases": [
+      "calendar_types_errors"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.IllegalWeekdayError": {
+    "cases": [
+      "calendar_validation",
+      "calendar_types_errors"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.IllegalWeekdayError.add_note": {
+    "cases": [
+      "calendar_types_errors"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.IllegalWeekdayError.args": {
+    "cases": [
+      "calendar_types_errors"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.IllegalWeekdayError.with_traceback": {
+    "cases": [
+      "calendar_types_errors"
     ],
     "status": "pass"
   },
@@ -47,6 +493,348 @@
     ],
     "status": "pass"
   },
+  "stdlib.calendar.LocaleHTMLCalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.cssclass_month": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.cssclass_month_head": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.cssclass_noday": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.cssclass_year": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.cssclass_year_head": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.cssclasses": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.cssclasses_weekday_head": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.firstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.formatday": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.formatmonth": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.formatmonthname": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.formatweek": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.formatweekday": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.formatweekheader": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.formatyear": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.formatyearpage": {
+    "cases": [
+      "calendar_html"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.getfirstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.itermonthdates": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.itermonthdays": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.itermonthdays2": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.itermonthdays3": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.itermonthdays4": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.iterweekdays": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.monthdatescalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.monthdays2calendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.monthdayscalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.setfirstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.yeardatescalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.yeardays2calendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleHTMLCalendar.yeardayscalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.firstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.formatday": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.formatmonth": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.formatmonthname": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.formatweek": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.formatweekday": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.formatweekheader": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.formatyear": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.getfirstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.itermonthdates": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.itermonthdays": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.itermonthdays2": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.itermonthdays3": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.itermonthdays4": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.iterweekdays": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.monthdatescalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.monthdays2calendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.monthdayscalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.prmonth": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.prweek": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.pryear": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.setfirstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.yeardatescalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.yeardays2calendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.LocaleTextCalendar.yeardayscalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
   "stdlib.calendar.MARCH": {
     "cases": [
       "calendar_settings"
@@ -62,6 +850,150 @@
   "stdlib.calendar.MONDAY": {
     "cases": [
       "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.APRIL": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.AUGUST": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.DECEMBER": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.FEBRUARY": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.JANUARY": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.JULY": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.JUNE": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.MARCH": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.MAY": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.NOVEMBER": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.OCTOBER": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.SEPTEMBER": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.as_integer_ratio": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.bit_count": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.bit_length": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.conjugate": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.denominator": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.from_bytes": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.imag": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.is_integer": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.numerator": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.real": {
+    "cases": [
+      "calendar_types"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.Month.to_bytes": {
+    "cases": [
+      "calendar_types"
     ],
     "status": "pass"
   },
@@ -107,9 +1039,187 @@
     ],
     "status": "pass"
   },
+  "stdlib.calendar.TextCalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.firstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.formatday": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.formatmonth": {
+    "cases": [
+      "calendar_text",
+      "calendar_validation"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.formatmonthname": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.formatweek": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.formatweekday": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.formatweekheader": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.formatyear": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.getfirstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.itermonthdates": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.itermonthdays": {
+    "cases": [
+      "calendar_grid",
+      "calendar_validation"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.itermonthdays2": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.itermonthdays3": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.itermonthdays4": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.iterweekdays": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.monthdatescalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.monthdays2calendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.monthdayscalendar": {
+    "cases": [
+      "calendar_grid",
+      "calendar_validation"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.prmonth": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.prweek": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.pryear": {
+    "cases": [
+      "calendar_text"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.setfirstweekday": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.yeardatescalendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.yeardays2calendar": {
+    "cases": [
+      "calendar_grid"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.TextCalendar.yeardayscalendar": {
+    "cases": [
+      "calendar_grid",
+      "calendar_validation"
+    ],
+    "status": "pass"
+  },
   "stdlib.calendar.WEDNESDAY": {
     "cases": [
       "calendar_settings"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.calendar": {
+    "cases": [
+      "calendar_module"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.day_abbr": {
+    "cases": [
+      "calendar_module"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.day_name": {
+    "cases": [
+      "calendar_module"
     ],
     "status": "pass"
   },
@@ -131,6 +1241,24 @@
     ],
     "status": "pass"
   },
+  "stdlib.calendar.month": {
+    "cases": [
+      "calendar_module"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.month_abbr": {
+    "cases": [
+      "calendar_module"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.month_name": {
+    "cases": [
+      "calendar_module"
+    ],
+    "status": "pass"
+  },
   "stdlib.calendar.monthcalendar": {
     "cases": [
       "civil_boundaries",
@@ -141,13 +1269,27 @@
   "stdlib.calendar.monthrange": {
     "cases": [
       "civil_boundaries",
-      "monthrange_repr"
+      "monthrange_repr",
+      "calendar_validation"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.prcal": {
+    "cases": [
+      "calendar_module"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.prmonth": {
+    "cases": [
+      "calendar_module"
     ],
     "status": "pass"
   },
   "stdlib.calendar.setfirstweekday": {
     "cases": [
-      "calendar_settings"
+      "calendar_settings",
+      "calendar_validation"
     ],
     "status": "pass"
   },
@@ -160,6 +1302,54 @@
   "stdlib.calendar.weekday": {
     "cases": [
       "civil_boundaries"
+    ],
+    "status": "pass"
+  },
+  "stdlib.calendar.weekheader": {
+    "cases": [
+      "calendar_module"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.CLOCK_BOOTTIME": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.CLOCK_MONOTONIC": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.CLOCK_MONOTONIC_RAW": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.CLOCK_PROCESS_CPUTIME_ID": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.CLOCK_REALTIME": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.CLOCK_TAI": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.CLOCK_THREAD_CPUTIME_ID": {
+    "cases": [
+      "time_extra"
     ],
     "status": "pass"
   },
@@ -176,6 +1366,36 @@
     ],
     "status": "pass"
   },
+  "stdlib.time.clock_getres": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.clock_gettime": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.clock_gettime_ns": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.clock_settime": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.clock_settime_ns": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
   "stdlib.time.ctime": {
     "cases": [
       "clock_fields"
@@ -185,6 +1405,12 @@
   "stdlib.time.daylight": {
     "cases": [
       "clocks"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.get_clock_info": {
+    "cases": [
+      "time_extra"
     ],
     "status": "pass"
   },
@@ -240,6 +1466,12 @@
   "stdlib.time.process_time_ns": {
     "cases": [
       "clocks"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.pthread_getcpuclockid": {
+    "cases": [
+      "time_extra"
     ],
     "status": "pass"
   },
@@ -367,6 +1599,18 @@
     ],
     "status": "pass"
   },
+  "stdlib.time.thread_time": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.thread_time_ns": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
   "stdlib.time.time": {
     "cases": [
       "clock_utc"
@@ -382,6 +1626,18 @@
   "stdlib.time.timezone": {
     "cases": [
       "clocks"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.tzname": {
+    "cases": [
+      "time_extra"
+    ],
+    "status": "pass"
+  },
+  "stdlib.time.tzset": {
+    "cases": [
+      "time_extra"
     ],
     "status": "pass"
   }

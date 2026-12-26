@@ -81,6 +81,8 @@ static struct {
   GpuPictureHost host;
   Picture *buckets[BUCKETS];
   Job *pending[BUCKETS];
+  int pending_count;
+  uint64_t pending_bytes;
   float scale;
   int ahead;           /* the scene is for later */
   unsigned pass, last; /* this scene, and the last one that was shown */
@@ -217,6 +219,8 @@ static void job_free(Job *job) {
     slot = &(*slot)->same_bucket;
   }
   *slot = job->same_bucket;
+  store.pending_count--;
+  store.pending_bytes -= job->length;
   gpu_image_release(job->pixels);
   gpu_picture_bytes_free(job->bytes, job->length);
   free(job);
@@ -259,7 +263,7 @@ static int photo_head(const AppImage *source, JpegHead *head) {
   return jpeg_head(source->bytes, source->length, head);
 }
 
-static Job *job_add(const AppImage *source, int mask) {
+static Job *job_create(const AppImage *source, int mask) {
   Job *job = calloc(1, sizeof *job);
   if (!job) {
     return NULL;
@@ -280,6 +284,18 @@ static Job *job_add(const AppImage *source, int mask) {
     job->most = JPEG_ROUND_PIXELS;
     job->alone = (int64_t)head.w * head.h > ALONE;
   }
+  return job;
+}
+
+/* Finish setting up the job before workers can select it. Only the scene
+ * thread uses the resource index, including its count and byte total. */
+static void job_publish(Job *job) {
+  Job **slot = job_bucket(job->source.resource);
+  job->same_bucket = *slot;
+  *slot = job;
+  store.pending_count++;
+  store.pending_bytes += job->length;
+
   pthread_mutex_lock(&work.lock);
   job->id = work.id = work.id == INT32_MAX ? 1 : work.id + 1;
   job->link = &work.jobs;
@@ -289,10 +305,6 @@ static Job *job_add(const AppImage *source, int mask) {
   }
   work.jobs = job;
   pthread_mutex_unlock(&work.lock);
-  Job **slot = job_bucket(source->resource);
-  job->same_bucket = *slot;
-  *slot = job;
-  return job;
 }
 
 /* A picture that shows a tint through its alpha keeps nothing else. */
@@ -718,9 +730,19 @@ static void finish(Job *job, const AppImage *source, int prepared) {
   keep(job);
 }
 
-/* Whether one more picture may wait. */
+/* An oversized picture may run on its own. */
+static int fits(int count, uint64_t bytes, size_t extra, int limit) {
+  return !count ||
+         (count < limit && bytes <= QUEUED_BYTES && extra <= QUEUED_BYTES - bytes);
+}
+
 static int room(const AppImage *source, int limit) {
-  size_t bytes = source->length;
+  /* The index includes preloads, pages and uncollected results. Only take
+   * the worker lock to exclude them if the full index would be too big. */
+  if (fits(store.pending_count, store.pending_bytes, source->length, limit)) {
+    return 1;
+  }
+  uint64_t bytes = 0;
   int count = 0;
   pthread_mutex_lock(&work.lock);
   for (Job *job = work.jobs; job; job = job->next) {
@@ -730,24 +752,17 @@ static int room(const AppImage *source, int limit) {
     }
   }
   pthread_mutex_unlock(&work.lock);
-  return !count || (count < limit && bytes <= QUEUED_BYTES);
+  return fits(count, bytes, source->length, limit);
 }
 
-static int wait_for_worker(Job *job, const AppImage *source) {
-  unsigned char *bytes = malloc(source->length);
-  if (!bytes) {
+static int copy_source(Job *job, const AppImage *source) {
+  job->bytes = malloc(source->length);
+  if (!job->bytes) {
     return 0;
   }
-  memcpy(bytes, source->bytes, source->length);
-  pthread_mutex_lock(&work.lock);
-  snprintf(job->mime, sizeof job->mime, "%s", source->mime ? source->mime : "");
-  job->bytes = bytes;
+  memcpy(job->bytes, source->bytes, source->length);
   job->length = source->length;
-  pthread_mutex_unlock(&work.lock);
-  store.wakes++;
-  if (!store.capturing) {
-    wake();
-  }
+  snprintf(job->mime, sizeof job->mime, "%s", source->mime ? source->mime : "");
   return 1;
 }
 
@@ -821,8 +836,12 @@ static int later(const AppImage *source, int mask, int awaited, int prepared, in
     store.refused = 1;
     return 0;
   }
-  job = job_add(source, mask);
+  job = job_create(source, mask);
   if (!job) {
+    return 0;
+  }
+  if (store.host.wake && !copy_source(job, source)) {
+    free(job);
     return 0;
   }
   job->tiny = tiny(source);
@@ -830,8 +849,13 @@ static int later(const AppImage *source, int mask, int awaited, int prepared, in
   job->listener = source->result != NULL;
   job->prepared = prepared;
   job_place(job, at);
-  if (!(store.host.wake ? wait_for_worker(job, source)
-                        : store.host.decode(job->id, source, 0))) {
+  job_publish(job);
+  if (store.host.wake) {
+    store.wakes++;
+    if (!store.capturing) {
+      wake();
+    }
+  } else if (!store.host.decode(job->id, source, 0)) {
     job_cancel(job);
     return 0;
   }
@@ -969,15 +993,24 @@ static Picture *raw(const AppImage *source, int mask) {
   return p;
 }
 
-/* Decodes a picture for this scene unless a worker has it. SPENT grows by the time. */
+/* Required pictures can wait for a worker. Opportunistic decodes charge
+ * the scene's time budget and leave a running worker alone. */
 static int at_once(const AppImage *source, int mask, double *spent) {
-  double start = milliseconds();
+  double start = spent ? milliseconds() : 0;
   Job *job = job_for(source->resource, mask);
-  if ((job && job_state(job) != Queued) || (!job && !(job = job_add(source, mask)))) {
+  if (!job) {
+    job = job_create(source, mask);
+    if (!job) {
+      return 0;
+    }
+    job_publish(job);
+  } else if (spent && job_state(job) != Queued) {
     return 0;
   }
   finish(job, source, 0);
-  *spent += milliseconds() - start;
+  if (spent) {
+    *spent += milliseconds() - start;
+  }
   return 1;
 }
 
@@ -1017,11 +1050,7 @@ static Picture *load(const AppImage *source, int mask, const Place *at) {
   // viewport edge must not make capture wait for a worker or decode it here.
   int late = (store.host.late || (page && store.host.wake)) && store.scenes > 1 && !p;
   if (now && !resident(p) && ((packaged && !late) || lost)) {
-    Job *job = job_for(source->resource, mask);
-    job = job ? job : job_add(source, mask);
-    if (job) {
-      finish(job, source, 0);
-    }
+    at_once(source, mask, NULL);
     return find(source->resource, mask);
   }
   int preview = !packaged && !resident(p) && tiny(source);

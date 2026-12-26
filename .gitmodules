@@ -438,3 +438,7 @@
 	path = modules/marked
 	url = https://git.waozi.xyz/ziran/marked.git
 	branch = master
+[submodule "zx-runner"]
+	path = zx-runner
+	url = https://git.waozi.xyz/ziran/zx-runner.git
+	branch = master

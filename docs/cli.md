@@ -51,6 +51,12 @@ number of compiled/reused C units and compilation/link times.
 
 ## Runners
 
+[ZX Runner](https://github.com/ziranlang/zx-runner) includes the host packages
+for installation without the SDK. Run `python3 zx-runner/install.py` for the
+current desktop account, then `zx program.zx`. On Linux the menu opens a file
+picker. Compiling source still uses `ziran`. The `runner` targets below use the
+`zx-runner` submodule for host configuration and packaging.
+
 | Build                  | Output in `build/`            | Host                                                 |
 | ---------------------- | ----------------------------- | ---------------------------------------------------- |
 | `make runner`          | `ziran-run` + `zx-*.so`       | Linux console, libraries and X11 views               |

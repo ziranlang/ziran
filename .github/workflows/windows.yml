@@ -5,7 +5,7 @@ name: Windows hosts
 on:
   push:
     branches: [master]
-    paths: [spec/zx-spec, zx-runtime, src/compiler, src/**, tools/runner/**, tests/windows/**, tools/windows/**, examples/windows-app/**, modules/react, modules/scroll, modules/websocket, modules/http, zx2exe.cmd, Makefile, .github/workflows/windows.yml]
+    paths: [spec/zx-spec, zx-runtime, zx-runner, src/compiler, src/**, tools/runner/**, tests/windows/**, tools/windows/**, examples/windows-app/**, modules/react, modules/scroll, modules/websocket, modules/http, zx2exe.cmd, Makefile, .github/workflows/windows.yml]
   workflow_dispatch:
 
 # A run finishes even when master moves on. Only the newest push waits for it.
@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
+        run: git submodule update --init -- spec/zx-spec zx-runtime zx-runner src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
       # Ubuntu's mirror sometimes needs an hour for these, so later runs keep them.
       - uses: actions/cache@v4
         with:
@@ -79,7 +79,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
+        run: git submodule update --init -- spec/zx-spec zx-runtime zx-runner src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
       # Ubuntu's mirror sometimes needs an hour for these, so later runs keep them.
       - uses: actions/cache@v4
         with:
@@ -123,7 +123,7 @@ jobs:
         run: git config --global core.symlinks true
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/image-folders modules/react modules/scroll modules/ui modules/websocket
+        run: git submodule update --init -- spec/zx-spec zx-runtime zx-runner src/compiler modules/crypto modules/host modules/javascript modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/image-folders modules/react modules/scroll modules/ui modules/websocket
       - name: Fetch the GCC and Clang of the guide
         run: python tests\windows\toolchain.py
       - name: Build Ziran

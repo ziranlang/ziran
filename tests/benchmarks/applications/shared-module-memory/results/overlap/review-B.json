@@ -1,0 +1,74 @@
+{
+  "dataset": "B.jsonl",
+  "exploratory": true,
+  "attempts": 9,
+  "accepted": 8,
+  "rollups": 87,
+  "privacy_scan": "passed",
+  "metrics": {
+    "idle_kib": {
+      "medians": [
+        187778.0,
+        186772.5
+      ],
+      "paired": 1241.0,
+      "bootstrap95": [
+        -2884.0,
+        2484.0
+      ],
+      "worst": -4587,
+      "p95": [
+        191937,
+        190315
+      ]
+    },
+    "recalc_kib": {
+      "medians": [
+        184266.0,
+        181986.5
+      ],
+      "paired": 915.0,
+      "bootstrap95": [
+        -982.0,
+        3307.0
+      ],
+      "worst": -22449,
+      "p95": [
+        192252,
+        187471
+      ]
+    },
+    "undo-save_kib": {
+      "medians": [
+        185816.0,
+        182878.5
+      ],
+      "paired": 1541.5,
+      "bootstrap95": [
+        -1073.0,
+        4540.0
+      ],
+      "worst": -21878,
+      "p95": [
+        187511,
+        187033
+      ]
+    },
+    "B_frame_ms": {
+      "medians": [
+        572.1,
+        584.735
+      ],
+      "paired": -4.09,
+      "bootstrap95": [
+        -36.05,
+        46.73
+      ],
+      "worst": -183.63,
+      "p95": [
+        784.24,
+        723.53
+      ]
+    }
+  }
+}

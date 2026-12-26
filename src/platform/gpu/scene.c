@@ -180,6 +180,25 @@ static void state_copy(State *dst, const State *src) {
   }
 }
 
+/* Most batches use just the viewport clip. Store only the clips they use,
+ * in batch order. Moving a batch may change its clips independently. */
+static int reserve_clips(GpuScene *s, int count) {
+  size_t needed = s->clip_count + count;
+  if (needed <= s->clip_capacity) {
+    return 1;
+  }
+  if (!grow((void **)&s->clips, &s->clip_capacity, needed, sizeof *s->clips)) {
+    return 0;
+  }
+  GpuClip *at = s->clips;
+  for (size_t i = 0; i < s->batch_count; i++) {
+    GpuBatch *batch = &s->batches[i];
+    batch->clips = batch->clip_count ? at : NULL;
+    at += batch->clip_count;
+  }
+  return 1;
+}
+
 static GpuBatch *batch_with_clips(GpuBuilder *b, int kind, int texture,
                                   const GpuClip *clips, int clip_count) {
   GpuScene *s = b->scene;
@@ -197,26 +216,21 @@ static GpuBatch *batch_with_clips(GpuBuilder *b, int kind, int texture,
       return p;
     }
   }
-  if (!grow((void **)&s->batches, &s->batch_capacity, s->batch_count + 1, sizeof *p)) {
+  if (!reserve_clips(s, clip_count) ||
+      !grow((void **)&s->batches, &s->batch_capacity, s->batch_count + 1, sizeof *p)) {
     fail(b, "batch allocation failed");
     return NULL;
   }
   p = &s->batches[s->batch_count++];
-  p->kind = kind;
-  p->texture = texture;
-  p->first = (int)s->vertex_count;
-  p->count = 0;
-  p->clip_count = clip_count;
-  p->dirty = 1;
-  p->simple = 0;
-  p->end = p->stretched = 0;
-  p->bounds[0] = p->bounds[1] = p->bounds[2] = p->bounds[3] = 0;
-  p->extent[0] = p->extent[1] = p->extent[2] = p->extent[3] = 0;
-  p->three = NULL;
-  p->width = 0;
-  p->height = 0;
+  *p = (GpuBatch){.kind = kind,
+                  .texture = texture,
+                  .first = (int)s->vertex_count,
+                  .clip_count = clip_count,
+                  .dirty = 1};
   if (clip_count) {
-    memcpy(p->clips, clips, (size_t)clip_count * sizeof(GpuClip));
+    p->clips = s->clips + s->clip_count;
+    memcpy(p->clips, clips, (size_t)clip_count * sizeof *clips);
+    s->clip_count += clip_count;
   }
   return p;
 }
@@ -1852,6 +1866,21 @@ static void group_area(const GpuScene *s, const float *bounds, float *out) {
   }
 }
 
+/* Keep the opening clip across growth of either array at the closing batch. */
+static int close_group(GpuBuilder *b, int open) {
+  GpuScene *s = b->scene;
+  int count = s->batches[open].clip_count;
+  GpuClip clips[GPU_MAX_CLIPS];
+  if (count) {
+    memcpy(clips, s->batches[open].clips, (size_t)count * sizeof *clips);
+  }
+  if (!batch_with_clips(b, GPU_GROUP_END, -1, clips, count)) {
+    return 0;
+  }
+  s->batches[open].end = (int)s->batch_count - 1;
+  return 1;
+}
+
 static int group_end(GpuBuilder *b) {
   if (!b->group_count) {
     return fail(b, "unbalanced opacity end");
@@ -1864,12 +1893,9 @@ static int group_end(GpuBuilder *b) {
   group_area(s, b->bounds[top], begin->bounds);
   float x0 = begin->bounds[0], y0 = begin->bounds[1], x1 = begin->bounds[2],
         y1 = begin->bounds[3];
-  GpuBatch *end =
-      batch_with_clips(b, GPU_GROUP_END, -1, begin->clips, begin->clip_count);
-  if (!end) {
+  if (!close_group(b, b->groups[top])) {
     return 0;
   }
-  s->batches[b->groups[top]].end = (int)(s->batch_count - 1);
   /* An empty group may still move into view. */
   if (x1 <= x0 && !s->motion_count) {
     return 1;
@@ -1906,14 +1932,10 @@ static int stretch_end(GpuBuilder *b, const AppStretch *stretch) {
   const AppClip *box = &stretch->box;
   float bounds[4] = {box->x, box->y, box->x + box->w, box->y + box->h};
   group_area(s, bounds, s->batches[open].bounds);
-  GpuClip clips[GPU_MAX_CLIPS];
-  int clip_count = s->batches[open].clip_count;
-  memcpy(clips, s->batches[open].clips, (size_t)clip_count * sizeof *clips);
-  if (!batch_with_clips(b, GPU_GROUP_END, -1, clips, clip_count)) {
+  if (!close_group(b, open)) {
     return 0;
   }
-  int end = (int)(s->batch_count - 1);
-  s->batches[open].end = end;
+  int end = s->batches[open].end;
   s->batches[end].stretched = 1;
   s->stretched = 1;
   float span[2];
@@ -2084,6 +2106,7 @@ static void scene_free(GpuScene *s) {
   free(s->vertices);
   free(s->quads);
   free(s->batches);
+  free(s->clips);
   free(s->textures);
   free(s->placed);
   free(s->glyph_keys);
@@ -2109,6 +2132,7 @@ void gpu_scene_destroy(GpuScene *s) {
   s->id = s->capture_id = s->fade_base = 0;
   s->vertex_count = 0;
   s->batch_count = 0;
+  s->clip_count = 0;
   s->texture_count = 0;
   s->motion_count = 0;
   s->follow = (AppFollow){0};
@@ -2130,6 +2154,11 @@ void gpu_scene_destroy(GpuScene *s) {
     free(s->batches);
     s->batches = NULL;
     s->batch_capacity = 0;
+  }
+  if (s->clip_capacity > SCENE_POOL_BATCHES * 2) {
+    free(s->clips);
+    s->clips = NULL;
+    s->clip_capacity = 0;
   }
   if (s->texture_capacity > SCENE_POOL_TEXTURES) {
     free(s->textures);

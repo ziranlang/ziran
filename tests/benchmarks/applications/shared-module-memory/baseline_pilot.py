@@ -192,7 +192,7 @@ def opened(conn, app, previous):
     raise TimeoutError('first frame')
 
 
-def scenario(order, run, ledger):
+def scenario(order, run, ledger, *, after_close=None):
     with tempfile.TemporaryDirectory() as tmp, server() as (name, conn), ExitStack() as stack:
         active = {}
         for i, kind in enumerate(order):
@@ -251,6 +251,8 @@ def scenario(order, run, ledger):
             if app['path']:
                 check(app['env'], app['path'], app['value'])
             checkpoint(run, active, 'closed-'+arm, ledger)
+            if active and after_close is not None:
+                after_close(conn, active)
 
 
 def binaries(order):

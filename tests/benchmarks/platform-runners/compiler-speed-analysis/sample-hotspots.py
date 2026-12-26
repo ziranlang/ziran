@@ -21,8 +21,8 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def symbolize(addresses):
-    result = subprocess.run(['addr2line', '-f', '-C', '-e', COMPILER],
+def symbolize(addresses, image=COMPILER):
+    result = subprocess.run(['addr2line', '-f', '-C', '-e', image],
                             input=''.join(f'{pc:x}\n' for pc in addresses),
                             text=True, capture_output=True, check=True, timeout=60)
     lines = result.stdout.splitlines()
@@ -30,6 +30,70 @@ def symbolize(addresses):
         raise RuntimeError('incomplete symbol lookup')
     return {pc: {'function': lines[2*i], 'location': lines[2*i+1]}
             for i, pc in enumerate(addresses)}
+
+
+def dynamic_symbols(image, offsets):
+    """Label only addresses inside an exported function's stated size."""
+    result = subprocess.run(['nm', '-D', '-S', '--defined-only', image],
+                            text=True, capture_output=True, timeout=60)
+    functions = []
+    if result.returncode == 0:
+        for line in result.stdout.splitlines():
+            fields = line.split()
+            if len(fields) == 4 and fields[2] in ('T', 't', 'W', 'w', 'i', 'I'):
+                start, size = int(fields[0], 16), int(fields[1], 16)
+                if size:
+                    functions.append((start, start + size, fields[3]))
+    names = symbolize(offsets, image)
+    for pc, info in names.items():
+        matches = [(end - start, start, name) for start, end, name in functions
+                   if start <= pc < end]
+        line = info['location'].rpartition(':')[2].split()[0]
+        if len(matches) > 1:
+            info.update(addr2line_hint=info['function'], function='??',
+                        attribution='ambiguous dynamic symbol ranges',
+                        symbol_candidates=[dict(name=name, offset=pc - start)
+                                           for _, start, name in sorted(matches)])
+        elif line.isdecimal() and int(line) > 0 and not info['location'].startswith('??:'):
+            info['attribution'] = 'debug location'
+        elif len(matches) == 1:
+            _, start, name = min(matches)
+            info.update(function=name, symbol_offset=pc - start, attribution='dynamic symbol range')
+        else:
+            info.update(addr2line_hint=info['function'], function='??', attribution='unresolved')
+    return names
+
+
+def object_samples(path, pcs):
+    objects = {}
+    for line in path.read_text().splitlines():
+        addresses, name = line.split('\t', 1)
+        base, start, end = (int(value, 16) for value in addresses.split())
+        key = name, base
+        objects.setdefault(key, set()).add((start, end))
+    grouped, unresolved = {}, Counter()
+    for pc in pcs:
+        matches = [key for key, ranges in objects.items()
+                   if any(start <= pc < end for start, end in ranges)]
+        if len(matches) == 1:
+            grouped.setdefault(matches[0], Counter())[pc - matches[0][1]] += 1
+        else:
+            unresolved[pc] += 1
+    result = []
+    for (name, base), counts in grouped.items():
+        image = COMPILER if name == '$COMPILER' else Path(name)
+        names = (symbolize(sorted(counts), image) if name == '$COMPILER'
+                 else dynamic_symbols(image, sorted(counts))) if image.is_file() else {}
+        functions = Counter()
+        for pc, count in counts.items():
+            functions[names.get(pc, {}).get('function', '??')] += count
+        result.append(dict(path=name, base=base, executable_ranges=sorted(objects[name, base]),
+                           sha256=digest(image) if image.is_file() else None,
+                           sample_count=sum(counts.values()), functions=dict(functions.most_common()),
+                           addresses={hex(pc): dict(count=counts[pc], **names.get(pc, {}))
+                                      for pc in sorted(counts)}))
+    assert sum(o['sample_count'] for o in result) + sum(unresolved.values()) == len(pcs)
+    return dict(objects=result, unmapped_or_ambiguous={hex(pc): n for pc, n in unresolved.items()})
 
 
 def main():
@@ -53,6 +117,8 @@ def main():
     result = dict(compiler_sha256=identity, inputs=inputs, rows=rows, valid=False,
                   sampling='ITIMER_PROF requested 1000us, interrupted PC only; effective frequency is kernel-dependent',
                   method='fresh process/private XDG; OS caches retained; unscored diagnostics',
+                  identity_scope='compiler and entry checked before/after; loaded object files hashed after sampling; transitive source inputs not frozen',
+                  driver_sha256=digest(Path(__file__)),
                   helper_sha256=digest(HERE / 'sample-hotspots.c'))
     with args.output.open('x') as stream:
         json.dump(result, stream, indent=2)
@@ -89,20 +155,18 @@ def main():
                     if magic != 0x5a4952414e504331:
                         raise RuntimeError('bad sample header')
                     pcs = list(struct.unpack_from(f'={len(raw)//8-3}Q', raw, 24))
-                    relative = [pc-base for pc in pcs if base <= pc < base+extent]
-                    counts = Counter(relative)
-                    names = symbolize(sorted(counts))
-                    functions = Counter()
-                    for pc, count in counts.items():
-                        functions[names[pc]['function']] += count
+                    inventory = object_samples(path.with_suffix('.images'), pcs)
+                    main = [o for o in inventory['objects'] if o['path'] == '$COMPILER']
+                    assert len(main) <= 1
+                    main = main[0] if main else dict(sample_count=0, addresses={}, functions={})
                     processes.append(dict(pid=int(path.stem.split('-')[-1]),
                                           image_base=base, image_extent=extent,
                                           raw_pcs=pcs, sample_count=len(pcs),
-                                          external_count=len(pcs)-len(relative),
-                                          addresses={hex(pc): dict(count=counts[pc], **names[pc])
-                                                     for pc in sorted(counts)},
-                                          functions=dict(functions.most_common())))
+                                          external_count=len(pcs)-main['sample_count'],
+                                          addresses=main['addresses'], functions=main['functions'],
+                                          **inventory))
                     path.unlink()
+                    path.with_suffix('.images').unlink()
                 row.update(source=name, repetition=repetition, processes=processes,
                            compiler_sha256_after=after_binary, source_sha256_after=after_source)
                 if not processes or sum(p['sample_count'] for p in processes) < 10:

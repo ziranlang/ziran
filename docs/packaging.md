@@ -387,7 +387,10 @@ The X11 renderer also serves XWayland. An explicit `windowClass` takes
 priority over `ZIRAN_DESKTOP_ID`, the registry ID, the packaged ID and the
 executable name. Match `StartupWMClass` to that value. A standalone native
 binary can use a matching PNG under `icons/hicolor/512x512/apps` in the
-user data directory.
+user data directory. Set `ZIRAN_DESKTOP_ICON` to an absolute PNG path to
+override the packaged artwork for a shared runner. The default UI icon is
+the Ziran capybara. Run `python3 tools/linux-desktop.py --mascot` to refresh
+the ZX runner and `.zx` file association icons in an existing desktop profile.
 
 For a UI with a service, requests go to the running process while its window is open. A
 background request to a closed window starts the same installed executable

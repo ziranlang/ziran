@@ -33,3 +33,12 @@ with tempfile.TemporaryDirectory() as tmp:
     for n in (16, 32, 48, 64, 128, 256, 512):
         with Image.open(root / f'data/icons/hicolor/{n}x{n}/apps/probe.png') as image:
             assert image.size == (n, n) and image.getpixel((0, 0))[3] == 128
+
+    manifest.write_text('[app]\nid="plain"\n')
+    subprocess.run(command, env=env, check=True)
+    subprocess.run([*command[:-1], '--mascot'], env=env, check=True)
+    theme = root / 'data/icons/hicolor'
+    expected = (theme / '512x512/apps/org.ziran_lang.zx.png').read_bytes()
+    assert (theme / '512x512/apps/plain.png').read_bytes() == expected
+    assert (theme / '512x512/mimetypes/application-x-ziran-bundle.png').read_bytes() == expected
+    assert (theme / '22x22/apps/org.ziran_lang.zx.png').is_file()

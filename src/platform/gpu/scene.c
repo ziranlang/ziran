@@ -81,7 +81,6 @@ static uint64_t image_ids, scene_ids;
 
 enum {
   GLYPH_SLOTS = 256,
-  IMAGE_BUCKETS = 256,
   SCENE_POOL = 4,
   SCENE_POOL_VERTICES = 65536,
   SCENE_POOL_BATCHES = 4096,
@@ -104,7 +103,7 @@ struct GpuBuilder {
   Atlas atlas[2], glyphs;
   Placement *placed;
   unsigned glyph_slot[GLYPH_SLOTS];
-  int image_bucket[IMAGE_BUCKETS];
+  int image_bucket[GPU_TEXTURE_BUCKETS];
   size_t placed_count, placed_capacity;
   State pushed[4];
   int push_count;
@@ -416,7 +415,7 @@ static int texture_add(GpuBuilder *b, unsigned char *pixels, int w, int h, int m
  * the texture array cannot invalidate a bucket during a long capture. */
 static int image_texture(GpuBuilder *b, GpuImage *image) {
   GpuScene *s = b->scene;
-  int *head = &b->image_bucket[image->id % IMAGE_BUCKETS];
+  int *head = &b->image_bucket[image->id % GPU_TEXTURE_BUCKETS];
   for (int i = *head; i; i = s->textures[i - 1].next) {
     if (s->textures[i - 1].image == image) {
       return i - 1;

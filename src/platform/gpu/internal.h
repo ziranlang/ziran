@@ -51,6 +51,8 @@ struct GpuImage {
   int seen[4]; /* the pixels that aren't empty: left, top, right and bottom */
 };
 
+enum { GPU_TEXTURE_BUCKETS = 256 };
+
 typedef struct {
   unsigned char *pixels;
   int width, height, mask;

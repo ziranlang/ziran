@@ -56,6 +56,8 @@ typedef struct {
 
   enum { TEXTURE_PENDING, TEXTURE_DEFERRED, TEXTURE_READY } state;
 
+  int next; /* one-based link while matching pending slots */
+
   uint64_t hash, image;
   int width, height, mask;
   GpuImage *owner; /* a renewable image, whose pixels are only here */
@@ -688,16 +690,27 @@ static int same_textures(const GpuRenderer *r, const GpuScene *s, int w, int h) 
   return 1;
 }
 
-static int texture_take(Texture *out, Texture *from, size_t n, const GpuTexture *t) {
-  for (size_t i = 0; i < n; i++) {
+/* Match each resident texture to the first unfilled slot requesting it.
+ * Unlink before transferring ownership, even for identical atlas pages. */
+static void reuse_textures(const GpuScene *s, Texture *next, int *wanted, Texture *from,
+                           size_t count) {
+  for (size_t i = 0; i < count; i++) {
     Texture *old = &from[i];
-    if (old->state == TEXTURE_READY && texture_matches(old, t)) {
-      *out = *old;
-      memset(old, 0, sizeof *old);
-      return 1;
+    if (old->state != TEXTURE_READY) {
+      continue;
+    }
+    int *link = &wanted[(old->image ^ old->hash) % GPU_TEXTURE_BUCKETS];
+    while (*link) {
+      int slot = *link - 1;
+      if (texture_matches(old, &s->textures[slot])) {
+        *link = next[slot].next;
+        next[slot] = *old;
+        memset(old, 0, sizeof *old);
+        break;
+      }
+      link = &next[slot].next;
     }
   }
-  return 0;
 }
 
 static void hold(GpuRenderer *r, Texture *t) {
@@ -798,14 +811,22 @@ static int match_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
   if (!next) {
     return fail(r, "GPU texture table allocation failed");
   }
+  int wanted[GPU_TEXTURE_BUCKETS] = {0};
+  for (size_t i = s->texture_count; i-- > 0;) {
+    const GpuTexture *t = &s->textures[i];
+    int *head = &wanted[(t->id ^ t->hash) % GPU_TEXTURE_BUCKETS];
+    next[i].next = *head;
+    *head = (int)i + 1;
+  }
+  reuse_textures(s, next, wanted, r->textures, r->texture_count);
+  reuse_textures(s, next, wanted, r->kept, r->kept_count);
+  reuse_textures(s, next, wanted, r->held, r->held_count);
   r->deferred_count = 0;
   for (size_t i = 0; i < s->texture_count; i++) {
-    const GpuTexture *t = &s->textures[i];
-    if (texture_take(&next[i], r->textures, r->texture_count, t) ||
-        texture_take(&next[i], r->kept, r->kept_count, t) ||
-        texture_take(&next[i], r->held, r->held_count, t)) {
+    if (next[i].state == TEXTURE_READY) {
       continue;
     }
+    const GpuTexture *t = &s->textures[i];
     next[i] = (Texture){.hash = t->hash,
                         .image = t->id,
                         .width = t->width,

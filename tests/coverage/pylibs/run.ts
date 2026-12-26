@@ -365,161 +365,174 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
       : runCommand(cmd, args, cwd, env);
 
   const endpoint = JSON.stringify(httpBase);
-  const pySrc =
-    (httpBase ? `HTTP_BASE = ${endpoint}\n` : "") +
-    buildPythonDriver(spec.pyImports, spec.probes);
-  const pyFile = path.join(dir, "probe.py");
-  fs.writeFileSync(pyFile, pySrc);
-  const expectedLines = runTarget("python3", [pyFile]).trimEnd().split("\n");
-  if (expectedLines.length !== spec.probes.length) {
-    throw Error(
-      `${name}: CPython emitted ${expectedLines.length} lines, expected ${spec.probes.length}`
-    );
-  }
-
-  const tsFile = path.join(dir, "probe.ts");
-  const jsFile = path.join(dir, "probe.js");
-  const javaFile = path.join(dir, "Main.java");
-  const luaFile = path.join(dir, "probe.lua");
-  const cFile = path.join(dir, "probe.c");
-  fs.writeFileSync(
-    tsFile,
-    (httpBase ? `const HTTP_BASE = ${endpoint};\n` : "") +
-      buildTsDriver(sourceRoot, spec.mods, spec.probes)
-  );
-  fs.writeFileSync(
-    jsFile,
-    ts.transpileModule(fs.readFileSync(tsFile, "utf8"), {
-      compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext }
-    }).outputText
-  );
-  fs.writeFileSync(
-    luaFile,
-    (httpBase ? `local HTTP_BASE = ${endpoint}\n` : "") +
-      buildLuaDriver(dir, sourceRoot, spec.mods, spec.probes)
-  );
-  fs.writeFileSync(
-    cFile,
-    (httpBase ? `#define HTTP_BASE ${endpoint}\n` : "") +
-      buildCDriver(sourceRoot, spec.mods, spec.probes)
-  );
-
-  const backendOutputs: Record<string, string[]> = {};
-  const backendErrors: Record<string, string> = {};
-
-  const pyImg = path.join(dir, "probe-py.zx");
-  const tsImg = path.join(dir, "probe-ts.zx");
-  const luaImg = path.join(dir, "probe-lua.zx");
-  const cImg = path.join(dir, "probe-c.zx");
-  const jsImg = path.join(dir, "probe-js.zx");
-  const javaImg = path.join(dir, "probe-java.zx");
-
-  const targets: [string, () => string[]][] = [
-    [
-      "py-zx",
-      () => {
-        compile(pyFile, pyImg);
-        return runTarget(runner, [pyImg]).trimEnd().split("\n");
-      }
-    ],
-    ["py-native", () => runTarget(native(pyImg), []).trimEnd().split("\n")],
-    [
-      "ts-zx",
-      () => {
-        compile(tsFile, tsImg);
-        return runTarget(runner, [tsImg]).trimEnd().split("\n");
-      }
-    ],
-    [
-      "js-zx",
-      () => {
-        compile(jsFile, jsImg);
-        return runTarget(runner, [jsImg]).trimEnd().split("\n");
-      }
-    ],
-    [
-      "java-zx",
-      () => {
-        const java = buildJavaDriver(sourceRoot, spec.mods, spec.probes, httpBase);
-        fs.writeFileSync(javaFile, java.source);
-        fs.writeFileSync(path.join(dir, "java_imports.c"), java.imports);
-        fs.writeFileSync(path.join(dir, "java.bindings"), java.bindings);
-        fs.copyFileSync(
-          path.join(sourceRoot, "tests/coverage/pylibs/java_values.c"),
-          path.join(dir, "java_values.c")
-        );
-        compile(javaFile, javaImg);
-        return runTarget(runner, [javaImg]).trimEnd().split("\n");
-      }
-    ],
-    [
-      "lua-zx",
-      () => {
-        compile(luaFile, luaImg);
-        return runTarget(runner, [luaImg]).trimEnd().split("\n");
-      }
-    ],
-    [
-      "c-zx",
-      () => {
-        compile(cFile, cImg);
-        return runTarget(runner, [cImg]).trimEnd().split("\n");
-      }
-    ]
-  ];
-
-  for (const [bname, exec] of targets) {
-    try {
-      backendOutputs[bname] = exec();
-      if (backendOutputs[bname].length !== spec.probes.length) {
-        throw Error(
-          `${bname}: expected ${spec.probes.length} observations, got ${backendOutputs[bname].length}`
-        );
-      }
-    } catch (err) {
-      backendErrors[bname] = String(err).slice(0, 600);
+  // Bound the size of generated programs and native compiler memory. Each
+  // batch uses the same frozen runtime, imports and original inventory order.
+  const expectedLines: string[] = [];
+  const results: Result[] = [];
+  const batchSize = name === "numpy" ? 600 : Math.max(1, spec.probes.length);
+  for (let offset = 0; offset < spec.probes.length; offset += batchSize) {
+    const probes = spec.probes.slice(offset, offset + batchSize);
+    const pySrc =
+      (httpBase ? `HTTP_BASE = ${endpoint}\n` : "") +
+      buildPythonDriver(spec.pyImports, probes);
+    const pyFile = path.join(dir, "probe.py");
+    fs.writeFileSync(pyFile, pySrc);
+    const referenceLines = runTarget("python3", [pyFile]).trimEnd().split("\n");
+    if (referenceLines.length !== probes.length) {
+      throw Error(
+        `${name}: CPython emitted ${referenceLines.length} lines, expected ${probes.length}`
+      );
     }
-  }
 
-  const results = spec.probes.map((probe, idx): Result => {
-    const expected = JSON.parse(expectedLines[idx]);
-    const backends: Record<string, string> = {};
-    const details: string[] = [];
-    for (const [bname] of targets) {
-      if (backendErrors[bname]) {
-        backends[bname] = "fail";
-        details.push(`${bname}: ${backendErrors[bname]}`);
-        continue;
-      }
-      const line = backendOutputs[bname]?.[idx];
-      if (line === undefined) {
-        backends[bname] = "fail";
-        details.push(`${bname}: missing line ${idx}`);
-        continue;
-      }
+    const tsFile = path.join(dir, "probe.ts");
+    const jsFile = path.join(dir, "probe.js");
+    const javaFile = path.join(dir, "Main.java");
+    const luaFile = path.join(dir, "probe.lua");
+    const cFile = path.join(dir, "probe.c");
+    fs.writeFileSync(
+      tsFile,
+      (httpBase ? `const HTTP_BASE = ${endpoint};\n` : "") +
+        buildTsDriver(sourceRoot, spec.mods, probes)
+    );
+    fs.writeFileSync(
+      jsFile,
+      ts.transpileModule(fs.readFileSync(tsFile, "utf8"), {
+        compilerOptions: {
+          target: ts.ScriptTarget.ESNext,
+          module: ts.ModuleKind.ESNext
+        }
+      }).outputText
+    );
+    fs.writeFileSync(
+      luaFile,
+      (httpBase ? `local HTTP_BASE = ${endpoint}\n` : "") +
+        buildLuaDriver(dir, sourceRoot, spec.mods, probes)
+    );
+    fs.writeFileSync(
+      cFile,
+      (httpBase ? `#define HTTP_BASE ${endpoint}\n` : "") +
+        buildCDriver(sourceRoot, spec.mods, probes)
+    );
+
+    const backendOutputs: Record<string, string[]> = {};
+    const backendErrors: Record<string, string> = {};
+
+    const pyImg = path.join(dir, "probe-py.zx");
+    const tsImg = path.join(dir, "probe-ts.zx");
+    const luaImg = path.join(dir, "probe-lua.zx");
+    const cImg = path.join(dir, "probe-c.zx");
+    const jsImg = path.join(dir, "probe-js.zx");
+    const javaImg = path.join(dir, "probe-java.zx");
+
+    const targets: [string, () => string[]][] = [
+      [
+        "py-zx",
+        () => {
+          compile(pyFile, pyImg);
+          return runTarget(runner, [pyImg]).trimEnd().split("\n");
+        }
+      ],
+      ["py-native", () => runTarget(native(pyImg), []).trimEnd().split("\n")],
+      [
+        "ts-zx",
+        () => {
+          compile(tsFile, tsImg);
+          return runTarget(runner, [tsImg]).trimEnd().split("\n");
+        }
+      ],
+      [
+        "js-zx",
+        () => {
+          compile(jsFile, jsImg);
+          return runTarget(runner, [jsImg]).trimEnd().split("\n");
+        }
+      ],
+      [
+        "java-zx",
+        () => {
+          const java = buildJavaDriver(sourceRoot, spec.mods, probes, httpBase);
+          fs.writeFileSync(javaFile, java.source);
+          fs.writeFileSync(path.join(dir, "java_imports.c"), java.imports);
+          fs.writeFileSync(path.join(dir, "java.bindings"), java.bindings);
+          fs.copyFileSync(
+            path.join(sourceRoot, "tests/coverage/pylibs/java_values.c"),
+            path.join(dir, "java_values.c")
+          );
+          compile(javaFile, javaImg);
+          return runTarget(runner, [javaImg]).trimEnd().split("\n");
+        }
+      ],
+      [
+        "lua-zx",
+        () => {
+          compile(luaFile, luaImg);
+          return runTarget(runner, [luaImg]).trimEnd().split("\n");
+        }
+      ],
+      [
+        "c-zx",
+        () => {
+          compile(cFile, cImg);
+          return runTarget(runner, [cImg]).trimEnd().split("\n");
+        }
+      ]
+    ];
+
+    for (const [bname, exec] of targets) {
       try {
-        const actual = JSON.parse(line);
-        if (approxEqual(actual, expected, probe.tol ?? 1e-6)) {
-          backends[bname] = "pass";
-        } else {
-          backends[bname] = "fail";
-          details.push(
-            `${bname}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`
+        backendOutputs[bname] = exec();
+        if (backendOutputs[bname].length !== probes.length) {
+          throw Error(
+            `${bname}: expected ${probes.length} observations, got ${backendOutputs[bname].length}`
           );
         }
-      } catch (e) {
-        backends[bname] = "fail";
-        details.push(`${bname}: invalid JSON ${JSON.stringify(line)}: ${String(e)}`);
+      } catch (err) {
+        backendErrors[bname] = String(err).slice(0, 600);
       }
     }
-    return {
-      id: `${name}-${probe.id}`,
-      feature: probe.feature,
-      status: details.length ? "fail" : "pass",
-      backends,
-      ...(details.length ? { detail: details.join("\n") } : {})
-    };
-  });
+
+    const batch = probes.map((probe, idx): Result => {
+      const expected = JSON.parse(referenceLines[idx]);
+      const backends: Record<string, string> = {};
+      const details: string[] = [];
+      for (const [bname] of targets) {
+        if (backendErrors[bname]) {
+          backends[bname] = "fail";
+          details.push(`${bname}: ${backendErrors[bname]}`);
+          continue;
+        }
+        const line = backendOutputs[bname]?.[idx];
+        if (line === undefined) {
+          backends[bname] = "fail";
+          details.push(`${bname}: missing line ${idx}`);
+          continue;
+        }
+        try {
+          const actual = JSON.parse(line);
+          if (approxEqual(actual, expected, probe.tol ?? 1e-6)) {
+            backends[bname] = "pass";
+          } else {
+            backends[bname] = "fail";
+            details.push(
+              `${bname}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`
+            );
+          }
+        } catch (e) {
+          backends[bname] = "fail";
+          details.push(`${bname}: invalid JSON ${JSON.stringify(line)}: ${String(e)}`);
+        }
+      }
+      return {
+        id: `${name}-${probe.id}`,
+        feature: probe.feature,
+        status: details.length ? "fail" : "pass",
+        backends,
+        ...(details.length ? { detail: details.join("\n") } : {})
+      };
+    });
+    expectedLines.push(...referenceLines);
+    results.push(...batch);
+  }
   if (name === "tkinter") {
     const tk = tkinterBehavior(root, dir, env, featureSet, compile, runner, native);
     results.push(...tk.results);

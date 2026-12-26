@@ -7,6 +7,7 @@ export function elementCases(p: Probes) {
     p.run(name, body);
     p.programs[p.programs.length - 1].browser = true;
   }
+  const checked = new Set<string>();
   function tags(map: string, namespace: string, groups: Record<string, string>) {
     for (const [type, names] of Object.entries(groups)) {
       const members = names.split(" ");
@@ -19,7 +20,28 @@ export function elementCases(p: Probes) {
           `${map}.${tag}`,
           setup + `print(e.localName,e.namespaceURI,e instanceof ${type});`
         );
-        if (tag === members[0]) {
+        if (!checked.has(type)) {
+          checked.add(type);
+          example(
+            type,
+            setup +
+              `print(e instanceof ${type},e.constructor===${type},document.createTextNode("x") instanceof ${type});`
+          );
+          const listen =
+            setup +
+            `let hits=0;
+            const listener=(event:Event)=>{hits++;print(event.type,event.target===e,event.currentTarget===e);};
+            e.addEventListener("click",listener);`;
+          const send = `e.dispatchEvent(new MouseEvent("click"));print(hits);`;
+          example(
+            `${type}.addEventListener`,
+            listen + `e.addEventListener("click",listener);` + send
+          );
+          example(
+            `${type}.removeEventListener`,
+            listen + send + `e.removeEventListener("click",listener);` + send
+          );
+
           example(
             `${type}.prototype`,
             setup + `print(Object.getPrototypeOf(e)===${type}.prototype);`
@@ -93,6 +115,18 @@ export function elementCases(p: Probes) {
     HTMLTrackElement: "track",
     HTMLUListElement: "ul",
     HTMLVideoElement: "video"
+  });
+  tags("HTMLElementDeprecatedTagNameMap", "", {
+    HTMLElement:
+      "acronym basefont big center menuitem nobr noembed noframes plaintext rb rtc strike tt",
+    HTMLUnknownElement: "applet bgsound blink isindex keygen multicol nextid spacer",
+    HTMLDirectoryElement: "dir",
+    HTMLFontElement: "font",
+    HTMLFrameElement: "frame",
+    HTMLFrameSetElement: "frameset",
+    HTMLPreElement: "listing xmp",
+    HTMLMarqueeElement: "marquee",
+    HTMLParamElement: "param"
   });
   tags("MathMLElementTagNameMap", "http://www.w3.org/1998/Math/MathML", {
     MathMLElement:

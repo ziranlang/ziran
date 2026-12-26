@@ -46,6 +46,11 @@ import { xmlSax } from "./xmlSax.ts";
 import { componentBounds } from "./componentBounds.ts";
 import { paths } from "./paths.ts";
 import { wrappers } from "./wrappers.ts";
+import { beanChanges } from "./beanChanges.ts";
+import { xmlStax } from "./xmlStax.ts";
+import { borders } from "./borders.ts";
+import { imageFilters } from "./imageFilters.ts";
+import { properties } from "./properties.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -480,5 +485,10 @@ methods.push(
   ...componentBounds,
   ...paths,
   ...wrappers,
+  ...beanChanges,
+  ...xmlStax,
+  ...borders,
+  ...imageFilters,
+  ...properties,
   ...splitting
 );

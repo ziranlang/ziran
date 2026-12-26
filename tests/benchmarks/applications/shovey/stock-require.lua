@@ -58,7 +58,7 @@ local runtime = ffi.load(library, true)
 local open = assert(package.loadlib(library, "luaopen_shovey"))
 local providers, close = open(base .. "/providers.json", base .. "/providers.zx")
 for _, name in ipairs({"ziran/crypto/sha256", "ziran/http/text", "game/i18n/localize", "game/i18n/catalogs", "waozi/entity/hosted",
-                       "ziran/love/ui", "game/platform.ts", "game/island_guest.ts"}) do
+                       "waozi/grants/grants", "ziran/love/ui", "game/platform.ts", "game/island_guest.ts"}) do
   package.loaded[name] = assert(providers[name], name)
 end
 

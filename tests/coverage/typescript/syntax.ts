@@ -78,6 +78,71 @@ export function main() {}`,
 function probe(value: Child) { const label: number = value.prototype.label; return label; }
 export function main() {}`
   });
+  reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
+  reject(
+    "unbound-this-query",
+    "function f() { let n: typeof this.x = 1; }",
+    "TS2683",
+    "TypeQuery"
+  );
+  reject(
+    "field-this-key",
+    "class C { [this.key] = 1; }",
+    "TS1166",
+    "ComputedPropertyName"
+  );
+  reject(
+    "interface-numeric-index",
+    "interface Row { x: number } function f(r: Row) { const a: { [i: number]: any } = r; }",
+    "TS2322",
+    "IndexSignature"
+  );
+  reject(
+    "dynamic-override",
+    "let key = 'x'; class A {} class B extends A { override [key]() {} }",
+    "TS4127",
+    "ComputedPropertyName"
+  );
+  const receiverGuard = `class Base { isChild(): this is Child { return this instanceof Child; } }
+class Child extends Base { value = 1; }`;
+  p.contracts.push({
+    id: "receiver-guard",
+    feature: "syntax/TypePredicate",
+    valid: `${receiverGuard} function read(x: Base) { if (x.isChild()) return x.value; return 0; } export function main() {}`,
+    invalid: `${receiverGuard} function read(x: Base) { if (x.isChild()) { const bad: string = x.value; return bad; } return 0; } export function main() {}`
+  });
+  reject(
+    "getter-this",
+    "const obj = { get x(this: object) { return 1; } };",
+    "TS2784",
+    "GetAccessor"
+  );
+  reject(
+    "setter-this",
+    "const obj = { set x(this: object, n: number) {} };",
+    "TS2784",
+    "SetAccessor"
+  );
+  reject(
+    "interface-override",
+    "interface Obj { override run(): void }",
+    "TS1070",
+    "MethodSignature"
+  );
+  reject(
+    "constructor-visibility",
+    "class C { protected constructor(n: number); constructor(n: number) {} }",
+    "TS2385",
+    "Constructor"
+  );
+  reject(
+    "override-order",
+    "class A { f() {} } class B extends A { async override f() {} }",
+    "TS1029",
+    "MethodDeclaration"
+  );
+  reject("optional-label", "type T = [item: string?];", "TS5086", "TupleType");
+  reject("rest-label", "type T = [items: ...string[]];", "TS5087", "TupleType");
   reject(
     "RecursiveCallableReturn",
     `interface Source { (): number; self: Source }

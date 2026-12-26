@@ -17,7 +17,12 @@ def standalone(name, source):
         return False
     if re.search(r'^\s*//\s*@(filename|link|symlink)\s*:', source, re.I | re.M):
         return False
-    return not re.search(r'\b(?:import|require)\b|\bfrom\s*[\'\"]|<reference\b|@ts-', source)
+    if re.search(r'<reference\b|@ts-', source):
+        return False
+    # Leading line comments can describe imports without loading dependencies.
+    # Keep the original source intact for both compilers.
+    body = re.sub(r'\A(?:[ \t]*(?://[^\r\n]*)?\r?\n)+', '', source)
+    return not re.search(r'\b(?:import|require)\b|\bfrom\s*[\'\"]', body)
 
 
 def profile():

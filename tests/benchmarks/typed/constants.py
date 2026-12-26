@@ -13,7 +13,7 @@ COMPILER = ROOT / 'build/ziran-compile'
 
 
 def check(extension, expected, directory, before):
-    source = HERE / ('constants.' + extension)
+    source = HERE / ('identities.c' if extension == 'c' else 'constants.' + extension)
     image = directory / (source.name + '.zx')
     subprocess.run([COMPILER, 'source', source, '-o', image], check=True)
     images = [before / image.name, image] if before else [image]
@@ -43,6 +43,8 @@ def main():
         n = 250000
         check('js', sum(i % 4096 for i in range(n)) * 1440 + n * 65408, directory, args.before)
         check('lua', n * (n - 1) // 2 * 1440 + n * 1048575, directory, args.before)
+        total = (n * (n - 1) // 2 + n * 0x80000000) % 2**32
+        check('c', f'{total} {n}', directory, args.before)
 
 
 if __name__ == '__main__':

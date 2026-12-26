@@ -111,6 +111,7 @@ export function mountSemantics(
    * so portal="body" content and other top-level elements hang off a real
    * body element and the page keeps exactly one body. */
   const root = document.body;
+  const originalCursor = root.style.cursor;
   root.setAttribute("data-ziran-semantics", "");
   const sheet = document.createElement("style");
   sheet.textContent = style;
@@ -648,6 +649,7 @@ export function mountSemantics(
         target.removeEventListener(name, listener, { capture: true });
       }
       host.release(state);
+      root.style.cursor = originalCursor;
       root.removeAttribute("data-ziran-semantics");
       sheet.remove();
       delete globals.ziranInspect;

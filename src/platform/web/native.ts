@@ -69,7 +69,11 @@ type NativeModule = Record<`_zx_web_${string}`, (...args: number[]) => number> &
 type ModuleFactory = (options: Record<string, unknown>) => Promise<NativeModule>;
 // Only the TypeScript runner can suspend its program for a service.
 type Host = PageHost & Partial<Pick<Runtime, "suspendHostV1">>;
-type ResourceData = { mime: string; bytes: Uint8Array };
+type ResourceData = {
+  mime: string;
+  bytes: Uint8Array;
+  imageBlob?: () => Promise<Blob>;
+};
 type Callable = (...args: unknown[]) => unknown;
 type Container = Record<string, unknown> | unknown[];
 type HostProcess = (
@@ -223,6 +227,7 @@ export async function prepareNatives(
   // Import each resource once; translate returned C indexes for its caller.
   const resourceValues = new WeakMap<object, number>();
   const resourceIndexes = new WeakMap<ResourceData, number>();
+  const imageSources = new Map<number, () => Promise<Blob>>();
   const resourceData = new Map<number, ResourceData>();
   const programResources = new WeakMap<Host["program"], Map<number, number>>();
   const proxies = new Map<number, { ref: WeakRef<object>; id: number }>();
@@ -250,6 +255,7 @@ export async function prepareNatives(
     }),
     ...(writeError && { printErr: (line: string) => writeError(line + "\n") }),
     zxHostProcess: process,
+    zxImageSource: (bytes: number) => imageSources.get(bytes),
     zxServiceComplete(ticket: number, pointer: number, length: number) {
       const completion = pendingServices.get(ticket);
       if (!completion) {
@@ -714,6 +720,7 @@ export async function prepareNatives(
       strings.clear();
       stringValues.clear();
       proxies.clear();
+      imageSources.clear();
       resourceData.clear();
     });
   }
@@ -985,6 +992,7 @@ export async function prepareNatives(
         const mime = this.string(data.mime);
         const buffer = wasm._zx_web_alloc(data.bytes.length);
         wasm.HEAPU8.set(data.bytes, buffer);
+        if (data.imageBlob) imageSources.set(buffer, data.imageBlob);
         // The C resource table owns this buffer until native runtime disposal.
         native = wasm._zx_web_resource_add(mime, buffer, data.bytes.length);
         resourceIndexes.set(data, native);
@@ -1549,6 +1557,7 @@ export async function prepareNatives(
         const data = resources[at];
         const buffer = wasm._zx_web_alloc(data.bytes.length);
         wasm.HEAPU8.set(data.bytes, buffer);
+        if (data.imageBlob) imageSources.set(buffer, data.imageBlob);
         // The C resource table owns this buffer until native runtime disposal.
         const index = scope((current) =>
           wasm._zx_web_resource_add(

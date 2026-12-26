@@ -914,7 +914,14 @@ static GpuScene *neighbors(unsigned long color) {
 
 static int region[4], regions, region_work;
 
-static void damage_region(void *u, const int rect[4]) {
+static int region_count, region_pixels;
+
+static void damage_region(void *u, const int rect[4], const int *rects, int count) {
+  region_count = count;
+  region_pixels = 0;
+  for (int i = 0; i < count; i++) {
+    region_pixels += rects[4 * i + 2] * rects[4 * i + 3];
+  }
   (void)u;
   memcpy(region, rect, sizeof region);
   regions++;
@@ -944,6 +951,21 @@ static GpuScene *refill(unsigned long color, int top) {
     a->paint[i].clipped = 1;
     a->paint[i].clip = (AppClip){10, 32, 108, 64};
   }
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
+  free(a);
+  assert(s);
+  return s;
+}
+
+static GpuScene *distant_edits(unsigned long first, unsigned long last) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  rect(a, 0, 0, 128, 128, 0, 0x234567);
+  rect(a, 4, 5, 12, 12, 0, first);
+  rect(a, 50, 50, 20, 20, 0, 0xabcdef);
+  rect(a, 109, 109, 14, 14, 0, last);
   char error[128];
   GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
   free(a);
@@ -1041,6 +1063,31 @@ static void damage_test(void) {
   assert(!memcmp(partial, full, sizeof full));
   gpu_scene_destroy(red);
   gpu_scene_destroy(green);
+  /* Separate distant edits even when they reach the back buffer through
+   * different swaps. The middle must match a full redraw in both cases. */
+  GpuScene *start = distant_edits(0xff0000, 0xff0000);
+  GpuScene *middle = distant_edits(0x00ff00, 0xff0000);
+  GpuScene *end = distant_edits(0x00ff00, 0x0000ff);
+  for (int older = 0; older <= 1; older++) {
+    age = 1;
+    assert(gpu_renderer_draw(r, start, 0, 1) == 1);
+    if (older) {
+      assert(gpu_renderer_draw(r, middle, 0, 0) == 1 && region_count == 1);
+      age = 2;
+    }
+    assert(gpu_renderer_draw(r, end, 0, 0) == 1 && gpu_renderer_damage(r, rect));
+    assert(region_count == 2 && region_pixels < 800 && region[2] > 110 &&
+           region[3] > 110);
+    assert(older ? rect[2] < 20 : rect[2] > 110);
+    frame(partial);
+    assert(gpu_renderer_draw(r, end, 0, 1) == 1 && region_count == 1);
+    frame(full);
+    assert(!memcmp(partial, full, sizeof full));
+  }
+  gpu_scene_destroy(start);
+  gpu_scene_destroy(middle);
+  gpu_scene_destroy(end);
+  age = 1;
   /* Removing and adding the middle square shifts the blue suffix. */
   GpuScene *gap = squares(0xffffff, 0);
   assert(gpu_renderer_draw(r, d, 0, 1) == 1);

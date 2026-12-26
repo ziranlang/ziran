@@ -77,6 +77,12 @@ typedef struct {
 
 enum { HISTORY = 4, KEPT = 64 };
 
+typedef struct {
+  float bounds[4];
+  float pieces[GPU_REPAIR_LIMIT][4];
+  int count, marks;
+} Damage;
+
 struct GpuRenderer {
   GpuRenderHost host;
   uint64_t uploaded_id, drawn_id;
@@ -110,7 +116,7 @@ struct GpuRenderer {
   int previous_valid, previous_w, previous_h;
   unsigned previous_target;
   float previous_background[4], previous_span[2], previous_gamma[4];
-  float history[HISTORY][4];
+  Damage history[HISTORY];
   int history_count;
   int scissoring, scissor[4], damaged, damage[4];
   char error[512];
@@ -1256,8 +1262,43 @@ static int visible_quads(GpuRenderer *r, const GpuScene *s, const float *span, f
   return 1;
 }
 
+/* Track a few distant edits without allocating per quad. A broad change
+ * (e.g. scrolling) quickly returns to one bounding box. */
+static void mark_damage(Damage *d, const float *bounds) {
+  include(d->bounds, bounds);
+  if (d->count < 0) {
+    return;
+  }
+  if (++d->marks > 32) {
+    d->count = -1;
+    return;
+  }
+  float box[4];
+  memcpy(box, bounds, sizeof box);
+  for (int i = 0; i < d->count;) {
+    const float *p = d->pieces[i];
+    if (p[0] > box[2] + 8 || box[0] > p[2] + 8 || p[1] > box[3] + 8 ||
+        box[1] > p[3] + 8) {
+      i++;
+      continue;
+    }
+    include(box, p);
+    --d->count;
+    if (i != d->count) {
+      memcpy(d->pieces[i], d->pieces[d->count], sizeof box);
+    }
+    i = 0;
+  }
+  if (d->count == GPU_REPAIR_LIMIT) {
+    d->count = -1;
+  } else {
+    memcpy(d->pieces[d->count++], box, sizeof box);
+  }
+}
+
 static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h,
-                   float *area) {
+                   Damage *damage) {
+  float *area = damage->bounds;
   area[0] = area[1] = INFINITY;
   area[2] = area[3] = -INFINITY;
   float span[2];
@@ -1277,13 +1318,13 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
     size_t i = 0, j = 0;
     while (i < n || j < m) {
       if (j == m || (i < n && r->next[i].first < r->previous[j].first)) {
-        include(area, r->next[i++].bounds);
+        mark_damage(damage, r->next[i++].bounds);
       } else if (i == n || r->previous[j].first < r->next[i].first) {
-        include(area, r->previous[j++].bounds);
+        mark_damage(damage, r->previous[j++].bounds);
       } else {
         if (r->next[i].key != r->previous[j].key) {
-          include(area, r->previous[j].bounds);
-          include(area, r->next[i].bounds);
+          mark_damage(damage, r->previous[j].bounds);
+          mark_damage(damage, r->next[i].bounds);
         }
         i++;
         j++;
@@ -1306,10 +1347,10 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
   m -= first;
   if (!n || !m || (n == 1 && m == 1)) {
     for (size_t i = 0; i < n; i++) {
-      include(area, r->next[first + i].bounds);
+      mark_damage(damage, r->next[first + i].bounds);
     }
     for (size_t i = 0; i < m; i++) {
-      include(area, r->previous[first + i].bounds);
+      mark_damage(damage, r->previous[first + i].bounds);
     }
     return 1;
   }
@@ -1353,14 +1394,14 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
     }
     /* Inserted quads and those crossing an earlier match need repainting. */
     if (!found || found < latest) {
-      include(area, q->bounds);
+      mark_damage(damage, q->bounds);
     } else {
       latest = found;
     }
   }
   for (size_t i = 0; i < buckets; i++) {
     for (size_t at = heads[i]; at; at = links[at - 1]) {
-      include(area, old[at - 1].bounds);
+      mark_damage(damage, old[at - 1].bounds);
     }
   }
   return 1;
@@ -1418,91 +1459,39 @@ static int frame_timing(void) {
   return timing;
 }
 
-static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
-  if (!r || !s) {
-    return -1;
+/* Multiple passes repeat batch traversal. Only split when the padded
+ * pixel regions are disjoint and save at least three quarters of the fill. */
+static int repair_rects(const Damage *d, float sx, float sy, int w, int h,
+                        const int *whole, int *rects) {
+  if (d->count < 2) {
+    return 1;
   }
-  if (r->drawn_id && r->drawn_id == s->id && r->last_target == fbo && !force) {
-    return 0;
-  }
-  r->error[0] = 0;
-  r->drawn_id = 0;
-  const GpuCapture *capture = &s->capture;
-  int sized = capture->output_width > 0 && capture->output_height > 0;
-  int w = r->output_w ? r->output_w : sized ? capture->output_width : s->width;
-  int h = r->output_h ? r->output_h : sized ? capture->output_height : s->height;
-  float span[2];
-  gpu_scene_span(s, span);
-  float sx = w / span[0], sy = h / span[1];
-  if (!visible_quads(r, s, span, sx, sy)) {
-    return fail(r, "GPU damage state allocation failed");
-  }
-  float changed[4], repair[4];
-  int age = r->host.buffer_age ? r->host.buffer_age(r->host.user) : 0;
-  /* A stretched box shows its contents elsewhere than they were drawn. */
-  int partial = !force && !s->stretched && age > 0 && age - 1 <= r->history_count &&
-                changes(r, s, fbo, w, h, changed);
-  /* Buffer age counts swaps. If the displayed scene is unchanged, leave
-   * the back buffer and its repair history alone until the next real draw.
-   * Advancing history here can lose damage still owed to an older buffer. */
-  if (partial && !(changed[2] > changed[0] && changed[3] > changed[1])) {
-    r->damaged = 0;
-    remember(r, s, fbo, w, h);
-    if (r->uploaded_id != s->id) {
-      r->uploaded_id = 0;
+  double total = 0;
+  for (int i = 0; i < d->count; i++) {
+    int *a = rects + 4 * i;
+    physical(d->pieces[i], sx, sy, w, h, a);
+    if (!a[2] || !a[3]) {
+      return 1;
     }
-    r->drawn_id = s->id;
-    r->last_target = fbo;
-    return 0;
-  }
-  if (partial) {
-    memcpy(repair, changed, sizeof repair);
-    for (int k = 0; k < age - 1; k++) {
-      include(repair, r->history[k]);
+    total += (double)a[2] * a[3];
+    for (int j = 0; j < i; j++) {
+      const int *b = rects + 4 * j;
+      if (a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] &&
+          b[1] < a[1] + a[3]) {
+        return 1;
+      }
     }
-  } else {
-    changed[0] = changed[1] = 0;
-    changed[2] = span[0];
-    changed[3] = span[1];
-    memcpy(repair, changed, sizeof repair);
   }
-  memmove(r->history + 1, r->history, (HISTORY - 1) * sizeof *r->history);
-  memcpy(r->history[0], changed, sizeof changed);
-  r->history_count = r->history_count < HISTORY ? r->history_count + 1 : HISTORY;
-  r->damaged = partial;
-  physical(changed, sx, sy, w, h, r->damage);
+  return total * 4 <= (double)whole[2] * whole[3] ? d->count : 1;
+}
+
+static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h,
+                       const float *span, float sx, float sy, int partial) {
+  /* Include pixels added by outward rounding and the antialias margin. */
+  float repair[4] = {
+      (float)r->scissor[0] / sx, (float)(h - r->scissor[1] - r->scissor[3]) / sy,
+      (float)(r->scissor[0] + r->scissor[2]) / sx, (float)(h - r->scissor[1]) / sy};
   r->scissoring = partial;
-  physical(repair, sx, sy, w, h, r->scissor);
-  if (partial) {
-    /* The cleared pixels reach past the changed area. What lies only there has to be
-     * drawn again as well. */
-    repair[0] = (float)r->scissor[0] / sx;
-    repair[1] = (float)(h - r->scissor[1] - r->scissor[3]) / sy;
-    repair[2] = (float)(r->scissor[0] + r->scissor[2]) / sx;
-    repair[3] = (float)(h - r->scissor[1]) / sy;
-  }
-  /* Only the picture the window shows reports damage to its host. */
-  if (fbo == 0 && r->host.damage_region) {
-    r->host.damage_region(r->host.user, r->scissor);
-  }
-  if (!r->uploaded_id || r->uploaded_id != s->id ||
-      (fbo && (r->deferred_count || r->compact))) {
-    uint64_t upload_started = frame_timing() ? timing_now() : 0;
-    int defer = !fbo && !s->stretched;
-    if (upload(r, s, w, h, defer) < 0) {
-      r->uploaded_id = 0;
-      r->previous_valid = r->history_count = 0;
-      return -1;
-    }
-#if ZIRAN_ANDROID_FRAME_TIMING
-    r->upload_times[2] = timing_now();
-#endif
-    r->uploaded_id = s->id;
-    if (upload_started) {
-      fprintf(stderr, "ZX_UPLOAD\t%llu\t%zu\n",
-              (unsigned long long)(timing_now() - upload_started), s->texture_count);
-    }
-  }
   state(r, s, fbo, w, h);
   glClearColor(s->background[0], s->background[1], s->background[2], s->background[3]);
   glClear(GL_COLOR_BUFFER_BIT);
@@ -1628,6 +1617,112 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   glDisable(GL_SCISSOR_TEST);
   if (depth) {
     return fail(r, "GPU group unclosed");
+  }
+  return 1;
+}
+
+static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
+  if (!r || !s) {
+    return -1;
+  }
+  if (r->drawn_id && r->drawn_id == s->id && r->last_target == fbo && !force) {
+    return 0;
+  }
+  r->error[0] = 0;
+  r->drawn_id = 0;
+  const GpuCapture *capture = &s->capture;
+  int sized = capture->output_width > 0 && capture->output_height > 0;
+  int w = r->output_w ? r->output_w : sized ? capture->output_width : s->width;
+  int h = r->output_h ? r->output_h : sized ? capture->output_height : s->height;
+  float span[2];
+  gpu_scene_span(s, span);
+  float sx = w / span[0], sy = h / span[1];
+  if (!visible_quads(r, s, span, sx, sy)) {
+    return fail(r, "GPU damage state allocation failed");
+  }
+  Damage delta = {0};
+  float *changed = delta.bounds;
+  int age = r->host.buffer_age ? r->host.buffer_age(r->host.user) : 0;
+  /* A stretched box shows its contents elsewhere than they were drawn. */
+  int partial = !force && !s->stretched && age > 0 && age - 1 <= r->history_count &&
+                changes(r, s, fbo, w, h, &delta);
+  /* Buffer age counts swaps. If the displayed scene is unchanged, leave
+   * the back buffer and its repair history alone until the next real draw.
+   * Advancing history here can lose damage still owed to an older buffer. */
+  if (partial && !(changed[2] > changed[0] && changed[3] > changed[1])) {
+    r->damaged = 0;
+    remember(r, s, fbo, w, h);
+    if (r->uploaded_id != s->id) {
+      r->uploaded_id = 0;
+    }
+    r->drawn_id = s->id;
+    r->last_target = fbo;
+    return 0;
+  }
+  if (!partial) {
+    changed[0] = changed[1] = 0;
+    changed[2] = span[0];
+    changed[3] = span[1];
+    delta.count = -1;
+  }
+  Damage repair = delta;
+  for (int k = 0; partial && k < age - 1; k++) {
+    const Damage *old = &r->history[k];
+    if (old->count < 0 || repair.count < 0) {
+      include(repair.bounds, old->bounds);
+      repair.count = -1;
+    } else {
+      for (int j = 0; j < old->count; j++) {
+        mark_damage(&repair, old->pieces[j]);
+      }
+    }
+  }
+  memmove(r->history + 1, r->history, (HISTORY - 1) * sizeof *r->history);
+  r->history[0] = delta;
+  r->history_count = r->history_count < HISTORY ? r->history_count + 1 : HISTORY;
+  r->damaged = partial;
+  physical(changed, sx, sy, w, h, r->damage);
+  int rects[4 * GPU_REPAIR_LIMIT];
+  physical(repair.bounds, sx, sy, w, h, r->scissor);
+  int passes = repair_rects(&repair, sx, sy, w, h, r->scissor, rects);
+  /* A Three callback can have side effects. Invoke it only once. */
+  if (passes > 1 && r->host.three) {
+    for (size_t i = 0; i < s->batch_count; i++) {
+      if (s->batches[i].kind == GPU_THREE) {
+        passes = 1;
+        break;
+      }
+    }
+  }
+  if (passes == 1) {
+    memcpy(rects, r->scissor, sizeof r->scissor);
+  }
+  if (fbo == 0 && r->host.damage_region) {
+    r->host.damage_region(r->host.user, r->scissor, rects, passes);
+  }
+  if (!r->uploaded_id || r->uploaded_id != s->id ||
+      (fbo && (r->deferred_count || r->compact))) {
+    uint64_t upload_started = frame_timing() ? timing_now() : 0;
+    int defer = !fbo && !s->stretched;
+    if (upload(r, s, w, h, defer) < 0) {
+      r->uploaded_id = 0;
+      r->previous_valid = r->history_count = 0;
+      return -1;
+    }
+#if ZIRAN_ANDROID_FRAME_TIMING
+    r->upload_times[2] = timing_now();
+#endif
+    r->uploaded_id = s->id;
+    if (upload_started) {
+      fprintf(stderr, "ZX_UPLOAD\t%llu\t%zu\n",
+              (unsigned long long)(timing_now() - upload_started), s->texture_count);
+    }
+  }
+  for (int i = 0; i < passes; i++) {
+    memcpy(r->scissor, rects + 4 * i, sizeof r->scissor);
+    if (draw_region(r, s, fbo, w, h, span, sx, sy, partial) < 0) {
+      return -1;
+    }
   }
   if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
     return fail(r, "GPU scene submission failed");

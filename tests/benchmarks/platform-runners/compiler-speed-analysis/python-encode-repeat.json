@@ -1,0 +1,3123 @@
+{
+  "compiler_sha256": "b969fb76249ea774427ba9025d8e7b2431dc92e5bd66b873751fed0125cb1304",
+  "source_sha256": "e89ef8e1ae81762630281d4a56d06f429501c424e687f11c4e15d41b1990b4fa",
+  "rows": [
+    {
+      "trial": 0,
+      "arm": "baseline",
+      "wall_ns": 171908119,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71",
+      "profile": {
+        "compiler_profile": 1,
+        "elapsed_ns": 167157244,
+        "incomplete": false,
+        "abandoned_scopes": 0,
+        "unscoped_ns": 773292,
+        "records": [
+          {
+            "phase": "commands",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 1
+          },
+          {
+            "phase": "source",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 85638754,
+            "self_ns": 336121,
+            "count": 0
+          },
+          {
+            "phase": "source.attempts",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 1
+          },
+          {
+            "phase": "setup",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 51570,
+            "self_ns": 51570,
+            "count": 0
+          },
+          {
+            "phase": "discovery",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 56727435,
+            "self_ns": 4591356,
+            "count": 0
+          },
+          {
+            "phase": "modules.discovered",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 16
+          },
+          {
+            "phase": "frontend.parse",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 23314441,
+            "self_ns": 23314441,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 419671,
+            "self_ns": 419671,
+            "count": 0
+          },
+          {
+            "phase": "c99.tokens.lexed",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 35250
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 1914856,
+            "self_ns": 1914856,
+            "count": 0
+          },
+          {
+            "phase": "c99.header.lex.misses",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 46
+          },
+          {
+            "phase": "c99.header.lex.bytes_read",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 349825
+          },
+          {
+            "phase": "c99.header.lex.hits",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 353
+          },
+          {
+            "phase": "c99.header.lex.bytes_reused",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 2013052
+          },
+          {
+            "phase": "c99.header.guard.hits",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 135
+          },
+          {
+            "phase": "c99.header.guard.tokens_skipped",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 118004
+          },
+          {
+            "phase": "c99.macro.lookups",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 112541
+          },
+          {
+            "phase": "c99.macro.probes",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 64318
+          },
+          {
+            "phase": "c99.tokens.preprocessed",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 306354
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 1103093,
+            "self_ns": 1103093,
+            "count": 0
+          },
+          {
+            "phase": "c99.names.lookups",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 357693
+          },
+          {
+            "phase": "c99.names.probes",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 532569
+          },
+          {
+            "phase": "c99.modules.parsed",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 15
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 129520,
+            "self_ns": 129520,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 595342,
+            "self_ns": 595342,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 396391,
+            "self_ns": 396391,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 18520,
+            "self_ns": 18520,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 566052,
+            "self_ns": 566052,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 668862,
+            "self_ns": 668862,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 17270,
+            "self_ns": 17270,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 57980,
+            "self_ns": 57980,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 82561,
+            "self_ns": 82561,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 2670,
+            "self_ns": 2670,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 2666678,
+            "self_ns": 2666678,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 1119293,
+            "self_ns": 1119293,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 84200,
+            "self_ns": 84200,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 1305804,
+            "self_ns": 1305804,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 1665825,
+            "self_ns": 1665825,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 6100,
+            "self_ns": 6100,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 1044023,
+            "self_ns": 1044023,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 1140184,
+            "self_ns": 1140184,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 139981,
+            "self_ns": 139981,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 691982,
+            "self_ns": 691982,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 533081,
+            "self_ns": 533081,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 46150,
+            "self_ns": 46150,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 995703,
+            "self_ns": 995703,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 2939969,
+            "self_ns": 1178534,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 2240,
+            "self_ns": 2240,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 847062,
+            "self_ns": 847062,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 912133,
+            "self_ns": 912133,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 196460,
+            "self_ns": 196460,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 2172228,
+            "self_ns": 2172228,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 6101189,
+            "self_ns": 2049057,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 33100,
+            "self_ns": 33100,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 2522078,
+            "self_ns": 2522078,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 1496954,
+            "self_ns": 1496954,
+            "count": 0
+          },
+          {
+            "phase": "types",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 10658692,
+            "self_ns": 4605455,
+            "count": 0
+          },
+          {
+            "phase": "frontend.check",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 440,
+            "self_ns": 440,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 51231,
+            "self_ns": 51231,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 288030,
+            "self_ns": 288030,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 306971,
+            "self_ns": 306971,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 77680,
+            "self_ns": 77680,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 1055043,
+            "self_ns": 1055043,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 1131633,
+            "self_ns": 1131633,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 204670,
+            "self_ns": 204670,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 1723436,
+            "self_ns": 1723436,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 1214103,
+            "self_ns": 1214103,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 136131,
+            "self_ns": 136131,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 129310,
+            "self_ns": 129310,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 78820,
+            "self_ns": 78820,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 412662,
+            "self_ns": 412662,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 371411,
+            "self_ns": 371411,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 143970,
+            "self_ns": 143970,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 177631,
+            "self_ns": 177631,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 164480,
+            "self_ns": 164480,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 156491,
+            "self_ns": 156491,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 376101,
+            "self_ns": 376101,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 147750,
+            "self_ns": 147750,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 28480,
+            "self_ns": 28480,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 118891,
+            "self_ns": 118891,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 132740,
+            "self_ns": 132740,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 312611,
+            "self_ns": 312611,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 853563,
+            "self_ns": 853563,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 272231,
+            "self_ns": 272231,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 171350,
+            "self_ns": 171350,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 27800,
+            "self_ns": 27800,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 151991,
+            "self_ns": 151991,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 605432,
+            "self_ns": 605432,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 222510,
+            "self_ns": 222510,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 415942,
+            "self_ns": 415942,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 270230,
+            "self_ns": 270230,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 334101,
+            "self_ns": 334101,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 1723866,
+            "self_ns": 1723866,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 1024363,
+            "self_ns": 1024363,
+            "count": 0
+          },
+          {
+            "phase": "frontend.lower",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 4683015,
+            "self_ns": 4683015,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 193741,
+            "self_ns": 193741,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 349671,
+            "self_ns": 349671,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 1104633,
+            "self_ns": 1104633,
+            "count": 0
+          },
+          {
+            "phase": "descriptors",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 60330,
+            "self_ns": 60330,
+            "count": 0
+          },
+          {
+            "phase": "functions.before_link",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 1322
+          },
+          {
+            "phase": "modules.before_link",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 16
+          },
+          {
+            "phase": "link",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 2512688,
+            "self_ns": 2512688,
+            "count": 0
+          },
+          {
+            "phase": "functions.after_link",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 956
+          },
+          {
+            "phase": "modules.after_link",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 15
+          },
+          {
+            "phase": "encode",
+            "module": "",
+            "calls": 1,
+            "inclusive_ns": 80599467,
+            "self_ns": 7410583,
+            "count": 0
+          },
+          {
+            "phase": "encode.control",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 1
+          },
+          {
+            "phase": "encode.prune",
+            "module": "",
+            "calls": 1,
+            "inclusive_ns": 210040,
+            "self_ns": 210040,
+            "count": 0
+          },
+          {
+            "phase": "encode.bind",
+            "module": "",
+            "calls": 1,
+            "inclusive_ns": 101051,
+            "self_ns": 101051,
+            "count": 0
+          },
+          {
+            "phase": "encode.lower",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 65716926,
+            "self_ns": 9942787,
+            "count": 0
+          },
+          {
+            "phase": "encode.promote",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 624262,
+            "self_ns": 624262,
+            "count": 0
+          },
+          {
+            "phase": "encode.analysis",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 54635066,
+            "self_ns": 3155705,
+            "count": 0
+          },
+          {
+            "phase": "encode.counter",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 42393392,
+            "self_ns": 42393392,
+            "count": 0
+          },
+          {
+            "phase": "encode.typed",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 8957739,
+            "self_ns": 8957739,
+            "count": 0
+          },
+          {
+            "phase": "encode.words",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 128230,
+            "self_ns": 128230,
+            "count": 0
+          },
+          {
+            "phase": "encode.constants",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 514811,
+            "self_ns": 514811,
+            "count": 0
+          },
+          {
+            "phase": "encode.emit",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 7160867,
+            "self_ns": 938942,
+            "count": 0
+          },
+          {
+            "phase": "encode.clean",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 6221925,
+            "self_ns": 6221925,
+            "count": 0
+          },
+          {
+            "phase": "image.bytes",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 371244
+          },
+          {
+            "phase": "publish",
+            "module": "",
+            "calls": 1,
+            "inclusive_ns": 145731,
+            "self_ns": 145731,
+            "count": 0
+          }
+        ]
+      }
+    },
+    {
+      "trial": 0,
+      "arm": "scalar",
+      "wall_ns": 135033045,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71",
+      "profile": {
+        "compiler_profile": 1,
+        "elapsed_ns": 129087967,
+        "incomplete": false,
+        "abandoned_scopes": 0,
+        "unscoped_ns": 749891,
+        "records": [
+          {
+            "phase": "commands",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 1
+          },
+          {
+            "phase": "source",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 84444210,
+            "self_ns": 392081,
+            "count": 0
+          },
+          {
+            "phase": "source.attempts",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 1
+          },
+          {
+            "phase": "setup",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 46800,
+            "self_ns": 46800,
+            "count": 0
+          },
+          {
+            "phase": "discovery",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 57169156,
+            "self_ns": 4517883,
+            "count": 0
+          },
+          {
+            "phase": "modules.discovered",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 16
+          },
+          {
+            "phase": "frontend.parse",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 19098610,
+            "self_ns": 19098610,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 400101,
+            "self_ns": 400101,
+            "count": 0
+          },
+          {
+            "phase": "c99.tokens.lexed",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 35250
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 2119537,
+            "self_ns": 2119537,
+            "count": 0
+          },
+          {
+            "phase": "c99.header.lex.misses",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 46
+          },
+          {
+            "phase": "c99.header.lex.bytes_read",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 349825
+          },
+          {
+            "phase": "c99.header.lex.hits",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 353
+          },
+          {
+            "phase": "c99.header.lex.bytes_reused",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 2013052
+          },
+          {
+            "phase": "c99.header.guard.hits",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 135
+          },
+          {
+            "phase": "c99.header.guard.tokens_skipped",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 118004
+          },
+          {
+            "phase": "c99.macro.lookups",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 112541
+          },
+          {
+            "phase": "c99.macro.probes",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 64318
+          },
+          {
+            "phase": "c99.tokens.preprocessed",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 306354
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 1667555,
+            "self_ns": 1667555,
+            "count": 0
+          },
+          {
+            "phase": "c99.names.lookups",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 357693
+          },
+          {
+            "phase": "c99.names.probes",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 532569
+          },
+          {
+            "phase": "c99.modules.parsed",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 15
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 197711,
+            "self_ns": 197711,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 1158303,
+            "self_ns": 1158303,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 511082,
+            "self_ns": 511082,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 32110,
+            "self_ns": 32110,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 794263,
+            "self_ns": 794263,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 649012,
+            "self_ns": 649012,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 17210,
+            "self_ns": 17210,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 97250,
+            "self_ns": 97250,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 116151,
+            "self_ns": 116151,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 3790,
+            "self_ns": 3790,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 3821462,
+            "self_ns": 3821462,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 1621815,
+            "self_ns": 1621815,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 100040,
+            "self_ns": 100040,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 1691915,
+            "self_ns": 1691915,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 2015646,
+            "self_ns": 2015646,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 6730,
+            "self_ns": 6730,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 1161243,
+            "self_ns": 1161243,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 952303,
+            "self_ns": 952303,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 163600,
+            "self_ns": 163600,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 1029243,
+            "self_ns": 1029243,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 762693,
+            "self_ns": 762693,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 53570,
+            "self_ns": 53570,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 1243414,
+            "self_ns": 1243414,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 3446590,
+            "self_ns": 1290813,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 2350,
+            "self_ns": 2350,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 1139024,
+            "self_ns": 1139024,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 1014403,
+            "self_ns": 1014403,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 173311,
+            "self_ns": 173311,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 2224527,
+            "self_ns": 2224527,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 5320486,
+            "self_ns": 1627385,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 34910,
+            "self_ns": 34910,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 2360887,
+            "self_ns": 2360887,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 1297304,
+            "self_ns": 1297304,
+            "count": 0
+          },
+          {
+            "phase": "types",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 9459530,
+            "self_ns": 4189295,
+            "count": 0
+          },
+          {
+            "phase": "frontend.check",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 460,
+            "self_ns": 460,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 39690,
+            "self_ns": 39690,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 263470,
+            "self_ns": 263470,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 246740,
+            "self_ns": 246740,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 76421,
+            "self_ns": 76421,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 817862,
+            "self_ns": 817862,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 901023,
+            "self_ns": 901023,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 147260,
+            "self_ns": 147260,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 1561405,
+            "self_ns": 1561405,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 1215904,
+            "self_ns": 1215904,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 163111,
+            "self_ns": 163111,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 135720,
+            "self_ns": 135720,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 72010,
+            "self_ns": 72010,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 603202,
+            "self_ns": 603202,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 439541,
+            "self_ns": 439541,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 133041,
+            "self_ns": 133041,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 149320,
+            "self_ns": 149320,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 228561,
+            "self_ns": 228561,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 185170,
+            "self_ns": 185170,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 375922,
+            "self_ns": 375922,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 213980,
+            "self_ns": 213980,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 37620,
+            "self_ns": 37620,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 227961,
+            "self_ns": 227961,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 228191,
+            "self_ns": 228191,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 581832,
+            "self_ns": 581832,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 833132,
+            "self_ns": 833132,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 204711,
+            "self_ns": 204711,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 154520,
+            "self_ns": 154520,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 30320,
+            "self_ns": 30320,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 129421,
+            "self_ns": 129421,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 504851,
+            "self_ns": 504851,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 157791,
+            "self_ns": 157791,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 326291,
+            "self_ns": 326291,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 248850,
+            "self_ns": 248850,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 342791,
+            "self_ns": 342791,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 1723426,
+            "self_ns": 1723426,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 948043,
+            "self_ns": 948043,
+            "count": 0
+          },
+          {
+            "phase": "frontend.lower",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 4243783,
+            "self_ns": 4243783,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 165760,
+            "self_ns": 165760,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 261421,
+            "self_ns": 261421,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 985953,
+            "self_ns": 985953,
+            "count": 0
+          },
+          {
+            "phase": "descriptors",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 65810,
+            "self_ns": 65810,
+            "count": 0
+          },
+          {
+            "phase": "functions.before_link",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 1322
+          },
+          {
+            "phase": "modules.before_link",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 16
+          },
+          {
+            "phase": "link",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 2274587,
+            "self_ns": 2274587,
+            "count": 0
+          },
+          {
+            "phase": "functions.after_link",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 956
+          },
+          {
+            "phase": "modules.after_link",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 15
+          },
+          {
+            "phase": "encode",
+            "module": "",
+            "calls": 1,
+            "inclusive_ns": 43693185,
+            "self_ns": 8499508,
+            "count": 0
+          },
+          {
+            "phase": "encode.control",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 2
+          },
+          {
+            "phase": "encode.prune",
+            "module": "",
+            "calls": 1,
+            "inclusive_ns": 176911,
+            "self_ns": 176911,
+            "count": 0
+          },
+          {
+            "phase": "encode.bind",
+            "module": "",
+            "calls": 1,
+            "inclusive_ns": 94420,
+            "self_ns": 94420,
+            "count": 0
+          },
+          {
+            "phase": "encode.lower",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 28465010,
+            "self_ns": 9678973,
+            "count": 0
+          },
+          {
+            "phase": "encode.promote",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 640863,
+            "self_ns": 640863,
+            "count": 0
+          },
+          {
+            "phase": "encode.analysis",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 17686993,
+            "self_ns": 2760079,
+            "count": 0
+          },
+          {
+            "phase": "encode.counter",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 7567343,
+            "self_ns": 7567343,
+            "count": 0
+          },
+          {
+            "phase": "encode.typed",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 7238051,
+            "self_ns": 7238051,
+            "count": 0
+          },
+          {
+            "phase": "encode.words",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 121520,
+            "self_ns": 121520,
+            "count": 0
+          },
+          {
+            "phase": "encode.constants",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 458181,
+            "self_ns": 458181,
+            "count": 0
+          },
+          {
+            "phase": "encode.emit",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 6457336,
+            "self_ns": 853981,
+            "count": 0
+          },
+          {
+            "phase": "encode.clean",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 5603355,
+            "self_ns": 5603355,
+            "count": 0
+          },
+          {
+            "phase": "image.bytes",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 371244
+          },
+          {
+            "phase": "publish",
+            "module": "",
+            "calls": 1,
+            "inclusive_ns": 200681,
+            "self_ns": 200681,
+            "count": 0
+          }
+        ]
+      }
+    },
+    {
+      "trial": 0,
+      "arm": "optimized",
+      "wall_ns": 135448496,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71",
+      "profile": {
+        "compiler_profile": 1,
+        "elapsed_ns": 130362071,
+        "incomplete": false,
+        "abandoned_scopes": 0,
+        "unscoped_ns": 743803,
+        "records": [
+          {
+            "phase": "commands",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 1
+          },
+          {
+            "phase": "source",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 90477898,
+            "self_ns": 359372,
+            "count": 0
+          },
+          {
+            "phase": "source.attempts",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 1
+          },
+          {
+            "phase": "setup",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 65290,
+            "self_ns": 65290,
+            "count": 0
+          },
+          {
+            "phase": "discovery",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 56656805,
+            "self_ns": 3550691,
+            "count": 0
+          },
+          {
+            "phase": "modules.discovered",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 16
+          },
+          {
+            "phase": "frontend.parse",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 21890607,
+            "self_ns": 21890607,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 446521,
+            "self_ns": 446521,
+            "count": 0
+          },
+          {
+            "phase": "c99.tokens.lexed",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 35250
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 1953506,
+            "self_ns": 1953506,
+            "count": 0
+          },
+          {
+            "phase": "c99.header.lex.misses",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 46
+          },
+          {
+            "phase": "c99.header.lex.bytes_read",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 349825
+          },
+          {
+            "phase": "c99.header.lex.hits",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 353
+          },
+          {
+            "phase": "c99.header.lex.bytes_reused",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 2013052
+          },
+          {
+            "phase": "c99.header.guard.hits",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 135
+          },
+          {
+            "phase": "c99.header.guard.tokens_skipped",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 118004
+          },
+          {
+            "phase": "c99.macro.lookups",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 112541
+          },
+          {
+            "phase": "c99.macro.probes",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 64318
+          },
+          {
+            "phase": "c99.tokens.preprocessed",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 306354
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 1169734,
+            "self_ns": 1169734,
+            "count": 0
+          },
+          {
+            "phase": "c99.names.lookups",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 357693
+          },
+          {
+            "phase": "c99.names.probes",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 532569
+          },
+          {
+            "phase": "c99.modules.parsed",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 15
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 207271,
+            "self_ns": 207271,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 1234713,
+            "self_ns": 1234713,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 664593,
+            "self_ns": 664593,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 28600,
+            "self_ns": 28600,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 785302,
+            "self_ns": 785302,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 786563,
+            "self_ns": 786563,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 24520,
+            "self_ns": 24520,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 90450,
+            "self_ns": 90450,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 98611,
+            "self_ns": 98611,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 3750,
+            "self_ns": 3750,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 2906139,
+            "self_ns": 2906139,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 1176243,
+            "self_ns": 1176243,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 104290,
+            "self_ns": 104290,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 1449844,
+            "self_ns": 1449844,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 1696536,
+            "self_ns": 1696536,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 8670,
+            "self_ns": 8670,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 1127823,
+            "self_ns": 1127823,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 865983,
+            "self_ns": 865983,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 91961,
+            "self_ns": 91961,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 437251,
+            "self_ns": 437251,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 383531,
+            "self_ns": 383531,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 45240,
+            "self_ns": 45240,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 909833,
+            "self_ns": 909833,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 3030620,
+            "self_ns": 1064023,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 2380,
+            "self_ns": 2380,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 819753,
+            "self_ns": 819753,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 1144464,
+            "self_ns": 1144464,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 183911,
+            "self_ns": 183911,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 2094826,
+            "self_ns": 2094826,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 7208672,
+            "self_ns": 2155677,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 46190,
+            "self_ns": 46190,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 3548831,
+            "self_ns": 3548831,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 1457974,
+            "self_ns": 1457974,
+            "count": 0
+          },
+          {
+            "phase": "types",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 11722825,
+            "self_ns": 5007964,
+            "count": 0
+          },
+          {
+            "phase": "frontend.check",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 870,
+            "self_ns": 870,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 50681,
+            "self_ns": 50681,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 452711,
+            "self_ns": 452711,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 248171,
+            "self_ns": 248171,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 80840,
+            "self_ns": 80840,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 1355214,
+            "self_ns": 1355214,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 1242214,
+            "self_ns": 1242214,
+            "count": 0
+          },
+          {
+            "phase": "c99.lex",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 177271,
+            "self_ns": 177271,
+            "count": 0
+          },
+          {
+            "phase": "c99.preprocess",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 1740085,
+            "self_ns": 1740085,
+            "count": 0
+          },
+          {
+            "phase": "c99.parse",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 1366804,
+            "self_ns": 1366804,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 155711,
+            "self_ns": 155711,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 177460,
+            "self_ns": 177460,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 118051,
+            "self_ns": 118051,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 780382,
+            "self_ns": 780382,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 685712,
+            "self_ns": 685712,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 222041,
+            "self_ns": 222041,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 251071,
+            "self_ns": 251071,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 305111,
+            "self_ns": 305111,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 268900,
+            "self_ns": 268900,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 626942,
+            "self_ns": 626942,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 234771,
+            "self_ns": 234771,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 45060,
+            "self_ns": 45060,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 198981,
+            "self_ns": 198981,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 186811,
+            "self_ns": 186811,
+            "count": 0
+          },
+          {
+            "phase": "c99.prepare",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 630842,
+            "self_ns": 630842,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/dictionary.c",
+            "calls": 1,
+            "inclusive_ns": 1096303,
+            "self_ns": 1096303,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/exception_registry.c",
+            "calls": 1,
+            "inclusive_ns": 267811,
+            "self_ns": 267811,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/floats.c",
+            "calls": 1,
+            "inclusive_ns": 188591,
+            "self_ns": 188591,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/printable.c",
+            "calls": 1,
+            "inclusive_ns": 56370,
+            "self_ns": 56370,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/strings.c",
+            "calls": 1,
+            "inclusive_ns": 200501,
+            "self_ns": 200501,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/string_methods.c",
+            "calls": 1,
+            "inclusive_ns": 599312,
+            "self_ns": 599312,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/python/system.c",
+            "calls": 1,
+            "inclusive_ns": 252860,
+            "self_ns": 252860,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/object.c",
+            "calls": 1,
+            "inclusive_ns": 536742,
+            "self_ns": 536742,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/string-number.c",
+            "calls": 1,
+            "inclusive_ns": 376221,
+            "self_ns": 376221,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/reflect.c",
+            "calls": 1,
+            "inclusive_ns": 492472,
+            "self_ns": 492472,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/regexp-pattern.c",
+            "calls": 1,
+            "inclusive_ns": 1994036,
+            "self_ns": 1994036,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/regexp.c",
+            "calls": 1,
+            "inclusive_ns": 1551904,
+            "self_ns": 1551904,
+            "count": 0
+          },
+          {
+            "phase": "frontend.lower",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 4900874,
+            "self_ns": 4900874,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/operands.c",
+            "calls": 1,
+            "inclusive_ns": 234241,
+            "self_ns": 234241,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/operators.c",
+            "calls": 1,
+            "inclusive_ns": 381471,
+            "self_ns": 381471,
+            "count": 0
+          },
+          {
+            "phase": "c99.lower",
+            "module": "$ROOT/modules/javascript/parents.c",
+            "calls": 1,
+            "inclusive_ns": 1233654,
+            "self_ns": 1233654,
+            "count": 0
+          },
+          {
+            "phase": "descriptors",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 78000,
+            "self_ns": 78000,
+            "count": 0
+          },
+          {
+            "phase": "functions.before_link",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 1322
+          },
+          {
+            "phase": "modules.before_link",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 16
+          },
+          {
+            "phase": "link",
+            "module": "$INPUT",
+            "calls": 1,
+            "inclusive_ns": 2344397,
+            "self_ns": 2344397,
+            "count": 0
+          },
+          {
+            "phase": "functions.after_link",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 956
+          },
+          {
+            "phase": "modules.after_link",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 15
+          },
+          {
+            "phase": "encode",
+            "module": "",
+            "calls": 1,
+            "inclusive_ns": 38985760,
+            "self_ns": 7694895,
+            "count": 0
+          },
+          {
+            "phase": "encode.control",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 3
+          },
+          {
+            "phase": "encode.prune",
+            "module": "",
+            "calls": 1,
+            "inclusive_ns": 178621,
+            "self_ns": 178621,
+            "count": 0
+          },
+          {
+            "phase": "encode.bind",
+            "module": "",
+            "calls": 1,
+            "inclusive_ns": 91170,
+            "self_ns": 91170,
+            "count": 0
+          },
+          {
+            "phase": "encode.lower",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 24503863,
+            "self_ns": 9990423,
+            "count": 0
+          },
+          {
+            "phase": "encode.promote",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 608823,
+            "self_ns": 608823,
+            "count": 0
+          },
+          {
+            "phase": "encode.analysis",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 13430316,
+            "self_ns": 2823436,
+            "count": 0
+          },
+          {
+            "phase": "encode.counter",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 7244552,
+            "self_ns": 7244552,
+            "count": 0
+          },
+          {
+            "phase": "encode.typed",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 3243097,
+            "self_ns": 3243097,
+            "count": 0
+          },
+          {
+            "phase": "encode.words",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 119231,
+            "self_ns": 119231,
+            "count": 0
+          },
+          {
+            "phase": "encode.constants",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 474301,
+            "self_ns": 474301,
+            "count": 0
+          },
+          {
+            "phase": "encode.emit",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 6517211,
+            "self_ns": 885034,
+            "count": 0
+          },
+          {
+            "phase": "encode.clean",
+            "module": "",
+            "calls": 956,
+            "inclusive_ns": 5632177,
+            "self_ns": 5632177,
+            "count": 0
+          },
+          {
+            "phase": "image.bytes",
+            "module": "",
+            "calls": 0,
+            "inclusive_ns": 0,
+            "self_ns": 0,
+            "count": 371244
+          },
+          {
+            "phase": "publish",
+            "module": "",
+            "calls": 1,
+            "inclusive_ns": 154610,
+            "self_ns": 154610,
+            "count": 0
+          }
+        ]
+      }
+    },
+    {
+      "trial": 1,
+      "arm": "baseline",
+      "wall_ns": 160916245,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 1,
+      "arm": "scalar",
+      "wall_ns": 123714280,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 1,
+      "arm": "optimized",
+      "wall_ns": 120166349,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 2,
+      "arm": "baseline",
+      "wall_ns": 169217351,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 2,
+      "arm": "optimized",
+      "wall_ns": 133906442,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 2,
+      "arm": "scalar",
+      "wall_ns": 140088531,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 3,
+      "arm": "scalar",
+      "wall_ns": 164199585,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 3,
+      "arm": "baseline",
+      "wall_ns": 152829321,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 3,
+      "arm": "optimized",
+      "wall_ns": 137506253,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 4,
+      "arm": "scalar",
+      "wall_ns": 109490067,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 4,
+      "arm": "optimized",
+      "wall_ns": 125582316,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 4,
+      "arm": "baseline",
+      "wall_ns": 160934875,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 5,
+      "arm": "optimized",
+      "wall_ns": 124718393,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 5,
+      "arm": "baseline",
+      "wall_ns": 173702224,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 5,
+      "arm": "scalar",
+      "wall_ns": 123936862,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 6,
+      "arm": "optimized",
+      "wall_ns": 121104583,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 6,
+      "arm": "scalar",
+      "wall_ns": 121549134,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 6,
+      "arm": "baseline",
+      "wall_ns": 163900345,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 7,
+      "arm": "baseline",
+      "wall_ns": 191129727,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 7,
+      "arm": "scalar",
+      "wall_ns": 128063314,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 7,
+      "arm": "optimized",
+      "wall_ns": 116317608,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 8,
+      "arm": "baseline",
+      "wall_ns": 173796364,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 8,
+      "arm": "optimized",
+      "wall_ns": 125026934,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 8,
+      "arm": "scalar",
+      "wall_ns": 130396161,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 9,
+      "arm": "scalar",
+      "wall_ns": 123668010,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 9,
+      "arm": "baseline",
+      "wall_ns": 163077982,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 9,
+      "arm": "optimized",
+      "wall_ns": 133223570,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 10,
+      "arm": "scalar",
+      "wall_ns": 135218055,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 10,
+      "arm": "optimized",
+      "wall_ns": 140480063,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 10,
+      "arm": "baseline",
+      "wall_ns": 158507037,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 11,
+      "arm": "optimized",
+      "wall_ns": 127478962,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 11,
+      "arm": "baseline",
+      "wall_ns": 153834243,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 11,
+      "arm": "scalar",
+      "wall_ns": 129830969,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 12,
+      "arm": "optimized",
+      "wall_ns": 121655234,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 12,
+      "arm": "scalar",
+      "wall_ns": 127476752,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    },
+    {
+      "trial": 12,
+      "arm": "baseline",
+      "wall_ns": 171930739,
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71"
+    }
+  ]
+}

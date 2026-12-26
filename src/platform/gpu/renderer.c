@@ -71,11 +71,6 @@ typedef struct {
 
 typedef struct {
   uint64_t key;
-  size_t index;
-} Key;
-
-typedef struct {
-  uint64_t key;
   float bounds[4];
   int first, texture;
 } VisibleQuad;
@@ -106,8 +101,6 @@ struct GpuRenderer {
   VisibleQuad *previous, *next;
   uint64_t previous_capture;
   size_t previous_count, previous_capacity, next_count, next_capacity;
-  Key *keys;
-  size_t keys_capacity;
   size_t *match;
   size_t match_capacity;
   int previous_valid, previous_w, previous_h;
@@ -801,7 +794,6 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   free(r->packed);
   free(r->previous);
   free(r->next);
-  free(r->keys);
   free(r->match);
   free(r);
 }
@@ -1142,12 +1134,8 @@ static void draw_texture(GpuRenderer *r, const GpuScene *s, VertexRange range,
   }
 }
 
-static int by_key(const void *a, const void *b) {
-  const Key *x = a, *y = b;
-  if (x->key != y->key) {
-    return x->key < y->key ? -1 : 1;
-  }
-  return x->index < y->index ? -1 : x->index > y->index;
+static size_t damage_bucket(uint64_t key, size_t mask) {
+  return (size_t)(key ^ (key >> 32)) & mask;
 }
 
 static void include(float *area, const float *bounds) {
@@ -1263,7 +1251,7 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
     return 1;
   }
   /* Identical ends cannot cross any paint-order change in the middle.
-   * Peel them before allocating or sorting, even when insertion or deletion
+   * Peel them before indexing, even when insertion or deletion
    * shifts every index in the suffix. */
   size_t first = 0;
   while (first < n && first < m && r->next[first].key == r->previous[first].key) {
@@ -1284,56 +1272,54 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
     }
     return 1;
   }
-  size_t need_keys = n + m, need_match = n;
-  if (need_keys > r->keys_capacity) {
-    Key *grown = realloc(r->keys, need_keys * sizeof *grown);
-    if (!grown) {
-      return 0;
-    }
-    r->keys = grown;
-    r->keys_capacity = need_keys;
+  /* Link the old quads in paint order, so repeated keys pair with their
+   * earliest remaining occurrence. Each match leaves the chain once. */
+  size_t buckets = 1;
+  while (buckets < m) {
+    buckets *= 2;
   }
-  if (need_match > r->match_capacity) {
-    size_t *grown = realloc(r->match, need_match * sizeof *grown);
+  if (m + buckets > r->match_capacity) {
+    size_t *grown = realloc(r->match, (m + buckets) * sizeof *grown);
     if (!grown) {
       return 0;
     }
     r->match = grown;
-    r->match_capacity = need_match;
+    r->match_capacity = m + buckets;
   }
-  Key *keys = r->keys;
-  size_t *match = r->match;
-  Key *now = keys, *before = keys + n;
+  size_t *heads = r->match, *links = heads + buckets;
+  memset(heads, 0, buckets * sizeof *heads);
+  const VisibleQuad *old = r->previous + first;
+  for (size_t i = m; i-- > 0;) {
+    size_t slot = damage_bucket(old[i].key, buckets - 1);
+    links[i] = heads[slot];
+    heads[slot] = i + 1;
+  }
+  /* Repeated artwork can put many copies of one key in the path of a
+   * different key. Bound collision work by the size of the changed ranges. */
+  size_t latest = 0, probes = 4 * (m + n);
   for (size_t i = 0; i < n; i++) {
-    now[i] = (Key){r->next[first + i].key, i};
-  }
-  for (size_t i = 0; i < m; i++) {
-    before[i] = (Key){r->previous[first + i].key, i};
-  }
-  qsort(now, n, sizeof *now, by_key);
-  qsort(before, m, sizeof *before, by_key);
-  size_t i = 0, j = 0;
-  while (i < n || j < m) {
-    if (j == m || (i < n && now[i].key < before[j].key)) {
-      match[now[i].index] = SIZE_MAX;
-      include(area, r->next[first + now[i++].index].bounds);
-    } else if (i == n || before[j].key < now[i].key) {
-      include(area, r->previous[first + before[j++].index].bounds);
+    const VisibleQuad *q = &r->next[first + i];
+    size_t *link = &heads[damage_bucket(q->key, buckets - 1)];
+    while (*link && old[*link - 1].key != q->key) {
+      if (!probes--) {
+        return 0;
+      }
+      link = &links[*link - 1];
+    }
+    size_t found = *link;
+    if (found) {
+      *link = links[found - 1];
+    }
+    /* Inserted quads and those crossing an earlier match need repainting. */
+    if (!found || found < latest) {
+      include(area, q->bounds);
     } else {
-      match[now[i++].index] = before[j++].index;
+      latest = found;
     }
   }
-  size_t latest = 0;
-  int seen = 0;
-  for (i = 0; i < n; i++) {
-    if (match[i] == SIZE_MAX) {
-      continue;
-    }
-    if (seen && match[i] < latest) {
-      include(area, r->next[first + i].bounds);
-    } else {
-      latest = match[i];
-      seen = 1;
+  for (size_t i = 0; i < buckets; i++) {
+    for (size_t at = heads[i]; at; at = links[at - 1]) {
+      include(area, old[at - 1].bounds);
     }
   }
   return 1;

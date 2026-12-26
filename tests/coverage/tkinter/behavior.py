@@ -1445,3 +1445,62 @@ def entry_widgets():
 
 
 entry_widgets()
+
+
+def pane_widgets():
+    root = tk.Tk()
+    root.geometry('300x180+22+22')
+    for kind, factory in [('PanedWindow', tk.PanedWindow), ('tkinter.ttk.PanedWindow', ttk.PanedWindow),
+                          ('tkinter.ttk.Panedwindow', ttk.Panedwindow)]:
+        def check(name, value):
+            print(kind + '.' + name, value)
+
+        w = factory(root, orient='horizontal')
+        w.pack(fill='both', expand=True)
+        left = tk.Frame(w, width=90)
+        right = tk.Frame(w, width=110)
+        w.add(left)
+        w.add(right)
+        w.update()
+        check('add', len(w.panes()))
+        check('panes', (str(w.panes()[0]) == str(left), str(w.panes()[1]) == str(right)))
+        if kind == 'PanedWindow':
+            x, y = w.sash_coord(0)
+            check('identify', w.identify(x, y + 8))
+        else:
+            w.insert(0, right)
+            check('insert', str(w.panes()[0]) == str(right))
+            w.pane(right, weight=3)
+            check('pane', (w.pane(right, 'weight'), w.pane(right)['weight']))
+            w.sashpos(0, 70)
+            check('sashpos', w.sashpos(0))
+
+        # The themed panes inherit several classic methods whose Tcl commands
+        # are unavailable on ttk windows. Keep those diagnostics observable.
+        def query(name, operation, *args):
+            try:
+                check(name, operation(*args))
+            except tk.TclError as error:
+                check(name, ('TclError', str(error)))
+
+        query('paneconfig', w.paneconfig, left, 'minsize')
+        query('paneconfigure', w.paneconfigure, left, {'minsize': 16})
+        query('panecget', w.panecget, left, 'minsize')
+        query('proxy_place', w.proxy_place, 65, 30)
+        w.update()
+        query('proxy', w.proxy, 'coord')
+        query('proxy_coord', w.proxy_coord)
+        query('proxy_forget', w.proxy_forget)
+        w.update()
+        query('sash', w.sash, 'coord', 0)
+        query('sash_mark', w.sash_mark, 0)
+        query('sash_place', w.sash_place, 0, 80, 20)
+        query('sash_coord', w.sash_coord, 0)
+        w.remove(left)
+        check('remove', (len(w.panes()), str(w.panes()[0]) == str(right)))
+        w.update()
+        w.destroy()
+    root.destroy()
+
+
+pane_widgets()

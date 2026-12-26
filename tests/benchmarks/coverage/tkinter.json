@@ -1,35 +1,35 @@
 {
-  "measured": "2026-12-26T21:37:01.994809+00:00",
+  "measured": "2026-12-26T21:59:09.784745+00:00",
   "scope": "Tkinter behavior on a private Xvfb display per process, including display startup, dialog timers, output and exit. One warmup, four alternating rounds.",
   "python": "3.13.5",
   "platform": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
   "inputs": {
-    "tests/coverage/tkinter/behavior.py": "dd0d1c680fd2a133863ed42ab0aae3dc485480afdd6650a2a7ed3136c15cf034",
+    "tests/coverage/tkinter/behavior.py": "a72a617b85e9a351554a7a3d360b02c8e075bc2ce7b87e90da02ca846bf8645f",
     "tests/coverage/tkinter/inventory.json": "378cca29cf41e6386bb22e29065d9bb684056a944423988cfc5f37bbddc6d545",
     "tools/private-display": "408f50123d23807f0d7fcfa7a7940a2e7e89fcf4ad9c1c78fdb41b8e25ea95c7",
-    "build/ziran-compile": "6e2588cfad79a9e8fc86516ae6001071ec0098381f58a233124c3ba0ebcfef82",
+    "build/ziran-compile": "c9571cc163d0080c2f44500ea8d5dc2403568f721f2d3ea960ddb374fd08b614",
     "build/ziran-run": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
-    "src/compiler/frontends/python/tk.h": "4dc1f6a6723f8211002240686da8eb553f5322a66419917299b6e29980448859"
+    "src/compiler/frontends/python/tk.h": "fc2b08fa06ebc6d3f3511abde4aeb85956a78e5feb5f59011ad60927d2926f9b"
   },
-  "image_sha256": "422bbc7e74d000b0fa0ac865acc2b0c3222220e61a3825b1cfba93a633f5bd04",
-  "observations": 7847,
-  "observation_sha256": "d385d6cacecbb9c25c5adccd467c233fd2e16b4947e93acd81fa8ecc222e4cb7",
+  "image_sha256": "c60d37dbf1b3bb7dbd1ac3bbf3e9c1877f42f1fbe5642b2671672293a085e3b0",
+  "observations": 8524,
+  "observation_sha256": "823394b691d502e83c038cfa5bb978f1cdb2336251408d8e597648aa66999354",
   "samples_ns": {
     "cpython": [
-      4899714620,
-      5187631166,
-      4997830890,
-      5710254720
+      12737543452,
+      3172414243,
+      3473263053,
+      4115034897
     ],
     "zx": [
-      6295800983,
-      6585877639,
-      6506267534,
-      5469822398
+      5800540813,
+      3483559272,
+      3590643794,
+      3473251308
     ]
   },
   "median_ns": {
-    "cpython": 5092731028.0,
-    "zx": 6401034258.5
+    "cpython": 3794148975.0,
+    "zx": 3537101533.0
   }
 }

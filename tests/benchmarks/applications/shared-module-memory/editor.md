@@ -105,3 +105,26 @@ python3 -B editor_grants.py
 The grant test runs standalone Workbook and the ordinary Werkzeug window alongside an instrumented host containing the identical Workbook guest and the native Werkzeug document broker. All three have separate disposable storage. The host exercises the guest's `documentChanged` command. The test sends negative requests directly to that same broker, before and after the standalone editor closes. A guest has no direct path-open operation. Its save operation accepts no destination argument. Both requests with the standalone path must fail, as must a read with a different document ID. Private saves must still succeed. The harness checks file replacement and cell values, the standalone file digest and an edit in the surviving Werkzeug window. This checks broker authority only. It does not restrict same-user host processes or test picker consent.
 
 The [grant run](results/editor-grants.json) with Werkzeug test `97c750d` passed both rounds of denials and private saves. The ordinary Werkzeug editor saved after standalone closed. The standalone document remained byte-identical.
+
+## Long-lived editors
+
+From this folder run `python3 -B editor_lifetime.py --run results/new-lifetime.jsonl` on a fresh path. Omit `--run` to summarize a completed ledger. Use the same builds and private display prerequisites as the rotation test.
+
+The test starts two instances of each editor, verifies their per-app backing identities, closes both original processes and follows the same survivors for 240 rounds. Each round alternates edit order and independently checks both recalculated saves. Every twentieth round waits two seconds, checks process start ticks and revalidates the image mappings and both documents. After closing standalone, it saves once more in Werkzeug. The ledger records descriptors, threads, mappings, private KiB and SwapPss. Elapsed seconds include sending keys and external readback. Exclude swapped samples from memory conclusions. Workbook retains up to 100 undo steps (`kryon/workbook/src/history.ts`). Compare the three complete 40-round windows after round 120 to avoid the initial growth in retained history.
+
+Two startup attempts produced no samples. The first timed out generating a fixture under pressure and the next encountered a missing HTML build header. The [interrupted run](results/editor-lifetime-interrupted.jsonl) completed 13 rounds before a save exceeded the eight-second file replacement wait. The next run allows 30 seconds for replacement during sustained editing and records elapsed time for diagnosis. No edits are retried. This is a memory and correctness check, separate from latency qualification.
+
+The [next attempt](results/editor-lifetime-partial.jsonl) completed 164 rounds. On round 165, the first readback in Werkzeug found 616 and 1232 instead of 6165 and 12330. It stopped before final readback. The original file's final state is unknown. `src/editing.ts` commits each edit to the cell and `src/changes.ts` schedules autosave after 500 ms. A separate controlled run paused after 616, observed that exact intermediate save, typed 5 and verified 6165 and 12330 after explicit save and close.
+
+The [split-input attempt](results/editor-lifetime-timeout.jsonl) completed 79 rounds. It sent Return before sampling the inode and issued Ctrl+S separately. At 6080 in Werkzeug it observed no replacement within 30 seconds. The final cells were not recorded. Neither timeout establishes whether the app saved.
+
+The current test holds the previous file open across input so its inode cannot be reused during the check. It sends keys 30 ms apart. If the first replacement contains a strict numeric prefix with the corresponding recalculated formula, it records the prefix and waits for a further replacement within the same deadline. Only the complete input and correct formula pass. In round 165 it deliberately waits for the 616 autosave in Werkzeug before typing 5 and requiring a second replacement with 6165 and 12330. This deliberate pause is separate from the ledger’s incidental prefixes.
+
+The [completed run](results/editor-lifetime.jsonl) passed 485 explicit edits and saves, the controlled autosave, 12 idle checks and all final readbacks. No other prefix was observed. The longest round-trip per editor was 0.773 s for standalone and 1.765 s for Werkzeug. Neither editor reported swap. The report rejected all three incomplete ledgers.
+
+| Editor | Descriptors | Threads | Maps | Median private KiB 121–160 | 161–200 | 201–240 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Standalone | 22 | 74 | 1,357–1,358 | 87,900 | 88,096 | 87,966 |
+| Werkzeug | 28 | 75 | 1,252 | 141,420 | 141,976 | 129,986 |
+
+Neither editor showed sustained growth across these three windows. This single run measures lifetime with sharing enabled. It cannot establish a sharing benefit or exclude slower leaks. Repeat independently before rollout.

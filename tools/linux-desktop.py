@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Publish Linux desktop metadata without replacing a customized launcher."""
 from io import BytesIO
+from hashlib import sha256
 import os
 from pathlib import Path
 import re
@@ -27,12 +28,15 @@ def publish(path, content):
             Path(stage.name).unlink(missing_ok=True)
 
 
-def icons(source, name):
+MASCOT = SDK / 'site/assets/logo-capybara.png'
+
+
+def icons(source, name, category='apps', sizes=(16, 32, 48, 64, 128, 256, 512)):
     with Image.open(source) as image:
         if image.format != 'PNG' or max(image.size) > 4096:
             raise ValueError(f'expected a PNG icon up to 4096 pixels: {source}')
         image = image.convert('RGBA')
-        for size in (16, 32, 48, 64, 128, 256, 512):
+        for size in sizes:
             scale = size / max(image.size)
             dims = tuple(max(1, round(side * scale)) for side in image.size)
             icon = image.resize(dims, Image.Resampling.LANCZOS)
@@ -40,8 +44,16 @@ def icons(source, name):
             canvas.paste(icon, ((size - icon.width) // 2, (size - icon.height) // 2))
             data = BytesIO()
             canvas.save(data, 'PNG')
-            publish(DATA / f'icons/hicolor/{size}x{size}/apps/{name}.png', data.getvalue())
+            publish(DATA / f'icons/hicolor/{size}x{size}/{category}/{name}.png', data.getvalue())
     os.utime(DATA / 'icons/hicolor')
+
+
+def mascot():
+    # Also replace sizes installed by the former ZX file association.
+    for name, category in [('org.ziran_lang.zx', 'apps'),
+                           ('application-x-ziran-bundle', 'mimetypes'),
+                           ('org.ziran_lang.capybara', 'apps')]:
+        icons(MASCOT, name, category, (16, 22, 24, 32, 48, 64, 128, 256, 512))
 
 
 def launcher(path, text, icon, identity):
@@ -62,7 +74,12 @@ def install(manifest):
         raise ValueError('icon must be inside the application directory')
     if not source.exists() and 'icon' not in package:
         installed = DATA / f'icons/hicolor/512x512/apps/{name}.png'
-        source = installed if installed.is_file() else SDK / 'site/assets/logo-growing-z.png'
+        source = MASCOT
+        if installed.is_file():
+            # Preserve custom artwork but retire the old generic ZX icon.
+            digest = sha256(installed.read_bytes()).hexdigest()
+            if digest != 'ca3e549a08515bc6eaf3697dfe5a21b298a09a2bf9fac08de1c69328aa6b48c9':
+                source = installed
     apps = DATA / 'applications'
     runner = str(SDK / 'tools/open-app')
     matches = []
@@ -100,4 +117,7 @@ def install(manifest):
 
 
 if __name__ == '__main__':
-    install(Path(sys.argv[1]))
+    if sys.argv[1:] == ['--mascot']:
+        mascot()
+    else:
+        install(Path(sys.argv[1]))

@@ -147,3 +147,10 @@ overlap-safe `copyWithin` operation, plus the map adapter's Java equality and
 hash functions. The probes exercise wrapped and full queues, growth and clear,
 null entries, invalid indices, independent iterators, nested invalidation and
 removal during traversal. They leave both typed-storage constructors untested.
+
+`CharArray.java` delegates Unicode traversal to Java `Character`. The portable
+adapter reuses `modules/text/ziran_text.h` for pair recognition, joining and
+encoding. The adapter enforces libGDX range bounds and uses the existing array
+capacity and append methods. Tests compare exact code point indices and output
+each appended UTF-16 unit as a number so embedded line feeds, null characters
+and isolated surrogates survive the line-based reference protocol.

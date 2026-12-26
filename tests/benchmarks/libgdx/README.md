@@ -9,21 +9,27 @@ python3 -B tests/benchmarks/libgdx/benchmark.py --math-extensions --output "$TMP
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --bits --output "$TMPDIR/bits.json"
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --vectors --output "$TMPDIR/vectors.json"
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --queue --output "$TMPDIR/queue.json"
+JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --unicode --output "$TMPDIR/unicode.json"
 ```
 
 The default workload runs every executable API probe from `tests/coverage/libgdx`.
-The focused workloads use the same math, vector, `Bits` or queue cases with only their required
-imports and helpers. Timing grants no coverage credit. Untested API entries,
+The focused workloads use the same math, vector, `Bits`, queue or `CharArray`
+cases with only their required imports and helpers. Timing grants no coverage credit. Untested API entries,
 language controls and the Petal Catch replay are outside these timings.
 
 The benchmark compiles the Java reference with `javac` and builds separate ZX
 images from Java and TypeScript. It compares each output with the pinned JAR
-before timing. `Bits` integers and all hash codes must match exactly. Other results use the suite's
-numeric tolerance. Six rounds rotate the first
-process. Each timed output must reproduce that engine's verified lines exactly.
+before timing. `Bits` integers, code point results and hash codes must match
+exactly. Other numeric results use the suite's tolerance. Six rounds rotate
+the first process. Each timed output must reproduce that engine's verified lines exactly.
 The clock includes process startup, execution, printing, output collection and
 exit. The ZX build times and image sizes are separate. Changed compiler, runner,
 module or probe inputs invalidate the measurement.
+
+[Unicode samples](unicode.json) cover 365 cases per process, including valid and
+unpaired surrogates, code point offsets, line endings and padding. Median times
+were 57.19 ms for upstream Java, 19.65 ms for Java on ZX and 21.03 ms for
+TypeScript on ZX on a shared host.
 
 [Queue samples](queue.json) cover 231 cases per process, including wraparound,
 growth and iterator invalidation. The median times on a shared host were 58.40 ms
@@ -37,11 +43,11 @@ on ZX and 8.58 ms for TypeScript on ZX on a shared host with the JDK limits abov
 31.08 ms for upstream Java, 8.47 ms for Java on ZX and 8.52 ms for TypeScript
 on ZX on a shared host with the JDK limits shown above.
 
-[The pre-Bits run](executable-probes.json) covered all 5,911 then-executable cases per process.
-The medians were 243.51 ms for upstream Java, 298.63 ms for Java on ZX and
-315.88 ms for TypeScript on ZX. This diagnostic run limited the JDK to one
-active processor and a 256 MiB heap while the host was shared. The two ZX
-clients took 1.23 and 1.30 times the reference median, respectively.
+[All executable probes](executable-probes.json) cover 6,866 cases per process.
+Medians were 133.20 ms for upstream Java, 181.22 ms for Java on ZX and 195.57 ms
+for TypeScript on ZX. This diagnostic run limited the JDK to one active processor
+and a 256 MiB heap while the host was shared. The two ZX clients took 1.36 and
+1.47 times the reference median, respectively.
 
 [Focused samples](math-extensions.json) cover 389 cases per process on a shared
 Linux host. The medians were 83.67 ms for upstream Java, 10.65 ms for Java on

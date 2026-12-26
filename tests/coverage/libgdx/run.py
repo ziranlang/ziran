@@ -16,6 +16,7 @@ import urllib.request
 import arrays_cases
 import bits_cases
 import queue_cases
+import unicode_cases
 import vector_cases
 import gl_cases
 import geometry_cases
@@ -166,6 +167,7 @@ def cases():
     yield from bits_cases.cases()
     yield from vector_cases.cases()
     yield from queue_cases.cases()
+    yield from unicode_cases.cases()
 
 
 def vector3_cases():
@@ -295,6 +297,8 @@ def equal(actual, expected):
 
 def probe_equal(owner, actual, expected, method=''):
     # Even one low bit of a large integer hash matters.
+    if owner == unicode_cases.OWNER and method.startswith(('codePoint', 'offsetByCodePoints')):
+        return actual == expected
     if owner == bits_cases.OWNER or method == 'hashCode()':
         try:
             # Existing numeric helpers can print the same int in exponent notation.
@@ -374,7 +378,7 @@ def suite_data(api, game):
 def client_sources(directory, probes):
     upstream = Path(directory) / 'Reference.java'
     client = Path(directory) / 'client.ts'
-    upstream.write_text(interpolation_cases.java_imports() + 'import com.badlogic.gdx.utils.Bits; import com.badlogic.gdx.utils.Queue; import com.badlogic.gdx.utils.Queue.QueueIterator; import com.badlogic.gdx.utils.Queue.QueueIterable; import com.badlogic.gdx.utils.ObjectMap; import com.badlogic.gdx.utils.ObjectIntMap; import com.badlogic.gdx.utils.ObjectFloatMap; import com.badlogic.gdx.utils.IntMap; import com.badlogic.gdx.utils.IntIntMap; import com.badlogic.gdx.utils.IntFloatMap; import com.badlogic.gdx.utils.Array; ' + contracts_cases.java_imports() + records_cases.java_imports() + 'import com.badlogic.gdx.graphics.Color; ' + 'import com.badlogic.gdx.math.WindowedMean; import com.badlogic.gdx.math.FloatCounter; import com.badlogic.gdx.math.MathUtils; import com.badlogic.gdx.math.Circle; import com.badlogic.gdx.math.Ellipse; import com.badlogic.gdx.math.GridPoint2; import com.badlogic.gdx.math.GridPoint3; import com.badlogic.gdx.graphics.GL20; import com.badlogic.gdx.graphics.GL30; import com.badlogic.gdx.graphics.GL31; import com.badlogic.gdx.graphics.GL32; import com.badlogic.gdx.math.Vector2; import com.badlogic.gdx.math.Vector3; import com.badlogic.gdx.math.Rectangle; import com.badlogic.gdx.utils.CharArray; import com.badlogic.gdx.utils.BooleanArray; import com.badlogic.gdx.utils.IntArray; import com.badlogic.gdx.utils.FloatArray; import com.badlogic.gdx.utils.ByteArray; import com.badlogic.gdx.utils.ShortArray; class Reference {\n' + ''.join(bits_cases.helpers('java')) + ''.join(vector_cases.helpers('java')) + ''.join(queue_cases.helpers('java')) + ''.join(counter_cases.helpers('java')) + interpolation_cases.helpers('java') + arrays_cases.helpers('java') + geometry_cases.helpers('java') + contracts_cases.helpers('java') + collections_cases.helpers('java') + array_extra_cases.helpers('java') + color_cases.helpers('java') + records_cases.helpers('java') + object_array_cases.helpers('java') + 'public static void main(String[] args) {\n'
+    upstream.write_text(interpolation_cases.java_imports() + 'import com.badlogic.gdx.utils.Bits; import com.badlogic.gdx.utils.Queue; import com.badlogic.gdx.utils.Queue.QueueIterator; import com.badlogic.gdx.utils.Queue.QueueIterable; import com.badlogic.gdx.utils.ObjectMap; import com.badlogic.gdx.utils.ObjectIntMap; import com.badlogic.gdx.utils.ObjectFloatMap; import com.badlogic.gdx.utils.IntMap; import com.badlogic.gdx.utils.IntIntMap; import com.badlogic.gdx.utils.IntFloatMap; import com.badlogic.gdx.utils.Array; ' + contracts_cases.java_imports() + records_cases.java_imports() + 'import com.badlogic.gdx.graphics.Color; ' + 'import com.badlogic.gdx.math.WindowedMean; import com.badlogic.gdx.math.FloatCounter; import com.badlogic.gdx.math.MathUtils; import com.badlogic.gdx.math.Circle; import com.badlogic.gdx.math.Ellipse; import com.badlogic.gdx.math.GridPoint2; import com.badlogic.gdx.math.GridPoint3; import com.badlogic.gdx.graphics.GL20; import com.badlogic.gdx.graphics.GL30; import com.badlogic.gdx.graphics.GL31; import com.badlogic.gdx.graphics.GL32; import com.badlogic.gdx.math.Vector2; import com.badlogic.gdx.math.Vector3; import com.badlogic.gdx.math.Rectangle; import com.badlogic.gdx.utils.CharArray; import com.badlogic.gdx.utils.BooleanArray; import com.badlogic.gdx.utils.IntArray; import com.badlogic.gdx.utils.FloatArray; import com.badlogic.gdx.utils.ByteArray; import com.badlogic.gdx.utils.ShortArray; class Reference {\n' + ''.join(bits_cases.helpers('java')) + ''.join(vector_cases.helpers('java')) + ''.join(queue_cases.helpers('java')) + ''.join(unicode_cases.helpers('java')) + ''.join(counter_cases.helpers('java')) + interpolation_cases.helpers('java') + arrays_cases.helpers('java') + geometry_cases.helpers('java') + contracts_cases.helpers('java') + collections_cases.helpers('java') + array_extra_cases.helpers('java') + color_cases.helpers('java') + records_cases.helpers('java') + object_array_cases.helpers('java') + 'public static void main(String[] args) {\n'
                         + ''.join(f'probeBatch{i}();\n' for i in range(0, len(probes), 200)) + '}\n' + ''.join('static void probeBatch' + str(i) + '() {\n' + ''.join(f'System.out.println({expr});\n' for _, _, expr in probes[i:i+200]) + '}\n' for i in range(0, len(probes), 200)) + '}\n')
     client.write_text('import {print} from "ziran";\n'
                       + f'import {{Vector2, Rectangle}} from "{ROOT}/modules/gdx/gdx.c";\n'
@@ -387,14 +391,14 @@ def client_sources(directory, probes):
                       + f'import {{Bits, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
-                      + ''.join(bits_cases.helpers('typescript')) + ''.join(vector_cases.helpers('typescript')) + ''.join(queue_cases.helpers('typescript')) + ''.join(counter_cases.helpers('typescript')) + interpolation_cases.helpers('typescript') + arrays_cases.helpers('typescript') + geometry_cases.helpers('typescript') + collections_cases.helpers('typescript') + array_extra_cases.helpers('typescript') + contracts_cases.helpers('typescript') + color_cases.helpers('typescript') + records_cases.helpers('typescript') + object_array_cases.helpers('typescript')
+                      + ''.join(bits_cases.helpers('typescript')) + ''.join(vector_cases.helpers('typescript')) + ''.join(queue_cases.helpers('typescript')) + ''.join(unicode_cases.helpers('typescript')) + ''.join(counter_cases.helpers('typescript')) + interpolation_cases.helpers('typescript') + arrays_cases.helpers('typescript') + geometry_cases.helpers('typescript') + collections_cases.helpers('typescript') + array_extra_cases.helpers('typescript') + contracts_cases.helpers('typescript') + color_cases.helpers('typescript') + records_cases.helpers('typescript') + object_array_cases.helpers('typescript')
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client
 
 
 def additional_inputs():
     """Actual web/byte dependencies omitted by the historical site capture."""
-    paths = {HERE.parent / 'portable.ts', ROOT / 'tools/native-env'}
+    paths = {HERE.parent / 'portable.ts', ROOT / 'tools/native-env', ROOT / 'modules/text/ziran_text.h'}
     for directory in ['src/platform/web', 'tools/web', 'modules/bytes']:
         paths.update(path for path in (ROOT / directory).rglob('*')
                      if path.is_file() and not any(part in {'.git', 'build', 'node_modules', '__pycache__'}

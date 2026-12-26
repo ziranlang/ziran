@@ -20,6 +20,8 @@ def collection_or_vector_sources(directory, probes, cases):
     ts = directory / 'client.ts'
     if cases is suite.bits_cases:
         imports = [('com.badlogic.gdx.utils.Bits', 'collections.c')]
+    elif cases is suite.unicode_cases:
+        imports = [('com.badlogic.gdx.utils.CharArray', 'arrays.c')]
     elif cases is suite.queue_cases:
         imports = [('com.badlogic.gdx.utils.Queue', 'collections.c'),
                    ('com.badlogic.gdx.utils.Queue.QueueIterator', 'collections.c'),
@@ -68,14 +70,17 @@ def inputs():
     for directory in (ROOT / 'modules/gdx', suite.HERE):
         paths.extend(p for p in directory.iterdir() if p.suffix in {
             '.py', '.java', '.json', '.c', '.h', '.ts', '.bindings'})
-    paths.append(Path(__file__).resolve())
+    paths.extend([Path(__file__).resolve(), ROOT / 'modules/text/ziran_text.h',
+                  ROOT / 'modules/bytes/ieee754.h', ROOT / 'modules/math/ziran_vector.h',
+                  ROOT / 'modules/math/ziran_vector3.h', ROOT / 'modules/ui/components.h'])
     return {str(p.relative_to(ROOT)): digest(p) for p in sorted(paths)}
 
 
 def measure(directory, scope, rounds):
     jar = suite.reference()
     before = inputs()
-    groups = {'Bits': suite.bits_cases, 'vector extensions': suite.vector_cases, 'Queue': suite.queue_cases}
+    groups = {'Bits': suite.bits_cases, 'vector extensions': suite.vector_cases, 'Queue': suite.queue_cases,
+              'CharArray Unicode': suite.unicode_cases}
     if scope in groups:
         cases = groups[scope]
         probes = list(cases.cases())
@@ -131,6 +136,7 @@ def main():
     group.add_argument('--bits', dest='scope', action='store_const', const='Bits')
     group.add_argument('--vectors', dest='scope', action='store_const', const='vector extensions')
     group.add_argument('--queue', dest='scope', action='store_const', const='Queue')
+    group.add_argument('--unicode', dest='scope', action='store_const', const='CharArray Unicode')
     parser.set_defaults(scope='all executable probes')
     parser.add_argument('--rounds', type=int, default=6)
     parser.add_argument('--output', type=Path)

@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Desktop click targets show a hand over nested icons and labels, and text fields show an insertion cursor.
 - Android foreground services can keep app timers running while the window is hidden.
 - Desktop apps keep running when an update replaces their native libraries.
 - Wrapped rows keep their captions and images when earlier items stretch to match a taller neighbor.

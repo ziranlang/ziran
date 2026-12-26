@@ -1,4 +1,6 @@
 #include "pointer.h"
+#include "choice.h"
+#include "range.h"
 #include "scene3d.h"
 #include "dialog.h"
 #include "select.h"
@@ -120,6 +122,23 @@ int ui_pointer_cursor(const UiPointer *p, const Bundle *b) {
       if (s->flags & STYLE_CURSOR) {
         return s->cursor;
       }
+    }
+  }
+  /* Follow the same hit path as click bubbling, after inherited cursor styles.
+   * A disabled control or editor inside a clickable card owns its own cursor. */
+  for (int i = deepest; i >= 0; i = b->node[i].parent) {
+    const Node *n = &b->node[i];
+    if (ui_node_flag(n, SEM_DISABLED) || ui_node_flag(n, SEM_ARIA_DISABLED) ||
+        !ui_dialog_pointer_allows(b, i)) {
+      return CURSOR_AUTO;
+    }
+    if (n->tag == UI_TAG_textarea || (n->tag == UI_TAG_input && !choice_kind(n) &&
+                                      !range_kind(n) && !ui_form_submit_button(b, i))) {
+      return CURSOR_TEXT;
+    }
+    if (n->event != EVENT_ENTRY || n->opener || ui_form_control(n) ||
+        ui_node_web_link(n)) {
+      return CURSOR_POINTER;
     }
   }
   return deepest >= 0 && ui_selectable(b, deepest) && b->node[deepest].text_length

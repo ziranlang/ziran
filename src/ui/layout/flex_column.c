@@ -157,12 +157,41 @@ static void fit_width(Bundle *b, int index, int align, int column, float size, i
   }
 }
 
+/* The final pass gives each child a definite height. A plain block or
+ * single centered row whose height did not change already has its final
+ * geometry unless a child can resolve a percentage or start stretching. */
+static int final_at_measured_height(const Bundle *b, const Node *node) {
+  const Style *s = &b->style[node->style_id];
+  if (layout_node_kind(b, node) != ELEM_BLOCK || s->aspect_ratio > 0 ||
+      s->position != POSITION_STATIC || node->select_rows || s->old_box ||
+      s->basis_mode == STYLE_CONTENT || node->inline_object) {
+    return 0;
+  }
+  int row = s->display == STYLE_DISPLAY_FLEX;
+  if (row ? (s->wrap ||
+             (s->direction != FLEX_ROW && s->direction != FLEX_ROW_REVERSE) ||
+             layout_text_parted(node, s))
+          : (s->display != STYLE_DISPLAY_DEFAULT &&
+             s->display != STYLE_DISPLAY_BLOCK)) {
+    return 0;
+  }
+  int align = (s->flags & STYLE_ALIGN) ? s->align : ALIGN_STRETCH;
+  for (int i = 0; i < node->nkids; i++) {
+    const Style *child = &b->style[b->node[node->kids[i]].style_id];
+    if (((child->flags & STYLE_HEIGHT) && child->height_mode == STYLE_PERCENT) ||
+        (row && (child->align_self ? child->align_self : align) == ALIGN_STRETCH)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int cw,
                        int cy, unsigned long color, float size, int font, int weight,
                        int italic, int fixed_h) {
   const int most = n->nkids;
   int *kids = layout_items(most, 4 * sizeof *kids), *heights = kids + most;
-  int *margins = heights + most, *sizes = margins + most;
+  int *bottoms = heights + most, *sizes = bottoms + most;
   LayoutMark *marks = layout_items(2 * most, sizeof *marks), *ends = marks + most,
              start = layout_scene_mark(b);
   int count = 0, gap = (st->flags & STYLE_GAP) ? st->row_gap : 0, ycur = 0,
@@ -184,15 +213,14 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
   int edges_y = layout_box_edges_y(st, dp, 0);
   int height = fixed_h >= 0 ? layout_limit_height(st, fixed_h, edges_y) : -1;
   int basis_available = fixed_h >= 0 ? height - padding : -1;
-  int changed = 0;
+  int changed = 0, prefix = count;
   for (int i = 0; i < count; i++) {
     Node *child = &b->node[kids[i]];
     Style *cs = &b->style[child->style_id];
     int dm, dp;
     float ds;
     layout_elem_defaults(child->tag, &dm, &dp, &ds);
-    margins[i] = (cs->flags & STYLE_MARGIN) ? cs->margin[0] + cs->margin[2] : dm * 2;
-    margin_sum += margins[i];
+    margin_sum += (cs->flags & STYLE_MARGIN) ? cs->margin[0] + cs->margin[2] : dm * 2;
     if (i) {
       ycur += gap;
     }
@@ -201,6 +229,9 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
        just once, at its allocated height, even when that height is zero. */
     if (fixed_h >= 0 && definite_basis(cs, basis_available) && !natural_minimum(cs)) {
       heights[i] = 0;
+      if (!changed) {
+        prefix = i;
+      }
       changed = 1;
       continue;
     }
@@ -216,6 +247,7 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     *cs = saved;
     ends[i] = layout_scene_mark(b);
     heights[i] = child->h;
+    bottoms[i] = ycur;
   }
   if (fixed_h < 0) {
     for (int i = 0; i < count; i++) {
@@ -247,9 +279,16 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     changed |= sizes[i] != heights[i];
   }
   if (changed) {
-    layout_scene_restore(b, start);
-    ycur = 0;
-    for (int i = 0; i < count; i++) {
+    /* Keep the leading measurements in paint order. The first deferred or
+     * resized item invalidates every later origin and paint range. */
+    int first = 0;
+    while (first < prefix && sizes[first] == heights[first] &&
+           final_at_measured_height(b, &b->node[kids[first]])) {
+      first++;
+    }
+    layout_scene_restore(b, first ? ends[first - 1] : start);
+    ycur = first ? bottoms[first - 1] : 0;
+    for (int i = first; i < count; i++) {
       Style *cs = &b->style[b->node[kids[i]].style_id], saved = *cs;
       cs->flags |= STYLE_HEIGHT;
       cs->height_mode = STYLE_BORDER_PX;

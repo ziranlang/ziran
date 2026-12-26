@@ -139,3 +139,11 @@ vector math, numeric field accessors and IEEE-754 representation from
 `modules/bytes`. The tests write a value just outside binary32's consecutive
 integer range to every component, compare every axis coordinate and identity,
 and mutate constructor and setter input arrays to verify independent storage.
+
+The Apache-2.0 `com/badlogic/gdx/utils/Queue.java` from the 1.14.2 source JAR
+specifies a circular array, logical indexing, value and identity comparisons,
+and an alternating iterator pair. The adapter uses portable arrays and their
+overlap-safe `copyWithin` operation, plus the map adapter's Java equality and
+hash functions. The probes exercise wrapped and full queues, growth and clear,
+null entries, invalid indices, independent iterators, nested invalidation and
+removal during traversal. They leave both typed-storage constructors untested.

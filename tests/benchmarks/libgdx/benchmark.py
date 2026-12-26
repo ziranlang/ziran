@@ -20,6 +20,11 @@ def collection_or_vector_sources(directory, probes, cases):
     ts = directory / 'client.ts'
     if cases is suite.bits_cases:
         imports = [('com.badlogic.gdx.utils.Bits', 'collections.c')]
+    elif cases is suite.queue_cases:
+        imports = [('com.badlogic.gdx.utils.Queue', 'collections.c'),
+                   ('com.badlogic.gdx.utils.Queue.QueueIterator', 'collections.c'),
+                   ('com.badlogic.gdx.utils.Queue.QueueIterable', 'collections.c'),
+                   ('com.badlogic.gdx.math.GridPoint2', 'geometry.c')]
     else:
         imports = [('com.badlogic.gdx.math.Vector2', 'gdx.c'), ('com.badlogic.gdx.math.Vector3', 'vector3.c')]
     java.write_text(''.join(f'import {name};\n' for name, _ in imports) + 'class Reference {\n'
@@ -70,8 +75,9 @@ def inputs():
 def measure(directory, scope, rounds):
     jar = suite.reference()
     before = inputs()
-    if scope in ('Bits', 'vector extensions'):
-        cases = suite.bits_cases if scope == 'Bits' else suite.vector_cases
+    groups = {'Bits': suite.bits_cases, 'vector extensions': suite.vector_cases, 'Queue': suite.queue_cases}
+    if scope in groups:
+        cases = groups[scope]
         probes = list(cases.cases())
         java, ts = collection_or_vector_sources(directory, probes, cases)
     elif scope == 'interpolation and counters':
@@ -124,6 +130,7 @@ def main():
     group.add_argument('--math-extensions', dest='scope', action='store_const', const='interpolation and counters')
     group.add_argument('--bits', dest='scope', action='store_const', const='Bits')
     group.add_argument('--vectors', dest='scope', action='store_const', const='vector extensions')
+    group.add_argument('--queue', dest='scope', action='store_const', const='Queue')
     parser.set_defaults(scope='all executable probes')
     parser.add_argument('--rounds', type=int, default=6)
     parser.add_argument('--output', type=Path)

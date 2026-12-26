@@ -885,8 +885,21 @@ export class Engine {
           stack = [];
           break;
         }
+        case 0xfe: {
+          // Linked C libraries can use Wasm atomics even in a single-threaded
+          // engine. Preserve the operation and forget facts across the barrier.
+          const which = reader.unsigned();
+          if (which === 3) {
+            reader.skipNumber(); // atomic.fence has one reserved zero byte.
+          } else if (which <= 2 || (which >= 0x10 && which <= 0x4e)) {
+            reader.memory();
+          } else {
+            throw Error(`unexpected atomic instruction ${which}`);
+          }
+          stack = [];
+          break;
+        }
         case 0xfd:
-        case 0xfe:
           throw Error(`this engine has an unexpected instruction ${op}`);
         default:
           if (op >= 0x28 && op <= 0x35) {

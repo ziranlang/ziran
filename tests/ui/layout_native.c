@@ -186,6 +186,30 @@ int main(int argc, char **argv) {
   assert(zx_ui.bundle->nlines == icon_lines);
   icon_style->display = STYLE_DISPLAY_FLEX;
   bundle_layout_all(zx_ui.bundle);
+  /* No paint depends on the parent color. Revealing an inherited color
+   * halfway through must resume the original transition on its timeline. */
+  Style *icon_child = &zx_ui.bundle->style[find("icon-box")->style_id];
+  double start_motion = zx_frame_clock();
+  assert(!zx_ui_motion_pending());
+  icon_style->color = 0xffffff;
+  zx_ui_motion_refresh(start_motion);
+  assert(!zx_ui_motion_pending());
+  icon_child->flags &= ~(unsigned)STYLE_COLOR;
+  icon_style->color = 0xffffff;
+  zx_ui_motion_refresh(start_motion + 500);
+  assert(zx_ui_motion_pending());
+  assert(icon_style->color != 0 && icon_style->color != 0xffffff);
+  assert(zx_ui_motion_sample(start_motion + 1000));
+  assert(icon_style->color == 0xffffff && !zx_ui_motion_pending());
+  icon_child->flags |= STYLE_COLOR;
+  icon_style->outline = 2;
+  icon_style->outline_css.set |= 2;
+  icon_style->color = 0;
+  zx_ui_motion_refresh(start_motion + 1100);
+  assert(zx_ui_motion_pending());
+  assert(zx_ui_motion_sample(start_motion + 2200));
+  icon_style->outline = 0;
+  icon_style->outline_css.set &= ~2;
   Node *stage = find("stage"), *empty = find("empty");
   assert(empty->w == 120 && empty->h == 60);
   assert(find("icon")->w == 16 && find("icon")->h == 16);

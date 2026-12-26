@@ -509,6 +509,39 @@ static void window_checks(void) {
   }
 }
 
+/* A busy UI can publish a glide several hundred milliseconds after its
+ * frame time. The next second of motion should still be available. */
+static void delayed_glide_check(void) {
+  zx_ui_pan_reset();
+  ScrollBox *list = node("list")->scroll;
+  list->y = 0;
+  zx_ui_update();
+  const Node *n = node("list");
+  int x = n->x + 10, y = n->y + 40;
+  zx_ui_pointer_down(x, y, "touch");
+  zx_ui_pan_finger(9, x, y);
+  zx_ui_pan(0, 1);
+  double released = zx_frame_clock() - 600;
+  zx_ui_pan_seen(released);
+  int origin = list->y;
+  zx_ui_pan_end(0, 4000, 50, 1);
+  zx_ui_pointer_up(x, y, 0);
+  zx_ui_frame(released + 100);
+  const AppSlide *slide;
+  assert(zx_ui_pan_ahead(&slide) == 1);
+  const AppPose *poses = slide->pose;
+  assert(poses[0].time == released + 100 && poses[0].transform[5] == 0);
+  double sample = poses[0].time + 1250;
+  assert(poses[slide->count - 1].time >= sample);
+  Glide expected;
+  ui_glide_start(&expected, released, 1, GLIDE_FRICTION, origin, 4000, INT_MIN, INT_MAX,
+                 0);
+  assert(ui_glide_move(&expected, sample));
+  AppPose at = app_motion_at(poses, slide->count, sample);
+  assert(list->y - lroundf(at.transform[5]) == expected.place);
+  zx_ui_pan_reset();
+}
+
 static void glide_checks(void) {
   /* android.widget.OverScroller at 160 pixels an inch: 2,000 pixels a second go
    * 647 pixels in 924 ms, 4,000 go 2,156 in 1,540. */
@@ -667,6 +700,7 @@ static void glide_checks(void) {
   reader_checks();
   bar_checks();
   window_checks();
+  delayed_glide_check();
 }
 
 /* Speed in display pixels a second at which plain contents glide by WAY of them. */

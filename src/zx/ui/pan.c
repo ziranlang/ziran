@@ -1035,9 +1035,18 @@ void zx_ui_pan_seen(double time) {
   }
 }
 
-/* The window moves gliding contents on by itself while the program is busy, for this
- * many display frames at most. */
-enum { AHEAD_FRAMES = 60, AHEAD_SLIDES = 4 };
+enum { SLIDE_HZ = 60, MAX_SLIDE_FRAMES = 2 * SLIDE_HZ, AHEAD_SLIDES = 4 };
+
+/* Keep a second of motion ahead of publication. A late layout has already
+ * spent some of the curve, but an intervening touch can still stop it there.
+ * Preserve those samples too, up to one extra second. */
+static int slide_frames(double scene_time) {
+  double elapsed = (zx_frame_clock() - scene_time) * SLIDE_HZ / 1000;
+  if (elapsed < 1) {
+    return SLIDE_HZ;
+  }
+  return SLIDE_HZ + (int)fmin(ceil(elapsed), MAX_SLIDE_FRAMES - SLIDE_HZ);
+}
 
 static AppSlide slide_of(const ScrollBox *box, const AppPose *pose, int count) {
   const Node *node = &zx_ui.bundle->node[box->index];
@@ -1066,9 +1075,10 @@ static int slide_on(AppSlide *slide, AppPose *pose, const ScrollBox *box, int do
   int kept = 0;
   pose[0] = (AppPose){
       .time = zx_ui.scene_time, .transform = {1, 0, 0, 1, 0, 0}, .opacity = 1};
-  for (int i = 1, running = 1; i <= AHEAD_FRAMES && running; i++) {
+  int frames = slide_frames(pose[0].time);
+  for (int i = 1, running = 1; i <= frames && running; i++) {
     pose[i] = pose[0];
-    pose[i].time += i * 1000.0 / 60;
+    pose[i].time += i * 1000.0 / SLIDE_HZ;
     if (pose[i].time < curve.since) {
       continue;
     }
@@ -1114,7 +1124,7 @@ static int slide_held(AppSlide *slide, AppPose *pose) {
 
 int zx_ui_pan_ahead(const AppSlide **slides) {
   static AppSlide slide[AHEAD_SLIDES];
-  static AppPose pose[AHEAD_SLIDES][AHEAD_FRAMES + 1];
+  static AppPose pose[AHEAD_SLIDES][MAX_SLIDE_FRAMES + 1];
   int count = 0;
   *slides = slide;
   if ((pan.held || pan.releasing) && (pan.axis == DOWN || pan.axis == ACROSS) &&

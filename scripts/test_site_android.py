@@ -57,6 +57,21 @@ class AndroidShards(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'duplicate Android batch'):
             site_android.check_evidence(report)
 
+    def test_protected_field_requires_a_pinned_package_reader(self):
+        key = 'android/icu/util/Calendar#ONE_HOUR:I'
+        packages = {key: 'android.icu.util'}
+        digest = 'a' * 64
+        probe = dict(fields=[key], bootclasspath=digest,
+                     package_sources={'android.icu.util.Reader': 'b' * 64})
+        site_android.check_readers(probe, packages, digest)
+        for change in (dict(package_sources={}), dict(bootclasspath='wrong'),
+                       dict(package_sources={'android.view.Reader': 'b' * 64}),
+                       dict(package_sources={'android.icu.util.Reader': 'bad'})):
+            with self.assertRaisesRegex(ValueError, 'package readers'):
+                site_android.check_readers(dict(probe, **change), packages, digest)
+        with self.assertRaisesRegex(ValueError, 'access package'):
+            site_android.check_readers(probe, {key: 'android.view'}, digest)
+
     def test_measured_report_round_trip(self):
         report = site_android.read_report()
         with tempfile.TemporaryDirectory() as scratch:

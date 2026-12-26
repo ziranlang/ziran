@@ -38,6 +38,22 @@ def check_enum(row, inventory):
         raise ValueError('Unsupported Android enum member')
 
 
+def check_readers(probe, packages, jar_digest):
+    readers = probe.get('package_sources', {})
+    required = {packages[key] for key in probe['fields'] if key in packages}
+    if not required and not readers:
+        return
+    for key in probe['fields']:
+        owner = key.partition('#')[0]
+        if packages.get(key) != owner.rpartition('/')[0].replace('/', '.'):
+            raise ValueError('Incorrect Android field access package')
+    if (not required or probe.get('bootclasspath') != jar_digest
+            or {name.rpartition('.')[0] for name in readers} != required
+            or len(readers) != len(required)
+            or not all(re.fullmatch(r'[0-9a-f]{64}', value) for value in readers.values())):
+        raise ValueError('Missing or inconsistent Android package readers')
+
+
 def check_evidence(report):
     # Preserve the entire inventory, including the identity of untested rows.
     entries = [[r['id'], r['name'], r['kind']] for r in report['results']]
@@ -84,7 +100,9 @@ def read_report():
     probed = [field for probe in report['probes'] for field in probe['fields']]
     types, enums = [], []
     loader = measurement.get('android_inputs', {}).get('SdkProbeLoader.java')
+    packages = {r['id']: r['access_package'] for r in rows if r.get('access_package')}
     for probe in report['probes']:
+        check_readers(probe, packages, pin['sha256'])
         if 'types' in probe or 'enums' in probe:
             key = 'types' if 'types' in probe else 'enums'
             if (probe['fields'] or not probe[key] or ('types' in probe and 'enums' in probe)
@@ -155,7 +173,7 @@ def content(report, scorecard, explorer):
                  'Constructors, methods and other fields remain untested.')
     return (f'<section id="android"><h1>Android APIs</h1><div class="standards-grid">{card}</div>'
             '<p>Passing entries match the pinned Android SDK in ZX, native and portable execution. '
-            'Probes exercise public compile-time constants, including shared Java fields when selected. '
+            'Probes exercise compile-time constants, including shared Java fields when selected. '
             f'{types}{remaining}</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">API kind</th>'
             '<th scope="col">Passed</th><th scope="col">Failing</th><th scope="col">Untested</th>'

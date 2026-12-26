@@ -87,7 +87,34 @@ function timed(type: string, x: Expr) {
   ];
 }
 
+function abstractZone(name: string, arg: Expr) {
+  const call = method(variable("baseZone"), name, arg);
+  return probe(
+    `tzinfo.${name}`,
+    expr(
+      "type(failure).__name__",
+      "failure.kind",
+      "failure.kind",
+      'zx_get(failure,"kind")'
+    ),
+    [
+      assign("baseZone", dt("tzinfo")),
+      expr(
+        `try:\n        ${call.py}\n    except Exception as error:\n        failure = error`,
+        `let failure: any; try { ${call.ts}; } catch (error: any) { failure = error; }`,
+        `local ok,failure=pcall(baseZone.${name},${arg.lua})`,
+        `Value failure=zx_get(zxv_protect(zx_call(fn(partial),zx_get(baseZone,"${name}"),${arg.c})),1);`
+      )
+    ]
+  );
+}
+
 export const datetimeCases = [
+  ...["dst", "utcoffset", "tzname"].map((name) => abstractZone(name, instant)),
+  abstractZone(
+    "fromutc",
+    dt("datetime", 2024, 2, 29, 12, 0, 0, 0, variable("baseZone"))
+  ),
   ...["MINYEAR", "MAXYEAR"].map((k) => probe(k, cls(k))),
   probe("UTC", method(utc, "tzname", null)),
   probe("datetime", iso(instant)),

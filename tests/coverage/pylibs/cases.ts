@@ -416,7 +416,11 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
 
   datetime: {
     pyImports: ["import datetime"],
-    mods: { dt: "python-datetime/datetime.c", op: "python-itertools/operator.c" },
+    mods: {
+      dt: "python-datetime/datetime.c",
+      op: "python-itertools/operator.c",
+      fn: "python-itertools/functools.c"
+    },
     probes: [
       ...datetimeCases,
       {

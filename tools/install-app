@@ -317,6 +317,12 @@ same_revision() {
             diff -rq "$staging/assets" "$1/assets" >/dev/null 2>&1; }
 }
 
+desktop() {
+    if [ "$ui" = true ] && [ -z "${ZIRAN_APPS_ROOT:-}" ]; then
+        python3 tools/linux-desktop.py "$manifest"
+    fi
+}
+
 pointer="$app_dir/current"
 current=$(readlink "$pointer" 2>/dev/null || true)
 if [ -n "$current" ]; then
@@ -338,6 +344,7 @@ if [ -n "$current" ]; then
     if [ "$sequence" -eq "$current_seq" ]; then
         if same_revision "$revisions/$sequence"; then
             rm -rf "$staging"
+            desktop
             echo "already installed: $id api $api sequence $sequence"
             exit 0
         fi
@@ -359,4 +366,5 @@ fi
 
 ln -s "revisions/$sequence" "$link"
 mv -T "$link" "$pointer"
+desktop
 echo "installed: $id api $api sequence $sequence sha256 $digest"

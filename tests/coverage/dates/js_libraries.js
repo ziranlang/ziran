@@ -248,3 +248,30 @@ check(lux + "utc", DateTime.utc(2024, 2, 29, 23, 59, 59, 123).toISO());
 check(lux + "local", DateTime.local(2024, 3, 10, 2, 30).toISO());
 check(lux + "invalid", DateTime.invalid("test").isValid);
 check(lux + "now", DateTime.now().isValid);
+
+for (const input of ["2024-01-05T00:45:00", "2024-06-23T23:30:00"]) {
+  const dt = DateTime.fromISO(input);
+  for (const field of ["monthShort", "monthLong", "weekdayShort", "weekdayLong"]) {
+    check(proto + field, dt[field]);
+  }
+  check(proto + "toRFC2822", dt.toRFC2822());
+  check(dayId + "format", dayjs(input).format("dddd, MMMM D YYYY h:mm A"));
+}
+const invalid = DateTime.invalid("bad input", "outside range");
+check(proto + "invalidReason", invalid.invalidReason);
+check(proto + "invalidExplanation", invalid.invalidExplanation);
+check("dayjs.en", dayjs.en.months.join(","));
+check("dayjs.Ls", dayjs.Ls.en.weekdays.join(","));
+const extension = (option = 0, type = Object, factory = dayjs) => {
+  Object.assign(type.prototype, { calendarStep: option });
+  Object.assign(factory.p, { step: option });
+};
+dayjs.extend(extension, 3);
+dayjs.extend(extension, 6);
+check("dayjs.extend", dayjs("2024-05-01").calendarStep);
+check("dayjs.p", dayjs.p.step);
+check(lux + "fromISO", DateTime.fromISO("2023-02-29").isValid);
+const wall = DateTime.local(2024, 3, 10, 0, 30);
+check(proto + "hasSame", wall.hasSame(DateTime.utc(2024, 3, 10, 0, 30), "hour"));
+check(proto + "plus", wall.plus({ days: 0.5, minutes: 1.5 }).toISO());
+check(proto + "minus", wall.minus({ months: 0.5, hours: 2 }).toISO());

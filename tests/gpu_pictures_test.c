@@ -560,6 +560,54 @@ static void gliding(void) {
   assert(!take());
 }
 
+/* A drag can bring a thumbnail back before the program catches up. The
+ * replacement scene should keep those pixels on screen without a new decode. */
+static void drag_back(void) {
+  restart(1 << 20);
+  File tile = {.w = 160, .h = 90, .color = {0, 255, 0, 255}};
+  AppImage *image = add(-1, &tile, 0, 0, 64);
+  show(1, 1);
+  assert(work_off());
+  show(1, 1);
+  pixel(32, 32, 0, 255, 0);
+  int uploaded = textures;
+
+  AppPose pose = {100, {1, 0, 0, 1, 0, 0}, 1};
+  AppSlide slide = {
+      .to = 1,
+      .port = {0, 0, 128, 128},
+      .count = 1,
+      .pose = &pose,
+      .follow = {
+          .gesture = 7, .down = 1, .density = 1, .offset = 384, .most = 512, .way = 1}};
+  AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
+  app->ahead = &ahead;
+  image->y = -384;
+  show(1, 1);
+  GpuHold hold = {.finger = {{.gesture = 7, .y = 384, .time = 110}}};
+  assert(gpu_scene_move(scene, 110, &hold));
+  assert(gpu_renderer_draw(renderer, scene, 0, 0) == 1);
+  pixel(32, 32, 0, 255, 0);
+
+  app->ahead = NULL;
+  image->y = 0;
+  show(1, 1);
+  assert(!queued && decoded == 1 && textures == uploaded);
+  pixel(32, 32, 0, 255, 0);
+
+  /* Low memory still clears a distant thumbnail, even during a drag. */
+  app->ahead = &ahead;
+  image->y = -384;
+  show(1, 1);
+  gpu_pictures_trim(1, 0);
+  app->ahead = NULL;
+  image->y = 0;
+  show(1, 1);
+  assert(queued == 1 && work_off());
+  show(1, 1);
+  pixel(32, 32, 0, 255, 0);
+}
+
 /* Two lists reveal different rows at the same time. Ties between the new
  * rows use job order. The old rows are then ranked by their own slide. */
 static void opposite_slides(void) {
@@ -1138,6 +1186,7 @@ int main(void) {
   cancel_neighbours();
   nearest();
   gliding();
+  drag_back();
   opposite_slides();
   photographs();
   tiny_ones();

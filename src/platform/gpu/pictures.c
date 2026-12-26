@@ -24,6 +24,7 @@ typedef struct Picture {
   int used;         /* a scene has had it */
   int late;         /* its place was in sight before it */
   double shown;     /* when a scene first had it after that, or 0 */
+  int follows;      /* a drag can still bring this thumbnail into view */
   unsigned mounted; /* the last scene with it, or 0 before the first */
   unsigned pass;    /* the last scene that asked for it */
   float distance;   /* there, from the visible part in windows */
@@ -1077,7 +1078,12 @@ int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
   if (!p) {
     return 1;
   }
-  p->distance = p->pass == store.pass ? fminf(p->distance, near) : near;
+  if (p->pass != store.pass) {
+    p->follows = 0;
+    p->distance = near;
+  } else {
+    p->distance = fminf(p->distance, near);
+  }
   p->pass = store.pass;
   app_image_result(image, !p->failed);
   if (p->failed) {
@@ -1132,6 +1138,12 @@ int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
     gpu_builder_snap(b, box, &across, &down);
   }
   double x = box[0], y = box[1], dx = box[2] / width, dy = box[3] / height;
+  /* The scene has already culled rows outside the finger's travel. Keep
+   * small pictures in that window without asking for any extra decodes. */
+  const AppSlide *slide = gpu_builder_slide(b);
+  if (slide && slide->follow.gesture && bytes_of(p) <= 4 * GPU_THUMBNAIL_PIXELS) {
+    p->follows = 1;
+  }
   p->used = 1;
   appear(b, p, image->fade);
   int ok = gpu_builder_image(
@@ -1179,9 +1191,15 @@ static int in_scene(const Picture *p) {
 }
 
 static void drop_far(Picture *p) {
-  if (p->pass == store.last && p->distance > BEYOND && !p->paged) {
+  /* A held scene can move after capture. Give its replacement a chance to
+   * reuse a thumbnail, then evict it if that scene skipped the row. */
+  if (p->follows && p->pass == store.last) {
+    return;
+  }
+  if ((p->pass == store.last || p->follows) && p->distance > BEYOND && !p->paged) {
     drop_pixels(p);
   }
+  p->follows = 0;
 }
 
 static void drop_released(Picture *p) {

@@ -545,39 +545,52 @@ static int grid_image(void *user, GpuBuilder *b, const AppImage *im) {
 
 /* Draw each image twice, with more images than texture buckets. The second
  * pass must reuse every texture, even across collisions and scene recycling. */
-static void grid_texture_test(int count, int passes) {
+static void grid_texture_test(void) {
+  enum { Count = 513, Columns = 40, Side = 3 };
+
   char error[128];
+  GpuRenderer *renderer = gpu_renderer_create(NULL, error, sizeof error);
   App *a = calloc(1, sizeof *a);
-  GpuImage **images = calloc(count, sizeof *images);
-  assert(a && images && 2 * count <= MAX_IMAGE && 2 * count <= MAX_PAINT);
-  a->w = 128;
-  a->h = 16 * ((2 * count + 7) / 8);
-  for (int i = 0; i < count; i++) {
-    images[i] = plain(i % 256, i / 256, 0);
+  GpuImage *images[Count];
+  assert(a && renderer);
+  a->w = a->h = 128;
+  for (int i = 0; i < Count; i++) {
+    images[i] = plain(i % 256, 80 * (i / 256), 0);
+    gpu_image_renewable(images[i]);
   }
-  for (int i = 0; i < 2 * count; i++) {
+  for (int i = 0; i < 2 * Count; i++) {
     a->image[a->nimage++] = (AppImage){.bytes = encoded,
-                                       .resource = i % count,
-                                       .x = 16 * (i % 8),
-                                       .y = 16 * (i / 8),
-                                       .w = 16,
-                                       .h = 16};
+                                       .x = Side * (i % Columns),
+                                       .y = Side * (i / Columns),
+                                       .w = Side,
+                                       .h = Side};
     a->paint[a->npaint++] = (AppPaint){.kind = PaintImage, .index = i};
   }
   GpuCapture capture = {.user = images, .image = grid_image};
-  for (int pass = 0; pass < passes; pass++) {
+  int before = textures;
+  for (int pass = 0; pass < 2; pass++) {
+    for (int i = 0; i < 2 * Count; i++) {
+      a->image[i].resource = pass ? Count - 1 - i % Count : i % Count;
+    }
     GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
-    assert(s && s->texture_count == (size_t)count && s->batch_count == 2u * count);
-    for (int i = 0; i < 2 * count; i++) {
-      assert(s->textures[s->batches[i].texture].image == images[i % count]);
+    assert(s && s->texture_count == (size_t)Count && s->batch_count == 2u * Count);
+    for (int i = 0; i < 2 * Count; i++) {
+      assert(s->textures[s->batches[i].texture].image == images[a->image[i].resource]);
+    }
+    assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+    assert(textures - before == Count);
+    for (int i = 0; i < Count; i += 256) {
+      int index = a->image[i].resource;
+      pixel(Side * (i % Columns) + 1, Side * (i / Columns) + 1, index % 256,
+            80 * (index / 256), 0);
     }
     gpu_scene_destroy(s);
   }
-  for (int i = 0; i < count; i++) {
+  gpu_renderer_destroy(renderer);
+  for (int i = 0; i < Count; i++) {
     assert(images[i]->references == 1);
     gpu_image_release(images[i]);
   }
-  free(images);
   free(a);
 }
 
@@ -3102,7 +3115,7 @@ int main(void) {
   gpu_renderer_destroy(renderer);
   sliding_images_test();
   sliding_grid_test();
-  grid_texture_test(513, 2);
+  grid_texture_test();
   renewable_test();
   distance_test();
   damage_test();

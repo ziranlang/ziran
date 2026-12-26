@@ -18,8 +18,8 @@ export function kotlin(root: string, scratch: string, env: NodeJS.ProcessEnv) {
   }
   const programs = reference(dir);
   const { compiler, runner, worker, native, finish } = freeze("kotlin", root, dir, run);
-  const results = programs.flatMap(({ id, rules, input, expected }) => {
-    const source = path.join(dir, `${id}.kt`),
+  const results = programs.flatMap(({ id, rules, input, expected, script }) => {
+    const source = path.join(dir, `${id}.${script ? "kts" : "kt"}`),
       image = path.join(dir, `${id}.zx`);
     fs.writeFileSync(source, input);
     const backends: Record<string, string> = {};

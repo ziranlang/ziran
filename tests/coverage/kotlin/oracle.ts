@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
+import { remaining } from "./remaining.ts";
 import { cases } from "./cases.ts";
 
 function jar(group: string, name: string, version: string) {
@@ -30,11 +31,24 @@ export function reference(dir: string) {
     jar("org.jetbrains", "annotations", "13.0")
   ].join(path.delimiter);
   const classes = path.join(dir, "classes");
-  const sources = cases.map(([id, rules, body, decl = ""], i) => {
-    const input = `${decl}\nfun main() {\n${body}\n}\n`;
-    const file = path.join(dir, `Case${i}.kt`);
-    fs.writeFileSync(file, `package sample${i}\n${input}`);
-    return { id, rules: rules.split(" "), file, input };
+  const common = path.join(dir, "Common.kt");
+  const sources = [...cases, ...remaining].map(([id, rules, body, decl = ""], i) => {
+    const script = id === "script";
+    const input = script ? `${body}\n` : `${decl}\nfun main() {\n${body}\n}\n`;
+    const file = path.join(dir, `Case${i}.${script ? "kts" : "kt"}`);
+    const pkg = id === "headers" ? "clock.demo" : `sample${i}`;
+    if (id === "platform") {
+      fs.writeFileSync(common, `package ${pkg}\nexpect fun hour(): Int\n`);
+    }
+    const code =
+      script || id === "headers"
+        ? input
+        : input.replace(
+            /^(?:@file:[^\n]*\n)?/,
+            (header) => `${header}package ${pkg}\n`
+          );
+    fs.writeFileSync(file, code);
+    return { id, rules: rules.split(" "), file, input, script, pkg };
   });
   execFileSync(
     "java",
@@ -49,20 +63,46 @@ export function reference(dir: string) {
       stdlib,
       "-d",
       classes,
-      ...sources.map((item) => item.file)
+      "-Xmulti-platform",
+      `-Xcommon-sources=${common}`,
+      common,
+      ...sources.filter((item) => !item.script).map((item) => item.file)
     ],
     { timeout: 120000 }
   );
-  return sources.map(({ id, rules, input }, i) => {
+  const scripting = [
+    "kotlin-scripting-common",
+    "kotlin-scripting-jvm",
+    "kotlin-scripting-compiler-embeddable",
+    "kotlin-scripting-compiler-impl-embeddable"
+  ].map((name) => jar("org.jetbrains.kotlin", name, "2.2.0"));
+  return sources.map(({ id, rules, input, script, file, pkg }, i) => {
     const expected = execFileSync(
       "java",
-      ["-cp", [classes, stdlib].join(path.delimiter), `sample${i}.Case${i}Kt`],
-      { encoding: "utf8", timeout: 10000 }
+      script
+        ? [
+            "-Xmx512m",
+            "-cp",
+            [compiler, ...scripting].join(path.delimiter),
+            "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
+            "-no-stdlib",
+            "-no-reflect",
+            "-classpath",
+            [
+              stdlib,
+              jar("org.jetbrains.kotlin", "kotlin-script-runtime", "2.2.0"),
+              ...scripting
+            ].join(path.delimiter),
+            "-script",
+            file
+          ]
+        : ["-cp", [classes, stdlib].join(path.delimiter), `${pkg}.Case${i}Kt`],
+      { encoding: "utf8", timeout: 60000 }
     );
     if (!expected) {
       throw Error(`No oracle output for ${id}`);
     }
-    return { id, rules, input, expected };
+    return { id, rules, input, expected, script };
   });
 }
 

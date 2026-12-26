@@ -3,9 +3,11 @@
 import fcntl
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 from time import perf_counter_ns
 from uuid import uuid4
 
@@ -85,14 +87,23 @@ def host_runs(binaries, runner, image, native, samples):
     # private PID namespace before timing, without changing the host PID limit.
     command = ['unshare', '--user', '--map-current-user', '--pid', '--fork',
                sys.executable, __file__, str(samples), *[binaries[abi] for abi in HOST], runner, image, native]
-    return json.loads(subprocess.check_output(command, text=True, timeout=120))
+    # The reference opens relative filenames. Isolate them from the checkout
+    # and use the same fixed POSIX timezone and environment probe on every CPU.
+    env = dict(os.environ, TZ='UTC0', ZIRAN_NDK_TEST='api35')
+    env.pop('ZIRAN_NDK_ABSENT', None)
+    with tempfile.TemporaryDirectory(prefix='ndk-files-') as work:
+        result = subprocess.check_output(command, cwd=work, env=env, text=True, timeout=120)
+        if any(Path(work).iterdir()):
+            raise ValueError('NDK reference left files behind')
+    return json.loads(result)
 
 
 def moto_runs(binary, samples):
     """Use the shared physical Moto only during the explicitly requested probe."""
     serial = 'ZE2223BQZT'
     adb = ['adb', '-s', serial]
-    remote = '/data/local/tmp/ziran-ndk-' + uuid4().hex
+    work = '/data/local/tmp/ziran-ndk-' + uuid4().hex
+    remote = work + '/probe'
 
     def shell(*args):
         return subprocess.check_output([*adb, 'shell', *args], text=True, timeout=20).strip()
@@ -105,15 +116,20 @@ def moto_runs(binary, samples):
         api = int(shell('getprop', 'ro.build.version.sdk'))
         if abi != 'armeabi-v7a':
             raise RuntimeError(f'Unexpected device ABI: {abi}')
+        shell('mkdir', '-m', '700', work)
         try:
             subprocess.run([*adb, 'push', binary, remote], stdout=subprocess.DEVNULL, check=True, timeout=30)
             shell('chmod', '700', remote)
             if shell('sha256sum', remote).split()[0] != sha256(binary.read_bytes()).hexdigest():
                 raise ValueError('NDK probe changed in transit')
-            outputs, times = launches({ARM: [*adb, 'shell', remote]}, samples)
+            command = f'cd {work} && unset ZIRAN_NDK_ABSENT && TZ=UTC0 ZIRAN_NDK_TEST=api35 ./probe'
+            outputs, times = launches({ARM: [*adb, 'shell', command]}, samples)
+            shell('test', '!', '-e', work + '/first', '&&', 'test', '!', '-e', work + '/second',
+                  '&&', 'test', '!', '-e', work + '/input')
         finally:
-            shell('rm', '-f', remote)
-            shell('test', '!', '-e', remote)
+            shell('rm', '-f', remote, work + '/first', work + '/second', work + '/input')
+            shell('rmdir', work)
+            shell('test', '!', '-e', work)
     return outputs, times, dict(abi=abi, api=api, model='Moto e6 play')
 
 

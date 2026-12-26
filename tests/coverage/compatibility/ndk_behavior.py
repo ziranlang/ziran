@@ -12,6 +12,7 @@ import tempfile
 
 import ndk_conversions as conversions
 import ndk_stdio as stdio
+import ndk_process as process
 import ndk_targets as targets
 
 HERE = Path(__file__).resolve().parent
@@ -70,6 +71,7 @@ def libc_cases():
                      'wcsstr(wide, L"") == wide']
 
 
+process.register(stdio.check, stdio.WRAPPERS)
 LIBC = {**dict(libc_cases()), **conversions.MEMORY, **conversions.NUMBERS,
         **conversions.MULTIBYTE, **conversions.WIDE, **conversions.STATEFUL,
         **{name: list(checks) for name, checks in stdio.CHECKS.items()}}
@@ -178,7 +180,7 @@ def program():
     lines = ['#include <math.h>', '#include <complex.h>', '#include <stdio.h>',
              '#include <fenv.h>', '#include <inttypes.h>', '#include <stdlib.h>',
              '#include <string.h>', '#include <wchar.h>', '#include <wctype.h>',
-             *stdio.HEADERS, *stdio.WRAPPERS,
+             *stdio.HEADERS, *process.HEADERS, *stdio.WRAPPERS, *process.WRAPPERS,
              # Bionic's ctype.h defines static inlines. Request the real
              # external functions and require relocations for every call.
              '#ifdef __ANDROID__', *[f'extern int {name}(int);' for name in CTYPE],
@@ -191,7 +193,7 @@ def program():
              '  printf(" %u %u", u.words[0], u.words[1]);',
              '}', 'static void emit_complex(double complex z) {',
              '  emit(creal(z));', '  emit(cimag(z));',
-             '}', 'int main(void) {']
+             '}', 'int main(void) {', *process.OUTPUT]
     for name, args, _ in cases():
         lines.append(f'  printf("{name}");')
         for arg in args:
@@ -224,7 +226,9 @@ def digest(path):
 
 
 def parse(output):
-    rows = output.splitlines()
+    if not output.startswith(process.PREFIX):
+        raise ValueError('Unexpected NDK standard output prefix')
+    rows = output[len(process.PREFIX):].splitlines()
     if len(rows) != len(list(cases())):
         raise ValueError('Incomplete NDK behavior output')
     result = {}
@@ -299,7 +303,8 @@ def measure(inventory, samples=0, moto=False):
     command('make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run')
     headers = ROOT / 'src/compiler/frontends/c99/include'
     inputs = [COMPILER, RUNNER, Path(__file__), HERE / 'native.py', HERE / 'ndk_targets.py',
-              HERE / 'ndk_conversions.py', HERE / 'ndk_stdio.py', *sorted(headers.glob('*.h'))]
+              HERE / 'ndk_conversions.py', HERE / 'ndk_stdio.py', HERE / 'ndk_process.py',
+              *sorted(headers.glob('*.h'))]
 
     def fingerprint():
         hashes = {p.name: digest(p) for p in inputs}

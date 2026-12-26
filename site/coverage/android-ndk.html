@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 1,269 passed, 0 failing, 17,184 untested
+                Android NDK · 1,335 passed, 0 failing, 17,118 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="19.01197 276.46015"
+                stroke-dasharray="20.00078 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-19.01197"
+                stroke-dashoffset="-20.00078"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">6.9%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">7.2%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >1,269</strong
+                  >1,335</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >17,184</strong
+                  >17,118</strong
                 >
               </li>
             </ul>
@@ -229,9 +229,10 @@
           x86-64, the ZX interpreter and native compiler each run the same C99 program
           as 32-bit and 64-bit x86 static NDK references. ARMv7 runs the same static
           probe on a Moto e6 play with Android API 28. Tests include number parsing,
-          UTF-8 conversions, memory operations, file streams, formatted I/O, UTC dates,
-          floating-point state and math results converted to double. Dynamic linking and
-          Android framework behavior remain untested.
+          UTF-8 conversions, memory operations, file operations, redirected input,
+          formatted output, UTC dates, clock and signal behavior, floating-point state
+          and math results converted to double. Dynamic linking and Android framework
+          behavior remain untested.
         </p>
         <div class="table-wrap">
           <table class="inventory">
@@ -252,21 +253,21 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>423</td>
+                <td>445</td>
                 <td>0</td>
-                <td>4,241</td>
+                <td>4,219</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>423</td>
+                <td>445</td>
                 <td>0</td>
-                <td>4,214</td>
+                <td>4,192</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>423</td>
+                <td>445</td>
                 <td>0</td>
-                <td>4,153</td>
+                <td>4,131</td>
               </tr>
             </tbody>
           </table>
@@ -362,6 +363,18 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:clock@@LIBC</th>
+                <td>available and nondecreasing</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:ctime@@LIBC</th>
+                <td>UTC0 leap day and next-day normalization</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:difftime@@LIBC</th>
                 <td>-1 minus 60 · 0 minus 60 · 951782400 minus 60</td>
                 <td>Passed</td>
@@ -435,6 +448,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fopen@@LIBC</th>
+                <td>reopen, append, rename and unlink while open</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:fprintf@@LIBC</th>
                 <td>&quot;%04d:%x&quot;, -37, 175u · &quot;%04d:%x&quot;, 8, 175u</td>
                 <td>Passed</td>
@@ -471,6 +490,12 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:fread@@LIBC</th>
                 <td>1 binary pairs including NUL · 3 binary pairs including NUL</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:freopen@@LIBC</th>
+                <td>reopen, append, rename and unlink while open</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -538,8 +563,26 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getchar@@LIBC</th>
+                <td>read redirected stdin to EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getenv@@LIBC</th>
+                <td>controlled value and absent name</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:getwc@@LIBC</th>
                 <td>wide character 65 · wide character 90</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getwchar@@LIBC</th>
+                <td>read redirected stdin to EOF</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -860,6 +903,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:localtime@@LIBC</th>
+                <td>UTC0 leap day and next-day normalization</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:malloc@@LIBC</th>
                 <td>malloc(1) · malloc(7) · malloc(63)</td>
                 <td>Passed</td>
@@ -977,8 +1026,32 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:mktime@@LIBC</th>
+                <td>UTC0 leap day and next-day normalization</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:printf@@LIBC</th>
+                <td>zero-padded decimal and text, exact stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:putc@@LIBC</th>
                 <td>write and read 0 · write and read 65 · write and read 255</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:putchar@@LIBC</th>
+                <td>ASCII ! on stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:puts@@LIBC</th>
+                <td>ok followed by newline on stdout</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -998,14 +1071,38 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:raise@@LIBC</th>
+                <td>deliver SIGINT to handler, then ignore and restore</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:realloc@@LIBC</th>
                 <td>realloc(p, 3) · realloc(p, 8) · realloc(p, 32)</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:remove@@LIBC</th>
+                <td>reopen, append, rename and unlink while open</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:rename@@LIBC</th>
+                <td>reopen, append, rename and unlink while open</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:rewind@@LIBC</th>
                 <td>1 binary pairs including NUL · 3 binary pairs including NUL</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:scanf@@LIBC</th>
+                <td>redirected stdin, two conversions and trailing delimiter</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1026,6 +1123,12 @@
                 <td>
                   _IONBF and round trip · _IOFBF and round trip · _IOLBF and round trip
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:signal@@LIBC</th>
+                <td>deliver SIGINT to handler, then ignore and restore</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1325,6 +1428,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:time@@LIBC</th>
+                <td>time pointer equals return value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:tmpfile@@LIBC</th>
                 <td>1 binary pairs including NUL · 3 binary pairs including NUL</td>
                 <td>Passed</td>
@@ -1424,6 +1533,18 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:vprintf@@LIBC</th>
+                <td>signed decimal and hex, exact stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:vscanf@@LIBC</th>
+                <td>redirected stdin, two conversions and trailing delimiter</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:vsnprintf@@LIBC</th>
                 <td>
                   &quot;%04d:%x&quot;, -37, 175u · &quot;%04d:%x&quot;, 8, 175u ·
@@ -1460,6 +1581,12 @@
                   &quot;%d:%x&quot; on &quot;-37:Af&quot; · &quot;%d:%x&quot; on
                   &quot;8:q&quot; · &quot;%d:%x&quot; on &quot;x:1&quot;
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:vwscanf@@LIBC</th>
+                <td>redirected stdin, two conversions and trailing delimiter</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1824,6 +1951,12 @@
                 <td>
                   wmemset(wide, 937, 0) · wmemset(wide, 937, 1) · wmemset(wide, 937, 4)
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:wscanf@@LIBC</th>
+                <td>redirected stdin, two conversions and trailing delimiter</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -3509,6 +3642,18 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:clock@@LIBC</th>
+                <td>available and nondecreasing</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:ctime@@LIBC</th>
+                <td>UTC0 leap day and next-day normalization</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:difftime@@LIBC</th>
                 <td>-1 minus 60 · 0 minus 60 · 951782400 minus 60</td>
                 <td>Passed</td>
@@ -3582,6 +3727,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:fopen@@LIBC</th>
+                <td>reopen, append, rename and unlink while open</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:fprintf@@LIBC</th>
                 <td>&quot;%04d:%x&quot;, -37, 175u · &quot;%04d:%x&quot;, 8, 175u</td>
                 <td>Passed</td>
@@ -3618,6 +3769,12 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:fread@@LIBC</th>
                 <td>1 binary pairs including NUL · 3 binary pairs including NUL</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:freopen@@LIBC</th>
+                <td>reopen, append, rename and unlink while open</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -3685,8 +3842,26 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:getchar@@LIBC</th>
+                <td>read redirected stdin to EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getenv@@LIBC</th>
+                <td>controlled value and absent name</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:getwc@@LIBC</th>
                 <td>wide character 65 · wide character 90</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getwchar@@LIBC</th>
+                <td>read redirected stdin to EOF</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4007,6 +4182,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:localtime@@LIBC</th>
+                <td>UTC0 leap day and next-day normalization</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:malloc@@LIBC</th>
                 <td>malloc(1) · malloc(7) · malloc(63)</td>
                 <td>Passed</td>
@@ -4124,8 +4305,32 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:mktime@@LIBC</th>
+                <td>UTC0 leap day and next-day normalization</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:printf@@LIBC</th>
+                <td>zero-padded decimal and text, exact stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:putc@@LIBC</th>
                 <td>write and read 0 · write and read 65 · write and read 255</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:putchar@@LIBC</th>
+                <td>ASCII ! on stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:puts@@LIBC</th>
+                <td>ok followed by newline on stdout</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4145,14 +4350,38 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:raise@@LIBC</th>
+                <td>deliver SIGINT to handler, then ignore and restore</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:realloc@@LIBC</th>
                 <td>realloc(p, 3) · realloc(p, 8) · realloc(p, 32)</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:remove@@LIBC</th>
+                <td>reopen, append, rename and unlink while open</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:rename@@LIBC</th>
+                <td>reopen, append, rename and unlink while open</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:rewind@@LIBC</th>
                 <td>1 binary pairs including NUL · 3 binary pairs including NUL</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:scanf@@LIBC</th>
+                <td>redirected stdin, two conversions and trailing delimiter</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4173,6 +4402,12 @@
                 <td>
                   _IONBF and round trip · _IOFBF and round trip · _IOLBF and round trip
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:signal@@LIBC</th>
+                <td>deliver SIGINT to handler, then ignore and restore</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4472,6 +4707,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:time@@LIBC</th>
+                <td>time pointer equals return value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:tmpfile@@LIBC</th>
                 <td>1 binary pairs including NUL · 3 binary pairs including NUL</td>
                 <td>Passed</td>
@@ -4571,6 +4812,18 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:vprintf@@LIBC</th>
+                <td>signed decimal and hex, exact stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:vscanf@@LIBC</th>
+                <td>redirected stdin, two conversions and trailing delimiter</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:vsnprintf@@LIBC</th>
                 <td>
                   &quot;%04d:%x&quot;, -37, 175u · &quot;%04d:%x&quot;, 8, 175u ·
@@ -4607,6 +4860,12 @@
                   &quot;%d:%x&quot; on &quot;-37:Af&quot; · &quot;%d:%x&quot; on
                   &quot;8:q&quot; · &quot;%d:%x&quot; on &quot;x:1&quot;
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:vwscanf@@LIBC</th>
+                <td>redirected stdin, two conversions and trailing delimiter</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4971,6 +5230,12 @@
                 <td>
                   wmemset(wide, 937, 0) · wmemset(wide, 937, 1) · wmemset(wide, 937, 4)
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:wscanf@@LIBC</th>
+                <td>redirected stdin, two conversions and trailing delimiter</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6656,6 +6921,18 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:clock@@LIBC</th>
+                <td>available and nondecreasing</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ctime@@LIBC</th>
+                <td>UTC0 leap day and next-day normalization</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:difftime@@LIBC</th>
                 <td>-1 minus 60 · 0 minus 60 · 951782400 minus 60</td>
                 <td>Passed</td>
@@ -6729,6 +7006,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:fopen@@LIBC</th>
+                <td>reopen, append, rename and unlink while open</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:fprintf@@LIBC</th>
                 <td>&quot;%04d:%x&quot;, -37, 175u · &quot;%04d:%x&quot;, 8, 175u</td>
                 <td>Passed</td>
@@ -6765,6 +7048,12 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:fread@@LIBC</th>
                 <td>1 binary pairs including NUL · 3 binary pairs including NUL</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:freopen@@LIBC</th>
+                <td>reopen, append, rename and unlink while open</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6832,8 +7121,26 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getchar@@LIBC</th>
+                <td>read redirected stdin to EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getenv@@LIBC</th>
+                <td>controlled value and absent name</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:getwc@@LIBC</th>
                 <td>wide character 65 · wide character 90</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getwchar@@LIBC</th>
+                <td>read redirected stdin to EOF</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -7154,6 +7461,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:localtime@@LIBC</th>
+                <td>UTC0 leap day and next-day normalization</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:malloc@@LIBC</th>
                 <td>malloc(1) · malloc(7) · malloc(63)</td>
                 <td>Passed</td>
@@ -7271,8 +7584,32 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:mktime@@LIBC</th>
+                <td>UTC0 leap day and next-day normalization</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:printf@@LIBC</th>
+                <td>zero-padded decimal and text, exact stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:putc@@LIBC</th>
                 <td>write and read 0 · write and read 65 · write and read 255</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:putchar@@LIBC</th>
+                <td>ASCII ! on stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:puts@@LIBC</th>
+                <td>ok followed by newline on stdout</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -7292,14 +7629,38 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:raise@@LIBC</th>
+                <td>deliver SIGINT to handler, then ignore and restore</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:realloc@@LIBC</th>
                 <td>realloc(p, 3) · realloc(p, 8) · realloc(p, 32)</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:remove@@LIBC</th>
+                <td>reopen, append, rename and unlink while open</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:rename@@LIBC</th>
+                <td>reopen, append, rename and unlink while open</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:rewind@@LIBC</th>
                 <td>1 binary pairs including NUL · 3 binary pairs including NUL</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:scanf@@LIBC</th>
+                <td>redirected stdin, two conversions and trailing delimiter</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -7320,6 +7681,12 @@
                 <td>
                   _IONBF and round trip · _IOFBF and round trip · _IOLBF and round trip
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:signal@@LIBC</th>
+                <td>deliver SIGINT to handler, then ignore and restore</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -7619,6 +7986,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:time@@LIBC</th>
+                <td>time pointer equals return value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:tmpfile@@LIBC</th>
                 <td>1 binary pairs including NUL · 3 binary pairs including NUL</td>
                 <td>Passed</td>
@@ -7718,6 +8091,18 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:vprintf@@LIBC</th>
+                <td>signed decimal and hex, exact stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:vscanf@@LIBC</th>
+                <td>redirected stdin, two conversions and trailing delimiter</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:vsnprintf@@LIBC</th>
                 <td>
                   &quot;%04d:%x&quot;, -37, 175u · &quot;%04d:%x&quot;, 8, 175u ·
@@ -7754,6 +8139,12 @@
                   &quot;%d:%x&quot; on &quot;-37:Af&quot; · &quot;%d:%x&quot; on
                   &quot;8:q&quot; · &quot;%d:%x&quot; on &quot;x:1&quot;
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:vwscanf@@LIBC</th>
+                <td>redirected stdin, two conversions and trailing delimiter</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -8118,6 +8509,12 @@
                 <td>
                   wmemset(wide, 937, 0) · wmemset(wide, 937, 1) · wmemset(wide, 937, 4)
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:wscanf@@LIBC</th>
+                <td>redirected stdin, two conversions and trailing delimiter</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>

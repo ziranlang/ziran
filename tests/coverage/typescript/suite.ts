@@ -1,3 +1,4 @@
+import { elementCases } from "./elements.ts";
 import { documentCases } from "./document.ts";
 import { web } from "./web.ts";
 import { intrinsics } from "./intrinsics.ts";
@@ -19,6 +20,7 @@ export function suite() {
   dom(probes);
   web(probes);
   documentCases(probes);
+  elementCases(probes);
   symbols(probes);
   intrinsics(probes);
   promises(probes);

@@ -1,5 +1,6 @@
 /* Native consumers of the SDK headers. No alternate numerical implementation. */
 #include "bytes/ieee754.h"
+#include "math/digits.h"
 #include "math/libm.h"
 #include "math/scalar.h"
 #include "math/sum.h"
@@ -89,4 +90,32 @@ void ecma_numbers(double x, double y, double *out) {
   out[6] = ziran_scalar(ZIRAN_FROUND, x, y);
   out[7] = ziran_scalar(ZIRAN_MINIMUM, x, y);
   out[8] = ziran_scalar(ZIRAN_MAXIMUM, x, y);
+}
+
+int shortest(double x, char *digits, int *exponent) {
+  return ziran_shortest_digits(x, digits, exponent);
+}
+
+void qr(double complex *r, double complex *q, int m, int n) {
+  int k = ziran_la_min(m, n);
+  double complex tau[k];
+  ziran_la_householder(r, m, n, q, k, tau);
+}
+
+int inverse_svd(const double complex *a, double complex *out, int m, int n) {
+  int k = ziran_la_min(m, n), rank = 0;
+  double s[k];
+  double complex u[m * k], v[n * k];
+  if (!ziran_la_jacobi_svd(a, m, n, s, u, v, 0, NULL)) {
+    return 0;
+  }
+  while (rank < k && s[rank] > s[0] * 1e-15) {
+    rank++;
+  }
+  ziran_la_pinv(u, s, v, m, n, rank, out);
+  return 1;
+}
+
+int hermitian(double complex *a, double complex *q, int n, int upper) {
+  return ziran_la_symmetric(a, n, q, upper);
 }

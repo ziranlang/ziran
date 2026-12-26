@@ -1,21 +1,22 @@
 {
-  "utc": "2026-12-26T03:30:46+00:00",
+  "utc": "2026-12-26T03:33:51+00:00",
   "inputs": {
-    "tests/coverage/numerics/probe.c": "8e6420ee74dc4d9b8e8124df9e7b990a294565a63672cd25902408eadb6bc431",
-    "tests/coverage/numerics/run.py": "8dc87eca69afe174af8d8f6f32ddae57e9636e8cc123cadb91ce31593e3270c8",
     "modules/bytes/ieee754.h": "a188a24a730dad58bf1147a89aa2ae85dfd8513216a940e1fdc63b47d7e3b13c",
+    "modules/math/bigint.h": "5b315e1ff30989243e31a64034cfb983f1a6f67bf7d22a93f87f5e4d09885330",
+    "modules/math/decimal.h": "1a09e810766d5dbd61a31f47c56f82cc4809d7a68ab8791c75a0a4fae7eaef8d",
+    "modules/math/digits.h": "b093039f17f962cf08a684516102f47304be8c9f20abedf0b04c7cc301d2f0f7",
+    "modules/math/libm.h": "dba95d7aed2009b7ec366f1e268aacef07d572905ef9616ac2645c57756f59e5",
     "modules/math/numeric.c": "4adfcd96909834266f7a07c66c3caae8badc003d11e7ddcf327dc1646dbd060e",
     "modules/math/random.h": "a653cf7c255231a9891d17aca005b6877d9e51d54c50d1ad974bf51c2234e46f",
     "modules/math/scalar.h": "010f87e4dce8b105e430a9af2c1260971468dd3de11161841e9f7eb1cd36c9ce",
-    "modules/math/decimal.h": "1a09e810766d5dbd61a31f47c56f82cc4809d7a68ab8791c75a0a4fae7eaef8d",
-    "modules/math/bigint.h": "5b315e1ff30989243e31a64034cfb983f1a6f67bf7d22a93f87f5e4d09885330",
-    "modules/math/libm.h": "dba95d7aed2009b7ec366f1e268aacef07d572905ef9616ac2645c57756f59e5",
     "modules/math/sum.h": "24c708541e1d16e26af9a39af46486925879df4d57a7a4e437b1ad36f9826de1",
-    "modules/math/ziran_math.h": "424bb056ed4016a674705d8dd468f884044d84e76981e22850cff7e60347e3da",
-    "modules/math/ziran_linalg.h": "5e793da5d54a080613e3343432792f01722b11a04aa0625dc84c56bae4f370df",
+    "modules/math/tests/libm.c": "9831ad23d962ed3b58c613b35e78e40dd62ca1baa1bc8176ff0ef0aeba3ce964",
     "modules/math/tests/scalar.c": "51d1215dd7cbd8c1d04818af328bfd535def200472417cb40dbd3b80e056efa8",
     "modules/math/tests/sum.c": "b9d098648667676a7b6ce0232f9427a86379b25070badd614790734d42cd2a42",
-    "modules/math/tests/libm.c": "9831ad23d962ed3b58c613b35e78e40dd62ca1baa1bc8176ff0ef0aeba3ce964"
+    "modules/math/ziran_linalg.h": "5e793da5d54a080613e3343432792f01722b11a04aa0625dc84c56bae4f370df",
+    "modules/math/ziran_math.h": "424bb056ed4016a674705d8dd468f884044d84e76981e22850cff7e60347e3da",
+    "tests/coverage/numerics/probe.c": "c909d5545b4564583c76cd909e79ed540eaf5bb21a89e791e1d65c8395fb3ec0",
+    "tests/coverage/numerics/run.py": "dd06bf108f6fb5be609aff0053e1b5e14f732a8436185a14adf236f40f5e1e31"
   },
   "node": "v22.24.0",
   "numpy": "2.2.4",
@@ -65,7 +66,8 @@
     },
     "number-conversion": {
       "Decimal to binary64": 25752,
-      "Radix 2, 4, 8, 16 and 32": 2540
+      "Radix 2, 4, 8, 16 and 32": 2540,
+      "Shortest binary64 decimal digits": 10290
     },
     "blas": {
       "Complex matrix \u00d7 column": 18,
@@ -73,8 +75,12 @@
     },
     "lapack": {
       "Singular values": 36,
+      "Householder QR \u00b7 reconstruction and orthogonality": 36,
+      "Moore-Penrose pseudoinverse": 36,
       "Pivoted LU \u00b7 one right-hand side": 18,
+      "Hermitian eigenpairs \u00b7 lower": 36,
       "Cholesky \u00b7 lower": 36,
+      "Hermitian eigenpairs \u00b7 upper": 36,
       "Cholesky \u00b7 upper": 36,
       "Pivoted LU \u00b7 multiple right-hand sides": 18,
       "Singular system rejected": 6,

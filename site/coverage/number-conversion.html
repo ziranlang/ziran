@@ -156,10 +156,12 @@
         <div class="suite-overview">
           <div>
             <h1>Number conversion</h1>
-            <p><strong>28,292 / 28,292 checks passed</strong> · Native C99 · Linux</p>
+            <p><strong>38,582 / 38,582 checks passed</strong> · Native C99 · Linux</p>
             <p>
               The portable parser is compared with the native C reference for decimal
-              and integer inputs. The checks cover selected input strings and bases.
+              and integer inputs. Shortest decimal digits and exponents for positive
+              finite binary64 values are checked against Python repr, including every
+              representable power of two.
             </p>
             <p>
               Each check counts one input or matrix scenario. The percentage applies
@@ -174,7 +176,7 @@
                 href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/numerics"
                 >Test source</a
               >
-              <a href="/assets/numerics.json?v=963b9b6f4475"
+              <a href="/assets/numerics.json?v=86860301f91e"
                 >Results and source hashes</a
               >
             </nav>
@@ -186,7 +188,7 @@
             aria-labelledby="number-conversion-diagram-title"
           >
             <title id="number-conversion-diagram-title">
-              Number conversion · 28,292 passed, 0 failing, 0 untested
+              Number conversion · 38,582 passed, 0 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -227,6 +229,10 @@
                 <th scope="row">Radix 2, 4, 8, 16 and 32</th>
                 <td data-label="Passed">2,540 / 2,540</td>
               </tr>
+              <tr>
+                <th scope="row">Shortest binary64 decimal digits</th>
+                <td data-label="Passed">10,290 / 10,290</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -236,7 +242,7 @@
           2.2.4 and mpmath 1.3.0.
         </p>
         <pre><code>python3 tests/coverage/numerics/run.py</code></pre>
-        <p>Measured 2026-12-26T03:30:46+00:00</p>
+        <p>Measured 2026-12-26T03:33:51+00:00</p>
       </section>
     </main>
     <footer>

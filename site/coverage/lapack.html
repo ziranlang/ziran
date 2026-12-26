@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="LU, Cholesky and singular values" />
+    <meta name="description" content="LU, Cholesky, QR, SVD and eigenpairs" />
     <link rel="canonical" href="https://ziran-lang.org/coverage/lapack" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <title>Linear systems and factorizations · Ziran</title>
@@ -156,11 +156,13 @@
         <div class="suite-overview">
           <div>
             <h1>Linear systems and factorizations</h1>
-            <p><strong>156 / 156 checks passed</strong> · Native C99 · Linux</p>
+            <p><strong>300 / 300 checks passed</strong> · Native C99 · Linux</p>
             <p>
-              Solutions, triangular factors and singular values are compared with NumPy
-              using relative and absolute tolerances of 1e-12. Separate cases require
-              rejection of singular or non-positive-definite inputs.
+              Solutions, triangular factors, singular values, pseudoinverses and
+              Hermitian eigenvalues are compared with NumPy using relative and absolute
+              tolerances of 1e-12. QR and eigenvector checks verify reconstruction or
+              residuals and orthogonality. Separate cases require rejection of singular
+              or non-positive-definite inputs.
             </p>
             <p>
               Each check counts one input or matrix scenario. The percentage applies
@@ -174,7 +176,7 @@
                 href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/numerics"
                 >Test source</a
               >
-              <a href="/assets/numerics.json?v=963b9b6f4475"
+              <a href="/assets/numerics.json?v=86860301f91e"
                 >Results and source hashes</a
               >
             </nav>
@@ -186,7 +188,7 @@
             aria-labelledby="lapack-diagram-title"
           >
             <title id="lapack-diagram-title">
-              Linear systems and factorizations · 156 passed, 0 failing, 0 untested
+              Linear systems and factorizations · 300 passed, 0 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -224,11 +226,27 @@
                 <td data-label="Passed">36 / 36</td>
               </tr>
               <tr>
+                <th scope="row">Householder QR · reconstruction and orthogonality</th>
+                <td data-label="Passed">36 / 36</td>
+              </tr>
+              <tr>
+                <th scope="row">Moore-Penrose pseudoinverse</th>
+                <td data-label="Passed">36 / 36</td>
+              </tr>
+              <tr>
                 <th scope="row">Pivoted LU · one right-hand side</th>
                 <td data-label="Passed">18 / 18</td>
               </tr>
               <tr>
+                <th scope="row">Hermitian eigenpairs · lower</th>
+                <td data-label="Passed">36 / 36</td>
+              </tr>
+              <tr>
                 <th scope="row">Cholesky · lower</th>
+                <td data-label="Passed">36 / 36</td>
+              </tr>
+              <tr>
+                <th scope="row">Hermitian eigenpairs · upper</th>
                 <td data-label="Passed">36 / 36</td>
               </tr>
               <tr>
@@ -256,7 +274,7 @@
           2.2.4 and mpmath 1.3.0.
         </p>
         <pre><code>python3 tests/coverage/numerics/run.py</code></pre>
-        <p>Measured 2026-12-26T03:30:46+00:00</p>
+        <p>Measured 2026-12-26T03:33:51+00:00</p>
       </section>
     </main>
     <footer>

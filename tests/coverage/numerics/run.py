@@ -3,6 +3,7 @@ from collections import Counter
 import ctypes as c
 from datetime import datetime, timezone
 from fractions import Fraction
+from decimal import Decimal
 import hashlib
 import json
 import math
@@ -22,10 +23,11 @@ CC = ['cc', '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-fno-fast-math', 
 
 
 def sources():
-    files = [HERE / 'probe.c', HERE / 'run.py', ROOT / 'modules/bytes/ieee754.h']
-    files += [MATH / name for name in ('numeric.c', 'random.h', 'scalar.h', 'decimal.h', 'bigint.h', 'libm.h',
-                                      'sum.h', 'ziran_math.h', 'ziran_linalg.h', 'tests/scalar.c', 'tests/sum.c', 'tests/libm.c')]
-    return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    units = [HERE / 'probe.c', MATH / 'numeric.c', *(MATH / 'tests' / f'{name}.c' for name in ('scalar', 'sum', 'libm'))]
+    deps = subprocess.check_output(CC + ['-MM', '-MT', 'object', *units], text=True)
+    files = {Path(word).resolve() for word in deps.split() if word not in ('object:', chr(92))}
+    files.add(HERE / 'run.py')
+    return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(files)}
 
 
 def check(ok, *details):
@@ -127,7 +129,30 @@ def sums(lib):
     return counts
 
 
+def shortest(lib):
+    lib.shortest.argtypes = [c.c_double, c.c_char_p, c.POINTER(c.c_int)]
+    lib.shortest.restype = c.c_int
+    digits, exp = c.create_string_buffer(18), c.c_int()
+    rng = random.Random(17)
+    samples = [math.ldexp(1., i) for i in range(-1074, 1024)]
+    samples.extend(struct.unpack('<d', rng.randrange(1, 0x7ff0000000000000).to_bytes(8, 'little'))[0]
+                   for _ in range(8192))
+    for x in samples:
+        size = lib.shortest(x, digits, c.byref(exp))
+        ref = Decimal(repr(x)).normalize()
+        check(digits.raw[:size].decode() == ''.join(map(str, ref.as_tuple().digits)) and exp.value == ref.adjusted() + 1,
+              x, digits.raw[:size], exp.value, ref)
+    return len(samples)
+
+
 def matrices(lib):
+    d, i = c.c_void_p, c.c_int
+    for name, args in {'product': [d, d, d, i, i, i], 'solve': [d, d, i, i], 'cholesky': [d, d, i, i],
+                       'singular': [d, d, i, i], 'qr': [d, d, i, i], 'inverse_svd': [d, d, i, i],
+                       'hermitian': [d, d, i, i]}.items():
+        func = getattr(lib, name)
+        func.argtypes = args
+        func.restype = None if name in ('product', 'qr') else c.c_int
     rng = np.random.default_rng(314159)
     def matrix(m, n):
         return rng.normal(size=(m, n)) + 1j * rng.normal(size=(m, n))
@@ -147,6 +172,16 @@ def matrices(lib):
                 check(lib.singular(ptr(a), ptr(s), m, n), 'SVD convergence', m, n)
                 np.testing.assert_allclose(s, np.linalg.svd(a, compute_uv=False), rtol=1e-12, atol=1e-12)
                 lapack['Singular values'] += 1
+                k = min(m, n)
+                r, q = a.copy(), np.empty((m, k), dtype=np.complex128)
+                lib.qr(ptr(r), ptr(q), m, n)
+                np.testing.assert_allclose(q.conj().T @ q, np.eye(k), atol=1e-12, rtol=1e-12)
+                np.testing.assert_allclose(q @ np.triu(r[:k]), a, atol=1e-12, rtol=1e-12)
+                lapack['Householder QR · reconstruction and orthogonality'] += 1
+                pinv = np.empty((n, m), dtype=np.complex128)
+                check(lib.inverse_svd(ptr(a), ptr(pinv), m, n), 'pseudoinverse convergence')
+                np.testing.assert_allclose(pinv, np.linalg.pinv(a), atol=1e-12, rtol=1e-12)
+                lapack['Moore-Penrose pseudoinverse'] += 1
                 square = matrix(n, n)
                 ref = np.linalg.solve(square, b)
                 check(lib.solve(ptr(square), ptr(b), n, p), 'solve', n)
@@ -154,6 +189,13 @@ def matrices(lib):
                 lapack['Pivoted LU · multiple right-hand sides' if p > 1 else 'Pivoted LU · one right-hand side'] += 1
                 gram = a.conj().T @ a + np.eye(n)
                 for upper in (0, 1):
+                    eig, vec = gram.copy(), np.empty_like(gram)
+                    check(lib.hermitian(ptr(eig), ptr(vec), n, upper), 'eigenvalue convergence')
+                    w = np.linalg.eigvalsh(gram)
+                    np.testing.assert_allclose(eig.diagonal(), w, atol=1e-12, rtol=1e-12)
+                    np.testing.assert_allclose(gram @ vec, vec * w, atol=1e-12, rtol=1e-12)
+                    np.testing.assert_allclose(vec.conj().T @ vec, np.eye(n), atol=1e-12, rtol=1e-12)
+                    lapack['Hermitian eigenpairs · upper' if upper else 'Hermitian eigenpairs · lower'] += 1
                     result = np.empty_like(gram)
                     check(lib.cholesky(ptr(gram), ptr(result), n, upper), 'cholesky', n)
                     np.testing.assert_allclose(result, np.linalg.cholesky(gram, upper=bool(upper)), rtol=1e-12, atol=1e-12)
@@ -234,6 +276,7 @@ def collect(tmp):
     lib = c.CDLL(str(so))
     results = {'ieee754': floats(lib), 'libm': elementary(lib), 'summation': sums(lib),
                'number-conversion': {'Decimal to binary64': 25752, 'Radix 2, 4, 8, 16 and 32': 2540}}
+    results['number-conversion']['Shortest binary64 decimal digits'] = shortest(lib)
     results['blas'], results['lapack'] = matrices(lib)
     results['ecma-numbers'], results['integer-math'] = ecma(lib), integers(lib)
     check(sources() == before, 'Numerical sources changed during execution')

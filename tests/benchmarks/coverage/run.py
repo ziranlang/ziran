@@ -212,7 +212,7 @@ DATE_GROUPS = [
 
 
 def additional(bench, refs, groups, versions):
-    for group in ("datetime", "itertools", "pathlib"):
+    for group in ("datetime", "itertools", "pathlib", "collections"):
         if group not in groups:
             continue
         folder = bench.work / group
@@ -329,7 +329,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("refs", type=Path)
     parser.add_argument("--runs", type=int, default=4)
-    parser.add_argument("--groups", nargs="+", choices=[*DATE_GROUPS, "itertools", "pathlib"], default=DATE_GROUPS)
+    parser.add_argument("--groups", nargs="+", choices=[*DATE_GROUPS, "itertools", "pathlib", "collections"], default=DATE_GROUPS)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.runs < 2:
@@ -363,6 +363,7 @@ def main():
             "modules/python-datetime",
             "modules/python-itertools",
             "modules/python-pathlib",
+            "modules/python-collections",
             "modules/numpy",
             "modules/javascript",
             "modules/time",

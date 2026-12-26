@@ -12,6 +12,17 @@ client must match all 39 CPython values before timing begins.
 python3 -B tests/benchmarks/coverage/run.py "$TMPDIR" --groups itertools --runs 6 --output "$TMPDIR/itertools.json"
 ```
 
+## Collections
+
+The [collections comparison](collections.json) runs all 105 observations from
+[the Python collections suite](../../coverage/pylibs/collections.ts). It checks
+live mapping precedence and updates, public wrappers, heap operations and
+bisection against CPython 3.13.5 before measuring each of six ZX clients.
+
+```sh
+python3 -B tests/benchmarks/coverage/run.py "$TMPDIR" --groups collections --runs 6 --output "$TMPDIR/collections.json"
+```
+
 ## Path handling
 
 The [pathlib comparison](pathlib.json) runs 261 observations from the
@@ -66,7 +77,7 @@ This scope excludes static contracts, fixed expectations without a timed referen
 
 ## Interpreting the data
 
-Each pair must produce matching nonempty output before timing. The ICU version line is checked separately. The datetime, itertools and pathlib clients compare parsed JSON values with exact decimal equality. Every timed process must reproduce its own verified bytes. Failures cause a nonzero exit and are excluded from timing summaries.
+Each pair must produce matching nonempty output before timing. The ICU version line is checked separately. The datetime, itertools, collections and pathlib clients compare parsed JSON values with exact decimal equality. Every timed process must reproduce its own verified bytes. Failures cause a nonzero exit and are excluded from timing summaries.
 
 The rounds alternate which engine runs first. Elapsed time includes launching the small [RSS helper](../modules/peak.c), process startup, imports, execution, output and exit. The compiler and reference build steps run outside the samples. The JSON records ZX build time and image bytes separately, plus versions, checkout revisions, compiler and runner hashes, elapsed samples and maximum peak RSS per engine. Each ratio divides the two medians for the same case. The median of those ratios can differ from the ratio of the group medians.
 

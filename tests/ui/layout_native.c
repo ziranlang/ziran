@@ -543,6 +543,21 @@ int main(int argc, char **argv) {
   assert(find("animated")->image.natural_w == 6);
   assert(zx_ui_frame(1064) == ZX_UI_UNCHANGED);
 
+  /* Put the heap inside the optional collection window. The first frame
+   * of a smooth scroll has no displacement yet, but it is not idle. */
+  zx_collect(&runtime);
+  size_t early = runtime.next_collection_bytes - runtime.next_collection_bytes / 6;
+  assert(early > 0);
+  runtime.allocation_bytes = early;
+  scrolled = find("scrolled")->scroll;
+  zx_ui_pan_move(scrolled, 1, scrolled->y ? 0 : 10);
+  zx_ui_frame(1080);
+  assert(zx_ui_panning() && runtime.allocation_bytes >= early);
+  zx_ui_frame(1380);
+  assert(!zx_ui_panning() && runtime.allocation_bytes >= early);
+  zx_ui_frame(1396);
+  assert(runtime.allocation_bytes < early);
+
   zx_ui_close();
   zx_dispose(&runtime);
   free(bytes);

@@ -107,6 +107,23 @@ while (n < 1) {
     "const n = 4; const delta = 2; class Box { n: number; outer: typeof n = n; read = () => this.outer + delta; constructor(n: number) { var delta = 1; this.n = n + delta; } }"
   );
   run(
+    "ConstructorReceiverDefault",
+    `const a = new A();
+const b = new B();
+print(a.equal(), b.ref === b, new A(a).ref === a, new B(b).ref === b);`,
+    "true true true true",
+    `class A {
+  ref: A;
+  constructor(f: A = this) { this.ref = f; }
+  equal() { return this.ref === this; }
+}
+class B {
+  ref: B;
+  constructor(f: B = this) { this.ref = f; }
+}`,
+    "Constructor"
+  );
+  run(
     "ConstructorType",
     "const C: new () => Box = Box; print(new C().n);",
     "3",

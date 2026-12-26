@@ -3,6 +3,10 @@
 
 Reuse the entire pinned ODF schema inventory, including declarations shared with
 other document types. No credit for merely parsing a fixture containing a name.
+The optional checked C99 reader reports misplaced fields; its tests compare three
+packages per declaration against lxml Relax NG. The artifact hash combines the
+three binary SHA-256 digests in order (valid, moved, unrelated field). Run
+odf_structure.py to regenerate the portable table from the pinned schema.
 """
 import argparse
 import ctypes
@@ -18,11 +22,13 @@ import zipfile
 
 import formats
 import office
+import odf_structure
 
 ROOT = formats.ROOT
 COVERAGE = Path(__file__).resolve().parents[1]
 ODS = COVERAGE / 'ods/inventory.json'
 KINDS = {'odt': 'text', 'odp': 'presentation'}
+PLACEMENT_KINDS = {**KINDS, 'ods': 'spreadsheet'}
 VERSION = 'OpenDocument 1.2'
 
 
@@ -51,7 +57,7 @@ def verify_examples(name, folder):
     from lxml import etree
 
     def grammar(key):
-        data = (folder / key).read_bytes()
+        data = (odf_structure.SCHEMA if key == 'schema.rng' and not (folder / key).exists() else folder / key).read_bytes()
         if sha256(data).hexdigest() != office.SOURCES[key]['sha256']:
             raise ValueError(f'Changed ODF grammar {key}')
         return etree.RelaxNG(etree.fromstring(data))
@@ -103,6 +109,10 @@ class Block(ctypes.Structure):
     _fields_ = [('kind', ctypes.c_int), ('level', ctypes.c_uint), ('text', ctypes.c_char_p)]
 
 
+class Placement(ctypes.Structure):
+    _fields_ = [('parent', ctypes.c_char_p), ('member', ctypes.c_char_p), ('attribute', ctypes.c_bool)]
+
+
 class Document(ctypes.Structure):
     _fields_ = [('blocks', ctypes.POINTER(Block)), ('count', ctypes.c_size_t), ('styles', ctypes.c_void_p)]
 
@@ -120,6 +130,8 @@ def build(folder):
     native = ctypes.CDLL(str(library))
     native.odf_read.argtypes = [ctypes.POINTER(Document), ctypes.c_int, ctypes.c_char_p, ctypes.c_size_t]
     native.odf_read.restype = ctypes.c_bool
+    native.odf_read_checked.argtypes = native.odf_read.argtypes + [ctypes.POINTER(Placement)]
+    native.odf_read_checked.restype = ctypes.c_bool
     native.odf_free.argtypes = [ctypes.POINTER(Document)]
     native.odf_free.restype = None
     native.odf_style_property.argtypes = [ctypes.POINTER(Document)] + [ctypes.c_char_p] * 4
@@ -146,7 +158,7 @@ def read(native, name, raw, queries=()):
 
 
 def package(name, body, *, fault='', pages=False, styles='', automatic=''):
-    kind = KINDS[name]
+    kind = PLACEMENT_KINDS[name]
     mime = 'application/vnd.oasis.opendocument.' + kind
     ns = 'urn:oasis:names:tc:opendocument:xmlns:'
     namespaces = dict(o='office', t='text', d='drawing', p='presentation', a='table')
@@ -233,7 +245,8 @@ def cases(name):
 
 
 def inputs(path):
-    paths = [Path(__file__).resolve(), path, ODS, office.PINS, Path(office.__file__),
+    paths = [Path(__file__).resolve(), Path(odf_structure.__file__), odf_structure.SCHEMA,
+             odf_structure.HEADER, path, ODS, office.PINS, Path(office.__file__),
              Path(formats.__file__), ROOT / 'scripts/coverage_validation.py']
     paths += [ROOT / p for p in SOURCES + ['src/documents/odf.h', 'modules/spreadsheet/xml.h',
               'modules/formula/engine.h', 'modules/zip/archive.h', 'modules/zip/deflate.h',
@@ -257,6 +270,50 @@ def inputs(path):
         yield item
 
 
+def checked_read(native, name, raw):
+    doc, issue = Document(), Placement()
+    try:
+        if native.odf_read_checked(ctypes.byref(doc), tuple(PLACEMENT_KINDS).index(name),
+                                   raw, len(raw), ctypes.byref(issue)):
+            return 'accepted'
+        if doc.count or doc.blocks or doc.styles:
+            raise ValueError('Partial document after placement failure')
+        if not issue.parent or not issue.member:
+            return 'rejected without a named placement diagnostic'
+        kind = 'attribute' if issue.attribute else 'element'
+        return f'rejected {kind} {issue.member.decode()} under {issue.parent.decode()}'
+    finally:
+        native.odf_free(ctypes.byref(doc))
+
+
+def structure_results(native, name, results, artifacts):
+    sample = '<a:table a:name="Data"><a:table-column/><a:table-row><a:table-cell/></a:table-row></a:table>'
+    with zipfile.ZipFile(io.BytesIO(package(name, sample if name == 'ods' else '<t:p>Sample</t:p>'))) as archive:
+        common = {p: archive.read(p) for p in archive.namelist()}
+
+    def pack(part, xml):
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, 'w') as archive:
+            for path, data in common.items():
+                archive.writestr(zipfile.ZipInfo(path), xml if path == part else data)
+        return stream.getvalue()
+
+    tested = {r['feature'] for r in results}
+    for probe in odf_structure.probes(PLACEMENT_KINDS[name], tested):
+        feature, part, owner, member, attr, valid, moved, alternate, unrelated, other = probe
+        kind = 'attribute' if attr else 'element'
+        expected = ['accepted', f'rejected {kind} {member} under {alternate}',
+                    f'rejected {kind} {other} under {owner}']
+        packages = [pack(part, xml) for xml in (valid, moved, unrelated)]
+        actual = [checked_read(native, name, raw) for raw in packages]
+        key = feature + '/placement'
+        artifacts[key] = sha256(b''.join(sha256(raw).digest() for raw in packages)).hexdigest()
+        state = 'pass' if actual == expected else 'fail'
+        detail = (f'ODF 1.2 placement in {part}, {kind} {member} under {owner}. '
+                  f'Expected {expected!r}\nObserved {actual!r}')
+        results.append(dict(id=key, feature=feature, status=state, backends={'c99/native': state}, detail=detail))
+
+
 def report(name, data, path, inventory_only):
     results = []
     artifacts = {}
@@ -272,17 +329,21 @@ def report(name, data, path, inventory_only):
                 state = 'pass' if actual == expected else 'fail'
                 results.append(dict(id=key, feature=feature, status=state, backends={'c99/native': state},
                                     detail=f'Expected {expected!r}\nObserved {actual!r}'))
+            structure_results(native, name, results, artifacts)
     passed = sum(row['status'] == 'pass' for row in results)
     summary = dict(cases=len(results), passed=passed, failed=len(results) - passed,
                    case_pass_percent=round(100 * passed / len(results), 2) if results else 0,
                    requirement_inventory_complete=False)
+    summary['placement_cases'] = sum(r['id'].endswith('/placement') for r in results)
     suite = dict(name=name, inventory_version=VERSION, sources=data['sources'], features=[],
                  results=results, excluded=[], summary=summary)
     formats.site.validation.expand_inventory(suite)
     formats.site.validation.validate_inventory(suite, data)
+    if not inventory_only:
+        formats.site.validation.validate_scores(suite)
     measured = dict(commit=formats.site.git('rev-parse', 'HEAD'), inputs=list(inputs(path)),
                     generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-                    artifacts=artifacts, execution='Native C99 text and style reader' if results else 'Inventory only')
+                    artifacts=artifacts, execution='Native C99 text, style and placement reader' if results else 'Inventory only')
     print(name, summary)
     return dict(suite=suite, measurement=measured)
 

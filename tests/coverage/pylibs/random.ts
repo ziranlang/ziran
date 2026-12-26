@@ -129,7 +129,146 @@ const bounded = expr(
   "bits >= 0 and bits < 2147483648",
   "zx_bool(zx_number(bits)>=0 && zx_number(bits)<2147483648.0)"
 );
+// System entropy cannot be replayed. Compare support, degenerate cases,
+// permutation invariants and the state protocol against the same CPython calls.
+function systemCases() {
+  const init = assign("generator", rnd("SystemRandom"));
+  const call = (name: string, ...args: Arg[]) => method(gen, name, ...args);
+  const check = (name: string, x: Expr, ...setup: Expr[]) =>
+    probe(`SystemRandom.${name}`, x, [init, ...setup]);
+  const range = (
+    name: string,
+    args: Arg[],
+    lo: number | null,
+    hi: number | null,
+    exclusive = false
+  ) => {
+    const op = exclusive ? "<" : "<=";
+    // Subtraction rejects infinities and NaN without imposing a tail cutoff.
+    const test = (x: string, and = "&&") =>
+      [
+        lo === null ? `${x} - ${x} == 0` : `${x} >= ${lo}`,
+        hi === null ? `${x} - ${x} == 0` : `${x} ${op} ${hi}`
+      ].join(` ${and} `);
+    return check(
+      name,
+      expr(
+        test("draw", "and"),
+        test("draw"),
+        test("draw", "and"),
+        `zx_bool(${test("zx_number(draw)")})`
+      ),
+      assign("draw", call(name, ...args))
+    );
+  };
+  const three = array(1, 2, 3);
+  // The only triple from this population with sum 6 and product 6 is a permutation.
+  const permutation = expr(
+    "[len(deck),deck[0]+deck[1]+deck[2],deck[0]*deck[1]*deck[2]]",
+    "[deck.length,deck[0]+deck[1]+deck[2],deck[0]*deck[1]*deck[2]]",
+    "table.array(#deck,deck[1]+deck[2]+deck[3],deck[1]*deck[2]*deck[3])",
+    `zx_list(zx_length(deck),zx_number(zx_get(deck,0))+zx_number(zx_get(deck,1))+zx_number(zx_get(deck,2)),zx_number(zx_get(deck,0))*zx_number(zx_get(deck,1))*zx_number(zx_get(deck,2)))`
+  );
+  return [
+    check("VERSION", field(gen, "VERSION")),
+    check(
+      "getrandbits",
+      array(bounded, call("getrandbits", 0)),
+      assign("bits", call("getrandbits", 31))
+    ),
+    check(
+      "seed",
+      expr(
+        "result is None",
+        "result === null",
+        "result == nil",
+        "zx_bool(zx_equal(result,zx_null()))"
+      ),
+      assign("result", call("seed", 123))
+    ),
+    ...["getstate", "setstate"].map((name) => {
+      const set = name === "setstate";
+      return check(
+        name,
+        variable("caught"),
+        expr(
+          `try:\n        generator.${name}(${set ? "None" : ""})\n    except NotImplementedError:\n        caught = NotImplementedError.__name__`,
+          `let caught = ""; try { generator.${name}(${set ? "null" : ""}); } catch (e: any) { caught = e.kind; }`,
+          `local ok,failure=pcall(generator.${name}${set ? ",nil" : ""});local caught=failure.kind`,
+          `Value caught=zx_get(zx_get(zxv_protect(zx_call(fn(partial),zx_get(generator,"${name}")${set ? ",zx_null()" : ""})),1),"kind");`
+        )
+      );
+    }),
+    range("random", [], 0, 1, true),
+    range("uniform", [-4, -1], -4, -1),
+    range("triangular", [4, 9, 6], 4, 9),
+    range("betavariate", [2, 3], 0, 1),
+    range("binomialvariate", [20, 0.35], 0, 20),
+    range("expovariate", [-2], null, 0),
+    range("gammavariate", [2, 3], 0, null),
+    range("paretovariate", [4], 1, null),
+    range("weibullvariate", [3, 2], 0, null),
+    range("vonmisesvariate", [2, 3], 0, 2 * Math.PI),
+    check("gauss", call("gauss", -3, 0)),
+    check("normalvariate", call("normalvariate", 7, 0)),
+    check("lognormvariate", call("lognormvariate", 0, 0)),
+    range("randint", [-9, -3], -9, -3),
+    range("randrange", [5, 13], 5, 13, true),
+    range("choice", [three], 1, 3),
+    check("choices", call("choices", three, array(0, 1, 0), kw("k", 4))),
+    check("sample", permutation, assign("deck", call("sample", three, 3))),
+    check("shuffle", permutation, assign("deck", three), step(call("shuffle", deck))),
+    check(
+      "randbytes",
+      expr("len(octets)", "octets.length", "#octets", "zx_length(octets)"),
+      assign("octets", list(st("unpack", "13B", call("randbytes", 13))))
+    )
+  ];
+}
+
+function statisticsMembers() {
+  const init = assign("normal", stat("NormalDist", -1.5, 2.75));
+  const dist = (name: string, x: Expr) => measure("NormalDist." + name, x, [init]);
+  const err = variable("err"),
+    create = assign("err", stat("StatisticsError", "bad sample", 42));
+  return [
+    ...["mean", "median", "mode", "stdev", "variance"].map((name) =>
+      dist(name, field(normal, name))
+    ),
+    ...["cdf", "pdf", "zscore"].map((name) =>
+      dist(name, array(method(normal, name, -4), method(normal, name, 2)))
+    ),
+    dist("inv_cdf", method(normal, "inv_cdf", 0.125)),
+    dist("quantiles", method(normal, "quantiles", 7)),
+    dist("samples", method(normal, "samples", 5, kw("seed", 131))),
+    dist("overlap", method(normal, "overlap", stat("NormalDist", 2, 1.25))),
+    measure(
+      "NormalDist.from_samples",
+      array(field(normal, "mean"), field(normal, "stdev")),
+      [assign("normal", method(stat("NormalDist"), "from_samples", array(-5, 1, 4, 7)))]
+    ),
+    measure("StatisticsError.args", list(field(err, "args")), [create]),
+    measure("StatisticsError.add_note", field(err, "__notes__"), [
+      create,
+      step(method(err, "add_note", "first")),
+      step(method(err, "add_note", "second"))
+    ]),
+    measure(
+      "StatisticsError.with_traceback",
+      expr(
+        "cleared is err",
+        "cleared === err",
+        "cleared == err",
+        "zx_bool(zx_equal(cleared,err))"
+      ),
+      [create, assign("cleared", method(err, "with_traceback", null))]
+    )
+  ];
+}
+
 export const randomCases = [
+  ...systemCases(),
+  ...statisticsMembers(),
   probe(
     "Random",
     array(method(gen, "getrandbits", 32), method(gen, "getrandbits", 32)),

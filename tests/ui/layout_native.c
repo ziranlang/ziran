@@ -153,6 +153,42 @@ static ZxValue picture(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t c
   return zx_object(r, keys, values, 2);
 }
 
+static void check_retained_measurements(Bundle *b) {
+  UiBounds cache = {0};
+  int count = b->nnode;
+  Node first = b->node[0], second = b->node[1];
+  b->nnode = 2;
+  b->node[0] = (Node){.parent = -1, .nsem = 1, .x = 10, .w = 50};
+  b->node[0].sem[0] = (SemAttr){.key = SEM_ID, .type = SEM_STRING, .str = "a"};
+  b->node[1] = b->node[0];
+  b->node[1].sem[0].str = "b";
+  b->node[1].x = 80;
+  UiBox box;
+  assert(!ui_bounds_commit(&cache, b, 0) && cache.indexed_nodes == 2);
+  assert(ui_bounds_read(&cache, "a", &box) && box.x == 10);
+  Node old = b->node[0];
+  b->node[0].x = 20;
+  ui_bounds_replace_node(&cache, &old, &b->node[0]);
+  assert(cache.indexed_nodes == 2 && ui_bounds_commit(&cache, b, 0));
+  assert(ui_bounds_read(&cache, "a", &box) && box.x == 20);
+  assert(!ui_bounds_commit(&cache, b, 0));
+  b->node[0].sem[0].str = "b";
+  ui_bounds_replace_node(&cache, &old, &b->node[0]);
+  assert(!cache.indexed_nodes && ui_bounds_commit(&cache, b, 0));
+  assert(!cache.indexed_nodes && !ui_bounds_read(&cache, "a", &box));
+  assert(ui_bounds_read(&cache, "b", &box) && box.x == 80);
+  assert(ui_bounds_commit(&cache, b, 0) && !cache.indexed_nodes);
+  ui_bounds_begin(&cache, 0);
+  b->node[0] = old;
+  assert(!ui_bounds_commit(&cache, b, 0) && cache.indexed_nodes == 2);
+  ui_bounds_begin(&cache, 0);
+  assert(!cache.indexed_nodes);
+  ui_bounds_dispose(&cache);
+  b->node[0] = first;
+  b->node[1] = second;
+  b->nnode = count;
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   FILE *file = fopen(argv[1], "rb");
@@ -172,6 +208,7 @@ int main(int argc, char **argv) {
   zx_start(&runtime);
   x11_appearance_host(theme_face, NULL);
   zx_ui_open(&runtime);
+  check_retained_measurements(zx_ui.bundle);
 
   /* A button painted entirely by its child needs no extra line of text. */
   Node *icon_button = find("icon-button");

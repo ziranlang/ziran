@@ -70,6 +70,7 @@ static UiMeasurement *measurement(UiBounds *cache, const char *id) {
 }
 
 void ui_bounds_begin(UiBounds *cache, int scroll) {
+  cache->indexed_nodes = 0;
   cache->scroll = scroll;
   for (size_t i = 0; i < cache->count; i++) {
     cache->items[i].read = 0;
@@ -155,34 +156,78 @@ void ui_bounds_move_contents(UiBounds *cache, const Bundle *bundle, int parent, 
   }
 }
 
+static const char *next_id(const Node *node, int *cursor) {
+  while (*cursor < node->nsem) {
+    const SemAttr *attr = &node->sem[(*cursor)++];
+    if (attr->key == SEM_ID && attr->type == SEM_STRING) {
+      return attr->str;
+    }
+  }
+  return NULL;
+}
+
+void ui_bounds_replace_node(UiBounds *cache, const Node *before, const Node *after) {
+  int i = 0, j = 0;
+  while (cache->indexed_nodes) {
+    const char *a = next_id(before, &i), *b = next_id(after, &j);
+    if (!a && !b) {
+      return;
+    }
+    if (!a || !b || strcmp(a, b)) {
+      cache->indexed_nodes = 0;
+    }
+  }
+}
+
+static int measure_node(UiBounds *cache, UiMeasurement *item, const Bundle *bundle,
+                        int n, int scroll) {
+  const Node *node = &bundle->node[n];
+  int changed = 0;
+  float matrix[6];
+  item->mapped = ui_node_window_transform(bundle, n, matrix);
+  AppClip window = {node->x, node->y, node->w, node->h};
+  if (item->mapped) {
+    window = app_transform_extent(matrix, window, 0);
+  }
+  UiBox box = {window.x, window.y, window.w, window.h};
+  if (!item->seen && item->read &&
+      ((!item->found && !item->predicted) || box.x != item->box.x ||
+       box.y != item->box.y || box.width != item->box.width ||
+       box.height != item->box.height || scroll != cache->scroll)) {
+    changed = 1;
+  }
+  item->box = box;
+  item->details = box_details(bundle, n, window, item->mapped);
+  item->duplicate = item->seen;
+  item->node_index = n;
+  item->seen = 1;
+  return changed;
+}
+
 int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
   int changed = 0;
-  for (int n = 0; n < bundle->nnode; n++) {
-    const Node *node = &bundle->node[n];
-    for (int a = 0; a < node->nsem; a++) {
-      const SemAttr *attr = &node->sem[a];
-      if (attr->key != SEM_ID || attr->type != SEM_STRING) {
-        continue;
+  /* Keep the ID-to-slot mapping, never the geometry. The full walk uses
+   * the first duplicate for change detection and the last for reads, so
+   * duplicates must keep taking that path until the next tree change. */
+  if (cache->indexed_nodes && cache->indexed_nodes == bundle->nnode) {
+    for (size_t i = 0; i < cache->count; i++) {
+      UiMeasurement *item = &cache->items[i];
+      if (item->found) {
+        changed |= measure_node(cache, item, bundle, item->node_index, scroll);
       }
-      UiMeasurement *item = measurement(cache, attr->str);
-      float matrix[6];
-      item->mapped = ui_node_window_transform(bundle, n, matrix);
-      AppClip window = {node->x, node->y, node->w, node->h};
-      if (item->mapped) {
-        window = app_transform_extent(matrix, window, 0);
+    }
+  } else {
+    cache->indexed_nodes = bundle->nnode;
+    for (int n = 0; n < bundle->nnode; n++) {
+      int cursor = 0;
+      const char *id;
+      while ((id = next_id(&bundle->node[n], &cursor))) {
+        UiMeasurement *item = measurement(cache, id);
+        if (item->seen) {
+          cache->indexed_nodes = 0;
+        }
+        changed |= measure_node(cache, item, bundle, n, scroll);
       }
-      UiBox box = {window.x, window.y, window.w, window.h};
-      if (!item->seen && item->read &&
-          ((!item->found && !item->predicted) || box.x != item->box.x ||
-           box.y != item->box.y || box.width != item->box.width ||
-           box.height != item->box.height || scroll != cache->scroll)) {
-        changed = 1;
-      }
-      item->box = box;
-      item->details = box_details(bundle, n, window, item->mapped);
-      item->duplicate = item->seen;
-      item->node_index = n;
-      item->seen = 1;
     }
   }
   size_t kept = 0, remembered = 0;

@@ -461,7 +461,7 @@ static int large_photo_running(void) {
 /* Called with the queue locked. All pictures on a slide share its position
  * for this selection. The next worker samples the slides again. */
 static Job *next_job(double now) {
-  int alone = large_photo_running(), passed = 0;
+  int large_busy = -1; /* Check only when a large photo is waiting. */
   Job *next = NULL;
   int best_group = 0;
   float best_turn = 0;
@@ -471,9 +471,13 @@ static Job *next_job(double now) {
     if (job->state != Queued || !job->bytes) {
       continue;
     }
-    if (alone && job->alone) {
-      passed = 1;
-      continue;
+    if (job->alone) {
+      if (large_busy < 0) {
+        large_busy = large_photo_running();
+      }
+      if (large_busy) {
+        continue;
+      }
     }
     if (!next && !job->next) {
       return job;
@@ -494,7 +498,7 @@ static Job *next_job(double now) {
       best_turn = order;
     }
   }
-  work.passed += passed && !next;
+  work.passed += large_busy > 0 && !next;
   return next;
 }
 

@@ -87,3 +87,21 @@ The [complete run](results/editor-cycles.jsonl) used freshly built standalone Wo
 After warmup A held 22 descriptors and B held 28. In cycles 61–80 and 81–100, A on renderer `975d8eec0b09` had median 74 threads and 1,357 mappings in both windows. Median private memory moved from 79,740 to 79,092 KiB. B had median 77 threads throughout. From cycles 21–40 to 81–100 its median mappings moved from 1,254 to 1,256 and private memory from 129,768 to 131,122 KiB. The ranges overlap. Keep long-lived memory qualification open.
 
 Separately, Linux runner `ba9488a` passed `tests/shared_image.c` and `tests/shared_image_race.c` under both `cc -std=c99 -O2` and `cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer`. Run each executable in a fresh empty private directory. Each build passed 100 reuse and mismatch cycles and had no split backing in 30 synchronized groups each of 2, 5 and 10 starters. Sanitizers covered these runner controls only.
+
+## Document grants
+
+Use the same builds and private display prerequisites as the rotation test. From `waozi/werkzeug` build the grant test against the same guest embedded in `build/werk`.
+
+```sh
+../../ziran/ziran build tests/workbook-grants.ts --target native -o "$PWD/build/workbook-grants"
+```
+
+From this benchmark folder run the grant check.
+
+```sh
+python3 -B editor_grants.py
+```
+
+The grant test runs standalone Workbook and the ordinary Werkzeug window alongside an instrumented host containing the identical Workbook guest and the native Werkzeug document broker. All three have separate disposable storage. The host exercises the guest's `documentChanged` command. The test sends negative requests directly to that same broker, before and after the standalone editor closes. A guest has no direct path-open operation. Its save operation accepts no destination argument. Both requests with the standalone path must fail, as must a read with a different document ID. Private saves must still succeed. The harness checks file replacement and cell values, the standalone file digest and an edit in the surviving Werkzeug window. This checks broker authority only. It does not restrict same-user host processes or test picker consent.
+
+The [grant run](results/editor-grants.json) with Werkzeug test `97c750d` passed both rounds of denials and private saves. The ordinary Werkzeug editor saved after standalone closed. The standalone document remained byte-identical.

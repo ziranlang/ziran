@@ -14,9 +14,9 @@ from editor_stress import close, enter, sample
 from isolation import SEALS
 
 
-def guest_range():
+def guest_range(executable=pilot.HOST):
     guest = pilot.IMAGES[-1].read_bytes()
-    with pilot.HOST.open('rb') as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as host:
+    with executable.open('rb') as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as host:
         offset = host.find(guest)
         if offset < 0 or host.find(guest, offset + 1) >= 0:
             raise ValueError('expected one complete guest in Werkzeug')
@@ -71,6 +71,35 @@ def save(conn, app, value):
     app['value'] = value
 
 
+def start_editor(stack, conn, tmp, name, hashes, kind, i):
+    env = pilot.profile(Path(tmp)/f'{kind}{i}', name)
+    path = pilot.fixture(env, kind, 17+i)
+    if kind == 'A':
+        pilot.native_environment(env)
+        env['ZIRAN_SHARE_IMAGE'] = '1'
+        cmd = [pilot.ROOT/'build/ziran-compile', 'run', 'build/workbook.zx', '--', path]
+    else:
+        cmd = [pilot.HOST, '--app', 'workbook']
+    previous = {w.id for w in conn.screen().root.query_tree().children}
+    app = dict(kind=kind, path=path, env=env, start=time.monotonic(),
+               proc=stack.enter_context(pilot.process(cmd, env=env, cwd=pilot.A if kind == 'A' else pilot.B)))
+    pilot.opened(conn, app, previous)
+    app['exe'] = pilot.digest(Path('/proc')/str(app['proc'].pid)/'exe')
+    expected = pilot.digest(pilot.ROOT/'build/ziran-ui') if kind == 'A' else hashes['werk']
+    if app['exe'] != expected:
+        raise RuntimeError('unexpected executable at launch')
+    time.sleep(1)
+    if kind == 'B':
+        pilot.keys(env, 'Tab', 'Tab')
+    save(conn, app, 1000+i if kind == 'A' else 2000+i)
+    return app
+
+
+def finish_editor(conn, app):
+    close(conn, app)
+    pilot.check(app['env'], app['path'], app['value'])
+
+
 def run(out, cycles):
     if not __debug__ or cycles < 2:
         raise ValueError('enable assertions and run at least two cycles')
@@ -82,31 +111,7 @@ def run(out, cycles):
     assert hashes['workbook.zx'] != hashes['workbook.zx.bin']
     with tempfile.TemporaryDirectory() as tmp, pilot.server() as (name, conn), ExitStack() as stack:
         def start(kind, i):
-            env = pilot.profile(Path(tmp)/f'{kind}{i}', name)
-            path = pilot.fixture(env, kind, 17+i)
-            if kind == 'A':
-                pilot.native_environment(env)
-                env['ZIRAN_SHARE_IMAGE'] = '1'
-                cmd = [pilot.ROOT/'build/ziran-compile', 'run', 'build/workbook.zx', '--', path]
-            else:
-                cmd = [pilot.HOST, '--app', 'workbook']
-            previous = {w.id for w in conn.screen().root.query_tree().children}
-            app = dict(kind=kind, path=path, env=env, start=time.monotonic(),
-                       proc=stack.enter_context(pilot.process(cmd, env=env, cwd=pilot.A if kind == 'A' else pilot.B)))
-            pilot.opened(conn, app, previous)
-            app['exe'] = pilot.digest(Path('/proc')/str(app['proc'].pid)/'exe')
-            expected = pilot.digest(pilot.ROOT/'build/ziran-ui') if kind == 'A' else hashes['werk']
-            if app['exe'] != expected:
-                raise RuntimeError('unexpected executable at launch')
-            time.sleep(1)
-            if kind == 'B':
-                pilot.keys(env, 'Tab', 'Tab')
-            save(conn, app, 1000+i if kind == 'A' else 2000+i)
-            return app
-
-        def finish(app):
-            close(conn, app)
-            pilot.check(app['env'], app['path'], app['value'])
+            return start_editor(stack, conn, tmp, name, hashes, kind, i)
 
         live = {k: start(k, 0) for k in 'AB'}
         hashes['ziran-ui'] = live['A']['exe']
@@ -121,7 +126,7 @@ def run(out, cycles):
             rotate = (i-1) % 4 < 2
             if rotate:
                 new, live[kind] = live[kind], new
-            finish(new)
+            finish_editor(conn, new)
             save(conn, live[kind], 3000+i)
             for k, app in live.items():
                 assert backing(app, hashes, guest) == images[k]
@@ -135,9 +140,9 @@ def run(out, cycles):
             hashes.update(changes)
             print(json.dumps(dict(cycle=i, editor=kind, replaced=rotate, changes=changes,
                                   resources={k: sample(a) for k, a in live.items()})), file=out, flush=True)
-        finish(live['B'])
+        finish_editor(conn, live['B'])
         save(conn, live['A'], 4321)
-        finish(live['A'])
+        finish_editor(conn, live['A'])
         final = pilot.binaries('AB')
         for key in ('workbook.zx', 'werk', 'workbook.zx.bin'):
             assert hashes[key] == final[key]

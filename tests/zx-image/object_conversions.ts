@@ -72,3 +72,31 @@ console.log([1] + "");
 console.log(/abc/.test(function foo() {} as any));
 // ---
 console.log(Date.now.length, Date.now.name, Date.now === Date.now);
+// ---
+const items: any[] = [];
+items.length = new Number(6) as any;
+console.log(items.length);
+// ---
+const list: any[] = [1];
+list["length"] = new Boolean(false) as any;
+console.log(list.length);
+// ---
+const receiver = { charCodeAt: String.prototype.charCodeAt };
+console.log(receiver.charCodeAt(0));
+// ---
+const math: any = Math;
+math.split = String.prototype.split;
+console.log(math.split()[0]);
+// ---
+const sparse = [0, 1];
+sparse[4294967294] = 2;
+sparse[4294967295] = 3;
+console.log(
+  sparse.indexOf(2, 4294967290),
+  sparse.lastIndexOf(2),
+  sparse.indexOf(3, 4294967290)
+);
+// ---
+const overridden: any = [1];
+overridden.indexOf = () => 42;
+console.log(overridden.indexOf(1));

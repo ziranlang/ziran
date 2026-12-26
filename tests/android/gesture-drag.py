@@ -54,6 +54,8 @@ public final class DragTest {
     void begin() {}
     void busy() {}
     void rest() {}
+    int finished;
+    void finishTap() { finished++; }
     void wake() {}
     void request(boolean now) {}
     DragTest frames = this, selection = this;
@@ -161,6 +163,13 @@ public final class DragTest {
         glide.sample(0, 100, 200, null);
         glide.sample(1, 20, 200, new float[]{20, 200});
         glide.check(40, 0, 0, 1);
+        DragTest button = new DragTest();
+        button.capture = true;
+        button.sample(0, 100, 200, null);
+        button.sample(1, 100, 200, null);
+        if (tap.finished != 1 || button.finished != 1 || lift.finished != 0
+            || held.finished != 0 || glide.finished != 0)
+            throw new AssertionError("only taps can advance the scheduled frame");
         System.out.println("PASS Android Gesture drag distances, taps, capture and glide");
     }
 }

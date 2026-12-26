@@ -266,6 +266,19 @@ public final class FrameSchedulingTest {
         t.nextChange = FRAME_PIXELS; until(START + 100 * MS);
         check(t.captures == 2 && t.layouts == 1, "input and later pixel update both capture");
 
+        // A press already has a display callback pending when the tap publishes.
+        t = fresh(hz); t.delay = () -> 0; t.start(); until(START + 2 * MS);
+        long release = now;
+        t.scheduler.finishTap();
+        check(events.size() == 1 && events.get(0).due > release,
+            "a clean release preserves the animation clock");
+        t.scheduler.request(true); t.scheduler.finishTap();
+        t.delay = () -> -1;
+        until(release + 2 * period);
+        check(t.firstCapture == release && t.captures == 1 && t.layouts == 1,
+            "a published tap should not wait for a pending display callback");
+        check(t.frames == 2 && events.isEmpty(), "no duplicate tap callback");
+
         // Pixel snaps that follow input capture every frame, and the editor and
         // autofill wait for the final ZX_UI_CHANGED, which brings its own capture.
         t = fresh(hz); t.playbackEnabled = t.pictureVisible = true;

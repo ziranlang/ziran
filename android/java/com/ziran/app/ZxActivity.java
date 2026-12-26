@@ -2410,6 +2410,17 @@ public class ZxActivity extends ResultActivity {
                 wake();
             }
 
+            // A press can leave a vsync callback pending. Once the release
+            // has published pixels, capture them on the next runtime turn.
+            // Keep the normal frame path for viewport, services and editor sync.
+            void finishTap() {
+                if (!visible || !dirty || launchPending || !pending)
+                    return;
+                cancel();
+                pending = true;
+                loop.post(late);
+            }
+
             void wake() {
                 unchanged = 0;
                 if (delayed)
@@ -2934,6 +2945,8 @@ public class ZxActivity extends ResultActivity {
                         }
                         runtimePointer(2, x, y, modifiers, tool);
                     }
+                    if (!dragging && !selecting && from == null)
+                        frames.finishTap();
                     captured = false;
                 } else if (action == MotionEvent.ACTION_CANCEL) {
                     if (dragging)

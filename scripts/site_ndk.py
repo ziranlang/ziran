@@ -3,13 +3,20 @@
 from collections import Counter, defaultdict
 from hashlib import sha256
 from html import escape
-import importlib.util
+import sys
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / 'tests/coverage/compatibility'
 REPORT = ROOT / 'site/assets/android-ndk-coverage.json'
+
+sys.path.insert(0, str(HERE))
+try:
+    import ndk_behavior as behavior
+    import ndk_targets as targets
+finally:
+    sys.path.pop(0)
 
 
 def validate(report):
@@ -23,23 +30,34 @@ def validate(report):
 
     # Recompute statuses from each executor's measured values and the original
     # argument vectors. Importing the comparison code never builds or runs a probe.
-    spec = importlib.util.spec_from_file_location('ndk_behavior', HERE / 'ndk_behavior.py')
-    behavior = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(behavior)
-    if (any(report['inputs'][key] != value for key, value in behavior.ARCHIVES.items())
-            or report['artifacts']['calls.c'] != sha256(behavior.program().encode()).hexdigest()):
+    abis = report['abis']
+    if abis not in (list(targets.HOST), [*targets.HOST, targets.ARM]):
+        raise ValueError('Invalid set of measured NDK targets')
+    device = report['device']
+    if ((targets.ARM in abis) != bool(device) or
+            (device and (device['abi'] != 'armeabi-v7a' or device['model'] != 'Moto e6 play'))):
+        raise ValueError('Missing or inconsistent physical ARM reference')
+    if (any(report['inputs'][abi] != targets.ARCHIVES[abi] for abi in abis)
+            or report['artifacts']['calls.c'] != sha256(behavior.program().encode()).hexdigest()
+            or any(len(report['artifacts'][key]) != 64 for key in [*abis, 'calls.zx', 'calls'])):
         raise ValueError('NDK reference archives or probes changed')
-    outputs = {'reference': {}, 'zx': {}, 'native': {}}
+    outputs = {key: {} for key in [*abis, 'zx', 'native']}
     for row in rows:
         if row['status'] == 'untested':
             continue
+        abi = row['id'].split('/')[0]
         name = row['id'].split(':')[1].split('@@')[0]
-        if set(row['executors']) != {'zx', 'native'}:
-            raise ValueError(f'Incomplete NDK measurements for {name}')
-        outputs['reference'][name] = row['reference']
+        if abi not in abis or name in outputs[abi] or set(row['executors']) != {'zx', 'native'}:
+            raise ValueError(f'Inconsistent NDK measurements for {abi}/{name}')
+        outputs[abi][name] = row['reference']
         for backend, result in row['executors'].items():
-            outputs[backend][name] = list(map(float, result['values']))
-    reconstructed = behavior.compare(dict(symbols=entries, total=len(entries)), outputs)
+            values = list(map(float, result['values']))
+            if outputs[backend].setdefault(name, values) != values:
+                raise ValueError(f'Inconsistent {backend} output for {name}')
+    names = {name for name, _, _ in behavior.cases()}
+    if any(set(table) != names for table in outputs.values()):
+        raise ValueError('Incomplete NDK calls')
+    reconstructed = behavior.compare_targets(dict(symbols=entries, total=len(entries)), outputs, abis)
     if json.loads(json.dumps(reconstructed)) != rows:
         raise ValueError('NDK outcomes disagree with the measured calls')
     totals = Counter(row['status'] for row in rows)
@@ -67,20 +85,25 @@ def content(report, scorecard):
                               for value in row['arguments'])
             results = ''.join('<td>' + ('Passed' if row['executors'][key]['passed'] else 'Failed') + '</td>'
                               for key in ('zx', 'native'))
-            details.append(f'<tr><th scope="row">{escape(symbol)}</th><td>{args}</td>{results}</tr>')
+            details.append(f'<tr><th scope="row">{escape(abi)}/{escape(symbol)}</th><td>{args}</td>{results}</tr>')
     summary = ''.join(f'<tr><th scope="row">{escape(abi)}</th><td>{counts["pass"]:,}</td>'
                       f'<td>{counts["fail"]:,}</td><td>{counts["untested"]:,}</td></tr>'
                       for abi, counts in sorted(groups.items()))
+    device = report['device']
+    phone = (f' ARMv7 runs the same static probe on a Moto e6 play with Android API {int(device["api"])}.'
+             if device else '')
+    option = ' --moto' if device else ''
     return (f'<section id="android-ndk"><h1>Android NDK</h1><div class="standards-grid">{card}</div>'
             '<p>The inventory counts each symbol per library and ABI at API 35. '
             'On Linux x86-64, the ZX interpreter and native compiler each run the same C99 program '
-            'as the static NDK reference. Checks cover character classification, strings, memory, '
-            'integer arithmetic and finite math results converted to double. Device behavior and dynamic linking remain untested.</p>'
+            f'as 32-bit and 64-bit x86 static NDK references.{phone} Tests include number parsing, '
+            'UTF-8 conversions, memory operations, floating-point state and math results converted '
+            'to double. Dynamic linking and Android framework behavior remain untested.</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th>ABI</th><th>Passed</th>'
             f'<th>Failing</th><th>Untested</th></tr></thead><tbody>{summary}</tbody></table></div>'
             '<h2 id="android-ndk-features">Measured functions</h2><div class="table-wrap">'
-            '<table class="inventory"><thead><tr><th>Library and function</th><th>Inputs</th>'
+            '<table class="inventory"><thead><tr><th>ABI, library and function</th><th>Inputs</th>'
             f'<th>ZX</th><th>Native</th></tr></thead><tbody>{"".join(details)}</tbody></table></div>'
             '<p><a href="/assets/android-ndk-coverage.json" download>Download the inventory and measured values</a></p>'
-            '<details><summary>Reproduce</summary><pre><code>npm run coverage:android-ndk\n'
-            'python3 tests/benchmarks/coverage/android_ndk.py</code></pre></details></section>')
+            f'<details><summary>Reproduce</summary><pre><code>npm run coverage:android-ndk --{option}\n'
+            f'python3 tests/benchmarks/coverage/android_ndk.py{option}</code></pre></details></section>')

@@ -1,4 +1,4 @@
-"""Time validated x86-64 NDK math and libc comparisons, including startup and output."""
+"""Time validated static NDK math and libc comparisons, including startup and output."""
 
 import argparse
 import json
@@ -15,8 +15,9 @@ from ndk_behavior import measure
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report', type=Path, help='Save behavior evidence from the timed build')
+    parser.add_argument('--moto', action='store_true', help='Include the ARMv7 reference over USB ADB')
     args = parser.parse_args()
-    report = measure(inventory('android-ndk', symbols=True), samples=9)
+    report = measure(inventory('android-ndk', symbols=True), samples=9, moto=args.moto)
     if report['failed']:
         raise SystemExit(f"{report['failed']} NDK mismatches. No timings saved.")
     if args.report:
@@ -26,6 +27,8 @@ def main():
     report['cases'] = sum(len(row.get('arguments', [])) for row in rows)
     report['host'] = platform.platform()
     report['metric'] = 'Launch to exit including stdout, one warmup then nine rotating rounds'
+    if args.moto:
+        report['metric'] += '. ARMv7 measured separately including USB ADB transport'
     output = HERE / 'android-ndk.json'
     output.write_text(json.dumps(report, indent=2) + '\n')
     print(report['cases'], 'cases, median ns', report['benchmark']['median_ns'])

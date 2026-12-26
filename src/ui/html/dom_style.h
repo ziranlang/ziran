@@ -346,6 +346,46 @@ static Node *cascaded_style(ZxRuntime *r, Node *node, const char *pseudo,
   return p && p->html.type == HTML_ELEMENT ? p : node;
 }
 
+static cairo_t *text_font(ZxRuntime *r, Node *node, const char *pseudo, int width) {
+  char family[512] = {0}, weight[512] = {0}, style[512] = {0};
+  cascaded_style(r, node, pseudo, "font-family", family);
+  cascaded_style(r, node, pseudo, "font-weight", weight);
+  cascaded_style(r, node, pseudo, "font-style", style);
+  char names[BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME];
+  if (!css_font_families(*family ? family : computed_initial("font-family"), names)) {
+    return NULL;
+  }
+  const char *face = names[0];
+  if (!strcasecmp(face, "serif")) {
+    face = "Times New Roman";
+  } else if (!strcasecmp(face, "sans-serif")) {
+    face = "Arial";
+  }
+  double px = font_size_of(r, node, pseudo);
+  if (!(px > 0 && isfinite(px))) {
+    return NULL;
+  }
+  dom_raster_backend();
+  cairo_surface_t *surface = raster.image_surface_create(CAIRO_FORMAT_A8, 1, 1);
+  cairo_t *cr = raster.create(surface);
+  int bold = !strcasecmp(weight, "bold") || ascii_strtod(weight, NULL) >= 600;
+  raster.select_font_face(cr, face,
+                          !strcasecmp(style, "italic")        ? CAIRO_FONT_SLANT_ITALIC
+                          : !strncasecmp(style, "oblique", 7) ? CAIRO_FONT_SLANT_OBLIQUE
+                                                              : CAIRO_FONT_SLANT_NORMAL,
+                          bold ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
+  raster.set_font_size(cr, px);
+  raster.surface_destroy(surface);
+  if (width) {
+    /* Advance widths retain subpixel precision, unlike hinted heights. */
+    cairo_font_options_t *options = raster.font_options_create();
+    raster.font_options_set_hint_metrics(options, CAIRO_HINT_METRICS_OFF);
+    raster.set_font_options(cr, options);
+    raster.font_options_destroy(options);
+  }
+  return cr;
+}
+
 static void computed_font_adjust(ZxRuntime *r, Node *node, const char *pseudo,
                                  char value[CSS_VALUE]) {
   const char *metric = "ex-height";
@@ -368,42 +408,12 @@ static void computed_font_adjust(ZxRuntime *r, Node *node, const char *pseudo,
     }
     return;
   }
-  char family[512] = {0}, weight[512] = {0}, style[512] = {0};
-  cascaded_style(r, node, pseudo, "font-family", family);
-  cascaded_style(r, node, pseudo, "font-weight", weight);
-  cascaded_style(r, node, pseudo, "font-style", style);
-  char names[BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME];
-  if (!css_font_families(*family ? family : computed_initial("font-family"), names)) {
+  int width = !strcmp(metric, "ch-width");
+  cairo_t *cr = text_font(r, node, pseudo, width);
+  if (!cr) {
     return;
-  }
-  const char *face = names[0];
-  if (!strcasecmp(face, "serif")) {
-    face = "Times New Roman";
-  } else if (!strcasecmp(face, "sans-serif")) {
-    face = "Arial";
   }
   double px = font_size_of(r, node, pseudo);
-  if (!(px > 0 && isfinite(px))) {
-    return;
-  }
-  dom_raster_backend();
-  cairo_surface_t *surface = raster.image_surface_create(CAIRO_FORMAT_A8, 1, 1);
-  cairo_t *cr = raster.create(surface);
-  int bold = !strcasecmp(weight, "bold") || ascii_strtod(weight, NULL) >= 600;
-  raster.select_font_face(cr, face,
-                          !strcasecmp(style, "italic")        ? CAIRO_FONT_SLANT_ITALIC
-                          : !strncasecmp(style, "oblique", 7) ? CAIRO_FONT_SLANT_OBLIQUE
-                                                              : CAIRO_FONT_SLANT_NORMAL,
-                          bold ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
-  raster.set_font_size(cr, px);
-  int width = !strcmp(metric, "ch-width");
-  if (width) {
-    /* Advance widths retain subpixel precision, unlike hinted heights. */
-    cairo_font_options_t *options = raster.font_options_create();
-    raster.font_options_set_hint_metrics(options, CAIRO_HINT_METRICS_OFF);
-    raster.set_font_options(cr, options);
-    raster.font_options_destroy(options);
-  }
   cairo_text_extents_t bounds;
   raster.text_extents(cr,
                       width                           ? "0"
@@ -412,7 +422,7 @@ static void computed_font_adjust(ZxRuntime *r, Node *node, const char *pseudo,
                       &bounds);
   cairo_status_t status = raster.status(cr);
   raster.destroy(cr);
-  raster.surface_destroy(surface);
+
   if (status != CAIRO_STATUS_SUCCESS) {
     zx_error("cannot measure font-size-adjust");
   }

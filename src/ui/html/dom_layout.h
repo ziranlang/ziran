@@ -1,6 +1,6 @@
 /* Where the elements of a page without a display are: blocks with margins that
  * collapse, lines of words, floats, tables, positioned boxes, flex containers and
- * grids. A letter is half as wide as its font is high. */
+ * grids. */
 
 enum { TOP, RIGHT, BOTTOM, LEFT };
 
@@ -15,7 +15,8 @@ typedef struct {
   double widest, margin;      /* the margin below the last block */
   double baseline;            /* of the last line */
   size_t first;               /* the first box of the line */
-  int begun, open, wraps, align, space;
+  int begun, open, wraps, align;
+  double space;
 } Flow;
 
 static size_t lay_out(ZxRuntime *, Node *, double, double, double, double, int,
@@ -264,44 +265,112 @@ static void in_line(ZxRuntime *r, Flow *flow, double width, double up, double do
   flow->down = fmax(flow->down, down);
 }
 
+static double advance_text(cairo_t *cr, const char *str) {
+  cairo_text_extents_t ext;
+  raster.text_extents(cr, str, &ext);
+  if (raster.status(cr) != CAIRO_STATUS_SUCCESS) {
+    page_error("cannot measure DOM text");
+  }
+  return ext.x_advance;
+}
+
+static void text_stop(size_t offset, double x) {
+  page.stops =
+      page_grow(page.stops, page.stop_count, &page.stop_room, sizeof *page.stops);
+  page.stops[page.stop_count++] = (struct TextStop){offset, x};
+}
+
+/* Keep one box per line of a Text node. Its stops move with that box through
+ * baseline alignment, centering, scrolling and ancestor placement. */
 static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
   char space[CSS_VALUE];
-  double letter = font_size_of(r, node, NULL) / 2, up, down;
+  double up, down;
   text_reach(r, node, &up, &down);
   style_value(r, node, "white-space-collapse", space);
   int keeps = token_in("preserve break-spaces", space);
   int lines = keeps || !strcmp(space, "preserve-breaks"), wraps = flow->wraps;
+  cairo_t *cr = text_font(r, node, NULL, 1);
+  if (!cr) {
+    return;
+  }
+  cairo_font_extents_t font;
+  raster.font_extents(cr, &font);
+  double blank_width = advance_text(cr, " ");
   flow->wraps = style_is(r, node, "text-wrap-mode", "wrap");
   const char *at = text->html.data, *end = at + text->html.data_length;
+  size_t offset = 0, slot = SIZE_MAX;
   while (at < end) {
     if (*at == '\n' && lines) {
       in_line(r, flow, 0, up, down, 0);
       end_line(flow);
       at++;
+      offset++;
       continue;
     }
     if (css_blank(*at) && !keeps) {
-      flow->space |= flow->run > 0;
+      if (flow->run > 0) {
+        flow->space = blank_width;
+      }
       at++;
+      offset++;
       continue;
     }
-    size_t count = 0;
     int blank = css_blank(*at);
-    for (; at < end && css_blank(*at) == blank && *at != '\n'; at++) {
-      count += (*at & 0xC0) != 0x80;
+    size_t first_stop = page.stop_count;
+    double width = 0, before = flow->space;
+    /* Only the first collapsed space advances. Retain the other DOM
+     * boundaries at the same coordinate, including offsets inside a run. */
+    if (before && slot != SIZE_MAX && slot >= flow->first) {
+      size_t prior = page.stops[first_stop - 1].offset;
+      if (prior + 1 < offset) {
+        text_stop(prior + 1, 0);
+      }
     }
-    if (!count) {
-      at++; /* an end of line that isn't kept */
-      continue;
-    }
-    double before = flow->space ? letter : 0;
+    size_t word_start = page.stop_count;
+    text_stop(offset, 0);
+    do {
+      char glyph[5] = {0};
+      size_t n = 0;
+      do {
+        glyph[n++] = *at++;
+      } while (at < end && n < 4 && (*at & 0xc0) == 0x80);
+      width += advance_text(cr, glyph);
+      offset += n == 4 ? 2 : 1;
+      text_stop(offset, width);
+    } while (at < end && css_blank(*at) == blank && *at != '\n');
     flow->space = 0;
     double top = flow->top;
-    in_line(r, flow, before + letter * (double)count, up, down, 1);
-    if (flow->top != top && flow->run >= before) {
+    in_line(r, flow, before + width, up, down, 1);
+    if (flow->top != top) {
       flow->run -= before;
+      first_stop = word_start;
     }
+    double x = flow->x + flow->left + flow->run - width;
+    if (slot == SIZE_MAX || slot < flow->first) {
+      page.boxes =
+          page_grow(page.boxes, page.box_count, &page.box_room, sizeof *page.boxes);
+      slot = page.box_count++;
+      if (slot == 0 || page.boxes[slot - 1].node != text) {
+        text->box_slot = slot;
+      }
+      page.boxes[slot] = (LayoutBox){.node = text,
+                                     .x = x,
+                                     .y = flow->y + flow->top,
+                                     .height = round(font.ascent) + round(font.descent),
+                                     .above = round(font.ascent),
+                                     .line = LINE_TEXT,
+                                     .inline_level = 1,
+                                     .last = slot + 1,
+                                     .stop_start = first_stop};
+    }
+    LayoutBox *box = &page.boxes[slot];
+    for (size_t i = first_stop; i < page.stop_count; i++) {
+      page.stops[i].x += x - box->x;
+    }
+    box->stop_end = page.stop_count;
+    box->width = x + width - box->x;
   }
+  raster.destroy(cr);
   flow->wraps = wraps;
 }
 
@@ -454,8 +523,8 @@ static void flow_inline(ZxRuntime *r, Node *node, Flow *flow, unsigned depth) {
   if (first(node) || edges(&box, 1)) {
     in_line(r, flow, left + box.border[LEFT] + box.padding[LEFT], up, down, 0);
   }
-  double top = flow->top, start = flow->run - box.border[LEFT] - box.padding[LEFT] +
-                                  (flow->space ? size / 2 : 0);
+  double top = flow->top,
+         start = flow->run - box.border[LEFT] - box.padding[LEFT] + flow->space;
   page.boxes[slot].above = above + box.border[TOP] + box.padding[TOP];
   flow_children(r, node, flow, depth);
   if (right + box.border[RIGHT] + box.padding[RIGHT]) {
@@ -481,7 +550,7 @@ static void flow_box(ZxRuntime *r, Node *child, Node *node, Flow *flow,
                      unsigned depth) {
   size_t slot = lay_out(r, child, 0, 0, flow->width, flow->height, 1, depth);
   LayoutBox box = page.boxes[slot];
-  double space = flow->space ? font_size_of(r, node, NULL) / 2 : 0;
+  double space = flow->space;
   double width = box.width + margins(&box, 1), height = box.height + margins(&box, 0);
   double above = isfinite(box.baseline) && style_is(r, child, "overflow-x", "visible")
                      ? box.margin[TOP] + box.baseline
@@ -570,15 +639,24 @@ static void flow_children(ZxRuntime *r, Node *node, Flow *flow, unsigned depth) 
 /* The length of a text, or with LEAST of its longest word. */
 static double text_width(ZxRuntime *r, Node *text, Node *node, int least) {
   ZxValue words = collapsed_text(r, text);
-  size_t longest = 0, run = 0;
-  if (!least || style_is(r, node, "text-wrap-mode", "nowrap")) {
-    return (double)words.heap->length * font_size_of(r, node, NULL) / 2;
+  cairo_t *cr = text_font(r, node, NULL, 1);
+  if (!cr) {
+    return 0;
   }
-  for (size_t i = 0; i < words.heap->length; i++) {
-    run = words.heap->text[i] == ' ' ? 0 : run + 1;
-    longest = run > longest ? run : longest;
+  char *bytes = zx_to_utf8(r, words);
+  double longest = 0;
+  int split = least && !style_is(r, node, "text-wrap-mode", "nowrap");
+  for (char *word = bytes; word;) {
+    char *gap = split ? strchr(word, ' ') : NULL;
+    if (gap) {
+      *gap++ = 0;
+    }
+    longest = fmax(longest, advance_text(cr, word));
+    word = gap;
   }
-  return (double)longest * font_size_of(r, node, NULL) / 2;
+  free(bytes);
+  raster.destroy(cr);
+  return longest;
 }
 
 static double table_width(ZxRuntime *, Node *, double, unsigned);

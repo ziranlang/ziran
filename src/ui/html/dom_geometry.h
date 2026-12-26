@@ -116,7 +116,6 @@ static ZxValue hit_elements(ZxRuntime *r, Node *document, double x, double y, in
   ZxValue found = zx_array(r, NULL, 0);
   ZxRoots roots = {r->roots, &found, 1};
   r->roots = &roots;
-  page_open();
   layout(r, document);
   int level = INT_MAX;
   for (;;) {
@@ -129,7 +128,8 @@ static ZxValue hit_elements(ZxRuntime *r, Node *document, double x, double y, in
     level = below;
     for (size_t i = page.box_count; level > INT_MIN && i--;) {
       Node *node = page.boxes[i].node;
-      if (page.boxes[i].level != level || outside_modal(node)) {
+      if (node->html.type == HTML_TEXT || page.boxes[i].level != level ||
+          outside_modal(node)) {
         continue;
       }
       ClientBox place = {page.boxes[i].x, page.boxes[i].y, page.boxes[i].width,
@@ -155,7 +155,6 @@ static ZxValue hit_elements(ZxRuntime *r, Node *document, double x, double y, in
       break;
     }
   }
-  page_close();
   r->roots = roots.parent;
   return found;
 }
@@ -167,7 +166,8 @@ static double document_height(ZxRuntime *r, Node *document) {
   layout(r, document);
   for (size_t i = 0; i < page.box_count; i++) {
     const LayoutBox *box = &page.boxes[i];
-    if (!style_is(r, box->node, "position", "fixed")) {
+    if (box->node->html.type != HTML_TEXT &&
+        !style_is(r, box->node, "position", "fixed")) {
       double after = element_in(box->node, "body") ? fmax(0, box->after) : 0;
       height = fmax(height, box->y + box->height + after);
     }
@@ -212,10 +212,12 @@ static ZxValue geometry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     need_arguments(r, "Document", all ? "elementsFromPoint" : "elementFromPoint", count,
                    2);
     double x = finite_number(r, args[0]), y = finite_number(r, args[1]);
+    page_open();
     ZxValue found =
         x < 0 || y < 0 || x >= viewport_size(r, doc, 1) || y >= viewport_size(r, doc, 0)
             ? zx_array(r, NULL, 0)
             : hit_elements(r, doc, x, y + doc->scroll_y, all);
+    page_close();
     return all ? found : found.heap->length ? found.heap->items[0] : zx_null();
   }
   return element_rect(r, node, 1);

@@ -217,6 +217,11 @@ static ZxValue range_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   char name[64];
   member_name(args[1], name);
   ZxValue *state = list_state(args[0]);
+  if (list_class(args[0]) == CARET_POSITION) {
+    return !strcmp(name, "offsetNode") ? state[0]
+           : !strcmp(name, "offset")   ? state[1]
+                                       : zx_void();
+  }
   int selection = list_class(args[0]) == DOM_SELECTION;
   int empty = selection && state[1].type == ZX_NULL,
       back = selection && zx_truth(state[2]);
@@ -347,16 +352,15 @@ static Node *range_child(Node *node, size_t index) {
   return child;
 }
 
+static Node *range_limit(Node *root, Boundary point, int end) {
+  Node *child = has_data(point.node) ? (end ? NULL : point.node)
+                                     : range_child(point.node, point.offset);
+  return child ? child : after_subtree(root, point.node);
+}
+
 static ZxValue range_string(ZxRuntime *r, Boundary a, Boundary b) {
   Node *root = range_common(a.node, b.node);
-  Node *start = has_data(a.node) ? a.node : range_child(a.node, a.offset);
-  Node *stop = has_data(b.node) ? NULL : range_child(b.node, b.offset);
-  if (!start) {
-    start = after_subtree(root, a.node);
-  }
-  if (!stop) {
-    stop = after_subtree(root, b.node);
-  }
+  Node *start = range_limit(root, a, 0), *stop = range_limit(root, b, 1);
   ZxValue result = zx_utf8(r, "");
   for (Node *n = start; n && n != stop; n = following(root, n)) {
     if (n->html.type != HTML_TEXT) {
@@ -476,9 +480,15 @@ static ZxValue range_argument(ZxRuntime *r, const ZxValue *args, size_t count,
   return args[index];
 }
 
+#include "dom_range_geometry.h"
+
 static ZxValue range_method(ZxRuntime *r, ZxValue *state, const char *name,
                             const ZxValue *args, size_t count) {
   Boundary a = endpoint(state, 0), b = endpoint(state, 1);
+  if (token_in("getClientRects getBoundingClientRect", name)) {
+    return range_rects(
+        r, a, b, !strcmp(name, "getBoundingClientRect") ? RANGE_BOUNDS : RANGE_RECTS);
+  }
   if (!strcmp(name, "detach")) {
     return zx_void();
   }
@@ -590,6 +600,10 @@ static ZxValue range_method(ZxRuntime *r, ZxValue *state, const char *name,
 static ZxValue selection_method(ZxRuntime *r, ZxValue object, const char *name,
                                 const ZxValue *args, size_t count) {
   ZxValue *s = list_state(object);
+  if (list_class(object) == CARET_POSITION) {
+    Boundary p = endpoint(s, 0);
+    return range_rects(r, p, p, CARET_RECT);
+  }
   if (list_class(object) == DOM_RANGE) {
     return range_method(r, s, name, args, count);
   }

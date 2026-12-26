@@ -115,6 +115,7 @@ static const struct {
      "createAttributeNS createCDATASection createComment "
      "createDocumentFragment createElement createElementNS createEvent "
      "createNodeIterator createProcessingInstruction createRange getSelection "
+     "caretPositionFromPoint "
      "createTextNode createTreeWalker elementFromPoint elementsFromPoint "
      "evaluate execCommand "
      "exitFullscreen getElementById getElementsByClassName getElementsByName "
@@ -158,7 +159,8 @@ static const struct {
     {"StaticRange", "AbstractRange", "", ""},
     {"Range", "AbstractRange", "",
      "setStart setEnd setStartBefore setStartAfter setEndBefore setEndAfter "
-     "selectNode selectNodeContents collapse cloneRange compareBoundaryPoints "
+     "getClientRects getBoundingClientRect selectNode selectNodeContents collapse "
+     "cloneRange compareBoundaryPoints "
      "comparePoint "
      "isPointInRange intersectsNode toString detach createContextualFragment "
      "cloneContents "
@@ -168,6 +170,7 @@ static const struct {
      "collapseToStart collapseToEnd setBaseAndExtent extend selectAllChildren "
      "containsNode getComposedRanges "
      "deleteFromDocument toString"},
+    {"CaretPosition", "", "", "getClientRect"},
     {"CSSStyleDeclaration", "", "",
      "getPropertyPriority getPropertyValue item removeProperty setProperty"},
     {"MediaList", "", "", "appendMedium deleteMedium item toString"},
@@ -342,9 +345,10 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
   }
   share_methods(r, proto, node_classes[number].methods);
   if ((!*parent || !strcmp(name, "CSSKeyframesRule")) &&
-      !token_in("DOMRectReadOnly AbstractRange Selection CSSRule DOMStringMap "
-                "NodeIterator StyleSheet TreeWalker",
-                name)) {
+      !token_in(
+          "DOMRectReadOnly AbstractRange Selection CaretPosition CSSRule DOMStringMap "
+          "NodeIterator StyleSheet TreeWalker",
+          name)) {
     /* All lists can be walked, those without a method `values` as well. */
     ZxValue values = own_function(r, proto, zx_utf8(r, "values"));
     ZxValue walk[] = {

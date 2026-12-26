@@ -64,7 +64,9 @@ struct GpuRenderer {
   uint64_t uploaded_id, drawn_id;
   unsigned last_target;
   int output_w, output_h, limit, texture_limit;
-  Program general, simple, fill;
+  Program general, simple, fill, effect;
+  char *effect_source;
+  GLint effect_params;
   GLint fill_scale;
   Program *current;
   GLuint vao, buffer;
@@ -134,6 +136,8 @@ static const char *vertex_source =
   "endif\n"
 
 static const char *fragment_source =
+    "#ifdef PROCEDURAL\nprecision highp float;uniform vec4 data[20];vec4 shade(vec2 "
+    "uv,vec2 extent);\n#endif\n"
     "precision highp float;\n"
     "in vec2 p;in vec2 screen;in vec2 tex;in vec4 tint;in vec4 bounds;in vec4 "
     "shape;uniform sampler2D image;" TILE_UNIFORMS "uniform int clips;uniform "
@@ -180,7 +184,8 @@ static const char *fragment_source =
     "cover*=coverage(-(shape.w>3.14159265?max(max(v.x,e),m):min(min(v.x,e),m)))"
     ";}"
     "vec4 c=tint;" TEXT_COLOR "if(shape.z>1.5)c*=" TILE_SAMPLE ".r;else "
-    "if(shape.z>.5)c*=" TILE_SAMPLE ";" TILE_CLIP
+    "\n#ifdef PROCEDURAL\nif(shape.z>.5)c*=shade(tex,bounds.zw);\n#else\n"
+    "if(shape.z>.5)c*=" TILE_SAMPLE ";" TILE_CLIP "\n#endif\n"
     "outputColor=c*cover;" TEXT_COVER("*cover") "}";
 
 /* With translation and uniform output scale, every unit normal projects to
@@ -399,13 +404,13 @@ static int cut(GpuRenderer *r, const Clipping *c, int h) {
   return 1;
 }
 
-static void set_clips(GpuRenderer *r, const GpuBatch *b, const Clipping *settled) {
-  if (settled->plain) {
+static void set_clips(GpuRenderer *r, const GpuBatch *b, const Clipping *settled,
+                      Program *g) {
+  if (settled->plain && g == &r->general) {
     use(r, &r->simple);
     return;
   }
-  use(r, &r->general);
-  Program *g = &r->general;
+  use(r, g);
   float a[GPU_MAX_CLIPS * 4], c[GPU_MAX_CLIPS * 4], d[GPU_MAX_CLIPS * 4];
   if (g->clip_count != settled->count) {
     glUniform1i(g->clips, settled->count);
@@ -732,6 +737,8 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   glDeleteProgram(r->general.program);
   glDeleteProgram(r->simple.program);
   glDeleteProgram(r->fill.program);
+  glDeleteProgram(r->effect.program);
+  free(r->effect_source);
   free(r->previous);
   free(r->keys);
   free(r->match);
@@ -819,8 +826,9 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
                      single ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE, pixels);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        GLint wrap = t->image && t->image->fragment ? GL_REPEAT : GL_CLAMP_TO_EDGE;
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
       }
     }
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
@@ -846,6 +854,39 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h) {
   glBindBuffer(GL_ARRAY_BUFFER, r->buffer);
   glBufferData(GL_ARRAY_BUFFER, s->vertex_count * sizeof(GpuVertex), s->vertices,
                GL_STATIC_DRAW);
+  return 1;
+}
+
+/* Animation replaces lookup data and uniforms, never the linked program. */
+static int effect_program(GpuRenderer *r, const char *source) {
+  if (r->effect_source && !strcmp(source, r->effect_source)) {
+    return 1;
+  }
+  size_t n = strlen(fragment_source) + strlen(source) + 32;
+  char *body = malloc(n);
+  char *key = strdup(source);
+  if (!body || !key) {
+    free(body);
+    free(key);
+    return fail(r, "GPU effect allocation failed");
+  }
+  snprintf(body, n, "#define PROCEDURAL\n%s\n%s", fragment_source, source);
+  GLuint vs = shader(r, GL_VERTEX_SHADER, vertex_source);
+  Program next = {0};
+  int ok = vs && build(r, &next, vs, body);
+  glDeleteShader(vs);
+  free(body);
+  if (!ok) {
+    free(key);
+    glDeleteProgram(next.program);
+    return -1;
+  }
+  free(r->effect_source);
+  glDeleteProgram(r->effect.program);
+  r->effect_source = key;
+  r->effect = next;
+  r->effect_params = glGetUniformLocation(next.program, "data[0]");
+  r->current = &r->effect;
   return 1;
 }
 
@@ -1242,8 +1283,20 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
     }
     const Texture *texture =
         b->kind == GPU_DRAW && b->texture >= 0 ? &r->textures[b->texture] : NULL;
-    if (!settled.plain && !settled.count && b->translated_fill && sx == sy &&
-        (!texture || texture->count == 1)) {
+    const GpuImage *image = texture ? s->textures[b->texture].image : NULL;
+    if (image && image->fragment) {
+      if (texture->count != 1) {
+        return fail(r, "fragment lookup exceeds GPU texture limit");
+      }
+      if (effect_program(r, image->fragment->source) < 0) {
+        return -1;
+      }
+      set_clips(r, b, &settled, &r->effect);
+      glUniform2f(r->effect.size, span[0], span[1]);
+      glUniform4fv(r->effect_params, 20, image->fragment->params[0]);
+      draw_texture(r, s, b, texture);
+    } else if (!settled.plain && !settled.count && b->translated_fill && sx == sy &&
+               (!texture || texture->count == 1)) {
       use(r, &r->fill);
       if (!fill_ready) {
         glUniform2f(r->fill.size, span[0], span[1]);
@@ -1253,7 +1306,7 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
       glBindTexture(GL_TEXTURE_2D, texture ? texture->tiles[0].id : 0);
       glDrawArrays(GL_TRIANGLES, b->first, b->count);
     } else {
-      set_clips(r, b, &settled);
+      set_clips(r, b, &settled, &r->general);
       if (texture) {
         draw_texture(r, s, b, texture);
       } else {

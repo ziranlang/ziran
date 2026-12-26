@@ -34,7 +34,16 @@ typedef struct {
   float bounds[4];
 } GpuQuad;
 
+/* Native provider fragment images carry a repeatable RGBA lookup texture,
+ * 20 vec4 parameters (native floats) and a NUL-terminated GLES 3 function
+ * vec4 shade(vec2 uv, vec2 extent) returning premultiplied color. */
+typedef struct {
+  float params[20][4];
+  char source[];
+} GpuFragment;
+
 struct GpuImage {
+  GpuFragment *fragment;
   unsigned char *pixels; /* NULL once a texture has replaced them */
   int width, height, mask, references;
   int renewable, lost;

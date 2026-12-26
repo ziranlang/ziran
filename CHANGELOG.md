@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Compile Kotlin functions, classes and control flow to ZX. Compare their behavior with Kotlin/JVM in the [grammar report](https://ziran-lang.org/coverage/kotlin).
 - Views can check `bounds(id).scrollEdgeActive` before starting background work during overscroll.
 - HTML pages receive `visibilitychange` and update `document.hidden` when their Linux window hides or returns. Page scripts receive window resize events and media query changes when a viewport changes size.
 - Width-dependent views can avoid a second build when their initial width matches layout.
@@ -43,12 +44,10 @@
 - Dialogs focus the first field where appropriate. Controls keep focus and edits through layout changes.
 - React DOM and React Native improve accessibility, animations, gestures and timers.
 - `onFrame` can request a repaint without rebuilding the layout. Static 3D content redraws less often.
-- Native pages support more DOM events, workers, stylesheets and media queries.
-- JavaScript supports variable-length regex lookbehind, typed array spreads and more standard error cases.
+- Native pages support more DOM events, workers, stylesheets and media queries. JavaScript adds variable-length regex lookbehind, typed array spreads and more standard error cases.
 - TypeScript narrows overloads more accurately and handles assignments through callbacks, loops, computed descriptors and Proxy traps. TypeScript programs with top-level `await` can import C modules that use JSON.
-- Native string, array, dictionary and repeated function operations are faster.
+- Native string, array, dictionary, repeated function and indirect C calls run faster.
 - Python adds more numeric, collection and string methods. Lua coroutines work again on the web.
-- Native C calls through functions, pointers and sorting callbacks run faster.
 - Rebuild older images for the new language adapters and shared public type tables.
 - Windowless apps can use timers and storage. Unresolvable waits and failed async entry points report errors.
 - Native builds check shared headers once per pass. Builds share package files and check generated declarations for lost type information.

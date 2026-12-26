@@ -406,9 +406,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>90</strong><span>entries</span></div>
+            <div><strong>91</strong><span>entries</span></div>
             <div><strong>11</strong><span>categories</span></div>
-            <div><strong>60</strong><span>references</span></div>
+            <div><strong>61</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -450,6 +450,7 @@
               <option>IETF</option>
               <option>ISO</option>
               <option>Java SE</option>
+              <option>Kotlin 2.2</option>
               <option>LAPACK</option>
               <option>LZ4 1.10.0</option>
               <option>Linux</option>
@@ -491,7 +492,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >90 entries</output
+            >91 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -7292,7 +7293,7 @@
         <section class="catalog-group" id="languages">
           <span id="frontends" class="catalog-anchor" aria-hidden="true"></span>
           <h2 class="coverage-category">
-            Languages<span aria-label="6 entries">6</span>
+            Languages<span aria-label="7 entries">7</span>
           </h2>
           <div class="catalog-grid">
             <article
@@ -7705,6 +7706,90 @@
               <div class="card-actions">
                 <small>Java language</small
                 ><a class="card-link" href="/coverage/java" aria-label="Java details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="kotlin-card"
+              class="standard-card catalog-card"
+              data-category="Languages"
+              data-tags="Kotlin 2.2"
+              data-search="kotlin kotlin languages kotlin 2.2 kotlin grammar"
+            >
+              <div class="card-heading">
+                <h3 id="kotlin-card-title">Kotlin</h3>
+                <a
+                  class="card-tag"
+                  href="https://github.com/Kotlin/kotlin-spec/blob/0f762a2314a9304e4b3fc386b1aceef1d56c7e4c/grammar/src/main/antlr/KotlinParser.g4"
+                  title="reference: Kotlin 2.2 · Kotlin 0f762a2314a9304e4b3fc386b1aceef1d56c7e4c"
+                  aria-label="reference: Kotlin 2.2 · Kotlin 0f762a2314a9304e4b3fc386b1aceef1d56c7e4c"
+                  ><span class="tag-prefix">reference:</span> Kotlin 2.2<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="kotlin-diagram-title"
+              >
+                <title id="kotlin-diagram-title">
+                  Kotlin · 112 passed, 0 failing, 62 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="177.95136 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-177.95136"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">64.4%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Kotlin">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/kotlin?state=pass#kotlin-features"
+                      >112</a
+                    ></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/kotlin?state=untested#kotlin-features"
+                      >62</a
+                    ></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Kotlin grammar</small
+                ><a
+                  class="card-link"
+                  href="/coverage/kotlin"
+                  aria-label="Kotlin details"
                   >Details</a
                 >
               </div>

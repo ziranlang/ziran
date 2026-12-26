@@ -1,0 +1,41 @@
+# Date and time comparisons
+
+[Measured results](results.md) compare portable ZX images with the original runtimes and libraries on Linux. The unit is one program in one host zone. A program can check many API members. TypeScript contributes 466 of the 554 comparisons, so use the individual group ratios when judging a particular library.
+
+## Reproduce
+
+Use the SDK root, its installed Node dependencies and the system prerequisites in [date coverage](../../coverage/dates/README.md). The Lua and TypeScript suites resolve their pinned reference engines through their existing coverage helpers. Use a temporary directory for the external libraries and new results.
+
+```sh
+refs=$(mktemp -d "$TMPDIR/date-oracles.XXXXXXXX")
+npm install --prefix "$refs" --ignore-scripts --no-audit --no-fund date-fns@4.1.0 dayjs@1.11.13 luxon@3.6.1
+python3 -m pip install --target "$refs" --no-deps pendulum==3.1.0 time-machine==3.6.0
+bench=tests/benchmarks/coverage
+python3 -B "$bench/run.py" "$refs" --output "$refs/all.json"
+python3 -B "$bench/report.py" "$refs/all.json" > "$refs/results.md"
+```
+
+For a subset, add `--groups` followed by group names. The saved runs used `typescript`, `stdlib libraries packages lua recurrence`, `conversions zones` and `datetime` separately. Render them together with the following command.
+
+```sh
+python3 -B "$bench/report.py" "$bench/typescript.json" "$bench/programs.json" "$bench/conversions.json" "$bench/datetime.json"
+```
+
+## What runs
+
+- `typescript` runs the Date, Intl and Temporal programs against JavaScript emitted by the reference TypeScript compiler and executed by Node.
+- `packages` runs both JavaScript and TypeScript clients against the original npm packages in Node in UTC and America/New_York.
+- `stdlib` and `libraries` run Python programs against CPython and the upstream dateutil and Pendulum packages. `zones` uses CPython zoneinfo and six instants per installed zone, in batches of up to 40 zones.
+- `datetime` compares Python, TypeScript, JavaScript, Lua, C99 and Java clients of the portable Python module with one CPython driver. Each client emits 103 JSON results in this run.
+- `lua` compares the four OS time programs with Lua 5.1.5. `recurrence` compares bounded expansion of the valid recurrence rules with dateutil.
+- `conversions` gives the portable C99 calendar functions and the glibc, Java, Go, Rust Chrono and ICU programs identical input streams of 17 UTC timestamps. These are library comparisons across different implementations and input parsers.
+
+This scope excludes static contracts, fixed expectations without a timed reference, device and browser checks, and unrelated coverage suites. It leaves the core performance budgets and coverage reports untouched.
+
+## Interpreting the data
+
+Each pair must produce matching nonempty output before timing. The ICU version line is checked separately. The six datetime clients compare parsed JSON values with exact decimal equality. Every timed process must reproduce its own verified bytes. Failures cause a nonzero exit and are excluded from timing summaries.
+
+Four rounds alternate which engine runs first. Elapsed time includes launching the small [RSS helper](../modules/peak.c), process startup, imports, execution, output and exit. The compiler and reference build steps run outside the samples. The JSON records ZX build time and image bytes separately, plus versions, checkout revisions, compiler and runner hashes, elapsed samples and maximum peak RSS per engine. Each ratio divides the two medians for the same case. The median of those ratios can differ from the ratio of the group medians.
+
+These short runs on a shared machine are sensitive to scheduling and filesystem caches. They measure fresh process latency. They cannot establish sustained throughput or isolate the cost of a single API call.

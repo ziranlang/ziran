@@ -1,0 +1,217 @@
+{
+  "measured": "2026-12-26T16:00:24.624649+00:00",
+  "versions": {
+    "python": "3.13.5",
+    "tzdata": "2026f"
+  },
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "runs": 4,
+  "pins": {
+    ".": "5e470c995db2bb095dd8b0e716abbdec08bdf382",
+    "src/compiler": "5fd63d3040f12c3070d07805b630ce219d6fd0a0",
+    "zx-runtime": "3abc2bc0337a11ce93b838e8c457e4eb8e3a664c",
+    "modules/python": "7e8288903fc81655bc4d409a2946b3a7fbc45b9e",
+    "modules/python-datetime": "043e141f6c600dd72a9f39c8cc2bb7b292dcd33d",
+    "modules/javascript": "9fe4256c6b9b50652aa35647ee33a3b1feb6fa49",
+    "modules/time": "14c97c407d294928dc721dc21b80719b06a9a8d5",
+    "modules/lua": "6244d360cb1176bf06c6f27b39616fd94796c858"
+  },
+  "tools": {
+    "ziran-compile": "1318af3cecc51799988ab3bf7146b2fecd262e8bf083e400458d14ecc7c54bd7",
+    "ziran-run": "dfd8b05bcf8b35c0ad25844648ae5e50b0ff6e8f728cb3ec5ccf2e91d77dd38b"
+  },
+  "cases": [
+    {
+      "group": "datetime",
+      "name": "probe.py",
+      "zone": "UTC",
+      "source_sha256": "5f096579825a22d2e8c79fb00cdc30509bce2d25ea49037544622f188f47bb77",
+      "compile_ms": 248.7583,
+      "image_bytes": 921712,
+      "zx_stdout_sha256": "380166a752f97f82d03ded3bd9ba737b02ec58d07f90d59714f5718106f9942c",
+      "lines": 103,
+      "stdout_sha256": "29864f619fa99fe68b3773efec097ad6a73892899575fa5632ce2aa21919dfdf",
+      "original": {
+        "samples_ms": [
+          19.8648,
+          17.5132,
+          19.9328,
+          16.7641
+        ],
+        "median_ms": 18.689,
+        "peak_rss_kib": 13564
+      },
+      "zx": {
+        "samples_ms": [
+          23.4446,
+          19.0418,
+          21.2226,
+          20.8575
+        ],
+        "median_ms": 21.04005,
+        "peak_rss_kib": 10248
+      },
+      "zx_over_original": 1.1258
+    },
+    {
+      "group": "datetime",
+      "name": "probe.ts",
+      "zone": "UTC",
+      "source_sha256": "d7c6914ef094370c1e6017a871d42142c9127cb1ccc550950c4ab4b657e8e2c3",
+      "compile_ms": 162.6856,
+      "image_bytes": 555164,
+      "zx_stdout_sha256": "d54ed9ceb1d69180bfff07e2554c00d90bf4a89a22f9982f5734d58d818aa0cc",
+      "lines": 103,
+      "stdout_sha256": "29864f619fa99fe68b3773efec097ad6a73892899575fa5632ce2aa21919dfdf",
+      "original": {
+        "samples_ms": [
+          20.7279,
+          21.9731,
+          18.909,
+          18.3216
+        ],
+        "median_ms": 19.81845,
+        "peak_rss_kib": 13152
+      },
+      "zx": {
+        "samples_ms": [
+          9.8404,
+          9.8197,
+          10.579,
+          9.6892
+        ],
+        "median_ms": 9.83005,
+        "peak_rss_kib": 7708
+      },
+      "zx_over_original": 0.496
+    },
+    {
+      "group": "datetime",
+      "name": "probe.js",
+      "zone": "UTC",
+      "source_sha256": "38cf0f308631ef00fc7e8d344da0c4d64aba4c067e0c1190551e18b101b155e7",
+      "compile_ms": 197.6916,
+      "image_bytes": 561232,
+      "zx_stdout_sha256": "d54ed9ceb1d69180bfff07e2554c00d90bf4a89a22f9982f5734d58d818aa0cc",
+      "lines": 103,
+      "stdout_sha256": "29864f619fa99fe68b3773efec097ad6a73892899575fa5632ce2aa21919dfdf",
+      "original": {
+        "samples_ms": [
+          16.0729,
+          17.4792,
+          15.3138,
+          17.5629
+        ],
+        "median_ms": 16.776049999999998,
+        "peak_rss_kib": 13380
+      },
+      "zx": {
+        "samples_ms": [
+          9.6563,
+          10.0998,
+          10.1283,
+          10.012
+        ],
+        "median_ms": 10.055900000000001,
+        "peak_rss_kib": 7808
+      },
+      "zx_over_original": 0.59942
+    },
+    {
+      "group": "datetime",
+      "name": "probe.lua",
+      "zone": "UTC",
+      "source_sha256": "6c41184b797f993a5dd68b299bee4eaccc7d211c06b29d7e9ef5ec0d0aeb71cf",
+      "compile_ms": 313.4094,
+      "image_bytes": 928500,
+      "zx_stdout_sha256": "d54ed9ceb1d69180bfff07e2554c00d90bf4a89a22f9982f5734d58d818aa0cc",
+      "lines": 103,
+      "stdout_sha256": "29864f619fa99fe68b3773efec097ad6a73892899575fa5632ce2aa21919dfdf",
+      "original": {
+        "samples_ms": [
+          19.6726,
+          17.929,
+          18.0946,
+          18.962
+        ],
+        "median_ms": 18.5283,
+        "peak_rss_kib": 13336
+      },
+      "zx": {
+        "samples_ms": [
+          23.1625,
+          24.6393,
+          22.3361,
+          22.9922
+        ],
+        "median_ms": 23.077350000000003,
+        "peak_rss_kib": 9956
+      },
+      "zx_over_original": 1.24552
+    },
+    {
+      "group": "datetime",
+      "name": "probe.c",
+      "zone": "UTC",
+      "source_sha256": "0fed72e0af9254827e768569337e303b9db0319ec4ce4f83209fd4b204d70e09",
+      "compile_ms": 107.4771,
+      "image_bytes": 233940,
+      "zx_stdout_sha256": "d54ed9ceb1d69180bfff07e2554c00d90bf4a89a22f9982f5734d58d818aa0cc",
+      "lines": 103,
+      "stdout_sha256": "29864f619fa99fe68b3773efec097ad6a73892899575fa5632ce2aa21919dfdf",
+      "original": {
+        "samples_ms": [
+          16.5936,
+          19.1131,
+          18.5332,
+          18.6008
+        ],
+        "median_ms": 18.567,
+        "peak_rss_kib": 13372
+      },
+      "zx": {
+        "samples_ms": [
+          37.2804,
+          7.7939,
+          7.8407,
+          8.0283
+        ],
+        "median_ms": 7.9345,
+        "peak_rss_kib": 5900
+      },
+      "zx_over_original": 0.42734
+    },
+    {
+      "group": "datetime",
+      "name": "Main.java",
+      "zone": "UTC",
+      "source_sha256": "7617bb2adec5eafeb7b6aa9269ebb9803865b8733e79a7f801bbe96679ea0665",
+      "compile_ms": 124.5917,
+      "image_bytes": 292208,
+      "zx_stdout_sha256": "d54ed9ceb1d69180bfff07e2554c00d90bf4a89a22f9982f5734d58d818aa0cc",
+      "lines": 103,
+      "stdout_sha256": "29864f619fa99fe68b3773efec097ad6a73892899575fa5632ce2aa21919dfdf",
+      "original": {
+        "samples_ms": [
+          19.861,
+          16.1646,
+          15.7984,
+          20.6159
+        ],
+        "median_ms": 18.0128,
+        "peak_rss_kib": 13424
+      },
+      "zx": {
+        "samples_ms": [
+          8.8255,
+          8.597,
+          7.7734,
+          8.5714
+        ],
+        "median_ms": 8.5842,
+        "peak_rss_kib": 6424
+      },
+      "zx_over_original": 0.47656
+    }
+  ]
+}

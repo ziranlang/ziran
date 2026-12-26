@@ -240,80 +240,85 @@ function checked(exe: string, args: string[]) {
   return r.stdout;
 }
 
-const compiler = path.join(root, "build/ziran-compile");
-const runner = path.join(root, "build/ziran-run");
-checked("make", [
-  "-s",
-  "build/ziran-compile",
-  "build/ziran-run",
-  "build/zx-modules.so"
-]);
-const node = referenceEngine("node", checked);
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ts-dates-"));
-try {
-  const dir = path.join(scratch, "typescript");
-  const expected = oracle(dir, probes, command, node);
-  const results: Record<
-    string,
-    { status: "pass" | "fail"; cases: string[]; runtime: string[] }
-  > = {};
-  const runtime = new Set(probes.programs.map(({ id }) => id));
-  function record(feature: string, id: string, error: string) {
-    const result = (results[feature] ??= { status: "pass", cases: [], runtime: [] });
-    result.cases.push(id);
-    if (runtime.has(id)) {
-      result.runtime.push(id);
+// Share executable probes with the benchmark without refreshing coverage evidence.
+export { probes, command, checked };
+
+if (process.argv[1] === import.meta.filename) {
+  const compiler = path.join(root, "build/ziran-compile");
+  const runner = path.join(root, "build/ziran-run");
+  checked("make", [
+    "-s",
+    "build/ziran-compile",
+    "build/ziran-run",
+    "build/zx-modules.so"
+  ]);
+  const node = referenceEngine("node", checked);
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ts-dates-"));
+  try {
+    const dir = path.join(scratch, "typescript");
+    const expected = oracle(dir, probes, command, node);
+    const results: Record<
+      string,
+      { status: "pass" | "fail"; cases: string[]; runtime: string[] }
+    > = {};
+    const runtime = new Set(probes.programs.map(({ id }) => id));
+    function record(feature: string, id: string, error: string) {
+      const result = (results[feature] ??= { status: "pass", cases: [], runtime: [] });
+      result.cases.push(id);
+      if (runtime.has(id)) {
+        result.runtime.push(id);
+      }
+      if (error) {
+        result.status = "fail";
+        console.error(id, error.slice(0, 250));
+      }
     }
-    if (error) {
-      result.status = "fail";
-      console.error(id, error.slice(0, 250));
+    for (const { id, feature } of probes.programs) {
+      const file = path.join(dir, id);
+      const compiled = command(compiler, ["source", file + ".ts", "-o", file + ".zx"]);
+      const r = compiled.ok ? command(runner, [file + ".zx"]) : compiled;
+      record(
+        feature,
+        id,
+        !r.ok
+          ? r.stderr || "failed"
+          : r.stdout.replace(/\n$/, "") === expected[id]
+            ? ""
+            : `expected ${expected[id]}, got ${r.stdout.trim()}`
+      );
     }
-  }
-  for (const { id, feature } of probes.programs) {
-    const file = path.join(dir, id);
-    const compiled = command(compiler, ["source", file + ".ts", "-o", file + ".zx"]);
-    const r = compiled.ok ? command(runner, [file + ".zx"]) : compiled;
-    record(
-      feature,
-      id,
-      !r.ok
-        ? r.stderr || "failed"
-        : r.stdout.replace(/\n$/, "") === expected[id]
-          ? ""
-          : `expected ${expected[id]}, got ${r.stdout.trim()}`
+    for (const { id, feature } of probes.contracts) {
+      const file = path.join(dir, id);
+      const valid = command(compiler, ["check", file + ".ts"]);
+      const invalid = command(compiler, ["check", file + "-invalid.ts"]);
+      record(
+        feature,
+        id,
+        !valid.ok
+          ? valid.stderr || "rejected"
+          : !invalid.ok && (invalid.stderr + invalid.stdout).includes("TS2322:")
+            ? ""
+            : "missing TS2322"
+      );
+    }
+    for (const id of ids) {
+      if (!results[id]) {
+        throw Error(`Missing probe for ${id}`);
+      }
+    }
+    fs.writeFileSync(
+      path.join(import.meta.dirname, "typescript-results.json"),
+      JSON.stringify(Object.fromEntries(ids.map((id) => [id, results[id]])), null, 2) +
+        "\n"
     );
-  }
-  for (const { id, feature } of probes.contracts) {
-    const file = path.join(dir, id);
-    const valid = command(compiler, ["check", file + ".ts"]);
-    const invalid = command(compiler, ["check", file + "-invalid.ts"]);
-    record(
-      feature,
-      id,
-      !valid.ok
-        ? valid.stderr || "rejected"
-        : !invalid.ok && (invalid.stderr + invalid.stdout).includes("TS2322:")
-          ? ""
-          : "missing TS2322"
-    );
-  }
-  for (const id of ids) {
-    if (!results[id]) {
-      throw Error(`Missing probe for ${id}`);
+    const failures = ids.filter((id) => results[id].status === "fail").length;
+    if (failures) {
+      process.exitCode = 1;
     }
+    console.log(
+      `${ids.length} features, ${failures} failures, ${probes.programs.length} runtime, ${probes.contracts.length} contracts`
+    );
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
   }
-  fs.writeFileSync(
-    path.join(import.meta.dirname, "typescript-results.json"),
-    JSON.stringify(Object.fromEntries(ids.map((id) => [id, results[id]])), null, 2) +
-      "\n"
-  );
-  const failures = ids.filter((id) => results[id].status === "fail").length;
-  if (failures) {
-    process.exitCode = 1;
-  }
-  console.log(
-    `${ids.length} features, ${failures} failures, ${probes.programs.length} runtime, ${probes.contracts.length} contracts`
-  );
-} finally {
-  fs.rmSync(scratch, { recursive: true, force: true });
 }

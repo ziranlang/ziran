@@ -82,7 +82,7 @@ function runCommand(cmd: string, args: string[], cwd: string, env: NodeJS.Proces
   return res.stdout;
 }
 
-function buildPythonDriver(imports: string[], probes: Probe[]): string {
+export function buildPythonDriver(imports: string[], probes: Probe[]): string {
   const lines = [
     ...imports,
     "from _json import encode_basestring as _quote_json",
@@ -140,7 +140,7 @@ function buildPythonDriver(imports: string[], probes: Probe[]): string {
   return lines.join("\n") + "\n";
 }
 
-function buildTsDriver(
+export function buildTsDriver(
   root: string,
   mods: Record<string, string>,
   probes: Probe[]
@@ -163,7 +163,7 @@ function buildTsDriver(
   return lines.join("\n") + "\n";
 }
 
-function buildLuaDriver(
+export function buildLuaDriver(
   dir: string,
   root: string,
   mods: Record<string, string>,
@@ -224,7 +224,7 @@ function buildLuaDriver(
   return lines.join("\n") + "\n";
 }
 
-function buildCDriver(
+export function buildCDriver(
   root: string,
   mods: Record<string, string>,
   probes: Probe[]

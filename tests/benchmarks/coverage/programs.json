@@ -1,0 +1,2017 @@
+{
+  "measured": "2026-12-26T15:59:27.498668+00:00",
+  "versions": {
+    "python": "3.13.5",
+    "tzdata": "2026f",
+    "python-dateutil": "2.9.0",
+    "pendulum": "3.1.0",
+    "time-machine": "3.6.0",
+    "date-fns": "4.1.0",
+    "dayjs": "1.11.13",
+    "luxon": "3.6.1",
+    "node": "v22.24.0",
+    "lua_runtime": "5.1.5"
+  },
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "runs": 4,
+  "pins": {
+    ".": "5e470c995db2bb095dd8b0e716abbdec08bdf382",
+    "src/compiler": "5fd63d3040f12c3070d07805b630ce219d6fd0a0",
+    "zx-runtime": "3abc2bc0337a11ce93b838e8c457e4eb8e3a664c",
+    "modules/python": "7e8288903fc81655bc4d409a2946b3a7fbc45b9e",
+    "modules/python-datetime": "043e141f6c600dd72a9f39c8cc2bb7b292dcd33d",
+    "modules/javascript": "9fe4256c6b9b50652aa35647ee33a3b1feb6fa49",
+    "modules/time": "14c97c407d294928dc721dc21b80719b06a9a8d5",
+    "modules/lua": "6244d360cb1176bf06c6f27b39616fd94796c858"
+  },
+  "tools": {
+    "ziran-compile": "1318af3cecc51799988ab3bf7146b2fecd262e8bf083e400458d14ecc7c54bd7",
+    "ziran-run": "dfd8b05bcf8b35c0ad25844648ae5e50b0ff6e8f728cb3ec5ccf2e91d77dd38b"
+  },
+  "cases": [
+    {
+      "group": "stdlib",
+      "name": "civil_boundaries",
+      "zone": "UTC",
+      "source_sha256": "4562b5fef5c58263a47cb073013666c27b318758be78bba9490d1b1064fed32e",
+      "compile_ms": 261.4138,
+      "image_bytes": 1007156,
+      "lines": 39,
+      "stdout_sha256": "750c2b62bd02162dda32176491f12c83c5c14d8daba5bb1a580d684dc4fcaffb",
+      "original": {
+        "samples_ms": [
+          14.7928,
+          12.1545,
+          13.0095,
+          13.5084
+        ],
+        "median_ms": 13.258949999999999,
+        "peak_rss_kib": 10660
+      },
+      "zx": {
+        "samples_ms": [
+          11.9555,
+          12.7175,
+          12.1498,
+          12.1219
+        ],
+        "median_ms": 12.135850000000001,
+        "peak_rss_kib": 9292
+      },
+      "zx_over_original": 0.91529
+    },
+    {
+      "group": "stdlib",
+      "name": "calendar_settings",
+      "zone": "UTC",
+      "source_sha256": "53dab235aa94fb226daa8c9bb53413fad1ac60b18704701f84d30ae90ea8179a",
+      "compile_ms": 181.7172,
+      "image_bytes": 579792,
+      "lines": 9,
+      "stdout_sha256": "32ee98e5b5f7772b81d1970c2e8e29433c94599fbb2ac5aba89873d27039d7c6",
+      "original": {
+        "samples_ms": [
+          14.8601,
+          12.2369,
+          12.9836,
+          12.4579
+        ],
+        "median_ms": 12.720749999999999,
+        "peak_rss_kib": 10484
+      },
+      "zx": {
+        "samples_ms": [
+          6.7299,
+          6.2398,
+          6.858,
+          6.7008
+        ],
+        "median_ms": 6.71535,
+        "peak_rss_kib": 6172
+      },
+      "zx_over_original": 0.52791
+    },
+    {
+      "group": "stdlib",
+      "name": "monthrange_repr",
+      "zone": "UTC",
+      "source_sha256": "f847ac3a1c280b71a31a47a7fd9f7f7789ed135317fe0a4c1fb202509eee8190",
+      "compile_ms": 169.219,
+      "image_bytes": 569756,
+      "lines": 1,
+      "stdout_sha256": "b25b998caa3b7bc72bdcba4777415a92fcf61f284eabcb021f1cd5becb4cac5a",
+      "original": {
+        "samples_ms": [
+          15.1872,
+          15.2237,
+          13.179,
+          12.8617
+        ],
+        "median_ms": 14.1831,
+        "peak_rss_kib": 10588
+      },
+      "zx": {
+        "samples_ms": [
+          5.6918,
+          6.8656,
+          6.442,
+          6.5947
+        ],
+        "median_ms": 6.51835,
+        "peak_rss_kib": 5680
+      },
+      "zx_over_original": 0.45959
+    },
+    {
+      "group": "stdlib",
+      "name": "clock_utc",
+      "zone": "UTC",
+      "source_sha256": "9e1674b2437786b93abc16c21458668584d7e0ec140a590a0fdd09b04a9cf9e0",
+      "compile_ms": 225.7089,
+      "image_bytes": 916136,
+      "lines": 21,
+      "stdout_sha256": "106b9db96f3f67f478192afbb90fedb708d4117bbbaeab827df228092e08283d",
+      "original": {
+        "samples_ms": [
+          7.7264,
+          12.8134,
+          8.2187,
+          7.3746
+        ],
+        "median_ms": 7.97255,
+        "peak_rss_kib": 9184
+      },
+      "zx": {
+        "samples_ms": [
+          11.2775,
+          11.0655,
+          11.2352,
+          11.024
+        ],
+        "median_ms": 11.15035,
+        "peak_rss_kib": 9556
+      },
+      "zx_over_original": 1.39859
+    },
+    {
+      "group": "stdlib",
+      "name": "clock_fields",
+      "zone": "UTC",
+      "source_sha256": "56394dc0f0bf0a933d7e659bf4ca14b47fbd3ff72e9346e0df3f281381e07912",
+      "compile_ms": 216.1669,
+      "image_bytes": 975384,
+      "lines": 4,
+      "stdout_sha256": "10d1455abe68ef9b73e82fcdd945cb69c98b5b2204392efbae21e2bb05b53e5a",
+      "original": {
+        "samples_ms": [
+          7.7242,
+          8.7249,
+          8.2981,
+          8.1323
+        ],
+        "median_ms": 8.2152,
+        "peak_rss_kib": 9208
+      },
+      "zx": {
+        "samples_ms": [
+          12.2722,
+          11.6008,
+          13.2089,
+          10.3247
+        ],
+        "median_ms": 11.936499999999999,
+        "peak_rss_kib": 9160
+      },
+      "zx_over_original": 1.45298
+    },
+    {
+      "group": "stdlib",
+      "name": "clocks",
+      "zone": "UTC",
+      "source_sha256": "4527bc18836bf630c58bf8736f00527ebb6bd87eb977f161dc1f177ec2f0f092",
+      "compile_ms": 192.3513,
+      "image_bytes": 956720,
+      "lines": 11,
+      "stdout_sha256": "0fa6d715a313f95c84a7591ac7c400dafecefed589a947234f351d03440c579b",
+      "original": {
+        "samples_ms": [
+          58.8637,
+          58.6179,
+          60.1078,
+          60.326
+        ],
+        "median_ms": 59.485749999999996,
+        "peak_rss_kib": 9440
+      },
+      "zx": {
+        "samples_ms": [
+          67.3677,
+          63.4677,
+          68.9265,
+          63.4464
+        ],
+        "median_ms": 65.4177,
+        "peak_rss_kib": 10244
+      },
+      "zx_over_original": 1.09972
+    },
+    {
+      "group": "stdlib",
+      "name": "clock_struct",
+      "zone": "UTC",
+      "source_sha256": "ebc61e814a5e9542ae9172229a3bd5ea0700f974273a241a4833891c36f22f14",
+      "compile_ms": 200.6722,
+      "image_bytes": 952000,
+      "lines": 15,
+      "stdout_sha256": "948f6d318a588fbae378c6aa08c6937c26b32d97e0d0b10b914c2e4f76d9d921",
+      "original": {
+        "samples_ms": [
+          7.2903,
+          7.6962,
+          6.9349,
+          7.6418
+        ],
+        "median_ms": 7.46605,
+        "peak_rss_kib": 9236
+      },
+      "zx": {
+        "samples_ms": [
+          10.8088,
+          10.3433,
+          9.7636,
+          9.9754
+        ],
+        "median_ms": 10.15935,
+        "peak_rss_kib": 9192
+      },
+      "zx_over_original": 1.36074
+    },
+    {
+      "group": "stdlib",
+      "name": "sequence",
+      "zone": "UTC",
+      "source_sha256": "e71628cbc0c0ba034b0dec239ca6af0c229ece2480a99333f567dc966d893993",
+      "compile_ms": 207.4036,
+      "image_bytes": 922612,
+      "lines": 4,
+      "stdout_sha256": "ceb6ca2ea438c72ede7cce347d22d4129e53882b4bd25020f8bf10f6e51fd300",
+      "original": {
+        "samples_ms": [
+          8.0335,
+          12.525,
+          8.9744,
+          8.2744
+        ],
+        "median_ms": 8.6244,
+        "peak_rss_kib": 8920
+      },
+      "zx": {
+        "samples_ms": [
+          11.9193,
+          10.218,
+          10.0733,
+          9.6337
+        ],
+        "median_ms": 10.14565,
+        "peak_rss_kib": 8916
+      },
+      "zx_over_original": 1.17639
+    },
+    {
+      "group": "stdlib",
+      "name": "clock_calendar",
+      "zone": "UTC",
+      "source_sha256": "ba27006ac967533bc2a67aa43d3d658e1c35f4cd74e68363839b646baf5a11df",
+      "compile_ms": 182.9043,
+      "image_bytes": 919824,
+      "lines": 10,
+      "stdout_sha256": "1eb800ac455fcab700373b15fc795cf00e469ece48645debb6f83732312a4a06",
+      "original": {
+        "samples_ms": [
+          13.1132,
+          13.4023,
+          13.1744,
+          12.9995
+        ],
+        "median_ms": 13.1438,
+        "peak_rss_kib": 11260
+      },
+      "zx": {
+        "samples_ms": [
+          16.0913,
+          15.4515,
+          16.0126,
+          15.5383
+        ],
+        "median_ms": 15.77545,
+        "peak_rss_kib": 10476
+      },
+      "zx_over_original": 1.20022
+    },
+    {
+      "group": "stdlib",
+      "name": "clock_parse",
+      "zone": "UTC",
+      "source_sha256": "6fb566c7405655d3bb501bcdd6561e8f4ffa81fbdb44193cfb24139895a8bbfc",
+      "compile_ms": 187.0923,
+      "image_bytes": 918600,
+      "lines": 15,
+      "stdout_sha256": "eda245341912f88d2f927134541e7101e8be04ffd3d71b5b079263305b869edc",
+      "original": {
+        "samples_ms": [
+          14.2207,
+          12.5888,
+          12.773,
+          13.2843
+        ],
+        "median_ms": 13.028649999999999,
+        "peak_rss_kib": 11000
+      },
+      "zx": {
+        "samples_ms": [
+          18.6315,
+          17.2462,
+          17.5438,
+          18.3443
+        ],
+        "median_ms": 17.94405,
+        "peak_rss_kib": 10700
+      },
+      "zx_over_original": 1.37728
+    },
+    {
+      "group": "stdlib",
+      "name": "clock_format",
+      "zone": "UTC",
+      "source_sha256": "9739be5f91c0db79bf12135f047a661f575d08a92f1f6f97e60ac28c027b5e6b",
+      "compile_ms": 192.4473,
+      "image_bytes": 911992,
+      "lines": 18,
+      "stdout_sha256": "64ac0b3b1a6a5f99fdcfca397afcb5475ce883ed61307a9ac97640a33029443f",
+      "original": {
+        "samples_ms": [
+          7.0056,
+          6.9117,
+          6.5818,
+          13.532
+        ],
+        "median_ms": 6.9586500000000004,
+        "peak_rss_kib": 8892
+      },
+      "zx": {
+        "samples_ms": [
+          9.7588,
+          8.941,
+          9.0842,
+          9.0371
+        ],
+        "median_ms": 9.060649999999999,
+        "peak_rss_kib": 8924
+      },
+      "zx_over_original": 1.30207
+    },
+    {
+      "group": "stdlib",
+      "name": "calendar_grid",
+      "zone": "UTC",
+      "source_sha256": "a5728c1b6ad22b95dd296be8336de01b3fe2c44896e8505f4eede56cdd4bc17a",
+      "compile_ms": 176.4934,
+      "image_bytes": 600520,
+      "lines": 80,
+      "stdout_sha256": "624e7bdd00c9d1238b4488557353c4ccf39b1386f86bd521c211138b65f4ec55",
+      "original": {
+        "samples_ms": [
+          13.4927,
+          14.7987,
+          13.2304,
+          13.7722
+        ],
+        "median_ms": 13.632449999999999,
+        "peak_rss_kib": 10952
+      },
+      "zx": {
+        "samples_ms": [
+          44.9001,
+          42.5154,
+          47.3185,
+          44.7111
+        ],
+        "median_ms": 44.8056,
+        "peak_rss_kib": 12840
+      },
+      "zx_over_original": 3.28669
+    },
+    {
+      "group": "stdlib",
+      "name": "calendar_text",
+      "zone": "UTC",
+      "source_sha256": "475ae6913876ba7a771ce866d8247ac2df58bd43f37a89a8e11fe7236cfcb9f7",
+      "compile_ms": 193.4684,
+      "image_bytes": 600392,
+      "lines": 179,
+      "stdout_sha256": "a7e7c6dc069173efb07a454faa4a4a728fe8f847a650c3d7a042f1bd5603ba65",
+      "original": {
+        "samples_ms": [
+          13.2961,
+          13.0809,
+          13.2326,
+          13.1659
+        ],
+        "median_ms": 13.19925,
+        "peak_rss_kib": 10968
+      },
+      "zx": {
+        "samples_ms": [
+          13.0539,
+          17.8457,
+          12.0607,
+          11.0955
+        ],
+        "median_ms": 12.557300000000001,
+        "peak_rss_kib": 7308
+      },
+      "zx_over_original": 0.95136
+    },
+    {
+      "group": "stdlib",
+      "name": "calendar_html",
+      "zone": "UTC",
+      "source_sha256": "68bd15f78a2570b0c608b881c868d70c550b528f1fa7e8918be8770d436bb90a",
+      "compile_ms": 203.2072,
+      "image_bytes": 623644,
+      "lines": 748,
+      "stdout_sha256": "027f5ab9324550a9775d865145e8a00dd67737db8b5c0633afe523c0c863ba17",
+      "original": {
+        "samples_ms": [
+          14.8872,
+          13.644,
+          14.3328,
+          14.1898
+        ],
+        "median_ms": 14.2613,
+        "peak_rss_kib": 11300
+      },
+      "zx": {
+        "samples_ms": [
+          37.9088,
+          37.5576,
+          36.1016,
+          41.9914
+        ],
+        "median_ms": 37.7332,
+        "peak_rss_kib": 10264
+      },
+      "zx_over_original": 2.64585
+    },
+    {
+      "group": "stdlib",
+      "name": "calendar_module",
+      "zone": "UTC",
+      "source_sha256": "018dc5fe84a06c409571f7bdfb8716e96580a18f70a918eb8f9b8e04c1469e58",
+      "compile_ms": 176.6333,
+      "image_bytes": 575584,
+      "lines": 159,
+      "stdout_sha256": "874f99f93e1cbaa7c4a6480990d886efc73351a86acc85c3b4465649e8c9fd1b",
+      "original": {
+        "samples_ms": [
+          15.2916,
+          14.0143,
+          11.2159,
+          12.5941
+        ],
+        "median_ms": 13.3042,
+        "peak_rss_kib": 10744
+      },
+      "zx": {
+        "samples_ms": [
+          10.2419,
+          10.0437,
+          8.6003,
+          9.2962
+        ],
+        "median_ms": 9.66995,
+        "peak_rss_kib": 6880
+      },
+      "zx_over_original": 0.72683
+    },
+    {
+      "group": "stdlib",
+      "name": "calendar_validation",
+      "zone": "UTC",
+      "source_sha256": "b52abde57795f24429109c9bda7fdf7bedd55b9bb57965311ea6503e0974f158",
+      "compile_ms": 174.7923,
+      "image_bytes": 591516,
+      "lines": 22,
+      "stdout_sha256": "72de3bfdaf21d17a5c8829c820c115d37cd78fa88fa54479ff56d7ed767490d6",
+      "original": {
+        "samples_ms": [
+          11.8126,
+          12.2,
+          12.3929,
+          11.3018
+        ],
+        "median_ms": 12.0063,
+        "peak_rss_kib": 10568
+      },
+      "zx": {
+        "samples_ms": [
+          8.5965,
+          8.4981,
+          7.9917,
+          8.089
+        ],
+        "median_ms": 8.29355,
+        "peak_rss_kib": 6828
+      },
+      "zx_over_original": 0.69077
+    },
+    {
+      "group": "stdlib",
+      "name": "calendar_types",
+      "zone": "UTC",
+      "source_sha256": "a4ceb3c0e6b7b28e07321cf78cd3ebf015e7558727bd85c70a8caffed9875324",
+      "compile_ms": 208.8613,
+      "image_bytes": 767052,
+      "lines": 109,
+      "stdout_sha256": "c097912c591a1fc53a1bd587db9597f5c34c3a1640148fedd09db8b665083caf",
+      "original": {
+        "samples_ms": [
+          15.3147,
+          14.2317,
+          14.8793,
+          12.6376
+        ],
+        "median_ms": 14.5555,
+        "peak_rss_kib": 11008
+      },
+      "zx": {
+        "samples_ms": [
+          16.4125,
+          15.044,
+          14.9356,
+          16.5523
+        ],
+        "median_ms": 15.728250000000001,
+        "peak_rss_kib": 8704
+      },
+      "zx_over_original": 1.08057
+    },
+    {
+      "group": "stdlib",
+      "name": "calendar_types_errors",
+      "zone": "UTC",
+      "source_sha256": "fefef649003ec4f26f7b06f74d90de84e5ad6f65f2c728f6bc71daad576411a6",
+      "compile_ms": 199.0438,
+      "image_bytes": 668652,
+      "lines": 15,
+      "stdout_sha256": "14c69aa1add9fcbdde24473065e0a815591fd4411c1b1dec8675bf9b49de9ad4",
+      "original": {
+        "samples_ms": [
+          13.5052,
+          15.3189,
+          12.6949,
+          11.7854
+        ],
+        "median_ms": 13.10005,
+        "peak_rss_kib": 10440
+      },
+      "zx": {
+        "samples_ms": [
+          9.7081,
+          15.3298,
+          9.6899,
+          9.8239
+        ],
+        "median_ms": 9.766,
+        "peak_rss_kib": 7476
+      },
+      "zx_over_original": 0.74549
+    },
+    {
+      "group": "stdlib",
+      "name": "time_extra",
+      "zone": "UTC",
+      "source_sha256": "b32dcda5fc3c5d26c2a555b9b5700746d29e7f36fae50a83bf08dac4d72fd16b",
+      "compile_ms": 214.0963,
+      "image_bytes": 959784,
+      "lines": 25,
+      "stdout_sha256": "4972958871bed3118efa6e9b1bcc5a914c1fe6877f83426e54606ca7343bc396",
+      "original": {
+        "samples_ms": [
+          7.3368,
+          7.3284,
+          6.9784,
+          7.9048
+        ],
+        "median_ms": 7.3326,
+        "peak_rss_kib": 9480
+      },
+      "zx": {
+        "samples_ms": [
+          12.0049,
+          11.7697,
+          12.4184,
+          14.1631
+        ],
+        "median_ms": 12.211649999999999,
+        "peak_rss_kib": 9852
+      },
+      "zx_over_original": 1.66539
+    },
+    {
+      "group": "stdlib",
+      "name": "zoneinfo_api",
+      "zone": "UTC",
+      "source_sha256": "7b25be7b1aee95051812a566865927ae0fca46cdab2da1b298a38a961e8122a2",
+      "compile_ms": 220.9849,
+      "image_bytes": 876632,
+      "lines": 64,
+      "stdout_sha256": "31cd01e207d0e9c12ca93de6ce9d038ff73bbc52738c1e115872ee955a8a9dbc",
+      "original": {
+        "samples_ms": [
+          24.4794,
+          33.4855,
+          23.9674,
+          25.4603
+        ],
+        "median_ms": 24.96985,
+        "peak_rss_kib": 14868
+      },
+      "zx": {
+        "samples_ms": [
+          18.2216,
+          17.798,
+          20.3627,
+          18.7865
+        ],
+        "median_ms": 18.50405,
+        "peak_rss_kib": 9332
+      },
+      "zx_over_original": 0.74106
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_calendar",
+      "zone": "UTC",
+      "source_sha256": "21a65cbecf00c5ceb4f1c122eda421c540e2ab87e214285258c0d18d7bb1f184",
+      "compile_ms": 192.5098,
+      "image_bytes": 801432,
+      "lines": 65,
+      "stdout_sha256": "547b930bde51a41cebbd5de0100f2410aa6f4c91fad13af7c611baebf57f2a2e",
+      "original": {
+        "samples_ms": [
+          95.181,
+          83.8788,
+          89.6917,
+          88.7952
+        ],
+        "median_ms": 89.24345,
+        "peak_rss_kib": 32592
+      },
+      "zx": {
+        "samples_ms": [
+          13.3432,
+          13.9662,
+          12.7369,
+          13.3109
+        ],
+        "median_ms": 13.32705,
+        "peak_rss_kib": 8888
+      },
+      "zx_over_original": 0.14933
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_cases",
+      "zone": "UTC",
+      "source_sha256": "6ac8db5007577dab3874d972c5f37507e2d79bab0d01804b70ef6a67f7755bc7",
+      "compile_ms": 232.2244,
+      "image_bytes": 963724,
+      "lines": 74,
+      "stdout_sha256": "b882fe052f9f01d2eb0179cdc774e7f0c09d7977cd8b3e29c4926cb428605869",
+      "original": {
+        "samples_ms": [
+          87.8731,
+          82.1087,
+          92.4787,
+          88.1499
+        ],
+        "median_ms": 88.0115,
+        "peak_rss_kib": 32748
+      },
+      "zx": {
+        "samples_ms": [
+          15.2164,
+          15.26,
+          15.9975,
+          15.7272
+        ],
+        "median_ms": 15.4936,
+        "peak_rss_kib": 9492
+      },
+      "zx_over_original": 0.17604
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_clocks",
+      "zone": "UTC",
+      "source_sha256": "b2f41bb169686d5e37bed973c3817e84699e64bad6fc117cca626794814083e7",
+      "compile_ms": 215.747,
+      "image_bytes": 956392,
+      "lines": 32,
+      "stdout_sha256": "6c2fbda4db8faeb1ac242123699a2a23a21d3cb1a145ba5bbfd14462875da21e",
+      "original": {
+        "samples_ms": [
+          96.0117,
+          90.548,
+          103.8478,
+          96.2271
+        ],
+        "median_ms": 96.1194,
+        "peak_rss_kib": 32252
+      },
+      "zx": {
+        "samples_ms": [
+          11.2737,
+          10.8219,
+          10.922,
+          11.4676
+        ],
+        "median_ms": 11.097850000000001,
+        "peak_rss_kib": 8728
+      },
+      "zx_over_original": 0.11546
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_dateutil_iso",
+      "zone": "UTC",
+      "source_sha256": "a5b734cc76e93a8d7b8c9adaa825a87b4ef665928e91c377c0530d08c67be67e",
+      "compile_ms": 169.7637,
+      "image_bytes": 766104,
+      "lines": 16,
+      "stdout_sha256": "282dcce5d65eac359322ddc1d5acac726d93aeca931bc531a8fcc45a8bf4b903",
+      "original": {
+        "samples_ms": [
+          16.2824,
+          15.9472,
+          15.5632,
+          16.4817
+        ],
+        "median_ms": 16.1148,
+        "peak_rss_kib": 12636
+      },
+      "zx": {
+        "samples_ms": [
+          9.3431,
+          10.8645,
+          9.1807,
+          9.008
+        ],
+        "median_ms": 9.2619,
+        "peak_rss_kib": 7804
+      },
+      "zx_over_original": 0.57474
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_dateutil_parser",
+      "zone": "UTC",
+      "source_sha256": "fb1494cfa683a19ce1994678db09aef268cbcac9bb3ac97fcf1d86a4b2f30657",
+      "compile_ms": 189.9286,
+      "image_bytes": 870992,
+      "lines": 19,
+      "stdout_sha256": "8290f1ed58ff1b54d4547129b8c88bbdb35444ae72c2a472d01c537f112e6678",
+      "original": {
+        "samples_ms": [
+          17.1983,
+          17.3457,
+          17.7058,
+          17.6214
+        ],
+        "median_ms": 17.48355,
+        "peak_rss_kib": 12320
+      },
+      "zx": {
+        "samples_ms": [
+          12.2729,
+          12.478,
+          13.0796,
+          15.2724
+        ],
+        "median_ms": 12.7788,
+        "peak_rss_kib": 8832
+      },
+      "zx_over_original": 0.7309
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_dateutil_rrule",
+      "zone": "UTC",
+      "source_sha256": "d783de6d8562d9d47d8a60a8d46ccf3354ac7b45b50955a85a6dfd3ed75b1ff2",
+      "compile_ms": 170.5751,
+      "image_bytes": 798212,
+      "lines": 42,
+      "stdout_sha256": "a897bf62e878473e17779d120559068e560282a6a696e298ac96ec655d361213",
+      "original": {
+        "samples_ms": [
+          26.1339,
+          19.8669,
+          17.4903,
+          17.9928
+        ],
+        "median_ms": 18.929850000000002,
+        "peak_rss_kib": 13052
+      },
+      "zx": {
+        "samples_ms": [
+          18.7546,
+          18.6583,
+          19.3803,
+          18.7869
+        ],
+        "median_ms": 18.77075,
+        "peak_rss_kib": 9228
+      },
+      "zx_over_original": 0.9916
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_dateutil_util",
+      "zone": "UTC",
+      "source_sha256": "4d5790f10785848f3f48c2f77499dade7ee031d6267c2211b626c9230e41cbdf",
+      "compile_ms": 191.5203,
+      "image_bytes": 807668,
+      "lines": 10,
+      "stdout_sha256": "2e12194ab7860e6b62ca2ffbbdaf05e093a7ef7423d13f48af34c6df59025d55",
+      "original": {
+        "samples_ms": [
+          17.2564,
+          16.5797,
+          17.6309,
+          17.0903
+        ],
+        "median_ms": 17.17335,
+        "peak_rss_kib": 12764
+      },
+      "zx": {
+        "samples_ms": [
+          9.9201,
+          10.6274,
+          9.8433,
+          9.6171
+        ],
+        "median_ms": 9.881699999999999,
+        "peak_rss_kib": 7760
+      },
+      "zx_over_original": 0.57541
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_dateutil_zones",
+      "zone": "UTC",
+      "source_sha256": "82dc1b0220d5936b5e3df334dbfd3c6cb3180d71751825c97401dceab4157269",
+      "compile_ms": 197.9299,
+      "image_bytes": 860388,
+      "lines": 22,
+      "stdout_sha256": "0c5d43fb68d29472abda066e3efd124be2efbce746840a571756a5a017714ef5",
+      "original": {
+        "samples_ms": [
+          23.7554,
+          20.3432,
+          21.8415,
+          20.8495
+        ],
+        "median_ms": 21.3455,
+        "peak_rss_kib": 13380
+      },
+      "zx": {
+        "samples_ms": [
+          16.3529,
+          16.4849,
+          13.3401,
+          13.482
+        ],
+        "median_ms": 14.91745,
+        "peak_rss_kib": 9156
+      },
+      "zx_over_original": 0.69886
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_dateutil_zones_ical",
+      "zone": "UTC",
+      "source_sha256": "0fb35397bee535d01bffe84a55e07425031879c22f31e15ba57689dbd0407aa6",
+      "compile_ms": 183.9813,
+      "image_bytes": 813292,
+      "lines": 17,
+      "stdout_sha256": "5cb9c3441e4679454644a4deef70bb67ddf0691f732f63ee29a558234cf85939",
+      "original": {
+        "samples_ms": [
+          23.7353,
+          18.3272,
+          17.1716,
+          21.9093
+        ],
+        "median_ms": 20.118250000000003,
+        "peak_rss_kib": 12988
+      },
+      "zx": {
+        "samples_ms": [
+          153.5789,
+          152.8081,
+          160.5286,
+          161.977
+        ],
+        "median_ms": 157.05375,
+        "peak_rss_kib": 9760
+      },
+      "zx_over_original": 7.80653
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_dateutil_zones_rules",
+      "zone": "UTC",
+      "source_sha256": "1db6bb96b8005ee681cbeef8a36ad7961046b4e1a55d975f818761b0be267b6c",
+      "compile_ms": 194.0809,
+      "image_bytes": 801168,
+      "lines": 50,
+      "stdout_sha256": "1c11e41c8c8a28b1a9e6d1c1f473423c3eb20cb82f74244a41b5ed87689fe2e8",
+      "original": {
+        "samples_ms": [
+          17.6746,
+          18.7798,
+          21.5787,
+          19.5291
+        ],
+        "median_ms": 19.15445,
+        "peak_rss_kib": 12740
+      },
+      "zx": {
+        "samples_ms": [
+          20.1243,
+          27.4902,
+          20.4907,
+          21.2688
+        ],
+        "median_ms": 20.87975,
+        "peak_rss_kib": 10912
+      },
+      "zx_over_original": 1.09007
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_fields",
+      "zone": "UTC",
+      "source_sha256": "69d0ac06565d49b62831d7db83f1f12903c1d4fbe96be30f293934c58fe398f3",
+      "compile_ms": 208.7436,
+      "image_bytes": 962884,
+      "lines": 51,
+      "stdout_sha256": "889a0536fa49ce8f16aa0cd692717bd14be8b4d38cf6157baac83e252392ac64",
+      "original": {
+        "samples_ms": [
+          94.8886,
+          87.7482,
+          93.6896,
+          96.2389
+        ],
+        "median_ms": 94.28909999999999,
+        "peak_rss_kib": 32920
+      },
+      "zx": {
+        "samples_ms": [
+          14.3709,
+          13.7479,
+          15.4883,
+          19.4044
+        ],
+        "median_ms": 14.9296,
+        "peak_rss_kib": 9148
+      },
+      "zx_over_original": 0.15834
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_pendulum_clock",
+      "zone": "UTC",
+      "source_sha256": "a1b88be2e409da5f524bb408bc398e0e819dbac469aba6d8689c936234d7f902",
+      "compile_ms": 179.8835,
+      "image_bytes": 768140,
+      "lines": 11,
+      "stdout_sha256": "2c8a682b607bc15cc676371775eb0a0e9835a6843c0f722f780e5edd2fbc8765",
+      "original": {
+        "samples_ms": [
+          84.9043,
+          91.2431,
+          83.014,
+          89.691
+        ],
+        "median_ms": 87.29765,
+        "peak_rss_kib": 32808
+      },
+      "zx": {
+        "samples_ms": [
+          9.6731,
+          13.3864,
+          9.8906,
+          9.6393
+        ],
+        "median_ms": 9.781849999999999,
+        "peak_rss_kib": 8096
+      },
+      "zx_over_original": 0.11205
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_pendulum_construction",
+      "zone": "UTC",
+      "source_sha256": "d25ba4cc5506c13d39b8f1ffc8e2ffb3fdb9a48a129e6f00ddadef9e12259c35",
+      "compile_ms": 174.6514,
+      "image_bytes": 785428,
+      "lines": 11,
+      "stdout_sha256": "4925ad7a4471ad46700d7079ed2cf0167b46feb600b68de6bce4415cc097429e",
+      "original": {
+        "samples_ms": [
+          89.276,
+          90.9192,
+          97.3785,
+          94.6628
+        ],
+        "median_ms": 92.791,
+        "peak_rss_kib": 32348
+      },
+      "zx": {
+        "samples_ms": [
+          9.8062,
+          9.6589,
+          11.0012,
+          9.8735
+        ],
+        "median_ms": 9.83985,
+        "peak_rss_kib": 8292
+      },
+      "zx_over_original": 0.10604
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_pendulum_duration",
+      "zone": "UTC",
+      "source_sha256": "532ce28815d53db446d791bd68d44152e03de4c3dd680079b6736b689dfe3486",
+      "compile_ms": 186.8148,
+      "image_bytes": 776740,
+      "lines": 40,
+      "stdout_sha256": "de6e5d0300a16fd454f84267fb575101db688fae7bfb8179475634367f7380e8",
+      "original": {
+        "samples_ms": [
+          86.1298,
+          92.825,
+          94.8441,
+          87.2239
+        ],
+        "median_ms": 90.02445,
+        "peak_rss_kib": 32396
+      },
+      "zx": {
+        "samples_ms": [
+          11.6761,
+          11.9864,
+          11.9608,
+          11.6733
+        ],
+        "median_ms": 11.81845,
+        "peak_rss_kib": 8004
+      },
+      "zx_over_original": 0.13128
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_pendulum_format",
+      "zone": "UTC",
+      "source_sha256": "4580b82190349de78512fd6f4891a2f4ff00e3086f1c700aabffa4a79d0c9bca",
+      "compile_ms": 219.988,
+      "image_bytes": 936204,
+      "lines": 21,
+      "stdout_sha256": "acca0dc44920babae8a6d49b645a294e98d9904c7cb744fd6b1968228db8412e",
+      "original": {
+        "samples_ms": [
+          97.1696,
+          89.709,
+          95.5216,
+          95.2477
+        ],
+        "median_ms": 95.38465,
+        "peak_rss_kib": 31988
+      },
+      "zx": {
+        "samples_ms": [
+          12.0252,
+          11.2573,
+          12.921,
+          11.1346
+        ],
+        "median_ms": 11.64125,
+        "peak_rss_kib": 8292
+      },
+      "zx_over_original": 0.12205
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_pendulum_navigation",
+      "zone": "UTC",
+      "source_sha256": "81c94d2a2132a918365b98c23168084c24bf708e00cb49a687005bbd2098f111",
+      "compile_ms": 210.9147,
+      "image_bytes": 768608,
+      "lines": 29,
+      "stdout_sha256": "78bf7ff0e2abb475c5bf1d471adf8e73f527dd1c7becf49538cd7dddaede4b26",
+      "original": {
+        "samples_ms": [
+          94.6982,
+          93.9274,
+          96.0477,
+          89.7335
+        ],
+        "median_ms": 94.31280000000001,
+        "peak_rss_kib": 32688
+      },
+      "zx": {
+        "samples_ms": [
+          11.859,
+          11.6075,
+          11.5596,
+          13.2712
+        ],
+        "median_ms": 11.73325,
+        "peak_rss_kib": 8424
+      },
+      "zx_over_original": 0.12441
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_pendulum_week",
+      "zone": "UTC",
+      "source_sha256": "14686c10d9abf8942a371e7350c6a757c1122ded1a3f845ae2d6cf23bbf73bb8",
+      "compile_ms": 167.7238,
+      "image_bytes": 771948,
+      "lines": 25,
+      "stdout_sha256": "186d27e2fc925914bebe57ec49fddc002896e8242f87c892ef04205c182be7f4",
+      "original": {
+        "samples_ms": [
+          95.8513,
+          85.1689,
+          104.9514,
+          94.1547
+        ],
+        "median_ms": 95.003,
+        "peak_rss_kib": 32476
+      },
+      "zx": {
+        "samples_ms": [
+          10.3565,
+          9.421,
+          10.4944,
+          10.6336
+        ],
+        "median_ms": 10.425450000000001,
+        "peak_rss_kib": 7860
+      },
+      "zx_over_original": 0.10974
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_pendulum_zones",
+      "zone": "UTC",
+      "source_sha256": "f646138b1590bdbbda95854558f07c630a2bbeb542ef2866141b0256001c2dc1",
+      "compile_ms": 191.5928,
+      "image_bytes": 771940,
+      "lines": 21,
+      "stdout_sha256": "e2dde34c66a87f5192d515449ffe1fb017a887264f13b49f373c5a6562a4376a",
+      "original": {
+        "samples_ms": [
+          89.2555,
+          92.5546,
+          102.4488,
+          98.9989
+        ],
+        "median_ms": 95.77674999999999,
+        "peak_rss_kib": 32684
+      },
+      "zx": {
+        "samples_ms": [
+          14.2061,
+          13.8419,
+          15.1234,
+          15.5564
+        ],
+        "median_ms": 14.66475,
+        "peak_rss_kib": 9132
+      },
+      "zx_over_original": 0.15311
+    },
+    {
+      "group": "libraries",
+      "name": "python_libraries_pendulum_zones_classes",
+      "zone": "UTC",
+      "source_sha256": "46292adce107dcd16a88ecee2c1be56e479975e5fd7db8f82729c8288f74402a",
+      "compile_ms": 193.7344,
+      "image_bytes": 815296,
+      "lines": 26,
+      "stdout_sha256": "79d53a0b80f8197495afe5b6ea75a7e950cfefa423398d073eb2108c052855c7",
+      "original": {
+        "samples_ms": [
+          96.8609,
+          98.6471,
+          88.1159,
+          90.9829
+        ],
+        "median_ms": 93.9219,
+        "peak_rss_kib": 32364
+      },
+      "zx": {
+        "samples_ms": [
+          12.0999,
+          12.002,
+          12.0042,
+          11.6682
+        ],
+        "median_ms": 12.0031,
+        "peak_rss_kib": 8300
+      },
+      "zx_over_original": 0.1278
+    },
+    {
+      "group": "packages-js",
+      "name": "date_fns_calendar.js",
+      "zone": "UTC",
+      "source_sha256": "12ffeee918fbb2f035eb8ecb64cec605b3f653e916272877e84abdfb4b4047f2",
+      "compile_ms": 118.0845,
+      "image_bytes": 436260,
+      "lines": 1147,
+      "stdout_sha256": "773cb0769ee9fad146ac606fe4ab2dbecc0a61d363f223d1b8200347a3a92f04",
+      "original": {
+        "samples_ms": [
+          449.9728,
+          460.0566,
+          443.5049,
+          430.0628
+        ],
+        "median_ms": 446.73885,
+        "peak_rss_kib": 138136
+      },
+      "zx": {
+        "samples_ms": [
+          12.65,
+          13.0608,
+          12.3223,
+          14.5566
+        ],
+        "median_ms": 12.8554,
+        "peak_rss_kib": 6552
+      },
+      "zx_over_original": 0.02878
+    },
+    {
+      "group": "packages-js",
+      "name": "date_fns_calendar.js",
+      "zone": "America/New_York",
+      "source_sha256": "12ffeee918fbb2f035eb8ecb64cec605b3f653e916272877e84abdfb4b4047f2",
+      "compile_ms": 100.7666,
+      "image_bytes": 436260,
+      "lines": 1147,
+      "stdout_sha256": "fee71169b148541ecf5d28f224e6706e24d71742d9102d8b297fb017266b449a",
+      "original": {
+        "samples_ms": [
+          432.2721,
+          435.5109,
+          430.647,
+          422.1192
+        ],
+        "median_ms": 431.45955000000004,
+        "peak_rss_kib": 137972
+      },
+      "zx": {
+        "samples_ms": [
+          12.7606,
+          14.8602,
+          12.0893,
+          12.935
+        ],
+        "median_ms": 12.8478,
+        "peak_rss_kib": 6456
+      },
+      "zx_over_original": 0.02978
+    },
+    {
+      "group": "packages-ts",
+      "name": "date_fns_calendar.js",
+      "zone": "UTC",
+      "source_sha256": "009c66eff58a3dd2830b70dcc349f782e6ca46325accf12f9adbe2f711c27c06",
+      "compile_ms": 97.6458,
+      "image_bytes": 435588,
+      "lines": 1147,
+      "stdout_sha256": "773cb0769ee9fad146ac606fe4ab2dbecc0a61d363f223d1b8200347a3a92f04",
+      "original": {
+        "samples_ms": [
+          426.8471,
+          465.3554,
+          449.4088,
+          438.6147
+        ],
+        "median_ms": 444.01175,
+        "peak_rss_kib": 137656
+      },
+      "zx": {
+        "samples_ms": [
+          11.7348,
+          12.4505,
+          11.442,
+          12.5425
+        ],
+        "median_ms": 12.092649999999999,
+        "peak_rss_kib": 6304
+      },
+      "zx_over_original": 0.02723
+    },
+    {
+      "group": "packages-ts",
+      "name": "date_fns_calendar.js",
+      "zone": "America/New_York",
+      "source_sha256": "009c66eff58a3dd2830b70dcc349f782e6ca46325accf12f9adbe2f711c27c06",
+      "compile_ms": 87.3316,
+      "image_bytes": 435588,
+      "lines": 1147,
+      "stdout_sha256": "fee71169b148541ecf5d28f224e6706e24d71742d9102d8b297fb017266b449a",
+      "original": {
+        "samples_ms": [
+          425.0434,
+          422.4711,
+          422.4167,
+          465.4738
+        ],
+        "median_ms": 423.75725,
+        "peak_rss_kib": 147744
+      },
+      "zx": {
+        "samples_ms": [
+          11.9588,
+          12.0605,
+          12.2078,
+          11.9075
+        ],
+        "median_ms": 12.00965,
+        "peak_rss_kib": 6436
+      },
+      "zx_over_original": 0.02834
+    },
+    {
+      "group": "packages-js",
+      "name": "js_libraries.js",
+      "zone": "UTC",
+      "source_sha256": "a7885e2446dff262e118580f110d3a355439007928e34fdb96738ee03a2875fd",
+      "compile_ms": 134.5858,
+      "image_bytes": 670716,
+      "lines": 2246,
+      "stdout_sha256": "388f47bbd3133378c12442d100962bf5d4b14a2d5b21123e79e7bdc174d095b1",
+      "original": {
+        "samples_ms": [
+          507.8026,
+          518.7799,
+          517.8355,
+          598.0438
+        ],
+        "median_ms": 518.3077000000001,
+        "peak_rss_kib": 138760
+      },
+      "zx": {
+        "samples_ms": [
+          114.8709,
+          112.3079,
+          110.8674,
+          134.4093
+        ],
+        "median_ms": 113.58940000000001,
+        "peak_rss_kib": 18376
+      },
+      "zx_over_original": 0.21915
+    },
+    {
+      "group": "packages-js",
+      "name": "js_libraries.js",
+      "zone": "America/New_York",
+      "source_sha256": "a7885e2446dff262e118580f110d3a355439007928e34fdb96738ee03a2875fd",
+      "compile_ms": 155.5322,
+      "image_bytes": 670716,
+      "lines": 2246,
+      "stdout_sha256": "f3ee45b03ebd2e038678bc3f05ec145deb7c1ead3a6840f92e1044c9c04b6998",
+      "original": {
+        "samples_ms": [
+          462.2979,
+          470.5652,
+          475.8792,
+          444.0173
+        ],
+        "median_ms": 466.43155,
+        "peak_rss_kib": 138956
+      },
+      "zx": {
+        "samples_ms": [
+          99.4173,
+          90.5401,
+          91.2146,
+          93.5773
+        ],
+        "median_ms": 92.39595,
+        "peak_rss_kib": 18932
+      },
+      "zx_over_original": 0.19809
+    },
+    {
+      "group": "packages-ts",
+      "name": "js_libraries.js",
+      "zone": "UTC",
+      "source_sha256": "0ec8393c514d58d3b6bfe5ff022e2841716f73c29dc2161f20015317a7f7a907",
+      "compile_ms": 126.3779,
+      "image_bytes": 664672,
+      "lines": 2246,
+      "stdout_sha256": "388f47bbd3133378c12442d100962bf5d4b14a2d5b21123e79e7bdc174d095b1",
+      "original": {
+        "samples_ms": [
+          479.9756,
+          509.1384,
+          452.5883,
+          453.5483
+        ],
+        "median_ms": 466.76194999999996,
+        "peak_rss_kib": 138224
+      },
+      "zx": {
+        "samples_ms": [
+          86.105,
+          92.9176,
+          89.9718,
+          96.3139
+        ],
+        "median_ms": 91.4447,
+        "peak_rss_kib": 19060
+      },
+      "zx_over_original": 0.19591
+    },
+    {
+      "group": "packages-ts",
+      "name": "js_libraries.js",
+      "zone": "America/New_York",
+      "source_sha256": "0ec8393c514d58d3b6bfe5ff022e2841716f73c29dc2161f20015317a7f7a907",
+      "compile_ms": 123.4647,
+      "image_bytes": 664672,
+      "lines": 2246,
+      "stdout_sha256": "f3ee45b03ebd2e038678bc3f05ec145deb7c1ead3a6840f92e1044c9c04b6998",
+      "original": {
+        "samples_ms": [
+          488.225,
+          492.4568,
+          464.172,
+          461.1752
+        ],
+        "median_ms": 476.1985,
+        "peak_rss_kib": 150516
+      },
+      "zx": {
+        "samples_ms": [
+          97.9103,
+          98.4127,
+          102.3027,
+          94.0884
+        ],
+        "median_ms": 98.1615,
+        "peak_rss_kib": 18636
+      },
+      "zx_over_original": 0.20614
+    },
+    {
+      "group": "packages-js",
+      "name": "date_fns_extra.js",
+      "zone": "UTC",
+      "source_sha256": "c633ea76fbd24f46189bf42350682672e35e52a6003b44ad0ec2065a84ea96bc",
+      "compile_ms": 118.5645,
+      "image_bytes": 515584,
+      "lines": 275,
+      "stdout_sha256": "47e898121a32407d5cb762a52f4440f4fe7e6a063bf866bac614c298f524c2ae",
+      "original": {
+        "samples_ms": [
+          449.2796,
+          420.3132,
+          415.0585,
+          410.4324
+        ],
+        "median_ms": 417.68584999999996,
+        "peak_rss_kib": 137816
+      },
+      "zx": {
+        "samples_ms": [
+          35.8725,
+          35.8294,
+          36.1269,
+          38.7279
+        ],
+        "median_ms": 35.999700000000004,
+        "peak_rss_kib": 16720
+      },
+      "zx_over_original": 0.08619
+    },
+    {
+      "group": "packages-js",
+      "name": "date_fns_extra.js",
+      "zone": "America/New_York",
+      "source_sha256": "c633ea76fbd24f46189bf42350682672e35e52a6003b44ad0ec2065a84ea96bc",
+      "compile_ms": 100.8838,
+      "image_bytes": 515584,
+      "lines": 275,
+      "stdout_sha256": "c3c2e21948c03b2e94b410aa8da79a74c88c2352ea04a3d4b62474d72eeced7f",
+      "original": {
+        "samples_ms": [
+          438.12,
+          434.7077,
+          426.4001,
+          414.1007
+        ],
+        "median_ms": 430.5539,
+        "peak_rss_kib": 137148
+      },
+      "zx": {
+        "samples_ms": [
+          39.086,
+          35.2296,
+          36.2317,
+          36.4043
+        ],
+        "median_ms": 36.318,
+        "peak_rss_kib": 16908
+      },
+      "zx_over_original": 0.08435
+    },
+    {
+      "group": "packages-ts",
+      "name": "date_fns_extra.js",
+      "zone": "UTC",
+      "source_sha256": "92653b92c93ce84a0c784a103e8718701993b126a734da5eefd1beea4c0a6c5c",
+      "compile_ms": 99.6825,
+      "image_bytes": 523536,
+      "lines": 275,
+      "stdout_sha256": "47e898121a32407d5cb762a52f4440f4fe7e6a063bf866bac614c298f524c2ae",
+      "original": {
+        "samples_ms": [
+          435.3384,
+          410.8162,
+          416.8964,
+          427.8045
+        ],
+        "median_ms": 422.35045,
+        "peak_rss_kib": 138092
+      },
+      "zx": {
+        "samples_ms": [
+          35.8365,
+          34.2342,
+          39.2238,
+          37.0424
+        ],
+        "median_ms": 36.43945,
+        "peak_rss_kib": 17132
+      },
+      "zx_over_original": 0.08628
+    },
+    {
+      "group": "packages-ts",
+      "name": "date_fns_extra.js",
+      "zone": "America/New_York",
+      "source_sha256": "92653b92c93ce84a0c784a103e8718701993b126a734da5eefd1beea4c0a6c5c",
+      "compile_ms": 105.2714,
+      "image_bytes": 523536,
+      "lines": 275,
+      "stdout_sha256": "c3c2e21948c03b2e94b410aa8da79a74c88c2352ea04a3d4b62474d72eeced7f",
+      "original": {
+        "samples_ms": [
+          453.9104,
+          423.2166,
+          431.3885,
+          442.4719
+        ],
+        "median_ms": 436.9302,
+        "peak_rss_kib": 137104
+      },
+      "zx": {
+        "samples_ms": [
+          34.8059,
+          37.6509,
+          42.7656,
+          35.8048
+        ],
+        "median_ms": 36.727850000000004,
+        "peak_rss_kib": 17084
+      },
+      "zx_over_original": 0.08406
+    },
+    {
+      "group": "packages-js",
+      "name": "date_fns_parse_extra.js",
+      "zone": "UTC",
+      "source_sha256": "6c198d0fa402a74b9ab3d9921ca4ff14ea9d568f3b35a1aec6f90896047fd228",
+      "compile_ms": 91.635,
+      "image_bytes": 426936,
+      "lines": 93,
+      "stdout_sha256": "e1ead4516dcabbbe502632787f649c5e0e61947e4730ed44d493b977cd9af015",
+      "original": {
+        "samples_ms": [
+          410.3303,
+          434.468,
+          407.5643,
+          404.444
+        ],
+        "median_ms": 408.94730000000004,
+        "peak_rss_kib": 136808
+      },
+      "zx": {
+        "samples_ms": [
+          11.8623,
+          11.3232,
+          12.3546,
+          12.4368
+        ],
+        "median_ms": 12.10845,
+        "peak_rss_kib": 7240
+      },
+      "zx_over_original": 0.02961
+    },
+    {
+      "group": "packages-js",
+      "name": "date_fns_parse_extra.js",
+      "zone": "America/New_York",
+      "source_sha256": "6c198d0fa402a74b9ab3d9921ca4ff14ea9d568f3b35a1aec6f90896047fd228",
+      "compile_ms": 93.5357,
+      "image_bytes": 426936,
+      "lines": 93,
+      "stdout_sha256": "a290cb7e520152f8db731136888837435e53237fd17d77e97864ee7d118eba87",
+      "original": {
+        "samples_ms": [
+          436.424,
+          429.6615,
+          447.1731,
+          463.0121
+        ],
+        "median_ms": 441.79855,
+        "peak_rss_kib": 136328
+      },
+      "zx": {
+        "samples_ms": [
+          13.326,
+          12.5832,
+          12.8973,
+          12.5051
+        ],
+        "median_ms": 12.74025,
+        "peak_rss_kib": 7240
+      },
+      "zx_over_original": 0.02884
+    },
+    {
+      "group": "packages-ts",
+      "name": "date_fns_parse_extra.js",
+      "zone": "UTC",
+      "source_sha256": "aafb2f0c72388acc9433558ddf1cee6fba1b9ded84d6757c6c97a9a8b48be455",
+      "compile_ms": 82.0611,
+      "image_bytes": 423120,
+      "lines": 93,
+      "stdout_sha256": "e1ead4516dcabbbe502632787f649c5e0e61947e4730ed44d493b977cd9af015",
+      "original": {
+        "samples_ms": [
+          418.1752,
+          404.3905,
+          417.1434,
+          407.8838
+        ],
+        "median_ms": 412.5136,
+        "peak_rss_kib": 137588
+      },
+      "zx": {
+        "samples_ms": [
+          12.0201,
+          12.7601,
+          12.3118,
+          11.3176
+        ],
+        "median_ms": 12.165949999999999,
+        "peak_rss_kib": 7200
+      },
+      "zx_over_original": 0.02949
+    },
+    {
+      "group": "packages-ts",
+      "name": "date_fns_parse_extra.js",
+      "zone": "America/New_York",
+      "source_sha256": "aafb2f0c72388acc9433558ddf1cee6fba1b9ded84d6757c6c97a9a8b48be455",
+      "compile_ms": 86.504,
+      "image_bytes": 423120,
+      "lines": 93,
+      "stdout_sha256": "a290cb7e520152f8db731136888837435e53237fd17d77e97864ee7d118eba87",
+      "original": {
+        "samples_ms": [
+          423.1102,
+          438.2316,
+          432.9203,
+          437.7587
+        ],
+        "median_ms": 435.3395,
+        "peak_rss_kib": 137488
+      },
+      "zx": {
+        "samples_ms": [
+          12.0536,
+          12.1891,
+          11.9365,
+          12.4449
+        ],
+        "median_ms": 12.12135,
+        "peak_rss_kib": 7012
+      },
+      "zx_over_original": 0.02784
+    },
+    {
+      "group": "packages-js",
+      "name": "luxon_extra.js",
+      "zone": "UTC",
+      "source_sha256": "07ce5964d1e8a630292f0d9248f2facd4bfdb6f570d51888d02145c38be54ae8",
+      "compile_ms": 132.5776,
+      "image_bytes": 500812,
+      "lines": 295,
+      "stdout_sha256": "42b6df5a613303d4b3ef9717b2afa0ac1c753e7b1469858e9b4e87200e98ae35",
+      "original": {
+        "samples_ms": [
+          71.2554,
+          57.2602,
+          57.0994,
+          63.4587
+        ],
+        "median_ms": 60.359449999999995,
+        "peak_rss_kib": 66332
+      },
+      "zx": {
+        "samples_ms": [
+          33.7018,
+          42.6054,
+          34.5339,
+          33.6424
+        ],
+        "median_ms": 34.117850000000004,
+        "peak_rss_kib": 19980
+      },
+      "zx_over_original": 0.56524
+    },
+    {
+      "group": "packages-js",
+      "name": "luxon_extra.js",
+      "zone": "America/New_York",
+      "source_sha256": "07ce5964d1e8a630292f0d9248f2facd4bfdb6f570d51888d02145c38be54ae8",
+      "compile_ms": 105.2657,
+      "image_bytes": 500812,
+      "lines": 295,
+      "stdout_sha256": "7486651b6109edbf90f468511bc632c81dc6ae38afd011ed90ba0aafae8b1d02",
+      "original": {
+        "samples_ms": [
+          64.9281,
+          59.1725,
+          56.011,
+          61.6127
+        ],
+        "median_ms": 60.3926,
+        "peak_rss_kib": 65932
+      },
+      "zx": {
+        "samples_ms": [
+          41.2414,
+          32.859,
+          36.3879,
+          32.9016
+        ],
+        "median_ms": 34.64475,
+        "peak_rss_kib": 20404
+      },
+      "zx_over_original": 0.57366
+    },
+    {
+      "group": "packages-ts",
+      "name": "luxon_extra.js",
+      "zone": "UTC",
+      "source_sha256": "4b1efa7fecfbd5e54cd0b4b44777c896ae3b02512141d4e4d1598e4bf74382d6",
+      "compile_ms": 104.7041,
+      "image_bytes": 497116,
+      "lines": 295,
+      "stdout_sha256": "42b6df5a613303d4b3ef9717b2afa0ac1c753e7b1469858e9b4e87200e98ae35",
+      "original": {
+        "samples_ms": [
+          69.1585,
+          80.4549,
+          81.355,
+          118.0324
+        ],
+        "median_ms": 80.90495,
+        "peak_rss_kib": 65824
+      },
+      "zx": {
+        "samples_ms": [
+          35.1819,
+          36.3871,
+          52.3277,
+          43.6026
+        ],
+        "median_ms": 39.99485,
+        "peak_rss_kib": 20388
+      },
+      "zx_over_original": 0.49434
+    },
+    {
+      "group": "packages-ts",
+      "name": "luxon_extra.js",
+      "zone": "America/New_York",
+      "source_sha256": "4b1efa7fecfbd5e54cd0b4b44777c896ae3b02512141d4e4d1598e4bf74382d6",
+      "compile_ms": 131.6079,
+      "image_bytes": 497116,
+      "lines": 295,
+      "stdout_sha256": "7486651b6109edbf90f468511bc632c81dc6ae38afd011ed90ba0aafae8b1d02",
+      "original": {
+        "samples_ms": [
+          62.6739,
+          61.0498,
+          62.0007,
+          68.5035
+        ],
+        "median_ms": 62.3373,
+        "peak_rss_kib": 65832
+      },
+      "zx": {
+        "samples_ms": [
+          31.5525,
+          33.5521,
+          31.7359,
+          33.8188
+        ],
+        "median_ms": 32.644000000000005,
+        "peak_rss_kib": 20500
+      },
+      "zx_over_original": 0.52367
+    },
+    {
+      "group": "lua",
+      "name": "os-clock",
+      "zone": "UTC",
+      "source_sha256": "874537a1544da7f7c40e0bdd8daef4c2206c127db0f21c601733543983cea533",
+      "compile_ms": 122.2656,
+      "image_bytes": 263756,
+      "lines": 1,
+      "stdout_sha256": "f5f5bbaeb22a54d33074c7db068849efbf1edf444d348ccd971eb3706481e00f",
+      "original": {
+        "samples_ms": [
+          1.027,
+          1.092,
+          0.974,
+          1.0017
+        ],
+        "median_ms": 1.0143499999999999,
+        "peak_rss_kib": 2216
+      },
+      "zx": {
+        "samples_ms": [
+          3.7777,
+          2.9831,
+          3.0906,
+          3.1143
+        ],
+        "median_ms": 3.10245,
+        "peak_rss_kib": 4124
+      },
+      "zx_over_original": 3.05856
+    },
+    {
+      "group": "lua",
+      "name": "os-date",
+      "zone": "UTC",
+      "source_sha256": "86aff199c2f17b51ec655c554a594538b51cf2953f849e45d0b5695055d057f2",
+      "compile_ms": 72.9711,
+      "image_bytes": 264328,
+      "lines": 1,
+      "stdout_sha256": "c29ceb8d8f0a9ec3d7e534f5829f6431639b8a6036d8ec0a0b3c0125f302713d",
+      "original": {
+        "samples_ms": [
+          1.1312,
+          0.9883,
+          1.2274,
+          1.0248
+        ],
+        "median_ms": 1.0779999999999998,
+        "peak_rss_kib": 2196
+      },
+      "zx": {
+        "samples_ms": [
+          4.026,
+          3.9116,
+          3.7393,
+          3.8352
+        ],
+        "median_ms": 3.8734,
+        "peak_rss_kib": 4672
+      },
+      "zx_over_original": 3.59314
+    },
+    {
+      "group": "lua",
+      "name": "os-difftime",
+      "zone": "UTC",
+      "source_sha256": "f3f4a550a1719d00c395c7dcfd900725ee79bf145cd3cf7c631608dddd4143b5",
+      "compile_ms": 128.8706,
+      "image_bytes": 263732,
+      "lines": 1,
+      "stdout_sha256": "8b8c8a7c7bec1d4a71bf0ec79d8d42919436422e830423c33aca43a6ddf9234d",
+      "original": {
+        "samples_ms": [
+          0.9221,
+          0.8528,
+          0.7108,
+          1.0162
+        ],
+        "median_ms": 0.8874500000000001,
+        "peak_rss_kib": 2020
+      },
+      "zx": {
+        "samples_ms": [
+          3.8075,
+          3.6084,
+          3.1669,
+          3.1233
+        ],
+        "median_ms": 3.38765,
+        "peak_rss_kib": 4416
+      },
+      "zx_over_original": 3.81729
+    },
+    {
+      "group": "lua",
+      "name": "os-time",
+      "zone": "UTC",
+      "source_sha256": "53208a3012536a61012deefcc1074be678ad2e582957c70354db401a2f44b4ed",
+      "compile_ms": 75.4706,
+      "image_bytes": 264500,
+      "lines": 1,
+      "stdout_sha256": "b95111650813ab0e107222cdc4e9d82017e1e134f1cabfbdefd5e45f64be4111",
+      "original": {
+        "samples_ms": [
+          1.1561,
+          1.0308,
+          0.818,
+          1.0894
+        ],
+        "median_ms": 1.0600999999999998,
+        "peak_rss_kib": 2112
+      },
+      "zx": {
+        "samples_ms": [
+          4.8883,
+          3.6902,
+          3.629,
+          4.0685
+        ],
+        "median_ms": 3.87935,
+        "peak_rss_kib": 4684
+      },
+      "zx_over_original": 3.65942
+    },
+    {
+      "group": "recurrence",
+      "name": "bounded",
+      "zone": "UTC",
+      "source_sha256": "1d306fb1ffc6adf5ebb6f85d2c3995b5cb147e45da99d5c1bb9d1ea9fb4b7990",
+      "compile_ms": 22.6946,
+      "image_bytes": 20012,
+      "lines": 35,
+      "stdout_sha256": "9fc5670b2c88107af7539be12a3efa8c24749a0d68aab83a93d45b6de1108537",
+      "original": {
+        "samples_ms": [
+          188.7312,
+          197.9583,
+          196.0004,
+          195.1394
+        ],
+        "median_ms": 195.56990000000002,
+        "peak_rss_kib": 14496
+      },
+      "zx": {
+        "samples_ms": [
+          25.5909,
+          24.3605,
+          23.848,
+          23.3908
+        ],
+        "median_ms": 24.10425,
+        "peak_rss_kib": 3508
+      },
+      "zx_over_original": 0.12325
+    }
+  ]
+}

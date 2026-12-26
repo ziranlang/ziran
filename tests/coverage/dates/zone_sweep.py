@@ -11,25 +11,32 @@ ROOT = Path(__file__).resolve().parents[3]
 STAMPS = (-2208988800, 0, 1704067200, 1719792000, 2524608000, 2540246400)
 
 
-def main():
+def programs():
     zones = sorted(
         key for key in available_timezones() if any((Path(base) / key).is_file() for base in TZPATH)
     )
     if not zones:
         raise ValueError("No system zones")
-    failures = []
-    with tempfile.TemporaryDirectory() as folder:
-        source = Path(folder) / "sweep.py"
-        for start in range(0, len(zones), 40):
-            keys = zones[start : start + 40]
-            source.write_text(f"""from datetime import datetime
+    for start in range(0, len(zones), 40):
+        keys = zones[start : start + 40]
+        yield start, len(keys), f"""from datetime import datetime
 from zoneinfo import ZoneInfo
 for key in {keys!r}:
     zone = ZoneInfo(key)
     for stamp in {STAMPS!r}:
         local = datetime.fromtimestamp(stamp, zone)
         print(key, stamp, local.isoformat(), local.fold, local.tzname(), local.dst(), int(local.timestamp()))
-""")
+"""
+
+
+def main():
+    failures = []
+    total = 0
+    with tempfile.TemporaryDirectory() as folder:
+        source = Path(folder) / "sweep.py"
+        for _, count, program in programs():
+            total += count
+            source.write_text(program)
 
             def observe(*cmd):
                 return subprocess.check_output(
@@ -37,13 +44,13 @@ for key in {keys!r}:
                 ).splitlines()
 
             reference = observe(sys.executable, "-I")
-            if len(reference) != len(keys) * len(STAMPS):
+            if len(reference) != count * len(STAMPS):
                 raise ValueError("Missing CPython observations")
             failures.extend(
                 (a, b) for a, b in zip(reference, observe("./ziran", "run"), strict=True) if a != b
             )
     print(
-        f"{len(zones)} zones, {len(zones) * len(STAMPS)} observations, {len(failures)} mismatches"
+        f"{total} zones, {total * len(STAMPS)} observations, {len(failures)} mismatches"
     )
     for pair in failures[:8]:
         print(pair)

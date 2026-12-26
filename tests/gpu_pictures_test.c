@@ -384,6 +384,27 @@ static void pending_pictures(void) {
   assert(!gpu_picture_known(-257));
 }
 
+/* Both neighbours scroll away while a worker has the middle job. Only the
+ * running job can still deliver pixels. */
+static void cancel_neighbours(void) {
+  restart(0);
+  add(-1, &red, 0, 0, 32);
+  add(-2, &green, 40, 0, 32);
+  add(-3, &blue, 80, 0, 32);
+  show(1, 1);
+  assert(queued == 3 && gpu_picture_wanted(queue[1].job));
+  clear();
+  show(1, 1);
+  assert(!gpu_picture_known(-1) && gpu_picture_known(-2) && !gpu_picture_known(-3));
+  assert(!gpu_picture_wanted(queue[0].job) && !gpu_picture_wanted(queue[2].job));
+  decode_wanted(queue[1].job, &queue[1].file);
+  queued = 0;
+  add(-2, &green, 0, 0, 32);
+  show(1, 1);
+  assert(!queued && decoded == 1 && results[2] == 1);
+  pixel(16, 16, 0, 255, 0);
+}
+
 /* Workers that take the next picture get the nearest one, whatever came first. */
 static void nearest(void) {
   enum { Rows = 12 };
@@ -1019,6 +1040,7 @@ int main(void) {
   failures();
   far();
   pending_pictures();
+  cancel_neighbours();
   nearest();
   gliding();
   photographs();

@@ -55,6 +55,7 @@ typedef struct Job {
   int w, h, reduction;
   float part[4];
   struct Job *next;
+  struct Job **link; /* the queue slot pointing to this job */
   struct Job *same_bucket;
 } Job;
 
@@ -200,16 +201,21 @@ static Job *job_for(int resource, int mask) {
   return job;
 }
 
-/* The scene thread alone adds and removes jobs, and only those no worker has. */
-static void job_remove(Job *job) {
+/* The scene thread removes completed jobs and cancels queued jobs. Check
+ * cancellation and unlink under the same lock so a worker cannot claim the
+ * job in between. The resource index belongs to the scene thread alone. */
+static int job_remove(Job *job, int queued_only) {
   pthread_mutex_lock(&work.lock);
-  Job **slot = &work.jobs;
-  while (*slot != job) {
-    slot = &(*slot)->next;
+  if (queued_only && job->state != Queued) {
+    pthread_mutex_unlock(&work.lock);
+    return 0;
   }
-  *slot = job->next;
+  *job->link = job->next;
+  if (job->next) {
+    job->next->link = job->link;
+  }
   pthread_mutex_unlock(&work.lock);
-  slot = job_bucket(job->source.resource);
+  Job **slot = job_bucket(job->source.resource);
   while (*slot != job) {
     slot = &(*slot)->same_bucket;
   }
@@ -217,6 +223,11 @@ static void job_remove(Job *job) {
   gpu_image_release(job->pixels);
   gpu_picture_bytes_free(job->bytes, job->length);
   free(job);
+  return 1;
+}
+
+static int job_cancel(Job *job) {
+  return job_remove(job, 1);
 }
 
 static int job_state(const Job *job) {
@@ -224,20 +235,6 @@ static int job_state(const Job *job) {
   int state = job->state;
   pthread_mutex_unlock(&work.lock);
   return state;
-}
-
-/* Takes back a job that no worker has started. */
-static int job_cancel(Job *job) {
-  pthread_mutex_lock(&work.lock);
-  int queued = job->state == Queued;
-  if (queued) {
-    job->state = Done;
-  }
-  pthread_mutex_unlock(&work.lock);
-  if (queued) {
-    job_remove(job);
-  }
-  return queued;
 }
 
 /* What a JPEG says before its pixels, also one that lies in a file. */
@@ -273,7 +270,11 @@ static Job *job_add(const AppImage *source, int mask) {
   }
   pthread_mutex_lock(&work.lock);
   job->id = work.id = work.id == INT32_MAX ? 1 : work.id + 1;
+  job->link = &work.jobs;
   job->next = work.jobs;
+  if (job->next) {
+    job->next->link = &job->next;
+  }
   work.jobs = job;
   pthread_mutex_unlock(&work.lock);
   Job **slot = job_bucket(source->resource);
@@ -595,7 +596,7 @@ static void keep(Job *job) {
       memcpy(p->part, job->part, sizeof p->part);
     }
   }
-  job_remove(job);
+  job_remove(job, 0);
 }
 
 /* Wakes a worker for each picture that was asked for, or tries again next time. */
@@ -633,23 +634,17 @@ int gpu_pictures_collect(void) {
   return ready;
 }
 
-/* Has a job that nobody has started decode for the size of SOURCE. */
-static void resize(Job *job, const AppImage *source) {
+/* Decode at the requested size if still queued. The decoder calls back into
+ * the queue, so let go of its lock for the call. */
+static void finish(Job *job, const AppImage *source) {
   pthread_mutex_lock(&work.lock);
   if (job->state == Queued) {
     job->source.w = source->w;
     job->source.h = source->h;
-  }
-  pthread_mutex_unlock(&work.lock);
-}
-
-/* Has JOB done, by this thread or the worker that is at it. */
-static void finish(Job *job, const AppImage *source) {
-  resize(job, source);
-  if (job_state(job) == Queued) {
+    pthread_mutex_unlock(&work.lock);
     store.host.decode(job->id, source, 1);
+    pthread_mutex_lock(&work.lock);
   }
-  pthread_mutex_lock(&work.lock);
   while (job->state == Running) {
     pthread_cond_wait(&work.done, &work.lock);
   }
@@ -1247,7 +1242,7 @@ static void limit_idle(size_t limit) {
 static void drop_passed(void) {
   for (Job *job = work.jobs, *next; job; job = next) {
     next = job->next;
-    if (!job->prepared && job->pass != store.pass && job_state(job) == Queued) {
+    if (!job->prepared && job->pass != store.pass) {
       job_cancel(job);
     }
   }
@@ -1314,7 +1309,7 @@ void gpu_pictures_open(const GpuPictureHost *host) {
 void gpu_pictures_close(void) {
   each(forget);
   while (work.jobs) {
-    job_remove(work.jobs);
+    job_remove(work.jobs, 0);
   }
   memset(&store, 0, sizeof store);
 }

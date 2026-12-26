@@ -1,0 +1,5 @@
+cells=1048572 sparse=1 peak_bytes=83099407,11534928
+cells=1048576 sparse=1 peak_bytes=83099724,11534972
+cells=1048580 sparse=1 peak_bytes=262145,262145
+cells=1048576 sparse=0 peak_bytes=76808340,78643068
+15006 counter comparisons passed

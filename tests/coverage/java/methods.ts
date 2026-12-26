@@ -65,6 +65,9 @@ import { timeFields } from "./timeFields.ts";
 import { logging } from "./logging.ts";
 import { textFormats } from "./textFormats.ts";
 import { decimalFormats } from "./decimalFormats.ts";
+import { awtLayouts } from "./awtLayouts.ts";
+import { swingViews } from "./swingViews.ts";
+import { textScanning } from "./textScanning.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -518,5 +521,8 @@ methods.push(
   ...logging,
   ...textFormats,
   ...decimalFormats,
+  ...awtLayouts,
+  ...swingViews,
+  ...textScanning,
   ...splitting
 );

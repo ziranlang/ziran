@@ -48,6 +48,11 @@ static void upload_phases(const uint64_t *t, uint64_t started) {
   frame_phase(6, t[GPU_TABLE_MATCHED], t[GPU_OLD_RETIRED]);
   frame_phase(7, t[GPU_OLD_RETIRED], t[GPU_IMMEDIATE_READY]);
   frame_phase(8, t[GPU_IMMEDIATE_READY], t[GPU_TEXTURES_READY]);
+  /* Distinguish a single slow allocation or refill from many small uploads
+   * and from the final error check and release of CPU pixels. */
+  frame_phase(9, t[GPU_CREATE_START], t[GPU_CREATE_END]);
+  frame_phase(10, t[GPU_REFILL_START], t[GPU_REFILL_END]);
+  frame_phase(11, t[GPU_TRANSFERS_DONE], t[GPU_TEXTURES_READY]);
 }
 #endif
 

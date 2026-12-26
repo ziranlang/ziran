@@ -946,10 +946,11 @@ static GLuint create_texture(const GpuTexture *t, int w, int h,
   glTexImage2D(GL_TEXTURE_2D, 0, single ? GL_R8 : GL_RGBA8, w, h, 0,
                single ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE, pixels);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-  GLint wrap = t->image && t->image->fragment ? GL_REPEAT : GL_CLAMP_TO_EDGE;
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+  /* Fresh GL textures already magnify linearly and repeat on both axes. */
+  if (!t->image || !t->image->fragment) {
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  }
   return id;
 }
 
@@ -1036,9 +1037,22 @@ static int stage_texture(GpuRenderer *r, const GpuScene *s, size_t index, int *h
     r->deferred_count--;
     out->state = TEXTURE_PENDING;
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t start = timing_now();
+  size_t spares = r->spare_count;
+#endif
   if (upload_pixels(r, out, t) < 0) {
     return -1;
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t end = timing_now();
+  int slot = spares == r->spare_count ? GPU_CREATE_START : GPU_REFILL_START;
+  uint64_t *pair = r->upload_times + slot;
+  if (start && end >= start && (!pair[0] || end - start > pair[1] - pair[0])) {
+    pair[0] = start;
+    pair[1] = end;
+  }
+#endif
   out->next = *head;
   *head = (int)index + 1;
   return 1;
@@ -1076,6 +1090,7 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int 
     r->upload_times[GPU_TABLE_MATCHED] = matched;
     r->upload_times[GPU_OLD_RETIRED] = matched;
     r->upload_times[GPU_IMMEDIATE_READY] = matched;
+    r->upload_times[GPU_TRANSFERS_DONE] = matched;
   }
 #endif
   if (same && !r->deferred_count) {
@@ -1108,6 +1123,9 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int 
       return -1;
     }
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  r->upload_times[GPU_TRANSFERS_DONE] = timing_now();
+#endif
   return finish_textures(r, s, staged);
 }
 
@@ -1165,6 +1183,7 @@ static int upload_fades(GpuRenderer *r, const GpuScene *s, int defer) {
 
 static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
 #if ZIRAN_ANDROID_FRAME_TIMING
+  memset(r->upload_times, 0, sizeof r->upload_times);
   r->upload_times[GPU_UPLOAD_START] = timing_now();
 #endif
   /* A replacement capture between slides can still contain clipped rows.

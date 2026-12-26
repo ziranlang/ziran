@@ -14,11 +14,13 @@ import { images } from "./images.ts";
 import { inputs } from "./inputs.ts";
 import { outputs } from "./outputs.ts";
 import { maps } from "./maps.ts";
+import { pipelines } from "./pipelines.ts";
 import { printing } from "./printing.ts";
 import { rasters } from "./rasters.ts";
 import { rows } from "./rows.ts";
 import { samples } from "./samples.ts";
 import { sequences } from "./sequences.ts";
+import { splitting } from "./splitting.ts";
 import { sqlErrors } from "./sqlErrors.ts";
 import { swing } from "./swing.ts";
 import { temporal } from "./temporal.ts";
@@ -436,5 +438,7 @@ methods.push(
   ...outputs,
   ...trees,
   ...rows,
-  ...sqlErrors
+  ...sqlErrors,
+  ...pipelines,
+  ...splitting
 );

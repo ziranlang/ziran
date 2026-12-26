@@ -23,10 +23,10 @@ int gpu_renderer_draw(GpuRenderer *, const GpuScene *, unsigned target, int forc
 int gpu_renderer_warm(GpuRenderer *, const GpuScene *);
 void gpu_renderer_viewport(GpuRenderer *, int width, int height);
 void gpu_renderer_forget(GpuRenderer *);
-/* Frees the images of earlier scenes. Needs the context. */
+/* Releases unused images and spare texture storage. Needs the context. */
 void gpu_renderer_trim(GpuRenderer *);
-/* Frees the textures of renewable images that nobody holds any more. Needs the
- * context; for hosts to call after they destroy a scene. */
+/* After destroying a scene, release unreferenced pictures. A bounded set of small
+ * tiles can serve pending uploads. Needs the context. */
 void gpu_renderer_sweep(GpuRenderer *);
 const char *gpu_renderer_error(const GpuRenderer *);
 int gpu_renderer_damage(const GpuRenderer *, int rect[4]);

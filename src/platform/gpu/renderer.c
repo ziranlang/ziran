@@ -51,6 +51,11 @@ typedef struct {
 } Tile;
 
 typedef struct {
+  Tile *tile;
+  int width, height;
+} Spare;
+
+typedef struct {
   Tile *tiles;
   size_t count;
 
@@ -76,6 +81,9 @@ typedef struct {
 } VisibleQuad;
 
 enum { HISTORY = 4, KEPT = 64 };
+
+/* At most one MiB of RGBA storage, only while more images await upload. */
+enum { SPARES = 16, SPARE_PIXELS = 16384 };
 
 typedef struct {
   float bounds[4];
@@ -107,6 +115,8 @@ struct GpuRenderer {
   size_t kept_count;
   Texture *held; /* renewable images outside the scene that someone still holds */
   size_t held_count, held_capacity;
+  Spare spare[SPARES];
+  size_t spare_count;
   Target layers[GPU_MAX_GROUPS], three, warm;
   VisibleQuad *previous, *next;
   uint64_t previous_capture;
@@ -661,11 +671,15 @@ const char *gpu_renderer_error(const GpuRenderer *r) {
   return r ? r->error : "renderer is NULL";
 }
 
-static void texture_free(Texture *t) {
-  for (size_t i = 0; i < t->count; i++) {
-    glDeleteTextures(1, &t->tiles[i].id);
+static void tiles_free(Tile *tiles, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    glDeleteTextures(1, &tiles[i].id);
   }
-  free(t->tiles);
+  free(tiles);
+}
+
+static void texture_free(Texture *t) {
+  tiles_free(t->tiles, t->count);
   if (t->owner) {
     gpu_image_lost(t->owner);
     gpu_image_release(t->owner);
@@ -739,17 +753,40 @@ static void hold(GpuRenderer *r, Texture *t) {
   memset(t, 0, sizeof *t);
 }
 
-void gpu_renderer_sweep(GpuRenderer *r) {
-  size_t count = 0;
-  for (size_t i = 0; r && i < r->held_count; i++) {
-    if (r->held[i].owner && gpu_image_shared(r->held[i].owner)) {
-      r->held[count++] = r->held[i];
-    } else {
-      texture_free(&r->held[i]);
-    }
+/* Small, single-tile pictures can share storage. Masks and fragment programs
+ * use different formats or sampling rules. */
+static int can_recycle(const Texture *t, const GpuImage *image) {
+  return image && image->renewable && !image->fragment && !t->mask &&
+         (size_t)t->width * t->height <= SPARE_PIXELS;
+}
+
+/* A live picture keeps its texture. Once its last reference is gone, detach
+ * only the storage needed for pending uploads and release the picture. */
+static void sweep(GpuRenderer *r, size_t limit) {
+  while (r->spare_count > limit) {
+    tiles_free(r->spare[--r->spare_count].tile, 1);
   }
+  size_t count = 0;
+  for (size_t i = 0; i < r->held_count; i++) {
+    Texture *t = &r->held[i];
+    if (t->owner && gpu_image_shared(t->owner)) {
+      r->held[count++] = *t;
+      continue;
+    }
+    if (r->spare_count < SPARES && r->spare_count < limit && t->count == 1 &&
+        can_recycle(t, t->owner)) {
+      r->spare[r->spare_count++] = (Spare){t->tiles, t->width, t->height};
+      t->tiles = NULL;
+      t->count = 0;
+    }
+    texture_free(t);
+  }
+  r->held_count = count;
+}
+
+void gpu_renderer_sweep(GpuRenderer *r) {
   if (r) {
-    r->held_count = count;
+    sweep(r, r->deferred_count);
   }
 }
 
@@ -784,10 +821,13 @@ static void keep_images(GpuRenderer *r, double room) {
 }
 
 void gpu_renderer_trim(GpuRenderer *r) {
-  while (r && r->kept_count) {
+  if (!r) {
+    return;
+  }
+  while (r->kept_count) {
     texture_free(&r->kept[--r->kept_count]);
   }
-  gpu_renderer_sweep(r);
+  sweep(r, 0);
 }
 
 void gpu_renderer_destroy(GpuRenderer *r) {
@@ -853,6 +893,27 @@ static int match_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
   return 1;
 }
 
+/* Refill a whole retired tile. Its dimensions, mapping and GL parameters
+ * already match. A new picture always replaces every pixel before drawing. */
+static int refill(GpuRenderer *r, Texture *out, const GpuTexture *t) {
+  if (!can_recycle(out, t->image)) {
+    return 0;
+  }
+  for (size_t i = 0; i < r->spare_count; i++) {
+    Spare *slot = &r->spare[i];
+    if (slot->width == t->width && slot->height == t->height) {
+      out->tiles = slot->tile;
+      out->count = 1;
+      *slot = r->spare[--r->spare_count];
+      glBindTexture(GL_TEXTURE_2D, out->tiles->id);
+      glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, t->width, t->height, GL_RGBA,
+                      GL_UNSIGNED_BYTE, t->image->pixels);
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static int upload_tiles(GpuRenderer *r, Texture *out, const GpuTexture *t) {
   if (t->width <= 0 || t->height <= 0 || r->texture_limit < 3) {
     return fail(r, "invalid scene texture dimensions or GPU limit");
@@ -868,15 +929,18 @@ static int upload_tiles(GpuRenderer *r, Texture *out, const GpuTexture *t) {
       (size_t)t->width > SIZE_MAX / (size_t)t->height / gpu_pixel_bytes(t->mask)) {
     return fail(r, "GPU tile size overflow");
   }
+  const unsigned char *pixels = t->image ? t->image->pixels : t->pixels;
+  if (!pixels) {
+    return fail(r, "an image of the scene went with the context it was drawn in");
+  }
+  if (r->spare_count && refill(r, out, t)) {
+    return 1;
+  }
   out->tiles = calloc(cols * rows, sizeof *out->tiles);
   if (!out->tiles) {
     return fail(r, "GPU tile allocation failed");
   }
   out->count = cols * rows;
-  const unsigned char *pixels = t->image ? t->image->pixels : t->pixels;
-  if (!pixels) {
-    return fail(r, "an image of the scene went with the context it was drawn in");
-  }
   if (out->count > 1) {
     glPixelStorei(GL_UNPACK_ROW_LENGTH, t->width);
   }
@@ -918,9 +982,6 @@ static int upload_tiles(GpuRenderer *r, Texture *out, const GpuTexture *t) {
     glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
     glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
   }
-  if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
-    return fail(r, "GPU scene texture upload failed");
-  }
   return 1;
 }
 
@@ -944,6 +1005,9 @@ static int upload_texture(GpuRenderer *r, const GpuScene *s, size_t index,
   }
   if (upload_tiles(r, out, t) < 0) {
     return -1;
+  }
+  if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
+    return fail(r, "GPU scene texture upload failed");
   }
   out->state = TEXTURE_READY;
   if (t->image && t->image->renewable) {

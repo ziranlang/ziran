@@ -2086,6 +2086,7 @@ void gpu_scene_destroy(GpuScene *s) {
   s->batch_count = 0;
   s->texture_count = 0;
   s->motion_count = 0;
+  s->follow = (AppFollow){0};
   s->fade_count = 0;
   s->stretched = 0;
   s->pose_count = 0;

@@ -8,12 +8,13 @@ JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchma
 python3 -B tests/benchmarks/libgdx/benchmark.py --math-extensions --output "$TMPDIR/math-extensions.json"
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --bits --output "$TMPDIR/bits.json"
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --vectors --output "$TMPDIR/vectors.json"
+JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --rectangle --output "$TMPDIR/rectangle.json"
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --queue --output "$TMPDIR/queue.json"
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --unicode --output "$TMPDIR/unicode.json"
 ```
 
 The default workload runs every executable API probe from `tests/coverage/libgdx`.
-The focused workloads use the same math, vector, `Bits`, queue or `CharArray`
+The focused workloads use the same math, vector, rectangle, `Bits`, queue or `CharArray`
 cases with only their required imports and helpers. Timing grants no coverage credit. Untested API entries,
 language controls and the Petal Catch replay are outside these timings.
 

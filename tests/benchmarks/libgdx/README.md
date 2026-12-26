@@ -11,12 +11,16 @@ JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchma
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --rectangle --output "$TMPDIR/rectangle.json"
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --queue --output "$TMPDIR/queue.json"
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --unicode --output "$TMPDIR/unicode.json"
+JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --collision --output "$TMPDIR/collision.json"
+JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --affine --output "$TMPDIR/affine.json"
+JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --matrix --output "$TMPDIR/matrix.json"
 ```
 
 The default workload runs every executable API probe from `tests/coverage/libgdx`.
-The focused workloads use the same math, vector, rectangle, `Bits`, queue or `CharArray`
-cases with only their required imports and helpers. Timing grants no coverage credit. Untested API entries,
-language controls and the Petal Catch replay are outside these timings.
+The focused workloads use the same math, vector, rectangle, collision, transform,
+`Bits`, queue or `CharArray` cases with only their required imports and helpers.
+Timing grants no coverage credit. Untested API entries, language controls and
+the Petal Catch replay are outside these timings.
 
 The benchmark compiles the Java reference with `javac` and builds separate ZX
 images from Java and TypeScript. It compares each output with the pinned JAR
@@ -32,10 +36,15 @@ circles, point arrays, failed merges and raw float comparisons. Median times on
 a shared host were 30.93 ms for upstream Java, 6.87 ms for Java on ZX and
 6.65 ms for TypeScript on ZX.
 
-[Unicode samples](unicode.json) cover 365 cases per process, including valid and
-unpaired surrogates, code point offsets, line endings and padding. Median times
-were 57.19 ms for upstream Java, 19.65 ms for Java on ZX and 21.03 ms for
-TypeScript on ZX on a shared host.
+The following six-round runs include process startup on a shared host. Each
+client matched the reference before timing. All medians are in milliseconds.
+
+| Workload | Cases | Upstream JVM | Java on ZX | TypeScript on ZX |
+| --- | ---: | ---: | ---: | ---: |
+| [Collision primitives and planes](collision.json) | 743 | 37.10 | 58.03 | 58.72 |
+| [Affine transforms](affine.json) | 465 | 28.87 | 18.63 | 18.65 |
+| [3×3 matrices](matrix.json) | 496 | 46.81 | 14.89 | 14.01 |
+| [Unicode traversal and editing](unicode.json) | 750 | 41.83 | 25.41 | 25.95 |
 
 [Queue samples](queue.json) cover 231 cases per process, including wraparound,
 growth and iterator invalidation. The median times on a shared host were 58.40 ms

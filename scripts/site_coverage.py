@@ -581,7 +581,10 @@ def capture(name):
         paths.add("node_modules/playwright-core/browsers.json")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
-        paths.update({"tests/coverage/conformance/corpus.py", "tools/native-env"})
+        paths.update({"tests/coverage/conformance/corpus.py", "tools/native-env",
+                      "tools/runner/register.c", "tools/runner/sources.py"})
+        paths.update(f"modules/time/{file}" for file in ("native.json", "clock-host.c", "clock-host.h",
+                                                        "zone-file.h", "tzif.h"))
     if name in {"c", "java", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
         paths.add("tests/coverage/freeze.ts")
     if name in {"c", "java", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
@@ -2180,6 +2183,8 @@ def validated_capture(suite):
             expected_artifacts.update({"web_worker", "web_module", "web_wasm"})
         if "tools/native-env" in inputs:
             expected_artifacts.add("zx-html.so")
+        if "tools/runner/register.c" in inputs:
+            expected_artifacts.add("zx-modules.so")
     if suite["name"] == "ip":
         for language in ("typescript", "javascript", "java", "c"):
             if language + "_wasm" in measurement.get("artifacts", {}):

@@ -327,7 +327,8 @@ export function freeze(
   // DOM-backed Web APIs load the HTML provider beside the frozen runner.
   // Include it in the same before/after artifact hashes as the executable.
   if (suite === "typescript") {
-    providers.push("zx-html.so");
+    // Temporal also loads the native module provider through the ZX runner.
+    providers.push("zx-html.so", "zx-modules.so");
   }
   if (suite === "python" || suite === "requests") {
     providers.push("zx-http.so");

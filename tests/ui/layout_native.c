@@ -186,6 +186,24 @@ int main(int argc, char **argv) {
   assert(zx_ui.bundle->nlines == icon_lines);
   icon_style->display = STYLE_DISPLAY_FLEX;
   bundle_layout_all(zx_ui.bundle);
+  /* A cached row may use nonadjacent slots after a rebind. The final
+   * child's style still participates in the layout check. */
+  Node *row = find("kept-row"), *legend = find("kept-legend");
+  int legend_slot = legend->style_id;
+  row->retained_end = (int)(legend - zx_ui.bundle->node) + 1;
+  bundle_layout_all(zx_ui.bundle);
+  assert(row->layout_cache && legend->h == 16);
+  bundle_layout_all(zx_ui.bundle);
+  assert(legend->h == 16);
+  legend->style_id = find("kept-title")->style_id;
+  bundle_layout_all(zx_ui.bundle);
+  assert(legend->h == 20);
+  legend->style_id = legend_slot;
+  bundle_layout_all(zx_ui.bundle);
+  assert(legend->h == 16);
+  bundle_layout_cache_free(row->layout_cache);
+  row->layout_cache = NULL;
+  row->retained_end = 0;
   /* No paint depends on the parent color. Revealing an inherited color
    * halfway through must resume the original transition on its timeline. */
   Style *icon_child = &zx_ui.bundle->style[find("icon-box")->style_id];

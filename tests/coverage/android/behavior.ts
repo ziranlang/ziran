@@ -14,19 +14,19 @@ const args = process.argv.slice(2);
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth | --additional | --types | --protected | --inherited | --long | --enums] [--benchmark FILE]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --long | --enums] [--benchmark FILE]"
   );
 }
 const limit = args.includes("--limit")
   ? Number(args[args.indexOf("--limit") + 1])
   : Infinity;
 
-function run(command: string, args: string[]) {
+function run(command: string, args: string[], timeout = 120000) {
   const result = spawnSync(command, args, {
     cwd: root,
     env: { ...process.env, ZIRAN_ROOT: root },
     encoding: "utf8",
-    timeout: 120000,
+    timeout,
     maxBuffer: 16 * 1024 * 1024
   });
   if (result.error || result.status !== 0) {
@@ -109,7 +109,8 @@ function androidInputs() {
       "pin.json",
       "run.py",
       "SdkProbeLoader.java",
-      "BleHeartRate.java"
+      "BleHeartRate.java",
+      ...(args.includes("--moto") ? ["BleConfiguration.java", "ble-reference.sh"] : [])
     ].map((name) => [
       name,
       createHash("sha256")
@@ -131,6 +132,10 @@ try {
     fs.readFileSync(inventory, "utf8")
   );
   const bluetooth = args.includes("--bluetooth");
+  const moto = args.includes("--moto");
+  if (moto && (!bluetooth || args.includes("--benchmark"))) {
+    throw Error("--moto requires --bluetooth without --benchmark");
+  }
   const rows = bluetooth
     ? inventoryRows.filter((row) => row.name.startsWith("android.bluetooth."))
     : inventoryRows;
@@ -413,8 +418,42 @@ try {
       measure(group.slice(start, start + size));
     }
   }
-  if (run("sha256sum", [jar]).split(" ")[0] !== pin.sha256) {
-    throw Error("Android SDK jar changed during measurement");
+  function compareBluetooth(file: string, reference: string) {
+    references.push(reference);
+    run(compiler, ["source", file, "-o", image]);
+    for (const [backend, output] of Object.entries({
+      zx: run(runner, [image]),
+      portable: run(process.execPath, [worker, image]),
+      native: run(native(image), [])
+    })) {
+      if (output !== reference) {
+        throw Error(`${backend} ${path.basename(file)}: ${output}`);
+      }
+    }
+  }
+  let motoConfiguration;
+  if (moto) {
+    const file = path.join(root, "tests/coverage/android/BleConfiguration.java");
+    const script = path.join(root, "tests/coverage/android/ble-reference.sh");
+    const ids = [
+      "android/bluetooth/BluetoothGattDescriptor#ENABLE_NOTIFICATION_VALUE:[B",
+      "android/bluetooth/BluetoothGattDescriptor#ENABLE_INDICATION_VALUE:[B",
+      "android/bluetooth/BluetoothGattDescriptor#DISABLE_NOTIFICATION_VALUE:[B",
+      "android/bluetooth/BluetoothAdapter#checkBluetoothAddress(Ljava/lang/String;)Z"
+    ];
+    if (!ids.every((id) => rows.some((row) => row.id === id))) {
+      throw Error("Missing Bluetooth configuration API in pinned SDK");
+    }
+    run("javac", ["--release", "8", "-cp", jar, "-d", classes, file]);
+    const reference = run("sh", [script, jar, classes, directory], 720000);
+    const checks = 9;
+    if (reference !== "true\n".repeat(checks)) {
+      throw Error(`Unexpected Moto BLE configuration: ${reference}`);
+    }
+    compareBluetooth(file, reference);
+    // A device running API 28 cannot verify the API 37 framework implementation.
+    motoConfiguration = { apiLevel: 28, checks, ids, radio: false };
+    console.log(`Moto API 28: ${checks} BLE configuration checks passed`);
   }
   let heartRate;
   if (bluetooth) {
@@ -447,17 +486,7 @@ try {
     if (reference !== expected) {
       throw Error(`Unexpected JVM measurements: ${reference}`);
     }
-    references.push(reference);
-    run(compiler, ["source", file, "-o", image]);
-    for (const [backend, output] of Object.entries({
-      zx: run(runner, [image]),
-      portable: run(process.execPath, [worker, image]),
-      native: run(native(image), [])
-    })) {
-      if (output !== reference) {
-        throw Error(`${backend} BLE measurements: ${output}`);
-      }
-    }
+    compareBluetooth(file, reference);
     heartRate = {
       characteristic: "0x2A37",
       cases: packets.length,
@@ -467,6 +496,9 @@ try {
     console.log(
       `BLE Heart Rate Measurement: ${heartRate.cases} packets and ${heartRate.streamSteps} stream steps passed`
     );
+  }
+  if (run("sha256sum", [jar]).split(" ")[0] !== pin.sha256) {
+    throw Error("Android SDK jar changed during measurement");
   }
   if (JSON.stringify(inputs) !== JSON.stringify(androidInputs())) {
     throw Error("Android probe sources changed during measurement");
@@ -485,6 +517,7 @@ try {
   const report = {
     name: bluetooth ? "android-bluetooth" : "android",
     heartRate,
+    motoConfiguration,
     version: `Android ${pin.android_version} · API ${pin.api_level}`,
     pin,
     total: rows.length,

@@ -134,3 +134,13 @@ ten-second limit for BPM-only samples, and continuity after lost contact, repeat
 timestamps and suppressed samples. The report separates packet cases and stream
 steps from SDK credit. These host checks do not test radio access, scanning, GATT
 callbacks, storage or an installed app.
+
+Add `--moto` to the focused Bluetooth command for a separate API 28 comparison.
+`BleConfiguration.java` checks the two bytes of each client configuration value,
+shared array identity, mutation isolation and Bluetooth address validation. The
+API 37 SDK stub initializes the arrays to null and throws from the address method.
+The runner compiles against that SDK, uses Build Tools 37.0.0 to produce DEX and
+runs it on the attached Moto e6 play under the shared device lock. It removes the
+temporary DEX and ART files on exit. The same source must match on all three ZX
+paths. `motoConfiguration` records the four API IDs separately, with no credit
+against API 37. No app is installed and no Bluetooth radio is used.

@@ -139,23 +139,30 @@ addToLibrary({
     }
   },
   $zxBlob__deps: ["$UTF8ToString"],
-  $zxBlob: (bytes, length, mime) =>
-    new Blob([HEAPU8.slice(bytes, bytes + length)], {
+  $zxBlob: (bytes, length, mime) => {
+    // Only host-registered resources can initiate a fetch. Ordinary resource
+    // bytes must be copied now, before the calling frame releases them.
+    const load = Module["zxImageSource"]?.(bytes);
+    if (load) return load;
+    const blob = new Blob([HEAPU8.slice(bytes, bytes + length)], {
       type: mime ? UTF8ToString(mime) : ""
-    }),
+    });
+    return () => blob;
+  },
   web_image_measure__deps: ["$zxBlob", "$zxImage", "zx_web_gpu_image_size"],
   web_image_measure: (bytes, length, resource, mime) => {
-    const blob = zxBlob(bytes, length, mime);
-    zxImage(blob)
-      .then(
-        (image) => [image.naturalWidth, image.naturalHeight],
-        // The page's security rules may forbid an <img> of the page's own data.
-        async () => {
-          const bitmap = await createImageBitmap(blob);
-          const size = [bitmap.width, bitmap.height];
-          bitmap.close();
-          return size;
-        }
+    Promise.resolve(zxBlob(bytes, length, mime)())
+      .then((blob) =>
+        zxImage(blob).then(
+          (image) => [image.naturalWidth, image.naturalHeight],
+          // The page's security rules may forbid an <img> of the page's own data.
+          async () => {
+            const bitmap = await createImageBitmap(blob);
+            const size = [bitmap.width, bitmap.height];
+            bitmap.close();
+            return size;
+          }
+        )
       )
       .then(
         ([width, height]) =>
@@ -177,12 +184,13 @@ addToLibrary({
   ],
   $zxDecode: () => {
     while (zxPictures.running < 4 && zxPictures.waiting.length) {
-      const [job, blob] = zxPictures.waiting.shift();
+      const [job, load] = zxPictures.waiting.shift();
       if (!_zx_web_gpu_image_wanted(job)) {
         continue;
       }
       zxPictures.running++;
       const open = async () => {
+        const blob = await load();
         const svg = blob.type === "image/svg+xml";
         const bitmap = await createImageBitmap(svg ? await zxImage(blob) : blob);
         const reduction = _zx_web_gpu_image_reduce(job, bitmap.width, bitmap.height);
@@ -283,7 +291,8 @@ addToLibrary({
   web_present_window: (selector, cursor, title) => {
     const canvas = document.querySelector(UTF8ToString(selector));
     if (canvas && cursor >= 0) {
-      canvas.style.cursor =
+      // Transparent semantic nodes sit above the canvas and inherit from the body.
+      document.body.style.cursor = canvas.style.cursor =
         ["default", "pointer", "text", "col-resize", "not-allowed", "none"][cursor] ??
         "default";
     }

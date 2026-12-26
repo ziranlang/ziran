@@ -52,7 +52,56 @@ const equal = (x: Expr, y: Expr) =>
     `${x.lua} == ${y.lua}`,
     `zx_bool(zx_equal(${x.c},${y.c}))`
   );
+const flags = member("re", "RegexFlag");
+const mask = re("RegexFlag", 266);
 export const reCases = [
+  ...[
+    "ASCII",
+    "IGNORECASE",
+    "LOCALE",
+    "MULTILINE",
+    "DOTALL",
+    "UNICODE",
+    "VERBOSE",
+    "DEBUG"
+  ].map((name) => {
+    const x = field(flags, name);
+    return probe("RegexFlag." + name, { ...x, py: `int(${x.py})` });
+  }),
+  ...["real", "imag", "numerator", "denominator"].map((name) =>
+    probe("RegexFlag." + name, method(field(flags, name), "__get__", mask))
+  ),
+  ...["as_integer_ratio", "conjugate", "bit_count", "bit_length", "is_integer"].map(
+    (name) => probe("RegexFlag." + name, method(flags, name, mask))
+  ),
+  probe("RegexFlag.from_bytes", {
+    ...method(flags, "from_bytes", array(10, 1), "little"),
+    py: 'int(re.RegexFlag.from_bytes([10,1],"little"))'
+  }),
+  probe(
+    "RegexFlag.to_bytes",
+    array(
+      ...[0, 1].map((i) => {
+        const x = method(flags, "to_bytes", mask, 2, "big");
+        return index(x, i);
+      })
+    )
+  ),
+  ...["PatternError", "error"].flatMap((name) => {
+    const err = variable("problem");
+    const init = assign("problem", re(name, "bad", "x\ny", 2));
+    return [
+      probe(name + ".args", field(err, "args"), [init]),
+      probe(name + ".add_note", field(err, "__notes__"), [
+        init,
+        step(method(err, "add_note", "first")),
+        step(method(err, "add_note", "second"))
+      ]),
+      probe(name + ".with_traceback", equal(err, method(err, "with_traceback", null)), [
+        init
+      ])
+    ];
+  }),
   ...[
     "A",
     "ASCII",

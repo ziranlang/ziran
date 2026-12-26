@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-281 example entries / 313 manifest library entries outside the Python compatibility inventory.
+282 example entries / 314 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -91,6 +91,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/icons:coin` | [icons/coin.tsx](../../modules/icons/coin.tsx) | P | P | P | P | P | P |
 | `ziran/icons:lucide-react` | [icons/lucide-react.ts](../../modules/icons/lucide-react.ts) | P | P | P | P | P | P |
 | `ziran/image-folders:image-folders` | [image-folders/image-folders.ts](../../modules/image-folders/image-folders.ts) | P | P | P | P | P | P |
+| `ziran/ip:ip` | [ip/ip.c](../../modules/ip/ip.c) | P | P | P | P | P | P |
 | `ziran/javascript:console` | [javascript/console.c](../../modules/javascript/console.c) | P | P | P | P | P | P |
 | `ziran/javascript:object` | [javascript/object.c](../../modules/javascript/object.c) | P | P | P | P | P | P |
 | `ziran/javascript:math` | [javascript/math.c](../../modules/javascript/math.c) | P | P | P | P | P | P |
@@ -320,6 +321,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 281}; ts {'passed': 281}; js {'passed': 281}; lua {'passed': 281}; c99 {'passed': 281}; java {'passed': 281}.
+Per frontend: python {'passed': 282}; ts {'passed': 282}; js {'passed': 282}; lua {'passed': 282}; c99 {'passed': 282}; java {'passed': 282}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

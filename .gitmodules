@@ -115,6 +115,10 @@
 	path = modules/sync
 	url = https://git.waozi.xyz/ziran/sync.git
 	branch = master
+[submodule "modules/ip"]
+	path = modules/ip
+	url = https://git.waozi.xyz/ziran/ip.git
+	branch = master
 [submodule "modules/tcpip"]
 	path = modules/tcpip
 	url = https://git.waozi.xyz/ziran/tcpip.git

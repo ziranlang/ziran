@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 313,
+  "library_entries": 314,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -39,26 +39,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 281,
+  "example_entries": 282,
   "unexercised_entries": 32,
   "matrix": {
     "python": {
-      "passed": 281
+      "passed": 282
     },
     "ts": {
-      "passed": 281
+      "passed": 282
     },
     "js": {
-      "passed": 281
+      "passed": 282
     },
     "lua": {
-      "passed": 281
+      "passed": 282
     },
     "c99": {
-      "passed": 281
+      "passed": 282
     },
     "java": {
-      "passed": 281
+      "passed": 282
     }
   },
   "modules": [
@@ -24090,6 +24090,198 @@
         "nested.entries[0].name",
         "fixture(\"image-inputs.ts\", \"parse\", m.request('{\"op\":\"up\"}')).depth",
         "fixture(\"image-inputs.ts\", \"parse\", m.request('{\"op\":\"close\"}')).state"
+      ]
+    },
+    {
+      "module": "ip/ip",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ip_ip/main.c",
+      "source_sha256": "a7134b937270f37002ced0b26783ba011dfa4c4cfdeda377a252d6c81c91e07a",
+      "runner_entry": "examples/module-libraries/entries/ip_ip/main.c",
+      "module_sha256": "c015cf35ae8f87f73678e7c715d34f215f1839c62c46fb69f8f028522b7b0b87",
+      "inputs": {
+        "examples/module-libraries/entries/ip_ip/main.c": "a7134b937270f37002ced0b26783ba011dfa4c4cfdeda377a252d6c81c91e07a",
+        "examples/module-libraries/entries/ip_ip/binding.c": "52f06dd9675cfd2482d356cb4dda6a46c925e6426fdecc3b07f12cf4212cf57c",
+        "examples/module-libraries/entries/ip_ip/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "87cb2c528d1c9dbf955dcf350a73d8a27f06e2b466147f27f10507199336a0a9",
+      "runner_sha256": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+      "prepared_fixture": {},
+      "seconds": 0.17,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:03:42.782972+00:00",
+      "package": "ziran/ip",
+      "entry": "ip",
+      "module_source": "modules/ip/ip.c",
+      "assertions": 4,
+      "operations": [
+        "m.Ip.address(\"2001:0DB8::1\")",
+        "m.Ip.network(\"192.0.2.129/25\")",
+        "m.Ip.contains(\"192.0.2.128/25\", \"192.0.2.127\")",
+        "m.Ip.contains(\"2001:db8::/32\", \"2001:db8::5\")"
+      ]
+    },
+    {
+      "module": "ip/ip",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ip_ip/Main.java",
+      "source_sha256": "549103a5ef49dd7fbbd12869e2cc144ee07860354c0bc49046a19dcc86ec9427",
+      "runner_entry": "examples/module-libraries/entries/ip_ip/Main.java",
+      "module_sha256": "c015cf35ae8f87f73678e7c715d34f215f1839c62c46fb69f8f028522b7b0b87",
+      "inputs": {
+        "examples/module-libraries/entries/ip_ip/Main.java": "549103a5ef49dd7fbbd12869e2cc144ee07860354c0bc49046a19dcc86ec9427",
+        "examples/module-libraries/entries/ip_ip/binding.c": "52f06dd9675cfd2482d356cb4dda6a46c925e6426fdecc3b07f12cf4212cf57c",
+        "examples/module-libraries/entries/ip_ip/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "87cb2c528d1c9dbf955dcf350a73d8a27f06e2b466147f27f10507199336a0a9",
+      "runner_sha256": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+      "prepared_fixture": {},
+      "seconds": 0.12,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:03:42.784074+00:00",
+      "package": "ziran/ip",
+      "entry": "ip",
+      "module_source": "modules/ip/ip.c",
+      "assertions": 4,
+      "operations": [
+        "m.Ip.address(\"2001:0DB8::1\")",
+        "m.Ip.network(\"192.0.2.129/25\")",
+        "m.Ip.contains(\"192.0.2.128/25\", \"192.0.2.127\")",
+        "m.Ip.contains(\"2001:db8::/32\", \"2001:db8::5\")"
+      ]
+    },
+    {
+      "module": "ip/ip",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ip_ip/main.js",
+      "source_sha256": "66dc5fc723a4db1032df833e2a7782637b1f029712869746a20086d8fbb235a5",
+      "runner_entry": "examples/module-libraries/entries/ip_ip/main.js",
+      "module_sha256": "c015cf35ae8f87f73678e7c715d34f215f1839c62c46fb69f8f028522b7b0b87",
+      "inputs": {
+        "examples/module-libraries/entries/ip_ip/main.js": "66dc5fc723a4db1032df833e2a7782637b1f029712869746a20086d8fbb235a5",
+        "examples/module-libraries/entries/ip_ip/binding.c": "52f06dd9675cfd2482d356cb4dda6a46c925e6426fdecc3b07f12cf4212cf57c",
+        "examples/module-libraries/entries/ip_ip/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "87cb2c528d1c9dbf955dcf350a73d8a27f06e2b466147f27f10507199336a0a9",
+      "runner_sha256": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+      "prepared_fixture": {},
+      "seconds": 0.169,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:03:42.784278+00:00",
+      "package": "ziran/ip",
+      "entry": "ip",
+      "module_source": "modules/ip/ip.c",
+      "assertions": 4,
+      "operations": [
+        "m.Ip.address(\"2001:0DB8::1\")",
+        "m.Ip.network(\"192.0.2.129/25\")",
+        "m.Ip.contains(\"192.0.2.128/25\", \"192.0.2.127\")",
+        "m.Ip.contains(\"2001:db8::/32\", \"2001:db8::5\")"
+      ]
+    },
+    {
+      "module": "ip/ip",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ip_ip/main.lua",
+      "source_sha256": "32ac1a9c952a1c4358e9aeadf973befe07b9ec514c1c419cce6d40277a325ebe",
+      "runner_entry": "examples/module-libraries/entries/ip_ip/main.lua",
+      "module_sha256": "c015cf35ae8f87f73678e7c715d34f215f1839c62c46fb69f8f028522b7b0b87",
+      "inputs": {
+        "examples/module-libraries/entries/ip_ip/main.lua": "32ac1a9c952a1c4358e9aeadf973befe07b9ec514c1c419cce6d40277a325ebe",
+        "examples/module-libraries/entries/ip_ip/binding.c": "52f06dd9675cfd2482d356cb4dda6a46c925e6426fdecc3b07f12cf4212cf57c",
+        "examples/module-libraries/entries/ip_ip/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "87cb2c528d1c9dbf955dcf350a73d8a27f06e2b466147f27f10507199336a0a9",
+      "runner_sha256": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+      "prepared_fixture": {},
+      "seconds": 0.269,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:03:42.784436+00:00",
+      "package": "ziran/ip",
+      "entry": "ip",
+      "module_source": "modules/ip/ip.c",
+      "assertions": 4,
+      "operations": [
+        "m.Ip.address(\"2001:0DB8::1\")",
+        "m.Ip.network(\"192.0.2.129/25\")",
+        "m.Ip.contains(\"192.0.2.128/25\", \"192.0.2.127\")",
+        "m.Ip.contains(\"2001:db8::/32\", \"2001:db8::5\")"
+      ]
+    },
+    {
+      "module": "ip/ip",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ip_ip/main.py",
+      "source_sha256": "516737ec7a836f37e3108ba8af222b64758b9aaed7568a6ab20118a1641153c5",
+      "runner_entry": "examples/module-libraries/entries/ip_ip/main.py",
+      "module_sha256": "c015cf35ae8f87f73678e7c715d34f215f1839c62c46fb69f8f028522b7b0b87",
+      "inputs": {
+        "examples/module-libraries/entries/ip_ip/main.py": "516737ec7a836f37e3108ba8af222b64758b9aaed7568a6ab20118a1641153c5",
+        "examples/module-libraries/entries/ip_ip/binding.c": "52f06dd9675cfd2482d356cb4dda6a46c925e6426fdecc3b07f12cf4212cf57c",
+        "examples/module-libraries/entries/ip_ip/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "87cb2c528d1c9dbf955dcf350a73d8a27f06e2b466147f27f10507199336a0a9",
+      "runner_sha256": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+      "prepared_fixture": {},
+      "seconds": 0.723,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:03:42.784602+00:00",
+      "package": "ziran/ip",
+      "entry": "ip",
+      "module_source": "modules/ip/ip.c",
+      "assertions": 4,
+      "operations": [
+        "m.Ip.address(\"2001:0DB8::1\")",
+        "m.Ip.network(\"192.0.2.129/25\")",
+        "m.Ip.contains(\"192.0.2.128/25\", \"192.0.2.127\")",
+        "m.Ip.contains(\"2001:db8::/32\", \"2001:db8::5\")"
+      ]
+    },
+    {
+      "module": "ip/ip",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ip_ip/main.ts",
+      "source_sha256": "99e4cb8812b5bbb81a203450273d492bf853bce416c9c55084a6f27dbb6da85e",
+      "runner_entry": "examples/module-libraries/entries/ip_ip/main.ts",
+      "module_sha256": "c015cf35ae8f87f73678e7c715d34f215f1839c62c46fb69f8f028522b7b0b87",
+      "inputs": {
+        "examples/module-libraries/entries/ip_ip/main.ts": "99e4cb8812b5bbb81a203450273d492bf853bce416c9c55084a6f27dbb6da85e",
+        "examples/module-libraries/entries/ip_ip/binding.c": "52f06dd9675cfd2482d356cb4dda6a46c925e6426fdecc3b07f12cf4212cf57c",
+        "examples/module-libraries/entries/ip_ip/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "87cb2c528d1c9dbf955dcf350a73d8a27f06e2b466147f27f10507199336a0a9",
+      "runner_sha256": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+      "prepared_fixture": {},
+      "seconds": 0.169,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:03:42.784737+00:00",
+      "package": "ziran/ip",
+      "entry": "ip",
+      "module_source": "modules/ip/ip.c",
+      "assertions": 4,
+      "operations": [
+        "m.Ip.address(\"2001:0DB8::1\")",
+        "m.Ip.network(\"192.0.2.129/25\")",
+        "m.Ip.contains(\"192.0.2.128/25\", \"192.0.2.127\")",
+        "m.Ip.contains(\"2001:db8::/32\", \"2001:db8::5\")"
       ]
     },
     {
@@ -66928,9 +67120,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-26T02:01:09.501610+00:00",
+  "updated_at": "2026-12-26T02:03:42.793381+00:00",
   "refreshed_modules": [
-    "tcpip/tcpip"
+    "ip/ip"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

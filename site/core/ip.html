@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Parse and format IPv4 and IPv6 addresses and check CIDR membership."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/core/ip" />
+    <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
+    <title>ip · Core modules · Ziran</title>
+    <script src="/assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../zx.html">Specification</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../core.html" aria-current="page">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <header class="detail-hero">
+        <div>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Network &amp; system</span>
+          </div>
+          <h1>ip</h1>
+          <p class="lead">
+            Parse and format IPv4 and IPv6 addresses and check CIDR membership.
+          </p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (1)</a><a href="#consumers">Used by (0)</a>
+          </nav>
+        </div>
+        <div class="source">
+          <p class="eyebrow">C99 module · f83b87433</p>
+          <a
+            href="https://git.waozi.xyz/ziran/ip/src/commit/f83b87433798b0fed323556b40bb964c5439fd3b/ip.h"
+            >ip.h ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/ip/src/commit/f83b87433798b0fed323556b40bb964c5439fd3b/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/ip/commit/f83b87433798b0fed323556b40bb964c5439fd3b"
+            >Pinned commit ↗</a
+          >
+        </div>
+      </header>
+      <section id="example" class="workbench-section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Normalize an IPv6 address and check a subnet</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            languages</span
+          >
+        </div>
+        <div class="workbench" data-module="ip">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/ip/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/ip/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/ip/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/ip/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c"
+                  aria-selected="false"
+                  aria-controls="panel-c"
+                  tabindex="-1"
+                  data-lang="c"
+                  data-command="./ziran run examples/core/ip/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/ip/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/ip/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/ip/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/ip/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/ip/main.py"
+                  data-file="main.py"
+                  data-note=""
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/ip/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/ip/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/ip/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { Ip } from &quot;ziran/ip/ip.c&quot;;
+
+export function main() {
+  print(Ip.address(&quot;2001:0DB8:0:0::1&quot;));
+  const net = Ip.network(&quot;192.0.2.129/25&quot;);
+  if (net &amp;&amp; Ip.contains(net, &quot;192.0.2.200&quot;)) {
+    print(net);
+  }
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { Ip } from &quot;ziran/ip/ip.c&quot;;
+
+export function main() {
+  print(Ip.address(&quot;2001:0DB8:0:0::1&quot;));
+  const net = Ip.network(&quot;192.0.2.129/25&quot;);
+  if (net &amp;&amp; Ip.contains(net, &quot;192.0.2.200&quot;)) {
+    print(net);
+  }
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value ip = zx_import(&quot;ziran/ip/ip.c&quot;, &quot;Ip&quot;);
+  zxv_print(zx_method(ip, &quot;address&quot;, &quot;2001:0DB8:0:0::1&quot;));
+  Value net = zx_method(ip, &quot;network&quot;, &quot;192.0.2.129/25&quot;);
+  if (zx_truth(zx_method(ip, &quot;contains&quot;, net, &quot;192.0.2.200&quot;))) {
+    zxv_print(net);
+  }
+  return 0;
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-lua">local Ip = require(&quot;ip.ip&quot;).Ip
+print(Ip.address(&quot;2001:0DB8:0:0::1&quot;))
+local net = Ip.network(&quot;192.0.2.129/25&quot;)
+if Ip.contains(net, &quot;192.0.2.200&quot;) then
+  print(net)
+end</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-python">from binding import Ip
+
+print(Ip.address(&quot;2001:0DB8:0:0::1&quot;))
+net = Ip.network(&quot;192.0.2.129/25&quot;)
+if Ip.contains(net, &quot;192.0.2.200&quot;):
+    print(net)</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-java">import ziran.Ip;
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(Ip.address(&quot;2001:0DB8:0:0::1&quot;));
+        var net = Ip.network(&quot;192.0.2.129/25&quot;);
+        if (Ip.contains(net, &quot;192.0.2.200&quot;)) {
+            System.out.println(net);
+        }
+    }
+}</code></pre>
+              </div>
+            </div>
+          </div>
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/ip/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>2001:db8::1
+192.0.2.128/25</code></pre>
+            </div>
+            <p class="example-caption">
+              Compress the longest run of zero fields. Then clear host bits in an IPv4
+              prefix and check a second address against that network.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="api" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">1 entry · 1 exports · 0 types</span>
+        </div>
+        <details
+          class="entry"
+          id="api-ip"
+          data-api-search="ip/ip ip ip.address and ip.network return canonical text or null for invalid literals. ip.contains rejects malformed input and differing ip families. no dns lookup is performed."
+          open
+        >
+          <summary>
+            <div class="entry-title">
+              <code>ip/ip</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">Ip</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Ip.address and Ip.network return canonical text or null for invalid
+              literals. Ip.contains rejects malformed input and differing IP families.
+              No DNS lookup is performed.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">Ip: { address: (arg0: string) =&gt; string | null; network: (arg0: string) =&gt; string | null; contains: (arg0: string, arg1: string) =&gt; boolean; }</code></pre>
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/ip/src/commit/f83b87433798b0fed323556b40bb964c5439fd3b/ip.c"
+                >Source · ip.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ip_ip/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ip_ip/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ip_ip/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ip_ip/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ip_ip/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ip_ip/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">1 public header</span>
+        </div>
+        <details class="entry header-entry" id="header-ip-h">
+          <summary>
+            <div class="entry-title">
+              <code>ip.h</code><span class="entry-count">6 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;ip.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  unsigned char bytes[16];
+  int size;
+} ZiranIp;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int ip_decimal(const char *s, int n, int max);
+static inline int ip_v4(const char *s, int n, unsigned char *out);
+static inline int ip_parse(const char *s, int n, ZiranIp *ip);
+static inline int ip_digits(char *out, int value, int base);
+static inline void ip_format(const ZiranIp *ip, char out[46]);
+static inline int ip_network(const char *s, int n, ZiranIp *ip);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/ip/src/commit/f83b87433798b0fed323556b40bb964c5439fd3b/ip.h"
+                >Header · ip.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="consumers" class="connections">
+        <div>
+          <h2>Used by 0 packages</h2>
+          <div class="tags">
+            <span class="muted">No SDK packages import this module directly.</span>
+          </div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
+        </div>
+      </section>
+      <section class="notes">
+        <h2>Related compatibility reports</h2>
+        <div class="tags"><a href="/coverage/ip">ip</a></div>
+      </section>
+    </main>
+    <footer>
+      <a href="/coverage">Compatibility coverage</a
+      ><a href="/modules">Module inventory</a>
+      <a href="/assets/core-results.json" download>Download measurements</a
+      ><a href="#main">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

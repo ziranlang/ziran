@@ -608,6 +608,13 @@
     "example": true
   },
   {
+    "module": "ip/ip",
+    "source": "ip/ip.c",
+    "package": "ziran/ip",
+    "entry": "ip",
+    "example": true
+  },
+  {
     "module": "javascript/console",
     "source": "javascript/console.c",
     "package": "ziran/javascript",

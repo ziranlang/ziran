@@ -9,6 +9,7 @@
     "gltf": "gltf.c",
     "http": "validation.h",
     "i18n": "i18n.c",
+    "ip": "ip.h",
     "json": "json.c",
     "math": "ziran_linalg.h",
     "namespace": "path-codec.h",

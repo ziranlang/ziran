@@ -83,6 +83,20 @@ public final class DragTest {
         if (v[0] != vx || v[1] != vy || velocity != null)
             throw new AssertionError("release " + v[0] + "," + v[1]);
     }
+    void partialSwipe(int prior, int lift, float expected) {
+        MotionEvent e = new MotionEvent();
+        e.x = pressX;
+        e.y = pressY;
+        VelocityTracker.measured = 0;
+        speed(e, 0);
+        e.duration = 12;
+        e.y += prior;
+        speed(e, 2);
+        e.duration = 60;
+        e.y = pressY + lift;
+        float[] v = speed(e, 1);
+        if (v[0] != 0 || v[1] != expected) throw new AssertionError("partial swipe " + v[1]);
+    }
     void stoppedDrag(boolean historical) {
         MotionEvent e = new MotionEvent();
         e.x = pressX;
@@ -108,6 +122,9 @@ public final class DragTest {
         sparse.swipe(50, 0, -200, 2, 0, 0, -4000);
         sparse.swipe(50, 0, -200, 2, -570, 0, -570);
         sparse.swipe(50, 4, -8, 2, 0, 0, 0);
+        sparse.partialSwipe(-100, -810, -8000);
+        sparse.partialSwipe(-100, -105, 0);
+        sparse.partialSwipe(100, -810, 0);
         sparse.stoppedDrag(false);
         sparse.stoppedDrag(true);
         sparse.swipe(50, 0, -200, 5, 0, 0, 0);
@@ -156,7 +173,7 @@ def main():
     end = source.index('        private final Gesture gesture =', start)
     with tempfile.TemporaryDirectory() as directory:
         java = Path(directory) / 'DragTest.java'
-        speed_start = source.index('        private boolean insideTap;')
+        speed_start = source.index('        private float furthestX, furthestY;')
         speed_end = source.index('        private final int touchSlop', speed_start)
         java.write_text(HARNESS.replace('    PRODUCTION', source[start:end] + source[speed_start:speed_end]))
         subprocess.run(['javac', str(java)], check=True, timeout=30)

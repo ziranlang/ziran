@@ -1,0 +1,50 @@
+"""Check the platform cards and their detail pages against measured evidence."""
+
+from functools import partial
+import re
+import unittest
+from unittest.mock import Mock
+
+import site_compatibility as compatibility
+import site_coverage as site
+import site_ndk
+import site_windows
+
+
+class NativeReports(unittest.TestCase):
+    def test_both_views_use_the_measured_outcomes(self):
+        adapters = {'android-ndk': site_ndk, 'windows': site_windows}
+        seen = set()
+        for key, label, total, scope, reference in compatibility.platform_inventories():
+            if key not in adapters:
+                continue
+            with self.subTest(platform=key):
+                report = adapters[key].read_report()
+                counts = [report[k] for k in ('verified', 'failed', 'untested')]
+                self.assertEqual(sum(counts), total)
+                page = Mock()
+                card = compatibility.native_report(
+                    key, label, total, scope, card=site.catalog_card,
+                    tag=site.reference_tag_anchor(key, reference[1], reference[0]),
+                    scorecard=partial(site.scorecard, reference=site.card_reference(label, *reference)),
+                    page=page)
+                page.assert_called_once()
+                self.assertEqual(page.call_args.args[0], key)
+                self.assertIn(f'href="/coverage/{key}"', card)
+                for markup in (card, page.call_args.args[3]):
+                    values = re.findall(r'<strong>([\d,]+)</strong>', markup)
+                    self.assertEqual(values[:3], [f'{n:,}' for n in counts])
+                seen.add(key)
+        self.assertEqual(seen, adapters.keys())
+
+    def test_inconsistent_inventory_cannot_write_a_page(self):
+        page = Mock()
+        with self.assertRaisesRegex(ValueError, 'pinned inventory'):
+            compatibility.native_report('windows', 'Windows', 0, 'Win32 APIs',
+                                        card=site.catalog_card, tag='', scorecard=site.scorecard,
+                                        page=page)
+        page.assert_not_called()
+
+
+if __name__ == '__main__':
+    unittest.main()

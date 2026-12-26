@@ -7,6 +7,7 @@ const special: Record<string, string[]> = {
   srcSet: ["'c.png 1x, d.png 2x'"],
   defaultSource: ["{ uri: 'd.png' }"],
   loadingIndicatorSource: ["{ uri: 'd.png' }"],
+  colors: ["['red', 'blue']"],
   trackColor: ["{ false: 'red', true: 'blue' }"],
   accessibilityActions: ["[{ name: 'activate', label: 'a' }]"],
   keyExtractor: ["(item: any, i: number) => 'own' + i"],

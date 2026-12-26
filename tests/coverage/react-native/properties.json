@@ -4452,7 +4452,7 @@
       "false"
     ],
     "colors": [
-      "'red'"
+      "['red', 'blue']"
     ],
     "enabled": [
       "true",

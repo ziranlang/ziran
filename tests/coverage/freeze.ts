@@ -17,10 +17,27 @@ import { freezeNativeRuntime, nativeLinker } from "./native.ts";
 type Run = (command: string, args: string[]) => string;
 const hash = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 const digest = (file: string) => hash(fs.readFileSync(file));
+type InputHashes = [string, string][];
+
+function verifyHashes(before: InputHashes, after: InputHashes, message: string) {
+  if (isDeepStrictEqual(before, after)) {
+    return;
+  }
+  const prior = new Map(before);
+  const current = new Map(after);
+  const changed = [...new Set([...prior.keys(), ...current.keys()])].filter(
+    (file) => prior.get(file) !== current.get(file)
+  );
+  const detail = changed.length
+    ? changed.join(", ")
+    : "input order or multiplicity changed";
+  throw Error(`${message}: ${detail}. Rerun measurement.`);
+}
+
 const liveInputs = (
   suite: string,
   snapshot: { inputs: { path: string; sha256: string }[] }
-) =>
+): InputHashes =>
   snapshot.inputs
     .filter(
       (item) =>
@@ -236,9 +253,11 @@ export function freezeCompiler(suite: "xml", root: string, dir: string, run: Run
       if (digest(compiler) !== compilerHash) {
         throw Error(`${suite} compiler changed during measurement`);
       }
-      if (!isDeepStrictEqual(liveInputs(suite, before), liveInputs(suite, capture()))) {
-        throw Error(`${suite} imported sources changed during measurement`);
-      }
+      verifyHashes(
+        liveInputs(suite, before),
+        liveInputs(suite, capture()),
+        `${suite} imported sources changed during measurement`
+      );
       return {
         capture: before,
         capture_sha256: hash(JSON.stringify(before)),
@@ -497,21 +516,13 @@ export function freeze(
     ],
     [...audioFlags, ...windowFlags, ...httpFlags]
   );
-  const hashes = (snapshot: typeof before) =>
+  const hashes = (snapshot: typeof before): InputHashes =>
     snapshot.inputs.map((item) => [item.path, item.sha256]);
   function verifyInputs(phase: string) {
-    const after = capture();
-    if (isDeepStrictEqual(hashes(before), hashes(after))) {
-      return;
-    }
-    const prior = new Map(before.inputs.map((item) => [item.path, item.sha256]));
-    const current = new Map(after.inputs.map((item) => [item.path, item.sha256]));
-    const changed = [...new Set([...prior.keys(), ...current.keys()])].filter(
-      (file) => prior.get(file) !== current.get(file)
-    );
-    const detail = changed.length ? changed.join(", ") : "input order changed";
-    throw Error(
-      `${suite} inputs changed while ${phase}: ${detail}. Rerun measurement.`
+    verifyHashes(
+      hashes(before),
+      hashes(capture()),
+      `${suite} inputs changed while ${phase}`
     );
   }
   verifyInputs("freezing the compiler and runtimes");
@@ -593,9 +604,11 @@ export function freeze(
       pythonImports?.verify();
       const remaining = (snapshot: typeof before) =>
         liveInputs(suite, snapshot).filter(([file]) => !pythonImports?.isImport(file));
-      if (!isDeepStrictEqual(remaining(before), remaining(capture()))) {
-        throw Error(`${suite} imported sources changed during measurement`);
-      }
+      verifyHashes(
+        remaining(before),
+        remaining(capture()),
+        `${suite} imported sources changed during measurement`
+      );
       return {
         ...(pythonImports ? { frozen_imports_sha256: pythonImports.sha256 } : {}),
         capture: before,

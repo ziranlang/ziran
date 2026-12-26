@@ -19,7 +19,32 @@ class Descriptors {
         }
         throw new NoSuchFieldException(key);
     }
+    static String accessibleText(String key, String language) throws Exception {
+        String name =
+            "com.sun.accessibility.internal.resources.accessibility" + language;
+        ResourceBundle bundle =
+            (ResourceBundle) Class.forName(name).getConstructor().newInstance();
+        return bundle.containsKey(key) ? bundle.getString(key) : "";
+    }
     static String data(Object v) throws Exception {
+        if (v instanceof javax.accessibility.AccessibleBundle) {
+            String key = (String) read(v, "key");
+            return "Accessible\t" + key + "\t" + accessibleText(key, "") + "\t"
+                + accessibleText(key, "_en") + "\t" + accessibleText(key, "_fr");
+        }
+        if (v instanceof java.awt.SystemColor)
+            return "SystemColor\t" + read(v, "index");
+        if (v instanceof javax.swing.text.StyleConstants)
+            return "Label\t" + read(v, "representation");
+        if (v instanceof java.security.spec.MGF1ParameterSpec)
+            return "DigestName\t" + read(v, "mdName");
+        if (v instanceof Float f)
+            return "BoxFloat\t" + Double.toString(f.doubleValue());
+        if (v instanceof Integer i)
+            return "BoxInt\t" + i;
+        if (v instanceof Boolean b)
+            return "BoxBoolean\t" + b;
+
         if (v instanceof java.text.AttributedCharacterIterator.Attribute) {
             return "TextKey\t" + v.getClass().getName() + "\t" + read(v, "name");
         }

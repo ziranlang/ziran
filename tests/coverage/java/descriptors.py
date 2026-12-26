@@ -21,7 +21,9 @@ def main():
               'java.text.NumberFormat$Field', 'java.text.MessageFormat$Field', 'java.util.Locale',
               'java.util.jar.Attributes$Name', 'java.util.logging.Level', 'java.net.StandardSocketOptions',
               'javax.management.openmbean.SimpleType', 'javax.xml.datatype.DatatypeConstants',
-              'java.awt.RenderingHints', 'java.awt.im.InputSubset']
+              'java.awt.RenderingHints', 'java.awt.im.InputSubset', 'javax.accessibility.AccessibleRole',
+              'javax.accessibility.AccessibleState', 'java.awt.SystemColor', 'javax.swing.text.StyleConstants',
+              'java.security.spec.MGF1ParameterSpec', 'java.lang.Boolean']
     for name in (HERE / 'types.tsv').read_text().splitlines():
         if name.startswith(('java.awt.PageAttributes.', 'java.awt.JobAttributes.')):
             owners.append(name.replace('Attributes.', 'Attributes$'))
@@ -35,7 +37,9 @@ def main():
                 'java.base/java.text', 'java.base/java.util', 'java.base/sun.util.locale',
                 'java.base/java.lang.constant', 'java.base/java.util.jar', 'java.base/java.net',
                 'java.logging/java.util.logging', 'java.management/javax.management.openmbean',
-                'java.xml/javax.xml.namespace', 'java.desktop/sun.awt', 'java.desktop/javax.sound.sampled']
+                'java.xml/javax.xml.namespace', 'java.desktop/sun.awt', 'java.desktop/javax.sound.sampled',
+                'java.desktop/javax.accessibility', 'java.desktop/javax.swing.text', 'java.base/java.security.spec',
+                'java.desktop/com.sun.accessibility.internal.resources']
     cmd = ['java', '-Djava.awt.headless=true', '--add-modules', 'jdk.incubator.vector']
     for package in packages:
         cmd.extend(['--add-opens', package + '=ALL-UNNAMED'])
@@ -50,9 +54,9 @@ def main():
             field, identity, kind, *values = row.split('\t')
             if field not in inventory:
                 raise ValueError(field)
-            numeric = {'Composite': (0, 1), 'Color': (0,), 'Page': (0,), 'Level': (1,),
+            numeric = {'BoxInt': (0,), 'BoxFloat': (0,), 'SystemColor': (0,), 'Composite': (0, 1), 'Color': (0,), 'Page': (0,), 'Level': (1,),
                        'Operator': (2,), 'PrintEnum': (0,), 'PrintSize': (0, 1)}
-            boolean = {'Tag': (1, 2), 'Region': (1,), 'CSS': (1,)}
+            boolean = {'BoxBoolean': (0,), 'Tag': (1, 2), 'Region': (1,), 'CSS': (1,)}
             args = []
             for index, value in enumerate(values):
                 if index in numeric.get(kind, ()) or index in boolean.get(kind, ()) or (kind == 'CSS' and index == 2 and value == 'null'):

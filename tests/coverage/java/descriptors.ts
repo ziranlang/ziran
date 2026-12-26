@@ -23,6 +23,15 @@ const observations: Record<string, string[]> = {
   ClassDesc: ["descriptorString()", "isPrimitive()", "isArray()"],
   Level: ["getName()", "intValue()"],
   Label: ["toString()"],
+  Accessible: [
+    "toDisplayString(java.util.Locale.ENGLISH)",
+    "toDisplayString(java.util.Locale.FRENCH)"
+  ],
+  BoxBoolean: ["booleanValue()"],
+  BoxFloat: ["floatValue()*10000"],
+  BoxInt: ["intValue()"],
+  DigestName: ["getDigestAlgorithm()"],
+  SystemColor: ["toString()"],
   SocketOption: ["name()"],
   SimpleType: ["getClassName()", "getTypeName()", "getDescription()"],
   QName: ["getNamespaceURI()", "getLocalPart()", "getPrefix()"],
@@ -45,7 +54,11 @@ for (const line of fs
   observe(
     field,
     observations[kind]
-      .map((call) => `${kind === "PrintSize" ? "(int)" : ""}${field}.${call}`)
+      .map((call) =>
+        kind === "BoxFloat"
+          ? `(int)(${field}.${call})`
+          : `${kind === "PrintSize" ? "(int)" : ""}${field}.${call}`
+      )
       .join('+"/"+')
   );
 }
@@ -161,4 +174,20 @@ methods(
   "javax.sound.sampled.Control.Type",
   "javax.sound.sampled.FloatControl.Type.MASTER_GAIN",
   ["toString()"]
+);
+
+observe(
+  "javax.accessibility.AccessibleBundle.toDisplayString(java.util.Locale)",
+  "javax.accessibility.AccessibleRole.PUSH_BUTTON.toDisplayString(java.util.Locale.FRANCE)"
+);
+methods(
+  "javax.swing.text.StyleConstants",
+  "javax.swing.text.StyleConstants.FontFamily",
+  ["toString()"]
+);
+methods("java.awt.SystemColor", "java.awt.SystemColor.textHighlight", ["toString()"]);
+methods(
+  "java.security.spec.MGF1ParameterSpec",
+  "java.security.spec.MGF1ParameterSpec.SHA256",
+  ["getDigestAlgorithm()"]
 );

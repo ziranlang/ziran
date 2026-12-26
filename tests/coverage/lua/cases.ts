@@ -1996,7 +1996,18 @@ debug.sethook(function() lines = lines + 1 end, "l")
 local x = 1
 x = x + 1
 debug.sethook()
-print(lines > 0, debug.gethook())`
+print(lines > 0, debug.gethook())
+local calls, returns = 0, 0
+local function hook(event)
+  if event == "call" then calls = calls + 1 end
+  if event == "return" then returns = returns + 1 end
+end
+local function add(a, b) return a + b end
+debug.sethook(hook, "rrcc")
+local fn, mask, count = debug.gethook()
+local sum = add(1, 2)
+debug.sethook()
+print(fn == hook, mask, count, sum, calls > 0, returns > 0)`
   },
   {
     id: "debug-setlocal",

@@ -1,0 +1,668 @@
+274b1feb8177be118cf2f97f95c0df0e0a45cb52
+ABS	implemented	chosen.txt everyday.txt
+ACCRINT	implemented	bonds.txt
+ACCRINTM	implemented	bonds.txt
+ACOS	implemented	everyday.txt
+ACOSH	implemented	everyday.txt
+ACOT	implemented	everyday.txt
+ACOTH	implemented	everyday.txt
+ADDRESS	implemented	chosen.txt everyday.txt
+ADTEST	implemented	normality.txt
+AGM	implemented	special.txt
+AMORDEGRC	implemented	bonds.txt
+AMORLINC	implemented	bonds.txt
+AND	implemented	everyday.txt
+ARABIC	implemented	chosen.txt everyday.txt
+AREAS	implemented	chosen.txt everyday.txt
+ASC	implemented	everyday.txt
+ASCENSIONTHURSDAY	implemented	calendar.txt
+ASHWEDNESDAY	implemented	calendar.txt
+ASIN	implemented	everyday.txt
+ASINH	implemented	everyday.txt
+ATAN	implemented	everyday.txt
+ATAN2	implemented	everyday.txt
+ATANH	implemented	everyday.txt
+ATL_LAST	host-dependent	inventory.txt
+AVEDEV	implemented	everyday.txt
+AVERAGE	implemented	everyday.txt rewrite.txt
+AVERAGEA	implemented	everyday.txt
+AVERAGEIF	implemented	everyday.txt
+AVERAGEIFS	implemented	chosen.txt everyday.txt
+BASE	implemented	conversions.txt
+BERNOULLI	implemented	densities.txt
+BESSELI	implemented	bessel.txt
+BESSELJ	implemented	bessel.txt
+BESSELK	implemented	bessel.txt
+BESSELY	implemented	bessel.txt
+BETA	implemented	probability.txt
+BETA.DIST	implemented	probability.txt
+BETADIST	implemented	probability.txt
+BETAINV	implemented	probability.txt
+BETALN	implemented	probability.txt
+BIN2DEC	implemented	conversions.txt
+BIN2HEX	implemented	conversions.txt
+BIN2OCT	implemented	conversions.txt
+BINOM.DIST.RANGE	implemented	probability.txt
+BINOMDIST	implemented	probability.txt
+BITAND	implemented	conversions.txt
+BITLSHIFT	implemented	conversions.txt
+BITOR	implemented	conversions.txt
+BITRSHIFT	implemented	conversions.txt
+BITXOR	implemented	conversions.txt
+CAUCHY	implemented	densities.txt
+CEIL	implemented	everyday.txt
+CEILING	implemented	everyday.txt
+CELL	implemented	everyday.txt
+CHAR	implemented	everyday.txt
+CHIDIST	implemented	probability.txt
+CHIINV	implemented	probability.txt
+CHISQDIST	implemented	probability.txt
+CHISQINV	implemented	probability.txt
+CHITEST	implemented	probability.txt
+CHOLESKY	implemented	algebra.txt
+CHOOSE	implemented	chosen.txt everyday.txt
+CLEAN	implemented	everyday.txt
+CODE	implemented	everyday.txt
+COLUMN	implemented	everyday.txt
+COLUMNNUMBER	implemented	chosen.txt everyday.txt
+COLUMNS	implemented	everyday.txt regex.txt
+COMBIN	implemented	everyday.txt
+COMBINA	implemented	chosen.txt everyday.txt
+COMPLEX	implemented	complex.txt
+CONCAT	implemented	everyday.txt operations.txt
+CONCATENATE	implemented	everyday.txt
+CONFIDENCE	implemented	probability.txt
+CONFIDENCE.T	implemented	probability.txt
+CONVERT	implemented	conversions.txt
+CORREL	implemented	regression.txt
+COS	implemented	everyday.txt
+COSH	implemented	everyday.txt
+COSPI	implemented	everyday.txt
+COT	implemented	everyday.txt
+COTH	implemented	everyday.txt
+COTPI	implemented	everyday.txt
+COUNT	implemented	chosen.txt everyday.txt rewrite.txt
+COUNTA	implemented	everyday.txt
+COUNTBLANK	implemented	chosen.txt everyday.txt operations.txt
+COUNTIF	implemented	chosen.txt everyday.txt operations.txt
+COUNTIFS	implemented	everyday.txt
+COUPDAYBS	implemented	bonds.txt
+COUPDAYS	implemented	bonds.txt
+COUPDAYSNC	implemented	bonds.txt
+COUPNCD	implemented	bonds.txt
+COUPNUM	implemented	bonds.txt
+COUPPCD	implemented	bonds.txt
+COVAR	implemented	regression.txt
+COVARIANCE.S	implemented	regression.txt
+CRITBINOM	implemented	probability.txt
+CRONBACH	implemented	normality.txt
+CSC	implemented	everyday.txt
+CSCH	implemented	everyday.txt
+CUMIPMT	implemented	loans.txt
+CUMPRINC	implemented	loans.txt
+CUM_BIV_NORM_DIST	implemented	densities.txt
+CVMTEST	implemented	normality.txt
+DATE	implemented	calendar.txt chosen.txt everyday.txt
+DATE2HDATE	implemented	calendar.txt
+DATE2HDATE_HEB	implemented	calendar.txt
+DATE2JULIAN	implemented	chosen.txt everyday.txt
+DATE2UNIX	implemented	inventory.txt
+DATEDIF	implemented	chosen.txt everyday.txt
+DATEVALUE	implemented	chosen.txt everyday.txt
+DAVERAGE	implemented	database.txt
+DAY	implemented	chosen.txt everyday.txt
+DAYS	implemented	chosen.txt everyday.txt
+DAYS360	implemented	chosen.txt everyday.txt
+DB	implemented	depreciation.txt
+DCOUNT	implemented	database.txt
+DCOUNTA	implemented	database.txt
+DDB	implemented	depreciation.txt
+DDE	unsupported	chosen.txt inventory.txt
+DEC2BIN	implemented	conversions.txt
+DEC2HEX	implemented	conversions.txt
+DEC2OCT	implemented	conversions.txt
+DECIMAL	implemented	conversions.txt
+DEGREES	implemented	everyday.txt
+DELTA	implemented	special.txt
+DEVSQ	implemented	everyday.txt
+DGET	implemented	database.txt
+DIGAMMA	implemented	special.txt
+DIMCIRC	implemented	traffic.txt
+DISC	implemented	bonds.txt
+DMAX	implemented	database.txt
+DMIN	implemented	database.txt
+DOLLAR	implemented	everyday.txt
+DOLLARDE	implemented	bonds.txt
+DOLLARFR	implemented	bonds.txt
+DPRODUCT	implemented	database.txt
+DSTDEV	implemented	database.txt
+DSTDEVP	implemented	database.txt
+DSUM	implemented	database.txt
+DURATION	implemented	bonds.txt
+DVAR	implemented	database.txt
+DVARP	implemented	database.txt
+EASTERSUNDAY	implemented	calendar.txt
+EDATE	implemented	chosen.txt everyday.txt
+EFFECT	implemented	loans.txt
+EIGEN	implemented	algebra.txt
+ENCODEURL	implemented	chosen.txt everyday.txt
+EOMONTH	implemented	chosen.txt everyday.txt
+ERF	implemented	special.txt
+ERFC	implemented	special.txt
+ERROR	implemented	chosen.txt everyday.txt
+ERROR.TYPE	implemented	everyday.txt
+EURO	implemented	bonds.txt
+EUROCONVERT	implemented	bonds.txt
+EVEN	implemented	everyday.txt
+EXACT	implemented	everyday.txt
+EXP	implemented	everyday.txt
+EXPM1	implemented	everyday.txt
+EXPONDIST	implemented	probability.txt
+EXPPOWDIST	implemented	densities.txt
+EXPRESSION	implemented	chosen.txt everyday.txt
+FACT	implemented	everyday.txt
+FACTDOUBLE	implemented	everyday.txt
+FALSE	implemented	complex.txt everyday.txt special.txt
+FDIST	implemented	probability.txt
+FIB	implemented	arithmetic.txt
+FIND	implemented	chosen.txt everyday.txt
+FINDB	implemented	everyday.txt
+FINV	implemented	probability.txt
+FISHER	implemented	everyday.txt
+FISHERINV	implemented	everyday.txt
+FIXED	implemented	everyday.txt
+FLIP	implemented	everyday.txt
+FLOOR	implemented	everyday.txt
+FLT.MAX	implemented	arithmetic.txt
+FLT.MIN	implemented	arithmetic.txt
+FLT.NEXTAFTER	implemented	arithmetic.txt
+FLT.RADIX	implemented	arithmetic.txt
+FORECAST	implemented	regression.txt
+FORMULA	implemented	inventory.txt
+FOURIER	implemented	signals.txt
+FREQUENCY	implemented	regression.txt
+FTEST	implemented	probability.txt
+FV	implemented	loans.txt
+FVSCHEDULE	implemented	bonds.txt
+GAMMA	implemented	probability.txt
+GAMMADIST	implemented	probability.txt
+GAMMAINV	implemented	probability.txt
+GAMMALN	implemented	probability.txt
+GAUSS	implemented	probability.txt
+GCD	implemented	everyday.txt
+GD	implemented	special.txt
+GEOMDIST	implemented	densities.txt
+GEOMEAN	implemented	everyday.txt
+GESTEP	implemented	special.txt
+GET.FORMULA	implemented	chosen.txt everyday.txt
+GET.LINK	implemented	chosen.txt everyday.txt
+GETENV	restricted	inventory.txt
+GETPIVOTDATA	implemented	inventory.txt
+GOODFRIDAY	implemented	calendar.txt
+GROWTH	implemented	logfit.txt matrices.txt
+G_DURATION	implemented	bonds.txt
+HARMEAN	implemented	everyday.txt
+HDATE	implemented	calendar.txt
+HDATE_DAY	implemented	calendar.txt
+HDATE_HEB	implemented	calendar.txt
+HDATE_JULIAN	implemented	calendar.txt
+HDATE_MONTH	implemented	calendar.txt
+HDATE_YEAR	implemented	calendar.txt
+HEX2BIN	implemented	conversions.txt
+HEX2DEC	implemented	conversions.txt
+HEX2OCT	implemented	conversions.txt
+HEXREP	implemented	arithmetic.txt
+HLOOKUP	implemented	chosen.txt everyday.txt
+HOUR	implemented	everyday.txt
+HPFILTER	implemented	signals.txt
+HYPERLINK	implemented	everyday.txt
+HYPGEOMDIST	implemented	probability.txt
+HYPOT	implemented	chosen.txt everyday.txt
+IF	implemented	chosen.txt everyday.txt rewrite.txt
+IFERROR	implemented	chosen.txt everyday.txt inventory.txt modern.txt
+IFNA	implemented	chosen.txt everyday.txt
+IFS	implemented	chosen.txt everyday.txt
+IGAMMA	implemented	special.txt
+ILOG	implemented	chosen.txt everyday.txt
+IMABS	implemented	complex.txt
+IMAGINARY	implemented	complex.txt
+IMARCCOS	implemented	complex.txt
+IMARCCOSH	implemented	complex.txt
+IMARCCOT	implemented	complex.txt
+IMARCCOTH	implemented	complex.txt
+IMARCCSC	implemented	complex.txt
+IMARCCSCH	implemented	complex.txt
+IMARCSEC	implemented	complex.txt
+IMARCSECH	implemented	complex.txt
+IMARCSIN	implemented	complex.txt
+IMARCSINH	implemented	complex.txt
+IMARCTAN	implemented	complex.txt
+IMARCTANH	implemented	complex.txt
+IMARGUMENT	implemented	complex.txt
+IMCONJUGATE	implemented	complex.txt
+IMCOS	implemented	complex.txt
+IMCOSH	implemented	complex.txt
+IMCOT	implemented	complex.txt
+IMCOTH	implemented	complex.txt
+IMCSC	implemented	complex.txt
+IMCSCH	implemented	complex.txt
+IMDIV	implemented	complex.txt
+IMEXP	implemented	complex.txt
+IMFACT	implemented	complex.txt
+IMGAMMA	implemented	complex.txt
+IMIGAMMA	implemented	complex.txt
+IMINV	implemented	complex.txt
+IMLN	implemented	complex.txt
+IMLOG10	implemented	complex.txt
+IMLOG2	implemented	complex.txt
+IMNEG	implemented	complex.txt
+IMPOWER	implemented	complex.txt
+IMPRODUCT	implemented	complex.txt
+IMREAL	implemented	complex.txt
+IMSEC	implemented	complex.txt
+IMSECH	implemented	complex.txt
+IMSIN	implemented	complex.txt
+IMSINH	implemented	complex.txt
+IMSQRT	implemented	complex.txt
+IMSUB	implemented	complex.txt
+IMSUM	implemented	complex.txt
+IMTAN	implemented	complex.txt
+IMTANH	implemented	complex.txt
+INDEX	implemented	chosen.txt everyday.txt matrices.txt normality.txt regex.txt signals.txt
+INDIRECT	implemented	everyday.txt
+INFO	implemented	chosen.txt everyday.txt
+INT	implemented	everyday.txt
+INTERCEPT	implemented	regression.txt
+INTERPOLATION	implemented	signals.txt
+INTRATE	implemented	bonds.txt
+INVSUMINV	implemented	special.txt
+IPMT	implemented	loans.txt
+IRR	implemented	cashflow.txt
+ISBLANK	implemented	everyday.txt
+ISERR	implemented	everyday.txt
+ISERROR	implemented	chosen.txt everyday.txt
+ISEVEN	implemented	everyday.txt
+ISFORMULA	implemented	chosen.txt everyday.txt
+ISLOGICAL	implemented	everyday.txt
+ISNA	implemented	everyday.txt
+ISNONTEXT	implemented	everyday.txt
+ISNUMBER	implemented	everyday.txt random.txt
+ISODD	implemented	chosen.txt everyday.txt
+ISOWEEKNUM	implemented	chosen.txt everyday.txt
+ISOYEAR	implemented	chosen.txt everyday.txt
+ISPMT	implemented	bonds.txt
+ISPRIME	implemented	arithmetic.txt
+ISREF	implemented	chosen.txt everyday.txt
+ISTEXT	implemented	everyday.txt
+ITHPRIME	implemented	arithmetic.txt
+JIS	implemented	everyday.txt
+KURT	implemented	everyday.txt
+KURTP	implemented	everyday.txt
+LAMBERTW	implemented	special.txt
+LANDAU	implemented	densities.txt
+LAPLACE	implemented	densities.txt
+LARGE	implemented	everyday.txt
+LCM	implemented	everyday.txt
+LEFT	implemented	everyday.txt
+LEFTB	implemented	everyday.txt
+LEGACY.CHIDIST	implemented	probability.txt
+LEGACY.CHIINV	implemented	probability.txt
+LEGACY.CHITEST	implemented	probability.txt
+LEGACY.FDIST	implemented	probability.txt
+LEGACY.FINV	implemented	probability.txt
+LEGACY.NORMSDIST	implemented	probability.txt
+LEGACY.NORMSINV	implemented	probability.txt
+LEGACY.TDIST	implemented	probability.txt
+LEN	implemented	chosen.txt everyday.txt
+LENB	implemented	everyday.txt
+LEVERAGE	implemented	algebra.txt
+LINEST	implemented	logfit.txt matrices.txt
+LINSOLVE	implemented	algebra.txt
+LKSTEST	implemented	normality.txt
+LN	implemented	everyday.txt normality.txt
+LN1P	implemented	everyday.txt
+LOG	implemented	everyday.txt
+LOG10	implemented	everyday.txt rewrite.txt
+LOG2	implemented	everyday.txt
+LOGEST	implemented	logfit.txt matrices.txt
+LOGFIT	implemented	logfit.txt
+LOGINV	implemented	probability.txt
+LOGISTIC	implemented	densities.txt
+LOGNORMDIST	implemented	probability.txt
+LOGREG	implemented	logfit.txt
+LOOKUP	implemented	everyday.txt
+LOWER	implemented	everyday.txt
+MATCH	implemented	chosen.txt everyday.txt
+MAX	implemented	everyday.txt rewrite.txt
+MAXA	implemented	everyday.txt
+MAXIFS	implemented	chosen.txt everyday.txt
+MDETERM	implemented	matrices.txt
+MDURATION	implemented	bonds.txt
+MEDIAN	implemented	everyday.txt rewrite.txt
+MID	implemented	everyday.txt
+MIDB	implemented	chosen.txt everyday.txt
+MIN	implemented	everyday.txt rewrite.txt
+MINA	implemented	everyday.txt
+MINIFS	implemented	chosen.txt everyday.txt
+MINUTE	implemented	everyday.txt
+MINVERSE	implemented	matrices.txt
+MIRR	implemented	cashflow.txt
+MMULT	implemented	matrices.txt
+MOD	implemented	everyday.txt rewrite.txt
+MODE	implemented	everyday.txt
+MODE.MULT	implemented	everyday.txt
+MONTH	implemented	chosen.txt everyday.txt
+MPSEUDOINVERSE	implemented	algebra.txt
+MROUND	implemented	everyday.txt
+MULTINOMIAL	implemented	everyday.txt
+MULTIPLE.OPERATIONS	implemented	operations.txt
+MUNIT	implemented	matrices.txt normality.txt
+N	implemented	chosen.txt everyday.txt
+NA	implemented	chosen.txt everyday.txt
+NEGBINOMDIST	implemented	probability.txt
+NETWORKDAYS	implemented	chosen.txt everyday.txt
+NETWORKDAYS.INTL	implemented	chosen.txt
+NOMINAL	implemented	loans.txt
+NORMDIST	implemented	distributions.txt
+NORMINV	implemented	probability.txt
+NORMSDIST	implemented	probability.txt
+NORMSINV	implemented	probability.txt
+NOT	implemented	everyday.txt
+NOW	implemented	everyday.txt
+NPER	implemented	loans.txt
+NPV	implemented	cashflow.txt
+NT_D	implemented	arithmetic.txt
+NT_MU	implemented	arithmetic.txt
+NT_OMEGA	implemented	arithmetic.txt
+NT_PHI	implemented	arithmetic.txt
+NT_PI	implemented	arithmetic.txt
+NT_RADICAL	implemented	arithmetic.txt
+NT_SIGMA	implemented	arithmetic.txt
+NUMBERVALUE	implemented	chosen.txt
+OCT2BIN	implemented	conversions.txt
+OCT2DEC	implemented	conversions.txt
+OCT2HEX	implemented	conversions.txt
+ODD	implemented	everyday.txt
+ODDFPRICE	implemented	bonds.txt
+ODDFYIELD	implemented	bonds.txt
+ODDLPRICE	implemented	bonds.txt
+ODDLYIELD	implemented	bonds.txt
+ODF.SUMPRODUCT	implemented	everyday.txt
+ODF.TIME	implemented	everyday.txt
+OFFCAP	implemented	traffic.txt
+OFFSET	implemented	chosen.txt everyday.txt
+OFFTRAF	implemented	traffic.txt
+OPT_2_ASSET_CORRELATION	implemented	options.txt
+OPT_AMER_EXCHANGE	implemented	options.txt
+OPT_BAW_AMER	implemented	options.txt
+OPT_BINOMIAL	implemented	options.txt
+OPT_BJER_STENS	implemented	options.txt
+OPT_BS	implemented	options.txt
+OPT_BS_CARRYCOST	implemented	options.txt
+OPT_BS_DELTA	implemented	options.txt
+OPT_BS_GAMMA	implemented	options.txt
+OPT_BS_RHO	implemented	options.txt
+OPT_BS_THETA	implemented	options.txt
+OPT_BS_VEGA	implemented	options.txt
+OPT_COMPLEX_CHOOSER	implemented	options.txt
+OPT_EURO_EXCHANGE	implemented	options.txt
+OPT_EXEC	implemented	options.txt
+OPT_EXTENDIBLE_WRITER	implemented	options.txt
+OPT_FIXED_STRK_LKBK	implemented	options.txt
+OPT_FLOAT_STRK_LKBK	implemented	options.txt
+OPT_FORWARD_START	implemented	options.txt
+OPT_FRENCH	implemented	options.txt
+OPT_GARMAN_KOHLHAGEN	implemented	options.txt
+OPT_JUMP_DIFF	implemented	options.txt
+OPT_MILTERSEN_SCHWARTZ	implemented	options.txt
+OPT_ON_OPTIONS	implemented	options.txt
+OPT_RGW	implemented	options.txt
+OPT_SIMPLE_CHOOSER	implemented	options.txt
+OPT_SPREAD_APPROX	implemented	options.txt
+OPT_TIME_SWITCH	implemented	options.txt
+OR	implemented	everyday.txt
+OWENT	implemented	densities.txt
+PARETO	implemented	densities.txt
+PARTITIONS	implemented	arithmetic.txt
+PDURATION	implemented	bonds.txt
+PEARSON	implemented	regression.txt
+PENTECOSTSUNDAY	implemented	calendar.txt
+PERCENTILE	implemented	chosen.txt everyday.txt
+PERCENTILE.EXC	implemented	everyday.txt
+PERCENTOF	implemented	chosen.txt
+PERCENTRANK	implemented	chosen.txt everyday.txt
+PERCENTRANK.EXC	implemented	chosen.txt everyday.txt
+PERIODOGRAM	implemented	signals.txt
+PERMUT	implemented	everyday.txt
+PERMUTATIONA	implemented	everyday.txt
+PFACTOR	implemented	arithmetic.txt
+PHI	implemented	probability.txt
+PI	implemented	everyday.txt
+PMT	implemented	loans.txt
+POCHHAMMER	implemented	special.txt
+POISSON	implemented	probability.txt
+POWER	implemented	everyday.txt
+PPMT	implemented	loans.txt
+PRICE	implemented	bonds.txt
+PRICEDISC	implemented	bonds.txt
+PRICEMAT	implemented	bonds.txt
+PROB	implemented	normality.txt
+PROBBLOCK	implemented	traffic.txt
+PRODUCT	implemented	everyday.txt rewrite.txt
+PROPER	implemented	everyday.txt
+PV	implemented	loans.txt
+QUARTILE	implemented	chosen.txt everyday.txt
+QUARTILE.EXC	implemented	everyday.txt
+QUOTIENT	implemented	everyday.txt
+R.DBETA	implemented	probability.txt
+R.DBINOM	implemented	probability.txt
+R.DCAUCHY	implemented	probability.txt
+R.DCHISQ	implemented	probability.txt
+R.DEXP	implemented	probability.txt
+R.DF	implemented	probability.txt
+R.DGAMMA	implemented	probability.txt
+R.DGEOM	implemented	probability.txt
+R.DGUMBEL	implemented	probability.txt
+R.DHYPER	implemented	probability.txt
+R.DLNORM	implemented	probability.txt
+R.DNBINOM	implemented	probability.txt
+R.DNORM	implemented	probability.txt
+R.DPOIS	implemented	probability.txt
+R.DRAYLEIGH	implemented	probability.txt
+R.DSNORM	implemented	probability.txt
+R.DST	implemented	probability.txt
+R.DT	implemented	probability.txt
+R.DWEIBULL	implemented	probability.txt
+R.PBETA	implemented	probability.txt
+R.PBINOM	implemented	probability.txt
+R.PCAUCHY	implemented	probability.txt
+R.PCHISQ	implemented	probability.txt
+R.PEXP	implemented	probability.txt
+R.PF	implemented	probability.txt
+R.PGAMMA	implemented	probability.txt
+R.PGEOM	implemented	probability.txt
+R.PGUMBEL	implemented	probability.txt
+R.PHYPER	implemented	probability.txt
+R.PLNORM	implemented	probability.txt
+R.PNBINOM	implemented	probability.txt
+R.PNORM	implemented	probability.txt
+R.PPOIS	implemented	probability.txt
+R.PRAYLEIGH	implemented	probability.txt
+R.PSNORM	implemented	probability.txt
+R.PST	implemented	probability.txt
+R.PT	implemented	probability.txt
+R.PTUKEY	implemented	probability.txt
+R.PWEIBULL	implemented	probability.txt
+R.QBETA	implemented	probability.txt
+R.QBINOM	implemented	probability.txt
+R.QCAUCHY	implemented	probability.txt
+R.QCHISQ	implemented	probability.txt
+R.QEXP	implemented	probability.txt
+R.QF	implemented	probability.txt
+R.QGAMMA	implemented	probability.txt
+R.QGEOM	implemented	probability.txt
+R.QGUMBEL	implemented	probability.txt
+R.QHYPER	implemented	probability.txt
+R.QLNORM	implemented	probability.txt
+R.QNBINOM	implemented	probability.txt
+R.QNORM	implemented	probability.txt
+R.QPOIS	implemented	probability.txt
+R.QRAYLEIGH	implemented	probability.txt
+R.QSNORM	implemented	probability.txt
+R.QST	implemented	probability.txt
+R.QT	implemented	probability.txt
+R.QTUKEY	implemented	probability.txt
+R.QWEIBULL	implemented	probability.txt
+RADIANS	implemented	everyday.txt
+RAND	implemented	everyday.txt operations.txt
+RANDBERNOULLI	implemented	random.txt
+RANDBETA	implemented	random.txt
+RANDBETWEEN	implemented	everyday.txt
+RANDBINOM	implemented	random.txt
+RANDCAUCHY	implemented	random.txt
+RANDCHISQ	implemented	random.txt
+RANDDISCRETE	implemented	random.txt
+RANDEXP	implemented	random.txt
+RANDEXPPOW	implemented	random.txt
+RANDFDIST	implemented	random.txt
+RANDGAMMA	implemented	random.txt
+RANDGEOM	implemented	random.txt
+RANDGUMBEL	implemented	random.txt
+RANDHYPERG	implemented	random.txt
+RANDLANDAU	implemented	random.txt
+RANDLAPLACE	implemented	random.txt
+RANDLEVY	implemented	random.txt
+RANDLOG	implemented	random.txt
+RANDLOGISTIC	implemented	random.txt
+RANDLOGNORM	implemented	random.txt
+RANDNEGBINOM	implemented	random.txt
+RANDNORM	implemented	random.txt
+RANDNORMTAIL	implemented	random.txt
+RANDPARETO	implemented	random.txt
+RANDPOISSON	implemented	random.txt
+RANDRAYLEIGH	implemented	random.txt
+RANDRAYLEIGHTAIL	implemented	random.txt
+RANDSNORM	implemented	random.txt
+RANDSTDIST	implemented	random.txt
+RANDTDIST	implemented	random.txt
+RANDUNIFORM	implemented	random.txt
+RANDWEIBULL	implemented	random.txt
+RANK	implemented	chosen.txt everyday.txt
+RANK.AVG	implemented	chosen.txt everyday.txt
+RATE	implemented	loans.txt
+RAYLEIGH	implemented	densities.txt
+RAYLEIGHTAIL	implemented	densities.txt
+RECEIVED	implemented	bonds.txt
+REDUCEPI	implemented	special.txt
+REGEXEXTRACT	implemented	chosen.txt regex.txt
+REGEXREPLACE	implemented	chosen.txt regex.txt
+REGEXTEST	implemented	chosen.txt regex.txt
+REPLACE	implemented	everyday.txt
+REPLACEB	implemented	chosen.txt everyday.txt
+REPT	implemented	chosen.txt everyday.txt regex.txt
+RIGHT	implemented	everyday.txt
+RIGHTB	implemented	everyday.txt
+ROMAN	implemented	chosen.txt everyday.txt
+ROUND	implemented	everyday.txt
+ROUNDDOWN	implemented	everyday.txt
+ROUNDUP	implemented	everyday.txt
+ROW	implemented	everyday.txt
+ROWS	implemented	chosen.txt everyday.txt
+RRI	implemented	bonds.txt
+RSQ	implemented	regression.txt
+SEARCH	implemented	everyday.txt
+SEARCHB	implemented	everyday.txt
+SEC	implemented	everyday.txt
+SECH	implemented	everyday.txt
+SECOND	implemented	everyday.txt
+SERIESSUM	implemented	chosen.txt everyday.txt
+SFTEST	implemented	normality.txt
+SHEET	implemented	chosen.txt everyday.txt
+SHEETS	implemented	chosen.txt everyday.txt
+SIGN	implemented	everyday.txt
+SIMTABLE	implemented	chosen.txt everyday.txt
+SIN	implemented	everyday.txt
+SINH	implemented	everyday.txt
+SINPI	implemented	everyday.txt
+SKEW	implemented	everyday.txt
+SKEWP	implemented	everyday.txt
+SLN	implemented	depreciation.txt
+SLOPE	implemented	regression.txt
+SMALL	implemented	chosen.txt everyday.txt
+SNORM.DIST.RANGE	implemented	densities.txt
+SORT	implemented	everyday.txt
+SQRT	implemented	everyday.txt
+SQRTPI	implemented	everyday.txt
+SSMEDIAN	implemented	normality.txt
+STANDARDIZE	implemented	everyday.txt
+STDEV	implemented	everyday.txt
+STDEVA	implemented	chosen.txt everyday.txt
+STDEVP	implemented	everyday.txt
+STDEVPA	implemented	chosen.txt everyday.txt
+STEYX	implemented	regression.txt
+SUBSTITUTE	implemented	everyday.txt
+SUBTOTAL	implemented	chosen.txt everyday.txt
+SUM	implemented	chosen.txt everyday.txt inventory.txt loans.txt modern.txt operations.txt rewrite.txt
+SUMA	implemented	everyday.txt
+SUMIF	implemented	chosen.txt everyday.txt
+SUMIFS	implemented	everyday.txt
+SUMPRODUCT	implemented	chosen.txt everyday.txt
+SUMSQ	implemented	everyday.txt
+SUMX2MY2	implemented	everyday.txt
+SUMX2PY2	implemented	everyday.txt
+SUMXMY2	implemented	everyday.txt
+SWITCH	implemented	everyday.txt
+SYD	implemented	depreciation.txt
+T	implemented	everyday.txt
+TAN	implemented	everyday.txt
+TANH	implemented	everyday.txt
+TANPI	implemented	everyday.txt
+TBILLEQ	implemented	bonds.txt
+TBILLPRICE	implemented	bonds.txt
+TBILLYIELD	implemented	bonds.txt
+TDIST	implemented	probability.txt
+TEXT	implemented	chosen.txt everyday.txt
+TEXTAFTER	implemented	chosen.txt
+TEXTBEFORE	implemented	chosen.txt
+TEXTJOIN	implemented	chosen.txt everyday.txt
+TEXTSPLIT	implemented	chosen.txt
+TIME	implemented	chosen.txt everyday.txt
+TIMEVALUE	implemented	chosen.txt everyday.txt
+TINV	implemented	probability.txt
+TODAY	implemented	everyday.txt
+TRANSPOSE	implemented	everyday.txt
+TREND	implemented	logfit.txt matrices.txt
+TRIM	implemented	everyday.txt
+TRIMMEAN	implemented	chosen.txt everyday.txt
+TRUE	implemented	complex.txt everyday.txt special.txt
+TRUNC	implemented	everyday.txt
+TTEST	implemented	distributions.txt
+TYPE	implemented	everyday.txt
+UNICHAR	implemented	chosen.txt everyday.txt
+UNICODE	implemented	everyday.txt
+UNIQUE	implemented	everyday.txt
+UNIX2DATE	implemented	inventory.txt
+UPPER	implemented	everyday.txt
+VALUE	implemented	chosen.txt everyday.txt
+VAR	implemented	everyday.txt
+VARA	implemented	chosen.txt everyday.txt
+VARP	implemented	everyday.txt
+VARPA	implemented	chosen.txt everyday.txt
+VDB	implemented	depreciation.txt
+VLOOKUP	implemented	chosen.txt everyday.txt
+WEEKDAY	implemented	chosen.txt everyday.txt
+WEEKNUM	implemented	chosen.txt everyday.txt
+WEIBULL	implemented	probability.txt
+WORKDAY	implemented	chosen.txt everyday.txt
+WORKDAY.INTL	implemented	chosen.txt
+XIRR	implemented	cashflow.txt
+XLOOKUP	implemented	chosen.txt
+XMATCH	implemented	chosen.txt
+XNPV	implemented	cashflow.txt
+XOR	implemented	everyday.txt
+YEAR	implemented	everyday.txt
+YEARFRAC	implemented	everyday.txt
+YIELD	implemented	bonds.txt
+YIELDDISC	implemented	bonds.txt
+YIELDMAT	implemented	bonds.txt
+ZTEST	implemented	probability.txt

@@ -27,6 +27,7 @@ import site_dates
 import site_linux
 import site_android
 import site_compatibility
+import site_formula
 import site_core_links
 from site_frameworks import DEMOS, FRAMEWORKS, GALLERIES
 from site_gallery import CUI_REFERENCE
@@ -2129,6 +2130,7 @@ def section(name, suite, measured):
           {evidence_ui.related_checks(name)}
           {regexp_limits() if name == 'javascript' else ''}
           {css_limits() if name == 'css' else ''}
+          {site_formula.inventory(name)}
           <details><summary>Measurement details</summary>
             <p>{description}</p>
             <p>{s['passed']:,} / {s['cases']:,} cases passed, {s['failed']:,} failed{unresolved}.</p>

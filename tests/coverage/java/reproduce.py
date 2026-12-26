@@ -18,7 +18,7 @@ ARTIFACTS = {'compiler': 'build/ziran-compile', 'runner': 'build/ziran-run',
 ATTEMPT_DIRECTORY = None
 # Review the ordered fixture list whenever a new family lands. A count alone
 # cannot detect replacement of one signature by another.
-CASE_DIGEST = '234939e34013df89dc9c5dede85a1517f783eaa060e2fc43512f3fff7e63e197'
+CASE_DIGEST = '127c4a737cccd12cec986b6ab3569761d2bf2797e92149b238a018b25703c0ac'
 
 
 def verify_inventory(ids):

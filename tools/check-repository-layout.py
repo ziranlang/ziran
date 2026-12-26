@@ -10,7 +10,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 INFRA = {'src/compiler': 'ziran-compiler', 'spec/zx-spec': 'zx-spec',
-         'zx-runtime': 'zx-runtime', 'tools/vscode': 'ziran-vscode'}
+         'zx-runtime': 'zx-runtime', 'zx-runner': 'zx-runner',
+         'tools/vscode': 'ziran-vscode'}
 BASE = 'https://git.waozi.xyz/ziran/'
 
 
@@ -70,6 +71,9 @@ def audit(root, revision):
             if mode != '100644' or path.split('/')[1] not in metadata:
                 raise ValueError(f'{path} owner=SDK pin={revision}: unclassified module path')
     expected = {**INFRA, **modules}
+    # Before extraction the SDK owned the runner profiles directly.
+    if 'tools/runner/providers.tsx' in sdk:
+        del expected['zx-runner']
     rows = git(root, 'show', revision + ':modules/repositories.md')
     docs = unique((path, (label, url)) for path, label, url in re.findall(
         r'^\| `([^`]+)` \| \[([^]]+)\]\(([^)]+)\)', rows, re.M))

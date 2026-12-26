@@ -54,16 +54,20 @@ class Layout(unittest.TestCase):
         git(self.root, 'commit', '-qm', 'bad tree')
         with self.assertRaisesRegex(ValueError, message):
             audit(self.root, 'HEAD')
-        self.assertEqual(audit(self.root, 'HEAD^'), (5, 1, 1))
+        self.assertEqual(audit(self.root, 'HEAD^'), (6, 1, 1))
 
     def test_checkout_changes_do_not_change_pin(self):
-        self.assertEqual(audit(self.root, 'HEAD'), (5, 1, 1))
+        self.assertEqual(audit(self.root, 'HEAD'), (6, 1, 1))
         mount = self.root / 'modules/sample'
         git(mount, 'rm', 'file')
         git(mount, 'commit', '-qm', 'changed checkout')
         self.catalog.write_text('{}')
         git(self.root, 'add', 'modules/catalog.json', 'modules/sample')
-        self.assertEqual(audit(self.root, 'HEAD'), (5, 1, 1))
+        self.assertEqual(audit(self.root, 'HEAD'), (6, 1, 1))
+
+    def test_missing_runner_pin(self):
+        git(self.root, 'update-index', '--force-remove', 'zx-runner')
+        self.reject('zx-runner.*missing gitlink')
 
     def test_unclassified_module(self):
         folder = self.root / 'modules/unlisted'

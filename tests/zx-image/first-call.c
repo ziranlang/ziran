@@ -61,10 +61,10 @@ static int resident(const unsigned char *bytes, size_t size) {
   return result;
 }
 
-static void damage(unsigned char *bytes, size_t size) {
+static void damage(unsigned char *bytes, size_t size, size_t begin, size_t end) {
   static const unsigned char flips[] = {1, 0x40, 0x80, 0xff};
   size_t accepted = 0, loading = 0, calling = 0, differ = 0;
-  for (size_t at = 0; at < size; at++) {
+  for (size_t at = begin; at < end; at++) {
     for (size_t k = 0; k < sizeof flips; k++) {
       bytes[at] ^= flips[k];
       int whole = full(bytes, size), lazy = resident(bytes, size);
@@ -82,8 +82,11 @@ static void damage(unsigned char *bytes, size_t size) {
   }
   printf("%zu damaged images: %zu refused while loading, %zu at a first call, "
          "%zu accepted by both\n",
-         size * sizeof flips, loading, calling, accepted);
-  assert(!differ && calling);
+         (end - begin) * sizeof flips, loading, calling, accepted);
+  assert(!differ);
+  if (begin == 0 && end == size) {
+    assert(calling);
+  }
 }
 
 static pthread_barrier_t start;
@@ -114,6 +117,8 @@ static void threads(const unsigned char *bytes, size_t size, int valid) {
   for (int round = 0; round < ROUNDS; round++) {
     ZxRuntime r = {0};
     zx_load_resident(&r, bytes, size, NULL);
+    /* Decoding must leave an earlier guest exception intact, even on refusal. */
+    r.thrown = zx_number(42);
     pthread_t thread[THREADS];
     Work work[THREADS];
     size_t each[THREADS];
@@ -127,6 +132,7 @@ static void threads(const unsigned char *bytes, size_t size, int valid) {
       each[t] = (size_t)result;
       assert(each[t] == each[0]);
     }
+    assert(r.thrown.type == ZX_NUMBER && r.thrown.number == 42);
     refused += each[0];
     zx_dispose(&r);
   }
@@ -135,7 +141,7 @@ static void threads(const unsigned char *bytes, size_t size, int valid) {
 }
 
 int main(int argc, char **argv) {
-  assert(argc == 3);
+  assert(argc == 3 || (argc == 5 && !strcmp(argv[1], "damage")));
   FILE *in = fopen(argv[2], "rb");
   assert(in && !fseek(in, 0, SEEK_END));
   size_t size = (size_t)ftell(in);
@@ -145,7 +151,10 @@ int main(int argc, char **argv) {
   assert(bytes && fread(bytes, 1, size, in) == size && !fclose(in));
   if (!strcmp(argv[1], "damage")) {
     assert(full(bytes, size) && resident(bytes, size) == 1);
-    damage(bytes, size);
+    size_t begin = argc == 5 ? strtoul(argv[3], NULL, 10) : 0;
+    size_t end = argc == 5 ? strtoul(argv[4], NULL, 10) : size;
+    assert(begin < end && end <= size);
+    damage(bytes, size, begin, end);
   } else {
     threads(bytes, size, !strcmp(argv[1], "threads"));
   }

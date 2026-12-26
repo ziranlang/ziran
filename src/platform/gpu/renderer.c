@@ -836,7 +836,7 @@ static int match_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
                         .width = t->width,
                         .height = t->height,
                         .mask = t->mask};
-    if (t->image && t->image->renewable && t->image->pixels && !t->image->fragment) {
+    if (t->image && t->image->pixels && !t->image->fragment) {
       next[i].state = TEXTURE_DEFERRED;
       r->deferred_count++;
     }
@@ -1046,6 +1046,9 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
 #if ZIRAN_ANDROID_FRAME_TIMING
   r->upload_times[0] = timing_now();
 #endif
+  /* A replacement capture between slides can still contain clipped rows.
+   * Keep their pixels on the CPU until a draw needs them. Vertex packing
+   * remains specific to motion, where the visible subset changes often. */
   if (upload_textures(r, s, w, h, defer) < 0) {
     return -1;
   }
@@ -1053,11 +1056,12 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
   r->upload_times[1] = timing_now();
 #endif
   glBindBuffer(GL_ARRAY_BUFFER, r->buffer);
-  if (upload_fades(r, s, defer)) {
+  int pack = defer && s->motion_count;
+  if (upload_fades(r, s, pack)) {
     return 1;
   }
   /* Only copy when the packed transfer saves at least as many bytes as we copy. */
-  r->compact = defer && r->next_count * 6 <= s->vertex_count / 2;
+  r->compact = pack && r->next_count * 6 <= s->vertex_count / 2;
   if (r->compact) {
     return upload_visible(r, s);
   }
@@ -1484,7 +1488,7 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   if (!r->uploaded_id || r->uploaded_id != s->id ||
       (fbo && (r->deferred_count || r->compact))) {
     uint64_t upload_started = frame_timing() ? timing_now() : 0;
-    int defer = !fbo && s->motion_count && !s->stretched;
+    int defer = !fbo && !s->stretched;
     if (upload(r, s, w, h, defer) < 0) {
       r->uploaded_id = 0;
       r->previous_valid = r->history_count = 0;

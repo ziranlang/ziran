@@ -65,7 +65,9 @@ function runCommand(cmd: string, args: string[], cwd: string, env: NodeJS.Proces
     // Native compilation optimizes one translation unit for the entire suite.
     // Keep the shorter deadline for executing each probe program.
     timeout:
-      cmd === (process.env.CC ?? "cc") && args.some((arg) => arg.endsWith("/program.c"))
+      (cmd === (process.env.CC ?? "cc") &&
+        args.some((arg) => arg.endsWith("/program.c"))) ||
+      (cmd === "clang" && args.some((arg) => arg.endsWith("/program.ll")))
         ? 1800000
         : 120000
   });

@@ -13,6 +13,7 @@ import {
   variable,
   type Expr
 } from "./expressions.ts";
+
 const np = moduleCall("np"),
   ns = (k: string) => member("np", k),
   values = (x: Expr) => method(x, "tolist");

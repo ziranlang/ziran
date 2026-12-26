@@ -368,6 +368,23 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
             evidence.archived_toolchain(suite, baseline, current)
 
+    def test_matching_captures_require_stable_imports(self):
+        for name in ('javascript', 'typescript'):
+            suite = site.read_snapshot(name)[name]
+            measurement = suite['measurement']
+            capture = measurement['capture']
+            report = dict(format=1, commit=capture['commit'],
+                          generated_at=datetime.now(timezone.utc).isoformat())
+            measurement['imports_stable'] = True
+            evidence.validate(report, suite, capture, capture)
+            for flag in (False, None):
+                if flag is None:
+                    del measurement['imports_stable']
+                else:
+                    measurement['imports_stable'] = flag
+                with self.subTest(name=name, flag=flag), self.assertRaisesRegex(ValueError, 'stable imports'):
+                    evidence.validate(report, suite, capture, capture)
+
     def test_changed_input_and_artifact(self):
         snapshot = site.read_snapshot('java')
         suite = snapshot['java']

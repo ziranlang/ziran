@@ -368,6 +368,8 @@ def validate(report, suite, baseline, current, *, archive=False, runtime_revisio
         raise ValueError(f'{name}: invalid date, stale checkout or changed measurement inputs')
     if name in FROZEN | {'numpy', 'random'} and not suite.get('measurement'):
         raise ValueError(f'{name}: missing frozen artifacts')
+    if name in {'javascript', 'typescript'} and suite['measurement'].get('imports_stable') is not True:
+        raise ValueError(f'{name}: missing proof of stable imports')
     if name in FRONTENDS | {'ip', 'tcpip', 'requests', 're', 'random', 'numpy'}:
         validate_scores(suite)
     elif (ROOT / 'tests/coverage' / name / 'inventory.json').is_file():

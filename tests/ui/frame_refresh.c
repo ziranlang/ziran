@@ -77,6 +77,27 @@ void __wrap_platform_redraw(const App *scene) {
   presentations++;
 }
 
+static int probe_width;
+
+static ZxValue probe(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)count;
+  return zx_number(probe_width);
+}
+
+static ZxValue measured_width(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                              size_t count) {
+  (void)r;
+  (void)self;
+  (void)args;
+  assert(!count);
+  UiBox box;
+  return zx_number(ui_bounds_read(&zx_ui.measurements, "width-probe", &box) ? box.width
+                                                                            : 1);
+}
+
 static ZxValue root(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
   (void)self;
   (void)args;
@@ -131,6 +152,8 @@ int main(int argc, char **argv) {
   zx_load(&runtime, bytes, (size_t)length);
   zx_view_prepare(&runtime);
   zx_register_native(&runtime, "test.root", root);
+  zx_register_native(&runtime, "test.probe", probe);
+  zx_register_native(&runtime, "test.width", measured_width);
   zx_register_native(&runtime, "test.delay", delay);
   zx_register_native(&runtime, "test.transitions", transition_count);
   zx_start(&runtime);
@@ -234,6 +257,24 @@ int main(int argc, char **argv) {
   assert(!strcmp(zx_ui.editor.value, "draft edited again"));
   assert(zx_ui.editor.anchor == 6 && zx_ui.editor.cursor == 12);
 
+  /* A cold, accurate estimate can build its dependent child immediately.
+   * A resize or a stale remount must still settle before presentation. */
+  before = roots;
+  probe_width = 120;
+  zx_ui_update();
+  assert(roots == before + 1 && node("width-result")->w == 120);
+  before = roots;
+  probe_width = 155;
+  zx_ui_update();
+  assert(roots == before + 2 && node("width-result")->w == 155);
+  probe_width = 0;
+  zx_ui_update();
+  UiBox missing;
+  assert(!ui_bounds_read(&zx_ui.measurements, "width-probe", &missing));
+  before = roots;
+  probe_width = 155;
+  zx_ui_update();
+  assert(roots == before + 1 && node("width-result")->w == 155);
   ZxUiFrames empty = {0};
   assert(zx_frames_delay(&empty, zx_ui.bundle, time, 0) == -1);
   printf("frame refresh: one ordinary rebuild, transition state settled, "

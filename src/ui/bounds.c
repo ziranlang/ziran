@@ -75,6 +75,7 @@ void ui_bounds_begin(UiBounds *cache, int scroll) {
   for (size_t i = 0; i < cache->count; i++) {
     cache->items[i].read = 0;
     cache->items[i].requested = 0;
+    cache->items[i].width_only = 0;
   }
 }
 
@@ -87,6 +88,26 @@ void ui_bounds_probe(UiBounds *cache, const char *id) {
   /* A read before remount already saw an absent element. Let that pass
    * settle normally. Never make an unmounted ID visible to an event. */
   if (!item->found && item->remember && !item->read) {
+    item->predicted = 1;
+  }
+}
+
+void ui_bounds_width_probe(UiBounds *cache, const char *id, int estimate) {
+  if (strlen(id) > 128 || estimate < 0) {
+    return;
+  }
+  UiMeasurement *item = measurement(cache, id);
+  if (item->read || item->requested || item->duplicate) {
+    /* An earlier binding or a second probe can observe the whole box. */
+    item->width_only = 0;
+    return;
+  }
+  item->width_only = item->requested = 1;
+  if (!item->found) {
+    if (!item->remember) {
+      item->box = (UiBox){.width = estimate};
+      item->details = (UiBoxDetails){0};
+    }
     item->predicted = 1;
   }
 }
@@ -191,9 +212,10 @@ static int measure_node(UiBounds *cache, UiMeasurement *item, const Bundle *bund
   }
   UiBox box = {window.x, window.y, window.w, window.h};
   if (!item->seen && item->read &&
-      ((!item->found && !item->predicted) || box.x != item->box.x ||
-       box.y != item->box.y || box.width != item->box.width ||
-       box.height != item->box.height || scroll != cache->scroll)) {
+      ((!item->found && !item->predicted) || box.width != item->box.width ||
+       (!item->width_only &&
+        (box.x != item->box.x || box.y != item->box.y ||
+         box.height != item->box.height || scroll != cache->scroll)))) {
     changed = 1;
   }
   item->box = box;

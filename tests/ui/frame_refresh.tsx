@@ -4,6 +4,8 @@ const root = native("test.root") as () => number;
 let measured = 0;
 const delay = native("test.delay") as (index: number) => number;
 const tick = signal(0);
+const measuredWidth = native("test.width") as () => number;
+const probe = native("test.probe") as () => number;
 const transition = native("test.transitions") as () => number;
 let draft = "draft";
 
@@ -59,6 +61,16 @@ export default () => {
             <div>S</div>
           </div>
           <div style="width:90px" />
+        </div>
+        <div when={probe() > 0}>
+          <div
+            id="width-probe"
+            data-ziran-measure="width"
+            data-ziran-estimate={120}
+            width={probe()}
+            height={1}
+          />
+          <div id="width-result" width={measuredWidth()} height={1} />
         </div>
       </main>
     </window>

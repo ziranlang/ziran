@@ -107,3 +107,47 @@ and last-good output preservation after a predefined-macro error. Header and
 seven image/profiler checks, formatting, 27 neutral gate self-tests and the
 archive ratchet passed locally (zero new, 300 existing policy observations).
 Pushed, CI not checked yet. Persistent module reuse and 10× remain open.
+
+## Declaration lookup and integrated frontend baseline
+
+Compiler commit [871fc47](https://git.waozi.xyz/ziran/ziran-compiler/commit/871fc47)
+indexes large C99 lexical scopes while retaining declaration order and full name
+comparisons. `names-linear.json` and `names-index.json` capture seven profiler-off
+and seven profiler-on observations for each entry. Counts are parser-only:
+TS/Python probes fall from 2,264,890 to 75,502, React TSX from 17,925,703 to
+509,835, and React Lua from 32,248,131 to 960,100, with lookup counts unchanged.
+Separate busy-host groups and instrumentation on the linear path preclude a
+precise end-to-end speedup claim. `summarize-core.py names-linear names-index`
+prints ordinary wall/CPU medians separately from diagnostic phase self times.
+`core-baseline.json` is the preceding current-binary profiling control group.
+
+`core-builds-precache.json` is the accepted full normal-CLI baseline after
+871fc47 and sibling commits 139c53f/b822fee, before persistent preprocessing
+snapshots. Its binary SHA-256 is
+`9fcbe3d27bc95647f775488889c7339f1cf2a3a7044231bfeb6673a27ee0469e`.
+The recorded 4,454 input files and executable remained stable throughout the
+capture. The types coordinator's then-current changes are included in that
+binary; this is a combined baseline, not an isolated assembly comparison.
+
+| Entry | Clean median / p95 ms | Warm median / p95 ms | Semantic median / p95 ms |
+| --- | ---: | ---: | ---: |
+| react/main.tsx | 153.301 / 223.417 | 144.141 / 169.641 | 146.184 / 510.521 |
+| mui/main.tsx | 53.923 / 81.029 | 54.371 / 73.405 | 52.622 / 73.098 |
+| MaterialGallery/main.tsx | 98.479 / 132.988 | 82.819 / 118.511 | 90.092 / 145.783 |
+
+Reproduce with `python3 tests/benchmarks/platform-runners/compiler-speed-analysis/measure-builds.py LABEL`.
+The harness runs serially through the ordinary `./ziran build` entry, seven
+observations per case/mode in rotating order. Clean uses a new private cache
+namespace; warm uses an already populated namespace. Semantic edits use the
+real overlay protocol and change color/text content. Every command publishes
+a fresh output that is inspected outside the timed interval. Unchanged hashes
+must match; semantic hashes must differ. No shared cache/output is deleted,
+and kernel page cache is not flushed. Diagnostic warmups/profiles are stored
+separately from scored rows. Nearest-rank p95 with seven observations is the
+largest observation. Individual-child CPU/RSS is retained, not aggregate
+cgroup peak. Some pilot captures were rejected while fixing harness parsing
+of package-link stderr and an absent optional root lockfile; they are excluded.
+
+The original React TSX clean/warm/semantic 10× limits of 34.65/35.13/38.62 ms
+remain unmet. These changes are pushed, CI not checked yet; full compiler,
+UI and device verification are not implied by these targeted captures.

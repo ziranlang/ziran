@@ -80,11 +80,15 @@ export const cases = [
     "whenSubject whenExpression whenEntry whenCondition",
     "val n = 7\nprintln(when (n) { 7 -> 4\nelse -> 9 })"
   ],
-  ["inside", "infixOperation inOperator", "val n = 3\nprintln(n in 1..4)"],
+  [
+    "inside",
+    "infixOperation inOperator",
+    "val n = 3\nprintln(n in 1..4)\nprintln(n !in 4..9 && n !in 0..<3)\nprintln(n !in 3..4)"
+  ],
   [
     "test",
     "isOperator typeTest",
-    "val n: Any = 3\nprintln(when (n) { is Int -> 1\nelse -> 0 })"
+    "val n: Any = 3\nprintln(n !is String)\nprintln(n !is Int)\nprintln(when (n) { !is Int -> 2\nis Int -> 1\nelse -> 0 })"
   ],
   ["cast", "asExpression asOperator", "val n: Any = 3\nprintln((n as Int) + 2)"],
   ["index", "indexingSuffix", 'val s = "night"\nprintln(s[2])'],

@@ -99,7 +99,11 @@ export const remaining = [
     "var n = 1; (n) = 5; (n) += 2; println(n)"
   ],
   ["literal", "objectLiteral", "val obj = object { val hour = 9 }\nprintln(obj.hour)"],
-  ["rangeTest", "rangeTest", "val n = 4\nprintln(when(n) { in 3..6 -> 1\nelse -> 0 })"],
+  [
+    "rangeTest",
+    "rangeTest",
+    "val n = 4\nprintln(when(n) { !in 1..5 -> 2\nin 3..6 -> 1\nelse -> 0 })\nprintln(when(n) { !in 5..9 -> 3\nelse -> 0 })"
+  ],
   [
     "catching",
     "tryExpression catchBlock finallyBlock",

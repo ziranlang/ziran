@@ -147,6 +147,7 @@ for (const key of ["roundToNearestHours", "roundToNearestMinutes"]) {
 }
 check("setDefaultOptions", fns.setDefaultOptions({ weekStartsOn: 1 }));
 check("getDefaultOptions", fns.getDefaultOptions().weekStartsOn);
+check("startOfWeek", fns.startOfWeek(old).getDay());
 fns.setDefaultOptions({ weekStartsOn: undefined });
 check("getDefaultOptions", fns.getDefaultOptions().weekStartsOn);
 const stamp = new Date("2024-02-29T17:08:09.123Z");
@@ -203,3 +204,22 @@ check(
   "formatDistanceToNowStrict",
   fns.formatDistanceToNowStrict(new Date(Date.now() + 7200000))
 );
+for (const pattern of [
+  "yyyy-MM-dd 'at' hh:mm:ss.S a",
+  "yy M d H:m:s.SSSS aaaa",
+  "'it''s' h aaa"
+]) {
+  check("lightFormat", fns.lightFormat(stamp, pattern));
+}
+check("formatters", fns.formatters.y(stamp, "yyyy"));
+check("formatters", fns.formatters.X(stamp, "XXX"));
+check("lightFormatters", fns.lightFormatters.M(stamp, "MM"));
+check("lightFormatters", fns.lightFormatters.h(stamp, "hh"));
+const widths = {
+  date: (options) => options.width,
+  time: (options) => options.width,
+  dateTime: () => "{{date}} at {{time}}"
+};
+check("longFormatters", fns.longFormatters.P("PPppp", widths));
+check("longFormatters", fns.longFormatters.p("pppp", widths));
+check("format", fns.format(stamp, "EEEE, MMMM d yyyy 'at' h:mm a XXX"));

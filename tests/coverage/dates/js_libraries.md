@@ -7,7 +7,8 @@ python3 tests/coverage/dates/js_libraries.py "$refs"
 ```
 
 Use `--calendar-only` for the focused date-fns calendar checks. The full run
-executes both `date_fns_calendar.js` and `js_libraries.js`.
+executes `date_fns_calendar.js`, `js_libraries.js` and every `*_extra.js` probe.
+Use `--probe date_fns_extra.js` to rerun an individual program.
 
 The runner links the local SDK entries in a temporary project. It runs the
 same source in Node, Ziran JavaScript and Ziran TypeScript under UTC and

@@ -60,6 +60,9 @@ with tempfile.TemporaryDirectory() as tmp:
         typed = source.replace("function check(id, value)", "function check(id: string, value: unknown)")
         typed = typed.replace("fns[key]", "(fns as any)[key]")
         typed = typed.replace(".map((d) => d.getTime()", ".map((d: Date) => d.getTime()")
+        typed = typed.replace("(options) => options.width", "(options: {width: string}) => options.width")
+        for registry in ('formatters', 'lightFormatters', 'longFormatters', 'parsers'):
+            typed = typed.replace(f'fns.{registry}.', f'(fns.{registry} as any).')
         for zone in ['UTC', 'America/New_York']:
             env = dict(os.environ, TZ=zone)
             expected = subprocess.check_output(['node', '--input-type=module'], input=source, cwd=REF, text=True, env=env)

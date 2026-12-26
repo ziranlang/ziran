@@ -1,0 +1,521 @@
+{
+  "pin": {
+    "android_version": "17",
+    "api_level": "37.0",
+    "class_files": 6440,
+    "jar_bytes": 43044472,
+    "packages": 299,
+    "platform": "android-37.0",
+    "platform_revision": 2,
+    "reference": {
+      "constructor": 5645,
+      "field": 32797,
+      "method": 54641,
+      "type": 6435
+    },
+    "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "uncounted_classes": 5
+  },
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "reference": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "metric": "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
+  "total": 99518,
+  "verified": 33907,
+  "batches": [
+    {
+      "id": "AndroidBatch0",
+      "sha256": "0608a491782f4f2c884823757a1470094335b94ba6a61719e7a484931af5f927",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch1",
+      "sha256": "a7ea36c88d5382825af513e07ae8b6c2622634f0265992d21f883ca016a660f7",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch2",
+      "sha256": "5f462f8bfbabbfdbdd807ad94da4a9d6b4b56953fc07db0f47a2ea50b255c100",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch3",
+      "sha256": "9825370df3648ff20274798d3f166fadba1ab3ee02fe75229b5d3f2186c024cc",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch4",
+      "sha256": "5e5502aee169e69bdc59940435076d02c65127a41504577e7265eec35c82d69d",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch5",
+      "sha256": "d900325f231d45d46ed5b58d66f0f7d38d08aa2067cf1f3ba886efed0347a3ce",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch6",
+      "sha256": "553a2fd5a962164d016ae5e44f63f037af835b94d38b99969c7d8a803c63e243",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch7",
+      "sha256": "cf7ced89e1b7d00a79f8b242b548602b7a40bbfcd2cd6308444e55c2694078a6",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch8",
+      "sha256": "ed38cd613aa684d433d2a41fd28242299871d70487c6b36f75bab3f25b413473",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch9",
+      "sha256": "8266bb23347366853d649e39cd77d53959d5993635c300e7fdeacc3de0010ec7",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch10",
+      "sha256": "61b2594cd73be2f431b831c3dfb957d3cfc91f8972e4b42b090056c384efc02f",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch11",
+      "sha256": "18142a9c3b0b1cc6f6e3347b6214a1dc79a9c479d44b124bb9bb58db85662041",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch12",
+      "sha256": "dc76258425f75b0a8d296d27db237c2085afa47b9a58d6ded39e7009dcce9edd",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch13",
+      "sha256": "4cea30429f712a43f831df6e3dc309c08ef1e443b9d32ccf3686c5330123a317",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch14",
+      "sha256": "1b5b84643eaa76c192d3173c11c51bd6f69d55f735926d93b5eaa074a60bf4ca",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch15",
+      "sha256": "8244ddd2623561455fdb6b29e65cf5f916ea9744271995e86205c68c84d1a86e",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch16",
+      "sha256": "a7d0b9d61f7700df227094ff70e22b1a29a2446bbf4409adb8364ec782856475",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch17",
+      "sha256": "eca91c796a56e698ae24f0535cdea5e59de11d03686fb2bdabaa70912e1dd0ad",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch18",
+      "sha256": "38c9190b52bcce2053748fb77cd46d45a16b63020bade5a6a5076483b4bb8c25",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch19",
+      "sha256": "f813ce9254577a387a4b71b2723d96d628678b2741aaf9c2c5118a670b326968",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch20",
+      "sha256": "11f1abcf2702a2f6b078baf65ffab4624113d84e79b8f0ff9559cb9ee598218a",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch21",
+      "sha256": "16c31337ddb312b77e6c38e420ff939a38d29551969d40a1c26176534e4b39eb",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch22",
+      "sha256": "6b6e433ebac56dfeefcca61850380af8275825a6e351f662eb4bd836a64c77c5",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch23",
+      "sha256": "3ec1f6d8a73fda7c8b9b86c518e9311da88883f9052c8df7a249f14a8478edf9",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch24",
+      "sha256": "f9ce0b01a57c9ec0ba95f5a7b3b28af555742896dca7d936e50ded6ccceed309",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch25",
+      "sha256": "b4f31fb0e487aa204b5cf75ae3723015bd82bbe3a592e808649bb5fa195a98e2",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch26",
+      "sha256": "1092ef5be3c07224bad5e303f2da18b979f32f9483007d001511aaece37fa5da",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch27",
+      "sha256": "4cee26c2de12ee060cd4cbd748ce9889b090c535991afbf3fb35c6437ca8dcb2",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch28",
+      "sha256": "07286464e128f7dddc66e8ad96c1d01e92555afff29c1ee3f2ec965a22669416",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch29",
+      "sha256": "b8759399b3be523d2cace20bd02f3c04b6922b97fc888fe6be8fa0f517bf2958",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch30",
+      "sha256": "81d6426ce706340d81faf0c8c509f2c8458a48aabedf4d46e5540c5477021f3a",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch31",
+      "sha256": "926c58cddf60cb435aa7f7b4091f4cc997c651e1171cd5cd9cde419124fd9263",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch32",
+      "sha256": "2a16f6207a0960ae64c41021377804ed0d07a2d67b29ea357f9b30fb8f24bbdd",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch33",
+      "sha256": "3e2864855ac77c8d0a46e3a48e776c39e38f1004b344b8dc1fd4ba477ef55f78",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch34",
+      "sha256": "5106cdd294d17286871d7e988d1c9259294829fda2e18604de81eb20a85e1a0a",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch35",
+      "sha256": "bb3d7fbdfa403ed36cfdf7b38a14516b49b004360a04635237a50289879c56d3",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch36",
+      "sha256": "364838b82212925613366d3d16b9846ebfea7686a43dae7cf8a5acd9f9d9a7e4",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch37",
+      "sha256": "f4512fb8b8092de91f707b448b6c21afbddcc80386b4ec61343f792d390c335f",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch38",
+      "sha256": "7cca7d5b89f315ceb52f0e016a5d416bfc6992c18b9ab97471e9546648aaaa08",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch39",
+      "sha256": "baa08540e83f29e4a7b29549d343988f49b326212a711290b9aa57aab1c36978",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch40",
+      "sha256": "a3b05e07d0bac4fb1fb037c5f3e6a88f9b3bf67d7913aa1559ad629a63c6467b",
+      "count": 640
+    },
+    {
+      "id": "AndroidBatch41",
+      "sha256": "7ce748fb6a7c690fd9008d57682dc7a4bc98401d5e17c64d875a5f5eccc6ec41",
+      "count": 126
+    },
+    {
+      "id": "AndroidBatch42",
+      "sha256": "b4943ece7c06bca9f41a9fb11abe0c1d2d68e97b8dab6ff9f1744e076013af4e",
+      "package_sources": {
+        "android.icu.util.AndroidBatch42Access0": "2d02568fcddfb557ac992473f0c6be55a6303cd0bc1f627babf45756bb14fd44",
+        "android.view.AndroidBatch42Access1": "72629508bd180d64d77b5f530615c745169ce13b0a2571b6d6d40c60d0f44484",
+        "java.io.AndroidBatch42Access2": "b0f5b0205123270716afeb3e5f16f4ea5974bc9a9b5b1e197780f46d755d324d",
+        "java.security.AndroidBatch42Access3": "4a643f8aee2abe1b27df4ed027f8d46f3e634f7bc1fa48cc42005b92b6510151",
+        "org.xmlpull.v1.sax2.AndroidBatch42Access4": "7c20c2ab71bc7a833ee51449a6b36ccb9550f2540111a48ecc4b56c3d0bd74bd"
+      },
+      "count": 34
+    },
+    {
+      "id": "AndroidBatch43",
+      "sha256": "239957fa648b7da2d6109a98676677659770ef83671a16ba8ba888a3c20d0dc7",
+      "count": 80
+    },
+    {
+      "id": "AndroidBatch44",
+      "sha256": "6bd5308afe9327aff000b2b50175220618b0f734e274ed7e0cc0465b619f79a2",
+      "count": 80
+    },
+    {
+      "id": "AndroidBatch45",
+      "sha256": "85d10e245c51f8a505fad84d57110995aaf50958177a4b20da0a27205b6e2fdf",
+      "count": 80
+    },
+    {
+      "id": "AndroidBatch46",
+      "sha256": "a7268b133139bd61edae3fb39d17a4f098ae45ac9130576a9c5fcd4eef57ecfa",
+      "count": 54
+    },
+    {
+      "id": "AndroidBatch47",
+      "sha256": "a8451cd3b28db14782851616f47e471bb5d595cbca8e9ab6e16e7cd7b84bb8d9",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch48",
+      "sha256": "6424776c9cf7c88e8e85ca48161d4f3eb8dd82252f5548ec91c353908ce3e560",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch49",
+      "sha256": "8474d47aa00fb59bacb88b73492c64f44846e455c258fff683baa99622d03e4b",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch50",
+      "sha256": "014d92e1271459c5c289dcd47f68ce398668dd23f7ee257393d7b615df8b1a23",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch51",
+      "sha256": "5c9f31cf10019e93b8b6c400c4ad2db531524597f765398d6d3950f530371341",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch52",
+      "sha256": "93cb68551c8856f2652bec88a1e4ff71820668ff6003fee1c097278fb8bf8389",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch53",
+      "sha256": "b1a40e736025ce35766cf597b7807633c97b4248174eb4590b85adc16e0f943b",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch54",
+      "sha256": "fd924a3e7ded07872d43e33e56a1adc547fa7a94a831061a4f6534bec912a854",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch55",
+      "sha256": "f38d842bdc11b8e3722440e1710019c0b4a064fd3a4281e85be3e5fb5bf5d396",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch56",
+      "sha256": "323769f6a5eedac68f80e689f4086bc7dd1fe380a5a3f0c37e2d267069bbb9c2",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch57",
+      "sha256": "e02c633398ba113c6e4b69daff56a78eab5d2e3e582e6446f5499bee08bbb869",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch58",
+      "sha256": "4169aaf69a3a6ec8a937761283b63bad2d3336243fcef2fdcb94349fcbbb8c8c",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch59",
+      "sha256": "64a62201d85c869982e55b2f8fd5c0f918b3265619c918541637917ab747dc42",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch60",
+      "sha256": "5d7f515298aaa3ef64f0cf028d78c69d07f26ffd2ca8ccb62ade3e368fb84744",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch61",
+      "sha256": "d2952c1a13fa9fdcba68bcacb893782bf0df0bc504561fe8e6269375a16e35cc",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch62",
+      "sha256": "8a3e4088538dfdd8734dc865dc3201fdda775011c075b659f56e6af384931298",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch63",
+      "sha256": "b2de16dc84fa936f171016381437baacd0cec5a0828bccfd4c6d45f199d46e32",
+      "count": 95
+    },
+    {
+      "id": "AndroidBatch64",
+      "sha256": "50d5796468201d2ec2f0513c04262b146327f5ec0e34b35eaa5430e43f555385",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch65",
+      "sha256": "9c3cd548a63dd51dac5c26b5e55cc1d07e85d7e0361a0b34aeeb46b9485e9c62",
+      "count": 37
+    },
+    {
+      "id": "AndroidBatch66",
+      "sha256": "2a19420077689839feaaf351a50e3c62e55e2a725c21ee680302986b5f2b3d86",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch67",
+      "sha256": "d680a2f58ed173f3aa2e35bda1116dd0d45f98671e2385d0ffe620a48dd1d012",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch68",
+      "sha256": "c19d6c52f5e0dc867e7162bf99300ef63ce55bbf2e547c6fdd7bf1107be26c21",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch69",
+      "sha256": "53a4a70b52a57d26f19a3126afa58d32aedd887818e438fd24a433b9506d268a",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch70",
+      "sha256": "9b6eb9a466b2b021644fe646338ead835a162b7dfa690284f29e23684cb2262c",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch71",
+      "sha256": "fc68da019d14cb353d86c51987822bc7bc5dae5c22dace3267824616eb232b40",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch72",
+      "sha256": "cace5aa1ff02687200b5d815e1857c2f4a12efc607f7fee523bbb3ca087e32d3",
+      "count": 52
+    },
+    {
+      "id": "AndroidBatch73",
+      "sha256": "d93b02724d44b8b1b956b9e65821da0e0494a276574898aa4261bdf86abcb958",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch74",
+      "sha256": "43cfcdb207fe39c0cf92e49bf85a8bc292868bc676e2bc56db52635702dbbcfb",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch75",
+      "sha256": "0537225c5ad435313ebdeebc45c9801891d0eb38e96bc095a2e4bff5fc014939",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch76",
+      "sha256": "be2a4f16aaf5aead6145bf68b83de290fe38bc51d484aef05aa0efd9f7bec86f",
+      "count": 143
+    },
+    {
+      "id": "Callbacks0",
+      "sha256": "943e6d325bf812bb397a98993f56325e48f4ab15c97db45d28f0c1ee8849c3c2",
+      "count": 30
+    },
+    {
+      "id": "Callbacks1",
+      "sha256": "496f9d15d9b0d54522798109589890f451117bd4704f8171f77b4fc19000eb09",
+      "count": 2
+    },
+    {
+      "id": "Callbacks2",
+      "sha256": "071563ef3a72825e088fd24629969038d2a47216abe1607edbd2238dc5773365",
+      "count": 28
+    },
+    {
+      "id": "Callbacks3",
+      "sha256": "aabeb0b5648d84c03af22cd4ed4749790aa86a3dda82c4af37c8136875fcb0ca",
+      "count": 27
+    },
+    {
+      "id": "Callbacks4",
+      "sha256": "c4ffc8a7ad29dbc803eea107e43b495c8d1843e1c7c9f9ba3639d9e979891d50",
+      "count": 27
+    },
+    {
+      "id": "Callbacks5",
+      "sha256": "442b4f034a52b37f64eb91339193b9d6062c88e598265b50d7699b16b71cc3bd",
+      "count": 36
+    }
+  ],
+  "capture_sha256": "3340037d2d686367969d78b83260e953da39d5278f33eb51dda4392e8e84adde",
+  "android_inputs": {
+    "behavior.ts": "7a56625b79afcee7f57cdfb29c71cd9a7cb920273fa5691114db476a1e865c4f",
+    "constants.py": "778fcb0cee4b097454740f343ffb3488a6ddede4af2b8193e93e3f27ce8aead1",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "run.py": "bcbd832a464ca60731236cb9e4c63c743eba75cb5bd53cdb067a6929edf208ca",
+    "SdkProbeLoader.java": "4dba454d95f625c1383dff29c9db36a3c8f72e5e7ed8ffe0ba97da374490d499",
+    "java-types/java_types.py": "504c8ea5491e3a6ed7e24e59612036a939ec9c8dc615b5cadc0e28b8a07de355",
+    "java-types/JavaTypeLoader.java": "7d2f116c92e46aab550e880679fcdbb3ea6458a6b99f125a3d82078fead45b32",
+    "callbacks/generate.py": "89904d9ec441e7c2056747ca753069d73260ca4a382f025d4e68799e1b989f35",
+    "BleHeartRate.java": "89ed8927254d7534b7bf48d8c7c6f8b0a440f19051e81336dbe12bdc32946a64"
+  },
+  "enum_sdk": "android-37.0",
+  "artifacts": {
+    "compiler": "0e8d59fe1a8cf05ffeefb6e11c2c898ec0e171fcc0b08b286a34f258074d4ed3",
+    "runner": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
+    "worker": "1b1416ff272288b1522669c5a2b0c31e5500129df4f71347c51a2d02c6544b05",
+    "native_runtime": "9dd6971768c5710344ecf5433d05e9534369a3720b977bf5e2dc12f2225599c8",
+    "native_headers": "88303bc767a0e7bda1dfd21e1b6251b6a44c103f8ed927b7e4e46606b28ae139",
+    "reference": "161fa2fa52fbb740f51ef850bafd72fcd6c5fc56002d2fd21f347c1a216cfebe"
+  },
+  "samples_ns": {
+    "reference": [
+      5072068357,
+      4718983703,
+      4741595929,
+      4838849772,
+      4707174716,
+      4598037412,
+      4626202472,
+      4601271959,
+      4770940017
+    ],
+    "zx": [
+      552926254,
+      513638670,
+      551193070,
+      571244806,
+      559555548,
+      491717477,
+      552914238,
+      555761256,
+      582524078
+    ],
+    "portable": [
+      9314927263,
+      8892834807,
+      9253246027,
+      9170177389,
+      9134357226,
+      9226400786,
+      9254765048,
+      9175809445,
+      9293275182
+    ],
+    "native": [
+      582520021,
+      587533470,
+      576830598,
+      523960885,
+      706291970,
+      583055845,
+      590783076,
+      521617691,
+      567629150
+    ]
+  },
+  "median_ns": {
+    "reference": 4718983703,
+    "zx": 552926254,
+    "portable": 9226400786,
+    "native": 582520021
+  }
+}

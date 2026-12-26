@@ -141,6 +141,7 @@
         <a href="/coverage/react">React</a>
         <a href="/coverage/react-native">React Native</a>
         <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/x-charts">MUI X Charts</a>
         <a href="/coverage/html">HTML</a>
         <a href="/coverage/css">CSS</a>
         <a href="/coverage/c">C99</a>
@@ -182,7 +183,7 @@
               aria-labelledby="android-diagram-title"
             >
               <title id="android-diagram-title">
-                Android · 24,080 passed, 0 failing, 75,438 untested
+                Android · 33,907 passed, 0 failing, 65,611 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -190,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="66.89403 276.46015"
+                stroke-dasharray="94.19336 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -199,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-66.89403"
+                stroke-dashoffset="-94.19336"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">24.2%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">34.1%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >24,080</strong
+                  >33,907</strong
                 >
               </li>
               <li>
@@ -216,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >75,438</strong
+                  >65,611</strong
                 >
               </li>
             </ul>
@@ -224,9 +225,14 @@
           </article>
         </div>
         <p>
-          Passing fields match the pinned Android SDK in ZX, native and portable
-          execution. Measured: public static final integer and string constants.
-          Classes, constructors, methods and other fields remain untested.
+          Passing entries match the pinned Android SDK in ZX, native and portable
+          execution. Probes exercise compile-time constants, including shared Java
+          fields when selected. Class checks resolve a binary name through its class
+          loader, compare object identity, name and modifiers, and reject null
+          instances. Callback probes test calls through Android interfaces to app
+          implementations. Enum probes check names, ordinals, values() and
+          valueOf(String) in the pinned jar. Device behavior, constructors and other
+          methods remain untested.
         </p>
         <div class="table-wrap">
           <table class="inventory">
@@ -241,12 +247,12 @@
             <tbody>
               <tr>
                 <th scope="row">Types</th>
-                <td><a href="?category=Types&amp;state=pass#android-features">0</a></td>
+                <td>
+                  <a href="?category=Types&amp;state=pass#android-features">5,572</a>
+                </td>
                 <td><a href="?category=Types&amp;state=fail#android-features">0</a></td>
                 <td>
-                  <a href="?category=Types&amp;state=untested#android-features"
-                    >6,435</a
-                  >
+                  <a href="?category=Types&amp;state=untested#android-features">863</a>
                 </td>
               </tr>
               <tr>
@@ -266,28 +272,28 @@
               <tr>
                 <th scope="row">Methods</th>
                 <td>
-                  <a href="?category=Methods&amp;state=pass#android-features">0</a>
+                  <a href="?category=Methods&amp;state=pass#android-features">476</a>
                 </td>
                 <td>
                   <a href="?category=Methods&amp;state=fail#android-features">0</a>
                 </td>
                 <td>
                   <a href="?category=Methods&amp;state=untested#android-features"
-                    >54,641</a
+                    >54,165</a
                   >
                 </td>
               </tr>
               <tr>
                 <th scope="row">Fields</th>
                 <td>
-                  <a href="?category=Fields&amp;state=pass#android-features">24,080</a>
+                  <a href="?category=Fields&amp;state=pass#android-features">27,859</a>
                 </td>
                 <td>
                   <a href="?category=Fields&amp;state=fail#android-features">0</a>
                 </td>
                 <td>
                   <a href="?category=Fields&amp;state=untested#android-features"
-                    >8,717</a
+                    >4,938</a
                   >
                 </td>
               </tr>
@@ -356,9 +362,9 @@
           <pre><code>npm run coverage:android -- --report site/assets/android-coverage.json
 python3 scripts/site_coverage.py render</code></pre>
           <p>
-            javac compiles each probe against android.jar; the reference JVM runs
-            without that jar. No SDK stub methods are executed. Inventory decoding adds
-            no passing credit.
+            javac compiles each probe against android.jar. Class and enum probes load
+            the jar at runtime. An isolated loader checks each SDK class source. No SDK
+            stub methods are executed. Inventory decoding adds no passing credit.
           </p>
           <p>Android 17 · API 37.0</p>
           <p class="digest">
@@ -379,7 +385,7 @@ python3 scripts/site_coverage.py render</code></pre>
     </footer>
     <script type="application/json" id="snapshot-data">
       {
-        "android_report": "/assets/android-coverage.json?v=ba2cfaec5539"
+        "android_report": "/assets/android-coverage.json?v=8a5a7c2047f6"
       }
     </script>
   </body>

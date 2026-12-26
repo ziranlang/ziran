@@ -127,6 +127,15 @@ Scanner cross-validation used before trusting these numbers:
 jar after an explicit platform bump in `pin.json`; it refuses to pin a jar
 that fails decode validation.
 
+## Full SDK measurement and benchmarks
+
+Run `node tests/coverage/android/behavior.ts --report "$TMPDIR/android-full.json" --benchmark tests/benchmarks/coverage/android-full.json`.
+The measured set has 26,694 constant fields, 5,572 class identities, 1,165 enum
+fields, 326 generated enum methods and 150 callback contracts. The remaining
+65,611 entries remain untested in the full inventory of 99,518. The benchmark
+records the probe source digests, execution artifacts and nine samples from
+the same run as the published results. Check them with `python3 scripts/test_site_android.py`.
+
 ## Focused SDK measurement and benchmarks
 
 Run `node tests/coverage/android/behavior.ts --additional --report "$TMPDIR/android-additional.json" --benchmark tests/benchmarks/coverage/android-sdk.json`

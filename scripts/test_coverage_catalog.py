@@ -1,0 +1,85 @@
+"""Reconcile every saved catalog card with the evidence its Details action opens."""
+
+from collections import Counter
+from html import unescape
+import re
+import unittest
+from urllib.parse import parse_qs, urlsplit
+
+import site_coverage as site
+
+
+RING = re.compile(r'<title\s+id="[\w-]+-diagram-title">[^<]*?'
+                  r'([\d,]+)\s+passed,\s*([\d,]+)\s+failing,\s*([\d,]+)\s+untested')
+
+
+def numbers(values):
+    return tuple(int(value.replace(',', '')) for value in values)
+
+
+def report_counts(name):
+    # The document reports can put thousands of individual checks above the
+    # inventory. Stop at the first summary ring without reading the JSON shards.
+    with (site.SITE / 'coverage' / f'{name}.html').open() as page:
+        tail = ''
+        while chunk := page.read(32768):
+            text = tail + chunk
+            match = RING.search(text)
+            if match:
+                return numbers(match.groups())
+            if 'id="snapshot-data"' in text:
+                break
+            tail = text[-512:]
+    raise ValueError(f'{name} has no inventory ring')
+
+
+def inline_counts(card):
+    counts = Counter()
+    names = set()
+    for state, total, items in re.findall(
+            r'<h3>(Passed|Failing|Untested) · [^<]+ · (\d+)</h3>\s*<ul>(.*?)</ul>', card, re.S):
+        entries = re.findall(r'<code\s*>([^<]+)</code\s*>', items)
+        if len(entries) != int(total) or len(set(entries)) != len(entries) or names.intersection(entries):
+            raise ValueError('Inconsistent inline export list')
+        names.update(entries)
+        counts[state] += len(entries)
+    return tuple(counts[key] for key in ('Passed', 'Failing', 'Untested'))
+
+
+class CoverageCatalog(unittest.TestCase):
+    def test_details_match_all_cards(self):
+        text = (site.SITE / 'coverage.html').read_text()
+        cards = re.findall(r'<article\s+id="([\w-]+)-card"[^>]*class="standard-card catalog-card"(.*?)</article>',
+                           text, re.S)
+        expected = [key for _, keys in site.GROUPS.values() for key in keys]
+        self.assertCountEqual([key for key, _ in cards], expected)
+        compression = site.read_snapshot('compression')['compression']['features']
+        for key, card in cards:
+            with self.subTest(card=key):
+                ring, = RING.findall(card)
+                counts = numbers(ring)
+                legend, = re.findall(r'<ul\s+class="chart-key"[^>]*>(.*?)</ul>', card, re.S)
+                values = re.findall(r'<strong\s*>\s*([\d,]+)\s*</strong\s*>', re.sub(r'</?a\b[^>]*>', '', legend))
+                self.assertEqual(numbers(values), counts)
+                if key == 'react-dom':
+                    self.assertIn('popovertarget="react-dom-names"', card)
+                    self.assertIn('id="react-dom-names"', card)
+                    self.assertEqual(inline_counts(card), counts)
+                    continue
+                link, = re.findall(r'<a\s+[^>]*href="([^"]+)"[^>]*>\s*Details\s*</a\s*>', card)
+                url = urlsplit(unescape(link))
+                if key in site.COMPRESSION:
+                    category = site.COMPRESSION[key][0]
+                    self.assertFalse(url.netloc or url.scheme)
+                    self.assertEqual(url.path, '/coverage/compression')
+                    self.assertEqual(parse_qs(url.query), {'category': [category], 'state': ['all']})
+                    self.assertEqual(url.fragment, 'compression-features')
+                    states = Counter(f['status'] for f in compression if f['category'] == category)
+                    self.assertEqual(tuple(states[s] for s in ('pass', 'fail', 'untested')), counts)
+                else:
+                    self.assertEqual(url.geturl(), '/coverage/' + key)
+                    self.assertEqual(report_counts(key), counts)
+
+
+if __name__ == '__main__':
+    unittest.main()

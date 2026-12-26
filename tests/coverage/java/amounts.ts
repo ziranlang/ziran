@@ -197,3 +197,93 @@ temporal(
   "isValidMonthDay(java.time.MonthDay)",
   t + "Year.of(1900).isValidMonthDay(java.time.MonthDay.of(2,29))"
 );
+const zone = t + "ZoneOffset",
+  offset = zone + ".ofHoursMinutesSeconds(-3,-15,-30)",
+  clock = t + "LocalTime.of(22,33,44,123456789)";
+for (const type of [
+  "LocalTime",
+  "LocalDateTime",
+  "OffsetTime",
+  "OffsetDateTime",
+  "ZoneOffset"
+]) {
+  const prefix = t + type,
+    isZone = type === "ZoneOffset",
+    hasDate = type.endsWith("DateTime"),
+    withOffset = type.startsWith("Offset");
+  for (const key of [
+    "MIN",
+    "MAX",
+    ...(isZone ? ["UTC"] : type === "LocalTime" ? ["MIDNIGHT", "NOON"] : [])
+  ]) {
+    temporal(type, key, `${prefix}.${key}.toString()`);
+  }
+  const sample =
+    (hasDate ? "1968-02-29T" : "") +
+    "23:11:02.123456789" +
+    (withOffset ? "-03:15:30" : "");
+  const expr = isZone ? offset : `${prefix}.parse("${sample}")`;
+  temporal(type, "hashCode()", expr + ".hashCode()");
+  if (!isZone) {
+    temporal(type, "parse(java.lang.CharSequence)", expr + ".toString()");
+  }
+  if (hasDate) {
+    for (const f of ["getDayOfWeek", "getMonth"]) {
+      temporal(type, f + "()", expr + "." + f + "().name()");
+    }
+  }
+  if (withOffset) {
+    temporal(
+      type,
+      `of(java.time.${hasDate ? "LocalDateTime" : "LocalTime"},java.time.ZoneOffset)`,
+      `${prefix}.of(${hasDate ? time : clock},${offset}).toString()`
+    );
+  }
+}
+for (const [sig, expr] of [
+  ["getId()", offset + ".getId()"],
+  ["normalized()", offset + ".normalized().toString()"],
+  ["of(java.lang.String)", zone + '.of("+054530").toString()'],
+  ["ofHoursMinutesSeconds(int,int,int)", offset + ".toString()"],
+  ["ofTotalSeconds(int)", zone + ".ofTotalSeconds(-5432).toString()"],
+  [
+    "from(java.time.temporal.TemporalAccessor)",
+    `${zone}.from(${time}.atOffset(${offset})).toString()`
+  ],
+  ["compareTo(java.time.ZoneOffset)", `${offset}.compareTo(${zone}.UTC)`],
+  ["equals(java.lang.Object)", `${offset}.equals(${zone}.of("-03:15:30"))`]
+]) {
+  temporal("ZoneOffset", sig, expr);
+}
+for (let n = 0; n < 3; n++) {
+  temporal(
+    "LocalDateTime",
+    `of(int,java.time.Month,int,int,int${",int".repeat(n)})`,
+    `${t}LocalDateTime.of(2000,${t}Month.FEBRUARY,29,23,59${[",57", ",1234"].slice(0, n).join("")}).toString()`
+  );
+}
+temporal(
+  "LocalDateTime",
+  "ofEpochSecond(long,int,java.time.ZoneOffset)",
+  `${t}LocalDateTime.ofEpochSecond(-1,123456789,${offset}).toString()`
+);
+temporal(
+  "LocalDate",
+  "toEpochSecond(java.time.LocalTime,java.time.ZoneOffset)",
+  `${date}.toEpochSecond(${clock},${offset})`
+);
+temporal(
+  "LocalTime",
+  "toEpochSecond(java.time.LocalDate,java.time.ZoneOffset)",
+  `${clock}.toEpochSecond(${date},${offset})`
+);
+temporal(
+  "OffsetTime",
+  "toEpochSecond(java.time.LocalDate)",
+  `${clock}.atOffset(${offset}).toEpochSecond(${date})`
+);
+temporal(
+  "MonthDay",
+  "with(java.time.Month)",
+  `${t}MonthDay.of(1,31).with(${t}Month.FEBRUARY).toString()`
+);

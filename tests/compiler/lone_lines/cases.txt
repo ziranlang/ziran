@@ -131,6 +131,8 @@ class A { f() { return 1; } } class B extends A { f() { return super.f() + 1; } 
 console.log([].constructor === Array, {}.constructor === Object, (1).constructor === Number, "".constructor.name);
 const x = []; console.log(x.constructor.name, (() => 1).constructor.name, /a/.constructor.name, new Date().constructor.name);
 class A { static [Symbol.hasInstance](v) { return v === 1; } } console.log(1 instanceof A, 2 instanceof A);
+ts: class A { static [Symbol.hasInstance](v: unknown) { return v === 1; } } console.log((1 as any) instanceof A, (2 as any) instanceof A);
+ts: const key = Symbol("key"); class B { static n = 42; static [key]() { return this.n; } } console.log(B[key](), Object.getOwnPropertyDescriptor(B, key)?.enumerable);
 console.log([] instanceof Array, [] instanceof Object, (() => 1) instanceof Function, new Map() instanceof Map, new Map() instanceof Object);
 console.log(Object.prototype.toString.call([]), Object.prototype.toString.call(null), Object.prototype.toString.call(new Date()));
 class A { get [Symbol.toStringTag]() { return "Q"; } } console.log(String(new A()), `${new A()}`);

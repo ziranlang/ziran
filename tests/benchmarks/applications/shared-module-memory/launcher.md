@@ -55,3 +55,19 @@ A process could observe no reader and be preempted before publishing its own des
 | 10 | 6/30 | 0/30 | 0/30 |
 
 The original run produced twelve extra copies in eleven groups. Runner `781cea8` makes the first offer with a nonblocking write lock extending from the descriptor offset to the end of the slot. Every such offer overlaps. Its descriptor already exists when the lock becomes visible. The winner immediately changes to a read lock. A follower can use either lock type and verifies the pinned object without holding an exclusive lock. No process waits for another to wake. The 100-cycle test passed again in both configurations. A vanished or inaccessible peer still permits private operation.
+
+## Balanced Breeze measurements
+
+`python3 -B launch_pairs.py results/breeze-launch.jsonl` audits the raw ledger. To repeat, run `python3 -B launch_pairs.py NEW.jsonl breeze 5 12` then audit that new file. Six pairs start with each arm, shuffled with seed 28467. Each fresh process opens its own profile on a private X server. A first visible nonblank frame is followed by 1.6 seconds of settling. Cache state is uncontrolled and the host is shared. The sampler walks unique process trees roughly every 50 ms from launch until the final checkpoint. Sampled peaks can miss short allocations. They exclude Xvfb and GPU memory. No helper remained at any checkpoint. Only zero-offset read-only, non-executable image mappings qualified. Bootstrap intervals use 10,000 paired resamples and seed 28467.
+
+| Windows | Private PSS KiB | Shared PSS KiB | Median paired saving KiB | 95% interval KiB | Sampled peak saving KiB |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 177487.5 | 178403.5 | −1375 | −2250 to 453 | −126.5 |
+| 2 | 351816 | 331775.5 | 20374 | 19092 to 21449.5 | 19067 |
+| 5 | 893004.5 | 803548 | 88662.5 | 85200 to 91708 | 86960.5 |
+
+All 12 pairs saved memory at two and five windows. The five-window minimum saving was 79,690 KiB. Image PSS alone fell from 106,480 to 21,295 KiB, including kernel rounding. One-window private memory increased by a paired median of 30 KiB with a wide interval from a 354 KiB saving to a 1,708 KiB increase. The median is below the proposed 256 KiB ceiling but the experiment does not bound the overhead that tightly.
+
+Across 60 launches per arm, first-frame median was 664.32 ms private and 656.98 ms shared. The corresponding p95 was 866.22 and 764.66 ms. One shared third launch took 35,081 ms during an automatic rebuild with the same resulting renderer hash. It remains in the results. Five-window CPU had a paired median saving of 87.5 ticks with a 95% interval from −25 to 126. The slow run used 3,955 additional ticks. These are warm-cache desktop observations with concurrent checkout activity. Do not infer a speedup or a production tail bound.
+
+Every pair required identical application, compiler and renderer hashes across both arms. Compiler `a4b797e0` and the app were fixed. The two early pairs with UI `7a2dac7b` predate atomic publication and saved a median 86,877 KiB at five windows. One with `19928f3b` saved 84,282 KiB. Nine with `85ab51b4` saved a median 88,860 KiB. The latter ten include the atomic fix. Three attempts with build changes were rejected and retried in the original order. `results/breeze-launch-interrupted.jsonl` preserves a separate stopped campaign with compiler drift. None of it enters the table.

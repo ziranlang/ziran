@@ -24,3 +24,9 @@ processing and preservation of adjacent marks. It does not measure accessibility
 trees, device halftoning, ICC intent mapping or recognition of ignored tokens.
 The additional dictionary probes change page inheritance, references, graphics
 state, shading, annotation appearance, fonts and image decoding independently.
+
+For an independent integration check, build `build/ziran-compile` and
+`build/ziran-run`, then run `python3 tests/coverage/pdf/test_client.py`.
+This compiles a TypeScript client with its own PDF resource into a ZX image
+and calls `readPage` through the Linux service. Its assertions earn no extra
+inventory credit.

@@ -32,7 +32,7 @@ static char *extend_blob(BlobData *blob, size_t size) {
   return bytes;
 }
 
-static void blob_part(ZxRuntime *r, BlobData *blob, ZxValue part) {
+static void blob_part(ZxRuntime *r, BlobData *blob, ZxValue part, int native_endings) {
   BlobData *other = zx_userdata_data(part, &blob_class);
   if (other) {
     memcpy(extend_blob(blob, other->size), other->bytes, other->size);
@@ -57,6 +57,42 @@ static void blob_part(ZxRuntime *r, BlobData *blob, ZxValue part) {
   }
   size_t length;
   char *text = zx_to_utf8_bytes(r, zx_text(r, part), &length);
+  /* Normalize each string part independently. Binary views and nested
+   * blobs are already bytes and never undergo newline conversion. */
+  if (native_endings) {
+    size_t out = 0;
+#ifdef _WIN32
+    size_t lines = 0;
+#endif
+    for (size_t i = 0; i < length; ++i) {
+      if (text[i] == '\r') {
+        if (i + 1 < length && text[i + 1] == '\n') {
+          ++i;
+        }
+        text[out++] = '\n';
+      } else {
+        text[out++] = text[i];
+      }
+#ifdef _WIN32
+      lines += text[out - 1] == '\n';
+#endif
+    }
+#ifdef _WIN32
+    if (lines > SIZE_MAX - out) {
+      zx_error("blob is too large");
+    }
+    char *dest = extend_blob(blob, out + lines);
+    for (size_t i = 0; i < out; ++i) {
+      if (text[i] == '\n') {
+        *dest++ = '\r';
+      }
+      *dest++ = text[i];
+    }
+    free(text);
+    return;
+#endif
+    length = out;
+  }
   memcpy(extend_blob(blob, length), text, length);
   free(text);
 }
@@ -160,13 +196,22 @@ static ZxValue blob_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (count && args[0].type != ZX_VOID && args[0].type != ZX_ARRAY) {
     dom_exception(r, "TypeError", "expected blob parts");
   }
+  int native_endings = 0;
+  if (count > 1) {
+    ZxValue endings =
+        zx_text(r, init_field(r, args[1], "endings", zx_utf8(r, "transparent")));
+    native_endings = zx_same_value(endings, zx_utf8(r, "native"));
+    if (!native_endings && !zx_same_value(endings, zx_utf8(r, "transparent"))) {
+      dom_exception(r, "TypeError", "invalid Blob endings");
+    }
+  }
   BlobData *blob;
   ZxValue result = new_blob(
       r, count > 1 ? init_field(r, args[1], "type", zx_utf8(r, "")) : zx_utf8(r, ""),
       &blob);
   if (count && args[0].type == ZX_ARRAY) {
     for (size_t i = 0; i < args[0].heap->length; i++) {
-      blob_part(r, blob, args[0].heap->items[i]);
+      blob_part(r, blob, args[0].heap->items[i], native_endings);
     }
   }
   return result;

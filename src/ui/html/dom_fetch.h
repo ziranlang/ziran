@@ -371,7 +371,7 @@ static ZxValue response_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *arg
     memcpy(extend_blob(content, length), bytes, length);
     free(bytes);
   } else if (body.type != ZX_VOID && body.type != ZX_NULL) {
-    blob_part(r, content, body);
+    blob_part(r, content, body, 0);
   }
   return response_object(r, zx_utf8(r, ""), status, blob,
                          headers_object(r, NULL, count > 1 ? args[1] : zx_void()));

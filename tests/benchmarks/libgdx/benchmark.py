@@ -22,6 +22,9 @@ def collection_or_vector_sources(directory, probes, cases):
         imports = [('com.badlogic.gdx.utils.Bits', 'collections.c')]
     elif cases is suite.unicode_cases:
         imports = [('com.badlogic.gdx.utils.CharArray', 'arrays.c')]
+    elif cases is suite.rectangle_cases:
+        imports = [('com.badlogic.gdx.math.Rectangle', 'gdx.c'), ('com.badlogic.gdx.math.Vector2', 'gdx.c'),
+                   ('com.badlogic.gdx.math.Circle', 'geometry.c')]
     elif cases is suite.queue_cases:
         imports = [('com.badlogic.gdx.utils.Queue', 'collections.c'),
                    ('com.badlogic.gdx.utils.Queue.QueueIterator', 'collections.c'),
@@ -80,7 +83,7 @@ def measure(directory, scope, rounds):
     jar = suite.reference()
     before = inputs()
     groups = {'Bits': suite.bits_cases, 'vector extensions': suite.vector_cases, 'Queue': suite.queue_cases,
-              'CharArray Unicode': suite.unicode_cases}
+              'CharArray Unicode': suite.unicode_cases, 'Rectangle': suite.rectangle_cases}
     if scope in groups:
         cases = groups[scope]
         probes = list(cases.cases())
@@ -137,6 +140,7 @@ def main():
     group.add_argument('--vectors', dest='scope', action='store_const', const='vector extensions')
     group.add_argument('--queue', dest='scope', action='store_const', const='Queue')
     group.add_argument('--unicode', dest='scope', action='store_const', const='CharArray Unicode')
+    group.add_argument('--rectangle', dest='scope', action='store_const', const='Rectangle')
     parser.set_defaults(scope='all executable probes')
     parser.add_argument('--rounds', type=int, default=6)
     parser.add_argument('--output', type=Path)

@@ -319,6 +319,69 @@ export function main() {}`
     "class Base { private constructor() {} static create() { class Child extends Base {} return new Child(); } }",
     "ClassDeclaration"
   );
+  reject(
+    "const-before-label",
+    "export const missing: string; label: export const next: string;",
+    "TS1155",
+    "VariableDeclaration"
+  );
+  reject(
+    "prefixed-index",
+    "declare const key: `item${number}`; const v = [1][key];",
+    "TS7015",
+    "TemplateLiteralType"
+  );
+  reject(
+    "readonly-satisfies-mutable",
+    "const a = [1, 2] as const; a satisfies number[];",
+    "TS4104",
+    "AsExpression"
+  );
+  run(
+    "numeric-template-index",
+    "print(at([3, 4], '0'), at([3, 4], 1));",
+    "3 4",
+    "function at(a: number[], i: number | `${number}`) { const v: number[][`${number}`] = a[i]; return v; }",
+    "TemplateLiteralType"
+  );
+  run(
+    "mutable-const-context",
+    "const a = [1, 2] as const satisfies unknown[]; const first: 1 = a[0]; a[0] = first; print(first);",
+    "1",
+    "",
+    "AsExpression"
+  );
+  reject(
+    "early-static-accessor",
+    "class C { static { this.x = 1; } static accessor x: number; }",
+    "TS2729",
+    "PropertyDeclaration"
+  );
+  reject(
+    "before-constructor-inference",
+    "class C { x; y = this.x; constructor() { this.x = 2; } }",
+    "TS2729",
+    "PropertyDeclaration"
+  );
+  reject(
+    "early-static-setter",
+    "class C { static { this.x = 4; } static set x(v: number) {} }",
+    "TS2729",
+    "SetAccessor"
+  );
+  reject(
+    "early-instance-accessor",
+    "class C { y = this.x; accessor x = 2; }",
+    "TS2729",
+    "PropertyDeclaration"
+  );
+  run(
+    "early-instance-getter",
+    "print(new C().y);",
+    "4",
+    "class C { y = this.x; get x() { return 4; } }",
+    "GetAccessor"
+  );
   run(
     "optional-method-omitted",
     "const obj = new Box(); print(obj.read?.() ?? 3);",

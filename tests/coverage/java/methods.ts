@@ -82,6 +82,9 @@ import { sqlStreams } from "./sqlStreams.ts";
 import { zonedTime } from "./zonedTime.ts";
 import { swingWidgets } from "./swingWidgets.ts";
 import { addresses } from "./addresses.ts";
+import { nioViews } from "./nioViews.ts";
+import { naming } from "./naming.ts";
+import { vectorPermutations } from "./vectorPermutations.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -552,5 +555,8 @@ methods.push(
   ...zonedTime,
   ...swingWidgets,
   ...addresses,
+  ...nioViews,
+  ...naming,
+  ...vectorPermutations,
   ...splitting
 );

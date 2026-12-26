@@ -6,6 +6,19 @@
  * left for drawing. */
 #define LATE 0.5
 
+/* After the renderer advanced a motion, the runtime can deliver that same
+ * tick with a slightly newer timestamp. Keep the replacement for the next
+ * tick unless it has fresh input or the animation has stopped. */
+static int already_sampled(const GpuPace *p, const GpuScene *scene, const GpuHold *hold,
+                           double time) {
+  if (time <= p->shown) {
+    return 1;
+  }
+  return time - p->shown < p->interval * LATE &&
+         !gpu_scene_has_input(scene, hold, p->shown) &&
+         gpu_scene_next_change(scene, hold, time) == time;
+}
+
 int gpu_pace_scene(GpuPace *p, GpuScene *scene, const GpuHold *hold) {
   /* The finger may be farther than the program knew. What the hold stopped is at rest
    * in the new scene, or began anew. */
@@ -14,17 +27,13 @@ int gpu_pace_scene(GpuPace *p, GpuScene *scene, const GpuHold *hold) {
     memcpy(finger.finger, hold->finger, sizeof finger.finger);
   }
   double time = gpu_scene_time(scene);
-  p->held = p->ahead && time <= p->shown;
-  if (p->held) {
-    /* It describes a moment that has passed. Never move a view back, and never
-     * show two pictures in one display frame. */
-    gpu_scene_move(scene, p->shown, &finger);
-    return 0;
+  p->held = p->ahead && already_sampled(p, scene, hold, time);
+  if (!p->held) {
+    p->ahead = 0;
+    p->shown = time;
   }
-  p->ahead = 0;
-  p->shown = time;
-  gpu_scene_move(scene, time, &finger);
-  return 1;
+  gpu_scene_move(scene, fmax(time, p->shown), &finger);
+  return !p->held;
 }
 
 double gpu_pace_next(const GpuPace *p, const GpuScene *scene, const GpuHold *hold) {

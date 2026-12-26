@@ -30,11 +30,25 @@ def main():
         subprocess.run([str(ROOT / 'build/ziran-compile'), 'build', few + '.tsx', '-o',
                         few + '.zx'], cwd=ROOT, env=env, check=True)
 
+        sliding = f'{folder}/sliding.zx'
+        subprocess.run(['build/ziran-compile', 'build', 'tests/ui/sliding_rows.tsx',
+                        '-o', sliding], cwd=ROOT, env=env, check=True)
+
         def run(name, flags, *modes):
             subprocess.run(['make', '-s', '-f', 'tests/ui/random_tree.mk',
                             f'RANDOM_TREE={folder}/{name}',
                             f'RANDOM_TREE_FLAGS={flags}', f'{folder}/{name}'],
                            cwd=ROOT, env=env, check=True)
+            costs = []
+            for mode in ('record', 'compare'):
+                output = subprocess.run(
+                    [ROOT / 'tools/private-display', f'{folder}/{name}', sliding,
+                     reference, mode, '128'], cwd=ROOT, env=env, check=True,
+                    timeout=120, stdout=subprocess.PIPE, text=True).stdout
+                print('sliding rows:', output, end='')
+                costs.append(int(re.search(r'(\d+) styles computed', output)[1]))
+            # A positional-only restore cascades over every row on each shift.
+            assert costs[1] * 12 < costs[0], costs
             for mode, steps in modes:
                 output = subprocess.run(
                     [ROOT / 'tools/private-display', f'{folder}/{name}',

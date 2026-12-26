@@ -1919,6 +1919,33 @@ static void scrollbar_fade_test(GpuRenderer *renderer) {
   free(a);
 }
 
+/* At 60 Hz, let the renderer alone advance the list for 300 ms. Compare
+ * every damage key with a full recomputation, including stationary controls. */
+static void list_cadence_test(GpuRenderer *renderer) {
+  GpuScene *s = list_scene(100, 1, 1);
+  GpuScene *whole = list_scene(100, 1, 1);
+  GpuPace p = {.interval = 1000.0 / 60};
+  assert(gpu_pace_scene(&p, s, NULL));
+  assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
+  for (int i = 1; i <= 18; i++) {
+    double due = gpu_pace_next(&p, s, NULL);
+    assert(fabs(due - (100 + (i + .5) * p.interval)) < .001);
+    assert(gpu_pace_due(&p, s, due, NULL));
+    assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+    /* Advance both by the same fractional steps for identical rounding. */
+    for (size_t j = 0; j < whole->batch_count; j++) {
+      whole->batches[j].dirty = 1;
+    }
+    assert(gpu_scene_move(whole, p.shown, NULL));
+    assert(whole->vertex_count == s->vertex_count);
+    for (size_t j = 0; j < s->vertex_count / 6; j++) {
+      assert(s->quads[j].key == whole->quads[j].key);
+    }
+  }
+  gpu_scene_destroy(whole);
+  gpu_scene_destroy(s);
+}
+
 /* One picture for each display frame, never backwards, and quiet at the end. */
 static void pace_test(void) {
   GpuPace p = {.interval = 16};
@@ -2566,6 +2593,7 @@ int main(void) {
   }
   stretch_test(renderer);
   scrollbar_fade_test(renderer);
+  list_cadence_test(renderer);
   pace_test();
   queue_test();
   gpu_renderer_destroy(renderer);

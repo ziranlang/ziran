@@ -206,6 +206,7 @@ static GpuBatch *batch_with_clips(GpuBuilder *b, int kind, int texture,
   p->first = (int)s->vertex_count;
   p->count = 0;
   p->clip_count = clip_count;
+  p->dirty = 1;
   p->simple = 0;
   p->end = p->stretched = 0;
   p->bounds[0] = p->bounds[1] = p->bounds[2] = p->bounds[3] = 0;
@@ -919,6 +920,7 @@ static int fade_apply(GpuScene *s, GpuFade *f, double time) {
     return 0;
   }
   f->opacity = opacity;
+  s->batches[f->batch].dirty = 1;
   for (int v = f->first; v < f->first + f->count; v++) {
     for (int k = 0; k < 4; k++) {
       s->vertices[v].color[k] = f->color[k] * opacity;
@@ -944,6 +946,8 @@ static int fade_vertices(GpuBuilder *b, size_t first, double now, double from,
             sizeof *s->fades)) {
     return fail(b, "fade allocation failed");
   }
+  /* Each image or scrollbar emits one quad, possibly joining a batch. */
+  f.batch = (int)s->batch_count - 1;
   memcpy(f.color, s->vertices[first].color, sizeof f.color);
   s->time = fmax(s->time, now); /* it has none while nothing else moves */
   fade_apply(s, &f, s->time);
@@ -1983,6 +1987,12 @@ static uint64_t hash(const unsigned char *p, size_t n) {
 static void finish(GpuScene *s) {
   for (size_t i = 0; i < s->batch_count; i++) {
     GpuBatch *g = &s->batches[i];
+    /* Stationary controls retain their damage keys during a scroll. During
+     * a thumb fade the entire list can keep its keys and extents as well. */
+    if (!g->dirty) {
+      continue;
+    }
+    g->dirty = 0;
     g->extent[0] = g->extent[1] = INFINITY;
     g->extent[2] = g->extent[3] = -INFINITY;
     uint64_t clips = g->clip_count ? hash((const unsigned char *)g->clips,
@@ -2467,6 +2477,7 @@ static int motion_apply(GpuScene *s, GpuMotion *m, const AppPose *to) {
   int flat = !shift && !invert(step, undo);
   for (int i = m->first; i < m->end; i++) {
     GpuBatch *g = &s->batches[i];
+    g->dirty = 1;
     for (int k = m->clips; k < g->clip_count; k++) {
       GpuClip *c = &g->clips[k];
       if (shift) {
@@ -2519,7 +2530,8 @@ static int motion_apply(GpuScene *s, GpuMotion *m, const AppPose *to) {
     }
   }
   if (m->fade >= 0) {
-    const GpuBatch *end = &s->batches[s->batches[m->fade].end];
+    GpuBatch *end = &s->batches[s->batches[m->fade].end];
+    end->dirty = 1;
     for (int v = end->first; v < end->first + end->count; v++) {
       for (int k = 0; k < 4; k++) {
         s->vertices[v].color[k] = to->opacity;
@@ -2547,6 +2559,7 @@ static void regroup(GpuScene *s) {
     if (g->kind == GPU_GROUP_END) {
       float *area = s->batches[open[depth--]].bounds;
       if (!g->stretched) {
+        g->dirty = 1;
         group_area(s, bounds[depth + 1], area);
       }
       for (int v = 0; v < g->count && !g->stretched; v++) {

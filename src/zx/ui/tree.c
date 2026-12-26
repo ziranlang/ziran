@@ -125,6 +125,7 @@ typedef struct {
   unsigned long revision;
   int end, style;
   size_t first_event, end_event, token_slot;
+  int provider_images;
 } NativeRegion;
 
 /* The reference on a node before this build. */
@@ -1124,7 +1125,9 @@ static int restore_region(ZxValue token, Node *parent) {
   parent->text = text;
   parent->text_length = old->text_length;
   parent->nkids = old->nkids;
-  parent->retained_end = end;
+  /* A service may supply new dimensions or pixels for the same handle.
+   * Transfer the nodes, never the cached layout and paint list. */
+  parent->retained_end = region->provider_images ? 0 : end;
   parent->layout_cache = old->layout_cache;
   old->layout_cache = NULL;
   if ((offset || event_offset) &&
@@ -1206,14 +1209,16 @@ static int restore_region(ZxValue token, Node *parent) {
                                first_style,
                                first_event,
                                first_event + events,
-                               retain_region_token(token)};
+                               retain_region_token(token),
+                               region->provider_images};
   region_count++;
   return 1;
 }
 
-static int can_retain_region(int id, size_t first_frame, int drawn) {
+static int can_retain_region(int id, size_t first_frame, int drawn,
+                             int *provider_images) {
   Bundle *b = zx_ui.bundle;
-  /* Only an explicit memo can promise fixed image geometry and callbacks. */
+  /* Only an explicit memo can promise stable frame callbacks. */
   for (size_t j = first_frame; j < zx_ui.frames.count; j++) {
     if (drawn || b->node[zx_ui.frames.items[j].node].tag != UI_TAG_img) {
       return 0;
@@ -1223,16 +1228,21 @@ static int can_retain_region(int id, size_t first_frame, int drawn) {
     const Node *n = &b->node[i];
     if (!strcmp(retained[i].css.tag, "label") || n->child || n->dialog_open ||
         n->popover_open || n->placeholder_style || n->scene3d || n->option_label ||
-        n->option_value || n->range ||
-        (n->image.load && (drawn || first_frame == zx_ui.frames.count)) ||
-        choice_kind(n) || n->details || !strcmp(retained[i].css.tag, "select")) {
+        n->option_value || n->range || choice_kind(n) || n->details ||
+        !strcmp(retained[i].css.tag, "select")) {
       return 0;
     }
+    if (n->image.load) {
+      *provider_images = 1;
+    }
     if (regions[i].token.type == ZX_ARRAY) {
+      *provider_images |= regions[i].provider_images;
       i = regions[i].end - 1;
     }
   }
-  return 1;
+  /* Only drawn subtrees have been checked for reactive reads. Preserve the
+   * explicit memo contract for service images supplied by a frame handler. */
+  return !*provider_images || drawn || first_frame != zx_ui.frames.count;
 }
 
 static void build_children(ZxValue element, Node *parent, int depth,
@@ -1276,14 +1286,22 @@ static void build_children(ZxValue element, Node *parent, int depth,
   size_t first_event = zx_ui.events.heap->length;
   build(children, parent, depth + 1, css);
   int id = parent->arg;
+  int provider_images = 0;
   if (!zx_ui_interrupted() && revision == css_revision() &&
       b->nstyle - style == b->nnode - id - 1 && (!drawn || reads == zx_ui_reads) &&
-      can_retain_region(id, frame_count, drawn)) {
+      can_retain_region(id, frame_count, drawn, &provider_images)) {
     size_t end = zx_ui.events.heap->length;
     /* A drawn part gets a stored layout when it is kept for the first time. */
-    parent->retained_end = drawn || frame_count != zx_ui.frames.count ? 0 : b->nnode;
-    regions[id] = (NativeRegion){
-        token, revision, b->nnode, style, first_event, end, retain_region_token(token)};
+    parent->retained_end =
+        drawn || provider_images || frame_count != zx_ui.frames.count ? 0 : b->nnode;
+    regions[id] = (NativeRegion){token,
+                                 revision,
+                                 b->nnode,
+                                 style,
+                                 first_event,
+                                 end,
+                                 retain_region_token(token),
+                                 provider_images};
     region_count++;
   }
 }

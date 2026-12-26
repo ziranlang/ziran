@@ -76,6 +76,12 @@ import { matchPositions } from "./matchPositions.ts";
 import { priorities } from "./priorities.ts";
 import { locales } from "./locales.ts";
 import { swingPanes } from "./swingPanes.ts";
+import { rowBindings } from "./rowBindings.ts";
+import { serialRows } from "./serialRows.ts";
+import { sqlStreams } from "./sqlStreams.ts";
+import { zonedTime } from "./zonedTime.ts";
+import { swingWidgets } from "./swingWidgets.ts";
+import { addresses } from "./addresses.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -540,5 +546,11 @@ methods.push(
   ...priorities,
   ...locales,
   ...swingPanes,
+  ...rowBindings,
+  ...serialRows,
+  ...sqlStreams,
+  ...zonedTime,
+  ...swingWidgets,
+  ...addresses,
   ...splitting
 );

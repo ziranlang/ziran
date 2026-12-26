@@ -44,6 +44,7 @@ def main():
             subprocess.run([
                 "cc", "-std=c99" if suite == "texture" else "-std=gnu11",
                 "-O2", "-Wall", "-Wextra", "-Werror", "-Isrc",
+                *(["-DZIRAN_ANDROID_FRAME_TIMING=1"] if suite == "pictures" else []),
                 *[f"-Wl,--wrap,{name}" for name in wraps], *sources,
                 "-o", binary, *(["-DZIRAN_GL_CORE", "-lEGL", "-lGL"] if desktop else flags), "-lm"], cwd=ROOT, check=True)
             subprocess.run([ROOT / "tools/private-display", "-s",

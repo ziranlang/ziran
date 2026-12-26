@@ -128,6 +128,14 @@ static void show(float scale, int shown) {
     fprintf(stderr, "%s\n", gpu_renderer_error(renderer));
     abort();
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  const uint64_t *t = gpu_renderer_upload_times(renderer);
+  assert(t[GPU_UPLOAD_START] && t[GPU_UPLOAD_START] <= t[GPU_TABLE_MATCHED]);
+  assert(t[GPU_TABLE_MATCHED] <= t[GPU_OLD_RETIRED]);
+  assert(t[GPU_OLD_RETIRED] <= t[GPU_IMMEDIATE_READY]);
+  assert(t[GPU_IMMEDIATE_READY] <= t[GPU_TEXTURES_READY]);
+  assert(t[GPU_TEXTURES_READY] <= t[GPU_VERTICES_READY]);
+#endif
   gpu_scene_destroy(scene);
   scene = next;
   gpu_renderer_sweep(renderer);

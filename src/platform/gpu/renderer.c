@@ -95,7 +95,7 @@ struct GpuRenderer {
   GpuRenderHost host;
   uint64_t uploaded_id, drawn_id;
 #if ZIRAN_ANDROID_FRAME_TIMING
-  uint64_t upload_times[3];
+  uint64_t upload_times[GPU_UPLOAD_MARKS];
 #endif
   unsigned last_target;
   int output_w, output_h, limit, texture_limit;
@@ -856,6 +856,14 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   free(r);
 }
 
+#if ZIRAN_ANDROID_FRAME_TIMING
+static uint64_t timing_now(void);
+
+const uint64_t *gpu_renderer_upload_times(const GpuRenderer *r) {
+  return r->upload_times;
+}
+#endif
+
 static int match_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
   Texture *next = calloc(s->texture_count ? s->texture_count : 1, sizeof *next);
   if (!next) {
@@ -887,7 +895,13 @@ static int match_textures(GpuRenderer *r, const GpuScene *s, int w, int h) {
       r->deferred_count++;
     }
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  r->upload_times[GPU_TABLE_MATCHED] = timing_now();
+#endif
   keep_images(r, 2.0 * 4 * w * h);
+#if ZIRAN_ANDROID_FRAME_TIMING
+  r->upload_times[GPU_OLD_RETIRED] = timing_now();
+#endif
   r->textures = next;
   r->texture_count = s->texture_count;
   return 1;
@@ -1022,6 +1036,16 @@ static int upload_texture(GpuRenderer *r, const GpuScene *s, size_t index,
  * stretched layers also need every row beyond the scrolling clip. */
 static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
   int same = same_textures(r, s, w, h);
+#if ZIRAN_ANDROID_FRAME_TIMING
+  if (same) {
+    /* A retained scene has no retirement work. Clear every boundary even
+     * when no pending texture needs the visibility pass. */
+    uint64_t matched = timing_now();
+    r->upload_times[GPU_TABLE_MATCHED] = matched;
+    r->upload_times[GPU_OLD_RETIRED] = matched;
+    r->upload_times[GPU_IMMEDIATE_READY] = matched;
+  }
+#endif
   if (same && !r->deferred_count) {
     return 1;
   }
@@ -1040,6 +1064,9 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int 
       }
     }
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  r->upload_times[GPU_IMMEDIATE_READY] = timing_now();
+#endif
   /* Motion can reveal several quads of the same image. Upload it once
    * on first use without scanning the whole table again for each reveal. */
   for (size_t i = 0; r->deferred_count && i < r->next_count; i++) {
@@ -1104,17 +1131,9 @@ static int upload_fades(GpuRenderer *r, const GpuScene *s, int defer) {
   return 1;
 }
 
-#if ZIRAN_ANDROID_FRAME_TIMING
-static uint64_t timing_now(void);
-
-const uint64_t *gpu_renderer_upload_times(const GpuRenderer *r) {
-  return r->upload_times;
-}
-#endif
-
 static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
 #if ZIRAN_ANDROID_FRAME_TIMING
-  r->upload_times[0] = timing_now();
+  r->upload_times[GPU_UPLOAD_START] = timing_now();
 #endif
   /* A replacement capture between slides can still contain clipped rows.
    * Keep their pixels on the CPU until a draw needs them. Vertex packing
@@ -1123,7 +1142,7 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
     return -1;
   }
 #if ZIRAN_ANDROID_FRAME_TIMING
-  r->upload_times[1] = timing_now();
+  r->upload_times[GPU_TEXTURES_READY] = timing_now();
 #endif
   glBindBuffer(GL_ARRAY_BUFFER, r->buffer);
   int pack = defer && s->motion_count;
@@ -1774,7 +1793,7 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
       return -1;
     }
 #if ZIRAN_ANDROID_FRAME_TIMING
-    r->upload_times[2] = timing_now();
+    r->upload_times[GPU_VERTICES_READY] = timing_now();
 #endif
     r->uploaded_id = s->id;
     if (upload_started) {

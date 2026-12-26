@@ -1158,9 +1158,11 @@ static GpuImage *glyphs[3];
 
 static int glyph_text(void *u, GpuBuilder *b, const AppText *t) {
   (void)u;
-  for (int i = 0; i < 3; i++) {
-    if (!gpu_builder_glyph_image(b, glyphs[(i + t->font) % 3], t->x + i * 10, t->y, 8,
-                                 8, 0x00ff00, 0, 0, 1, 1)) {
+  int shift = t->font == 1;
+  for (int i = t->font >= 3 ? 1 : 0; i < 3; i++) {
+    float u = t->font == 4 && i == 1 ? .5f : 0;
+    if (!gpu_builder_glyph_image(b, glyphs[(i + shift) % 3], t->x + i * 10, t->y, 8, 8,
+                                 0x00ff00, u, 0, 1, 1)) {
       return 0;
     }
   }
@@ -1208,6 +1210,17 @@ static void glyph_image_test(GpuRenderer *renderer) {
   gpu_scene_destroy(first);
   gpu_scene_destroy(second);
   gpu_scene_destroy(rotated);
+  /* Dropping a leading mask repacks the atlas without changing the other
+   * two labels. A different crop of the same mask still changes the key. */
+  GpuScene *all = glyph_scene(0), *shorter = glyph_scene(3), *crop = glyph_scene(4);
+  assert(all->vertices[6].uv[0] != shorter->vertices[0].uv[0]);
+  assert(all->quads[1].key == shorter->quads[0].key);
+  assert(all->quads[2].key == shorter->quads[1].key);
+  assert(shorter->quads[0].key != crop->quads[0].key);
+  assert(shorter->quads[1].key == crop->quads[1].key);
+  gpu_scene_destroy(all);
+  gpu_scene_destroy(shorter);
+  gpu_scene_destroy(crop);
   for (int i = 0; i < 3; i++) {
     assert(glyphs[i]->references == 1);
     gpu_image_release(glyphs[i]);

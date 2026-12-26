@@ -186,7 +186,7 @@ def python_cases(bench, refs, groups):
         return versions
 
 
-GROUPS = [
+DATE_GROUPS = [
     "datetime",
     "stdlib",
     "libraries",
@@ -200,17 +200,19 @@ GROUPS = [
 
 
 def additional(bench, refs, groups, versions):
-    if "datetime" in groups:
-        folder = bench.work / "datetime"
+    for group in ("datetime", "itertools"):
+        if group not in groups:
+            continue
+        folder = bench.work / group
         folder.mkdir()
         fixtures = json.loads(
             execute(
-                ["node", "--experimental-strip-types", HERE / "fixtures.ts", "datetime", folder]
+                ["node", "--experimental-strip-types", HERE / "fixtures.ts", group, folder]
             )
         )
         for name in ("probe.py", "probe.ts", "probe.js", "probe.lua", "probe.c", "Main.java"):
             bench.case(
-                "datetime",
+                group,
                 name,
                 folder / name,
                 [sys.executable, folder / "probe.py"],
@@ -314,7 +316,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("refs", type=Path)
     parser.add_argument("--runs", type=int, default=4)
-    parser.add_argument("--groups", nargs="+", choices=GROUPS, default=GROUPS)
+    parser.add_argument("--groups", nargs="+", choices=[*DATE_GROUPS, "itertools"], default=DATE_GROUPS)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.runs < 2:
@@ -346,6 +348,8 @@ def main():
             "zx-runtime",
             "modules/python",
             "modules/python-datetime",
+            "modules/python-itertools",
+            "modules/numpy",
             "modules/javascript",
             "modules/time",
             "modules/lua",

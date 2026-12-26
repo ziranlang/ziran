@@ -6,13 +6,13 @@ import { prepareOracle } from "../../coverage/typescript/oracle.ts";
 import { referenceEngine } from "../../coverage/conformance/adapter.ts";
 
 const [, , group, directory] = process.argv;
-if (group === "datetime") {
+if (group === "datetime" || group === "itertools") {
   const drivers = await import("../../coverage/pylibs/run.ts");
   const { SUITE_CASES } = await import("../../coverage/pylibs/cases.ts");
   const { buildJavaDriver } = await import("../../coverage/pylibs/java.ts");
   const { default: ts } = await import("typescript");
   const root = process.cwd();
-  const { pyImports, mods, probes } = SUITE_CASES.datetime;
+  const { pyImports, mods, probes } = SUITE_CASES[group];
   const typed = drivers.buildTsDriver(root, mods, probes);
   const java = buildJavaDriver(root, mods, probes);
   const files = {

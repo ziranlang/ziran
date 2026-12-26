@@ -222,6 +222,14 @@ static void job_free(Job *job) {
   free(job);
 }
 
+static void free_jobs(Job *jobs) {
+  while (jobs) {
+    Job *job = jobs;
+    jobs = job->next;
+    job_free(job);
+  }
+}
+
 static int job_cancel(Job *job) {
   pthread_mutex_lock(&work.lock);
   if (job->state != Queued) {
@@ -1189,7 +1197,11 @@ static int in_scene(const Picture *p) {
   return p->mounted && p->mounted == store.last;
 }
 
-static void drop_far(Picture *p) {
+static void prune_picture(Picture *p) {
+  if (p->resource < 0 && p->mounted != store.pass) {
+    forget(p);
+    return;
+  }
   /* A held scene can move after capture. Give its replacement a chance to
    * reuse a thumbnail, then evict it if that scene skipped the row. */
   if (p->follows && p->pass == store.last) {
@@ -1201,9 +1213,47 @@ static void drop_far(Picture *p) {
   p->follows = 0;
 }
 
-static void drop_released(Picture *p) {
-  if (p->resource < 0 && p->mounted != store.pass) {
-    forget(p);
+/* Both the color image and its mask stay mounted, even while decoding. */
+static void mount_picture(int resource) {
+  for (Picture *p = *bucket(resource); p; p = p->next) {
+    if (p->resource == resource) {
+      p->mounted = store.pass;
+    }
+  }
+  for (Job *job = *job_bucket(resource); job; job = job->same_bucket) {
+    if (job->source.resource == resource) {
+      job->mounted = store.pass;
+    }
+  }
+}
+
+enum PruneJobs { UNMOUNTED, OUT_OF_REACH };
+
+/* The scene thread owns the links and pass numbers. Take the worker lock
+ * only when a job is obsolete, then detach the whole batch before freeing. */
+static void prune_jobs(enum PruneJobs reason) {
+  Job *discarded = NULL, **tail = &discarded;
+  int locked = 0;
+  for (Job *job = work.jobs, *next; job; job = next) {
+    next = job->next;
+    unsigned seen = reason == UNMOUNTED ? job->mounted : job->pass;
+    if (job->prepared || seen == store.pass) {
+      continue;
+    }
+    if (!locked) {
+      pthread_mutex_lock(&work.lock);
+      locked = 1;
+    }
+    if (job->state == Queued) {
+      job_unlink_locked(job);
+      *tail = job;
+      tail = &job->next;
+    }
+  }
+  if (locked) {
+    pthread_mutex_unlock(&work.lock);
+    *tail = NULL;
+    free_jobs(discarded);
   }
 }
 
@@ -1233,31 +1283,14 @@ void gpu_pictures_begin(const App *app, float scale, int shown) {
   store.scenes += store.scenes < 2;
   gpu_pictures_collect();
   store.untold = 0;
-  each(drop_far);
   for (int i = 0; i < app->nimage; i++) {
     const AppImage *image = &app->image[i];
-    if (image->svg || image->scene3d || (!image->bytes && !image->load)) {
-      continue;
-    }
-    /* Both the color image and its mask stay mounted. */
-    for (Picture *p = *bucket(image->resource); p; p = p->next) {
-      if (p->resource == image->resource) {
-        p->mounted = store.pass;
-      }
-    }
-    for (Job *job = *job_bucket(image->resource); job; job = job->same_bucket) {
-      if (job->source.resource == image->resource) {
-        job->mounted = store.pass;
-      }
+    if (!image->svg && !image->scene3d && (image->bytes || image->load)) {
+      mount_picture(image->resource);
     }
   }
-  each(drop_released);
-  for (Job *job = work.jobs, *next; job; job = next) {
-    next = job->next;
-    if (!job->prepared && job->mounted != store.pass) {
-      job_cancel(job);
-    }
-  }
+  each(prune_picture);
+  prune_jobs(UNMOUNTED);
   store.last = store.pass;
 }
 
@@ -1291,16 +1324,6 @@ static void limit_idle(size_t limit) {
   }
 }
 
-/* Takes pictures out of the queue that this scene has too far away. */
-static void drop_passed(void) {
-  for (Job *job = work.jobs, *next; job; job = next) {
-    next = job->next;
-    if (!job->prepared && job->pass != store.pass) {
-      job_cancel(job);
-    }
-  }
-}
-
 void gpu_pictures_end(const App *app) {
   for (int i = 0; !store.ahead && i < app->nimage; i++) {
     const AppImage *image = &app->image[i];
@@ -1311,7 +1334,7 @@ void gpu_pictures_end(const App *app) {
     }
   }
   if (!store.ahead) {
-    drop_passed();
+    prune_jobs(OUT_OF_REACH);
   }
   store.capturing = 0;
   store.glides = NULL;
@@ -1366,10 +1389,6 @@ void gpu_pictures_close(void) {
   work.jobs = NULL;
   work.passed = 0;
   pthread_mutex_unlock(&work.lock);
-  while (jobs) {
-    Job *job = jobs;
-    jobs = job->next;
-    job_free(job);
-  }
+  free_jobs(jobs);
   memset(&store, 0, sizeof store);
 }

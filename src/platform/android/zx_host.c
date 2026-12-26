@@ -43,7 +43,7 @@
 #ifdef ZIRAN_ANDROID_RUNNER
 #include "zx/launch.h"
 #include "zx/image.h"
-#include "../../../modules/json/host.h"
+#include "platform/launch_json.h"
 #endif
 
 /* Opt in at native compile time; disabled builds make no timing calls. */
@@ -651,12 +651,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
 static ZxValue run_step(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   if (n == 2) {
-    ZiranJsonHostResult input = ziran_json_host_read(r, args[1]);
-    if (input.error) {
-      zx_error("invalid Android export arguments at %zu: %s", input.offset,
-               input.error);
-    }
-    zx_launch_call(r, args[0], input.value);
+    zx_launch_call_json(r, args[0], args[1]);
   } else if (n == 1) {
     zx_start(r);
   }
@@ -665,12 +660,8 @@ static ZxValue run_step(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
   }
   if (r->program.view < 0 && !zx_async_pending(r)) {
     ZxValue result = zx_launch_result(r);
-    if (result.type != ZX_VOID && n != 1) {
-      ZiranJsonHostResult output = ziran_json_host_write(r, result);
-      if (output.error) {
-        zx_error("cannot encode Android export result: %s", output.error);
-      }
-      return output.value;
+    if (n != 1) {
+      return zx_launch_json(r, result);
     }
   }
   return zx_void();
@@ -1112,8 +1103,8 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimePointer(
 
 /* Callable by the UI thread, before it hands the touch over. PRESS is the time of a
  * finger that comes down, or 0. */
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeTouchWaiting(
-    JNIEnv *env, jobject self) {
+JNIEXPORT jboolean JNICALL
+Java_com_ziran_app_ZxActivity_runtimeTouchWaiting(JNIEnv *env, jobject self) {
   (void)env;
   (void)self;
   return input_waiting() ? JNI_TRUE : JNI_FALSE;

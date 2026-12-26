@@ -7,6 +7,8 @@ The owner plan is `/home/wao/plans/ziran/Compiler speedup.md`.
 
 ## Latest evidence
 
+[Caching property declarations](held-property.md) skipped 88,336 lookups on Breeze and none on Practice. Rejected after Practice slowed by 9.65%.
+
 [Resolved name reads](held-reads.md) cut replay block requests by 21.1% on Breeze and 20.1% on Practice. Cold medians changed by −4.95% and +0.78% respectively. Median process peak RSS rose slightly on both.
 
 [Held-type propagation](held-lazy.md) eliminated 23,512 type allocations on Breeze and 9,125 on Practice. Earlier [compact type records](type-layout.md) reduced aligned type size to 208 bytes. These cold comparisons use separate inputs. Timing remains inconclusive.

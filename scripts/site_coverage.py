@@ -60,6 +60,7 @@ SUITES = {
     "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Paired @supports queries test valid and invalid declarations and selectors. Media queries check recognition independently of device settings. Query results do not establish rendering support."),
     "react": ("React", "React API", "The inventory covers React production exports and component members, JSX and compiler runtimes, and the React DOM main, client, server, static and test utility entries. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
     "react-native": ("React Native", "React Native API", "The inventory covers every export and declared member of the pinned React Native package, including component props, style properties and event types. The same TypeScript cases run on React Native\u2019s own JavaScript, with stand-ins for its Android host, and as a compiled ZX application in a private Linux window. Each answer must be identical. Cases cover animation, gestures, styles, events and platform services. Component props and types without a case stay Untested. Visual output and iOS services are outside this measurement."),
+    "x-charts": ("MUI X Charts", "MUI X Charts API", "The inventory tracks public exports from the pinned @mui/x-charts entry. Chromium compares chart geometry, text and colors from the same TSX inputs using upstream MUI X Charts and Ziran. Each passing row covers the recorded examples only."),
     "mui": ("MUI", "Material UI API", "The inventory covers all public exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior."),
     "cui": ("CUI", "CUI headers and bindings", "The inventory includes the pinned ziran/cui binding and upstream CUI functions, macros, types, fields and constants. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. Unbound upstream functions remain untested."),
     "re": ("re", "re", "Pinned CPython 3.13 re public exports, Pattern and Match methods backed by a single 100% portable C99 engine under modules/python-re/re.c. Cases compare Python, TypeScript, Lua and C callers on ZX and native executables against CPython."),
@@ -188,7 +189,7 @@ GROUPS = {
     'networking': ('Networking', ('requests', 'ip', 'tcpip', *site_network_text.GROUPS['networking'])),
     'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
     'ui': ('UI', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter',
-                  'love', 'libgdx', 'react', 'react-native', 'react-dom', 'mui', 'html', 'css')),
+                  'love', 'libgdx', 'react', 'react-native', 'react-dom', 'mui', 'x-charts', 'html', 'css')),
     'languages': ('Languages', ('c', 'javascript', 'typescript', 'python', 'java', 'kotlin', 'lua')),
     'system': ('System & platforms', ('argparse', 'android', 'android-ndk', 'linux', 'windows')),
 }
@@ -206,7 +207,7 @@ REFERENCE_TAGS = {
     'lua': 'Lua', 'libgdx': 'libGDX', 'raygui': 'raygui', 'direct2d': 'Direct2D',
     'raylib': 'raylib', 'love': 'LÖVE', 'xterm': 'xterm.js', 'marked': 'Marked',
     'three': 'three.js', 'html': 'HTML', 'css': 'CSS', 'react': 'React',
-    'react-native': 'React Native', 'react-dom': 'React DOM', 'mui': 'MUI', 'cui': 'CUI',
+    'react-native': 'React Native', 'react-dom': 'React DOM', 'mui': 'MUI', 'x-charts': 'MUI X', 'cui': 'CUI',
     're': 'Python', 'pathlib': 'Python', 'collections': 'Python', 'datetime': 'Python',
     'struct': 'Python', 'random': 'Python', 'requests': 'Python', 'numpy': 'NumPy',
     'itertools': 'Python', 'argparse': 'Python', 'tkinter': 'Tcl/Tk',
@@ -528,7 +529,7 @@ def capture(name):
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
         directories += ["tools/runner", "tools/web"]
         paths.add("tools/native-env")
-    if name in {"raylib", "raygui", "typescript", "react"}:
+    if name in {"raylib", "raygui", "typescript", "react", "x-charts"}:
         # Browser probes load the installed driver at run time.
         paths.update(str(p.relative_to(ROOT)) for p in
                      (ROOT / "node_modules/playwright-core/lib").rglob("*") if p.is_file())
@@ -555,10 +556,10 @@ def capture(name):
         paths.update(python_library_sources())
     if name == "javascript":
         directories.append("tests/coverage/conformance")
-    if name in {"html", "react", "typescript"}:
+    if name in {"html", "react", "typescript", "x-charts"}:
         # The compiler builds the shared parser through src/ui/html wrappers.
         directories.append("modules/text/html")
-    if name in {"react", "typescript"}:
+    if name in {"react", "typescript", "x-charts"}:
         paths.add("node_modules/playwright-core/browsers.json")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
@@ -608,7 +609,7 @@ def capture(name):
         directories += ["src/compiler", "src/zx", "src/ui/html", "modules/three", "modules/host"]
         paths.update(["modules/ui/components.h", "tools/compiler-cache.py",
                       "node_modules/three/build/three.module.js", "node_modules/three/build/three.core.js"])
-    elif name in {"react", "react-native", "mui", "cui"}:
+    elif name in {"react", "react-native", "mui", "x-charts", "cui"}:
         paths.add("tools/compiler-cache.py")
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/compiler", "src/zx",
@@ -619,6 +620,10 @@ def capture(name):
         else:
             paths.add("modules/ui/components.h")
             directories += ["tests/coverage/components", "modules/react"]
+        if name == "x-charts":
+            directories.append("modules/charts")
+            paths.update({"tests/coverage/freeze.ts", "tests/coverage/native.ts"})
+            paths.add("node_modules/@mui/x-charts/index.mjs")
         if name == "mui":
             directories.append("modules/mui")
         if name == "react-native":
@@ -792,6 +797,7 @@ API_DOCS = {
     'react-dom': 'https://react.dev/reference/react-dom',
     'react-dom/client': 'https://react.dev/reference/react-dom/client',
     'mui': 'https://mui.com/material-ui/all-components/',
+    'x-charts': 'https://mui.com/x/api/charts/',
     'love': 'https://love2d.org/wiki/love',
     'libgdx': 'https://javadoc.io/doc/com.badlogicgames.gdx/gdx/{version}/index.html',
     'three': 'https://threejs.org/docs/',
@@ -1996,6 +2002,8 @@ def section(name, suite, measured):
         freeze = measured["freeze"]
         frozen_inputs = ("the compiler, interpreter, Three module, probe image, reference observations, native runtime and headers"
                          if name == "three" else "the compiler, interpreters, reference bundles, native runtime and headers")
+        if name == "x-charts":
+            frozen_inputs = "the compiler used for chart builds"
         if name == "xml":
             frozen_inputs = "the compiler and XML reference observations"
         sampling += ('<details><summary>Validated frozen execution artifacts</summary>'
@@ -2126,6 +2134,7 @@ def validated_capture(suite):
         "ip": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
         "json": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
         "xml": {"compiler", "reference"},
+        "x-charts": {"compiler", "reference"},
         "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime",
                        "native_headers", "zx-html.so", "web_worker", "web_module", "web_wasm"},
         "python": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-http.so"},

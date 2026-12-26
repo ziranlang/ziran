@@ -366,12 +366,16 @@ class CoverageEvidenceTest(unittest.TestCase):
             site.validated_capture(suite)
 
     def test_html_and_react_capture_shared_parser(self):
-        for name in ('html', 'react'):
+        for name in ('html', 'react', 'x-charts'):
             with self.subTest(name=name):
                 paths = {item['path'] for item in site.capture(name)['inputs']}
                 required = {'modules/text/html/document.c', 'modules/text/html/reflected_strings.h'}
                 self.assertFalse(required - paths)
-                if name == 'react':
+                if name == 'x-charts':
+                    required = {'modules/charts/chart.c', 'tests/coverage/components/browser.ts',
+                                'tests/coverage/freeze.ts', 'node_modules/@mui/x-charts/index.mjs'}
+                    self.assertFalse(required - paths)
+                if name in ('react', 'x-charts'):
                     self.assertIn('node_modules/playwright-core/browsers.json', paths)
                     self.assertTrue(any(p.startswith('node_modules/playwright-core/lib/') for p in paths))
 

@@ -529,6 +529,20 @@ static void glide_checks(void) {
   /* An element that holds the finger gives it to the list only when it says so and the
    * list moves that way. */
   assert(inner->y == inner->max_y);
+  /* Android can coalesce the first moves until the finger is already
+   * outside the inner viewport. A yielded drag belongs to the pressed list. */
+  n = node("yields");
+  int press_x = n->x + 10, press_y = n->y + 150;
+  assert(zx_ui_touch_down_on_frame(press_x, press_y));
+  zx_ui_pointer_move(press_x, press_y + 2);
+  assert(zx_ui_pointer_yield(press_x, press_y + 100, 0, 10));
+  zx_ui_pan(0, -90);
+  assert(inner->y == inner->max_y - 90 && outer->y == 0);
+  zx_ui_pan_end(0, 0, 10, 1);
+  zx_ui_pointer_up(press_x, press_y + 100, 0);
+  inner->y = inner->max_y;
+  zx_ui_update();
+
   n = node("yields");
   assert(zx_ui_pointer_down(n->x + 10, n->y + 150, "touch"));
   assert(!zx_ui_pointer_yield(n->x + 40, n->y + 150, 30, 0));

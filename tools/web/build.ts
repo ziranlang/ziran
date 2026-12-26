@@ -274,7 +274,7 @@ export async function buildWeb(
     await build({
       absWorkingDir: root,
       stdin: {
-        contents: `import {install} from './tools/runner/web.ts';
+        contents: `import {install} from './zx-runner/web.ts';
           install(async (...args) => (await import('./guest.js')).open(...args));`,
         resolveDir: root
       },

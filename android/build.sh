@@ -52,8 +52,8 @@ if [ "$RUNNER" = 1 ]; then
         echo 'The document runner requires ZIRAN_ANDROID_EXECUTION=runner' >&2
         exit 1
     fi
-    ZIRAN_ANDROID_PACKAGE=org.ziranlang.runner
-    ZIRAN_ANDROID_MANIFEST=android/runner/AndroidManifest.xml
+    ZIRAN_ANDROID_PACKAGE=${ZIRAN_ANDROID_PACKAGE:-org.ziranlang.runner}
+    ZIRAN_ANDROID_MANIFEST=zx-runner/android/AndroidManifest.xml
 fi
 # Resolve the owning project exactly as the driver does, including modules.
 PROJECT=$(dirname "$(realpath "$APP")")
@@ -405,7 +405,9 @@ fi
 # keep their original artwork out of both the APK and the runtime image.
 if [ -z "$RES" ] && grep -Fq 'android:icon="@drawable/icon"' "$MANIFEST"; then
     RES=$BUILD/launcher-res
-    ./ziran icons "$PROJECT/assets/icon.png" -o "$RES"
+    icon=$PROJECT/assets/icon.png
+    if [ "$RUNNER" = 1 ]; then icon=site/assets/logo-capybara.png; fi
+    ./ziran icons "$icon" -o "$RES"
 fi
 rm -rf "$BUILD/start-res"
 if [ "$RUNNER" != 1 ]; then
@@ -886,7 +888,7 @@ if [ "${ZIRAN_ANDROID_INPUT_TIMING:-0}" = 1 ]; then
     echo "$BUILD/InputTiming.java" >>"$BUILD/java-sources"
 fi
 if [ "$RUNNER" = 1 ]; then
-    echo android/runner/RunnerActivity.java >>"$BUILD/java-sources"
+    echo zx-runner/android/RunnerActivity.java >>"$BUILD/java-sources"
 fi
 sed '/^$/d' "$BUILD/services.java" >>"$BUILD/java-sources"
 # Most edits leave the Java sources alone. The key covers their contents, both

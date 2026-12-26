@@ -18,6 +18,7 @@ LDLIBS ?= -lm -lX11 -lXft -lXrender -lXrandr -lfontconfig -lsqlite3
 SQLITE_HOME ?= $(HOME)/.local/sqlite3
 comma := ,
 CPPFLAGS += $(if $(wildcard $(SQLITE_HOME)/include/sqlite3.h),-I$(SQLITE_HOME)/include)
+HOST_LDFLAGS := $(LDFLAGS)
 LDFLAGS += $(if $(wildcard $(SQLITE_HOME)/lib/libsqlite3.so),-L$(SQLITE_HOME)/lib -Wl$(comma)-rpath$(comma)$(SQLITE_HOME)/lib)
 
 HDRS := src/app.h src/platform.h src/bundle_internal.h src/bundle_format.h src/elements.h src/accessibility.h src/ui/text_input.h src/platform/x11/clipboard.h
@@ -259,13 +260,16 @@ $(BUILD_DIR)/ziran-ui: $(ZX_WINDOW_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) | 
 	@mkdir -p $(BUILD_DIR)
 	$(STEADY) $(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o "$(PARTIAL)" $(ZX_WINDOW_SRCS) $(ZX_VIEW_LIBS) && $(PUBLISH)
 
+# Redistributable Linux hosts must never search the build user's home.
+$(BUILD_DIR)/zx-view.so $(BUILD_DIR)/zx-data.so: private LDFLAGS := $(HOST_LDFLAGS)
+$(BUILD_DIR)/zx-view.so: private LDLIBS := $(subst -lsqlite3,-l:libsqlite3.so.0,$(LDLIBS))
 $(BUILD_DIR)/zx-view.so: src/zx/provider_abi.c $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 	@mkdir -p $(BUILD_DIR)
 	$(STEADY) $(CC) $(ZX_VIEW_FLAGS) -fPIC -shared -o "$(PARTIAL)" src/zx/provider_abi.c $(filter-out $(ZX_POSIX_HOST),$(ZX_UI_HOST)) $(ZX_VIEW_LIBS) && $(PUBLISH)
 
 $(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/platform/posix/data.c src/data.h $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(STEADY) $(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o "$(PARTIAL)" $(filter %.c,$^) -lsqlite3 -lm && $(PUBLISH)
+	$(STEADY) $(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o "$(PARTIAL)" $(filter %.c,$^) -l:libsqlite3.so.0 -lm && $(PUBLISH)
 
 ZX_PACK_MODULES := modules/math modules/json modules/host
 ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) src/compiler/core/arena.c src/compiler/core/strings.c src/compiler/core/source.h src/compiler/core/frontend.h src/compiler/codegen/emit.h src/compiler/codegen/zx01.c src/compiler/codegen/inline_number.h src/compiler/codegen/word_range.h $(ZX_HEADERS)
@@ -369,18 +373,10 @@ $(BUILD_DIR)/libzx.a: $(ZX_PORTABLE) src/zx/launch.h $(ZX_HEADERS) Makefile zx-r
 	done; \
 	$(AR) rcs "$$dir/libzx.a" "$$dir"/*.o; mv -f "$$dir/libzx.a" "$@"
 
-.PHONY: runner runner-web runner-android runner-windows runner-core runner-portable
+.PHONY: runner-core runner-portable
 runner-portable: $(BUILD_DIR)/libzx.a
 runner-core: $(BUILD_DIR)/zx-core
-runner: $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx-html.so $(BUILD_DIR)/zx-view.so $(BUILD_DIR)/zx-data.so $(BUILD_DIR)/zx-modules.so $(ZX_SERVICES)
-runner-windows: $(BUILD_DIR)/ziran-run.exe
-runner-web: RUNNER_PROFILE ?= tools/runner/web-providers.tsx
-runner-android: RUNNER_PROFILE ?= tools/runner/providers.tsx
-runner-web:
-	python3 tools/zx-opcodes.py --check
-	ZIRAN_WEB_RUNNER=1 ./ziran build $(RUNNER_PROFILE) --target web -o $(BUILD_DIR)/zx-runner
-runner-android:
-	ZIRAN_ANDROID_RUNNER=1 ZIRAN_ANDROID_APK=$(abspath $(BUILD_DIR)/zx-runner.apk) sh android/build.sh build $(RUNNER_PROFILE)
+-include zx-runner/hosts.mk
 
 $(BUILD_DIR)/zx_embed.a: src/zx_embed.c src/zx_embed.h Makefile
 	@mkdir -p $(BUILD_DIR)
@@ -414,7 +410,7 @@ install-cli: ziran
 	@set -e; launcher=$$(mktemp); trap 'rm -f "$$launcher"' EXIT; \
 	printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/ziran" "$$@"' > "$$launcher"; \
 	install -Dm755 "$$launcher" "$(BINDIR)/ziran"; \
-	install -Dm755 "$$launcher" "$(BINDIR)/zx"; \
+	if ! test -L "$(BINDIR)/zx"; then install -Dm755 "$$launcher" "$(BINDIR)/zx"; fi; \
 	printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/zx2exe" "$$@"' > "$$launcher"; \
 	install -Dm755 "$$launcher" "$(BINDIR)/zx2exe"
 endif

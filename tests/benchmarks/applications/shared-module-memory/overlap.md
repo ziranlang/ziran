@@ -45,3 +45,24 @@ Both pairs had zero additional identical-image bytes, zero matching complete ali
 Workbook's app and guest entries retained 1,591 and 1,637 functions. JavaScript math leads with 170,088 bytes before group padding, followed by JavaScript JSON with 104,156 and parent handling with 74,668. Formula references contribute 60,420, the toolbar 28,508 and CSV 25,344. Math alone retained 120 versus 161 functions. Entry differences and dead-code selection matter even before relocation. The comparison cannot assign every remaining mismatch to inlining or flags. Explorer and Kanban pin the same UI and text revisions but only 24 functions matched after normalization. Neither retained `text/text.c` under that name.
 
 `overlap_review.py` independently reconstructs accepted checkpoint sums from raw paired rollups. It checks duplicate identities, phases, exit status, swap, rejected pairs and input consistency. It scans strings for paths, addresses and sensitive markers, requires document digests and reproduces 10,000 paired median resamples with seed 28467. Exploratory B-only results accepted 8 of 9 pairs. Idle median savings were 1,241 KiB with a 95% interval from −2,884 to 2,484 KiB. This comparison tests eager versus borrowed loading in one host. It cannot establish cross-image sharing.
+
+## First-frame attribution and stopping decision
+
+Use `baseline_pilot.py` from phase 01 for disposable HOME, Xvfb, the spreadsheet fixture and clean window closure. Keep these diagnostics outside timing and PSS campaigns.
+
+```sh
+d=tests/benchmarks/applications/shared-module-memory
+python3 -B "$d/overlap_profile.py" ../kryon/workbook/build/workbook.zx ../waozi/werkzeug/build/workbook.zx.bin
+python3 -B "$d/overlap_profile.py" build/overlap-explorer.zx build/overlap-kanban.zx
+```
+
+The profiles cover launch through window closure after the first nonblank frame. Entry counts come from the independent `ZIRAN_EXECUTION_PROFILE` table. The bounded span log dropped 16,521 Kanban events, so it cannot support call-count conclusions. The execution table continues counting beyond that limit. Heap counters are cumulative allocation diagnostics. They do not measure live bytes.
+
+| Pair | Entered functions | Potential matches | Gross bytes | Bindings | Metadata | Padding | Net bytes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Workbook and eager guest | 420 and untraced | 350 | 251,452 | 34,112 | 2,800 | 3,796 | 210,744 |
+| Explorer and Kanban | 410 and 500 | 19 | 6,288 | 744 | 152 | 1,752 | 3,640 |
+
+The main comparison replays the captured Workbook set against all 1,637 guest functions because the embedded loader decodes eagerly. No guest execution count is available. Both code sets are resident together in the probe. Live concurrent PSS comes separately from the phase 01 ledger. The toolbar leads this workload at 20,660 bytes before padding, followed by layout at 19,248, JavaScript parent handling at 18,748, grid cells at 18,592 and formula references at 12,532.
+
+`results/overlap/baseline.json` reconciles both image digests, page size, aligned count and accepted idle rollups against the phase 01 mapping sums plus recorded residuals. Three accepted runs per launch order gave median combined PSS of 281,025 KiB for AB and 285,022 KiB for BA. Their ranges were 3,904 and 2,360 KiB. All six have common file backing for libspreadsheet, libgoffice and graphics libraries. Preserve those mappings. The main full sweep's 868 KiB potential is smaller than either observed range. Stop this cross-image route for these workloads. The second pair offers about one page even with every body decoded. Neither estimate justifies a new sharing service. Heap and anonymous mappings dominate the ledger, but it cannot establish how much is document data.

@@ -26,6 +26,8 @@ def build_production(work, revision):
     sdk = work / 'production'
     archive(ROOT, sdk, revision, 'src', 'tools', 'types', 'Makefile', 'VERSION', 'LICENSE')
     pins = {path: pinned(revision, path) for path in ('zx-runtime', 'spec/zx-spec', 'src/compiler')}
+    if (sdk / 'src/zx/main.c').is_symlink():
+        pins['zx-runner'] = pinned(revision, 'zx-runner')
     for path, sha in pins.items():
         archive(ROOT / path, sdk / path, sha)
     lock = json.loads(sp.check_output(['git', '-C', ROOT / 'src/compiler', 'show',

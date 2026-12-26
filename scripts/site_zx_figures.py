@@ -41,7 +41,8 @@ def compiler() -> Path:
 
 
 def run(*arguments) -> str:
-    result = subprocess.run([compiler(), *arguments], capture_output=True, text=True)
+    result = subprocess.run([compiler(), *arguments], capture_output=True, text=True,
+                            env={**os.environ, 'ZIRAN_ROOT': str(ROOT)})
     if result.returncode:
         raise SystemExit(f'ziran-compile {arguments[0]} failed: {result.stderr.strip()}')
     return result.stdout
@@ -122,6 +123,27 @@ class Image:
             self.read('Entry', 'view', lambda v: self.slot(v, 'view')),
         ))
         self.table('Locations', self.walk_locations)
+        features = int.from_bytes(self.data[12:16], 'little')
+        if features & 16:
+            self.table('Parents', self.walk_parents)
+        if features & 32:
+            self.table('Lines', self.walk_lines)
+
+    def walk_parents(self) -> None:
+        for _ in range(self.count('Parents', 'parent')):
+            self.read('Parents', 'kind', lambda n: f'kind {n}')
+            self.read('Parents', 'initializer', lambda n: f'init fn {n}')
+            self.read('Parents', 'base', lambda n: f'kind {n}' if n else 'none')
+            for _ in range(self.read('Parents', 'names', lambda n: plural(n, 'name'))):
+                self.read('Parents', 'name', self.text)
+
+    def walk_lines(self) -> None:
+        size = self.read('Lines', 'length', lambda n: plural(n, 'byte'))
+        for start in range(0, size, 4):
+            self.read('Lines', 'payload', 'source lines', min(4, size - start))
+        padding = (-size) % 4
+        if padding and self.read('Lines', 'padding', 'zero padding', padding):
+            raise SystemExit(f'{self.name}: nonzero line padding')
 
     def walk_text(self) -> None:
         for string in range(self.count('Text', NOUNS['Text'])):
@@ -274,7 +296,8 @@ class Image:
         spans = {name: (start, end) for name, start, end in self.tables}
         for section in info['sections']:
             parts = SECTIONS[section['name']]
-            span = (spans[parts[0]][0], spans[parts[-1]][1])
+            last = self.tables[-1][0] if parts[-1] == 'Locations' else parts[-1]
+            span = (spans[parts[0]][0], spans[last][1])
             if span != (section['offset'], section['offset'] + section['size']):
                 raise SystemExit(f'{self.name}: {section["name"]} spans {span}, inspect reports {section}')
         reported = [function['offset'] for function in info['functionTable']]

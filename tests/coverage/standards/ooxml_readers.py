@@ -138,6 +138,47 @@ def sample(name, key):
     elif key == 'table':
         cells = ''.join('<x:tc>' + paragraph(run(t)) + '</x:tc>' for t in ('A', 'B'))
         body, expected = f'<x:tbl><x:tr>{cells}</x:tr></x:tbl>', 'A\nB'
+    elif key in ('cr', 'noBreakHyphen', 'softHyphen', 'ptab'):
+        mark = {'cr': '\n', 'noBreakHyphen': '‑', 'softHyphen': '\u00ad', 'ptab': '\t'}[key]
+        attrs = ' x:alignment="left" x:relativeTo="margin" x:leader="none"' if key == 'ptab' else ''
+        body = paragraph(f'<x:r><x:t>A</x:t><x:{key}{attrs}/><x:t>B</x:t></x:r>')
+        expected = 'A' + mark + 'B'
+    elif key == 'hidden':
+        body = paragraph('<x:r><x:rPr><x:vanish/></x:rPr><x:t>secret</x:t></x:r>'
+                         '<x:r><x:rPr><x:vanish x:val="0"/></x:rPr><x:t>one</x:t></x:r>' + run('!'))
+        expected = 'one!'
+    elif key == 'field':
+        if word:
+            body = paragraph('<x:fldSimple x:instr="PAGE">' + run('17') + '</x:fldSimple>')
+        else:
+            body = paragraph('<d:fld id="{11111111-2222-3333-4444-555555555555}" type="slidenum">'
+                             '<d:t>17</d:t></d:fld>')
+        expected = '17'
+    elif key == 'instructions':
+        body = paragraph('<x:r><x:fldChar x:fldCharType="begin"/><x:instrText>AUTHOR</x:instrText>'
+                         '<x:fldChar x:fldCharType="separate"/><x:t>Ada</x:t>'
+                         '<x:fldChar x:fldCharType="end"/></x:r>')
+        expected = 'Ada'
+    elif key == 'rows':
+        rows = ''.join('<x:tr><x:tc>' + paragraph(run(t)) + '</x:tc></x:tr>' for t in ('top', 'bottom'))
+        body, expected = f'<x:tbl>{rows}</x:tbl>', 'top\nbottom'
+    elif key in ('bullet', 'marker'):
+        marker, visible = ('•', '•') if key == 'bullet' else ('&amp;', '&')
+        body = paragraph(f'<d:pPr><d:buChar char="{marker}"/></d:pPr>' + run('item')) + body
+        expected = visible + ' item\none'
+    elif key in ('slide-cells', 'slide-rows'):
+        def row(*labels):
+            cells = ''.join('<d:tc><d:txBody><d:bodyPr/>' + paragraph(run(t)) + '</d:txBody></d:tc>'
+                            for t in labels)
+            return f'<d:tr h="1000">{cells}</d:tr>'
+
+        rows = row('left', 'right') if key == 'slide-cells' else row('top') + row('bottom')
+        grid = '<d:gridCol w="1000"/>' * (2 if key == 'slide-cells' else 1)
+        table = (f'<s:graphicFrame><d:graphic><d:graphicData uri="{TRANS}drawingml/2006/table">'
+                 f'<d:tbl><d:tblGrid>{grid}</d:tblGrid>{rows}</d:tbl></d:graphicData></d:graphic></s:graphicFrame>')
+        return table, 'left\nright' if key == 'slide-cells' else 'top\nbottom'
+    elif key in ('bad-reference', 'missing-id', 'missing-list'):
+        expected = None
     elif key == 'shapes':
         return shape(body) + shape(paragraph(run('two'))), 'one\ntwo'
     elif key == 'order':
@@ -160,9 +201,17 @@ OPC = {
 }
 
 
-def package(name, key, strict):
+def package(name, key, strict, declaration=False):
     body, expected = sample(name, 'strict' if key in OPC else key)
     word = name == 'docx'
+    # Also exercise boundaries around the construct when the Transitional
+    # single-part example already belongs to a reader contract.
+    if declaration and not strict and key in COMMON | SPECIFIC[name]:
+        if word:
+            body += '<x:p><x:r><x:t>tail</x:t></x:r></x:p>'
+        else:
+            body += '<s:sp><s:txBody><d:bodyPr/><d:p><d:r><d:t>tail</d:t></d:r></d:p></s:txBody></s:sp>'
+        expected = expected.replace('\f', '\ntail\f') + '\ntail'
     base, year = (STRICT, '/') if strict or key == 'strict' else (TRANS, '/2006/')
     rel = base + 'officeDocument' + year + 'relationships'
     language = 'wordprocessingml' if word else 'presentationml'
@@ -205,6 +254,12 @@ def package(name, key, strict):
         parts[f'{folder}/_rels/{filename}.rels'] = relationships(''.join(links))
         xml = (f'<s:presentation xmlns:s="{ns}" xmlns:r="{rel}"><s:sldIdLst>'
                + ''.join(ids) + '</s:sldIdLst></s:presentation>')
+        if key == 'bad-reference':
+            xml = xml.replace('r:id="r1"', 'r:id="unknown"')
+        elif key == 'missing-id':
+            xml = xml.replace(' id="256"', '')
+        elif key == 'missing-list':
+            xml = xml.replace('s:sldIdLst', 's:extLst')
     if key != 'missing':
         parts[main] = xml[:-1] if key == 'malformed' else xml
     parts['[Content_Types].xml'] = (
@@ -227,8 +282,8 @@ def package(name, key, strict):
     return raw, expected
 
 
-# Each strict case changes a specific construct relative to the one-run baseline.
-STRICT_CASES = {
+# Exercise the same isolated construct with each edition’s own namespace URIs.
+XML_CASES = {
     'docx': {
         'text': 'wml.xsd/EG_RunInnerContent/element:t',
         'paragraphs': 'wml.xsd/EG_ContentBlockContent/element:p',
@@ -236,6 +291,15 @@ STRICT_CASES = {
         'break': 'wml.xsd/EG_RunInnerContent/element:br',
         'tab': 'wml.xsd/EG_RunInnerContent/element:tab',
         'deleted': 'wml.xsd/EG_RunInnerContent/element:delText',
+        'cr': 'wml.xsd/EG_RunInnerContent/element:cr',
+        'ptab': 'wml.xsd/EG_RunInnerContent/element:ptab',
+        'noBreakHyphen': 'wml.xsd/EG_RunInnerContent/element:noBreakHyphen',
+        'softHyphen': 'wml.xsd/EG_RunInnerContent/element:softHyphen',
+        'hidden': 'wml.xsd/EG_RPrBase/element:vanish',
+        'field': 'wml.xsd/EG_PContent/element:fldSimple',
+        'instructions': 'wml.xsd/EG_RunInnerContent/element:instrText',
+        'link': 'wml.xsd/EG_PContent/element:hyperlink',
+        'rows': 'wml.xsd/EG_ContentRowContent/element:tr',
         'table': 'wml.xsd/EG_ContentCellContent/element:tc',
     },
     'pptx': {
@@ -244,6 +308,14 @@ STRICT_CASES = {
         'runs': 'dml-main.xsd/EG_TextRun/element:r',
         'break': 'dml-main.xsd/EG_TextRun/element:br',
         'shapes': 'pml.xsd/CT_GroupShape/element:sp',
+        'bullet': 'dml-main.xsd/EG_TextBullet/element:buChar',
+        'marker': 'dml-main.xsd/CT_TextCharBullet/attribute:char',
+        'field': 'dml-main.xsd/EG_TextRun/element:fld',
+        'slide-cells': 'dml-main.xsd/CT_TableRow/element:tc',
+        'slide-rows': 'dml-main.xsd/CT_Table/element:tr',
+        'bad-reference': 'shared-relationshipReference.xsd/attribute:id',
+        'missing-id': 'pml.xsd/CT_SlideIdListEntry/attribute:id',
+        'missing-list': 'pml.xsd/CT_Presentation/element:sldIdLst',
         'order': 'pml.xsd/CT_SlideIdList/element:sldId',
     },
 }
@@ -301,10 +373,15 @@ def execute(name, folder):
     results = []
     cases = [('reader/' + key, key, False) for key in COMMON | SPECIFIC[name]]
     cases += [('ecma2.zip/opc-relationships.xsd/' + key, key, False) for key in OPC]
-    cases += [('ecma1.zip/' + label, key, True) for key, label in STRICT_CASES[name].items()]
+    for edition, strict in [('ecma1.zip/', True), ('ecma4.zip/', False)]:
+        cases += [(edition + label, key, strict) for key, label in XML_CASES[name].items()]
+    fixtures = set()
     for feature, key, strict in cases:
-        raw, expected = package(name, key, strict)
+        raw, expected = package(name, key, strict, feature.startswith(('ecma1.', 'ecma4.')))
         artifacts[feature] = sha256(raw).hexdigest()
+        if artifacts[feature] in fixtures:
+            raise ValueError(f'{name}/{feature}: duplicate evidence package')
+        fixtures.add(artifacts[feature])
         run = subprocess.run([probe, name], input=raw, stdout=subprocess.PIPE, timeout=10)
         if run.returncode not in (0, 1) or (run.returncode and run.stdout):
             raise ValueError(f'{name}/{feature}: reader probe exited {run.returncode}')

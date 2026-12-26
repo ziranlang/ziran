@@ -442,10 +442,22 @@ static ZxValue text_size(ZxRuntime *r, ZxValue self, const ZxValue *args,
       2);
 }
 
+/* Closing a view detaches its callbacks, but its bindings live until the runtime
+ * is disposed. Only reuse our own bindings when the same runtime opens again. */
+static void prepare_binding(ZxRuntime *r, const char *name, ZxNative function) {
+  for (size_t i = 0; i < r->native_count; i++) {
+    const ZxNativeEntry *entry = &r->natives[i];
+    if (entry->function == function && entry->name && !strcmp(entry->name, name)) {
+      return;
+    }
+  }
+  zx_register_native(r, name, function);
+}
+
 void zx_ui_prepare(ZxRuntime *r) {
   /* The runner resolves cold native imports before the first frame. */
-  zx_register_native(r, "window.textSize", text_size);
-  zx_register_native(r, "window.detachPopover", detach_popover);
+  prepare_binding(r, "window.textSize", text_size);
+  prepare_binding(r, "window.detachPopover", detach_popover);
   r->viewport = ui_viewport;
   r->monitor_bounds = ui_monitor_bounds;
 #ifndef __EMSCRIPTEN__

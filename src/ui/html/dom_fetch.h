@@ -377,93 +377,7 @@ static ZxValue response_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *arg
                          headers_object(r, NULL, count > 1 ? args[1] : zx_void()));
 }
 
-/* Keep the reason outside the listener table's string keys. Only a live
- * signal has an undefined reason. An explicit null is a valid reason. */
-static ZxValue signal_state(ZxRuntime *r, ZxValue signal) {
-  ZxValue state = signal_data(r, signal);
-  if (state.type != ZX_ARRAY) {
-    dom_exception(r, "TypeError", "Illegal invocation");
-  }
-  return state;
-}
-
-static ZxValue abort_signal(ZxRuntime *r, ZxValue proto) {
-  ZxValue state = zx_array(r, (ZxValue[]){zx_void()}, 1);
-  ZxValue listeners = own_fields(r);
-  ZxValue slots[] = {listeners, events_of(r)[EVENTS_KEY], zx_utf8(r, "Object"), state};
-  zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), slots, 4);
-  ZxValue signal = with_state(r, "AbortSignal", listeners, proto);
-  put(r, signal, "onabort", zx_null());
-  return signal;
-}
-
-static ZxValue signal_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                             size_t count) {
-  (void)fn;
-  (void)count;
-  ZxValue reason = signal_state(r, args[1].heap->items[0]).heap->items[0];
-  if (args[0].type == ZX_BOOLEAN) {
-    return zx_truth(args[0]) ? zx_boolean(reason.type != ZX_VOID) : reason;
-  }
-  if (reason.type != ZX_VOID) {
-    zx_throw(r, reason);
-  }
-  return zx_void();
-}
-
-static ZxValue abort_reason(ZxRuntime *r, const ZxValue *args, size_t count) {
-  return count && args[0].type != ZX_VOID
-             ? args[0]
-             : dom_error(r, "AbortError", "signal is aborted without reason");
-}
-
-static ZxValue abort_signal_abort(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                  size_t count) {
-  ZxValue signal = abort_signal(r, fn.heap->items[0]);
-  signal_state(r, signal).heap->items[0] = abort_reason(r, args, count);
-  return signal;
-}
-
-static ZxValue controller_abort(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                size_t count) {
-  ZxValue signal = fn.heap->items[0], state = signal_state(r, signal);
-  if (state.heap->items[0].type == ZX_VOID) {
-    state.heap->items[0] = abort_reason(r, args, count);
-    dispatch_event(r, signal, new_event(r, "Event", "abort"));
-  }
-  return zx_void();
-}
-
-static ZxValue abort_controller(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                size_t count) {
-  (void)args;
-  (void)count;
-  ZxValue signal = abort_signal(r, fn.heap->items[0]);
-  ZxValue controller = zx_object(r, NULL, NULL, 0);
-  put(r, controller, "signal", signal);
-  put(r, controller, "abort", zx_native_closure(r, controller_abort, &signal, 1));
-  return controller;
-}
-
-static void init_signal_interface(ZxRuntime *r, ZxValue fields) {
-  ZxValue type = field(r, fields, "AbortSignal"), proto = field(r, type, "prototype");
-  put(r, type, "abort", zx_native_closure(r, abort_signal_abort, &proto, 1));
-  put(r, proto, "throwIfAborted",
-      receiver_function(r, signal_member, zx_void(), "throwIfAborted", 0));
-  for (int i = 0; i < 2; i++) {
-    ZxValue desc = zx_object(r, NULL, NULL, 0);
-    ZxValue prop[] = {proto, zx_utf8(r, i ? "aborted" : "reason"), desc};
-    put(r, desc, "get",
-        receiver_function(r, signal_member, zx_boolean(i),
-                          i ? "get aborted" : "get reason", 0));
-    put(r, desc, "configurable", zx_boolean(1));
-    put(r, desc, "enumerable", zx_boolean(1));
-    zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), prop, 3);
-  }
-  ZxValue controller = zx_native_closure(r, abort_controller, &proto, 1);
-  give_prototype(r, controller, zx_utf8(r, "AbortController"));
-  put(r, fields, "AbortController", controller);
-}
+#include "dom_abort.h"
 
 static ZxValue window_fetch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
@@ -480,8 +394,8 @@ static ZxValue window_fetch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       return zx_promise_reject(r, zx_promise_new(r),
                                dom_error(r, "TypeError", "Expected an AbortSignal"));
     }
-    if (data.heap->items[0].type != ZX_VOID) {
-      return zx_promise_reject(r, zx_promise_new(r), data.heap->items[0]);
+    if (data.heap->items[SIGNAL_REASON].type != ZX_VOID) {
+      return zx_promise_reject(r, zx_promise_new(r), data.heap->items[SIGNAL_REASON]);
     }
   }
   ZxValue method_value = requested ? field(r, options, "method") : zx_void();

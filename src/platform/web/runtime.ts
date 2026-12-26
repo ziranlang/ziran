@@ -398,6 +398,8 @@ export class Runtime extends PageHost<ZxProgram> {
   private linear?: LinearMemory;
   private readonly createRealm?: () => object;
   private shadowRealm?: ReturnType<typeof shadowRealmIntrinsic>;
+  // Each guest realm owns the prototypes installed by its ECMAScript modules.
+  private readonly libraryParents = Object.create(null);
   private objectPrototype = new Proxy(
     Object.create(null, Object.getOwnPropertyDescriptors(Object.prototype)),
     { setPrototypeOf: (_target, prototype) => prototype === null }
@@ -1460,7 +1462,7 @@ export class Runtime extends PageHost<ZxProgram> {
             name: { value: body.name, configurable: true },
             length: { value: length, configurable: true }
           });
-          keepFacts(wrapped, { name: wrapped.name, arity: publicArity });
+          keepFacts(wrapped, { name: wrapped.name, arity: publicArity, runtime: this });
           return wrapped;
         }
         case 184:
@@ -1533,6 +1535,15 @@ export class Runtime extends PageHost<ZxProgram> {
         case 104: {
           if (typeof args[0] === "number" && args.length === 1) {
             return this.parents?.get(args[0]) ?? null;
+          }
+          if (args[0] === "LibraryParents") {
+            if (args.length === 1) {
+              return this.libraryParents;
+            }
+            if (args.length === 2 && typeof args[1] === "function") {
+              const owner = factsOf(args[1])?.runtime;
+              return owner instanceof Runtime ? owner.libraryParents : undefined;
+            }
           }
           if (args[0] === "PropertyKey" && (args.length === 2 || args.length === 3)) {
             if (args.length === 3 && args[2] == null) {

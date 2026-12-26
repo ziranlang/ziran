@@ -34,6 +34,7 @@ def fixtures():
     for method,args in [('get','-1'),('set','9,"bad"'),('insert','-1,"bad"'),('removeIndex','9')]:
         signature=method+('(int,java.lang.Object)' if method in ['set','insert'] else '(int)')
         rows.append((signature,base+f'try {{ a.{method}({args}); return -1; }} catch(Exception e) {{ return a.size; }}'))
+    rows.append(('get(int)', 'Array<String> words = new Array<String>(); words.add("typed"); return words.get(0);'))
     for sig,body in rows:yield OWNER,sig,body
 
 
@@ -46,6 +47,7 @@ def helpers(language):
     for i,(_,_,body) in enumerate(fixtures()):
         if language=='java':output.append(f'static Object objectArrayCase{i}() {{ {body} }}')
         else:
+            body=body.replace('Array<String> words =', 'const words: GdxArray<string> =')
             body=re.sub(r'new String\[\]\{([^}]*)\}',r'[\1]',body)
             body=re.sub(r'new Array<[^>]+>\(', 'new GdxArray(',body)
             body=body.replace('Array.with(', 'GdxArray.with(').replace('Object[] items=', 'let items=').replace('var ','let ').replace('catch(Exception e)','catch(e)')

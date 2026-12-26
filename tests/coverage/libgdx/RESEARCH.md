@@ -103,3 +103,23 @@ Full runs capture the actual coverage input hashes before execution and require
 the same hashes afterward. The standalone JSON retains that capture so the
 same measured cases can populate a focused site report without rerunning or
 changing case IDs. A changed input rejects the measurement.
+
+The interpolation probes compare all 44 preset fields by evaluating each curve
+on both sides of its midpoint and at the endpoints. They check alias identity,
+custom constructors, invalid counts, changes to caller-owned bounce arrays,
+range mapping and mutations returned by `Vector2` and `Vector3`. The abstract
+constructor and unprobed class declarations still count as untested.
+
+The Apache-2.0 [Interpolation.java](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Interpolation.java)
+source in the 1.14.2 source JAR specifies the polynomial coefficients, bounce
+tables, float boundaries and elastic phases. The C99 adapter reuses the existing
+`MathUtils` sine index and portable math core for roots and powers. Generic
+libm functions alone do not implement the table indexing or those presets.
+The vector adapters reuse their existing linear interpolation paths.
+
+The statistics adapters follow the Apache-2.0 `WindowedMean.java` and
+`FloatCounter.java` from the same source JAR. Portable ZX arrays and C99 math
+provide sample storage and square roots. The adapter preserves upstream float
+accumulation order, delayed reporting, mutable counter fields and the positive
+`Float.MIN_NORMAL` starting bound for the maximum. Cases compare wrapped and
+partial samples, reset, copied output, invalid sizes and disabled windows.

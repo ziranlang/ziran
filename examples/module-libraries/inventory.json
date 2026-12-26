@@ -622,6 +622,27 @@
     "example": true
   },
   {
+    "module": "javascript/date-fns",
+    "source": "javascript/date-fns.c",
+    "package": "ziran/javascript",
+    "entry": "date-fns",
+    "example": true
+  },
+  {
+    "module": "javascript/dayjs",
+    "source": "javascript/dayjs.c",
+    "package": "ziran/javascript",
+    "entry": "dayjs",
+    "example": true
+  },
+  {
+    "module": "javascript/luxon",
+    "source": "javascript/luxon.c",
+    "package": "ziran/javascript",
+    "entry": "luxon",
+    "example": true
+  },
+  {
     "module": "javascript/console",
     "source": "javascript/console.c",
     "package": "ziran/javascript",

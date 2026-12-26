@@ -9,6 +9,21 @@ FIXTURES = {name: ['examples/module-libraries/javascript-realm.ts']
 FIXTURES['javascript/console'] = ['examples/module-libraries/javascript-console.ts']
 
 CASES = {
+    'javascript/date-fns': [
+        ('base = m.parseISO("2024-01-31")', None),
+        ('m.format(m.addMonths(base, 1), "yyyy-MM-dd")', '2024-02-29'),
+        ('m.format(base, "yyyy-MM-dd")', '2024-01-31'),
+    ],
+    'javascript/dayjs': [
+        ('base = m.dayjs("2024-01-31")', None),
+        ('base.add(1, "month").format("YYYY-MM-DD")', '2024-02-29'),
+        ('base.date()', 31),
+    ],
+    'javascript/luxon': [
+        ('base = m.DateTime.fromISO("2024-01-31", {"zone": "utc"})', None),
+        ('base.plus({"months": 1}).toISODate()', '2024-02-29'),
+        ('base.day', 31),
+    ],
     'javascript/console': [
         ('m.getConsole() == fixture("javascript-console.ts", "consoleNamespace")', True),
         ('m.formatConsole(fixture("javascript-console.ts", "consoleInput"))', "answer: { x: [ 1, 'two' ] }"),

@@ -8,6 +8,8 @@ public class ViewSizing {
     static void sample(int desired, int size, int mode, int state) {
         int spec = MeasureSpec.makeMeasureSpec(size, mode);
         System.out.println(spec);
+        System.out.println(MeasureSpec.toString(spec));
+        System.out.println(View.getDefaultSize(desired, spec));
         System.out.println(getMode(spec));
         System.out.println(android.view.View.MeasureSpec.getSize(spec));
         System.out.println(View.resolveSize(desired, spec));

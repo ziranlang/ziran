@@ -21,7 +21,7 @@ function run(command: string, args: string[]) {
   });
 }
 
-function compare(probe: string) {
+function compare(probe: string, count: number) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-view-"));
   const image = path.join(directory, `${probe}.zx`);
   const worker = path.join(directory, "portable.mjs");
@@ -38,7 +38,15 @@ function compare(probe: string) {
       directory,
       probe
     ]);
-    if (!/^(?:-?\d+\n){51}$/.test(reference)) {
+    const lines = reference.trimEnd().split("\n");
+    if (
+      lines.length !== count ||
+      !lines.every((line) =>
+        /^(-?\d+|MeasureSpec: (UNSPECIFIED|EXACTLY|AT_MOST|-1073741824) \d+)$/.test(
+          line
+        )
+      )
+    ) {
       throw Error(`Unexpected Moto API 28 output ${JSON.stringify(reference)}`);
     }
     freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker);
@@ -54,12 +62,12 @@ function compare(probe: string) {
           `${name} differs from Moto API 28\nExpected\n${reference}Actual\n${output}`
         );
       }
-      console.log(`${name} matched all 51 Moto API 28 ${probe} results`);
+      console.log(`${name} matched all ${count} Moto API 28 ${probe} results`);
     }
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 }
 
-compare("PackedColor");
-compare("ViewSizing");
+compare("PackedColor", 51);
+compare("ViewSizing", 67);

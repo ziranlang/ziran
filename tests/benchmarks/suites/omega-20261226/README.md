@@ -1,8 +1,8 @@
 # Omega benchmark diagnostics, 26 December 2026
 
-These are pre-d19 measurements on the shared AMD Ryzen 9 9950X Linux host. The SDK was modified. No release candidate was selected. The measurements are independent of the website and no app locks were changed. The SDK build compiler was byte-identical across the three groups. The before and after source manifests matched for each run. All times are milliseconds.
+These are pre-d19 measurements on the shared AMD Ryzen 9 9950X Linux host. The SDK was modified. No release candidate was selected. The measurements are independent of the website and no app locks were changed. The SDK build compiler was byte-identical across the three groups in the first table. The before and after source manifests matched for each run. All times are milliseconds.
 
-Each row compares two fresh processes or browser visits per pair across four alternating pairs, two warmups and five timed samples per side per pair. The change is the relative difference between the current ZX median and the earlier ZX median. Reference time changes are shown separately. Shared host load, browser changes and SDK changes limit attribution. The percentages describe observations, without significance estimates.
+Each row of that table compares two fresh processes or browser visits per pair across four alternating pairs, two warmups and five timed samples per side per pair. The change is the relative difference between the current ZX median and the earlier ZX median. Reference time changes are shown separately. Shared host load, browser changes and SDK changes limit attribution. The percentages describe observations, without significance estimates.
 
 | Group | ZX faster / slower than earlier | ZX faster than current reference | Median ZX time change across rows | Median reference time change across rows |
 | --- | ---: | ---: | ---: | ---: |
@@ -11,6 +11,8 @@ Each row compares two fresh processes or browser visits per pair across four alt
 | [WASM-4](wasm4.json) | 0 / 9 | 0 / 9 | +198.9% | +0.0% |
 
 The [receipts](inputs.json) record the managed commands, load averages, revisions, baseline and output checksums and matching digests of the sorted path-to-hash maps from `page_inputs.py`. Recompute the tables with [compare_workloads.py](../../compare_workloads.py) against the recorded baseline hashes. No original measurement was replaced.
+
+See the separate [ZX01 comparison](zx01.md) for 59 runtime and workload combinations, including five new measurements. The runtime comparison has its own SDK build and sampling protocol.
 
 ## Linux LÖVE
 

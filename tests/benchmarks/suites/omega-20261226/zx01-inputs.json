@@ -1,0 +1,56 @@
+{
+  "command_id": "2a65760c09d0ede800321ba1f149fdcd65ff",
+  "baseline": "tests/benchmarks/suites/zx01-measured.json",
+  "baseline_sha256": "567abda4805449a9f2b55c8074fb9f011d713d6d550d229d1009cc96d2c32cd2",
+  "report_sha256": "4107ff9330379b1220544f332973732a0bf6409f76a9f3c335db85aecd72f7d8",
+  "before": {
+    "utc": "2026-12-26T20:41:16.449382+00:00",
+    "load": [
+      12.8525390625,
+      18.88427734375,
+      23.78515625
+    ],
+    "revisions": {
+      ".": "a485e8495b828cbb58a614295a36f1c54d9f160e",
+      "src/compiler": "389c8e69f4802e601e437efe2085b76d96c03dde",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "source_files": 2205,
+    "sources_sha256": "6581a49348b1c56613514731fbe70ba5b5faa0512081cc9a8a18604563a9f1d0"
+  },
+  "frozen": {
+    "utc": "2026-12-26T20:41:47.140540+00:00",
+    "load": [
+      14.50927734375,
+      18.7421875,
+      23.583984375
+    ],
+    "revisions": {
+      ".": "0e2dd226be8b99c8539d3295500e927e248ee92b",
+      "src/compiler": "389c8e69f4802e601e437efe2085b76d96c03dde",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "changed": [],
+    "source_files": 2205,
+    "sources_sha256": "6581a49348b1c56613514731fbe70ba5b5faa0512081cc9a8a18604563a9f1d0"
+  },
+  "after": {
+    "utc": "2026-12-26T20:42:50.661432+00:00",
+    "load": [
+      16.76025390625,
+      18.30517578125,
+      23.08740234375
+    ],
+    "revisions": {
+      ".": "0e2dd226be8b99c8539d3295500e927e248ee92b",
+      "src/compiler": "aadaf5fec21dac43109d9b42c993ed9beb187dc3",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "changed": [],
+    "source_files": 2205,
+    "sources_sha256": "6581a49348b1c56613514731fbe70ba5b5faa0512081cc9a8a18604563a9f1d0"
+  }
+}

@@ -1,8 +1,22 @@
-# Date and time comparisons
+# Coverage comparisons
+
+## Itertools and functools
+
+Run all six frontend clients with CPython 3.13.5 as the reference. The group
+uses the [coverage probes](../../coverage/pylibs/itertools.ts) directly. No
+external Python packages are required. The [recorded results](itertools.json)
+include process timings, peak memory, build times and output hashes. Each
+client must match all 39 CPython values before timing begins.
+
+```sh
+python3 -B tests/benchmarks/coverage/run.py "$TMPDIR" --groups itertools --runs 6 --output "$TMPDIR/itertools.json"
+```
+
+## Date and time comparisons
 
 [Measured results](results.md) compare portable ZX images with the original runtimes and libraries on Linux. The unit is one program in one host zone. A program can check many API members. TypeScript contributes 466 of the 554 comparisons, so use the individual group ratios when judging a particular library.
 
-## Reproduce
+### Reproduce
 
 Use the SDK root, its installed Node dependencies and the system prerequisites in [date coverage](../../coverage/dates/README.md). The Lua and TypeScript suites resolve their pinned reference engines through their existing coverage helpers. Use a temporary directory for the external libraries and new results.
 
@@ -21,7 +35,7 @@ For a subset, add `--groups` followed by group names. The saved runs used `types
 python3 -B "$bench/report.py" "$bench/typescript.json" "$bench/programs.json" "$bench/conversions.json" "$bench/datetime.json"
 ```
 
-## What runs
+### What runs
 
 - `typescript` runs the Date, Intl and Temporal programs against JavaScript emitted by the reference TypeScript compiler and executed by Node.
 - `packages` runs both JavaScript and TypeScript clients against the original npm packages in Node in UTC and America/New_York.
@@ -34,8 +48,8 @@ This scope excludes static contracts, fixed expectations without a timed referen
 
 ## Interpreting the data
 
-Each pair must produce matching nonempty output before timing. The ICU version line is checked separately. The six datetime clients compare parsed JSON values with exact decimal equality. Every timed process must reproduce its own verified bytes. Failures cause a nonzero exit and are excluded from timing summaries.
+Each pair must produce matching nonempty output before timing. The ICU version line is checked separately. The datetime and itertools clients compare parsed JSON values with exact decimal equality. Every timed process must reproduce its own verified bytes. Failures cause a nonzero exit and are excluded from timing summaries.
 
-Four rounds alternate which engine runs first. Elapsed time includes launching the small [RSS helper](../modules/peak.c), process startup, imports, execution, output and exit. The compiler and reference build steps run outside the samples. The JSON records ZX build time and image bytes separately, plus versions, checkout revisions, compiler and runner hashes, elapsed samples and maximum peak RSS per engine. Each ratio divides the two medians for the same case. The median of those ratios can differ from the ratio of the group medians.
+The rounds alternate which engine runs first. Elapsed time includes launching the small [RSS helper](../modules/peak.c), process startup, imports, execution, output and exit. The compiler and reference build steps run outside the samples. The JSON records ZX build time and image bytes separately, plus versions, checkout revisions, compiler and runner hashes, elapsed samples and maximum peak RSS per engine. Each ratio divides the two medians for the same case. The median of those ratios can differ from the ratio of the group medians.
 
 These short runs on a shared machine are sensitive to scheduling and filesystem caches. They measure fresh process latency. They cannot establish sustained throughput or isolate the cost of a single API call.

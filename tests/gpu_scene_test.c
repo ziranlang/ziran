@@ -21,6 +21,7 @@
 static int draws, uploads, textures, deleted, retained, released, three_draws,
     three_width;
 static int sorts;
+static GLsizeiptr vertex_bytes;
 void __real_qsort(void *, size_t, size_t, int (*)(const void *, const void *));
 
 void __wrap_qsort(void *base, size_t count, size_t size,
@@ -48,6 +49,9 @@ void __real_glBufferData(GLenum, GLsizeiptr, const void *, GLenum);
 
 void __wrap_glBufferData(GLenum t, GLsizeiptr n, const void *p, GLenum u) {
   uploads++;
+  if (t == GL_ARRAY_BUFFER) {
+    vertex_bytes = n;
+  }
   __real_glBufferData(t, n, p, u);
 }
 
@@ -492,6 +496,7 @@ static void sliding_images_test(void) {
     int start = draws;
     assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
     assert(draws == start + 1);
+    assert(vertex_bytes == 6 * sizeof(GpuVertex));
     int row = rows[i];
     pixel(24, 62, row == 0 ? 255 : 0, row == 1 ? 255 : 0, row == 2 ? 255 : 0);
     assert(textures - before == expected[i]);
@@ -504,14 +509,80 @@ static void sliding_images_test(void) {
   strip[0] = plain(255, 255, 0);
   gpu_image_renewable(strip[0]);
   s = gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
-  free(a);
   assert(s && gpu_renderer_draw(renderer, s, 0, 0) == 1);
   assert(strip[0]->pixels && textures == before + 3);
   assert(gpu_renderer_warm(renderer, s) == 1 && !strip[0]->pixels);
+  assert(vertex_bytes == 18 * sizeof(GpuVertex));
   before = textures;
   assert(gpu_scene_move(s, poses[3].time, NULL));
   assert(gpu_renderer_draw(renderer, s, 0, 0) == 1 && textures == before);
   pixel(24, 62, 255, 255, 0);
+  gpu_scene_destroy(s);
+  /* At a smaller output scale the clip's softened edge covers more layout
+   * units. Recheck the same capture when resizing the viewport. */
+  gpu_image_release(strip[0]);
+  strip[0] = plain(0, 255, 255);
+  gpu_image_renewable(strip[0]);
+  a->image[0].y += 2;
+  s = gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
+  free(a);
+  assert(s && gpu_renderer_draw(renderer, s, 0, 0) == 1 && strip[0]->pixels);
+  gpu_renderer_viewport(renderer, 32, 32);
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1 && !strip[0]->pixels);
+  gpu_scene_destroy(s);
+  gpu_renderer_destroy(renderer);
+  for (int i = 0; i < 3; i++) {
+    gpu_image_release(strip[i]);
+    strip[i] = NULL;
+  }
+}
+
+/* Eleven viewports of already resident images. The outer rows have no
+ * intersection with the target, even before applying the scrolling clip. */
+static void sliding_grid_test(void) {
+  enum { Columns = 4, Visible = 16, Total = 11 * Visible };
+
+  char error[128];
+  GpuRenderer *renderer = gpu_renderer_create(NULL, error, sizeof error);
+  App *a = calloc(1, sizeof *a);
+  assert(renderer && a);
+  a->w = a->h = 128;
+  AppPose poses[] = {{.time = 100, .transform = {1, 0, 0, 1, 0, 0}, .opacity = 1},
+                     {.time = 900, .transform = {1, 0, 0, 1, 0, -1280}, .opacity = 1}};
+  AppSlide slide = {.to = Total,
+                    .port = {0, 0, 128, 128},
+                    .count = 2,
+                    .pose = poses,
+                    .follow = {.down = 1}};
+  AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
+  a->ahead = &ahead;
+  for (int i = 0; i < 3; i++) {
+    strip[i] = plain(255, 80 * i, 0);
+  }
+  for (int i = 0; i < Total; i++) {
+    a->image[a->nimage++] = (AppImage){.bytes = encoded,
+                                       .resource = i % 3,
+                                       .x = 2 + 32 * (i % Columns),
+                                       .y = 2 + 32 * (i / Columns),
+                                       .w = 28,
+                                       .h = 28};
+    a->paint[a->npaint++] =
+        (AppPaint){.kind = PaintImage, .index = i, .clipped = 1, .clip = slide.port};
+  }
+  GpuScene *s =
+      gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
+  free(a);
+  assert(s && s->vertex_count == 6 * Total);
+  for (int row = 0; row <= 40; row += 5) {
+    if (row) {
+      assert(gpu_scene_move(s, 100 + 20 * row, NULL));
+    }
+    int start = draws;
+    assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+    assert(draws - start == Visible && vertex_bytes == Visible * 6 * sizeof(GpuVertex));
+    pixel(16, 16, 255, 80 * ((row * Columns) % 3), 0);
+    pixel(112, 80, 255, 80 * (((row + 2) * Columns + 3) % 3), 0);
+  }
   gpu_scene_destroy(s);
   gpu_renderer_destroy(renderer);
   for (int i = 0; i < 3; i++) {
@@ -2932,6 +3003,7 @@ int main(void) {
   queue_recovery_test();
   gpu_renderer_destroy(renderer);
   sliding_images_test();
+  sliding_grid_test();
   renewable_test();
   distance_test();
   damage_test();

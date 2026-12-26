@@ -127,12 +127,25 @@ static int publish_focus(void) {
   return used;
 }
 
+/* Bound the later notification passes while measuring the page. Most trees
+ * have no details elements and only a few layout listeners. */
+typedef struct {
+  int first, end;
+} NotificationRange;
+
+static void include_node(NotificationRange *range, int index) {
+  if (!range->end) {
+    range->first = index;
+  }
+  range->end = index + 1;
+}
+
 /* Tell the elements that ask where layout placed them, from the edge of their
  * parent. A handler returns true when it used a new place; then the page is built
  * again. A handler hears of every layout and compares places itself. */
-static int publish_layout(void) {
+static int publish_layout(NotificationRange range) {
   int used = 0;
-  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+  for (int i = range.first; i < range.end; i++) {
     const Node *node = &zx_ui.bundle->node[i];
     if (node->layout_event == EVENT_ENTRY) {
       continue;
@@ -154,10 +167,10 @@ static int publish_layout(void) {
 /* Tell the details elements that opened or closed, also those that are open from the
  * start. One that opens comes before the one that it closes. As for scrolling, a
  * handler that returns false changed nothing. */
-static int publish_toggle(void) {
+static int publish_toggle(NotificationRange range) {
   int used = 0;
   for (int opened = 1; opened >= 0; opened--) {
-    for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    for (int i = range.first; i < range.end; i++) {
       const Node *node = &zx_ui.bundle->node[i];
       const char *id = node->details ? zx_ui_node_string(node, SEM_ID) : NULL;
       if (!id || choice_unfolded(&zx_ui.choices, id) != opened) {
@@ -480,8 +493,15 @@ static void update_frame(double time, enum Refresh refresh) {
       }
     }
     int bottom = 0;
+    NotificationRange listeners = {0}, details = {0};
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
       Node *node = &zx_ui.bundle->node[i];
+      if (node->layout_event != EVENT_ENTRY) {
+        include_node(&listeners, i);
+      }
+      if (node->details) {
+        include_node(&details, i);
+      }
       AppClip visible = {node->x, node->y, node->w, node->h};
       if (node->clipped) {
         visible = app_clip_intersect(visible, node->clip);
@@ -524,8 +544,8 @@ static void update_frame(double time, enum Refresh refresh) {
       bounds_changed |= zx_ui_scroll_hold(box);
       bounds_changed |= publish_scroll(box, 1);
     }
-    bounds_changed |= publish_layout();
-    bounds_changed |= publish_toggle();
+    bounds_changed |= publish_layout(listeners);
+    bounds_changed |= publish_toggle(details);
     int old_y = zx_ui.pointer.y;
     zx_ui.pointer.y += zx_ui.scroll_y;
     int states_changed = sync_pointer_state(zx_ui_pan_dragging());

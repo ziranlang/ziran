@@ -265,7 +265,10 @@ static void recycling(void) {
   gpu_renderer_sweep(renderer);
   replace_picture(front, 4, &blue);
 #if ZIRAN_ANDROID_FRAME_TIMING
-  assert(gpu_renderer_upload_times(renderer)[GPU_REFILL_START]);
+  const uint64_t *marks = gpu_renderer_upload_times(renderer);
+  assert(marks[GPU_VERTICES_READY] &&
+         marks[GPU_REGIONS_DRAWN] >= marks[GPU_VERTICES_READY]);
+  assert(marks[GPU_REFILL_START]);
   assert(!gpu_renderer_upload_times(renderer)[GPU_CREATE_START]);
 #endif
   assert(textures == before + 1);

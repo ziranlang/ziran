@@ -38,10 +38,17 @@ static void frame_phase(int phase, uint64_t start, uint64_t end) {
 
 /* Phases 5–8 divide the texture interval (3). Keep the aggregate for
  * comparisons with earlier traces and for runs of short uploads. */
-static void upload_phases(const uint64_t *t, uint64_t started) {
-  if (t[GPU_UPLOAD_START] < started) {
+static void draw_phases(const uint64_t *t, uint64_t started, uint64_t sized,
+                        uint64_t submitted) {
+  /* Distinguish the window query, visibility and damage work, draw calls,
+   * and the final driver check from the texture and vertex transfers. */
+  frame_phase(12, started, sized);
+  if (t[GPU_UPLOAD_START] < sized) {
     return; /* Forced redraw reused the previous frame's buffers. */
   }
+  frame_phase(13, sized, t[GPU_UPLOAD_START]);
+  frame_phase(14, t[GPU_VERTICES_READY], t[GPU_REGIONS_DRAWN]);
+  frame_phase(15, t[GPU_REGIONS_DRAWN], submitted);
   frame_phase(3, t[GPU_UPLOAD_START], t[GPU_TEXTURES_READY]);
   frame_phase(4, t[GPU_TEXTURES_READY], t[GPU_VERTICES_READY]);
   frame_phase(5, t[GPU_UPLOAD_START], t[GPU_TABLE_MATCHED]);
@@ -318,6 +325,9 @@ static int present(int force) {
     gpu.height = height;
     force = 1;
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t sized = frame_now();
+#endif
   int result = gpu_renderer_draw(gpu.renderer, gpu.current, 0, force);
   if (result < 0) {
     fail(gpu_renderer_error(gpu.renderer));
@@ -357,7 +367,7 @@ static int present(int force) {
                           gpu.repair_count, gpu.repair_pixels);
     }
     /* Report after swapping so logcat cannot delay submission. */
-    upload_phases(gpu_renderer_upload_times(gpu.renderer), started);
+    draw_phases(gpu_renderer_upload_times(gpu.renderer), started, sized, swap_start);
     int sliding = 0, fading = 0, lists = 0;
     int offset = -1, least = -1, most = -1;
     const GpuScene *scene = gpu.current;

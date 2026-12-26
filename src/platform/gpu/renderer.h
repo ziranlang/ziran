@@ -32,7 +32,7 @@ const char *gpu_renderer_error(const GpuRenderer *);
 int gpu_renderer_damage(const GpuRenderer *, int rect[4]);
 #if ZIRAN_ANDROID_FRAME_TIMING
 /* Monotonic nanoseconds. The first three marks enclose the texture and
- * vertex phases. The final pairs mark the slowest individual transfer of
+ * vertex phases. The create/refill pairs mark the slowest individual transfer of
  * each kind, or zero when no texture was created or refilled. */
 enum {
   GPU_UPLOAD_START,
@@ -46,6 +46,7 @@ enum {
   GPU_CREATE_END,
   GPU_REFILL_START,
   GPU_REFILL_END,
+  GPU_REGIONS_DRAWN,
   GPU_UPLOAD_MARKS
 };
 

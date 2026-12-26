@@ -55,6 +55,17 @@ def mascot():
                            ('org.ziran_lang.capybara', 'apps')]:
         icons(MASCOT, name, category, (16, 22, 24, 32, 48, 64, 128, 256, 512))
 
+    path = DATA / 'applications/org.ziran_lang.zx.desktop'
+    legacy = DATA / 'ziran/bootstrap/build/bin/zx'
+    if path.is_file() and not path.is_symlink() and not legacy.exists():
+        text = path.read_text()
+        if f'Exec={legacy} %f' in text.splitlines():
+            runner = str(SDK / 'ziran').replace('%', '%%').replace('"', r'\"')
+            text = text.replace(f'Exec={legacy} %f',
+                                f'Exec=env ZIRAN_DESKTOP_ID=org.ziran_lang.zx "{runner}" run %f', 1)
+            text = text.replace(f'TryExec={legacy}', f'TryExec={SDK / "ziran"}', 1)
+            launcher(path, text, 'org.ziran_lang.zx', 'org.ziran_lang.zx')
+
 
 def launcher(path, text, icon, identity):
     first, *sections = re.split(r'(?m)(?=^\[(?!Desktop Entry\]))', text)

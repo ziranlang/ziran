@@ -12,7 +12,7 @@ same 17 epoch values. These are conversion checks, not language bindings.
 ```sh
 refs=$(mktemp -d "$TMPDIR/date-oracles.XXXXXXXX")
 npm install --prefix "$refs" --ignore-scripts --no-audit --no-fund date-fns@4.1.0 dayjs@1.11.13 luxon@3.6.1
-python3 -m pip install --target "$refs" --no-deps pendulum==3.1.0
+python3 -m pip install --target "$refs" --no-deps pendulum==3.1.0 time-machine==3.6.0
 PYTHONPATH="$refs" python3 tests/coverage/dates/run.py "$refs"
 PYTHONPATH="$refs" python3 tests/coverage/dates/python_libraries.py
 python3 tests/coverage/dates/js_libraries.py "$refs"

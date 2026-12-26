@@ -52,6 +52,8 @@ if not targets or set(targets) - found or len(targets) != len(set(targets)):
 receiver = None
 if len(lines) > 1 and lines[1].startswith('# Calls: '):
     receiver = '@stdlib'
+elif len(lines) > 1 and lines[1].startswith('# Reads: '):
+    receiver = '@reads'
 elif len(lines) > 1 and lines[1].startswith('# Observe: '):
     receiver = lines[1].removeprefix('# Observe: ')
     if not receiver.isidentifier() or 'tkinter' not in modules:

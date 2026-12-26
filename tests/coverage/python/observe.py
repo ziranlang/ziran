@@ -1,4 +1,4 @@
-"""Record direct fixture calls under CPython 3.13.
+"""Record direct fixture calls and successful field reads under CPython 3.13.
 
 The ordinary, uninstrumented program supplies the reference stdout. This second
 run attributes calls to concrete receiver types, including inherited methods.
@@ -9,7 +9,8 @@ import dis
 import json
 from pathlib import Path
 import sys
-from types import BuiltinMethodType, CodeType, FunctionType, MethodDescriptorType, MethodType, ModuleType
+from types import (BuiltinMethodType, CodeType, FunctionType, GetSetDescriptorType,
+                   MemberDescriptorType, MethodDescriptorType, MethodType, ModuleType)
 
 
 def direct_calls(tree):
@@ -67,6 +68,24 @@ def library_call(frame, path, imports, function, first):
     name, = suffix
     if isinstance(function, MethodType):
         first, function = function.__self__, function.__func__
+    member = public_member(value, name)
+    if member is None:
+        return None
+    target, descriptor = member
+    cls = type(value)
+    if (isinstance(function, BuiltinMethodType) and function.__self__ is value
+            and isinstance(descriptor, MethodDescriptorType)
+            and descriptor.__get__(value, cls) == function):
+        return target
+    if isinstance(descriptor, staticmethod) and descriptor.__func__ is function:
+        return target
+    if first is value and descriptor is function:
+        return target
+    return None
+
+
+def public_member(value, name):
+    """Match the exported concrete class without invoking its descriptors."""
     cls = type(value)
     module = cls.__module__
     # Resolve CPython's private implementation modules only when the public
@@ -77,15 +96,18 @@ def library_call(frame, path, imports, function, first):
             or vars(namespace).get(cls.__name__) is not cls):
         return None
     descriptor = next((vars(base)[name] for base in cls.__mro__ if name in vars(base)), None)
-    if (isinstance(function, BuiltinMethodType) and function.__self__ is value
-            and isinstance(descriptor, MethodDescriptorType)
-            and descriptor.__get__(value, cls) == function):
-        return f'stdlib.{module}.{cls.__name__}.{name}'
-    if isinstance(descriptor, staticmethod) and descriptor.__func__ is function:
-        return f'stdlib.{module}.{cls.__name__}.{name}'
-    if first is value and descriptor is function:
-        return f'stdlib.{module}.{cls.__name__}.{name}'
-    return None
+    prefix = 'builtin' if module == 'builtins' else 'stdlib.' + module
+    return f'{prefix}.{cls.__name__}.{name}', descriptor
+
+
+def attribute_reads(code):
+    """Restrict attribution to an unambiguous name followed by LOAD_ATTR."""
+    ops = list(dis.get_instructions(code))
+    for prev, op, after in zip(ops, ops[1:], ops[2:]):
+        if (op.opname == 'LOAD_ATTR' and not op.arg & 1 and not op.is_jump_target
+                and prev.opname in ('LOAD_FAST', 'LOAD_NAME', 'LOAD_DEREF', 'LOAD_GLOBAL')
+                and after.opname != 'POP_TOP'):
+            yield op.offset, (prev.opname, prev.argval, op.argval, after.offset)
 
 
 def tk_calls(tree, receiver):
@@ -147,15 +169,18 @@ def tk_calls(tree, receiver):
 
 def observe(source, filename, receiver):
     tree = ast.parse(source, filename)
+    reads = receiver == '@reads'
     library = receiver == '@stdlib'
     if library:
         paths, imports = direct_calls(tree)
-    else:
+    elif not reads:
         tk_target = tk_calls(tree, receiver)
     program = compile(tree, filename, 'exec')
     tool = sys.monitoring
     slot = tool.COVERAGE_ID
     calls = {}
+    loads = {}
+    pending = {}
     observed = set()
     main = ModuleType('__main__')
     main.__file__ = filename
@@ -165,10 +190,34 @@ def observe(source, filename, receiver):
         for item in code.co_consts:
             if isinstance(item, CodeType):
                 instrument(item)
+        if reads:
+            loads[code] = dict(attribute_reads(code))
+            if loads[code]:
+                tool.set_local_events(slot, code, tool.events.INSTRUCTION)
+            return
         for op in dis.get_instructions(code):
             if op.opname in ('CALL', 'CALL_KW'):
                 calls[code, op.offset] = op.positions
         tool.set_local_events(slot, code, tool.events.CALL)
+
+    def record_read(code, offset):
+        frame = sys._getframe(1)
+        # A failing descriptor jumps to a handler or unwinds the frame. Only
+        # credit a read when this same frame reaches its next instruction.
+        previous = pending.pop(frame, None)
+        if previous is not None and previous[0] == offset:
+            observed.add(previous[1])
+        load = loads[code].get(offset)
+        if load is None:
+            return
+        op, root, name, following = load
+        namespace = frame.f_globals if op == 'LOAD_GLOBAL' else frame.f_locals
+        value = namespace.get(root)
+        if op == 'LOAD_NAME' and root not in namespace:
+            value = frame.f_globals.get(root)
+        member = public_member(value, name)
+        if member and isinstance(member[1], (property, MemberDescriptorType, GetSetDescriptorType)):
+            pending[frame] = (following, member[0])
 
     def record(code, offset, function, first):
         position = calls.get((code, offset))
@@ -182,28 +231,30 @@ def observe(source, filename, receiver):
             observed.add(target)
 
     previous = sys.modules['__main__']
+    event = tool.events.INSTRUCTION if reads else tool.events.CALL
     tool.use_tool_id(slot, 'Python coverage')
     try:
-        tool.register_callback(slot, tool.events.CALL, record)
+        tool.register_callback(slot, event, record_read if reads else record)
         instrument(program)
         sys.modules['__main__'] = main
         exec(program, scope)
     finally:
         sys.modules['__main__'] = previous
-        tool.register_callback(slot, tool.events.CALL, None)
+        tool.register_callback(slot, event, None)
         tool.free_tool_id(slot)
-    if not library and not observed:
+    if not library and not reads and not observed:
         raise ValueError(f'No calls observed on {receiver} in {filename}')
     return sorted(observed)
 
 
-def verified_calls(source, filename, observed):
+def verified_calls(source, filename, observed, header='# Calls: '):
     lines = source.splitlines()
-    requested = lines[1].removeprefix('# Calls: ').split()
+    requested = lines[1].removeprefix(header).split()
     static = lines[0].removeprefix('# Covers: ').split()
-    if (not lines[1].startswith('# Calls: ') or not requested or len(set(requested)) != len(requested)
+    if (not lines[1].startswith(header) or not requested or len(set(requested)) != len(requested)
             or set(requested).intersection(static) or set(requested) - set(observed)):
-        raise ValueError(f'Invalid or unexecuted calls in {filename}: {set(requested) - set(observed)}')
+        kind = 'reads' if header == '# Reads: ' else 'calls'
+        raise ValueError(f'Invalid or unexecuted {kind} in {filename}: {set(requested) - set(observed)}')
     return sorted(requested)
 
 
@@ -212,6 +263,8 @@ if __name__ == '__main__':
     sys.argv = [filename]
     source = Path(filename).read_text(encoding='utf8')
     targets = observe(source, filename, receiver)
-    if receiver == '@stdlib':
+    if receiver == '@reads':
+        targets = verified_calls(source, filename, targets, '# Reads: ')
+    elif receiver == '@stdlib':
         targets = verified_calls(source, filename, targets)
     Path(output).write_text(json.dumps(targets), encoding='utf8')

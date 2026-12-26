@@ -74,6 +74,46 @@ root.destroy()
                 'stdlib.tkinter.ttk.Labelframe.winfo_name',
                 'stdlib.tkinter.ttk.Panedwindow.winfo_name'])
 
+    def test_only_successful_data_descriptor_reads(self):
+        source = """
+from datetime import date
+from pathlib import PurePosixPath
+
+class Fake:
+    @property
+    def year(self):
+        return 2026
+
+for value in (date(2026, 4, 1), Fake()):
+    year = value.year
+value = date(2026, 4, 1)
+value.month
+if False:
+    day = value.day
+method = value.replace
+path = PurePosixPath('src/file.c')
+assert path.suffix == '.c'
+view = memoryview(b'abc')
+size = view.nbytes
+view.release()
+try:
+    broken = view.format
+except ValueError:
+    pass
+"""
+        self.assertEqual(observe(source, 'reads.py', '@reads'), [
+            'builtin.memoryview.nbytes', 'stdlib.datetime.date.year',
+            'stdlib.pathlib.PurePosixPath.suffix'])
+
+    def test_unexecuted_read_fails(self):
+        source = """# Covers: builtin.memoryview
+# Reads: builtin.memoryview.format
+view = memoryview(b'abc')
+size = view.nbytes
+"""
+        with self.assertRaisesRegex(ValueError, 'Invalid or unexecuted reads'):
+            verified_calls(source, 'reads.py', observe(source, 'reads.py', '@reads'), '# Reads: ')
+
     def test_library_dispatch(self):
         source = '''
 import array as numbers

@@ -1,0 +1,100 @@
+{
+  "pin": {
+    "android_version": "17",
+    "api_level": "37.0",
+    "class_files": 6440,
+    "jar_bytes": 43044472,
+    "packages": 299,
+    "platform": "android-37.0",
+    "platform_revision": 2,
+    "reference": {
+      "constructor": 5645,
+      "field": 32797,
+      "method": 54641,
+      "type": 6435
+    },
+    "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "uncounted_classes": 5
+  },
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "reference": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "metric": "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
+  "total": 99518,
+  "verified": 320,
+  "batches": [
+    {
+      "id": "AndroidBatch0",
+      "sha256": "5dd96e26261c4f4c7f7bf87b29e9240ef8a67bf65028285cfa2e8d29b7522a05",
+      "count": 320
+    }
+  ],
+  "capture_sha256": "3fab4c44faba2a480981cc6636034ad4397a3d9ab1c7e33596b068edfaedf1d0",
+  "android_inputs": {
+    "behavior.ts": "61287961291eeb7a293aacc249f71bbaa4bee5a32b0e9957ac5ccf4596112777",
+    "constants.py": "3737b3cdffd93ad69f8f3caa65f681e1b28f67fc5d0aeb02c203eb894d5751db",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "run.py": "75041ec3a1d1f854c2f283c7380d19df466f768453ba73f3502d600e505fd5a2",
+    "SdkProbeLoader.java": "cec6e4a52728cbc0919b0d20769b19da8062425315a0d57e7edbe7bbef6ab0f9",
+    "BleHeartRate.java": "ae21502239ceb2533b1f7b2717482b4ce0df87b58d422ab996dfa4907c902917"
+  },
+  "artifacts": {
+    "compiler": "66ad9f4bae83bb7317ee1b8b4e4c47cf36710f03c327625e024171dc04cd4c6e",
+    "runner": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
+    "worker": "1b1416ff272288b1522669c5a2b0c31e5500129df4f71347c51a2d02c6544b05",
+    "native_runtime": "9dd6971768c5710344ecf5433d05e9534369a3720b977bf5e2dc12f2225599c8",
+    "native_headers": "95228264b79a1f3076d4aa9793c881766670bfc626df6bdc4609741c01005c01",
+    "reference": "35d2135f455465f874bc5aad6b399531c44a2bb688126d27691c449d2d108be7"
+  },
+  "samples_ns": {
+    "reference": [
+      272047771,
+      201579640,
+      166042422,
+      130825127,
+      144539851,
+      144961321,
+      110878759,
+      122769668,
+      216430715
+    ],
+    "zx": [
+      18461154,
+      17447552,
+      21043771,
+      11267977,
+      17203511,
+      20606541,
+      12895261,
+      13133402,
+      25204121
+    ],
+    "portable": [
+      318520863,
+      365834989,
+      407387269,
+      293706134,
+      243567642,
+      291651398,
+      248755534,
+      329677111,
+      283581269
+    ],
+    "native": [
+      21203072,
+      15826228,
+      17814173,
+      17059622,
+      19133346,
+      13505853,
+      13946095,
+      13433493,
+      25797532
+    ]
+  },
+  "median_ns": {
+    "reference": 144961321,
+    "zx": 17447552,
+    "portable": 293706134,
+    "native": 17059622
+  }
+}

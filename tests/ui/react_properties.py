@@ -22,12 +22,13 @@ class Page:
     def __init__(self, directory):
         image = Path(directory) / 'properties.zx'
         subprocess.run([ROOT / 'build/ziran-compile', 'build', PAGE, '-o', image], cwd=ROOT,
-                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                       check=True, stdout=subprocess.DEVNULL)
         self.log = Path(directory) / 'log'
         self.read = 0
+        # Only stdout carries page events. Keep host diagnostics on stderr.
         with self.log.open('w') as out:
             self.app = subprocess.Popen([ROOT / 'build/ziran-compile', 'run', image], cwd=ROOT,
-                                        stdout=out, stderr=subprocess.STDOUT)
+                                        stdout=out)
 
     def told(self, *wanted):
         """What the page told since the last call; it must be WANTED, in this order."""
@@ -72,8 +73,7 @@ def touch(names, x, y):
     return lines
 
 
-def inside(directory):
-    page = Page(directory)
+def inside(page):
     page.told(*page_sizes(page))
     page.onward()  # fields
     page.onward()  # lines
@@ -110,16 +110,15 @@ def inside(directory):
     tool('mousemove', 100, 120, 'click', 1)
     lines = page.rest()
     assert f'cards{place + 150}' in lines and lines[-1] == 'rows0', lines
-    page.app.kill()
-    page.app.wait()
     print('PASS touches, slop, focus, offsets and held rows as in React Native')
 
 
 def page_sizes(page):
     for _ in range(600):
         lines = page.log.read_text().splitlines()
-        if len(lines) == 7:
+        if len(lines) >= 7:
             break
+        assert page.app.poll() is None, lines
         time.sleep(0.1)
     names = ['plain', 'sized', 'fixed', 'most', 'lines', 'field', 'fixedfield']
     assert all(line.startswith(name) for line, name in zip(lines, names, strict=True)), lines
@@ -128,7 +127,12 @@ def page_sizes(page):
 
 if '--inside' in sys.argv:
     with tempfile.TemporaryDirectory(prefix='react-properties-') as folder:
-        inside(folder)
+        page = Page(folder)
+        try:
+            inside(page)
+        finally:
+            page.app.kill()
+            page.app.wait()
 else:
     environment = {key: value for key, value in os.environ.items()
                    if key not in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY',

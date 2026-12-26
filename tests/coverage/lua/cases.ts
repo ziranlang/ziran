@@ -1377,7 +1377,13 @@ print(string.char() == "", string.char(0, 255, 0) == "\0\255\0", string.char(72,
   {
     id: "string-dump",
     feature: "library/string.dump",
-    source: lua`print(type(string.dump(function() end)))`
+    source: lua`
+local function add(n, ...) return n + 2, ... end
+local bytes = string.dump(add)
+print(type(bytes), assert(loadstring(bytes))(40, "ok"))
+local chunk = assert(loadstring("return 'round trip', ..."))
+print(assert(loadstring(string.dump(chunk)))(7))
+print(pcall(function() return string.dump(print) end) == false)`
   },
   {
     id: "string-find",

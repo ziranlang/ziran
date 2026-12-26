@@ -1,6 +1,7 @@
 import type { Probes } from "./probes.ts";
 
 export function intl(p: Probes) {
+  runtimeOptions(p);
   const leapDay = `const f = new Intl.DateTimeFormat("en-GB", {timeZone:"UTC", year:"numeric", month:"2-digit", day:"2-digit"});
     const day = new Date(Date.UTC(2024, 1, 29, 23, 59, 59));`;
   p.programs.push(
@@ -348,5 +349,142 @@ export function intl(p: Probes) {
         `const parts: Intl.${family}[] = ${expr}; print(parts[0].${key});`
       );
     }
+  }
+}
+
+function runtimeOptions(p: Probes) {
+  // Use non-default settings and observe the selected behavior as well as the
+  // resolved value. Each option includes the other settings it requires.
+  const groups: Record<string, [string, Record<string, string | number | boolean>]> = {
+    Collator: [
+      'compare("a-2","A11") < 0',
+      {
+        caseFirst: "upper",
+        collation: "emoji",
+        ignorePunctuation: true,
+        numeric: true,
+        sensitivity: "base",
+        usage: "search"
+      }
+    ],
+    DateTimeFormat: [
+      "format(Date.UTC(2024,2,6,15,7,8,925))",
+      {
+        calendar: "buddhist",
+        dateStyle: "long",
+        day: "2-digit",
+        dayPeriod: "long",
+        era: "long",
+        fractionalSecondDigits: 2,
+        hour: "numeric",
+        hour12: false,
+        hourCycle: "h23",
+        minute: "numeric",
+        month: "long",
+        numberingSystem: "arab",
+        second: "numeric",
+        timeStyle: "medium",
+        timeZone: "Asia/Tokyo",
+        timeZoneName: "short",
+        weekday: "long",
+        year: "2-digit"
+      }
+    ],
+    DisplayNames: [
+      'of("en-GB")',
+      {
+        fallback: "none",
+        languageDisplay: "standard",
+        style: "short",
+        type: "language"
+      }
+    ],
+    ListFormat: ['format(["A","B","C"])', { style: "short", type: "disjunction" }],
+    NumberFormat: [
+      "format(-12345.675)",
+      {
+        compactDisplay: "long",
+        currency: "EUR",
+        currencyDisplay: "code",
+        currencySign: "accounting",
+        maximumFractionDigits: 1,
+        minimumFractionDigits: 4,
+        maximumSignificantDigits: 3,
+        minimumSignificantDigits: 9,
+        minimumIntegerDigits: 7,
+        notation: "scientific",
+        numberingSystem: "arab",
+        roundingIncrement: 5,
+        roundingMode: "floor",
+        roundingPriority: "morePrecision",
+        signDisplay: "never",
+        style: "percent",
+        trailingZeroDisplay: "stripIfInteger",
+        unit: "meter",
+        unitDisplay: "long",
+        useGrouping: "min2"
+      }
+    ],
+    PluralRules: [
+      "select(2)",
+      {
+        minimumIntegerDigits: 3,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 1,
+        minimumSignificantDigits: 3,
+        maximumSignificantDigits: 2,
+        type: "ordinal"
+      }
+    ],
+    RelativeTimeFormat: ['format(-1,"day")', { numeric: "auto", style: "short" }],
+    Segmenter: ['segment("one two").containing(1)?.segment', { granularity: "word" }]
+  };
+  for (const [family, [op, fields]] of Object.entries(groups)) {
+    const init = `new Intl.${family}`;
+    for (const [key, value] of Object.entries(fields)) {
+      const o: Record<string, string | number | boolean> = {};
+      if (family === "DateTimeFormat") {
+        o.timeZone = "UTC";
+        if (key === "hour12" || key === "hourCycle") {
+          o.hour = "numeric";
+        }
+      }
+      if (family === "DisplayNames") {
+        o.type = "language";
+      }
+      if (family === "NumberFormat") {
+        if (key.startsWith("currency")) {
+          Object.assign(o, { style: "currency", currency: "USD" });
+        }
+        if (key.startsWith("unit")) {
+          Object.assign(o, { style: "unit", unit: "second" });
+        }
+        if (key === "compactDisplay") {
+          o.notation = "compact";
+        }
+        if (key === "roundingIncrement") {
+          Object.assign(o, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+      }
+      o[key] = value;
+      const source = `const f=${init}("en-US",${JSON.stringify(o)});`;
+      p.run(
+        `Intl.${family}Options.${key}`,
+        source + `print(f.${op},f.resolvedOptions().${key});`
+      );
+      p.run(
+        `Intl.Resolved${family}Options.${key}`,
+        source + `const a=f.resolvedOptions(); print(a.${key},a.locale);`
+      );
+    }
+    const extra = family === "DisplayNames" ? ',{type:"language"}' : "";
+    p.run(
+      `Intl.Resolved${family}Options.locale`,
+      `print(${init}("de-DE"${extra}).resolvedOptions().locale);`
+    );
+    p.run(
+      `Intl.${family}Options.localeMatcher`,
+      `print(${init}("de-DE-x-test", {localeMatcher:"lookup"${family === "DisplayNames" ? ',type:"language"' : ""}}).resolvedOptions().locale);`
+    );
   }
 }

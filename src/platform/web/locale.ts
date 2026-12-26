@@ -198,12 +198,18 @@ function tagPart(text: string, part: number | string): string | undefined {
   return [locale.baseName, locale.language, locale.script, locale.region][part];
 }
 
-function availableTag(tag: string): string | undefined {
+function availableTag(tag: string, service = 0): string | undefined {
   const base = new Intl.Locale(tag).baseName;
-  return keep(`available ${base}`, () => {
+  return keep(`available ${service} ${base}`, () => {
+    const constructor =
+      service === 1
+        ? Intl.Collator
+        : service === 2
+          ? Intl.PluralRules
+          : Intl.NumberFormat;
     const options = { localeMatcher: "lookup" } as const;
-    return Intl.NumberFormat.supportedLocalesOf(base, options).length
-      ? [new Intl.NumberFormat(base, options).resolvedOptions().locale]
+    return constructor.supportedLocalesOf(base, options).length
+      ? [new constructor(base, options).resolvedOptions().locale]
       : [undefined];
   })[0];
 }

@@ -71,7 +71,7 @@ SUITES = {
     "random": ("random", "random & statistics", "Pinned CPython 3.13 random (MT19937 PRNG) and statistics public APIs implemented in portable C99 (random.c, statistics.c). Cases compare Python, TypeScript, JavaScript, Lua, Java and C99 on Linux ZX, plus Python native, against CPython."),
     "requests": ("requests", "requests & urllib.parse", "Pinned Requests 2.32.3 and CPython 3.13 urllib.parse public exports (Request, PreparedRequest, Response, Session, URL parsing/quoting) implemented in portable C99 (requests.c, urllib_parse.c). Cases compare Python, TypeScript, JavaScript, Lua, Java and C99 callers on Linux ZX, plus Python native, against upstream Requests and CPython. Passing public-name probes do not establish every argument, state or transport option."),
     "numpy": ("NumPy", "NumPy & linalg", "The inventory tracks public names in NumPy 2.2.4, ndarray and numpy.linalg. Each name has one or more selected checks against upstream NumPy across Python, TypeScript, JavaScript, Lua, Java and C99 on Linux ZX, plus native Python. A namespace can be covered by a single operation, metadata check or error case. For example, f2py checks a parser utility and show_runtime checks argument rejection. The score does not establish full submodule, dtype or binary compatibility."),
-    "itertools": ("itertools", "itertools & functools", "Pinned CPython 3.13 itertools and functools public exports implemented in portable C99 (itertools.c, functools.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
+    "itertools": ("itertools", "itertools & functools", "The inventory covers public itertools and functools names from CPython 3.13.5. Cases compare Python, TypeScript, JavaScript, Java, Lua and C99 on ZX and Python on the native backend with CPython."),
     "argparse": ("argparse", "argparse", "Pinned CPython 3.13 argparse CLI parser, subparsers and Namespace APIs implemented in portable C99 (argparse.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
     "tkinter": ("Tkinter", "Tkinter &amp; ttk", "The inventory counts public exports of tkinter, tkinter.ttk and tkinter.messagebox in CPython 3.13.5 and public members of 14 selected classes. Inherited methods run on each listed class. The ZX interpreter and a native Linux executable run the same Python program against Tcl/Tk 8.6. Each result is compared with CPython on a private display. Dialog cases invoke real Tk buttons. Other languages run ten separate C99 probes. The score covers the listed inputs and excludes other submodules, platforms and untested option combinations."),
 }
@@ -400,9 +400,9 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
                        site_linux.content(report, platform_card, explorer),
                        {'linux': suite, 'measurements': {'linux': {}}, 'groups': evidence_ui.groups('linux', suite, {})})
         else:
-            counts = (0, 0, total)
-            catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
-                                        category=GROUPS['system'][0], scope=scope, blob=blob)
+            catalog[key] = site_compatibility.native_report(
+                key, label, total, scope, card=catalog_card, tag=tag_anchor,
+                scorecard=platform_card, page=write_page)
 
     if inventories_only:
         return
@@ -428,7 +428,9 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         text = re.sub(r'  <url><loc>https://ziran-lang.org/coverage/[^<]+</loc></url>\n', '', sitemap.read_text())
         marker = '  <url><loc>https://ziran-lang.org/coverage</loc></url>\n'
         entries = ''.join(f'  <url><loc>https://ziran-lang.org/coverage/{name}</loc></url>\n'
-                          for name in sorted(REPORTS.keys() | site_network_text.INFO.keys() | site_numerics.INFO.keys() | site_dates.INFO.keys()))
+                          for name in sorted(REPORTS.keys() | site_network_text.INFO.keys() |
+                                             site_numerics.INFO.keys() | site_dates.INFO.keys() |
+                                             {'android-ndk', 'windows'}))
         text = text.replace(marker, marker + entries)
         text = re.sub(r'  <url><loc>https://ziran-lang.org/examples/[^<]+</loc></url>\n', '', text)
         marker = '  <url><loc>https://ziran-lang.org/examples</loc></url>\n'

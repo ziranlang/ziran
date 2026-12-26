@@ -954,7 +954,7 @@ int zx_ui_run(ZxRuntime *r) {
 
   int batch_keys = 0;
   double batch_deadline = 0;
-  double next_frame = 0, last_frame = 0;
+  double next_frame = 0, last_frame = 0, last_wheel = 0;
   int quiet = 0;
   for (;;) {
     if (close_requested()) {
@@ -988,7 +988,8 @@ int zx_ui_run(ZxRuntime *r) {
     if (service_change == 2) {
       platform_raise_window();
     }
-    if (event & ~PlatformScroll) {
+    if ((event & ~PlatformScroll) && zx_ui_wheel_waits()) {
+      last_wheel = zx_frame_clock();
       zx_ui_wheel_show();
     }
     if ((event & PlatformPictureClose) && zx_ui.bundle->scene.picture.box.w) {
@@ -1066,6 +1067,15 @@ int zx_ui_run(ZxRuntime *r) {
       zx_ui_update();
     }
     double now = zx_frame_clock();
+    /* A wheel step can arrive just after a tick. Present it while idle
+     * instead of waiting a full tick before starting the layout. Keep
+     * bursts batched and leave the animation and timer cadence alone. */
+    if (now < next_frame && (event & PlatformScroll) && zx_ui_wheel_waits() &&
+        now - last_wheel >= TICK / 2) {
+      last_wheel = now;
+      zx_ui_wheel_show();
+      now = zx_frame_clock();
+    }
     if (now >= next_frame && zx_ui_frame_delay(quiet) >= 0) {
       /* A slow frame can leave several keys queued. Dispatch them in order
        * through the normal poll path before sampling again. Bound the delay
@@ -1073,6 +1083,9 @@ int zx_ui_run(ZxRuntime *r) {
       if ((event & PlatformKey) && batch_keys < KEY_BATCH_LIMIT &&
           now < batch_deadline && platform_key_pending()) {
         continue;
+      }
+      if (zx_ui_wheel_waits()) {
+        last_wheel = now;
       }
       if (zx_ui_frame(now)) {
         quiet = 0;

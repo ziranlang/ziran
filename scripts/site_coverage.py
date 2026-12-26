@@ -546,7 +546,7 @@ def capture(name):
         paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/native-env"})
         # Programs that need the C executor on the web run as a built page.
         directories.append("tools/web")
-        paths.add("tests/zx-image/web_browser.mjs")
+        paths.update({"tests/zx-image/web_browser.mjs", "tests/coverage/web-engine.ts"})
         paths.update({"modules/text/unicode.h", "modules/text/zx-package.json"})
         paths.update({"modules/bytes/utf8.h", "modules/crypto/sha512.h"})
         paths.update("modules/http/" + source for source in (
@@ -2147,6 +2147,13 @@ def validated_capture(suite):
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},
     }.get(suite["name"])
+    if suite["name"] == "python":
+        # Input fixtures use the bundled web engine. Older captures and runs
+        # limited to other fixtures did not build these three artifacts.
+        inputs = {item["path"] for item in measurement.get("capture", {}).get("inputs", [])}
+        if "tests/coverage/web-engine.ts" in inputs and any(
+                row["feature"] == "builtin.input" for row in suite["results"]):
+            expected_artifacts.update({"web_worker", "web_module", "web_wasm"})
     if suite["name"] == "typescript":
         # Use the frozen build inputs to identify older runs. A missing artifact
         # must never downgrade a measurement to an earlier set of requirements.

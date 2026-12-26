@@ -104,7 +104,10 @@ for (const type of [
     inspect("a", 5),
     `${type}[] a=java.util.Arrays.copyOfRange(${source},2,7);`
   );
-  if (!["float", "double"].includes(type)) {
+  if (["float", "double"].includes(type)) {
+    const values = `new ${type}[]{(${type})-0.0,(${type})0.0,(${type})1.25,(${type})-123.456,(${type})(0.0/0.0)}`;
+    check(`hashCode(${array})`, `java.util.Arrays.hashCode(${values})`);
+  } else {
     check(`hashCode(${array})`, `java.util.Arrays.hashCode(${source})`);
     check(`toString(${array})`, `java.util.Arrays.toString(${source})`);
   }

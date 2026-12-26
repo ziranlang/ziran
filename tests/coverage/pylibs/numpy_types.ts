@@ -1,3 +1,4 @@
+import { scalarCases } from "./numpy_scalars.ts";
 import {
   array,
   assign,
@@ -126,6 +127,7 @@ const contains = (a: Expr, b: Expr) =>
     `zx_method(${a.c},"includes",${b.c})`
   );
 export const numpyTypesCases = [
+  ...scalarCases(numeric, abstract),
   ...numeric.map((k) => p(k, scalar(k))),
   ...abstract.map((k) => p(k, array(oneOf(k, m(choices[k])), oneOf(k, m("bool_"))))),
   p("object_", np("object_", "item")),

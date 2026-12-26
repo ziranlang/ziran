@@ -1,4 +1,4 @@
-"""Compare Java reference array stores with upstream libGDX."""
+"""Compare Java reference array stores and initializers with upstream libGDX."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 

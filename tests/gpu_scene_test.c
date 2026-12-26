@@ -2588,6 +2588,27 @@ static void follow_test(GpuRenderer *renderer) {
   assert(alarm == 1032 && gpu_pace_due(&pace, s, alarm, &hold));
   same_list(renderer, s, 80);
   assert(!gpu_scene_has_input(s, &hold, pace.shown));
+  /* A late replacement may already contain a newer finger position. Its
+   * own transform then agrees with input, but the display still shows 80.
+   * Repeating the same position must keep the normal wait for input. */
+  GpuPace replacement = pace;
+  AppFollow moved = follow;
+  moved.finger = 341;
+  moved.offset = 80;
+  GpuScene *same = list_at(1031, 80, 1, 1, &moved);
+  assert(!gpu_pace_scene(&replacement, same, &hold));
+  assert(gpu_pace_next(&replacement, same, &hold) == 1056);
+  gpu_scene_destroy(same);
+  moved.finger = finger->y = 321;
+  moved.offset = 90;
+  GpuScene *newer = list_at(1031, 90, 1, 1, &moved);
+  assert(!gpu_pace_scene(&replacement, newer, &hold));
+  assert(!gpu_scene_has_input(newer, &hold, replacement.shown));
+  assert(gpu_pace_next(&replacement, newer, &hold) == 1048);
+  assert(gpu_pace_due(&replacement, newer, 1048, &hold));
+  same_list(renderer, newer, 90);
+  assert(!gpu_pace_next(&replacement, newer, &hold));
+  gpu_scene_destroy(newer);
   finger->y = 340.5f; /* Same rounded position. */
   assert(!gpu_scene_has_input(s, &hold, pace.shown));
   finger->time = pace.shown;

@@ -20,7 +20,7 @@
   "reference": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
   "metric": "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
   "total": 99518,
-  "verified": 266,
+  "verified": 270,
   "batches": [
     {
       "id": "AndroidBatch0",
@@ -31,75 +31,84 @@
       "id": "AndroidBatch1",
       "sha256": "c6505f4e32615bebe51defa8c6e172d8f89133fce3422076ba50291a65f62d00",
       "count": 106
+    },
+    {
+      "id": "AndroidBatch2",
+      "sha256": "e673821120bd6e6cefc16029e1c8475e457dfd798c3e26d56a94ab5a6d763f4f",
+      "package_sources": {
+        "android.icu.util.AndroidBatch2Access0": "b5775c5ace4c2c97817b2379cca29f42d58a6ddfd156e6fd4025db51c8827cf4"
+      },
+      "count": 4
     }
   ],
-  "capture_sha256": "fbd0d060f2cb49766f03a6da126118a3c3de4049c527b1b75c95cd60b0587aca",
+  "capture_sha256": "af279b347f62a968448b7314a20d60aca8150329c5811f22e6434577704d96ee",
   "android_inputs": {
-    "behavior.ts": "73f91403f778d66555bea0b4f4b6d859b1263ade62895d6e51ead9d104deef1d",
-    "constants.py": "e1b8ed417b3a62145c8d15977772213785b215c0bdaeccfb879873ab93110df6",
+    "behavior.ts": "e075aeed34cad17eea2654be5c3ffe179c3918abb249055411ad5844d907afd8",
+    "constants.py": "024b0791e29cc7c14e58edf9b2302a7fd3ad191c5f8bd7489be5cdbba633b1b5",
     "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
     "run.py": "bcbd832a464ca60731236cb9e4c63c743eba75cb5bd53cdb067a6929edf208ca",
     "SdkProbeLoader.java": "cec6e4a52728cbc0919b0d20769b19da8062425315a0d57e7edbe7bbef6ab0f9",
     "BleHeartRate.java": "89ed8927254d7534b7bf48d8c7c6f8b0a440f19051e81336dbe12bdc32946a64"
   },
+  "enum_sdk": "android-37.0",
   "artifacts": {
-    "compiler": "83f6f402509c6fac7c74c3e8195330a78a6fd1a1f1fafb84936c11d53d49af47",
+    "compiler": "5b86e40c5beb254d635f1dca1c7aedf95b44009e3c3738854d734f296ec1c92d",
     "runner": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
     "worker": "1b1416ff272288b1522669c5a2b0c31e5500129df4f71347c51a2d02c6544b05",
     "native_runtime": "9dd6971768c5710344ecf5433d05e9534369a3720b977bf5e2dc12f2225599c8",
-    "native_headers": "f91e2f1865d7118d5d2e9e6c51bb3f00ce6ab3b494a6b7a595027ec629310001",
-    "reference": "8fb99505574153b8a0e5c68c9a5a8b333732d760ae536f8587cfe0e0379c7619"
+    "native_headers": "91a02fff4ee6bc7afb9a083fb0dec36578864353fee7317ff28ab0651944998a",
+    "reference": "c6b885b860caa097aedfb08795862a12d11ca67cbd438c742d0c7b6c69790d1b"
   },
   "samples_ns": {
     "reference": [
-      123457117,
-      172736194,
-      133719747,
-      155788309,
-      99998049,
-      138828725,
-      150311909,
-      117828617,
-      99147985
+      1848047743,
+      410456519,
+      515298542,
+      420761777,
+      302153608,
+      352998824,
+      288060582,
+      311958372,
+      228643454
     ],
     "zx": [
-      19469143,
-      18617341,
-      16282361,
-      18537130,
-      16531464,
-      34583820,
-      25403646,
-      22610546,
-      13955272
+      33756148,
+      24199563,
+      55300993,
+      63506257,
+      37330081,
+      35268608,
+      31232156,
+      40539952,
+      37312402
     ],
     "portable": [
-      340883881,
-      392511347,
-      381454714,
-      302871177,
-      321681617,
-      386837695,
-      319888943,
-      331154824,
-      296077421
+      577891369,
+      596096172,
+      710379954,
+      1285721539,
+      623494572,
+      602800825,
+      1225303881,
+      601387751,
+      588088243
     ],
     "native": [
-      23156878,
-      21066170,
-      31200188,
-      23153477,
-      21630701,
-      27983166,
-      25321675,
-      22084053,
-      21668312
+      45343804,
+      39141301,
+      31259906,
+      35725509,
+      39028492,
+      43455434,
+      36717209,
+      27174115,
+      38330702
     ]
   },
   "median_ns": {
-    "reference": 133719747,
-    "zx": 18617341,
-    "portable": 331154824,
-    "native": 23153477
+    "reference": 352998824,
+    "zx": 37312402,
+    "portable": 602800825,
+    "native": 38330702
   }
 }

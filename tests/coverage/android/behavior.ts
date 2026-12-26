@@ -15,7 +15,7 @@ const enumSdk = "android-37.0";
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --long | --enums] [--benchmark FILE]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --package-fields | --long | --enums] [--benchmark FILE]"
   );
 }
 const limit = args.includes("--limit")
@@ -44,6 +44,7 @@ type Row = {
   kind: string;
   owner?: string;
   qualifiers?: string[];
+  access_package?: string;
   field?: string;
   value?: string | number | boolean;
   type?: string;
@@ -155,13 +156,21 @@ try {
   const additional = args.includes("--additional");
   const inherited = args.includes("--inherited");
   const protectedOnly = args.includes("--protected");
+  const packageFields = args.includes("--package-fields");
   const types = args.includes("--types");
   const enums = args.includes("--enums");
   const longs = args.includes("--long");
   if (
-    [bluetooth, additional, types, protectedOnly, inherited, longs, enums].filter(
-      Boolean
-    ).length > 1
+    [
+      bluetooth,
+      additional,
+      types,
+      protectedOnly,
+      inherited,
+      packageFields,
+      longs,
+      enums
+    ].filter(Boolean).length > 1
   ) {
     throw Error("Select one Android probe scope");
   }
@@ -169,6 +178,8 @@ try {
     .filter(
       (row) =>
         row.type &&
+        (!packageFields || row.access_package) &&
+        (!additional || !row.access_package) &&
         (!inherited || row.qualifiers) &&
         (!longs || row.type === "long") &&
         (!additional || row.type !== "long") &&
@@ -182,6 +193,7 @@ try {
     .filter(
       (row) =>
         !additional &&
+        !packageFields &&
         !enums &&
         !longs &&
         !inherited &&
@@ -199,6 +211,7 @@ try {
     .filter(
       (row) =>
         !additional &&
+        !packageFields &&
         !types &&
         !protectedOnly &&
         !longs &&
@@ -225,6 +238,7 @@ try {
     id: string;
     sha256: string;
     fields: string[];
+    package_sources?: Record<string, string>;
     bootclasspath?: string;
     classpath?: string;
     loader_sha256?: string;
@@ -258,7 +272,8 @@ try {
     const checkType = selected[0].kind === "type";
     const checkEnum = selected[0].enum_index !== undefined || !!selected[0].enum_names;
     const usesJar = checkType || checkEnum;
-    const imported = !usesJar && batch % 2 === 0;
+    const packageAccess = !!selected[0].access_package;
+    const imported = !usesJar && !packageAccess && batch % 2 === 0;
     const owners = usesJar
       ? []
       : [...new Set(selected.flatMap((row) => row.qualifiers ?? [row.owner!]))];
@@ -277,6 +292,9 @@ try {
           );
         })
       : [];
+    // Keep the entry point outside java.*. javac must inline the constant
+    // expressions in those packages because the JVM reserves their names.
+    const readers = new Map<string, { name: string; checks: string[] }>();
     const assertions = selected.map((row, index) => {
       let test;
       let declaration = "";
@@ -291,6 +309,16 @@ try {
           declaration = `Class<?> ${cls} = ${id}.class.getClassLoader().loadClass(${binary});\n`;
         }
         test = `${cls}.getClassLoader().loadClass(${binary}) == ${cls} && ${cls}.getName().equals(${binary}) && ${cls}.getModifiers() == ${row.modifiers} && !${cls}.isInstance(null)`;
+      } else if (row.access_package) {
+        const pkg = row.access_package;
+        if (!readers.has(pkg)) {
+          readers.set(pkg, { name: `${id}Access${readers.size}`, checks: [] });
+        }
+        const reader = readers.get(pkg)!;
+        reader.checks.push(
+          `public static final boolean check${index} = ${assertion(row, row.owner!)};`
+        );
+        test = `${reader.name}.check${index}`;
       } else {
         // One inventory entry may have many legal source qualifiers.
         // Verify every path and report only the original declaring field.
@@ -305,6 +333,18 @@ try {
       }
       return `${declaration}System.out.println("${index}:" + (${test}));`;
     });
+    const packageSources: Record<string, string> = {};
+    const sources: string[] = [];
+    for (const [pkg, { name, checks }] of readers) {
+      const qualified = `${pkg}.${name}`;
+      const source = `package ${pkg};\npublic class ${name} {\n${checks.join("\n")}\n}\n`;
+      const file = path.join(directory, qualified.replaceAll(".", "/") + ".java");
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, source);
+      imports.push(qualified);
+      sources.push(file);
+      packageSources[qualified] = createHash("sha256").update(source).digest("hex");
+    }
     const source = `${imports.map((owner) => `import ${owner};\n`).join("")}public class ${id} {
       public static void main(String[] args)${checkType ? " throws Exception" : ""} {
         ${assertions.join("\n")}
@@ -316,14 +356,17 @@ try {
     const referenceArgs = usesJar
       ? ["-cp", classes, "SdkProbeLoader", jar, classes, id]
       : ["-cp", classes, id];
-    const boot = usesJar || selected.some((row) => !row.id.startsWith("android/"));
+    const boot =
+      usesJar ||
+      packageAccess ||
+      selected.some((row) => !row.id.startsWith("android/"));
     try {
       // A classpath entry cannot override java.base. Use the pinned SDK as
       // javac's boot class path for fields shared with the Java frontend.
       const platform = boot
         ? ["-source", "8", "-target", "8", "-bootclasspath", jar]
         : ["--release", "21", "-cp", jar];
-      run("javac", [...platform, "-Xlint:none", "-d", classes, file]);
+      run("javac", [...platform, "-Xlint:none", "-d", classes, ...sources, file]);
       // Class and enum probes load android.jar. ConstantValue fields must be inlined.
       reference = run("java", referenceArgs);
     } catch (error) {
@@ -340,6 +383,7 @@ try {
     probes.push({
       id,
       sha256: createHash("sha256").update(source).digest("hex"),
+      ...(packageAccess ? { package_sources: packageSources } : {}),
       ...(boot ? { bootclasspath: pin.sha256 } : {}),
       ...(usesJar
         ? {
@@ -423,7 +467,8 @@ try {
   // Keep class probes below the JVM method size limit. javac folds field checks.
   const fieldBatch = additional || longs || bluetooth ? 160 : 640;
   for (const [group, size] of [
-    [fields.filter((row) => !row.qualifiers), fieldBatch],
+    [fields.filter((row) => !row.qualifiers && !row.access_package), fieldBatch],
+    [fields.filter((row) => row.access_package), fieldBatch],
     [fields.filter((row) => row.qualifiers), 80],
     [classesToTest, 320],
     [enumsToTest, 144]
@@ -527,6 +572,7 @@ try {
     name: row.name,
     kind: row.kind,
     status: row.status ?? "untested",
+    ...(row.access_package ? { access_package: row.access_package } : {}),
     ...(row.backends ? { backends: row.backends } : {}),
     ...(row.detail ? { detail: row.detail } : {})
   }));
@@ -543,7 +589,7 @@ try {
     failed,
     untested: rows.length - verified - failed,
     scope:
-      "Public primitive (wide long values checked by decimal expansion) and String constants and selected class identity, binary name, modifiers and null instance checks. Enum probes exercise the pinned jar’s names, ordinals, values() and valueOf(String). No Android device behavior is inferred.",
+      "Public and same-package protected primitive and String constants (wide long values checked by decimal expansion) and selected class identity, binary name, modifiers and null instance checks. Enum probes exercise the pinned jar’s names, ordinals, values() and valueOf(String). No Android device behavior is inferred.",
     executors: ["zx", "portable", "native"],
     reference: version,
     probes,
@@ -574,9 +620,10 @@ try {
         "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
       total: rows.length,
       verified,
-      batches: probes.map(({ id, sha256, fields, types, enums }) => ({
+      batches: probes.map(({ id, sha256, fields, types, enums, package_sources }) => ({
         id,
         sha256,
+        ...(package_sources ? { package_sources } : {}),
         count: fields.length + (types?.length ?? 0) + (enums?.length ?? 0)
       })),
       capture_sha256: measurement.capture_sha256,

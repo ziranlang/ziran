@@ -48,6 +48,34 @@ class LoaderTest(unittest.TestCase):
             self.assertNotEqual(rejected.returncode, 0)
             self.assertIn('ZIRAN_JAVA_ENUM_SDK', rejected.stderr)
 
+    def test_protected_fields_require_the_declaring_package(self):
+        pin = run.load_pin()
+        jar = run.resolve_jar(pin)
+        run.verify(jar, pin)
+        build = Path(__file__).resolve().parents[3] / 'build'
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            source = root / 'Read.java'
+            image = root / 'read.zx'
+            name = 'android.icu.util.Calendar.ONE_HOUR'
+            for imported, expression in [('', name), (f'import static {name};', 'ONE_HOUR'),
+                                         ('import static android.icu.util.Calendar.*;', 'ONE_HOUR')]:
+                body = (imported + ' public class Read { public static void main(String[] args) { '
+                        f'System.out.println({expression});' + ' } }')
+                javac = ['javac', '-cp', jar, '-d', root, source]
+                compile_cmd = [build / 'ziran-compile', 'source', source, '-o', image]
+                with self.subTest(expression=expression, imported=imported):
+                    source.write_text('package android.icu.util; ' + body)
+                    subprocess.run(javac, check=True)
+                    expected = subprocess.check_output(['java', '-cp', root, 'android.icu.util.Read'])
+                    self.assertEqual(expected, b'3600000\n')
+                    subprocess.run(compile_cmd, check=True)
+                    self.assertEqual(subprocess.check_output([build / 'ziran-run', image]), expected)
+                    source.write_text('package android.icu.util.other; ' + body)
+                    for command in (javac, compile_cmd):
+                        result = subprocess.run(command, capture_output=True, text=True)
+                        self.assertNotEqual(result.returncode, 0, command)
+
     def test_protected_class_is_not_a_public_source_type(self):
         pin = run.load_pin()
         jar = run.resolve_jar(pin)

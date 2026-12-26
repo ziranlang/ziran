@@ -23,9 +23,9 @@ integrity without exercising APIs or adding passing credit.
   `verified` counts individual fields, methods and types whose Java expressions
   match javac and execute successfully on ZX, native and portable runtimes.
   All three paths must agree. Inventory decoding adds no passing credit.
-- The C99 Java frontend resolves public static final `ConstantValue` fields
-  for strings and primitive types. For 240 `long` fields within the exact
-  numeric range, probes compare the field to a Java long literal. The 26
+- The C99 Java frontend resolves public and protected static final `ConstantValue` fields
+  for strings and primitive types. For 242 `long` fields within the exact
+  numeric range, probes compare the field to a Java long literal. The 28
   larger magnitudes use exact signed decimal text in the inventory and
   integer literals with a `bigint` representation in the generated code.
   The probe compares each field’s decimal expansion with javac, including
@@ -37,6 +37,13 @@ integrity without exercising APIs or adding passing credit.
   interfaces are accessible through 2,865 inherited names. The scanner follows
   superclass and interface paths, accounts for hiding, and rejects ambiguous
   origins. Every public access path must agree for a declaration to pass once.
+  Another 34 protected constants require readers in their declaring packages.
+  The generated readers compare the actual SDK fields and expose a boolean
+  for each assertion. The JVM runs the entry point outside `java.*`. The
+  four protected constants from `java.io` and `java.security` are inlined
+  by javac without loading classes in those reserved namespaces. The report
+  includes the digest of each reader source alongside the entry point.
+  This test covers package access. Subclass access from other packages is untested.
   Regenerate the index after changing `tests/coverage/java/constants.tsv`. Fully qualified names,
   explicit class imports, package wildcard imports and static imports resolve
   to their pinned values while retaining the declared Java type. Generate
@@ -114,6 +121,8 @@ addition of isolated `javax.*` and XML probes. Reproduce the isolated batch
 in `android-isolated.json` with `--types --limit 320`. Use `--protected`
 for the 33 binary-name lookups recorded in `android-protected.json` and
 `--inherited` for the provider columns in `android-inherited.json`.
+Use `--package-fields` to reproduce `android-package-fields.json` for the
+34 protected fields in five packages.
 The focused report retains all 99,518 entries and leaves every other row
 untested. It cannot replace a full measurement. Omit `--additional` to time
 all supported fields and classes. Full runs use batches of up to 640 fields

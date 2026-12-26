@@ -173,6 +173,19 @@ int main(int argc, char **argv) {
   x11_appearance_host(theme_face, NULL);
   zx_ui_open(&runtime);
 
+  /* A button painted entirely by its child needs no extra line of text. */
+  Node *icon_button = find("icon-button");
+  assert(icon_button->w == 48 && icon_button->h == 48 && find("icon-box")->w == 28);
+  assert(!zx_ui.bundle->scene.button[pressed("icon-button")].label);
+  assert(find("child-button")->w == 68 && find("child-button")->h == 25);
+  assert(!strcmp(zx_ui.bundle->scene.button[pressed("box-button")].label, "OK"));
+  Style *icon_style = &zx_ui.bundle->style[icon_button->style_id];
+  int icon_lines = zx_ui.bundle->nlines;
+  icon_style->display = STYLE_DISPLAY_NONE;
+  bundle_layout_all(zx_ui.bundle);
+  assert(zx_ui.bundle->nlines == icon_lines);
+  icon_style->display = STYLE_DISPLAY_FLEX;
+  bundle_layout_all(zx_ui.bundle);
   Node *stage = find("stage"), *empty = find("empty");
   assert(empty->w == 120 && empty->h == 60);
   assert(find("icon")->w == 16 && find("icon")->h == 16);

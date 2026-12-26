@@ -362,6 +362,12 @@ export default (
         <div style="width:100px">Last</div>
         <div style="width:200px">FinalCaption</div>
       </div>
+      <button id="icon-button" style="display:flex;width:48px;height:48px;padding:0">
+        <div id="icon-box" style="width:28px;height:28px" />
+      </button>
+      <button id="child-button" style="display:flex;padding:0">
+        <div style="width:68px;height:25px">Nested</div>
+      </button>
     </div>
   </window>
 );

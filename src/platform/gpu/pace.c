@@ -36,6 +36,15 @@ int gpu_pace_scene(GpuPace *p, GpuScene *scene, const GpuHold *hold) {
   return !p->held;
 }
 
+/* Give the runtime half a tick to supply a replacement only while we
+ * are still waiting for one. A held capture is already here and can
+ * spend that time uploading its new tiles. Use the same deadline for
+ * catching up if the render thread wakes several ticks late. */
+static double grace_ticks(const GpuPace *p, const GpuScene *scene,
+                          const GpuHold *hold) {
+  return p->held || gpu_scene_has_input(scene, hold, p->shown) ? 0 : LATE;
+}
+
 double gpu_pace_next(const GpuPace *p, const GpuScene *scene, const GpuHold *hold) {
   if (!scene || !(p->interval > 0)) {
     return 0;
@@ -47,12 +56,12 @@ double gpu_pace_next(const GpuPace *p, const GpuScene *scene, const GpuHold *hol
   double idle = floor((next - p->shown) / p->interval);
   /* A newer finger position is already available to this scene. Waiting
    * another half interval for the program can miss the next scanout. */
-  double grace = !idle && gpu_scene_has_input(scene, hold, p->shown) ? 0 : LATE;
+  double grace = idle ? LATE : grace_ticks(p, scene, hold);
   return p->shown + p->interval * (idle + 1 + grace);
 }
 
 int gpu_pace_due(GpuPace *p, GpuScene *scene, double now, const GpuHold *hold) {
-  double grace = gpu_scene_has_input(scene, hold, p->shown) ? 0 : LATE;
+  double grace = grace_ticks(p, scene, hold);
   double frames = floor((now - p->shown) / p->interval - grace);
   p->shown += p->interval * fmax(1, frames);
   p->ahead = 1;

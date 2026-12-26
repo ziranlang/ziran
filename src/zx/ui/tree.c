@@ -3389,6 +3389,10 @@ int zx_ui_tree_building(void) {
 }
 
 void zx_ui_tree_refresh(void) {
+  zx_ui_tree_build(0);
+}
+
+void zx_ui_tree_build(int remeasure) {
   // Keep the old callback alive when rebuilding removes its gesture surface.
   ZxValue gesture = zx_ui_pinch_handler();
   ZxRoots gesture_root = {zx_ui.runtime->roots, &gesture, 1};
@@ -3428,8 +3432,11 @@ void zx_ui_tree_refresh(void) {
   /* A pointer pass can invalidate every root without changing the rows.
    * Retained regions already snapshot styles and can prove ancestry by
    * identity even when the positional walk stops at the root. */
-  style_count = (keep || (paged_tree && !prior_count && reusable_root(zx_ui.bundle))) &&
-                        styles_settled && styled_revision == css_revision()
+  /* A first measurement can mount the list on the next pass. No row
+   * regions exist yet, but the surrounding controls already have styles.
+   * Never overwrite the snapshot reserved for a temporarily absent list. */
+  int reuse = (paged_tree || remeasure) && !prior_count && reusable_root(zx_ui.bundle);
+  style_count = (keep || reuse) && styles_settled && styled_revision == css_revision()
                     ? zx_ui.bundle->nnode
                     : 0;
   paged_tree = next_root = 0;

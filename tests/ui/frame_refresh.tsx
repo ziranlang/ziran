@@ -1,6 +1,7 @@
 import { native, signal } from "ziran";
 
-const root = native("test.root") as () => void;
+const root = native("test.root") as () => number;
+let measured = 0;
 const delay = native("test.delay") as (index: number) => number;
 const tick = signal(0);
 const transition = native("test.transitions") as () => number;
@@ -10,7 +11,7 @@ export default () => {
   return (
     <window
       title={() => {
-        root();
+        measured = root();
         return "Frame refresh";
       }}
       w={400}
@@ -22,7 +23,8 @@ export default () => {
           return wait < 0 ? time >= 100 : { nextFrame: time + wait };
         }}
       >
-        <section>
+        <section id="stable" style="width:180px">
+          <div id="resized" style={() => `width:${measured / 2}px;height:1px`} />
           <p id="transition">{() => transition()}</p>
         </section>
         <textarea

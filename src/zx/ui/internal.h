@@ -235,6 +235,7 @@ int zx_ui_scroll_frame(int index, ZxValue result);
 int zx_ui_present_scroll_frame(void);
 void zx_ui_scroll_asked(int layout);
 void zx_ui_tree_refresh(void);
+void zx_ui_tree_build(int remeasure);
 int zx_ui_tree_building(void);
 /* Runs or forgets the scroll commands that waited for the tree. */
 void zx_ui_scroll_pending(int apply);

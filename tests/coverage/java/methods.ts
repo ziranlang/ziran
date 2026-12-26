@@ -6,6 +6,7 @@ import { calendar } from "./calendar.ts";
 import { descriptors } from "./descriptors.ts";
 import { geometry } from "./geometry.ts";
 import { maps } from "./maps.ts";
+import { printing } from "./printing.ts";
 import { sequences } from "./sequences.ts";
 import { swing } from "./swing.ts";
 import { vectors } from "./vectors.ts";
@@ -406,5 +407,6 @@ methods.push(
   ...geometry,
   ...calendar,
   ...swing,
-  ...atomics
+  ...atomics,
+  ...printing
 );

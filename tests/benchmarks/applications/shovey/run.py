@@ -296,6 +296,8 @@ def provider_config(tree):
     runtime = tree / "build/shovey-runtime"
     game = json.loads((runtime / "launch.json").read_text())
     base = runtime.relative_to(tree.parent)
+    # The runner resolves the implicit data provider beside the loading bridge.
+    (tree.parent / "zx-data.so").symlink_to(base / "zx-data.so")
     libraries = [{**item, "path": str(base / item["path"])} for item in game["libraries"]]
     config = {"root": str(base / game["root"]), "image": "providers.zx", "libraries": libraries}
     (tree.parent / "providers.json").write_text(json.dumps(config, indent=2) + "\n")

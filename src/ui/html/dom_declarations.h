@@ -663,6 +663,11 @@ static int grid_tracks(const char *name, const char *value) {
 
 /* Whether a longhand takes a value in its normal form. */
 static int css_accepts(const char *name, const char *value) {
+  if (!strcmp(name, "-webkit-mask-position-x")) {
+    name = "background-position-x";
+  } else if (!strcmp(name, "-webkit-mask-position-y")) {
+    name = "background-position-y";
+  }
   Piece pieces[5];
   size_t row = 0, rows = sizeof lengths / sizeof *lengths;
   while (row < rows && !token_in(lengths[row].names, name)) {
@@ -1139,6 +1144,8 @@ static const struct {
     {"pre", "preserve", "nowrap"},           {"pre-wrap", "preserve", "wrap"},
     {"pre-line", "preserve-breaks", "wrap"}, {"break-spaces", "break-spaces", "wrap"}};
 
+#include "dom_style_groups.h"
+
 /* Puts the longhands of a shorthand into OUT. Returns 0 if the shorthand can't be taken
  * apart. */
 static int split_shorthand(const Shorthand *shorthand, const char *value,
@@ -1166,8 +1173,8 @@ static int split_shorthand(const Shorthand *shorthand, const char *value,
   }
   switch (shorthand->kind) {
   case SHORT_GROUP:
-    /* Only CSS-wide keywords and pending substitutions distribute uniformly. */
-    return 0;
+    return split_group(shorthand->name, value, pieces, count, names, parts, out,
+                       important);
   case SHORT_BREAK:
     if (!token_in("auto avoid", word) &&
         (!strcmp(names[0], "break-inside") || !token_in("always left right", word))) {
@@ -1230,7 +1237,7 @@ static int split_shorthand(const Shorthand *shorthand, const char *value,
     return split_background(pieces, count, names, out, important);
   case SHORT_POSITION: {
     char x[128] = "", y[128] = "";
-    if (count > 4 || strchr(value, ',')) {
+    if (!count || count > 4 || strchr(value, ',')) {
       return 0;
     }
     split_position(pieces, count, x, y);
@@ -1533,12 +1540,14 @@ static int join_any(ComputedText *out, const Shorthand *shorthand,
     }
   }
   if (!out->length) {
-    computed_put(out, token_in("outline text-decoration", shorthand->name) ? "none"
-                      : !strcmp(shorthand->name, "flex-flow")              ? "row"
-                      : !strcmp(shorthand->name, "columns")                ? "auto"
-                      : !strcmp(shorthand->name, "font-variant")           ? "normal"
-                      : !strcmp(shorthand->name, "list-style")             ? "outside"
-                                                                           : "");
+    computed_put(out, token_in("outline text-decoration text-emphasis", shorthand->name)
+                          ? "none"
+                      : !strcmp(shorthand->name, "text-wrap")    ? "wrap"
+                      : !strcmp(shorthand->name, "flex-flow")    ? "row"
+                      : !strcmp(shorthand->name, "columns")      ? "auto"
+                      : !strcmp(shorthand->name, "font-variant") ? "normal"
+                      : !strcmp(shorthand->name, "list-style")   ? "outside"
+                                                                 : "");
   }
   return out->length != 0;
 }
@@ -1565,7 +1574,7 @@ static int join_shorthand(const Shorthand *shorthand, const char *const *v, int 
   }
   switch (shorthand->kind) {
   case SHORT_GROUP:
-    return 0;
+    return join_group(&out, shorthand->name, names, parts, v, same);
   case SHORT_BREAK:
     if (!token_in("auto avoid left right page", v[0])) {
       return 0;

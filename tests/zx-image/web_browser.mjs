@@ -82,7 +82,9 @@ export async function runBrowser(root, name, validation) {
       if (endpoint) {
         break;
       }
-      if (launchError) throw launchError;
+      if (launchError) {
+        throw launchError;
+      }
       if (chrome.exitCode !== null || chrome.signalCode !== null) {
         throw Error(
           `Chromium exited (${chrome.signalCode ?? chrome.exitCode}): ${stderr}`
@@ -149,10 +151,13 @@ export async function runBrowser(root, name, validation) {
     function call(method, params = {}, sessionId) {
       return new Promise((resolve, reject) => {
         const id = ++next;
-        const timer = setTimeout(() => {
-          pending.delete(id);
-          reject(Error("CDP timeout " + method));
-        }, 15000);
+        const timer = setTimeout(
+          () => {
+            pending.delete(id);
+            reject(Error("CDP timeout " + method));
+          },
+          method === "Page.navigate" ? 60000 : 15000
+        );
         pending.set(id, { resolve, reject, timer });
         ws.send(JSON.stringify({ id, method, params, sessionId }));
       });

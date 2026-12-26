@@ -3,11 +3,14 @@
 #include "scene.h"
 typedef struct GpuRenderer GpuRenderer;
 
+enum { GPU_REPAIR_LIMIT = 3 };
+
 typedef struct {
   void *user;
   int (*three)(void *, void *, unsigned framebuffer, int width, int height);
   int (*buffer_age)(void *);
-  void (*damage_region)(void *, const int rect[4]);
+  /* One declaration before drawing, including all disjoint back-buffer repairs. */
+  void (*damage_region)(void *, const int bounds[4], const int *rects, int count);
   /* Draw the text kinds, which blend red, green and blue separately. This needs
    * GL_EXT_blend_func_extended; without it the renderer is not created. */
   int text_kinds;

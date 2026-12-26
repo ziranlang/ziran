@@ -69,7 +69,7 @@ static struct {
   GpuRenderer *renderer;
   int ages, width, height;
 #if ZIRAN_ANDROID_FRAME_TIMING
-  int age, repair[4];
+  int age, repair[4], repair_count, repair_pixels;
 #endif
   int asked; /* a new scene is on its way */
   int stepping;
@@ -155,13 +155,23 @@ static int buffer_age(void *unused) {
   return age;
 }
 
-static void damage_region(void *unused, const int rect[4]) {
+static void damage_region(void *unused, const int rect[4], const int *rects,
+                          int count) {
+  (void)rect;
   (void)unused;
 #if ZIRAN_ANDROID_FRAME_TIMING
   memcpy(gpu.repair, rect, sizeof gpu.repair);
+  gpu.repair_count = count;
+  gpu.repair_pixels = 0;
+  for (int i = 0; i < count; i++) {
+    gpu.repair_pixels += rects[4 * i + 2] * rects[4 * i + 3];
+  }
 #endif
-  EGLint region[4] = {rect[0], rect[1], rect[2], rect[3]};
-  if (gpu.set_damage && !gpu.set_damage(gpu.display, gpu.surface, region, 1)) {
+  EGLint region[GPU_REPAIR_LIMIT * 4];
+  for (int i = 0; i < count * 4; i++) {
+    region[i] = rects[i];
+  }
+  if (gpu.set_damage && !gpu.set_damage(gpu.display, gpu.surface, region, count)) {
     fail("cannot set the GLES3 surface damage region");
   }
 }
@@ -316,6 +326,9 @@ static int present(int force) {
                           "ZX_REPAIR\t%" PRIu64 "\t%d\t%d\t%d\t%d\t%d", completed,
                           gpu.age, gpu.repair[0], gpu.repair[1], gpu.repair[2],
                           gpu.repair[3]);
+      __android_log_print(ANDROID_LOG_INFO, "ZX_REPAIR",
+                          "ZX_REGIONS\t%" PRIu64 "\t%d\t%d", completed,
+                          gpu.repair_count, gpu.repair_pixels);
     }
     /* Record slow texture (3) and vertex (4) transfers after swapping so
      * logcat cannot delay submission. Forced redraws may reuse old buffers. */

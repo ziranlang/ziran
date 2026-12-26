@@ -161,10 +161,19 @@ pins the exact files used by the website.
 
 ```sh
 python3 -B tests/benchmarks/cleverwasm/compare.py \
-  --zx01 site/assets/cleverwasm-benchmarks-linux.json
+  --page
+python3 -B tests/benchmarks/cleverwasm/compare.py \
+  --page "$new_full_capture/full.json"
 python3 -B tests/benchmarks/cleverwasm/compare.py \
   --zx01 "$new_full_capture/full.json"
 ```
+
+`--page` verifies the exact 17 December ZX04 archive, including all 162
+attempts and its 152 complete pairs. With a fresh `full.json`, it also checks
+the full ZX01 capture against the fixed 65, then compares all workloads paired
+in both runs. Ratios below one mean less time in the newer run. The output
+identifies lost and gained workloads and records which adapters changed.
+`--zx01` keeps its original requirement for a ZX01 measurement.
 
 The comparison reports the full current scope separately from the original
 fixed-65 cohort. Before/after timing ratios use only complete matched input

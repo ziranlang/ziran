@@ -14,6 +14,10 @@ BASE = '09ebbe9a75a19d18b8a6eb901bd889a11ab7d06d'
 ASSET = 'site/assets/cleverwasm-benchmarks-linux.json'
 ROOT = Path(__file__).resolve().parents[3]
 ZX01 = ROOT / 'tests/benchmarks/suites/cleverwasm.json'
+# Only this exact historical capture is accepted as ZX04. The fixed 65 report
+# changed its format label in 60fa1ac7e, leaving the inputs and timings intact.
+PAGE_SHA256 = 'b70c448830c04cf0a94beddbc8f16a60f09ea382899e56696cbe42dd3c130cf5'
+ARCHIVED_FIXED_SHA256 = '016d098ad57eeff6f7668fb63d49241f98c2b18c2c661fbda7afae30f9fd1cc3'
 
 
 def duration(value):
@@ -131,9 +135,7 @@ def scope_check(report, previous, current):
     return scope
 
 
-def compare(old, new, *, baseline=BASE):
-    if new['ziran'].get('format') != 'ZX01':
-        raise ValueError('Expected a verified ZX01 report')
+def same_experiment(old, new):
     for key in ['pairs', 'samples', 'warmups', 'timeout', 'platform', 'cpu', 'affinity',
                 'system', 'corpus', 'clever', 'host_sha256']:
         if new[key] != old[key]:
@@ -145,6 +147,13 @@ def compare(old, new, *, baseline=BASE):
         for key in ['sha256', 'args', 'expected', 'export']:
             if json.dumps(row[key]) != json.dumps(current[name][key]):
                 raise ValueError(f'Changed {key}: {name}')
+    return previous, current
+
+
+def compare(old, new, *, baseline=BASE):
+    if new['ziran'].get('format') != 'ZX01':
+        raise ValueError('Expected a verified ZX01 report')
+    previous, current = same_experiment(old, new)
     refresh = baseline != BASE
     # Earlier reports saved only the five warm samples. Require complete phase
     # records throughout a run as soon as any workload reports them.
@@ -173,9 +182,12 @@ def compare(old, new, *, baseline=BASE):
     else:
         after = {k: medians(v, zx01=True, phases=phases) for k, v in current.items()}
         scope = 'original_comparison'
+    return summarize(before, after, current, scope, baseline, 65 if refresh else 60)
+
+
+def summarize(before, after, current, scope, baseline, expected):
     # Keep the original cohort fixed even if different workloads finished this time.
     fixed = {k: after[k] for k in before if before[k]}
-    expected = 65 if refresh else 60
     if len(fixed) != expected:
         raise ValueError(f'Expected the original {expected} complete pairs')
     common = {k: v for k, v in fixed.items() if v}
@@ -203,13 +215,52 @@ def compare(old, new, *, baseline=BASE):
                 current_over_original=changes)
 
 
+def compare_page(raw, report=None):
+    if hashlib.sha256(raw).hexdigest() != PAGE_SHA256:
+        raise ValueError('Expected the pinned 17 December archive')
+    page = json.loads(raw)
+    original = ZX01.read_bytes()
+    fixed = json.loads(original)
+    previous, archived = same_experiment(fixed, page)
+    if (page['ziran']['format'] != 'ZX04' or page['baseline_sha256'] != ARCHIVED_FIXED_SHA256
+            or list(previous) != list(archived) or scope_check(page, previous, archived) != 'full162'):
+        raise ValueError('Unexpected archive provenance')
+    start = datetime.fromisoformat(page['ziran']['captured'])
+    end = datetime.fromisoformat(page['measured'])
+    before = {k: recheck(v, previous[k], start, end, True) for k, v in archived.items()}
+    if score(before)['matched'] != page['matched'] or page['matched'] != 152:
+        raise ValueError('Unexpected archive coverage')
+    if report is None:
+        return dict(baseline=PAGE_SHA256, format='ZX04', measured=page['measured'], total=score(before))
+    # Keep every current-image gate, including the original 65 and capture scope.
+    checked = compare(fixed, report, baseline=hashlib.sha256(original).hexdigest())
+    if checked['capture_scope'] != 'full162':
+        raise ValueError('A page comparison requires a complete full162 capture')
+    current = indexed(report)
+    after = {k: medians(v, zx01=True, phases=True) for k, v in current.items()}
+    result = summarize(before, after, current, 'full162', PAGE_SHA256, 152)
+    result.update(formats=['ZX04', 'ZX01'], measured=[page['measured'], report['measured']],
+                  adapter_changes=[k for k, row in current.items() if 'adapter_change' in row['build']])
+    return result
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('report', type=Path)
+    parser.add_argument('report', type=Path, nargs='?')
+    parser.add_argument('--page', action='store_true',
+                        help='Verify the archived page and optionally compare a fresh full162 capture')
     parser.add_argument('--zx01', action='store_true', help='Use the published 65-pair ZX01 baseline')
     parser.add_argument('--baseline', type=Path,
                         help='Use this captured ZX01 baseline instead of the checkout copy')
     args = parser.parse_args()
+    if args.page:
+        if args.zx01 or args.baseline:
+            parser.error('--page uses the fixed archive and checkout baseline')
+        report = json.loads(args.report.read_bytes()) if args.report else None
+        print(json.dumps(compare_page((ROOT / ASSET).read_bytes(), report), indent=2))
+        raise SystemExit(0)
+    if not args.report:
+        parser.error('A current report is required')
     if args.baseline and not args.zx01:
         parser.error('--baseline requires --zx01')
     raw = (args.baseline or ZX01).read_bytes() if args.zx01 else subprocess.check_output(

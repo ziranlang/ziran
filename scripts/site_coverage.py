@@ -491,7 +491,7 @@ def capture(name):
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py", "modules/crypto/sha256.h"}
     directories = [f"tests/coverage/{name}"]
-    if name in {'javascript', 'typescript'} and (ROOT / 'tests/coverage/console.ts').exists():
+    if name == 'typescript' or (name == 'javascript' and (ROOT / 'tests/coverage/console.ts').exists()):
         paths.update({'tests/coverage/console.ts', 'tests/coverage/web-engine.ts'})
     if name in SPREADSHEET_FORMATS:
         directories += ["tests/coverage/standards", "modules/gnumeric"]
@@ -557,7 +557,7 @@ def capture(name):
         directories.append("tests/coverage/conformance")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
-        paths.add("tests/coverage/conformance/corpus.py")
+        paths.update({"tests/coverage/conformance/corpus.py", "tools/native-env"})
     if name in {"c", "java", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
         paths.add("tests/coverage/freeze.ts")
     if name in {"c", "java", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
@@ -2118,6 +2118,14 @@ def validated_capture(suite):
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},
     }.get(suite["name"])
+    if suite["name"] == "typescript":
+        # Use the frozen build inputs to identify older runs. A missing artifact
+        # must never downgrade a measurement to an earlier set of requirements.
+        inputs = {item["path"] for item in measurement.get("capture", {}).get("inputs", [])}
+        if "tests/coverage/web-engine.ts" in inputs or "tools/native-env" in inputs:
+            expected_artifacts.update({"web_worker", "web_module", "web_wasm"})
+        if "tools/native-env" in inputs:
+            expected_artifacts.add("zx-html.so")
     if suite["name"] == "ip":
         for language in ("typescript", "javascript", "java", "c"):
             if language + "_wasm" in measurement.get("artifacts", {}):

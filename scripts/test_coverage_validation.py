@@ -345,6 +345,32 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
             site.validated_capture(suite)
 
+    def test_typescript_frozen_artifacts(self):
+        paths = {item['path'] for item in site.capture('typescript')['inputs']}
+        self.assertTrue({'tests/coverage/console.ts', 'tests/coverage/web-engine.ts',
+                         'tools/native-env', 'src/ui/html/provider.c'} <= paths)
+        base = {'compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers'}
+        web = {'web_worker', 'web_module', 'web_wasm'}
+        # Retain the two earlier formats for measurements taken before each addition.
+        for sources, artifacts in [([], base), (['tests/coverage/web-engine.ts'], base | web),
+                                   (['tests/coverage/web-engine.ts', 'tools/native-env'],
+                                    base | web | {'zx-html.so'})]:
+            capture = dict(suite='typescript', inputs=[dict(path=p, sha256='0' * 64)
+                           for p in ['tests/coverage/run.ts', *sources]])
+            data = json.dumps(capture, separators=(',', ':')).encode()
+            measurement = dict(capture=capture, capture_sha256=hashlib.sha256(data).hexdigest(),
+                               validated_before_and_after_freeze=True, artifacts_stable=True,
+                               artifacts={name: '0' * 64 for name in artifacts})
+            suite = dict(name='typescript', measurement=measurement)
+            self.assertEqual(site.validated_capture(suite), capture)
+            invalid = [artifacts - {name} for name in artifacts] + [artifacts | {'extra'}]
+            if sources:
+                invalid.append(artifacts - web)
+            for keys in invalid:
+                measurement['artifacts'] = {name: '0' * 64 for name in keys}
+                with self.subTest(sources=sources, keys=keys), self.assertRaisesRegex(ValueError, 'Invalid frozen'):
+                    site.validated_capture(suite)
+
     def test_c_frozen_artifact_contract(self):
         capture = dict(suite='c', commit='a' * 40,
                        inputs=[dict(path='tests/coverage/c/run.ts', sha256='0' * 64)])

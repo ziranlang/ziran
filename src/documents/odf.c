@@ -8,12 +8,13 @@
 #define NS "urn:oasis:names:tc:opendocument:xmlns:"
 #define MIME "application/vnd.oasis.opendocument."
 
-enum { OFFICE = 1, TEXT, DRAW, PRESENTATION, MANIFEST };
+enum { OFFICE = 1, TEXT, DRAW, PRESENTATION, MANIFEST, TABLE };
 
 static const XmlSpace spaces[] = {{NS "office:1.0", "office", OFFICE},
                                   {NS "text:1.0", "text", TEXT},
                                   {NS "drawing:1.0", "draw", DRAW},
                                   {NS "presentation:1.0", "presentation", PRESENTATION},
+                                  {NS "table:1.0", "table", TABLE},
                                   {NS "manifest:1.0", "manifest", MANIFEST},
                                   {NULL, NULL, 0}};
 
@@ -83,7 +84,42 @@ static bool manifest(XmlReader *r, const char *mime) {
   return root && content;
 }
 
+/* Use saved display values only. Never evaluate a document's expressions, scripts,
+ * or external references to reconstruct field text. */
+static bool invisible(const XmlReader *r) {
+  if (xml_is(r, TABLE, "table-row")) {
+    const char *visibility = xml_get(r, TABLE, "visibility");
+    return visibility &&
+           (!strcmp(visibility, "collapse") || !strcmp(visibility, "filter"));
+  }
+  if (xml_is(r, TEXT, "section") || xml_is(r, TEXT, "variable-set") ||
+      xml_is(r, TEXT, "user-field-get") || xml_is(r, TEXT, "database-display")) {
+    const char *display = xml_get(r, TEXT, "display");
+    return display && !strcmp(display, "none");
+  }
+  return xml_is(r, PRESENTATION, "notes") || xml_is(r, OFFICE, "annotation") ||
+         xml_is(r, TEXT, "tracked-changes") || xml_is(r, TEXT, "ruby-text") ||
+         xml_is(r, TEXT, "note-body") || xml_is(r, TEXT, "script") ||
+         xml_is(r, TEXT, "page-variable-set") || xml_is(r, OFFICE, "binary-data") ||
+         xml_is(r, OFFICE, "event-listeners");
+}
+
+static void characters(XmlText *text, bool *pending, const char *bytes, size_t length) {
+  for (size_t i = 0; i < length; i++) {
+    if (strchr(" \t\r\n", bytes[i])) {
+      *pending = text->length != 0;
+    } else {
+      if (*pending) {
+        xml_put(text, " ");
+        *pending = false;
+      }
+      xml_put_bytes(text, bytes + i, 1);
+    }
+  }
+}
+
 static bool content(OdfDocument *doc, OdfKind kind, XmlReader *r, XmlText *text) {
+  bool hide_paragraph = false;
   bool body = false, found = false, pending = false;
   int paragraph = 0, slide = 0;
   unsigned level = 0, list = 0;
@@ -96,7 +132,9 @@ static bool content(OdfDocument *doc, OdfKind kind, XmlReader *r, XmlText *text)
     }
     if (event == XML_CLOSE) {
       if (paragraph && r->depth < paragraph) {
-        if (!block(doc, style, level, text)) {
+        if (hide_paragraph) {
+          xml_free(text);
+        } else if (!block(doc, style, level, text)) {
           return false;
         }
         paragraph = 0;
@@ -111,17 +149,7 @@ static bool content(OdfDocument *doc, OdfKind kind, XmlReader *r, XmlText *text)
     }
     if (event == XML_TEXT) {
       if (paragraph) {
-        for (size_t i = 0; i < r->text_length; i++) {
-          if (strchr(" \t\r\n", r->text[i])) {
-            pending = text->length != 0;
-          } else {
-            if (pending) {
-              xml_put(text, " ");
-              pending = false;
-            }
-            xml_put_bytes(text, r->text + i, 1);
-          }
-        }
+        characters(text, &pending, r->text, r->text_length);
       }
       continue;
     }
@@ -155,16 +183,38 @@ static bool content(OdfDocument *doc, OdfKind kind, XmlReader *r, XmlText *text)
       } else if (!xml_skip(r)) {
         return false;
       }
-    } else if (xml_is(r, PRESENTATION, "notes") || xml_is(r, OFFICE, "annotation") ||
-               xml_is(r, TEXT, "tracked-changes") || xml_is(r, TEXT, "ruby-text") ||
-               xml_is(r, TEXT, "note-body")) {
+    } else if (invisible(r)) {
       if (!xml_skip(r)) {
+        return false;
+      }
+    } else if (paragraph && xml_is(r, TEXT, "hidden-paragraph")) {
+      hide_paragraph |= xml_true(xml_get(r, TEXT, "is-hidden"), false);
+    } else if (paragraph && (xml_is(r, TEXT, "hidden-text") ||
+                             xml_is(r, TEXT, "conditional-text"))) {
+      const char *value = NULL;
+      bool hidden = false;
+      if (xml_is(r, TEXT, "hidden-text")) {
+        hidden = xml_true(xml_get(r, TEXT, "is-hidden"), false);
+        value = xml_get(r, TEXT, "string-value");
+      } else {
+        const char *state = xml_get(r, TEXT, "current-value");
+        if (state) {
+          value = xml_get(r, TEXT,
+                          xml_true(state, false) ? "string-value-if-true"
+                                                 : "string-value-if-false");
+        }
+      }
+      if (!hidden && value) {
+        characters(text, &pending, value, strlen(value));
+      }
+      if ((hidden || value) && !xml_skip(r)) {
         return false;
       }
     } else if (xml_is(r, TEXT, "list")) {
       list++;
     } else if (!paragraph && (xml_is(r, TEXT, "p") || xml_is(r, TEXT, "h"))) {
       paragraph = r->depth;
+      hide_paragraph = false;
       pending = false;
       style = xml_is(r, TEXT, "h") ? ODF_HEADING : ODF_PARAGRAPH;
       level = list;

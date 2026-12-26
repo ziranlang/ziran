@@ -98,11 +98,7 @@ for (const type of ["Iso", "Minguo", "ThaiBuddhist", ""]) {
     x = receiver(owner, obj);
   x(`range(${p}ChronoField)`, `range(${F}YEAR_OF_ERA).toString()`);
   if (type === "Iso" || type === "")
-    add(
-      owner,
-      "period(int,int,int)",
-      (type ? obj : owner + '.of("ISO")') + ".period(1,-3,4).toString()"
-    );
+    add(owner, "period(int,int,int)", obj + ".period(1,-3,4).toString()");
   if (type === "") {
     x(`compareTo(${owner})`, `compareTo(${c}IsoChronology.INSTANCE)`);
     add(
@@ -115,6 +111,11 @@ for (const type of ["Iso", "Minguo", "ThaiBuddhist", ""]) {
     const y = receiver(c + type + "Date", c + type + `Date.from(${date})`);
     y(`range(${field})`, `range(${F}DAY_OF_MONTH).toString()`);
     y("hashCode()", "hashCode()");
+    y(`until(${c}ChronoLocalDate)`, `until(${jan}).toString()`);
+    y(`atTime(${j}LocalTime)`, `atTime(${time}).toString()`);
+    x(`localDateTime(${access})`, `localDateTime(${offset}).toString()`);
+    for (const m of ["plus", "minus"])
+      y(`${m}(${amount})`, `${m}(x.getChronology().period(1,2,-4)).toString()`);
     y(`with(${p}TemporalAdjuster)`, `with(${A}lastDayOfYear()).toString()`);
   }
 }

@@ -24,7 +24,8 @@ def check_enum(row, inventory):
     owner, _, member = row['id'].partition('#')
     source = owner.replace('/', '.').replace('$', '.')
     methods = (f'values()[L{owner};', f'valueOf(Ljava/lang/String;)L{owner};')
-    if not owner.startswith('android/') or not all(f'{owner}#{m}' in inventory for m in methods):
+    shared = owner in {'javax/net/ssl/SSLEngineResult$HandshakeStatus', 'javax/net/ssl/SSLEngineResult$Status'}
+    if not (owner.startswith('android/') or shared) or not all(f'{owner}#{m}' in inventory for m in methods):
         raise ValueError('Unsupported Android enum owner')
     if row['kind'] == 'method' and member in methods and row['name'] == f'{source}.{member}':
         return
@@ -85,6 +86,8 @@ def read_report():
         if (row['status'] == 'pass') != all(value == 'pass' for value in row['backends'].values()):
             raise ValueError('Android entry disagrees with its execution results')
         if row['id'] in enum_ids:
+            if row['id'].startswith('javax/') and report['measurement'].get('enum_sdk') != 'android-37.0':
+                raise ValueError('Shared enum requires the Android SDK profile')
             check_enum(row, inventory)
             continue
         if row['id'] in type_ids:

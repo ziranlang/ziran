@@ -27,6 +27,20 @@ class AndroidShards(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'enum member'):
                 site_android.check_enum(invalid, inventory)
 
+    def test_shared_enum_owners(self):
+        for owner in ('javax/net/ssl/SSLEngineResult$Status', 'javax/net/ssl/SSLEngineResult$HandshakeStatus',
+                      'java/time/Month', 'javax/unrelated/Status'):
+            source = owner.replace('/', '.').replace('$', '.')
+            methods = [f'values()[L{owner};', f'valueOf(Ljava/lang/String;)L{owner};']
+            inventory = {f'{owner}#{member}' for member in methods}
+            row = dict(id=f'{owner}#{methods[0]}', name=f'{source}.{methods[0]}', kind='method')
+            with self.subTest(owner=owner):
+                if owner.startswith('javax/net/ssl/'):
+                    site_android.check_enum(row, inventory)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'enum owner'):
+                        site_android.check_enum(row, inventory)
+
     def test_measured_report_round_trip(self):
         report = site_android.read_report()
         with tempfile.TemporaryDirectory() as scratch:

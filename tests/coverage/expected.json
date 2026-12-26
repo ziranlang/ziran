@@ -26,7 +26,7 @@
   "lua": {"passes": 346, "backends": {"zx": 346, "native": 346, "portable": 346}, "known": []},
   "marked": {"passes": 2009, "backends": {"c-native": 2009, "c-zx": 2009, "lua-native": 2009, "lua-zx": 2009, "ts-native": 2009, "ts-zx": 2009}, "known": []},
   "mui": {"passes": 263, "backends": {"browser": 263, "compile": 263}, "known": []},
-  "numpy": {"passes": 4700, "backends": {"c-zx": 4700, "java-zx": 4700, "js-zx": 4700, "lua-zx": 4700, "py-native": 4700, "py-zx": 4700, "ts-zx": 4700}, "known": []},
+  "numpy": {"passes": 5112, "backends": {"c-zx": 5112, "java-zx": 5112, "js-zx": 5112, "lua-zx": 5112, "py-native": 5112, "py-zx": 5112, "ts-zx": 5112}, "known": []},
   "ods": {"passes": 36, "backends": {"typescript/zx-libspreadsheet": 24, "typescript/zx-spreadsheet": 23}, "known": []},
   "pathlib": {"passes": 148, "backends": {"c-zx": 148, "java-zx": 148, "js-zx": 148, "lua-zx": 148, "py-native": 148, "py-zx": 148, "ts-zx": 148}, "known": []},
   "python": {"passes": 588, "backends": {"compile": 588, "native": 588, "portable": 428, "zx": 588}, "known": []},

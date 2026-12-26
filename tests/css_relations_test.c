@@ -269,6 +269,29 @@ static void large_theme_reuse(void) {
   }
 }
 
+/* A long mounted list outlives many more descendant styles than the
+ * ancestry cache holds. Its repeated siblings still have the same parent. */
+static void wide_parent_identity(void) {
+  load(".list button { color: var(--ink) }");
+  static CssNode rows[4097];
+  Style base, result;
+  rows[0] = (CssNode){.tag = "section",
+                      .classes = "list",
+                      .inline_style = "--ink:#123456",
+                      .computed = &base};
+  css_cache_tree(1);
+  css_compute(rows, &base);
+  unsigned long before = css_cache_hits();
+  for (size_t i = 1; i < sizeof rows / sizeof *rows; i++) {
+    rows[i] = (CssNode){.tag = "button", .parent = rows};
+    css_compute(&rows[i], &result);
+    assert(result.color == 0x123456);
+  }
+  printf("wide list hits: %lu\n", css_cache_hits() - before);
+  assert(css_cache_hits() - before == sizeof rows / sizeof *rows - 2);
+  css_cache_tree(0);
+}
+
 /* A reused parent may move in the node array when a preceding slide grows.
  * Its children should still hit the entries from the original full build. */
 static void moved_parent_identity(void) {
@@ -489,6 +512,7 @@ static void relative_list_scope(void) {
 }
 
 int main(void) {
+  wide_parent_identity();
   relative_list_scope();
   focus_on_unrelated_ancestor();
   lazy_ancestor_filter();

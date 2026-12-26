@@ -6,22 +6,28 @@ Run from the Ziran checkout with the coverage suite's JDK, pinned libGDX
 ```sh
 JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/libgdx.json"
 python3 -B tests/benchmarks/libgdx/benchmark.py --math-extensions --output "$TMPDIR/math-extensions.json"
+JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --bits --output "$TMPDIR/bits.json"
 ```
 
 The default workload runs every executable API probe from `tests/coverage/libgdx`.
-The focused workload uses the same interpolation and counter cases with just the required
-imports and helpers. Neither grants coverage credit. Untested API entries,
+The focused workloads use the same math or `Bits` cases with only their required
+imports and helpers. Timing grants no coverage credit. Untested API entries,
 language controls and the Petal Catch replay are outside these timings.
 
 The benchmark compiles the Java reference with `javac` and builds separate ZX
 images from Java and TypeScript. It compares each output with the pinned JAR
-using the suite's numeric tolerance before timing. Six rounds rotate the first
+before timing. `Bits` integers must match exactly. Other results use the suite's
+numeric tolerance. Six rounds rotate the first
 process. Each timed output must reproduce that engine's verified lines exactly.
 The clock includes process startup, execution, printing, output collection and
 exit. The ZX build times and image sizes are separate. Changed compiler, runner,
 module or probe inputs invalidate the measurement.
 
-[All executable probes](executable-probes.json) cover 5,911 cases per process.
+[Bit set samples](bits.json) cover 198 cases per process. Median times were
+31.08 ms for upstream Java, 8.47 ms for Java on ZX and 8.52 ms for TypeScript
+on ZX on a shared host with the JDK limits shown above.
+
+[The pre-Bits run](executable-probes.json) covered all 5,911 then-executable cases per process.
 The medians were 243.51 ms for upstream Java, 298.63 ms for Java on ZX and
 315.88 ms for TypeScript on ZX. This diagnostic run limited the JDK to one
 active processor and a 256 MiB heap while the host was shared. The two ZX

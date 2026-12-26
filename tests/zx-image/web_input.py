@@ -10,6 +10,7 @@ the end of the input. An error nobody catches is shown on the page.
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -82,10 +83,13 @@ More? nil
 Again? z"""
 
 # Source, runs in the Wasm engine, answers (None cancels), questions, console
-# output and page text.
+# output and expected page text pattern.
 PYTHON_ANSWERS = ["Ána 😀", "", "x", None, None, "z"]
 PYTHON_QUESTIONS = ["Имя? ", "", "lines? ", "Again? ", "Again? ", "Last? "]
-END = "EOFError: EOF when reading a line"
+# The Wasm engine also reports internal ZX frames. Their indices depend on
+# linkage, but both engines must identify the input call in the source.
+END = r"EOFError: EOF when reading a line\nstack traceback:\n"
+INTERNAL = r"(?:    at [^\n]+ \([^\n]+, ZX function \d+\)\n)+"
 PROGRAMS = {
     "python": ("py", PYTHON, True, PYTHON_ANSWERS, PYTHON_QUESTIONS, PYTHON_OUTPUT, ""),
     "pythonpage": ("py", PAGE_USE + PYTHON, False, PYTHON_ANSWERS, PYTHON_QUESTIONS,
@@ -93,8 +97,10 @@ PROGRAMS = {
     "c": ("c", C, True, ["long answer", "21", None], ["Name? ", "Number? ", "More? "], C_OUTPUT, ""),
     "lua": ("lua", LUA, True, ["Ána", "21 tail", None, "z"],
             ["Name? ", "Number? ", "More? ", "Again? "], LUA_OUTPUT, ""),
-    "uncaught": ("py", UNCAUGHT, True, [None], ["Name? "], "start", END),
-    "uncaughtpage": ("py", PAGE_USE + UNCAUGHT, False, [None], ["Name? "], "start", END),
+    "uncaught": ("py", UNCAUGHT, True, [None], ["Name? "], "start",
+                 END + INTERNAL + r"    at main \(main\.py:2\)"),
+    "uncaughtpage": ("py", PAGE_USE + UNCAUGHT, False, [None], ["Name? "], "start",
+                     END + r"    at main \(main\.py:4\)"),
 }
 
 
@@ -124,7 +130,7 @@ def check(work, name, kind, text, engine, answers, questions, output, shown):
     seen = json.loads(ran.stdout)
     if seen["questions"] != questions:
         return f"asked {seen['questions']}, expected {questions}"
-    if seen["page"].strip() != shown:
+    if not re.fullmatch(shown, seen["page"].strip()):
         return f"the page shows {seen['page']!r}, expected {shown!r}"
     if seen["console"] != output:
         return f"printed {seen['console']!r}, expected {output!r}"

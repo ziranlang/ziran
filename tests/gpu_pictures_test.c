@@ -285,6 +285,34 @@ static void recycling(void) {
   show(1, 1);
 }
 
+/* When a fling crosses a whole row, its successor may be entirely visible.
+ * The old scene releases its texture only after that successor was drawn. */
+static void moving_recycling(void) {
+  restart(0);
+  gpu_renderer_trim(renderer);
+  AppPose poses[] = {{100, {1, 0, 0, 1, 0, 0}, 1}, {200, {1, 0, 0, 1, 0, -20}, 1}};
+  AppSlide slide = {.to = 1, .port = {0, 0, 128, 128}, .count = 2, .pose = poses};
+  AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
+  app->ahead = &ahead;
+  AppImage *front = add(1, &red, 0, 0, 64);
+  show(1, 1);
+  assert(scene->motion_count == 1 && scene->texture_count == 1);
+  replace_picture(front, 2, &green);
+  int before = textures;
+  replace_picture(front, 3, &blue);
+  assert(textures == before);
+  gpu_renderer_trim(renderer);
+  replace_picture(front, 4, &red);
+  assert(textures == before + 1);
+  /* The first stationary frame consumes the last spare. It must not
+   * reserve another slot once all its uploads are complete. */
+  app->ahead = NULL;
+  replace_picture(front, 5, &blue);
+  assert(textures == before + 1);
+  replace_picture(front, 6, &green);
+  assert(textures == before + 2);
+}
+
 /* Pictures of the program are there at once, others when a worker has them, and a
  * sharper one replaces what shows without a gap. */
 static void sizes(void) {
@@ -1230,6 +1258,7 @@ int main(void) {
   assert(app);
   retry_batch();
   recycling();
+  moving_recycling();
   sizes();
   placement();
   failures();

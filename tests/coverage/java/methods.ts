@@ -87,6 +87,8 @@ import { naming } from "./naming.ts";
 import { vectorPermutations } from "./vectorPermutations.ts";
 import { filePaths } from "./filePaths.ts";
 import { midi } from "./midi.ts";
+import { swingResources } from "./swingResources.ts";
+import { swingChoosers } from "./swingChoosers.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -562,5 +564,7 @@ methods.push(
   ...vectorPermutations,
   ...filePaths,
   ...midi,
+  ...swingResources,
+  ...swingChoosers,
   ...splitting
 );

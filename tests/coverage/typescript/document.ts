@@ -9,6 +9,21 @@ export function documentCases(p: Probes) {
     }
   }
   attributeCases(group, tree);
+  const reflected: Record<string, string> = {};
+  for (const field of `ariaAtomic ariaAutoComplete ariaBrailleLabel ariaBrailleRoleDescription
+    ariaBusy ariaChecked ariaColCount ariaColIndex ariaColIndexText
+    ariaColSpan ariaCurrent ariaDescription ariaDisabled ariaExpanded
+    ariaHasPopup ariaHidden ariaInvalid ariaKeyShortcuts ariaLabel ariaLevel
+    ariaLive ariaModal ariaMultiLine ariaMultiSelectable ariaOrientation
+    ariaPlaceholder ariaPosInSet ariaPressed ariaReadOnly ariaRelevant
+    ariaRequired ariaRoleDescription ariaRowCount ariaRowIndex
+    ariaRowIndexText ariaRowSpan ariaSelected ariaSetSize ariaSort
+    ariaValueMax ariaValueMin ariaValueNow ariaValueText role`.split(/\s+/)) {
+    const attr = field === "role" ? field : "aria-" + field.slice(4).toLowerCase();
+    reflected[field] =
+      `print(el.${field});el.${field}="first";print(el.getAttribute("${attr}"));el.setAttribute("${attr}","changed");print(el.${field});el.${field}=null;print(el.hasAttribute("${attr}"));`;
+  }
+  group("ARIAMixin", 'const el=document.createElement("div");', reflected);
   const nodes: Record<string, string> = {
     appendChild: "print(el.appendChild(a)===a,el.textContent);",
     childNodes: "print(el.childNodes.length,el.childNodes[0]===a);",

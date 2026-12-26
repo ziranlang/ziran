@@ -29,7 +29,8 @@ def main():
         source.write_text('SHOVEY_PROVIDERS = { value = 42, text = "hé\\0z", '
                           'echo = function(value) return value end, '
                           'increment = function(value) return value + 1 end, '
-                          'callback = function(fn) return fn(41) end }\n')
+                          'callback = function(fn, ...) return (fn(...)) end, '
+                          'get = function(t, k) return t[k] end, put = rawset }\n')
         subprocess.run([str(build / 'ziran-compile'), 'encode', str(source),
                         '-o', str(image)], cwd=ROOT, env=env, check=True)
         config = folder / 'launch.json'
@@ -57,7 +58,9 @@ assert(p.value == 42 and p.increment(41) == 42)
 assert(p.text == "hé\\0z" and p.echo("hé\\0z") == "hé\\0z")
 local table = p.echo({{42, label = "é"}})
 assert(table[1] == 42 and table.label == "é")
-assert(p.callback(function(value) return value + 1 end) == 42)
+p.put(table, "updated", 42)
+assert(p.get(table, "updated") == 42)
+assert(p.callback(function(value) return value + 1 end, 41) == 42)
 close()
 '''
             result = lua.luaL_loadstring(state, code.encode())

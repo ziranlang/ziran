@@ -26,7 +26,7 @@
 
 - Mobile web apps can take photos without switching away from the browser.
 - Android apps can import 10- and 12-bit HEIC photos offline on older phones.
-- Windows apps commit memory as the window fills with content and release the scene tables when it closes.
+- Windows apps scroll in the correct wheel direction, commit memory as content grows and release scene tables on close.
 - Windows builds package DLLs, icons and publisher details and reuse unchanged code.
 - Android saves pending edits on backgrounding and opens the right screen from a reminder.
 - Android builds reuse Java and native code. Quick taps respond sooner and large lists scroll more smoothly.

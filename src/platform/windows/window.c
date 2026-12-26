@@ -498,7 +498,9 @@ static LRESULT CALLBACK window_procedure(HWND window, unsigned message, WPARAM w
     return 0;
   case WM_MOUSEWHEEL:
     modifiers();
-    emit(PlatformScroll, 0, (short)HIWORD(wparam) * 48 / 120, 0, NULL);
+    /* Windows reports positive rotation toward the top. Scroll offsets grow down. */
+    emit(PlatformScroll, 0, -GET_WHEEL_DELTA_WPARAM(wparam) * 48 / WHEEL_DELTA, 0,
+         NULL);
     return 0;
   case WM_KEYDOWN:
   case WM_SYSKEYDOWN: {

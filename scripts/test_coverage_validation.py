@@ -118,6 +118,15 @@ class CoverageEvidenceTest(unittest.TestCase):
             else:
                 self.assertEqual(suite['categories']['Conformance files']['total'], 5908)
 
+    def test_format_cards_match_saved_results(self):
+        index = ' '.join((site.SITE / 'coverage.html').read_text().split())
+        for name in site.GROUPS['formats'][1]:
+            with self.subTest(name=name):
+                suite = site.read_snapshot(name)[name]
+                passed, failed, untested = site.catalog_counts(name, suite)
+                title = index.split(f'<title id="{name}-diagram-title">', 1)[1].split('</title>', 1)[0]
+                self.assertIn(f'{passed:,} passed, {failed:,} failing, {untested:,} untested', title)
+
     def test_all_saved_surfaces(self):
         for path in sorted((site.ROOT / 'tests/coverage').glob('*/inventory.json')):
             name = path.parent.name

@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 from statistics import median
 
 SITE = Path(__file__).resolve().parents[2] / 'site'
@@ -86,13 +87,27 @@ def rows(report, suite):
     return result
 
 
+def platform_identity(report):
+    # LÖVE stores the Chromium version in the device field. A patch update
+    # is an environment change, as it is for the other browser suites.
+    platform = report.get('platform')
+    if platform and platform.get('id') == 'web' and platform.get('execution') == 'browser':
+        name = platform.get('device', '')
+        build = re.fullmatch(r'(Chromium \d+\.\d+\.\d+)\.\d+( .*)?', name)
+        if build:
+            return {**platform, 'device': build[1] + (build[2] or '')}
+    return platform
+
+
 def compare(suite, old, new):
     left, right = rows(old, suite), rows(new, suite)
     if left.keys() != right.keys():
         raise ValueError(f'Workload changes: {left.keys() ^ right.keys()}')
-    fields = ['cpu', 'device', 'abi', 'platform', 'viewport', 'timing', 'framesPerBatch',
+    fields = ['cpu', 'device', 'abi', 'viewport', 'timing', 'framesPerBatch',
               'firstInPair', 'renderer', 'clock', 'upstream', 'wasm4', 'love_js', 'filesystem']
     changed = [key for key in fields if old.get(key) != new.get(key)]
+    if platform_identity(old) != platform_identity(new):
+        changed.append('platform')
     notes = []
     for name in SOURCES[suite]:
         a, b = old['sha256'][name], new['sha256'][name]
@@ -119,7 +134,7 @@ def compare(suite, old, new):
             delta = row['zx_time_change_pct']
             row['status'] = 'faster' if delta < 0 else 'slower' if delta > 0 else 'equal'
         result.append(row)
-    environment = {key: [old.get(key), new.get(key)] for key in ['system', 'chromium', 'wine', 'runtimes']
+    environment = {key: [old.get(key), new.get(key)] for key in ['system', 'chromium', 'platform', 'wine', 'runtimes']
                    if old.get(key) != new.get(key)}
     return dict(suite=suite, measured=[old['measured'], new['measured']], reviewed_changes=notes,
                 environment_changes=environment, counts=Counter(r['status'] for r in result),

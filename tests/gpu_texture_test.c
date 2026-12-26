@@ -163,7 +163,9 @@ static void run_case(int w, int h, int mask, int clipped, int limit, int crop_ax
                           .mask = mask};
   GpuVertex v[18];
   GpuQuad quads[3] = {0};
+  GpuClip clip;
   GpuBatch batch = {.kind = GPU_DRAW,
+                    .clips = &clip,
                     .texture = 0,
                     .count = 18,
                     .simple = !clipped,

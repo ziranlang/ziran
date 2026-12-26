@@ -21,8 +21,8 @@ typedef struct {
   int kind, texture, first, count, clip_count, end;
   int dirty;           /* refresh keys and geometry before drawing */
   int translated_fill; /* solid or color texture with only a translation */
-  int simple; /* upright quads without corners or borders, whatever clips them */
-  GpuClip clips[GPU_MAX_CLIPS];
+  int simple;     /* upright quads without corners or borders, whatever clips them */
+  GpuClip *clips; /* its own slice of the scene clips */
   float bounds[4], extent[4];
   int stretched; /* a group's end that shows it in strips at fixed places */
   void *three;
@@ -97,6 +97,8 @@ struct GpuScene {
   size_t quad_capacity;
   GpuBatch *batches;
   size_t batch_count, batch_capacity;
+  GpuClip *clips;
+  size_t clip_count, clip_capacity;
   GpuTexture *textures;
   size_t texture_count, texture_capacity;
   GpuMotion *motions;

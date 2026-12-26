@@ -1801,6 +1801,43 @@ static App *scene_app(void) {
   return a;
 }
 
+/* Closing the inner group adds the seventeenth batch and clip. Both
+ * arrays grow while the opening clips still determine the final pixels. */
+static void group_clips_test(void) {
+  char error[128];
+  App *a = calloc(1, sizeof *a);
+  GpuRenderer *renderer = gpu_renderer_create(NULL, error, sizeof error);
+  assert(a && renderer);
+  a->w = a->h = 128;
+  a->bg = 0x0000ff;
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintOpacityBegin,
+                                     .index = 65535,
+                                     .clipped = 1,
+                                     .clip = {16, 0, 112, 128}};
+  a->paint[a->npaint++] = (AppPaint){
+      .kind = PaintOpacityBegin, .index = 65535, .clipped = 1, .clip = {0, 0, 64, 128}};
+  for (int i = 0; i < 14; i++) {
+    rect(a, 0, 0, 128, 128, 0, 0xff0000);
+    AppPaint *p = &a->paint[a->npaint - 1];
+    p->clipped = 1;
+    p->clip = (AppClip){0, i, 128, 100};
+  }
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintOpacityEnd};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintOpacityEnd};
+  GpuScene *s = gpu_scene_capture(a, NULL, error, sizeof error);
+  free(a);
+  assert(s && s->batch_count == 18 && s->clip_count == 18);
+  for (size_t i = 0; i < s->batch_count; i++) {
+    assert(s->batches[i].clip_count == 1 && s->batches[i].clips == s->clips + i);
+  }
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  pixel(8, 40, 0, 0, 255);
+  pixel(32, 40, 255, 0, 0);
+  pixel(80, 40, 0, 0, 255);
+  gpu_scene_destroy(s);
+  gpu_renderer_destroy(renderer);
+}
+
 static void failure_test(void) {
   App *a = calloc(1, sizeof *a);
   assert(a);
@@ -2997,6 +3034,7 @@ int main(void) {
   EGLSurface surface = eglCreatePbufferSurface(display, config, surface_attrs);
   assert(eglMakeCurrent(display, surface, surface, context));
   printf("GPU test GLES: %s / %s\n", glGetString(GL_VERSION), glGetString(GL_RENDERER));
+  group_clips_test();
   address_reuse_test();
   App *a = scene_app();
   GpuCapture capture = {

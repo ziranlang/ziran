@@ -9,6 +9,9 @@
 #include <glib.h>
 #include <errno.h>
 #include <locale.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <limits.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -1866,6 +1869,9 @@ static void read_event(XEvent *e) {
 static void *x_main(void *unused) {
   (void)unused;
   x_thread = 1;
+#ifdef __GLIBC__
+  int reclaim = 1;
+#endif
   pthread_setname_np(pthread_self(), "zx-x11");
   while (!pump.stop) {
     run_commands();
@@ -1883,6 +1889,11 @@ static void *x_main(void *unused) {
     while (room && XPending(x11.d)) {
       XEvent e;
       XNextEvent(x11.d, &e);
+#ifdef __GLIBC__
+      if (e.type == KeyPress || e.type == ButtonRelease || e.type == ConfigureNotify) {
+        reclaim = 1;
+      }
+#endif
       read_event(&e);
       room = event_room();
     }
@@ -1902,7 +1913,22 @@ static void *x_main(void *unused) {
     }
     struct pollfd watch[2] = {{.fd = pump.commands_fd, .events = POLLIN},
                               {.fd = ConnectionNumber(x11.d), .events = POLLIN}};
-    if (poll(watch, room ? 2 : 1, wait) > 0 && watch[0].revents) {
+#ifdef __GLIBC__
+    /* Renderer setup, resizing and document edits leave large free spans.
+       Reclaim once per burst after a quiet second, outside the frame loop. */
+    int idle = reclaim && room && wait < 0;
+    if (idle) {
+      wait = 1000;
+    }
+#endif
+    int ready = poll(watch, room ? 2 : 1, wait);
+#ifdef __GLIBC__
+    if (!ready && idle) {
+      reclaim = 0;
+      malloc_trim(0);
+    }
+#endif
+    if (ready > 0 && watch[0].revents) {
       drain(pump.commands_fd);
     }
   }

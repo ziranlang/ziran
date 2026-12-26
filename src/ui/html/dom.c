@@ -705,6 +705,10 @@ static Node *clone_tree(ZxRuntime *r, Node *source, int deep) {
   }
   for (const HtmlAttribute *a = source->html.attributes; a; a = a->next) {
     write_attribute(r, copy, a->name, zx_utf8(r, a->value), 0);
+    if (source->attributes.type != ZX_VOID) {
+      list_state(attr_of(r, copy, a->name))[ATTR_SPACE] =
+          list_state(attr_of(r, source, a->name))[ATTR_SPACE];
+    }
   }
   if (deep) {
     for (Node *child = first(source); child; child = next(child)) {

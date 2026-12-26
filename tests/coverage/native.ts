@@ -97,7 +97,8 @@ export function nativeLinker(
   includeDirectory: string,
   runtime: string,
   prepareServices?: string,
-  libraries: string[] = []
+  libraries: string[] = [],
+  htmlProvider = false
 ) {
   const { cc, flags } = nativeFlags(includeDirectory);
   const runtimeDirectory = path.dirname(runtime);
@@ -115,7 +116,20 @@ export function nativeLinker(
         '#include "compiled_main.c"\n'
     );
   }
-  const entry = path.join(directory, path.basename(main, ".c") + ".o");
+  const entry = path.join(
+    directory,
+    htmlProvider ? "main-html.o" : path.basename(main, ".c") + ".o"
+  );
+  if (htmlProvider) {
+    flags.push("-DZIRAN_HTML_PROVIDER");
+    libraries = [
+      ...libraries,
+      "-Wl,--export-dynamic",
+      "-Wl,-rpath,$ORIGIN",
+      `-L${runtimeDirectory}`,
+      "-l:zx-html.so"
+    ];
+  }
   run(cc, [
     ...flags,
     `-I${runtimeDirectory}`,

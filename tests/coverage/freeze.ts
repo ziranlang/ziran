@@ -71,10 +71,47 @@ function freezePythonImports(
   return { sdk, isImport, verify, sha256: hash(JSON.stringify(imported)) };
 }
 
+// Images importing html.document need a page. Bundle the same web Runtime
+// and production reader inside the measured worker so it reads no SDK source
+// while executing a test in the browser.
+function pageRuntime(root: string) {
+  return buildSync({
+    stdin: {
+      resolveDir: root,
+      contents:
+        readerSetup() +
+        `
+      import { decode } from "./src/zx/format.ts";
+      import { Runtime } from "./src/platform/web/runtime.ts";
+      globalThis.runImage = async bytes => {
+        let output = "";
+        const runtime = new Runtime(decode(new Uint8Array(bytes)), {
+          write: (text, kind) => { output += kind === "line" ? text + "\\n" : text; }
+        });
+        const detach = runtime.attachDocument();
+        try { await runtime.start(); return output; } finally { detach(); }
+      };`
+    },
+    loader: { ".wasm": "binary" },
+    bundle: true,
+    platform: "browser",
+    format: "esm",
+    write: false
+  }).outputFiles[0].text;
+}
+
 // Include the verifier in the worker digest. A later compiler rebuild must not
 // change how a frozen suite decodes its images or require Make in a child.
-export function freezeWorker(root: string, entry: string, outfile: string) {
+export function freezeWorker(
+  root: string,
+  entry: string,
+  outfile: string,
+  page = false
+) {
   buildSync({
+    define: {
+      __ZIRAN_PAGE_RUNTIME__: page ? JSON.stringify(pageRuntime(root)) : "undefined"
+    },
     stdin: {
       resolveDir: root,
       contents: readerSetup() + `await import(${JSON.stringify(entry)});`
@@ -311,7 +348,12 @@ export function freeze(
   const worker = path.join(dir, "portable.mjs");
   fs.copyFileSync(path.join(build, "ziran-compile"), compiler);
   fs.copyFileSync(path.join(build, "ziran-run"), runner);
-  freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker);
+  freezeWorker(
+    root,
+    path.join(root, "tests/coverage/portable.ts"),
+    worker,
+    suite === "typescript"
+  );
   // Module headers keep their repo-relative includes (src headers reach them
   // through ../modules), so the frozen include tree copies both roots. The
   // capture misses headers the runtime reaches only through its own include
@@ -451,7 +493,7 @@ export function freeze(
       ...httpSources,
       ...audioSources,
       ...windowSources,
-      ...(audio || http ? ["modules/host/services.c"] : [])
+      ...(audio || http || suite === "typescript" ? ["modules/host/services.c"] : [])
     ],
     [...audioFlags, ...windowFlags, ...httpFlags]
   );
@@ -474,7 +516,7 @@ export function freeze(
   }
   verifyInputs("freezing the compiler and runtimes");
   const runtime = buildRuntime();
-  const native = nativeLinker(
+  const standalone = nativeLinker(
     dir,
     run,
     compiler,
@@ -483,6 +525,15 @@ export function freeze(
     audio?.prepare ?? http?.prepare,
     [...audioLibraries, ...windowLibraries, ...httpLibraries]
   );
+  const htmlNative =
+    suite === "typescript"
+      ? nativeLinker(dir, run, compiler, includes, runtime, undefined, [], true)
+      : undefined;
+  const native = (image: string) =>
+    htmlNative &&
+    webBindings(decode(fs.readFileSync(image))).natives.has("html.document")
+      ? htmlNative(image)
+      : standalone(image);
   const windowNative = windowService
     ? nativeLinker(dir, run, compiler, includes, runtime, windowService.prepare, [
         ...audioLibraries,

@@ -1,0 +1,18 @@
+# Fresh TSX builds
+
+Run from the SDK root with a built compiler. Pass a project entry in its project root or one or more SDK examples. Use `--direct` for the prebuilt compiler alone. The default includes the checkout launcher. Use the same mode for both captures.
+
+```sh
+bench=tests/benchmarks/platform-runners/compiler-speed-analysis
+python3 -B "$bench/measure-cold.py" build/before.json examples/react/main.tsx examples/material-gallery/main.tsx --direct
+# Rebuild after the compiler change.
+python3 -B "$bench/measure-cold.py" build/after.json examples/react/main.tsx examples/material-gallery/main.tsx --direct --baseline build/before.json
+```
+
+Each sample launches a new process with a new cache directory and output path. Only locked source package installation and prepared external includes are supplied before timing. The OS page cache remains populated. Wall and CPU measurements include compiling module bodies and writing the ZX image. Native host compilation, dependency installation, inspection and a final diagnostic profile are outside the medians. The last row contains that profile. The harness rejects compiler changes within a capture, entry source changes and byte differences in generated images. Keep dependency sources fixed across captures. A matching result alone cannot rule out host load or CPU frequency changes.
+
+## Initial observations on Ryzen 9 9950X
+
+`cold-samples.json` records timings and image identities for three TSX examples. Each group contains seven fresh CLI builds per example. All three groups produced identical images per example. Other work ran concurrently and unrelated phases moved substantially. Do not infer speedup from those sequential groups.
+
+A separate diagnostic build interleaved ten pairs per example, alternating which path ran first. It toggled the counter propagation experiment within one binary. The direct median for React changed from 69.44 to 67.61 ms, Gallery from 78.45 to 77.72 ms and MUI from 36.62 to 37.37 ms. These small mixed differences do not establish a general TSX gain. The diagnostic switch was removed after the experiment.

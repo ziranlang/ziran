@@ -20,6 +20,7 @@ print(p.local_timezone().name, local.is_local(), dt.is_local())
 p.set_local_timezone()
 with p.test_local_timezone(p.timezone('Europe/Paris')):
     print(p.local_timezone().name, dt.in_tz('local').isoformat())
+    print(dt.astimezone().isoformat())
 print(p.local_timezone().name == original.name)
 print('US/Eastern' in zones, 'Etc/GMT+3' in zones, 'Asia/Kathmandu' in zones)
 base = p.datetime(2024, 1, 15)

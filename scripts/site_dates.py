@@ -368,7 +368,8 @@ def library_inventory(js, py):
             n = checks.get(name, 0)
             sources = programs.get(name, [])
             if n and (not sources or len(sources) != len(set(sources)) or any(
-                path not in ("date_fns_calendar.js", "js_libraries.js") or not (DATA / path).is_file()
+                path not in ("date_fns_calendar.js", "js_libraries.js", "date_fns_extra.js",
+                             "date_fns_parse_extra.js", "luxon_extra.js") or not (DATA / path).is_file()
                 for path in sources
             )):
                 raise ValueError(f"Invalid {name} comparison program")

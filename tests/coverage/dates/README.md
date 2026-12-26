@@ -65,3 +65,17 @@ uses system TZif files and also tests a file-like input, gaps, folds and cache
 invalidation. It does not measure module-level search path management.
 `zone_sweep.py` also checks six UTC instants from 1900 through 2050 in each
 installed zone. The local run covered 486 zones and 2,916 observations.
+
+### Package comparison scope
+
+The five package reports cover 1,065 named members. Each Python program with a
+companion `.txt` file lists the public members exercised by its assertions or
+printed results. The runner requires a nonempty match with CPython before it
+records those members. The system python-dateutil package has no bundled zone
+archive. The zoneinfo tests cover its empty archive behavior, while `tz.gettz`
+reads installed TZif records. RRULE tests exclude BYEASTER and TZID parameters.
+Pendulum clock travel is local to that adapter. Formatting tests cover selected
+English, French and Spanish inputs. The JavaScript probes use English date-fns
+patterns and standard Date instances. Luxon DateTime uses local time and UTC,
+with separate tests for named zone queries. A passing name covers its recorded
+inputs only.

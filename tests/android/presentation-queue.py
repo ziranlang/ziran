@@ -42,7 +42,10 @@ static struct {
   GpuHold hold;
   double interval;
   int touched, asked;
-  int queued;
+  int queued, finger_queued;
+#if ZIRAN_ANDROID_INPUT_TIMING
+  uint64_t pending_input, current_input;
+#endif
   void *renderer;
 } gpu = {.life = PTHREAD_MUTEX_INITIALIZER, .lock = PTHREAD_MUTEX_INITIALIZER};
 static pthread_mutex_t gate = PTHREAD_MUTEX_INITIALIZER;
@@ -65,7 +68,9 @@ double gpu_scene_next_change(const GpuScene *scene, const GpuHold *hold, double 
 int gpu_scene_move(GpuScene *scene, double time, const GpuHold *hold) {
   (void)scene; (void)time; (void)hold; return 0;
 }
-static void watch(const GpuHold *hold) { (void)hold; }
+static int wakes;
+static GpuHold last;
+static void watch(const GpuHold *hold) { last = *hold; wakes++; }
 static void gpu_renderer_sweep(void *renderer) { (void)renderer; }
 static int present(int force) {
   (void)force;
@@ -95,8 +100,15 @@ int main(void) {
   pthread_mutex_unlock(&gate);
 
   // These must return while the actual GPU executor is held in presentation.
+  // A long burst during a blocked swap takes just one of the six slots.
+  for (int i = 0; i < 100; i++) {
+    android_gpu_finger(&(GpuFinger){.gesture = 1, .time = i, .y = i});
+  }
+  android_gpu_finger(&(GpuFinger){.gesture = 1, .released = 1, .time = 101, .y = 100});
+  android_gpu_finger(&(GpuFinger){.gesture = 1, .time = 102, .y = 0});
   android_gpu_submit(scene(2));
   android_gpu_submit(scene(3));
+  android_gpu_finger(&(GpuFinger){.gesture = 2, .time = 103, .y = 13});
   pthread_mutex_lock(&gpu.lock);
   assert(gpu.pending && gpu.pending->id == 3 && gpu.queued);
   pthread_mutex_unlock(&gpu.lock);
@@ -110,6 +122,12 @@ int main(void) {
   assert(count == 2 && presented[0] == 1 && presented[1] == 3);
   assert(destroyed[1] == 1 && destroyed[2] == 1 && destroyed[3] == 0);
   assert(!gpu.pending && !gpu.queued && gpu.current->id == 3);
+  assert(wakes == 3 && !gpu.finger_queued);
+  assert(last.finger[0].gesture == 2 && last.finger[0].y == 13);
+  assert(last.finger[1].released && last.finger[1].y == 100 && last.finger[1].stopped == 103);
+  android_gpu_finger(&(GpuFinger){.gesture = 2, .time = 104, .y = 27, .released = 1});
+  assert(!zx_executor_call(gpu.executor, barrier, NULL));
+  assert(wakes == 4 && last.finger[0].released && last.finger[0].y == 27);
   assert(!zx_executor_destroy(gpu.executor));
   gpu_scene_destroy(gpu.current);
   assert(destroyed[3] == 1);
@@ -122,7 +140,7 @@ def main():
     source = (ROOT / "src/platform/android/gpu.c").read_text()
     production = "\n\n".join(function(source, signature) for signature in (
         "static void draw(void *unused) {", "static ZxExecutor *executor(",
-        "void android_gpu_submit(",
+        "void android_gpu_submit(", "static void finger_moved(", "void android_gpu_finger(",
     ))
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
         work = Path(directory)

@@ -54,7 +54,7 @@ static struct {
 #if ZIRAN_ANDROID_INPUT_TIMING
   uint64_t pending_input, current_input;
 #endif
-  int queued;
+  int queued, finger_queued;
   double interval;
   GpuHold hold;
   int touched; /* the runtime has yet to handle a touch */
@@ -280,6 +280,9 @@ static int present(int force) {
 #if ZIRAN_ANDROID_INPUT_TIMING
   uint64_t input_swap_start = gpu.current_input ? android_input_now() : 0;
 #endif
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t swap_start = frame_now();
+#endif
   EGLBoolean shown =
       gpu.swap_damage && gpu_renderer_damage(gpu.renderer, rect)
           ? gpu.swap_damage(gpu.display, gpu.surface,
@@ -303,8 +306,8 @@ static int present(int force) {
       fading |= fade->out && fade->opacity < 1;
     }
     __android_log_print(ANDROID_LOG_INFO, "ZX_SCROLL",
-                        "ZX_SCROLL\t%" PRIu64 "\t%" PRIu64 "\t%d\t%d", started,
-                        completed, sliding, fading);
+                        "ZX_SCROLL\t%" PRIu64 "\t%" PRIu64 "\t%d\t%d\t%" PRIu64,
+                        started, completed, sliding, fading, swap_start);
   }
   if (gpu_renderer_damage(gpu.renderer, rect)) {
     __android_log_print(ANDROID_LOG_INFO, "ZX_DAMAGE",
@@ -650,6 +653,7 @@ void android_gpu_hold_glide(double time) {
 static void finger_moved(void *unused) {
   (void)unused;
   pthread_mutex_lock(&gpu.lock);
+  gpu.finger_queued = 0;
   GpuHold hold = gpu.hold;
   pthread_mutex_unlock(&gpu.lock);
   if (gpu.current) {
@@ -661,17 +665,22 @@ void android_gpu_finger(const GpuFinger *now) {
   pthread_mutex_lock(&gpu.life);
   pthread_mutex_lock(&gpu.lock);
   GpuFinger *finger = gpu.hold.finger;
-  if (finger->gesture != now->gesture) {
+  int changed = finger->gesture != now->gesture;
+  if (changed) {
     finger[1] = finger[0];
     finger[1].stopped = now->time;
   }
-  if (finger->gesture != now->gesture || !finger->released) {
+  int update = changed || !finger->released;
+  if (update) {
     finger[0] = *now;
   }
-  pthread_mutex_unlock(&gpu.lock);
-  if (gpu.executor) {
-    zx_executor_submit(gpu.executor, (ZxTask){.run = finger_moved});
+  /* A pending scene or finger callback will read the latest state under
+   * this lock. A burst of moves must leave room for the next scene. */
+  if (update && gpu.executor && !gpu.pending && !gpu.finger_queued) {
+    gpu.finger_queued =
+        !zx_executor_submit(gpu.executor, (ZxTask){.run = finger_moved});
   }
+  pthread_mutex_unlock(&gpu.lock);
   pthread_mutex_unlock(&gpu.life);
 }
 
@@ -716,7 +725,7 @@ void android_gpu_stop(void) {
   uint64_t dropped = old_input ? android_input_now() : 0;
   gpu.pending_input = 0;
 #endif
-  gpu.queued = 0;
+  gpu.queued = gpu.finger_queued = 0;
   pthread_mutex_unlock(&gpu.life);
   android_input_drop(old_input, dropped);
 }

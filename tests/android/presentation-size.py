@@ -23,13 +23,26 @@ HARNESS = r"""
 #include <stdio.h>
 #include <stdlib.h>
 
+typedef void *GLsync;
+static int condition_marker;
+enum { GL_SYNC_GPU_COMMANDS_COMPLETE = 1 };
+static GLsync glFenceSync(int condition, int flags) {
+  assert(condition == GL_SYNC_GPU_COMMANDS_COMPLETE && !flags);
+  return &condition_marker;
+}
+static void gpu_queue_add(int *queue, GLsync fence) {
+  assert(fence == &condition_marker);
+  (*queue)++;
+}
+static int gpu_scene_usable(int scene) { return scene != 0; }
+static void (*android_gpu_ask)(void);
 typedef int EGLint;
 typedef int EGLBoolean;
 typedef void ANativeWindow;
 enum { EGL_NO_SURFACE, EGL_WIDTH, EGL_HEIGHT, EGL_CONTEXT_LOST };
 static struct {
   pthread_mutex_t lock;
-  int renderer, current, surface, display;
+  int renderer, current, surface, display, asked, queue;
   int width, height, presented_width, presented_height, queued;
   ZxExecutor *executor;
   EGLBoolean (*swap_damage)(int, int, const EGLint *, int);
@@ -103,7 +116,7 @@ int main(void) {
   assert(deepest == 1); /* No frame is drawn inside another. */
   lose = 1; /* The surface disappears during the swap; that must not end the app. */
   settle(gpu.executor);
-  assert(lost && !gpu.queued);
+  assert(lost && !gpu.queued && gpu.queue == swaps);
   assert(!zx_executor_destroy(gpu.executor));
   puts("PASS a window resized during a swap is drawn again at its new size");
 }

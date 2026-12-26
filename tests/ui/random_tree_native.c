@@ -154,6 +154,17 @@ int main(int argc, char **argv) {
   int in_place = 0, most = 0;
   for (int i = 1; i <= steps; i++) {
     if (i % 4 == 0) {
+      /* A pointer pass on the roots can leave every row unchanged. The
+       * next window must still reuse verified descendants across slots. */
+      if (!record && ui_node_find(zx_ui.bundle, "sliding") >= 0) {
+        Bundle *b = zx_ui.bundle;
+        for (int hover = 1; hover >= 0; hover--) {
+          for (int j = 0; j < b->nrootkids; j++) {
+            zx_ui.pointer.state[b->rootkids[j]] = hover ? CSS_HOVER : 0;
+          }
+          zx_ui_tree_restyle(1);
+        }
+      }
       zx_event_call(&r, handler("step", 0), zx_void());
       if (record) {
         zx_ui_tree_clear();

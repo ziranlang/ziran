@@ -2071,8 +2071,8 @@ static void save_refs(void) {
   }
 }
 
-/* A failed ancestor check rules out every descendant. A structural or
- * interaction pass can therefore leave no candidate in the whole page. */
+/* Paged trees without retained regions can only reuse a style by walking
+ * the previous tree from a matching root. */
 static int reusable_root(const Bundle *b) {
   for (int i = 0; i < b->nrootkids; i++) {
     if (retained[b->rootkids[i]].first_pass) {
@@ -3421,10 +3421,11 @@ void zx_ui_tree_refresh(void) {
         (struct FramePosition){key, node->image.frame_x, node->image.frame_y};
   }
   int keep = region_count != 0;
-  /* Retained regions already save the previous styles. Paged trees without
-   * regions may also snapshot them unless a dormant region owns the arena. */
-  style_count = (keep || (paged_tree && !prior_count)) && styles_settled &&
-                        styled_revision == css_revision() && reusable_root(zx_ui.bundle)
+  /* A pointer pass can invalidate every root without changing the rows.
+   * Retained regions already snapshot styles and can prove ancestry by
+   * identity even when the positional walk stops at the root. */
+  style_count = (keep || (paged_tree && !prior_count && reusable_root(zx_ui.bundle))) &&
+                        styles_settled && styled_revision == css_revision()
                     ? zx_ui.bundle->nnode
                     : 0;
   paged_tree = next_root = 0;

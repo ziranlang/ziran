@@ -1663,3 +1663,57 @@ def number_members():
 
 
 number_members()
+
+
+def image_methods():
+    root = tk.Tk()
+    bitmap_data = '#define im_width 2\n#define im_height 1\nstatic char im_bits[] = { 0x01 };'
+    bitmap = tk.BitmapImage(master=root, data=bitmap_data)
+    plain = tk.Image('photo', master=root, width=4, height=3)
+    photo = tk.PhotoImage(master=root, width=5, height=4)
+    for name, image in [('Image', plain), ('BitmapImage', bitmap), ('PhotoImage', photo)]:
+        print(name + '.type', image.type())
+        print(name + '.width', image.width())
+        print(name + '.height', image.height())
+        if name == 'BitmapImage':
+            image.configure(foreground='blue')
+            print(name + '.configure', root.tk.call(str(image), 'cget', '-foreground'))
+            image.config(background='orange')
+            print(name + '.config', root.tk.call(str(image), 'cget', '-background'))
+        else:
+            image.configure(width=6)
+            print(name + '.configure', image.width())
+            image.config(height=5)
+            print(name + '.config', image.height())
+    print('PhotoImage.cget', photo.cget('width'))
+    photo.put('#102030', to=(0, 0, 4, 4))
+    photo.put('#406080', to=(2, 1))
+    print('PhotoImage.put', photo.get(2, 1))
+    print('PhotoImage.get', photo.get(0, 0))
+    print('PhotoImage.data', photo.data(from_coords=(0, 0, 3, 2)),
+          photo.data(grayscale=True, from_coords=(0, 0, 1, 1)))
+    png = photo.data(format="png")
+    assert isinstance(png, bytes) and png[:8] == b"\x89PNG\r\n\x1a\n"
+    photo.transparency_set(0, 0, True)
+    print('PhotoImage.transparency_set', photo.transparency_get(0, 0))
+    print('PhotoImage.transparency_get', photo.transparency_get(1, 1))
+    copied = photo.copy(from_coords=(1, 1, 4, 3), zoom=2)
+    print('PhotoImage.copy', copied.width(), copied.height(), copied.get(2, 0))
+    copied.copy_replace(photo, from_coords=(1, 0, 3, 2), to=(0, 0), shrink=True, compositingrule='set')
+    print('PhotoImage.copy_replace', copied.width(), copied.height(), copied.get(1, 1))
+    zoomed = copied.zoom(2, 3)
+    print('PhotoImage.zoom', zoomed.width(), zoomed.height(), zoomed.get(2, 3))
+    small = zoomed.subsample(2, 3)
+    print('PhotoImage.subsample', small.width(), small.height(), small.get(1, 1))
+    filename = root.tk.call('file', 'join', root.tk.call('set', 'env(HOME)'), 'probe.png')
+    small.write(filename, format='png')
+    print('PhotoImage.write', root.tk.call('file', 'exists', filename))
+    plain_photo = tk.PhotoImage(master=root)
+    plain_photo.read(filename, format='png', to=(1, 2))
+    print('PhotoImage.read', plain_photo.width(), plain_photo.height(), plain_photo.get(2, 3))
+    small.blank()
+    print('PhotoImage.blank', small.transparency_get(1, 1), copied.get(1, 1))
+    root.destroy()
+
+
+image_methods()

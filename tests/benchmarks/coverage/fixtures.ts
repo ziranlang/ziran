@@ -6,7 +6,7 @@ import { prepareOracle } from "../../coverage/typescript/oracle.ts";
 import { referenceEngine } from "../../coverage/conformance/adapter.ts";
 
 const [, , group, directory] = process.argv;
-if (group === "datetime" || group === "itertools") {
+if (group === "datetime" || group === "itertools" || group === "pathlib") {
   const drivers = await import("../../coverage/pylibs/run.ts");
   const { SUITE_CASES } = await import("../../coverage/pylibs/cases.ts");
   const { buildJavaDriver } = await import("../../coverage/pylibs/java.ts");

@@ -12,6 +12,24 @@ client must match all 39 CPython values before timing begins.
 python3 -B tests/benchmarks/coverage/run.py "$TMPDIR" --groups itertools --runs 6 --output "$TMPDIR/itertools.json"
 ```
 
+## Path handling
+
+The [pathlib comparison](pathlib.json) runs 261 observations from the
+[coverage suite](../../coverage/pylibs/pathlib.ts) on each of six ZX frontends
+and CPython 3.13.5. Each process gets an empty working directory. Creating and
+removing that directory takes place outside the sample. The driver includes
+lexical, metadata, link, traversal, text and binary I/O operations. CPython uses
+the host filesystem and ZX uses its C library filesystem. These timings measure
+the complete clients and cannot compare host filesystem throughput.
+
+During this shared-host run, median time for the same CPython reference ranged
+from 91 ms to 4.70 s across pairs. The raw samples document this variation.
+Repeat under stable I/O conditions before drawing performance conclusions.
+
+```sh
+python3 -B tests/benchmarks/coverage/run.py "$TMPDIR" --groups pathlib --runs 6 --output "$TMPDIR/pathlib.json"
+```
+
 ## Date and time comparisons
 
 [Measured results](results.md) compare portable ZX images with the original runtimes and libraries on Linux. The unit is one program in one host zone. A program can check many API members. TypeScript contributes 466 of the 554 comparisons, so use the individual group ratios when judging a particular library.
@@ -48,7 +66,7 @@ This scope excludes static contracts, fixed expectations without a timed referen
 
 ## Interpreting the data
 
-Each pair must produce matching nonempty output before timing. The ICU version line is checked separately. The datetime and itertools clients compare parsed JSON values with exact decimal equality. Every timed process must reproduce its own verified bytes. Failures cause a nonzero exit and are excluded from timing summaries.
+Each pair must produce matching nonempty output before timing. The ICU version line is checked separately. The datetime, itertools and pathlib clients compare parsed JSON values with exact decimal equality. Every timed process must reproduce its own verified bytes. Failures cause a nonzero exit and are excluded from timing summaries.
 
 The rounds alternate which engine runs first. Elapsed time includes launching the small [RSS helper](../modules/peak.c), process startup, imports, execution, output and exit. The compiler and reference build steps run outside the samples. The JSON records ZX build time and image bytes separately, plus versions, checkout revisions, compiler and runner hashes, elapsed samples and maximum peak RSS per engine. Each ratio divides the two medians for the same case. The median of those ratios can differ from the ratio of the group medians.
 

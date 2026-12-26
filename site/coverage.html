@@ -406,9 +406,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>60</strong><span>entries</span></div>
-            <div><strong>10</strong><span>categories</span></div>
-            <div><strong>43</strong><span>references</span></div>
+            <div><strong>63</strong><span>entries</span></div>
+            <div><strong>11</strong><span>categories</span></div>
+            <div><strong>46</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -443,6 +443,7 @@
               <option>IANA TSV</option>
               <option>IETF</option>
               <option>Java SE</option>
+              <option>LZ4 1.10.0</option>
               <option>Linux</option>
               <option>Lua</option>
               <option>LÖVE</option>
@@ -452,7 +453,9 @@
               <option>ODF</option>
               <option>PDF</option>
               <option>Python</option>
-              <option>RFC 1951 · 1950 · 1952 · LZ4</option>
+              <option>RFC 1950</option>
+              <option>RFC 1951</option>
+              <option>RFC 1952</option>
               <option>RFC 3629</option>
               <option>RFC 4180</option>
               <option>RFC 8259</option>
@@ -474,7 +477,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >60 entries</output
+            >63 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -488,6 +491,8 @@
             Dates &amp; time</button
           ><button type="button" class="chip" data-category="Data formats">
             Data formats</button
+          ><button type="button" class="chip" data-category="Compression">
+            Compression</button
           ><button type="button" class="chip" data-category="Networking">
             Networking</button
           ><button type="button" class="chip" data-category="Storage &amp; data">
@@ -1782,7 +1787,7 @@
         </section>
         <section class="catalog-group" id="formats">
           <h2 class="coverage-category">
-            Data formats<span aria-label="9 entries">9</span>
+            Data formats<span aria-label="8 entries">8</span>
           </h2>
           <div class="catalog-grid">
             <article
@@ -2107,91 +2112,6 @@
                   href="/core/csv"
                   title="Runnable examples in six languages"
                   aria-label="TSV examples in six languages"
-                  >Examples</a
-                >
-              </div>
-            </article>
-            <article
-              id="compression-card"
-              class="standard-card catalog-card"
-              data-category="Data formats"
-              data-tags="RFC 1951 · 1950 · 1952 · LZ4"
-              data-search="compression compression data formats rfc 1951 · 1950 · 1952 · lz4 deflate, zlib, gzip and lz4"
-            >
-              <div class="card-heading">
-                <h3 id="compression-card-title">Compression</h3>
-                <a
-                  class="card-tag"
-                  href="https://www.rfc-editor.org/rfc/rfc1951.txt"
-                  title="reference: RFC 1951 · 1950 · 1952 · LZ4 · Compression RFC 1951, 1950, 1952 and LZ4 block v1.10.0"
-                  aria-label="reference: RFC 1951 · 1950 · 1952 · LZ4 · Compression RFC 1951, 1950, 1952 and LZ4 block v1.10.0"
-                  ><span class="tag-prefix">reference:</span> RFC 1951 · 1950 · 1952 ·
-                  LZ4<span class="tag-arrow" aria-hidden="true">↗</span></a
-                >
-              </div>
-              <svg
-                class="coverage-ring"
-                viewBox="0 0 120 120"
-                role="img"
-                aria-labelledby="compression-diagram-title"
-              >
-                <title id="compression-diagram-title">
-                  Compression · 32 passed, 0 failing, 0 untested
-                </title>
-                <circle class="ring-track" cx="60" cy="60" r="44" />
-                <circle
-                  class="ring-pass"
-                  cx="60"
-                  cy="60"
-                  r="44"
-                  stroke-dasharray="276.46015 276.46015"
-                  transform="rotate(-90 60 60)"
-                />
-                <circle
-                  class="ring-fail"
-                  cx="60"
-                  cy="60"
-                  r="44"
-                  stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-276.46015"
-                  transform="rotate(-90 60 60)"
-                />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-                <text class="ring-label" x="60" y="73" text-anchor="middle">
-                  passed
-                </text>
-              </svg>
-              <ul class="chart-key" aria-label="Compression">
-                <li>
-                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/compression?state=pass#compression-features"
-                      >32</a
-                    ></strong
-                  >
-                </li>
-                <li>
-                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
-                    >0</strong
-                  >
-                </li>
-                <li>
-                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                    >0</strong
-                  >
-                </li>
-              </ul>
-              <div class="card-actions">
-                <small>DEFLATE, zlib, gzip and LZ4</small
-                ><a
-                  class="card-details"
-                  href="/coverage/compression"
-                  aria-label="Compression details"
-                  >Details</a
-                ><a
-                  class="card-link"
-                  href="/core/zip"
-                  title="Runnable examples in six languages"
-                  aria-label="Compression examples in six languages"
                   >Examples</a
                 >
               </div>
@@ -2540,6 +2460,369 @@
                   href="/core?consumer=gnumeric"
                   title="Runnable examples in six languages"
                   aria-label="XLSX examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+          </div>
+        </section>
+        <section class="catalog-group" id="compression">
+          <h2 class="coverage-category">
+            Compression<span aria-label="4 entries">4</span>
+          </h2>
+          <div class="catalog-grid">
+            <article
+              id="deflate-card"
+              class="standard-card catalog-card"
+              data-category="Compression"
+              data-tags="RFC 1951"
+              data-search="compression deflate deflate rfc 1951 37 checks · native c99 · 537 calls encode empty, binary and repetitive inputs for independent decoding decode independently encoded empty, binary and repetitive inputs §3.2.4 stored block with 65535 bytes and ignored alignment bits §3.2.6 fixed huffman codes with overlapping matches §3.2.7 dynamic huffman codes and repeated lengths §3.2.5 cross-block match at distance 32768, length 258 §3.2.3 reject reserved block type §3.2.4 reject incorrect nlen §3.2.5 reject distance before history §3.2.3 reject missing final block §3.2.7 literal-only dynamic block with no distance codes encode short inputs of 1–16 bytes at levels 0–9 decode independent streams for short inputs of 1–16 bytes encode literal extension boundaries at levels 0–9 decode independent streams for literal extension boundaries encode 32 kib history boundaries at levels 0–9 decode independent streams for 32 kib history boundaries encode 64 kib block boundaries at levels 0–9 decode independent streams for 64 kib block boundaries encode seeded incompressible bytes at levels 0–9 decode independent streams for seeded incompressible bytes encode alternating runs and binary data at levels 0–9 decode independent streams for alternating runs and binary data encode multilingual utf-8 with embedded nul bytes at levels 0–9 decode independent streams for multilingual utf-8 with embedded nul bytes api output limit equal to decoded size reject output exceeding the api limit by one byte decode zlib strategy filtered decode zlib strategy huffman only decode zlib strategy run length decode zlib strategy fixed decode multiple blocks across a sync flush decode multiple blocks across a full flush reject every incomplete prefix of a complete stream decode empty stored blocks before a final block reject reserved fixed literal/length symbols 286 and 287 reject incomplete dynamic huffman headers"
+            >
+              <div class="card-heading">
+                <h3 id="deflate-card-title">DEFLATE</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.rfc-editor.org/rfc/rfc1951.txt"
+                  title="reference: RFC 1951 · DEFLATE"
+                  aria-label="reference: RFC 1951 · DEFLATE"
+                  ><span class="tag-prefix">reference:</span> RFC 1951<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="deflate-diagram-title"
+              >
+                <title id="deflate-diagram-title">
+                  DEFLATE · 37 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="DEFLATE">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a
+                      href="/coverage/compression?state=pass&amp;category=DEFLATE#compression-features"
+                      >37</a
+                    ></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>37 checks · native C99 · 537 calls</small
+                ><a
+                  class="card-details"
+                  href="/coverage/compression?category=DEFLATE&amp;state=all#compression-features"
+                  aria-label="DEFLATE details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/zip"
+                  title="Runnable examples in six languages"
+                  aria-label="DEFLATE examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="zlib-card"
+              class="standard-card catalog-card"
+              data-category="Compression"
+              data-tags="RFC 1950"
+              data-search="compression zlib zlib rfc 1950 34 checks · native c99 · 586 calls encode empty, binary and repetitive inputs for independent decoding decode independently encoded empty, binary and repetitive inputs §2.2 accept all four flevel hints §2.3 reject unknown cm with valid fcheck §2.2 reject cinfo above seven with valid fcheck §2.3 reject incorrect fcheck §2.3 reject incorrect adler-32 §2.3 reject unknown preset dictionary encode short inputs of 1–16 bytes at levels 0–9 decode independent streams for short inputs of 1–16 bytes encode literal extension boundaries at levels 0–9 decode independent streams for literal extension boundaries encode 32 kib history boundaries at levels 0–9 decode independent streams for 32 kib history boundaries encode 64 kib block boundaries at levels 0–9 decode independent streams for 64 kib block boundaries encode seeded incompressible bytes at levels 0–9 decode independent streams for seeded incompressible bytes encode alternating runs and binary data at levels 0–9 decode independent streams for alternating runs and binary data encode multilingual utf-8 with embedded nul bytes at levels 0–9 decode independent streams for multilingual utf-8 with embedded nul bytes api output limit equal to decoded size reject output exceeding the api limit by one byte decode zlib strategy filtered decode zlib strategy huffman only decode zlib strategy run length decode zlib strategy fixed decode multiple blocks across a sync flush decode multiple blocks across a full flush reject every incomplete prefix of a complete stream accept cinfo 0–7 with a short literal payload reject all unsupported compression methods with valid fcheck reject single-bit changes in all four adler-32 bytes"
+            >
+              <div class="card-heading">
+                <h3 id="zlib-card-title">zlib</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.rfc-editor.org/rfc/rfc1950.txt"
+                  title="reference: RFC 1950 · zlib"
+                  aria-label="reference: RFC 1950 · zlib"
+                  ><span class="tag-prefix">reference:</span> RFC 1950<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="zlib-diagram-title"
+              >
+                <title id="zlib-diagram-title">
+                  zlib · 34 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="zlib">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a
+                      href="/coverage/compression?state=pass&amp;category=ZLIB#compression-features"
+                      >34</a
+                    ></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>34 checks · native C99 · 586 calls</small
+                ><a
+                  class="card-details"
+                  href="/coverage/compression?category=ZLIB&amp;state=all#compression-features"
+                  aria-label="zlib details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/zip"
+                  title="Runnable examples in six languages"
+                  aria-label="zlib examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="gzip-card"
+              class="standard-card catalog-card"
+              data-category="Compression"
+              data-tags="RFC 1952"
+              data-search="compression gzip gzip rfc 1952 38 checks · native c99 · 649 calls encode empty, binary and repetitive inputs for independent decoding decode independently encoded empty, binary and repetitive inputs §2.2 concatenated members including an empty member §2.3.1 extra subfield, filename, comment and header crc §2.3.1.2 reject reserved flags §2.3.1 reject incorrect fhcrc §2.3.1 reject incorrect crc32 §2.3.1 reject incorrect isize encode short inputs of 1–16 bytes at levels 0–9 decode independent streams for short inputs of 1–16 bytes encode literal extension boundaries at levels 0–9 decode independent streams for literal extension boundaries encode 32 kib history boundaries at levels 0–9 decode independent streams for 32 kib history boundaries encode 64 kib block boundaries at levels 0–9 decode independent streams for 64 kib block boundaries encode seeded incompressible bytes at levels 0–9 decode independent streams for seeded incompressible bytes encode alternating runs and binary data at levels 0–9 decode independent streams for alternating runs and binary data encode multilingual utf-8 with embedded nul bytes at levels 0–9 decode independent streams for multilingual utf-8 with embedded nul bytes api output limit equal to decoded size reject output exceeding the api limit by one byte decode zlib strategy filtered decode zlib strategy huffman only decode zlib strategy run length decode zlib strategy fixed decode multiple blocks across a sync flush decode multiple blocks across a full flush reject every incomplete prefix of a complete stream accept all 32 combinations of defined header flags reject incorrect first and second signature bytes reject unsupported compression methods reject truncated extra field or length reject unterminated filename and comment reject corruption in the final concatenated member reject single-bit changes in crc32 and isize"
+            >
+              <div class="card-heading">
+                <h3 id="gzip-card-title">gzip</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.rfc-editor.org/rfc/rfc1952.txt"
+                  title="reference: RFC 1952 · gzip"
+                  aria-label="reference: RFC 1952 · gzip"
+                  ><span class="tag-prefix">reference:</span> RFC 1952<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="gzip-diagram-title"
+              >
+                <title id="gzip-diagram-title">
+                  gzip · 38 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="gzip">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a
+                      href="/coverage/compression?state=pass&amp;category=GZIP#compression-features"
+                      >38</a
+                    ></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>38 checks · native C99 · 649 calls</small
+                ><a
+                  class="card-details"
+                  href="/coverage/compression?category=GZIP&amp;state=all#compression-features"
+                  aria-label="gzip details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/zip"
+                  title="Runnable examples in six languages"
+                  aria-label="gzip examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="lz4-card"
+              class="standard-card catalog-card"
+              data-category="Compression"
+              data-tags="LZ4 1.10.0"
+              data-search="compression lz4 block format lz4 blocks lz4 1.10.0 29 checks · native c99 · 543 calls encode empty, binary and repetitive inputs for independent decoding decode independently encoded empty, binary and repetitive inputs literal length extension at exactly 15 bytes offset one with extended match length and five final literals reject zero match offset encode short inputs of 1–16 bytes at levels 0–9 decode independent streams for short inputs of 1–16 bytes encode literal extension boundaries at levels 0–9 decode independent streams for literal extension boundaries encode 32 kib history boundaries at levels 0–9 decode independent streams for 32 kib history boundaries encode 64 kib block boundaries at levels 0–9 decode independent streams for 64 kib block boundaries encode seeded incompressible bytes at levels 0–9 decode independent streams for seeded incompressible bytes encode alternating runs and binary data at levels 0–9 decode independent streams for alternating runs and binary data encode multilingual utf-8 with embedded nul bytes at levels 0–9 decode independent streams for multilingual utf-8 with embedded nul bytes api output limit equal to decoded size reject output exceeding the api limit by one byte decode chained literal extensions including exact multiples of 255 decode overlapping matches at offsets 1–8 decode a match at the maximum 65535-byte offset reject truncated literal bytes reject a partial offset reject an offset before history reject unterminated literal lengths reject unterminated match lengths"
+            >
+              <div class="card-heading">
+                <h3 id="lz4-card-title">LZ4 blocks</h3>
+                <a
+                  class="card-tag"
+                  href="https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+                  title="reference: LZ4 1.10.0 · LZ4 blocks"
+                  aria-label="reference: LZ4 1.10.0 · LZ4 blocks"
+                  ><span class="tag-prefix">reference:</span> LZ4 1.10.0<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="lz4-diagram-title"
+              >
+                <title id="lz4-diagram-title">
+                  LZ4 blocks · 29 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="LZ4 blocks">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a
+                      href="/coverage/compression?state=pass&amp;category=LZ4+block+format#compression-features"
+                      >29</a
+                    ></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>29 checks · native C99 · 543 calls</small
+                ><a
+                  class="card-details"
+                  href="/coverage/compression?category=LZ4+block+format&amp;state=all#compression-features"
+                  aria-label="LZ4 blocks details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/zip"
+                  title="Runnable examples in six languages"
+                  aria-label="LZ4 blocks examples in six languages"
                   >Examples</a
                 >
               </div>
@@ -5201,7 +5484,7 @@
               class="standard-card catalog-card"
               data-category="Languages"
               data-tags="Lua"
-              data-search="lua lua languages lua lua language"
+              data-search="lua lua languages lua lua 5.1 + luajit 2.1.1737090214"
             >
               <div class="card-heading">
                 <h3 id="lua-card-title">Lua</h3>
@@ -5267,7 +5550,7 @@
                 </li>
               </ul>
               <div class="card-actions">
-                <small>Lua language</small
+                <small>Lua 5.1 + LuaJIT 2.1.1737090214</small
                 ><a class="card-link" href="/coverage/lua" aria-label="Lua details"
                   >Details</a
                 >

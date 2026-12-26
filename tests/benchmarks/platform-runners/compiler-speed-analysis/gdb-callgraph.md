@@ -21,3 +21,26 @@ Run `python3 gdb-callgraph-app.py CASE OUTPUT.json` for Breeze or Practice (lowe
 Run `python3 gdb-callgraph-resolve.py OUTPUT.json CAPTURE.json [CAPTURE.json ...]` on valid, distinct app captures while the frozen compiler is present. The resolver checks the observed libc hash against `library-debug-attribution.json` and the local library, checks both ELF build IDs and the downloaded debug file hash, then resolves every distinct libc frame offset with `addr2line`. The debug data stays in a temporary directory. A separate preflight reproduced all 84 prior libc offset names with the pinned debug object.
 
 `leaves` counts one executing frame per stop. `inclusive` counts each object and function at most once per path occurrence, even with recursion. `caller_to_callee` counts each adjacent edge occurrence. `nearest_compiler_to_libc_leaf` skips any intervening library frames to identify the nearest visible compiler ancestor when the leaf is in libc. It does not prove a direct source-level call. Library names in the original capture remain GDB hints. Use the resolved table for libc, and keep unresolved names as `??`.
+
+## Frozen production results
+
+Both direct and sampled images passed inspection and matched byte for byte within each app. No compiler rebuild occurred. `gdb-callgraph-practice.json` and `gdb-callgraph-breeze.json` contain source hashes, binary identities and the folded counts. `gdb-callgraph-resolved.json` contains the exact libc names and weighted summaries. All 209 samples unwound to completion, with zero truncated paths. Recounting paths, edges, leaves and distinct libc offsets independently reproduced the totals.
+
+| App | Samples | Edges | Compiler leaves | libc leaves | Image bytes | Max child RSS KiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Breeze | 145 | 1,533 | 116 | 29 | 21,853,296 | 585,492 |
+| Practice | 64 | 746 | 42 | 22 | 13,429,160 | 315,616 |
+
+All 60 distinct libc frame offsets resolved using debug data for build ID `e907bd205d03af51e2d0b55c81ba97353bd2e3f5`. The exact symbol name differed from the GDB hint on 28 of 29 Breeze libc leaves and all 22 Practice libc leaves. A different spelling can include an alias.
+
+| Inclusive compiler symbol | Breeze | Practice |
+| --- | ---: | ---: |
+| `compile_source` | 108 | 46 |
+| `zx_encode_graph` | 36 | 17 |
+| `load_module` | 33 | 17 |
+| `frontend_operand_rules` | 18 | 6 |
+| `lower_function` | 17 | 8 |
+
+Inclusive counts overlap. A single path can appear in several rows. On Breeze the most frequent compiler leaf was `held_node` (8), followed by `emit_body` and `mark_writes` (5 each). On Practice `held_node` had 3 leaf samples.
+
+The resolved strcmp, memcpy and memset implementations accounted for 18 of 29 Breeze libc leaves (9, 6, 3) and 12 of 22 Practice libc leaves (6, 3, 3). The nearest visible ancestors were distributed across the compiler. Breeze had two strcmp observations under `parse_assignment_operator` and two memcpy observations each under `append_instruction` and `append_tokens`. Practice had three memset observations under `source_alloc`, two memcpy observations under `emit_run` and two strcmp observations under `frontend_javascript_source`. The small counts and missing inline frames preclude attributing the library cost to one source-level caller or predicting an end-to-end speedup.

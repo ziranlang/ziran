@@ -21,7 +21,7 @@ static int match_at(const CssNode *node, const Compound *c, int i, const CssNode
                     int *spec);
 static uint32_t name_hash(const char *text, size_t length, int fold);
 
-static int has_class(const char *classes, const char *want) {
+static int has_class(const char *classes, const char *want, size_t length) {
   const char *s = classes;
 
   if (!s) {
@@ -38,7 +38,7 @@ static int has_class(const char *classes, const char *want) {
       s++;
     }
     n = (size_t)(s - a);
-    if (strlen(want) == n && strncmp(a, want, n) == 0) {
+    if (length == n && !memcmp(a, want, n)) {
       return 1;
     }
   }
@@ -449,9 +449,27 @@ static int relative_match(const CssNode *node, const char *args) {
     }
     const CssNode *boundary = first->parent;
     const CssNode *anchor = sibling ? first->previous_sibling : boundary;
-    snprintf(selector, sizeof selector, ":scope %s", start);
+    /* The relative list has already been split. Parse this arm only once,
+     * including the scope prefix in the usual selector length limit. */
+    int length = snprintf(selector, sizeof selector, ":scope %s", start);
+    Compound compounds[CSS_MAX_COMPOUND];
+    int count;
+    if (length < 0 || length >= CSS_MAX_SELECTOR ||
+        !parse_selector(selector, compounds, &count)) {
+      continue;
+    }
+    /* For .class subjects most descendants fail the first token. Check it
+     * before parsing the rest of the compound or walking to :scope. */
+    const char *subject = compounds[count - 1].text;
+    size_t required = 0;
+    if (*subject == '.') {
+      while (!delimiter(subject[1 + required])) {
+        required++;
+      }
+    }
     for (const CssNode *item = first; item;) {
-      if (css_match_scoped(selector, item, anchor, NULL)) {
+      if ((!required || has_class(item->classes, subject + 1, required)) &&
+          match_at(item, compounds, count - 1, anchor, NULL)) {
         return 1;
       }
       if (item->first_child) {
@@ -667,13 +685,7 @@ static int match_compound(const CssNode *node, const Compound *c, const CssNode 
       }
       score += 10;
     } else if (type == '.') {
-      char name[96];
-      if (n >= sizeof name) {
-        return 0;
-      }
-      memcpy(name, start, n);
-      name[n] = 0;
-      if (!has_class(node->classes, name)) {
+      if (n >= 96 || !has_class(node->classes, start, n)) {
         return 0;
       }
       score += 10;

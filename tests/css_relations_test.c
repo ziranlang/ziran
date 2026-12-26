@@ -468,7 +468,28 @@ static void focus_on_unrelated_ancestor(void) {
   css_reset();
 }
 
+static void relative_list_scope(void) {
+  CssNode root = {.tag = "html"}, body = {.tag = "body", .parent = &root};
+  CssNode early = {.tag = "div", .parent = &body};
+  CssNode late = {.tag = "section", .parent = &body, .previous_sibling = &early};
+  CssNode child = {.tag = "span", .parent = &late, .classes = "mark"};
+  root.first_child = &body;
+  body.first_child = &early;
+  early.next_sibling = &late;
+  late.first_child = &child;
+  assert(css_match("html:has(.missing, :is(.other, .mark))", &root, NULL));
+  assert(css_match("div:has(+ section > .mark)", &early, NULL));
+  assert(!css_match("body:has(> .mark)", &body, NULL));
+  assert(!css_match("div:has(.mark)", &early, NULL));
+  assert(!css_match("html:has(.mark.other)", &root, NULL));
+  child.classes = "other mark";
+  assert(css_match("html:has(.mark.other)", &root, NULL));
+  child.classes = "unmarked";
+  assert(!css_match("html:has(.missing, :is(.other, .mark))", &root, NULL));
+}
+
 int main(void) {
+  relative_list_scope();
   focus_on_unrelated_ancestor();
   lazy_ancestor_filter();
   filtered_selectors_match();

@@ -66,7 +66,7 @@ export function prepareOracle(directory: string, probes: Probes, command: Comman
           moduleResolution: "bundler",
           strict: true,
           types: [],
-          lib: ["ESNext"],
+          lib: ["ESNext", "DOM"],
           outDir: "oracle",
           noEmit,
           resolveJsonModule: true,

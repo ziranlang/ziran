@@ -74,7 +74,7 @@ export class Probes {
     const source = (input: string) =>
       `export function main() {\n  const option: ${type}["${member}"] = ${input};\n  print(option);\n}`;
     this.contracts.push({
-      id: `field-${owner}.${member}`,
+      id: `field-${owner}.${member}${member === "d" ? "-value" : ""}`,
       feature: `library/${owner}.${member}`,
       valid: source(value),
       invalid: source(invalid)

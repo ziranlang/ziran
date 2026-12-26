@@ -2,7 +2,7 @@
 ## [Unreleased]
 - Coverage now shows Unicode, international hostnames, packet codecs, Linux interoperability and six-language text examples.
 - TypeScript page scripts can traverse node lists with item(), forEach(), tree walkers and node iterators.
-- Scrolling reuses row styles and animation settings. Small finger movements and nested scrolling avoid rebuilding controls. Small edits reuse scroll boxes and skip unchanged drawing commands when computing damage. Web views reuse text measurements to lay out repeated labels faster.
+- Scrolling reuses row styles and animation settings. Small finger movements and nested scrolling avoid rebuilding controls. Small edits reuse scroll boxes. Identical frames skip redraws and preserve pending repairs for older buffers. Web views reuse text measurements to lay out repeated labels faster.
 - Page scripts receive window resize events and media query changes when a viewport changes size.
 - Python regular expressions expose flag operations, exception notes and formatted error arguments.
 - Use TCP and UDP over IPv4 and IPv6 with `ziran/tcpip`. Use `ziran/ip` for CIDR, DNS, discovery, time, messaging and mail packets.

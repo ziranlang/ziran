@@ -1102,6 +1102,21 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   /* A stretched box shows its contents elsewhere than they were drawn. */
   int partial = !force && !s->stretched && age > 0 && age - 1 <= r->history_count &&
                 changes(r, s, fbo, w, h, changed);
+  /* Buffer age counts swaps. If the displayed scene is unchanged, leave
+   * the back buffer and its repair history alone until the next real draw.
+   * Advancing history here can lose damage still owed to an older buffer. */
+  if (partial && !(changed[2] > changed[0] && changed[3] > changed[1])) {
+    r->damaged = 0;
+    if (!remember(r, s, fbo, w, h)) {
+      return fail(r, "GPU damage state allocation failed");
+    }
+    if (r->uploaded_id != s->id) {
+      r->uploaded_id = 0;
+    }
+    r->drawn_id = s->id;
+    r->last_target = fbo;
+    return 0;
+  }
   if (partial) {
     memcpy(repair, changed, sizeof repair);
     for (int k = 0; k < age - 1; k++) {
@@ -1118,17 +1133,6 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   r->history_count = r->history_count < HISTORY ? r->history_count + 1 : HISTORY;
   r->damaged = partial;
   physical(changed, sx, sy, w, h, r->damage);
-  if (partial && !(repair[2] > repair[0] && repair[3] > repair[1])) {
-    if (!remember(r, s, fbo, w, h)) {
-      return fail(r, "GPU damage state allocation failed");
-    }
-    if (r->uploaded_id != s->id) {
-      r->uploaded_id = 0;
-    }
-    r->drawn_id = s->id;
-    r->last_target = fbo;
-    return 0;
-  }
   r->scissoring = partial;
   physical(repair, sx, sy, w, h, r->scissor);
   if (partial) {

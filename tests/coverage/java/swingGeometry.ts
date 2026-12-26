@@ -73,7 +73,7 @@ for (const owner of [layout, overlay]) {
   for (const axis of ["X", "Y"]) {
     f(
       `getLayoutAlignment${axis}(${container})`,
-      `Float.floatToIntBits(m.getLayoutAlignment${axis}(p))`
+      `Float.floatToIntBits(m.getLayoutAlignment${axis}(p))+":"+(int)(100*m.getLayoutAlignment${axis}(p))`
     );
   }
   f(

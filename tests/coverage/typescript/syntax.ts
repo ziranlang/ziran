@@ -541,6 +541,37 @@ export function main() {}`
     "class C { static #n = 1; static get #value(): number { return this.#n; } static set #value(v: number) { this.#n = v; } static update(v: number) { C.#value = v + C.#value; return C.#value; } }",
     "GetAccessor"
   );
+  reject(
+    "private-brand-unknown",
+    "class C { #n = 3; has(x: any) { return #n in (x as unknown); } }",
+    "TS2571",
+    "BinaryExpression"
+  );
+  reject(
+    "private-brand-number",
+    "class C { #n = 3; has() { return #n in 1; } }",
+    "TS2322",
+    "BinaryExpression"
+  );
+  reject(
+    "private-brand-null",
+    "class C { #n = 3; has() { return #n in null; } }",
+    "TS18050",
+    "BinaryExpression"
+  );
+  reject(
+    "private-brand-parentheses",
+    "class C { #n = 3; has(x: object) { return (#n) in x; } }",
+    "TS1451",
+    "BinaryExpression"
+  );
+  run(
+    "private-brand",
+    "print(C.has(new C()), C.has({}));",
+    "true false",
+    "class C { #n = 3; static has(x: object) { return #n in x; } }",
+    "BinaryExpression"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

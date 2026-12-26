@@ -82,6 +82,7 @@ typedef struct {
 
 struct GpuScene {
   uint64_t id;
+  uint64_t fade_base;  /* preceding scene ID when only fade colors changed */
   uint64_t capture_id; /* unchanged as the renderer moves this capture */
   double time;
   int width, height;

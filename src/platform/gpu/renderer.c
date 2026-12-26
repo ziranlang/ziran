@@ -888,6 +888,16 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h) {
     return -1;
   }
   glBindBuffer(GL_ARRAY_BUFFER, r->buffer);
+  /* A resting scrollbar only changes its own vertex colors. Require the
+   * exact previous buffer so a skipped move cannot leave stale geometry. */
+  if (s->fade_base && r->uploaded_id == s->fade_base) {
+    for (size_t i = 0; i < s->fade_count; i++) {
+      const GpuFade *fade = &s->fades[i];
+      glBufferSubData(GL_ARRAY_BUFFER, fade->first * sizeof(GpuVertex),
+                      fade->count * sizeof(GpuVertex), s->vertices + fade->first);
+    }
+    return 1;
+  }
   glBufferData(GL_ARRAY_BUFFER, s->vertex_count * sizeof(GpuVertex), s->vertices,
                GL_STATIC_DRAW);
   return 1;
@@ -1272,9 +1282,9 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
     r->host.damage_region(r->host.user, r->scissor);
   }
   if (!r->uploaded_id || r->uploaded_id != s->id) {
-    r->uploaded_id = 0;
     uint64_t upload_started = frame_timing() ? timing_now() : 0;
     if (upload(r, s, w, h) < 0) {
+      r->uploaded_id = 0;
       r->previous_valid = r->history_count = 0;
       return -1;
     }

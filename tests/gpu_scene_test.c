@@ -2053,6 +2053,9 @@ static void scrollbar_fade_test(GpuRenderer *renderer) {
   assert(a);
   a->w = a->h = 128;
   a->bg = 0x0000ff;
+  for (int i = 0; i < 60; i++) {
+    rect(a, 4, i * 2, 64, 2, 0, 0x00ff00);
+  }
   AppAhead ahead = {.time = 100};
   a->ahead = &ahead;
   a->bar[a->nbar++] = (AppScrollbar){.x = 80,
@@ -2072,7 +2075,8 @@ static void scrollbar_fade_test(GpuRenderer *renderer) {
   assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
   pixel(82, 30, 255, 0, 0);
   assert(!gpu_scene_move(s, 500, NULL));
-  int frames = 0;
+  int frames = 0, initial_uploads = uploads;
+  assert(s->fade_count == 1 && s->fades[0].count == 6 && s->vertex_count >= 61 * 6);
   for (double due; (due = gpu_pace_next(&p, s, NULL));) {
     assert(due > 500 && due < 790);
     assert(gpu_pace_due(&p, s, due, NULL));
@@ -2082,7 +2086,8 @@ static void scrollbar_fade_test(GpuRenderer *renderer) {
       pixel(82, 30, 124, 0, 131);
     }
   }
-  assert(frames == 16);
+  assert(frames == 16 && uploads == initial_uploads);
+  pixel(15, 30, 0, 255, 0);
   pixel(82, 30, 0, 0, 255);
   gpu_scene_destroy(s);
   /* A fresh capture halfway through the same fade must agree. */
@@ -2090,6 +2095,11 @@ static void scrollbar_fade_test(GpuRenderer *renderer) {
   s = gpu_scene_capture(a, NULL, error, sizeof error);
   assert(s && gpu_renderer_draw(renderer, s, 0, 0) == 1);
   pixel(82, 30, 128, 0, 128);
+  /* The GPU still holds the earlier version when an update was skipped. */
+  assert(gpu_scene_move(s, 650, NULL) && gpu_scene_move(s, 700, NULL));
+  initial_uploads = uploads;
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1 && uploads == initial_uploads + 1);
+  pixel(82, 30, 51, 0, 204);
   gpu_scene_destroy(s);
   free(a);
 }

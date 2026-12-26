@@ -2082,7 +2082,7 @@ void gpu_scene_destroy(GpuScene *s) {
     free(s->textures[i].pixels);
     gpu_image_release(s->textures[i].image);
   }
-  s->id = s->capture_id = 0;
+  s->id = s->capture_id = s->fade_base = 0;
   s->vertex_count = 0;
   s->batch_count = 0;
   s->texture_count = 0;
@@ -2651,6 +2651,7 @@ int gpu_scene_move(GpuScene *s, double time, const GpuHold *hold) {
     regroup(s);
   }
   finish(s);
+  s->fade_base = moved ? 0 : s->id;
   s->id = __atomic_add_fetch(&scene_ids, 1, __ATOMIC_RELAXED);
   return 1;
 }

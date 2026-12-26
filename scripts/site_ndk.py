@@ -34,7 +34,7 @@ def validate(report):
         if row['status'] == 'untested':
             continue
         name = row['id'].split(':')[1].split('@@')[0]
-        if len(row['reference']) != 3 or set(row['executors']) != {'zx', 'native'}:
+        if set(row['executors']) != {'zx', 'native'}:
             raise ValueError(f'Incomplete NDK measurements for {name}')
         outputs['reference'][name] = row['reference']
         for backend, result in row['executors'].items():

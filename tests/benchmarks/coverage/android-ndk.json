@@ -4,70 +4,71 @@
   "groups": 100,
   "total": 18453,
   "sha256": "c39834ae7900d699b6542c7531b625f9d08d17bc763939f09d88a70dc558a8f4",
-  "verified": 153,
-  "missing": 18300,
+  "verified": 228,
+  "missing": 18225,
   "failed": 0,
-  "untested": 18300,
+  "untested": 18225,
   "inputs": {
     "libm.a": "738000a19883f89e0e6767090625532e89d876487414eeb77f7d454d1dbe5d65",
     "libc.a": "be982fead4075f4bfc5c545696e551d8c19a838a6ed5697f350169362be302aa",
     "libclang_rt.builtins-x86_64-android.a": "82419d3e4735288342b2042c7418c3f49e352a721f43ce3966918a835580326a",
-    "ziran-compile": "4ecf5f974d238ee12fb11b0fba7d57e3eae9fa14ddd4f50fa321249c8e143bbb",
+    "ziran-compile": "378cf86b2829c4e7ae794f49ccd4aeba852681d17036e639c00066abe3040858",
     "ziran-run": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
-    "ndk_behavior.py": "40b4c38d3a6989dfd08ae63896241da666e4dd3b9970b9c6efc1760b474b85ce",
-    "native.py": "cb2d7d62c22a0c282242574b643e4133a101ae676eaa55d26df8a0c3fef74ca0",
-    "math.h": "d1d2de8b37852aa69981dccfae79ff2813ec11ae090777a7f0898d8150a12fc0"
+    "ndk_behavior.py": "b5a891b80280d88cbddbd4ea017d1e61693d0c0f2a18ad9058ff6e3c381b3347",
+    "native.py": "8eb81969bb4b4515736a43c38f0e91164697cfc053b1e6d36fe26548aa6b3d3c",
+    "math.h": "d1d2de8b37852aa69981dccfae79ff2813ec11ae090777a7f0898d8150a12fc0",
+    "complex.h": "9451c6f6cc226548fd4d778aac3a1fc066ac5539313f144c2a6a2bd739c76d3a"
   },
   "artifacts": {
-    "calls.c": "f7460e53ea5130fc792733fd905208525ed15eb663061f90e19d530786f2e80d",
-    "reference": "62794e60d4bb3de3602c91128f05d3e63a836b88c3a8b45706a427616675e4e8",
-    "calls.zx": "2b82868b25552045a3b8495d9c5c750728417c827cf2cfe6be53ddcd8cd3c82f",
-    "calls": "d58a3666c552f15f14da9201bcd7bc6be7c38e51bc4999c4fec077d0c0d76c94"
+    "calls.c": "59f6ca7980a0febc4dfe396028e227aaf76282dff8d848daf4dc330af04f85aa",
+    "reference": "5b218faf956c7589b2bd973aa3f9f2103ad700c4aefc772de40e996fc6c5145d",
+    "calls.zx": "ffc8f55a3a0eba8ddf0e66abf32e3498410f523250d5ba2595330e539897804c",
+    "calls": "957f574fccf5ffca89c93fd6f6d070a407d09fc4ce0a9c4b39342adf4bdf5271"
   },
   "scope": "Linux host, x86_64 NDK static libm and libc finite results converted to double. No Android device, dynamic linking or other ABIs measured.",
   "benchmark": {
     "samples_ns": {
       "reference": [
-        1430464,
-        1502095,
-        1013523,
-        1290574,
-        1493714,
-        2118666,
-        1236354,
-        877303,
-        662072
+        987544,
+        788313,
+        917773,
+        839943,
+        1836478,
+        933103,
+        853284,
+        1043564,
+        876383
       ],
       "zx": [
-        3721791,
-        7030781,
-        3574680,
-        4728354,
-        4982205,
-        4260253,
-        4397792,
-        4442453,
-        4467023
+        6431066,
+        7026947,
+        7076138,
+        7007839,
+        7672460,
+        8023371,
+        6356116,
+        6798357,
+        7404689
       ],
       "native": [
-        2725958,
-        3079328,
-        4780404,
-        2618197,
-        3840231,
-        3501090,
-        3542030,
-        3026289,
-        2314937
+        4484248,
+        5968714,
+        5255411,
+        10470792,
+        4689689,
+        4918980,
+        5080821,
+        5585671,
+        5075791
       ]
     },
     "median_ns": {
-      "reference": 1290574,
-      "zx": 4442453,
-      "native": 3079328
+      "reference": 917773,
+      "zx": 7026947,
+      "native": 5080821
     }
   },
-  "calls": 459,
+  "calls": 684,
   "host": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
   "metric": "Launch to exit including stdout, one warmup then nine rotating rounds"
 }

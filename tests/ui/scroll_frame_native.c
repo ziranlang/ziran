@@ -16,6 +16,28 @@ static Node *node(const char *id) {
   return &zx_ui.bundle->node[index];
 }
 
+/* Compare every retained ID against a new measurement without marking any
+ * entry in the live cache as a render dependency. */
+static void check_bounds(void) {
+  UiBounds fresh = {0};
+  UiBounds *live = &zx_ui.measurements;
+  assert(!live->scroll);
+  ui_bounds_commit(&fresh, zx_ui.bundle, 0);
+  assert(fresh.count);
+  for (size_t i = 0; i < fresh.count; i++) {
+    UiMeasurement *expected = &fresh.items[i];
+    size_t j = 0;
+    while (j < live->count && strcmp(live->items[j].id, expected->id)) {
+      j++;
+    }
+    assert(j < live->count && live->items[j].found);
+    UiMeasurement *item = &live->items[j];
+    assert(!memcmp(&item->box, &expected->box, sizeof item->box));
+    assert(!memcmp(&item->details, &expected->details, sizeof item->details));
+  }
+  ui_bounds_dispose(&fresh);
+}
+
 static int shown_labels;
 
 static int body_text(void *user, GpuBuilder *b, const AppText *t) {
@@ -540,6 +562,7 @@ static void glide_checks(void) {
   zx_ui_update();
   let_go("mirrored", 2000);
   assert(mirrored->y == 3000 - 648);
+  check_bounds();
 
   /* The inner box takes the glide and keeps it; at its end the outer one gets it. */
   ScrollBox *inner = node("inner")->scroll, *outer = node("outer")->scroll;
@@ -866,11 +889,13 @@ int main(int argc, char **argv) {
   assert(zx_ui_update_count() == updates);
   assert(box->y == 40 && box->layout_y == 40);
   assert(node("first")->y == first_y - 40);
+  check_bounds();
   assert(ui_node_contains(zx_ui.bundle, ui_node_find(zx_ui.bundle, "second"),
                           ui_pointer_hit(zx_ui.bundle, 10, 10)));
   assert(zx_ui_frame(40) == ZX_UI_UNCHANGED);
   assert(zx_ui_frame(999) == ZX_UI_PIXELS);
   assert(box->y == box->max_y);
+  check_bounds();
   assert(zx_ui_frame(600) == ZX_UI_PIXELS);
   assert(box->y == 0);
   assert(zx_ui_frame(700) == ZX_UI_UNCHANGED);

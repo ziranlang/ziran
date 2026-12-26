@@ -2036,9 +2036,15 @@ def section(name, suite, measured):
         format_scope = (f'<p>The inventory combines schema declarations and file checks from <a href="{escape(url)}">{escape(version)}</a> '
                         f'on the Linux libspreadsheet service. {direction}</p>')
     if name in {'compression', 'csv', 'tsv', 'yaml', 'commonmark', 'gfm', *SPREADSHEET_FORMATS, *DOCUMENT_FORMATS}:
-        format_execution = ('<p>' + escape(measured.get('execution', 'Inventory only; no behavior executed')) + '</p>'
-                            + ''.join(f'<p class="digest">Frozen {escape(key)} SHA-256 <code>{escape(value)}</code></p>'
-                                      for key, value in measured.get('artifacts', {}).items()))
+        artifacts = measured.get('artifacts', {})
+        digests = '\n'.join(f'<p class="digest">Frozen {escape(key)} SHA-256 <code>{escape(value)}</code></p>'
+                            for key, value in artifacts.items())
+        # Keep large lists searchable without expanding thousands of paragraphs
+        # or exceeding the publication size limit after HTML formatting.
+        if len(artifacts) > 1000:
+            digests = (f'\n<!-- prettier-ignore -->\n<details><summary>Artifact hashes ({len(artifacts):,})</summary>\n'
+                       + digests + '\n</details>')
+        format_execution = '<p>' + escape(measured.get('execution', 'Inventory only; no behavior executed')) + '</p>' + digests
     source_link = f'<a href="#{name}-inputs">Source hashes</a>' if inputs else ''
     return f'''<section id="{name}" aria-labelledby="{name}-title">
       <div class="suite-overview">

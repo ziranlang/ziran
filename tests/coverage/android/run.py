@@ -170,8 +170,10 @@ def parse_class(data, entry, with_constants=False, type_info=None):
                 raise ParseError('invalid InnerClasses attribute')
         else:
             reader.skip(size)
-    if type_info is not None and public_owner:
+    if type_info is not None:
         type_info['modifiers'] = modifiers
+        if not public_owner:
+            type_info['binary_only'] = True
     if with_constants and not public_owner:
         fields = [(flags, field, descriptor, None) for flags, field, descriptor, value in fields]
     if reader.pos != len(data):

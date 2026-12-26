@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth | --additional | --types | --long] [--benchmark FILE]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth | --additional | --types | --protected | --long] [--benchmark FILE]"
   );
 }
 const limit = args.includes("--limit")
@@ -47,6 +47,7 @@ type Row = {
   type?: string;
   shared?: boolean;
   modifiers?: number;
+  binary_only?: boolean;
   status?: string;
   backends?: Record<string, string>;
   detail?: string;
@@ -111,9 +112,10 @@ try {
     throw Error("Empty Android inventory");
   }
   const additional = args.includes("--additional");
+  const protectedOnly = args.includes("--protected");
   const types = args.includes("--types");
   const longs = args.includes("--long");
-  if ([bluetooth, additional, types, longs].filter(Boolean).length > 1) {
+  if ([bluetooth, additional, types, protectedOnly, longs].filter(Boolean).length > 1) {
     throw Error("Select one Android probe scope");
   }
   const fields = rows
@@ -127,9 +129,16 @@ try {
           !["int", "String"].includes(row.type))
     )
     .sort((a, b) => a.id.localeCompare(b.id))
-    .slice(0, types ? 0 : limit);
+    .slice(0, types || protectedOnly ? 0 : limit);
   const classesToTest = rows
-    .filter((row) => !additional && !bluetooth && !longs && row.modifiers !== undefined)
+    .filter(
+      (row) =>
+        !additional &&
+        !bluetooth &&
+        !longs &&
+        row.modifiers !== undefined &&
+        (!protectedOnly || row.binary_only)
+    )
     // Exercise every namespace in the first batch, including the small packages.
     .sort(
       (a, b) =>
@@ -201,11 +210,15 @@ try {
       : [];
     const assertions = selected.map((row, index) => {
       let test;
+      let declaration = "";
       if (checkType) {
         // loadClass resolves the binary name without initializing an SDK stub.
         // An unrecognized or bootstrap-loaded class cannot pass this probe.
-        const cls = `${row.name}.class`;
+        const cls = row.binary_only ? `loaded${index}` : `${row.name}.class`;
         const binary = JSON.stringify(row.id.replaceAll("/", "."));
+        if (row.binary_only) {
+          declaration = `Class<?> ${cls} = ${id}.class.getClassLoader().loadClass(${binary});\n`;
+        }
         test = `${cls}.getClassLoader().loadClass(${binary}) == ${cls} && ${cls}.getName().equals(${binary}) && ${cls}.getModifiers() == ${row.modifiers} && !${cls}.isInstance(null)`;
       } else {
         const owner = row.owner!;
@@ -214,7 +227,7 @@ try {
           imports.includes(owner) ? owner.slice(owner.lastIndexOf(".") + 1) : owner
         );
       }
-      return `System.out.println("${index}:" + (${test}));`;
+      return `${declaration}System.out.println("${index}:" + (${test}));`;
     });
     const source = `${imports.map((owner) => `import ${owner};\n`).join("")}public class ${id} {
       public static void main(String[] args)${checkType ? " throws Exception" : ""} {

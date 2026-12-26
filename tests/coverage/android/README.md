@@ -40,14 +40,17 @@ integrity without exercising APIs or adding passing credit.
   fully qualified access alternate between batches.
 - Type probes load the pinned jar without initializing the classes. The JVM
   and Ziran each have to load the binary name through the class loader,
-  match the class literal by identity, return the correct binary name and
+  confirm class identity, return the correct binary name and
   modifiers, and reject `null` as an instance. Nested modifiers come from
-  `InnerClasses`. All 5,182 accessible classes outside `java.*` are candidates.
+  `InnerClasses`. The 5,182 public classes outside `java.*` compare the
+  result against the corresponding class literal.
+  For the 33 protected nested classes, the caller uses its own loader to
+  resolve a literal binary name and checks identity against a second lookup
+  through the loaded class. Direct source access remains restricted.
   `SdkProbeLoader.java` loads each generated probe and resolves SDK types
   directly from the pinned jar. It checks the code source and bypasses host
-  delegation for `javax.*` and XML packages. `java.*` belongs to the JVM and
-  protected nested classes remain inaccessible to ordinary callers. These
-  types receive no credit from this test.
+  delegation for `javax.*` and XML packages. The JVM reserves `java.*`, so
+  its 1,220 classes receive no credit from this test.
   These probes never invoke Android stub methods. They do not measure an
   Android device's framework class loader, constructors or method behavior.
 - Reference access failures stay untested. Ziran compilation or execution
@@ -86,7 +89,8 @@ behavior. Save each focused benchmark separately, e.g. `android-long.json`
 and `android-types.json` in `tests/benchmarks/coverage`. The checked-in
 `android-types-sample.json` records the initial 160-class run before the
 addition of isolated `javax.*` and XML probes. Reproduce the isolated batch
-in `android-isolated.json` with `--types --limit 320`.
+in `android-isolated.json` with `--types --limit 320`. Use `--protected`
+for the 33 binary-name lookups recorded in `android-protected.json`.
 The focused report retains all 99,518 entries and leaves every other row
 untested. It cannot replace a full measurement. Omit `--additional` to time
 all supported fields and classes. Full runs use batches of up to 640 fields

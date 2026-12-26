@@ -136,6 +136,8 @@ def generate_types(rows, pin):
             continue
         if row['name'] in names:
             raise ValueError(f'Duplicate canonical SDK name: {row["name"]}')
+        if row.get('binary_only', False) != (not row['modifiers'] & run.ACC_PUBLIC):
+            raise ValueError(f'Unsupported SDK enclosing class visibility: {row["name"]}')
         names.add(row['name'])
         binary = row['id'].replace('/', '.')
         lines.append('  {"%s", "%s", %d},' % (row['name'], binary, row['modifiers']))
@@ -174,7 +176,7 @@ def main():
         elif not path.exists() or path.read_text() != formatted:
             path.write_text(formatted)
     print(f'{len(supported(rows))} Android constant expressions and '
-          f'{sum("modifiers" in r for r in rows)} public platform classes')
+          f'{sum("modifiers" in r for r in rows)} platform classes')
 
 
 if __name__ == '__main__':

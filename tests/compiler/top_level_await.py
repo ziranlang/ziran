@@ -62,9 +62,24 @@ def program(work, text, name):
     return run(RUNNER, source.with_suffix('.zx'))
 
 
+def check_c_dependency(work):
+    # The C initializer owns its static storage. It has no script evaluator.
+    (work / 'counter.c').write_text('''#include <zx.h>
+static int count = 40;
+static zx_value next(zx_value unused) { return zxv_json_stringify(zxv_number(++count)); }
+static void zx_module_init(void) { zxv_export("next", zxv_callback(next)); }
+''')
+    (work / 'bridge.ts').write_text('import { next } from "./counter.c";\n'
+                                    'export function read() { return next(0); }\n')
+    ran = program(work, 'import { read } from "./bridge";\n'
+                        'console.log(read(), await Promise.resolve(read()));\n', 'counter.ts')
+    assert ran.returncode == 0 and ran.stdout == '41 42\n', ran
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix='zx-await-') as folder:
         work = Path(folder).resolve()
+        check_c_dependency(work)
         for ext in 'mjs', 'ts':
             for name, text in FILES.items():
                 if ext == 'mjs':

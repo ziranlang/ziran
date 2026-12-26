@@ -424,6 +424,14 @@ static void write_style(ZxRuntime *r, ZxValue style, const char *key, ZxValue va
     changed = remove_property(&list, key);
   } else {
     changed = !strchr(text, '!') && declare(&given, key, text, important);
+    /* A new value may change whether a shorthand is stored whole or split. */
+    if (changed && shorthand_named(key) && given.count) {
+      if (given.items[0].whole) {
+        remove_property(&list, key);
+      } else {
+        declaration_remove(&list, key);
+      }
+    }
     for (size_t i = 0; i < given.count; i++) {
       const Declaration *d = &given.items[i];
       Declaration *old = declaration_named(&list, d->name);

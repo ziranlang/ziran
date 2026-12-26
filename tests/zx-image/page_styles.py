@@ -11,6 +11,15 @@ s.setProperty('grid-gap', 'initial', 'important'); [s.gap, s.getPropertyPriority
 s.pageBreakBefore = 'always'; [s.breakBefore, s.pageBreakBefore, s.removeProperty('page-break-before'), s.length].join('|') => page|always||0
 s.setProperty('grid', 'inherit', 'important'); [s.gridTemplateRows, s.gridAutoFlow, s.getPropertyPriority('grid-template'), s.removeProperty('grid'), s.length].join('|') => inherit|inherit|important||0
 s.scrollMarginInline = '2px 3px'; [s.scrollMarginInlineStart, s.scrollMarginInlineEnd, s.removeProperty('scroll-margin-inline'), s.length].join('|') => 2px|3px||0
+['none', 'inherit', 'none'].map(x => { s.setProperty('grid', x); return s.getPropertyValue('grid') + ':' + s.getPropertyValue('grid-auto-flow') }).join('|') => none:row|inherit:inherit|none:row
+['aside / size', 'inherit', 'aside / size'].map(x => { s.setProperty('container', x); return s.getPropertyValue('container') + ':' + s.getPropertyValue('container-name') }).join('|') => aside / size:aside|inherit:inherit|aside / size:aside
+['wrap', 'inherit', 'wrap'].map(x => { s.setProperty('text-wrap', x); return s.getPropertyValue('text-wrap') + ':' + s.getPropertyValue('text-wrap-mode') }).join('|') => wrap:wrap|inherit:inherit|wrap:wrap
+['left top', 'inherit', 'left top'].map(x => { s.setProperty('mask-position', x); return s.getPropertyValue('mask-position') + ':' + s.getPropertyValue('-webkit-mask-position-x') }).join('|') => left top:left|inherit:inherit|left top:left
+['none', 'inherit', 'none'].map(x => { s.setProperty('marker', x); return s.getPropertyValue('marker') + ':' + s.getPropertyValue('marker-start') }).join('|') => none:none|inherit:inherit|none:none
+['normal', 'inherit', 'normal'].map(x => { s.setProperty('animation-range', x); return s.getPropertyValue('animation-range') + ':' + s.getPropertyValue('animation-range-start') }).join('|') => normal:normal|inherit:inherit|normal:normal
+['none', 'inherit', 'none'].map(x => { s.setProperty('text-emphasis', x); return s.getPropertyValue('text-emphasis') + ':' + s.getPropertyValue('text-emphasis-style') }).join('|') => none:none|inherit:inherit|none:none
+['none', 'inherit', 'none'].map(x => { s.setProperty('font-synthesis', x); return s.getPropertyValue('font-synthesis') + ':' + s.getPropertyValue('font-synthesis-style') }).join('|') => none:none|inherit:inherit|none:none
+['none', 'inherit', 'none'].map(x => { s.setProperty('grid-template', x); return s.getPropertyValue('grid-template') + ':' + s.getPropertyValue('grid-template-areas') }).join('|') => none:none|inherit:inherit|none:none
 s.cssText = 'color:red;top:1px'; [s.item(0), s.item(1), s.item(2), s[1], s[9], s.length].join('|') => color|top||top||2
 s.cssText = 'color:red;top:1px'; [...s].join() + ' ' + Array.from(s).length => color,top 2
 s.marginTop = '5px'; s.marginTop + s['margin-top'] + s.getPropertyValue('margin-top') => 5px5px5px

@@ -482,30 +482,15 @@ def refresh():
     import site_coverage as site
 
     index = SITE / "coverage.html"
-    catalog = {}
-    for match in re.finditer(
-        r'<article\s+id="([\w-]+)-card"[^>]*class="standard-card catalog-card".*?</article>',
-        index.read_text(),
-        re.S,
-    ):
-        catalog[match[1]] = match[0]
-    # Rebuild language cards from their own saved reports. A focused date run
-    # must never replace language totals or their measurement timestamps.
-    for name in ("datetime", *site.GROUPS["languages"][1]):
-        snapshot = site.read_snapshot(name)
-        catalog[name] = site.catalog_suite_card(name, snapshot[name], snapshot["measurements"][name])
+    catalog = site.saved_catalog()
+    snapshot = site.read_snapshot("datetime")
+    catalog["datetime"] = site.catalog_suite_card(
+        "datetime", snapshot["datetime"], snapshot["measurements"]["datetime"]
+    )
     publish(
         catalog, site.catalog_card, site.reference_tag_anchor, site.write_page, site.coverage_ring
     )
-    if set(catalog) != {k for _, keys in site.GROUPS.values() for k in keys}:
-        raise ValueError("Coverage catalog changed, use the full renderer")
-    site.write_page(
-        "",
-        "Compatibility coverage",
-        "Capabilities grouped by function, with results per upstream reference and runnable examples in six languages.",
-        site.catalog_page(catalog),
-        catalog_head=site.CATALOG_STYLES,
-    )
+    site.write_catalog(catalog)
     p = SITE / "sitemap.xml"
     text = p.read_text()
     marker = "  <url><loc>https://ziran-lang.org/coverage</loc></url>\n"

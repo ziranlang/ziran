@@ -301,7 +301,9 @@ def historical_runtimes(suite, current, revisions):
 def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     """Only for historical site snapshots. Never used by registry publication."""
     from site_coverage import validated_capture
-    if (suite['name'] not in {'ip', 'requests', 're', 'lua', 'numpy', 'random'} or validated_capture(suite) != baseline
+    language = suite['name'] in {'typescript', 'javascript', 'python'}
+    if ((not language and suite['name'] not in {'ip', 'requests', 're', 'lua', 'numpy', 'random'})
+            or validated_capture(suite) != baseline
             or suite['measurement'].get('imports_stable') is not True
             or current['suite'] != baseline['suite']):
         return False
@@ -310,16 +312,34 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
         return False
     if subprocess.run(['git', 'merge-base', '--is-ancestor', *revisions], cwd=ROOT).returncode:
         return False
+    pinned = historical_runtimes(suite, current, runtime_revisions) if runtime_revisions else {}
+    if language:
+        # Only a complete, frozen web/runtime build can outlive its compiler.
+        # The harness and publisher must be reproducible at the measured commit.
+        artifacts = suite['measurement']['artifacts']
+        if not {'web_worker', 'web_module', 'web_wasm'} <= artifacts.keys():
+            return False
+        for path in ('tests/coverage/freeze.ts', 'scripts/site_coverage.py'):
+            source = subprocess.check_output(['git', 'cat-file', 'blob', revisions[0] + ':' + path], cwd=ROOT)
+            pinned[path] = sha256(source).hexdigest()
     # Compiler, runner and web artifacts were hashed before and after use.
     # Verify explicitly pinned language runtimes from Git and all other
     # modules, drivers, inventories and cases from the live checkout.
-    pinned = historical_runtimes(suite, current, runtime_revisions) if runtime_revisions else {}
     def checked_inputs(snapshot):
         result = {}
         for item in snapshot['inputs']:
             path = item['path']
             if Path(path).is_absolute() or '..' in Path(path).parts:
                 raise ValueError('Unsafe archived input path')
+            if language:
+                # Keep drivers, cases, SDK imports, web sources and C99 headers
+                # byte-identical. Android and desktop GPU hosts aren't run here.
+                if path.startswith(('src/platform/android/', 'src/platform/gpu/')):
+                    continue
+                if path.startswith('src/compiler/') and not path.startswith('src/compiler/frontends/c99/include/'):
+                    continue
+                result[path] = item['sha256']
+                continue
             if path in {'Makefile', 'tests/coverage/README.md', 'scripts/site_coverage.py', 'tools/compiler-cache.py'}:
                 continue
             if path.startswith(('src/compiler/', 'src/zx/', 'src/platform/', 'src/ui/')) and not path.startswith(

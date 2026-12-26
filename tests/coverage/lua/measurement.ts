@@ -69,7 +69,7 @@ export function luaMeasurement(
     const live = (item: Input) =>
       !frozen ||
       item.path.startsWith("modules/") ||
-      item.path.startsWith("tests/coverage/") ||
+      item.path.startsWith("tests/coverage/lua/") ||
       item.path.startsWith("src/compiler/frontends/c99/include/");
     const inputs = (rows: Input[]) => rows.filter(live).map((i) => [i.path, i.sha256]);
     const current = inputs(capture().inputs);

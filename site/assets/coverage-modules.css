@@ -41,3 +41,42 @@
     text-align: right;
   }
 }
+.metrics .metric {
+  border-radius: 18px;
+  background: var(--site-soft);
+}
+.metrics .metric strong {
+  font:
+    550 clamp(2rem, 4vw, 3.25rem)/1.1 Newsreader,
+    Georgia,
+    serif;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+#module-controls {
+  background: var(--site-soft);
+  padding: 1rem;
+  border-radius: 18px;
+  margin-block: 1.5rem 1rem;
+}
+#module-controls label {
+  min-width: 0;
+  flex: 1 1 10rem;
+}
+#module-controls label:first-child {
+  flex-basis: 16rem;
+}
+#module-table tbody tr:is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+}
+#module-table tbody th {
+  font: 600 0.94rem/1.45 monospace;
+  overflow-wrap: anywhere;
+}
+#module-table td p {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+#module-table .badge {
+  border-radius: 99px;
+}

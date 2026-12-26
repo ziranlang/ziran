@@ -202,7 +202,7 @@ footer {
   gap: 0.45rem;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: 18px;
   padding: 1.15rem 1.25rem;
   text-decoration: none;
   color: var(--text);
@@ -253,9 +253,9 @@ footer {
 }
 
 .module-name {
-  font-size: 1.38rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font: 600 1.55rem/1.2 monospace;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.045em;
   color: var(--text);
   margin: 0.1rem 0 0;
 }
@@ -273,9 +273,9 @@ footer {
 
 .module-example {
   margin-top: 0.35rem;
-  padding: 0.55rem 0.7rem;
-  border-radius: 9px;
-  background: var(--bg);
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  background: var(--site-soft);
   border: 1px solid var(--line);
   font-size: 0.81rem;
   font-weight: 650;
@@ -284,6 +284,7 @@ footer {
 
 .module-meta {
   margin-top: auto;
+  font-variant-numeric: tabular-nums;
   padding-top: 0.65rem;
   display: flex;
   flex-wrap: wrap;
@@ -295,7 +296,7 @@ footer {
 
 .module-meta span {
   padding: 0.14rem 0.5rem;
-  border-radius: 6px;
+  border-radius: 99px;
   background: var(--bg);
   border: 1px solid var(--line);
 }
@@ -414,7 +415,7 @@ footer {
 .code-studio {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: 18px;
   overflow: hidden;
   min-width: 0;
   box-shadow: 0 10px 30px -22px color-mix(in srgb, var(--text) 20%, transparent);
@@ -536,7 +537,7 @@ footer {
 .run-panel {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: 18px;
   padding: 1.1rem 1.2rem;
   display: grid;
   gap: 0.95rem;
@@ -824,7 +825,7 @@ footer {
 .connections > div {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: 18px;
   padding: 1.2rem 1.35rem;
   margin: 0;
   min-width: 0;
@@ -973,35 +974,25 @@ footer {
     margin-left: 0;
   }
 }
-.hero-band .hero-panel,
-.detail-hero .hero-panel {
-  background: #103833;
-  color: #f3f9e7;
-  padding: 1.8rem 1.25rem;
-  border: 0;
-  border-radius: 22px;
-  --muted: #c1dfd0;
-  --text: #f3f9e7;
-  --accent: #a3f2ca;
-}
-.hero-panel .hero-stats strong {
-  color: #a3f2ca;
-  font:
-    550 clamp(2rem, 3.6vw, 3.25rem)/1 Newsreader,
-    Georgia,
-    serif;
-}
-.directory .module {
-  border-radius: 18px;
-  box-shadow: none;
-  border-top: 3px solid var(--accent);
-}
-.directory .module-name {
-  font: 600 1.65rem/1.2 monospace;
-  letter-spacing: -0.05em;
-}
-.directory .module-example {
-  padding: 0.6rem 0.85rem;
-  border-radius: 10px;
+.detail-hero .source {
   background: var(--site-soft);
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.jump-nav a:is(:hover, :focus-visible),
+.lang-tabs button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (max-width: 640px) {
+  .consumer-box select {
+    min-width: 0;
+  }
+  .workbench,
+  .panels,
+  .connections,
+  .hero-band,
+  .detail-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

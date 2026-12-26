@@ -34,7 +34,7 @@ main {
   line-height: 1.1;
 }
 #opponent {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 #sizes table {
   width: 100%;
@@ -209,9 +209,9 @@ h1 {
   margin-top: 0.4rem;
 }
 .bar i {
-  background: var(--bg);
-  border-radius: 3px;
-  height: 0.65rem;
+  background: var(--site-soft);
+  border-radius: 99px;
+  height: 0.75rem;
 }
 .bar b {
   display: block;
@@ -909,7 +909,7 @@ dd {
   border: 1px solid var(--line);
   background: var(--panel);
   border-radius: 14px;
-  overflow: hidden;
+  overflow-x: auto;
 }
 #paired-table table {
   width: 100%;
@@ -955,14 +955,11 @@ dd {
     font-size: 0.85rem;
     overflow-wrap: anywhere;
   }
-  #paired-table tr > :last-child {
-    display: none;
+  #paired-table :is(td, thead th) {
+    white-space: nowrap;
   }
-  #paired-table table {
-    table-layout: fixed;
-  }
-  #paired-table th:first-child {
-    width: 40%;
+  #paired-table tbody th {
+    min-width: 9rem;
   }
   #framework-label,
   #application-label {
@@ -978,7 +975,7 @@ dd {
   }
 }
 .benchmark-controls {
-  background: #103833;
+  background: linear-gradient(115deg, #103833, #145345);
   color: #daeee6;
   border-radius: 20px;
   padding: clamp(0.85rem, 2vw, 1.6rem);
@@ -991,7 +988,7 @@ dd {
   color: #daeee6;
 }
 .benchmark-controls select {
-  border-color: #567b70;
+  border-color: #75968d;
   background: #1e4740;
   color: white;
   color-scheme: dark;
@@ -1007,4 +1004,38 @@ dd {
 }
 main table {
   font-variant-numeric: tabular-nums;
+}
+.benchmark-controls select:hover {
+  border-color: #a3f2ca;
+}
+.links a {
+  padding: 0.5rem 0.9rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  text-decoration: none;
+  font-weight: 700;
+}
+.links a:is(:hover, :focus-visible) {
+  background: var(--site-soft);
+  border-color: var(--accent);
+}
+#paired-table thead th,
+#sizes thead th {
+  background: var(--site-soft);
+  vertical-align: middle;
+}
+#paired-method {
+  padding: 1rem 1.25rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+#paired-method summary {
+  color: var(--accent);
+  font-weight: 700;
+}
+#application-metrics > details > summary:is(:hover, :focus-visible),
+#rows summary:is(:hover, :focus-visible) {
+  background: var(--site-soft);
 }

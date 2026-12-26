@@ -31,7 +31,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font:
-    16px/1.55 system-ui,
+    500 1rem/1.6 Manrope,
+    system-ui,
     sans-serif;
 }
 a {
@@ -71,9 +72,17 @@ nav {
 .eyebrow {
   color: var(--accent);
   text-transform: uppercase;
-  font-size: 0.75rem;
-  font-weight: 750;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font: 700 0.76rem/1.5 monospace;
   letter-spacing: 0.12em;
+}
+.eyebrow::before {
+  content: "";
+  flex: 0 0 2.4rem;
+  height: 3px;
+  background: #ee8953;
 }
 h1 {
   font-size: clamp(2rem, 5vw, 3.5rem);
@@ -427,8 +436,10 @@ main nav a[aria-current="page"] {
   align-items: center;
   gap: 0.7rem;
   margin: 1.6rem 0 0;
-  font-size: 1.15rem;
-  font-weight: 650;
+  font:
+    550 clamp(1.55rem, 2.6vw, 2rem)/1.2 Newsreader,
+    Georgia,
+    serif;
   scroll-margin-top: 1rem;
 }
 .coverage-category:first-child {
@@ -466,7 +477,7 @@ main nav a[aria-current="page"] {
   padding: 1rem;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 18px;
   position: relative;
   display: grid;
   align-items: center;
@@ -696,7 +707,7 @@ main nav a[aria-current="page"] {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 12px;
+  border-radius: 18px;
 }
 .card-link:focus-visible::after {
   outline: 3px solid var(--accent);
@@ -1151,27 +1162,119 @@ main nav a[aria-current="page"] {
     font-size: 0.8rem;
   }
 }
-body {
-  font-family: Manrope, system-ui, sans-serif;
+/* Shared directory and report headings */
+main :is(.catalog-hero, .hero-band, .detail-hero) {
+  padding-block: clamp(1.5rem, 4vw, 3.75rem);
 }
-main :is(.catalog-hero, .hero-band, .detail-hero) h1,
+main :is(.catalog-hero, .hero-band, .detail-hero, .intro, .suite-overview) h1,
 main #paired h1,
 main #comparison .hero h1 {
   font:
-    550 clamp(2.5rem, 5vw, 4.6rem)/1.04 Newsreader,
+    550 clamp(2.45rem, 5.4vw, 4.85rem)/1.02 Newsreader,
     Georgia,
     serif;
   letter-spacing: -0.055em;
   overflow-wrap: anywhere;
+  text-wrap: balance;
+  margin-block: 1rem;
 }
-.catalog-hero .catalog-panel {
-  background: var(--site-soft);
+main :is(.catalog-lead, .hero-copy .lead) {
+  font-size: clamp(1rem, 1.35vw, 1.15rem);
+  line-height: 1.6;
+}
+main :is(.catalog-panel, .hero-panel) {
+  background: linear-gradient(120deg, #103833, #145345);
+  border: 0;
   border-radius: 22px;
+  padding: clamp(1rem, 2.4vw, 2rem) 0.5rem;
+  --accent: #a3f2ca;
+  --muted: #daeee6;
+}
+main :is(.catalog-stats, .hero-stats) {
+  gap: 0;
+  text-align: center;
+}
+:is(.catalog-stats, .hero-stats) > div {
+  padding-inline: 0.3rem;
+  overflow-wrap: anywhere;
+}
+:is(.catalog-stats, .hero-stats) > div + div {
+  border-inline-start: 1px solid #ffffff40;
+}
+main :is(.catalog-stats, .hero-stats) strong {
+  font:
+    550 clamp(2.1rem, 3.8vw, 3.6rem)/1 Newsreader,
+    Georgia,
+    serif;
 }
 main :is(.catalog-bar, .filter-bar) {
-  border-radius: 16px;
+  background: var(--site-soft);
+  margin-inline: 0;
+  padding: clamp(0.75rem, 1.6vw, 1.25rem);
+  border: 1px solid var(--line);
+  border-radius: 18px;
 }
 main :is(input[type="search"], select) {
   border-radius: 12px;
   min-height: 44px;
+  font-family: inherit;
+  max-width: 100%;
+}
+main :is(input[type="search"], select):hover {
+  border-color: var(--accent);
+}
+main .chip {
+  font-family: inherit;
+  min-height: 38px;
+}
+main .chip.active {
+  background: var(--accent);
+  color: var(--panel);
+}
+.standard-card:focus-within {
+  border-color: var(--accent);
+}
+.standard-card .card-actions :is(a, button) {
+  border-radius: 99px;
+  padding-inline: 0.65rem;
+}
+.chart-key,
+table {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  main :is(.catalog-bar, .filter-bar) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  main .category-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block: 0.4rem;
+    scrollbar-width: thin;
+  }
+  main .chip {
+    flex: none;
+  }
+  main .chip:focus-visible {
+    outline-offset: -4px;
+    outline-color: currentColor;
+  }
+  main :is(.catalog-ref-box, .catalog-search, .search-box, .consumer-box) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  main .catalog-ref-box select {
+    min-width: 0;
+  }
+}
+@media (max-height: 600px) {
+  main .catalog-bar {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main :is(.catalog-card, .module, .module-arrow, .chip) {
+    transition: none;
+    transform: none;
+  }
 }

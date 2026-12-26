@@ -10,6 +10,8 @@ def common(root, w, kind):
     # Give each receiver a mapped window, including menus, for focus and grabs.
     if kind == 'Menu':
         w.post(20, 20)
+    elif kind == 'Toplevel':
+        w.geometry('215x120+350+50')
     elif kind != 'Tk':
         w.pack()
     w.update()
@@ -48,7 +50,7 @@ def common(root, w, kind):
     check('winfo_exists', w.winfo_exists())
     check('winfo_ismapped', w.winfo_ismapped())
     check('winfo_viewable', w.winfo_viewable())
-    check('winfo_toplevel', w.winfo_toplevel() == root)
+    check('winfo_toplevel', w.winfo_toplevel() == (w if kind == 'Toplevel' else root))
     check('winfo_geometry', 'x' in w.winfo_geometry())
     check('winfo_width', w.winfo_width())
     check('winfo_height', w.winfo_height())
@@ -281,7 +283,7 @@ def common(root, w, kind):
         check('bbox', w.bbox(0))
     else:
         check('bbox', w.bbox())
-    if kind == 'Tk':
+    if kind in ('Tk', 'Toplevel'):
         return
     check('location', w.location(2, 3))
     if kind == 'Menu':
@@ -355,6 +357,10 @@ def widgets():
     root = tk.Tk()
     root.geometry('320x240+20+20')
     common(root, root, 'Tk')
+    top = tk.Toplevel(root)
+    common(root, top, 'Toplevel')
+    top.destroy()
+    print('Toplevel.destroy', top.winfo_exists())
     for name, factory in [('Frame', tk.Frame), ('Label', tk.Label), ('Button', tk.Button),
                           ('Entry', tk.Entry), ('Text', tk.Text), ('Canvas', tk.Canvas),
                           ('Checkbutton', tk.Checkbutton), ('Radiobutton', tk.Radiobutton),
@@ -503,31 +509,31 @@ def windows():
 windows()
 
 
-def variables(root, cls, kind):
-    var = cls(root, 4)
+def variables(root, cls, kind, first=4, initialized=5, assigned=7):
+    var = cls(root, first)
     print(kind, var.get())
-    var.initialize(5)
+    var.initialize(initialized)
     print(kind + '.initialize', var.get())
-    var.set(7)
+    var.set(assigned)
     print(kind + '.set', var.get())
     print(kind + '.get', var.get() + var.get())
     seen = []
     def changed(name, index, mode):
         seen.append(mode)
     token = var.trace_add('write', changed)
-    var.set(8)
+    var.set(False if kind == 'BooleanVar' else 8)
     print(kind + '.trace_add', seen)
     print(kind + '.trace_info', var.trace_info()[0][0])
     var.trace_remove('write', token)
     print(kind + '.trace_remove', len(var.trace_info()))
     token = var.trace('w', changed)
-    var.set(2)
+    var.set(True if kind == 'BooleanVar' else 2)
     print(kind + '.trace', seen)
     print(kind + '.trace_vinfo', var.trace_vinfo()[0][0])
     var.trace_vdelete('w', token)
     print(kind + '.trace_vdelete', len(var.trace_vinfo()))
     token = var.trace_variable('w', changed)
-    var.set(3)
+    var.set(False if kind == 'BooleanVar' else 3)
     print(kind + '.trace_variable', seen)
     var.trace_vdelete('w', token)
 
@@ -542,9 +548,9 @@ def exports():
     print('getdouble', tk.getdouble('2.75'))
     variables(root, tk.StringVar, 'StringVar')
     variables(root, tk.IntVar, 'IntVar')
-    print('Variable', tk.Variable(root, 'choice').get())
-    print('DoubleVar', tk.DoubleVar(root, 1.25).get())
-    print('BooleanVar', tk.BooleanVar(root, True).get())
+    variables(root, tk.Variable, 'Variable', 'choice', 'before', 'after')
+    variables(root, tk.DoubleVar, 'DoubleVar', 1.25, 2.5, -0.75)
+    variables(root, tk.BooleanVar, 'BooleanVar', True, False, True)
     print('Toplevel', tk.Toplevel(root).winfo_class())
     tk.Wm.title(root, 'Mixins')
     print('Wm', root.title())

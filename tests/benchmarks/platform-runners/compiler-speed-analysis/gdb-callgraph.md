@@ -15,3 +15,9 @@ Only folded leaf-first paths with counts, object names, symbol hints and object-
 ## Application protocol
 
 Run `python3 gdb-callgraph-app.py CASE OUTPUT.json` for Breeze or Practice (lowercase), serially in a coordinated window. Allow 1 GiB for the process group. Each arm installs locked sources into a private XDG cache, exposes the existing reference source includes, disables the C99 compiled cache and builds a private ZX image with the frozen executable. Both images must pass inspection and match byte for byte. The driver checks the compiler and app source manifest before and after each arm. The manifest does not cover every transitive module file. Child peak RSS is the Linux `RUSAGE_CHILDREN` maximum in KiB, not simultaneous group memory. The fixture and app harness reject an existing output path.
+
+## Library resolution
+
+Run `python3 gdb-callgraph-resolve.py OUTPUT.json CAPTURE.json [CAPTURE.json ...]` on valid, distinct app captures while the frozen compiler is present. The resolver checks the observed libc hash against `library-debug-attribution.json` and the local library, checks both ELF build IDs and the downloaded debug file hash, then resolves every distinct libc frame offset with `addr2line`. The debug data stays in a temporary directory. A separate preflight reproduced all 84 prior libc offset names with the pinned debug object.
+
+`leaves` counts one executing frame per stop. `inclusive` counts each object and function at most once per path occurrence, even with recursion. `caller_to_callee` counts each adjacent edge occurrence. `nearest_compiler_to_libc_leaf` skips any intervening library frames to identify the nearest visible compiler ancestor when the leaf is in libc. It does not prove a direct source-level call. Library names in the original capture remain GDB hints. Use the resolved table for libc, and keep unresolved names as `??`.

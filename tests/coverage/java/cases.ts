@@ -1,9 +1,11 @@
 import fs from "node:fs";
-// Each program is credited to one leaf of the Java SE 21 specification.
+import { methods } from "./methods.ts";
+// Each program tests a JLS leaf or an individual JDK inventory entry.
 // The final expression is printed after setup, including any side effects.
-type Case = {
+export type Case = {
   section: string;
   field?: string;
+  api?: string;
   id: string;
   expression: string;
   setup?: string;
@@ -2692,6 +2694,8 @@ types(
   "same && Item.state==17",
   `var loader=Item.class.getClassLoader(); var weak=new WeakReference<>(Item.class); Item.state=17; System.gc(); boolean same=false; try {same=loader.loadClass("$PACKAGE.Item")==weak.get();} catch(ClassNotFoundException ex) { throw new RuntimeException(); }`
 );
+
+cases.push(...methods);
 
 // The manifest lists source spellings and types only. Values come from javac.
 for (const line of fs

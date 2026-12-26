@@ -1,0 +1,216 @@
+import type { Case } from "./cases.ts";
+
+// A fresh JVM and ZX program per call. Keep the API under test explicit,
+// even where setup and observation necessarily use other library calls.
+export const methods: Case[] = [];
+
+function probe(
+  api: string,
+  expression: string,
+  setup = "",
+  declarations = "",
+  members = ""
+) {
+  methods.push({
+    api,
+    id: `method-${api}`,
+    section: "",
+    expression,
+    setup,
+    declarations,
+    members
+  });
+}
+
+probe("java.lang.String.length()", "text.length()", 'String text="a🌱z";');
+probe("java.lang.String.charAt(int)", "(int)text.charAt(2)", 'String text="a🌱z";');
+probe(
+  "java.lang.Object.getClass()",
+  "obj.getClass()==Derived.class",
+  "Parent obj=new Derived();",
+  "class Parent {} class Derived extends Parent {}"
+);
+probe("java.lang.Class.getName()", "int[][].class.getName()");
+probe(
+  "java.lang.Class.isInstance(java.lang.Object)",
+  "Parent.class.isInstance(child) && !Parent.class.isInstance(null) && !Child.class.isInstance(new Parent())",
+  "Child child=new Child();",
+  "class Parent {} class Child extends Parent {}"
+);
+probe("java.lang.Class.isArray()", "!int.class.isArray() && String[].class.isArray()");
+probe(
+  "java.lang.Class.getComponentType()",
+  "int[].class.getComponentType()==int.class && int.class.getComponentType()==null"
+);
+probe(
+  "java.lang.Class.forName(java.lang.String)",
+  "matched",
+  'boolean matched=false; try {matched=Class.forName("$PACKAGE.Main")==Main.class;} catch(ClassNotFoundException ex) {throw new RuntimeException();}'
+);
+probe(
+  "java.lang.Class.getClassLoader()",
+  "Main.class.getClassLoader()!=null && String.class.getClassLoader()==null"
+);
+probe(
+  "java.lang.ClassLoader.loadClass(java.lang.String)",
+  "matched",
+  'boolean matched=false; var loader=Main.class.getClassLoader(); try {matched=loader.loadClass("$PACKAGE.Main")==Main.class;} catch(ClassNotFoundException ex){throw new RuntimeException();}'
+);
+const marker =
+  "import java.lang.annotation.*; @Retention(RetentionPolicy.RUNTIME) @interface Marker { int value(); } @Marker(51) class Item {}";
+probe(
+  "java.lang.Class.isAnnotationPresent(java.lang.Class)",
+  "Item.class.isAnnotationPresent(Marker.class) && !Main.class.isAnnotationPresent(Marker.class)",
+  "",
+  marker
+);
+probe(
+  "java.lang.Class.getAnnotation(java.lang.Class)",
+  "Item.class.getAnnotation(Marker.class).value()",
+  "",
+  marker
+);
+probe(
+  "java.lang.Class.getAnnotationsByType(java.lang.Class)",
+  "Item.class.getAnnotationsByType(Marker.class).length + Main.class.getAnnotationsByType(Marker.class).length",
+  "",
+  marker
+);
+probe(
+  "java.lang.Class.getModule()",
+  "Item.class.getModule()==Main.class.getModule()",
+  "",
+  "class Item {}"
+);
+probe("java.lang.Module.isNamed()", "Main.class.getModule().isNamed()");
+probe("java.lang.Module.getName()", "Main.class.getModule().getName()==null");
+probe("java.lang.Module.getLayer()", "Main.class.getModule().getLayer()==null");
+probe(
+  "java.lang.Module.isOpen(java.lang.String)",
+  'Main.class.getModule().isOpen("$PACKAGE")'
+);
+probe(
+  "java.lang.Module.isExported(java.lang.String)",
+  'Main.class.getModule().isExported("$PACKAGE")'
+);
+
+function field(api: string, body: string) {
+  probe(
+    api,
+    "observed",
+    `Box box=new Box(7); int observed=0; try { var field=Box.class.getDeclaredField("n"); ${body} } catch(ReflectiveOperationException ex){throw new RuntimeException();}`,
+    "class Box { final int n; Box(int x){n=x;} }"
+  );
+}
+
+field(
+  "java.lang.Class.getDeclaredField(java.lang.String)",
+  'observed=field.getInt(box); try { Box.class.getDeclaredField("missing"); observed=-1; } catch(NoSuchFieldException ex){observed++;}'
+);
+field(
+  "java.lang.reflect.Field.getInt(java.lang.Object)",
+  "observed=field.getInt(new Box(-12));"
+);
+field(
+  "java.lang.reflect.Field.setInt(java.lang.Object,int)",
+  "field.setAccessible(true); field.setInt(box,41); observed=box.n;"
+);
+field(
+  "java.lang.reflect.Field.setAccessible(boolean)",
+  "field.setAccessible(true); field.setInt(box,9); field.setAccessible(false); try {field.setInt(box,12);} catch(IllegalAccessException ex){observed=box.n;}"
+);
+probe(
+  "java.lang.Thread.currentThread()",
+  "t==Thread.currentThread()",
+  "Thread t=Thread.currentThread();"
+);
+probe(
+  "java.lang.Thread.holdsLock(java.lang.Object)",
+  "inside && !Thread.holdsLock(lock)",
+  "Main lock=new Main(); boolean inside=false; synchronized(lock){inside=Thread.holdsLock(lock);}"
+);
+probe(
+  "java.lang.Thread.interrupt()",
+  "Thread.currentThread().isInterrupted()",
+  "Thread.currentThread().interrupt();"
+);
+probe(
+  "java.lang.Thread.interrupted()",
+  "Thread.interrupted() && !Thread.interrupted()",
+  "Thread.currentThread().interrupt();"
+);
+probe(
+  "java.lang.Thread.isInterrupted()",
+  "t.isInterrupted() && t.isInterrupted()",
+  "Thread t=Thread.currentThread(); t.interrupt();"
+);
+probe(
+  "java.lang.Thread.sleep(long)",
+  "caught && !Thread.interrupted()",
+  "Thread.currentThread().interrupt(); boolean caught=false; try {Thread.sleep(0);} catch(InterruptedException ex){caught=true;}"
+);
+const worker = "Thread t=new Thread(() -> { count++; });";
+const run =
+  "t.start(); try { t.join(); } catch(InterruptedException ex){ throw new RuntimeException(); }";
+probe("java.lang.Thread.start()", "count", worker + run, "", "static int count=2;");
+probe(
+  "java.lang.Thread.join()",
+  "count==1 && !t.isAlive()",
+  worker + run,
+  "",
+  "static int count;"
+);
+probe(
+  "java.lang.Thread.isAlive()",
+  "!before && !t.isAlive()",
+  worker + "boolean before=t.isAlive();" + run,
+  "",
+  "static int count;"
+);
+const output = "var bytes=new ByteArrayOutputStream();";
+
+function stream(api: string, expression: string, body: string) {
+  probe(api, expression, output + body, "import java.io.*;");
+}
+
+stream("java.io.ByteArrayOutputStream.ByteArrayOutputStream()", "bytes.size()", "");
+stream(
+  "java.io.ByteArrayOutputStream.size()",
+  "bytes.size()",
+  "bytes.write(1);bytes.write(2);bytes.write(3);"
+);
+stream(
+  "java.io.ByteArrayOutputStream.write(int)",
+  "bytes.toByteArray()[0]",
+  "bytes.write(321);"
+);
+stream(
+  "java.io.ByteArrayOutputStream.toByteArray()",
+  "bytes.toByteArray()[0]",
+  "bytes.write(33); var snapshot=bytes.toByteArray(); snapshot[0]=8;"
+);
+stream(
+  "java.io.PrintStream.PrintStream(java.io.OutputStream)",
+  "bytes.size()",
+  'var sink=new PrintStream(bytes); sink.println("test");'
+);
+stream(
+  "java.io.PrintStream.println(int)",
+  "bytes.size()*100+bytes.toByteArray()[0]",
+  "var sink=new PrintStream(bytes); sink.println(-45);"
+);
+stream(
+  "java.io.PrintStream.println(boolean)",
+  "bytes.size()*100+bytes.toByteArray()[0]",
+  "var sink=new PrintStream(bytes); sink.println(false);"
+);
+stream(
+  "java.io.PrintStream.println(java.lang.String)",
+  "bytes.size()*100+bytes.toByteArray()[4]",
+  'var sink=new PrintStream(bytes); sink.println("🌱Z");'
+);
+stream(
+  "java.lang.System.setOut(java.io.PrintStream)",
+  "bytes.toByteArray()[0]",
+  "var original=System.out; System.setOut(new PrintStream(bytes)); System.out.println(91); System.setOut(original);"
+);

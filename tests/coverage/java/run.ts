@@ -249,7 +249,7 @@ public class Main {
     }
     const result: Result = {
       id: test.id,
-      feature: `section/${test.section}`,
+      feature: test.api ? `jdk/${test.api}` : `section/${test.section}`,
       status: "fail",
       backends: {}
     };

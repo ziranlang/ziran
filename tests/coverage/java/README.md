@@ -1,7 +1,6 @@
 # Java evidence
 
-`npm run coverage:java` compares each fixture with `javac --release 21` and
-`java`, then executes its current ZX image in the C interpreter, portable
+`npm run coverage:java` uses JDK 21 as the oracle and executes each ZX image in the C interpreter, portable
 JavaScript interpreter and emitted native executable. Compilation is recorded
 separately from execution. A successful lowering alone cannot pass a case.
 
@@ -47,7 +46,7 @@ python3 tests/coverage/java/reproduce.py /absolute/new/preparation
 python3 tests/coverage/java/test_reproduce.py
 ```
 
-The preparation checks all 3505 distinct fixture IDs, current Make recipes,
+The preparation checks all 3546 distinct fixture IDs, current Make recipes,
 cached compilation dependencies and archive hashes, executable hashes, and the
 resolved JDK installation (including its modules). Every nested Make invocation
 uses query mode: a stale target fails instead of rebuilding the SDK. An archive
@@ -66,6 +65,15 @@ JDK, artifact and per-case results before and after execution and rejects drift.
 `--case floating-to-int-boundaries` instead verifies one named regression and the
 tooling; its evidence explicitly receives no full-suite or current-coverage credit.
 Neither mode edits an existing report or publishes results.
+
+## JDK calls
+
+`methods.ts` supplies 41 independent Java programs for methods and constructors.
+Each program exercises one named inventory entry, with a fresh JVM and the
+same three ZX executors as the language cases. The tests cover selected string,
+class, module, reflection, threading and stream behaviors. Methods used only for
+setup or observation receive no credit. These programs and the JLS programs
+compile with `javac --release 21`.
 
 ## JDK field evidence
 

@@ -234,21 +234,21 @@ int main(int argc, char **argv) {
   zx_ui_motion_refresh(start_motion + 2300);
   icon_style->color = 0x334455;
   zx_ui_motion_invalidate((int)(icon_button - zx_ui.bundle->node));
-  zx_ui_motion_restyle(start_motion + 2400);
-  zx_ui_motion_restyle(start_motion + 2500);
+  zx_ui_motion_apply_edits(start_motion + 2400);
+  zx_ui_motion_apply_edits(start_motion + 2500);
   *icon_style = transition;
   zx_ui_motion_restyle(start_motion + 2600);
   assert(icon_style->color == 0x334455 && zx_ui_motion_pending());
   int icon_index = (int)(icon_button - zx_ui.bundle->node);
   assert(zx_ui_motion_restore_needed(icon_index));
   *icon_style = transition;
-  zx_ui_motion_restyle(start_motion + 3100);
+  zx_ui_motion_apply_edits(start_motion + 3100);
   assert(icon_style->color != 0x334455 && icon_style->color != transition.color);
   assert(zx_ui_motion_sample(start_motion + 3700));
   assert(icon_style->color == transition.color && !zx_ui_motion_pending());
-  zx_ui_motion_restyle(start_motion + 3710);
+  zx_ui_motion_apply_edits(start_motion + 3710);
   assert(!zx_ui_motion_restore_needed(icon_index));
-  zx_ui_motion_restyle(start_motion + 3720);
+  zx_ui_motion_apply_edits(start_motion + 3720);
   /* Hiding an ancestor retires the child's timeline. It must not resume
    * against a stale sample when the subtree is shown again. */
   int parent_index = icon_button->parent;
@@ -260,12 +260,12 @@ int main(int argc, char **argv) {
   parent_style->flags |= STYLE_DISPLAY;
   parent_style->display = STYLE_DISPLAY_NONE;
   zx_ui_motion_invalidate(parent_index);
-  zx_ui_motion_restyle(start_motion + 3900);
+  zx_ui_motion_apply_edits(start_motion + 3900);
   assert(!zx_ui_motion_pending());
   *parent_style = visible;
   *icon_style = transition;
   zx_ui_motion_invalidate(parent_index);
-  zx_ui_motion_restyle(start_motion + 4000);
+  zx_ui_motion_apply_edits(start_motion + 4000);
   assert(!zx_ui_motion_pending() && icon_style->color == transition.color);
   icon_style->outline = 0;
   icon_style->outline_css.set &= ~2;

@@ -291,7 +291,7 @@ static int unused_foreground(const Bundle *bundle, const Node *item,
 
 /* A retained edit can touch bindings, their selector relatives, and frame
  * styles between samples. Accumulate all such writes until the next refresh. */
-enum { BASE_DIRTY = 1, BASE_CONFIRMED = 2, SAMPLED = 4 };
+enum { BASE_DIRTY = 1, SAMPLED = 2 };
 
 static unsigned char state[BUNDLE_MAX_NODE];
 
@@ -299,10 +299,7 @@ void zx_ui_motion_invalidate(int index) {
   state[index] |= BASE_DIRTY;
 }
 
-/* The tree has accounted for every cascade, binding and frame edit. Direct
- * motion callers without that guarantee still compare transition targets. */
 int zx_ui_motion_restore_needed(int index) {
-  state[index] |= BASE_CONFIRMED;
   return state[index] & SAMPLED;
 }
 
@@ -310,6 +307,32 @@ int zx_ui_motion_restore_needed(int index) {
  * Keep the identity even when display:none retires its motion state. */
 static MotionNode *mounted[BUNDLE_MAX_NODE];
 static int mounted_count;
+
+static int tracks_static;
+
+static void update_node(int i, MotionNode *node, double now, int fresh, int compare) {
+  Bundle *bundle = zx_ui.bundle;
+  const Node *item = &bundle->node[i];
+  Style *style = &bundle->style[item->style_id];
+  if (fresh || (compare && memcmp(&node->base, style, sizeof *style))) {
+    if (!fresh && (node->base.motion || style->motion)) {
+      for (unsigned property = 0; property < CSS_MOTION_PROPERTIES; property++) {
+        update_transition(node, style, property, now);
+      }
+    }
+    update_animations(node, style, now);
+    node->base = *style;
+  }
+  node->generation = generation;
+  node->style_id = item->style_id;
+  // Static nodes retain their base for future transitions. Their style is
+  // already that exact base, so there is nothing to sample or copy back.
+  state[i] = node->animations || node->transitions ? SAMPLED : 0;
+  if (state[i] && sample_node(node, now, style) &&
+      !unused_foreground(bundle, item, node)) {
+    pending[pending_count++] = node;
+  }
+}
 
 static void refresh_motion(double now, int retained) {
   Bundle *bundle = zx_ui.bundle;
@@ -326,6 +349,7 @@ static void refresh_motion(double now, int retained) {
   static unsigned siblings[BUNDLE_MAX_NODE + 1];
   static unsigned char displayed[BUNDLE_MAX_NODE];
   mounted_count = bundle->nnode;
+  tracks_static = transitions;
   if (!reuse) {
     memset(siblings, 0, ((size_t)bundle->nnode + 1) * sizeof *siblings);
   }
@@ -375,27 +399,10 @@ static void refresh_motion(double now, int retained) {
     mounted[i] = node;
     /* A retained base can stay untouched while an animation or transition
      * continues to advance. Sampling below still uses the current time. */
-    int compare =
-        !reuse || (state[i] & BASE_DIRTY) || node->style_id != item->style_id ||
-        (!(state[i] & BASE_CONFIRMED) && (style->motion || node->base.motion));
-    if (fresh || (compare && memcmp(&node->base, style, sizeof *style))) {
-      if (!fresh && (node->base.motion || style->motion)) {
-        for (unsigned property = 0; property < CSS_MOTION_PROPERTIES; property++) {
-          update_transition(node, style, property, now);
-        }
-      }
-      update_animations(node, style, now);
-      node->base = *style;
-    }
-    node->generation = generation;
-    node->style_id = item->style_id;
-    // Static nodes retain their base for future transitions. Their style is
-    // already that exact base, so there is nothing to sample or copy back.
-    state[i] = node->animations || node->transitions ? SAMPLED : 0;
-    if (state[i] && sample_node(node, now, style) &&
-        !unused_foreground(bundle, item, node)) {
-      pending[pending_count++] = node;
-    }
+    int compare = !reuse || (state[i] & BASE_DIRTY) ||
+                  node->style_id != item->style_id || style->motion ||
+                  node->base.motion;
+    update_node(i, node, now, fresh, compare);
   }
   /* Each previous entry is matched at most once per generation. A stable
    * tree needs no second walk through the hash chains to find removals. */
@@ -423,6 +430,35 @@ void zx_ui_motion_refresh(double now) {
 
 void zx_ui_motion_restyle(double now) {
   refresh_motion(now, 1);
+}
+
+/* Tree restyles invalidate every binding, cascade and frame write. When
+ * transition rules already track all visible nodes, only a visibility
+ * change can alter membership. Validate before advancing any timeline. */
+void zx_ui_motion_apply_edits(double now) {
+  Bundle *bundle = zx_ui.bundle;
+  if (!tracks_static || !css_has_transition_rules() || mounted_count != bundle->nnode) {
+    zx_ui_motion_restyle(now);
+    return;
+  }
+  for (int i = 0; i < bundle->nnode; i++) {
+    if (!(state[i] & BASE_DIRTY)) {
+      continue;
+    }
+    const Node *item = &bundle->node[i];
+    const Style *style = &bundle->style[item->style_id];
+    if (!mounted[i] || mounted[i]->style_id != item->style_id ||
+        ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE)) {
+      zx_ui_motion_restyle(now);
+      return;
+    }
+  }
+  pending_count = 0;
+  for (int i = 0; i < bundle->nnode; i++) {
+    if (state[i]) {
+      update_node(i, mounted[i], now, 0, state[i] & BASE_DIRTY);
+    }
+  }
 }
 
 int zx_ui_motion_sample(double now) {

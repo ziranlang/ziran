@@ -1,0 +1,5 @@
+local unicode = require("text.standards")
+print(unicode.transform("Straße", 4))
+print(unicode.transform("Å", 1))
+print(unicode.boundaries("ÅB", 0)[2])
+print(unicode.visualOrder("אב", -1)[1])

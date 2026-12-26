@@ -42,3 +42,5 @@ Breeze included a 1662.58 ms paired slowdown. The initial Practice regression pr
 | Practice repeat | 46.27 / 53.59 | 14.93 / 15.39 |
 
 All 40 diagnostic app images matched per app and passed inspection. The rebuilt production compiler `255edc5d96d521f9cc162d23ba2d8a54cd8f526786655e3ed7fe7cea2e0972fb` removed the switch and original solver. Both production app images matched again, with single counter observations of 51.28 and 15.20 ms. `counter-images.py` also verified the original C, Java, JS, Lua, Python, TS, JSX, TSX and HTML fixtures in `languages-final.json`. Each produced identical inspected bytes across both diagnostic arms and production. All captures passed validation.
+
+An independent local rerun against the production header passed all 15,006 sanitizer comparisons and reproduced the heap peaks (desktop receipt `745a6bc5bd64ab42bec651ff8406ec3be1d5`). Independent review also confirmed the 40 app rows, stable image hashes, manifest checks and profile accounting.

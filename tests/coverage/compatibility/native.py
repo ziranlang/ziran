@@ -1,4 +1,4 @@
-"""Measure Linux behavior and rebuild pinned native symbol inventories."""
+"""Measure Linux and Android NDK behavior and rebuild pinned native symbol inventories."""
 
 import argparse
 from hashlib import sha256
@@ -131,7 +131,7 @@ if __name__ == "__main__":
     parser.add_argument("--linux-guest", action="store_true", help="Run all x86 ABIs in a diskless KVM guest")
     parser.add_argument("--generate-linux-table", action="store_true")
     args = parser.parse_args()
-    result = inventory(args.suite, args.refresh_pin, args.symbols or args.suite == 'linux')
+    result = inventory(args.suite, args.refresh_pin, args.symbols or args.suite in ('linux', 'android-ndk'))
     inventory_symbols = result.get('symbols')
     if args.generate_linux_table:
         if args.suite != 'linux':
@@ -145,6 +145,9 @@ if __name__ == "__main__":
     elif args.suite == 'linux' and not args.inventory_only and not args.refresh_pin:
         from linux_behavior import measure
         result = measure(result, guest=args.linux_guest)
+    elif args.suite == 'android-ndk' and not args.inventory_only and not args.refresh_pin:
+        from ndk_behavior import measure
+        result = measure(result)
     if args.symbols:
         result['symbols'] = inventory_symbols
     else:

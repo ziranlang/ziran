@@ -1,7 +1,9 @@
+import fs from "node:fs";
 // Each program is credited to one leaf of the Java SE 21 specification.
 // The final expression is printed after setup, including any side effects.
 type Case = {
   section: string;
+  field?: string;
   id: string;
   expression: string;
   setup?: string;
@@ -2690,3 +2692,17 @@ types(
   "same && Item.state==17",
   `var loader=Item.class.getClassLoader(); var weak=new WeakReference<>(Item.class); Item.state=17; System.gc(); boolean same=false; try {same=loader.loadClass("$PACKAGE.Item")==weak.get();} catch(ClassNotFoundException ex) { throw new RuntimeException(); }`
 );
+
+// The manifest lists source spellings and types only. Values come from javac.
+for (const line of fs
+  .readFileSync(new URL("./constants.tsv", import.meta.url), "utf8")
+  .trimEnd()
+  .split("\n")) {
+  const [kind, field] = line.split("\t");
+  cases.push({
+    id: `constant-${field}`,
+    field,
+    section: "",
+    expression: kind === "char" ? `(int)${field}` : field
+  });
+}

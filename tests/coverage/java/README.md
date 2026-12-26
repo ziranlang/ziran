@@ -47,7 +47,7 @@ python3 tests/coverage/java/reproduce.py /absolute/new/preparation
 python3 tests/coverage/java/test_reproduce.py
 ```
 
-The preparation checks all 474 distinct fixture IDs, current Make recipes,
+The preparation checks all 3505 distinct fixture IDs, current Make recipes,
 cached compilation dependencies and archive hashes, executable hashes, and the
 resolved JDK installation (including its modules). Every nested Make invocation
 uses query mode: a stale target fails instead of rebuilding the SDK. An archive
@@ -66,3 +66,17 @@ JDK, artifact and per-case results before and after execution and rejects drift.
 `--case floating-to-int-boundaries` instead verifies one named regression and the
 tooling; its evidence explicitly receives no full-suite or current-coverage credit.
 Neither mode edits an existing report or publishes results.
+
+## JDK field evidence
+
+`python3 tests/coverage/java/constants.py` reads the pinned JDK's jmods with
+our existing class-file reader. It regenerates the Java frontend lookup table
+and a name/type manifest without expected values. The frontend inlines public
+static final ConstantValue fields of type int, byte, short, char, boolean or
+String. No runtime library or JDK process is needed by these ZX programs.
+
+`node tests/coverage/java/constants.ts /absolute/scratch/directory` compares
+3,029 field reads. JDK batches use javac source and target 21 with ALL-SYSTEM
+because the inventory includes modules outside `--release 21`. Each field has
+one line of output (characters widened to int) and an independent comparison
+on each executor. The checks give no credit to the declaring type or methods.

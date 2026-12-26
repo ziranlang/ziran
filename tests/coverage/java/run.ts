@@ -55,78 +55,99 @@ export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Res
   // Distinct packages keep helper classes local to the fixture being measured.
   const sources: string[] = [];
   const previous: string[] = [];
-  const programs = cases.map((test, index) => {
-    const pkg = `sample${index}`;
-    const moduleRoot = path.join(directory, "modules", pkg);
-    const classesForModule = path.join(moduleRoot, "classes");
-    const moduleSources: string[] = [],
-      oldModules: string[] = [];
-    function moduleFile(name: string, text: string, old = false) {
-      const file = path.join(moduleRoot, old ? "previous" : "current", name);
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, text.replaceAll("$PACKAGE", pkg));
-      (old ? oldModules : moduleSources).push(file);
-      return file;
-    }
-    if (test.modules) {
-      for (const [name, text] of Object.entries(test.modules)) {
-        moduleFile(name, text);
+  // Amortize JVM and native linker startup. Each field has a separate output
+  // line, feature and result, including independent mismatches on each backend.
+  const fields = cases.filter((test) => test.field);
+  const batches = [];
+  for (let i = 0; i < fields.length; i += 128) {
+    const group = fields.slice(i, i + 128);
+    const pkg = `constants${i}`;
+    const source = path.join(directory, "current", pkg, "Main.java");
+    fs.mkdirSync(path.dirname(source), { recursive: true });
+    const body = group
+      .map((test) => `System.out.println(${test.expression});`)
+      .join("\n");
+    fs.writeFileSync(
+      source,
+      `package ${pkg}; public class Main { public static void main(String[] args) {\n${body}\n} }\n`
+    );
+
+    batches.push({ group, pkg, source });
+  }
+  const programs = cases
+    .filter((test) => !test.field)
+    .map((test, index) => {
+      const pkg = `sample${index}`;
+      const moduleRoot = path.join(directory, "modules", pkg);
+      const classesForModule = path.join(moduleRoot, "classes");
+      const moduleSources: string[] = [],
+        oldModules: string[] = [];
+      function moduleFile(name: string, text: string, old = false) {
+        const file = path.join(moduleRoot, old ? "previous" : "current", name);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, text.replaceAll("$PACKAGE", pkg));
+        (old ? oldModules : moduleSources).push(file);
+        return file;
       }
-      if (test.previousDescriptor) {
-        moduleFile("app/module-info.java", test.previousDescriptor, true);
-      }
-    }
-    function write(name: string, text: string, old = false) {
       if (test.modules) {
-        return moduleFile(`app/${pkg}/${name}`, text, old);
+        for (const [name, text] of Object.entries(test.modules)) {
+          moduleFile(name, text);
+        }
+        if (test.previousDescriptor) {
+          moduleFile("app/module-info.java", test.previousDescriptor, true);
+        }
       }
-      const file = path.join(directory, old ? "previous" : "current", pkg, name);
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, text);
-      (old ? previous : sources).push(file);
-      return file;
-    }
-    let imports = "";
-    let client: string | undefined;
-    if (test.evolution) {
-      // The client can only see the original library here. The second javac
-      // invocation gets the compiled client on its class path, never its source.
-      const { before, after, body, parameter } = test.evolution;
-      write("Library.java", `package ${pkg};\n${before}\n`, true);
-      client = write(
-        "Client.java",
-        `package ${pkg};
+      function write(name: string, text: string, old = false) {
+        if (test.modules) {
+          return moduleFile(`app/${pkg}/${name}`, text, old);
+        }
+        const file = path.join(directory, old ? "previous" : "current", pkg, name);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, text);
+        (old ? previous : sources).push(file);
+        return file;
+      }
+      let imports = "";
+      let client: string | undefined;
+      if (test.evolution) {
+        // The client can only see the original library here. The second javac
+        // invocation gets the compiled client on its class path, never its source.
+        const { before, after, body, parameter } = test.evolution;
+        write("Library.java", `package ${pkg};\n${before}\n`, true);
+        client = write(
+          "Client.java",
+          `package ${pkg};
 public class Client {
   public static int read(${parameter} item) { ${body} }
 }
 `,
-        true
-      );
-      write("Library.java", `package ${pkg};\n${after}\n`);
-      imports = `import ${pkg}.Client;`;
-    }
-    const unnamed = test.companion === "unnamed";
-    if (test.companion && !unnamed) {
-      const other = test.companion !== "sibling";
-      const namespace = other ? `${pkg}.other` : pkg;
-      if (other) {
-        const targets = {
-          qualified: "",
-          import: `import ${namespace}.Score;`,
-          wildcard: `import ${namespace}.*;`,
-          static: `import static ${namespace}.Score.base;`,
-          staticAll: `import static ${namespace}.Score.*;`
-        };
-        imports = targets[test.companion];
+          true
+        );
+        write("Library.java", `package ${pkg};\n${after}\n`);
+        imports = `import ${pkg}.Client;`;
       }
-      write(
-        other ? "other/Score.java" : "Score.java",
-        `package ${namespace};\npublic class Score { public int points = 27; public static int base = 14; public static int bonus() { return 3; } }\n`
-      );
-    }
-    const source = write(
-      "Main.java",
-      `${unnamed ? "" : `package ${pkg};`}
+      const unnamed = test.companion === "unnamed";
+      if (test.companion && !unnamed) {
+        const other = test.companion !== "sibling";
+        const namespace = other ? `${pkg}.other` : pkg;
+        if (other) {
+          const targets = {
+            qualified: "",
+            import: `import ${namespace}.Score;`,
+            wildcard: `import ${namespace}.*;`,
+            static: `import static ${namespace}.Score.base;`,
+            staticAll: `import static ${namespace}.Score.*;`
+          };
+          imports = targets[test.companion];
+        }
+        write(
+          other ? "other/Score.java" : "Score.java",
+          `package ${namespace};\npublic class Score { public int points = 27; public static int base = 14; public static int bonus() { return 3; } }\n`
+        );
+      }
+      const source = write(
+        "Main.java",
+        `${unnamed ? "" : `package ${pkg};`}
 ${imports}
 ${test.declarations ?? ""}
 public class Main {
@@ -137,34 +158,57 @@ public class Main {
   }
 }
 `.replaceAll("$PACKAGE", pkg)
-    );
-    const entry = unnamed ? "Main" : `${pkg}.Main`;
-    let launch = ["-cp", classes, entry];
-    if (test.modules) {
-      const common = ["--release", "21", "-encoding", "UTF-8", "-d", classesForModule];
-      if (oldModules.length) {
+      );
+      const entry = unnamed ? "Main" : `${pkg}.Main`;
+      let launch = ["-cp", classes, entry];
+      if (test.modules) {
+        const common = [
+          "--release",
+          "21",
+          "-encoding",
+          "UTF-8",
+          "-d",
+          classesForModule
+        ];
+        if (oldModules.length) {
+          run("javac", [
+            ...common,
+            "--module-source-path",
+            path.join(moduleRoot, "previous"),
+            ...oldModules
+          ]);
+        }
         run("javac", [
           ...common,
           "--module-source-path",
-          path.join(moduleRoot, "previous"),
-          ...oldModules
+          path.join(moduleRoot, "current"),
+          ...moduleSources
         ]);
+        launch = ["--module-path", classesForModule, "-m", `app/${entry}`];
       }
-      run("javac", [
-        ...common,
-        "--module-source-path",
-        path.join(moduleRoot, "current"),
-        ...moduleSources
-      ]);
-      launch = ["--module-path", classesForModule, "-m", `app/${entry}`];
-    }
-    return { test, source, pkg, client, entry, launch };
-  });
+      return { test, source, pkg, client, entry, launch };
+    });
   const options = ["--release", "21", "-encoding", "UTF-8", "-d", classes];
   if (previous.length) {
     run("javac", [...options, ...previous]);
   }
-  run("javac", [...options, "-cp", classes, ...sources]);
+  if (sources.length) {
+    run("javac", [...options, "-cp", classes, ...sources]);
+  }
+  // The inventory includes exported non-SE modules omitted by --release.
+  if (batches.length) {
+    run("javac", [
+      "-source",
+      "21",
+      "-target",
+      "21",
+      "--add-modules",
+      "ALL-SYSTEM",
+      "-d",
+      classes,
+      ...batches.map((batch) => batch.source)
+    ]);
+  }
   const { compiler, runner, worker, native, finish } = freeze(
     "java",
     root,
@@ -288,5 +332,61 @@ public class Main {
     }
     return result;
   });
+  for (const { group, pkg, source } of batches) {
+    const expected = run("java", ["-cp", classes, `${pkg}.Main`]);
+    reference.push(expected);
+    const lines = (text: string) => {
+      const values = text.split("\n");
+      if (values.pop() !== "" || values.length !== group.length) {
+        throw Error(`Invalid output framing for ${pkg}`);
+      }
+      return values;
+    };
+    const oracle = lines(expected);
+    const rows = group.map((test): Result => ({
+      id: test.id,
+      feature: `jdk/${test.field}`,
+      status: "pass",
+      backends: {}
+    }));
+    results.push(...rows);
+    try {
+      run(compiler, ["source", source, "-o", image]);
+      for (const row of rows) {
+        row.backends.compile = "pass";
+      }
+    } catch (error) {
+      for (const row of rows) {
+        row.backends.compile = "fail";
+        row.status = "fail";
+        row.detail = diagnostic(error);
+      }
+      continue;
+    }
+    for (const [name, execute] of Object.entries({
+      zx: () => run(runner, [image]),
+      portable: () => run(process.execPath, [worker, image]),
+      native: () => run(native(image), [])
+    })) {
+      let observed: string[] | undefined;
+      let failure = "";
+      try {
+        observed = lines(execute());
+      } catch (error) {
+        failure = diagnostic(error);
+      }
+      rows.forEach((row, i) => {
+        if (observed && observed[i] === oracle[i]) {
+          row.backends[name] = "pass";
+          return;
+        }
+        row.status = "fail";
+        row.backends[name] = "fail";
+        row.detail =
+          (row.detail ?? "") +
+          `${name}: ${failure || `JDK ${JSON.stringify(oracle[i])}, got ${JSON.stringify(observed?.[i])}`} `;
+      });
+    }
+  }
   return Object.assign(results, { measurement: finish(reference) });
 }

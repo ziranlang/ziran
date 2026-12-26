@@ -1,0 +1,210 @@
+{
+  "date": "2026-12-25",
+  "original_root_head": "ed14a3830f0789991ed3429b945b50b205853051",
+  "compiler_head": "4c14083e864fbb22008cd3c63668c1f384239955",
+  "compiler_sha256": "0f564c11673f732d45f3c5d37a37992b7fca96ba7d0944a552b5fe3658fb0918",
+  "final_compiler_sha256": "7a33c7b85882ac0f203c86f1ae8864b7be9c730d8fa0ffca16b288b587dcfbb8",
+  "final_root_head": "79897183d2aeacd8a88d3f4e738e3e29851df4df",
+  "stable_manifest_files": 2444,
+  "successful_timed_commands": 104,
+  "final_controls": 6,
+  "all_final_image_hashes_match": true,
+  "groups": {
+    "hello-world-main.ts/clean": {
+      "n": 3,
+      "median_ms": 60.79033896094188,
+      "min_ms": 60.24037697352469,
+      "max_ms": 68.31887003500015,
+      "max_child_rss_kib": 21340
+    },
+    "hello-world-main.ts/warm": {
+      "n": 5,
+      "median_ms": 53.83972998242825,
+      "min_ms": 52.69681598292664,
+      "max_ms": 54.76101202657446,
+      "max_child_rss_kib": 21412
+    },
+    "hello-world-main.ts/edit": {
+      "n": 3,
+      "median_ms": 54.3935609748587,
+      "min_ms": 52.79178702039644,
+      "max_ms": 58.75874398043379,
+      "max_child_rss_kib": 21164
+    },
+    "lua-total-main.lua/clean": {
+      "n": 3,
+      "median_ms": 225.34751700004563,
+      "min_ms": 221.45587601698935,
+      "max_ms": 234.09367998829111,
+      "max_child_rss_kib": 40704
+    },
+    "lua-total-main.lua/warm": {
+      "n": 5,
+      "median_ms": 217.66753500560299,
+      "min_ms": 213.57830299530178,
+      "max_ms": 222.45046898024157,
+      "max_child_rss_kib": 41724
+    },
+    "lua-total-main.lua/edit": {
+      "n": 3,
+      "median_ms": 217.0178840169683,
+      "min_ms": 216.28051198786125,
+      "max_ms": 223.3449710183777,
+      "max_child_rss_kib": 40916
+    },
+    "lua-total-main.py/clean": {
+      "n": 3,
+      "median_ms": 57.00102896662429,
+      "min_ms": 54.21421100618318,
+      "max_ms": 57.54385999171063,
+      "max_child_rss_kib": 20156
+    },
+    "lua-total-main.py/warm": {
+      "n": 5,
+      "median_ms": 50.46324001159519,
+      "min_ms": 49.82196900527924,
+      "max_ms": 54.85242296708748,
+      "max_child_rss_kib": 20804
+    },
+    "lua-total-main.py/edit": {
+      "n": 3,
+      "median_ms": 57.166818995028734,
+      "min_ms": 54.909800994209945,
+      "max_ms": 57.31339001795277,
+      "max_child_rss_kib": 20480
+    },
+    "react-main.tsx/clean": {
+      "n": 3,
+      "median_ms": 346.5337040252052,
+      "min_ms": 341.47519001271576,
+      "max_ms": 370.4052809625864,
+      "max_child_rss_kib": 54436
+    },
+    "react-main.tsx/warm": {
+      "n": 5,
+      "median_ms": 351.2541989912279,
+      "min_ms": 350.0625250162557,
+      "max_ms": 359.08552003093064,
+      "max_child_rss_kib": 54576
+    },
+    "react-main.tsx/edit": {
+      "n": 3,
+      "median_ms": 353.1422940432094,
+      "min_ms": 348.21344999363646,
+      "max_ms": 355.89442000491545,
+      "max_child_rss_kib": 54780
+    },
+    "react-main.c/clean": {
+      "n": 3,
+      "median_ms": 361.08388495631516,
+      "min_ms": 349.3974939920008,
+      "max_ms": 362.24524897988886,
+      "max_child_rss_kib": 54896
+    },
+    "react-main.c/warm": {
+      "n": 5,
+      "median_ms": 362.53037001006305,
+      "min_ms": 354.09069701563567,
+      "max_ms": 380.4828099673614,
+      "max_child_rss_kib": 54632
+    },
+    "react-main.c/edit": {
+      "n": 3,
+      "median_ms": 355.80254200613126,
+      "min_ms": 355.36828002659604,
+      "max_ms": 362.5221699476242,
+      "max_child_rss_kib": 53796
+    },
+    "react-main.lua/clean": {
+      "n": 3,
+      "median_ms": 825.4888110095635,
+      "min_ms": 781.3270079786889,
+      "max_ms": 830.9807970072143,
+      "max_child_rss_kib": 84148
+    },
+    "react-main.lua/warm": {
+      "n": 5,
+      "median_ms": 830.9610170545056,
+      "min_ms": 761.8784959777258,
+      "max_ms": 869.8928859666921,
+      "max_child_rss_kib": 85400
+    },
+    "react-main.lua/edit": {
+      "n": 3,
+      "median_ms": 831.5614710445516,
+      "min_ms": 830.9434790280648,
+      "max_ms": 835.783482005354,
+      "max_child_rss_kib": 84904
+    },
+    "hello-world-main.ts/direct": {
+      "n": 5,
+      "median_ms": 47.24438302218914,
+      "min_ms": 45.0827160384506,
+      "max_ms": 48.01059403689578,
+      "max_child_rss_kib": 20576
+    },
+    "hello-world-main.ts/semantic": {
+      "n": 3,
+      "median_ms": 54.21018198831007,
+      "min_ms": 53.01490001147613,
+      "max_ms": 56.85146996984258,
+      "max_child_rss_kib": 20788
+    },
+    "lua-total-main.lua/direct": {
+      "n": 5,
+      "median_ms": 228.71660301461816,
+      "min_ms": 222.11497399257496,
+      "max_ms": 247.74986499687657,
+      "max_child_rss_kib": 41540
+    },
+    "lua-total-main.lua/semantic": {
+      "n": 3,
+      "median_ms": 266.71235996764153,
+      "min_ms": 231.113520974759,
+      "max_ms": 274.765572976321,
+      "max_child_rss_kib": 40560
+    },
+    "lua-total-main.py/direct": {
+      "n": 5,
+      "median_ms": 46.15581000689417,
+      "min_ms": 44.823006028309464,
+      "max_ms": 51.52357497718185,
+      "max_child_rss_kib": 20364
+    },
+    "lua-total-main.py/semantic": {
+      "n": 3,
+      "median_ms": 60.23464899044484,
+      "min_ms": 60.00279897125438,
+      "max_ms": 61.96023401571438,
+      "max_child_rss_kib": 20804
+    },
+    "react-main.tsx/direct": {
+      "n": 5,
+      "median_ms": 373.8932220148854,
+      "min_ms": 360.28931295732036,
+      "max_ms": 381.0861519887112,
+      "max_child_rss_kib": 53864
+    },
+    "react-main.tsx/semantic": {
+      "n": 3,
+      "median_ms": 386.2052169861272,
+      "min_ms": 377.9427330009639,
+      "max_ms": 392.5507339881733,
+      "max_child_rss_kib": 53644
+    },
+    "react/check": {
+      "n": 3,
+      "median_ms": 381.3093029893935,
+      "min_ms": 360.9194359742105,
+      "max_ms": 426.8869900261052,
+      "max_child_rss_kib": 52760
+    },
+    "lua-total/check": {
+      "n": 3,
+      "median_ms": 60.31046999851242,
+      "min_ms": 56.684008974116296,
+      "max_ms": 69.29386500269175,
+      "max_child_rss_kib": 20332
+    }
+  }
+}

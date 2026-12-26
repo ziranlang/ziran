@@ -138,7 +138,12 @@ static void show(float scale, int shown) {
   assert(t[GPU_UPLOAD_START] && t[GPU_UPLOAD_START] <= t[GPU_TABLE_MATCHED]);
   assert(t[GPU_TABLE_MATCHED] <= t[GPU_OLD_RETIRED]);
   assert(t[GPU_OLD_RETIRED] <= t[GPU_IMMEDIATE_READY]);
-  assert(t[GPU_IMMEDIATE_READY] <= t[GPU_TEXTURES_READY]);
+  assert(t[GPU_IMMEDIATE_READY] <= t[GPU_TRANSFERS_DONE]);
+  assert(t[GPU_TRANSFERS_DONE] <= t[GPU_TEXTURES_READY]);
+  for (int i = GPU_CREATE_START; i <= GPU_REFILL_START; i += 2) {
+    assert(!t[i] || t[i] >= t[GPU_OLD_RETIRED]);
+    assert(t[i] <= t[i + 1] && t[i + 1] <= t[GPU_TRANSFERS_DONE]);
+  }
   assert(t[GPU_TEXTURES_READY] <= t[GPU_VERTICES_READY]);
 #endif
   gpu_scene_destroy(scene);
@@ -258,11 +263,19 @@ static void recycling(void) {
   gpu_image_release(held);
   gpu_renderer_sweep(renderer);
   replace_picture(front, 4, &blue);
+#if ZIRAN_ANDROID_FRAME_TIMING
+  assert(gpu_renderer_upload_times(renderer)[GPU_REFILL_START]);
+  assert(!gpu_renderer_upload_times(renderer)[GPU_CREATE_START]);
+#endif
   assert(textures == before + 1);
 
   File narrow = green;
   narrow.w = 80;
   replace_picture(front, 5, &narrow);
+#if ZIRAN_ANDROID_FRAME_TIMING
+  assert(!gpu_renderer_upload_times(renderer)[GPU_REFILL_START]);
+  assert(gpu_renderer_upload_times(renderer)[GPU_CREATE_START]);
+#endif
   assert(textures == before + 2);
   gpu_renderer_trim(renderer);
   replace_picture(front, 6, &red);

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Style sheets, their rules and media lists as the scripts of a page see them."""
-from js_json_adapter import run
+from js_json_adapter import compare, run
 
 EXPECTED = r'''document.styleSheets.length + ' ' + String(document.styleSheets) + ' ' + (document.styleSheets === document.styleSheets) + ' ' + (document.styleSheets[1] === s.sheet) + ' ' + (document.styleSheets.item(1) === s.sheet) + ' ' + document.styleSheets.item(9) => 2 [object StyleSheetList] true true true null
 [String(t), t.type, t.href, t.title, t.disabled, String(t.media), t.media.length, t.ownerNode === s, t.parentStyleSheet, t.ownerRule].join('|') => [object CSSStyleSheet]|text/css|||false||0|true||
@@ -424,11 +424,21 @@ const e = document.createElement('style'); e.title = 'T'; e.media = 'print'; e.t
 '''
 
 
+RESIZE = """false 240 120
+resize 340 120 true false|legacy true|change true (min-width: 300px) true true|once
+resize 340 150 true false|legacy true
+resize 280 150 true false|change false (min-width: 300px) true true
+resize 350 100 true false|window
+"""
+
+
 def main():
     output = run('build/ziran-compile', 'run', 'tests/zx-image/page_sheets.ts')
     if output != EXPECTED:
         raise AssertionError(output)
     print('PASS style sheets of a page')
+    compare('window and media changes',
+            run('build/ziran-compile', 'run', 'tests/zx-image/page_resize.js'), RESIZE)
 
 
 if __name__ == '__main__':

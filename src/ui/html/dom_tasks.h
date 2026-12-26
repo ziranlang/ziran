@@ -32,7 +32,9 @@ enum {
   HOST_EVENTS,
   HOST_EVENT,
   HOST_REPORTING,
-  HOST_RECT_KEY
+  HOST_RECT_KEY,
+  HOST_QUERY_KEY,
+  HOST_VIEWPORTS
 };
 
 static int error_taken(ZxRuntime *, Node *, ZxValue);
@@ -71,11 +73,16 @@ static ZxValue queue_task(ZxRuntime *r, ZxValue callback, ZxValue arguments,
                        interval, frame);
 }
 
+static int viewport_changed(ZxRuntime *, int);
+
 double html_dom_timers(ZxRuntime *r, int run) {
   if (r->builtins[ZX_BUILTIN_DOCUMENT].type != ZX_FUNCTION) {
     return -1;
   }
   ZxValue *state = host_state(r).heap->items;
+  if (state[HOST_VIEWPORTS].type == ZX_ARRAY && viewport_changed(r, run)) {
+    return 0;
+  }
   ZxValue queue = state[1];
   if (!queue.heap->length) {
     return -1;

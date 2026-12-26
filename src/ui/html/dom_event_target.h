@@ -10,7 +10,7 @@ static int send_click(ZxRuntime *, Node *, ZxValue);
 typedef struct {
   Node *node;   /* the target itself, or the document of a window */
   int page;     /* a node or a window, whose properties have places in the lists */
-  int handlers; /* whether the `on` properties run */
+  int handlers; /* run the `on` property outside the listener list */
   ZxValue registry, store;
 } EventSite;
 
@@ -39,8 +39,10 @@ static EventSite event_site(ZxRuntime *r, ZxValue target) {
   }
   /* What a program itself makes with `new EventTarget` has no such properties. */
   name = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_NAME), &target, 1);
-  return (EventSite){NULL, 0, !zx_same_value(name, zx_utf8(r, "EventTarget")), registry,
-                     target};
+  return (EventSite){NULL, 0,
+                     !zx_same_value(name, zx_utf8(r, "EventTarget")) &&
+                         !zx_same_value(name, zx_utf8(r, "MediaQueryList")),
+                     registry, target};
 }
 
 /* Listeners are lists of the callback, whether it captures, runs once, was removed and
@@ -116,6 +118,17 @@ static ZxValue handler_value(ZxValue value) {
              : zx_null();
 }
 
+enum {
+  QUERY_DOCUMENT,
+  QUERY_MEDIA,
+  QUERY_TARGET,
+  QUERY_MATCH,
+  QUERY_HANDLER,
+  QUERY_LIST
+};
+
+static void watch_viewport(ZxRuntime *, Node *, ZxValue);
+
 /* Sets the property NAME of NODE for its events, or that of its window. */
 static void set_handler(ZxRuntime *r, Node *node, const char *name, ZxValue value) {
   ZxValue target = window_handler(node, name) ? node_window(node) : node->self;
@@ -124,6 +137,10 @@ static void set_handler(ZxRuntime *r, Node *node, const char *name, ZxValue valu
   }
   EventSite site = event_site(r, target);
   value = handler_value(value);
+  if (window_handler(node, name) && !strcmp(name, "onresize") &&
+      value.type == ZX_FUNCTION) {
+    watch_viewport(r, site.node, zx_void());
+  }
   zx_set(r, site.store, zx_utf8(r, name), value);
   place_handler(r, site.registry, zx_utf8(r, name + 2), value.type != ZX_NULL, 0);
 }
@@ -272,6 +289,17 @@ static ZxValue event_listen(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       args[1],       zx_boolean(capture),           zx_boolean(once),
       zx_boolean(0), zx_boolean(zx_truth(passive)), signal};
   push(r, list, zx_array(r, record, LISTENER_SLOTS));
+  if (site.page && !zx_userdata_data(fn.heap->items[0], &node_class) &&
+      zx_same_value(type, zx_utf8(r, "resize"))) {
+    watch_viewport(r, site.node, zx_void());
+  } else if (!site.page && site.registry.heap->data &&
+             zx_same_value(type, zx_utf8(r, "change"))) {
+    ZxValue key[] = {site.registry, host_state(r).heap->items[HOST_QUERY_KEY]};
+    ZxValue state = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), key, 2);
+    if (state.type == ZX_ARRAY) {
+      watch_viewport(r, unwrap(state.heap->items[QUERY_DOCUMENT]), state);
+    }
+  }
   return zx_void();
 }
 

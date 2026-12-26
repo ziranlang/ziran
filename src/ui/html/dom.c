@@ -1554,7 +1554,9 @@ void html_dom_install(ZxRuntime *r) {
                        zx_void(),
                        zx_void(),
                        zx_boolean(0),
-                       [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0)};
+                       [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_VIEWPORTS] = zx_void()};
   ZxValue captured[] = {zx_array(r, initial, sizeof initial / sizeof *initial),
                         zx_void()};
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, document_call, captured, 2);

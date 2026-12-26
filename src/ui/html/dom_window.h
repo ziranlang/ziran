@@ -41,6 +41,9 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (count == 3 && window_has_handler(name)) {
     ZxValue value = handler_value(args[2]);
+    if (value.type == ZX_FUNCTION && !strcmp(name, "onresize")) {
+      watch_viewport(r, doc, zx_void());
+    }
     write_expando(r, fn, args[1], value, args[0]);
     place_handler(r, doc->window_listeners, zx_utf8(r, name + 2), value.type != ZX_NULL,
                   0);

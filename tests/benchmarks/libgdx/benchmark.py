@@ -22,6 +22,13 @@ def collection_or_vector_sources(directory, probes, cases):
         imports = [('com.badlogic.gdx.utils.Bits', 'collections.c')]
     elif cases is suite.unicode_cases:
         imports = [('com.badlogic.gdx.utils.CharArray', 'arrays.c')]
+    elif cases is suite.matrix_cases:
+        imports = [(cases.M, 'math.c'), (cases.AFFINE, 'math.c'), (cases.V2, 'gdx.c'), (cases.V3, 'vector3.c')]
+    elif cases is suite.affine_cases:
+        imports = [(cases.AFFINE, 'math.c'), (cases.VECTOR, 'gdx.c')]
+    elif cases is suite.collision_cases:
+        imports = [(cases.V, 'vector3.c'), (cases.PLANE, 'vector3.c'), (cases.PLANE + '.PlaneSide', 'contracts.c')]
+        imports.extend((cases.PACKAGE + name, 'vector3.c') for name in cases.CLASSES)
     elif cases is suite.rectangle_cases:
         imports = [('com.badlogic.gdx.math.Rectangle', 'gdx.c'), ('com.badlogic.gdx.math.Vector2', 'gdx.c'),
                    ('com.badlogic.gdx.math.Circle', 'geometry.c')]
@@ -75,7 +82,8 @@ def inputs():
             '.py', '.java', '.json', '.c', '.h', '.ts', '.bindings'})
     paths.extend([Path(__file__).resolve(), ROOT / 'modules/text/ziran_text.h',
                   ROOT / 'modules/bytes/ieee754.h', ROOT / 'modules/math/ziran_vector.h',
-                  ROOT / 'modules/math/ziran_vector3.h', ROOT / 'modules/ui/components.h'])
+                  ROOT / 'modules/math/ziran_vector3.h', ROOT / 'modules/math/ziran_matrix3.h',
+                  ROOT / 'modules/ui/components.h'])
     return {str(p.relative_to(ROOT)): digest(p) for p in sorted(paths)}
 
 
@@ -83,7 +91,9 @@ def measure(directory, scope, rounds):
     jar = suite.reference()
     before = inputs()
     groups = {'Bits': suite.bits_cases, 'vector extensions': suite.vector_cases, 'Queue': suite.queue_cases,
-              'CharArray Unicode': suite.unicode_cases, 'Rectangle': suite.rectangle_cases}
+              'CharArray Unicode': suite.unicode_cases, 'Rectangle': suite.rectangle_cases,
+              'collision primitives': suite.collision_cases, 'affine transforms': suite.affine_cases,
+              '3x3 matrices': suite.matrix_cases}
     if scope in groups:
         cases = groups[scope]
         probes = list(cases.cases())
@@ -141,6 +151,9 @@ def main():
     group.add_argument('--queue', dest='scope', action='store_const', const='Queue')
     group.add_argument('--unicode', dest='scope', action='store_const', const='CharArray Unicode')
     group.add_argument('--rectangle', dest='scope', action='store_const', const='Rectangle')
+    group.add_argument('--matrix', dest='scope', action='store_const', const='3x3 matrices')
+    group.add_argument('--affine', dest='scope', action='store_const', const='affine transforms')
+    group.add_argument('--collision', dest='scope', action='store_const', const='collision primitives')
     parser.set_defaults(scope='all executable probes')
     parser.add_argument('--rounds', type=int, default=6)
     parser.add_argument('--output', type=Path)

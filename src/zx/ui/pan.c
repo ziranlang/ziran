@@ -862,6 +862,13 @@ void zx_ui_pan_end(double speed_x, double speed_y, double slowest, double densit
   if (!pan.held) {
     return;
   }
+  /* Android delivers pointer-up after the final scroll and phase callbacks.
+   * A refill in those callbacks must not hit-test the lifted finger. Keep
+   * the coordinates for release handlers and leave captures alone. */
+  if (zx_ui_pan_dragging() && zx_ui.pointer.down && !zx_ui.pointer.capture &&
+      zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch")) {
+    zx_ui.pointer.valid = 0;
+  }
   pan.held = 0;
   release_ends(zx_frame_clock());
   if (pan.untold) {

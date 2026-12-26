@@ -1,8 +1,25 @@
 import calendar
 
-print(calendar.MONDAY, calendar.TUESDAY, calendar.WEDNESDAY, calendar.THURSDAY, calendar.FRIDAY, calendar.SATURDAY, calendar.SUNDAY)
-print(calendar.JANUARY, calendar.FEBRUARY, calendar.MARCH, calendar.APRIL, calendar.MAY, calendar.JUNE)
-print(calendar.JULY, calendar.AUGUST, calendar.SEPTEMBER, calendar.OCTOBER, calendar.NOVEMBER, calendar.DECEMBER)
+print(
+    calendar.MONDAY,
+    calendar.TUESDAY,
+    calendar.WEDNESDAY,
+    calendar.THURSDAY,
+    calendar.FRIDAY,
+    calendar.SATURDAY,
+    calendar.SUNDAY,
+)
+print(
+    calendar.JANUARY, calendar.FEBRUARY, calendar.MARCH, calendar.APRIL, calendar.MAY, calendar.JUNE
+)
+print(
+    calendar.JULY,
+    calendar.AUGUST,
+    calendar.SEPTEMBER,
+    calendar.OCTOBER,
+    calendar.NOVEMBER,
+    calendar.DECEMBER,
+)
 for first in [calendar.MONDAY, calendar.SUNDAY, calendar.WEDNESDAY]:
     calendar.setfirstweekday(first)
     print(calendar.firstweekday(), calendar.monthcalendar(2024, 2))

@@ -868,7 +868,10 @@ void gpu_renderer_sweep(GpuRenderer *r) {
      * During motion, keep room for the next row even if this draw used
      * the last pending tile. A memory trim always clears the pool. */
     size_t limit = r->deferred_count;
-    sweep(r, r->moving && r->thumbnail_count > limit ? r->thumbnail_count : limit);
+    /* A resting grid can drop every clipped row between swipes. Keep up
+     * to four existing slots for the first reveal, at most 256 KiB. */
+    size_t reserve = r->moving ? r->thumbnail_count : r->thumbnail_slot ? 4 : 0;
+    sweep(r, reserve > limit ? reserve : limit);
   }
 }
 

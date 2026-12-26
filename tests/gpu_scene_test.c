@@ -741,6 +741,19 @@ static void thumbnail_reserve_test(int dragging) {
   assert(gpu_scene_move(s, 110, &hold));
   assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
   assert(textures == before + 5 && images[4]->pixels);
+  if (dragging) {
+    /* At rest the virtual list drops its clipped row. The next drag can
+     * immediately expose that row, before another reserve pass runs. */
+    a->ahead = NULL;
+    a->npaint = 4;
+    a->bg = 0x404040;
+    GpuScene *rest = gpu_scene_capture(
+        a, &(GpuCapture){.user = images, .image = grid_image}, error, sizeof error);
+    assert(rest && gpu_renderer_draw(renderer, rest, 0, 0) == 1);
+    gpu_scene_destroy(rest);
+    gpu_renderer_sweep(renderer);
+    assert(images[4]->pixels);
+  }
   hold.finger[0].y = -96;
   hold.finger[0].time = 120;
   assert(gpu_scene_move(s, 120, &hold));

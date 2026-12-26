@@ -5,6 +5,8 @@ from pathlib import Path
 import sys
 import zipfile
 
+from bootstrap import patchable
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import run
@@ -35,7 +37,7 @@ def prepare(directory, owners=None):
         for entry in sorted(sdk.namelist()):
             if not entry.endswith('.class'):
                 continue
-            module = MODULES.get(entry.rpartition('/')[0])
+            module = 'java.base' if patchable(entry[:-6]) else MODULES.get(entry.rpartition('/')[0])
             # ModulePatcher uses these to read the patch files themselves.
             if entry in ('java/nio/channels/Channels.class',
                          'java/nio/channels/FileChannel.class',
@@ -59,7 +61,12 @@ def prepare(directory, owners=None):
 
 def source(rows, probe='JavaTypes'):
     lines = [f'public class {probe} {{', '  public static void main(String[] args) throws Exception {']
+    # Each method must fit the JVM Code attribute's 64 KiB limit.
+    for start in range(0, len(rows), 320):
+        lines.append(f'    group{start}();')
     for index, row in enumerate(rows):
+        if index % 320 == 0:
+            lines.extend(['  }', f'  static void group{index}() throws Exception {{'])
         binary = row['id'].replace('/', '.')
         literal = binary.replace('$', '.') + '.class'
         lines.append(f'    System.out.println("{index}:" + ('
@@ -74,6 +81,9 @@ def reference(directory, jar, rows, probe='JavaTypes'):
     args = ['java']
     for module in sorted({row['module'] for row in rows}):
         args.extend(['--patch-module', f'{module}={directory / "modules" / module}'])
+    # The SDK still ships this public package, removed from the host JDK.
+    if any(row['id'].startswith('java/security/acl/') for row in rows):
+        args.extend(['--add-exports', 'java.base/java.security.acl=ALL-UNNAMED'])
     return [*args, '-cp', directory, 'JavaTypeLoader', jar, probe,
             *(row['module'] + '/' + row['id'] for row in rows)]
 

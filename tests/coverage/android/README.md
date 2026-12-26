@@ -67,11 +67,17 @@ integrity without exercising APIs or adding passing credit.
   `SdkProbeLoader.java` loads each generated probe and resolves SDK types
   directly from the pinned jar. It checks the code source and bypasses host
   delegation for `javax.*` and XML packages. The JVM reserves `java.*`.
-  For 357 of those 1,220 classes, `--java-types` uses temporary module patches
+  For 944 of those 1,220 classes, `--java-types` uses temporary module patches
   from the pinned SDK. `JavaTypeLoader` checks the module name and bytes of
   each class before invoking the probe. The probe resolves the class through
   its own loader because the target may have a null bootstrap loader.
-  Android enum modifiers follow the selected profile, including the final
+  The 276 remaining types are excluded from these batches, including classes
+  needed for JVM startup, patch loading and verification. `java-types/bootstrap.py`
+  records the exclusions for the additional java.base packages. `java.security.acl`
+  is exported only for the reference probe because JDK 21 no longer supplies it.
+  Run `python3 tests/coverage/android/java-types/sdk_profile.py` to check the
+  Android java.* type table or add `--write` to regenerate it from the pinned jar.
+  Android class modifiers follow the selected profile, including the final
   flag on `java.awt.font.NumericShaper.Range`.
   These probes never invoke Android stub methods. They do not measure an
   Android device's framework class loader, constructors or method behavior.
@@ -98,8 +104,8 @@ integrity without exercising APIs or adding passing credit.
   interfaces with app-defined receivers. Each call must select the correct
   implementation, deliver its arguments and return the expected result.
   See [callback contracts](callbacks/README.md) for scope and limitations.
-  Combine `--java-types --callbacks` to reproduce the eight batches in
-  `tests/benchmarks/coverage/android-dispatch.json`.
+  Combine `--java-types --callbacks` to run both groups. The original eight
+  batches in `tests/benchmarks/coverage/android-dispatch.json` used 357 Java types.
 - Reference access failures stay untested. Ziran compilation or execution
   failures fail the affected entries. All other APIs remain untested.
 - Compiler, runtime and header inputs are frozen for the measurement, with
@@ -130,9 +136,10 @@ that fails decode validation.
 ## Full SDK measurement and benchmarks
 
 Run `node tests/coverage/android/behavior.ts --report "$TMPDIR/android-full.json" --benchmark tests/benchmarks/coverage/android-full.json`.
-The measured set has 26,694 constant fields, 5,572 class identities, 1,165 enum
-fields, 326 generated enum methods and 150 callback contracts. The remaining
-65,611 entries remain untested in the full inventory of 99,518. The benchmark
+The published 83-batch run covered 26,694 constant fields, 5,572 class identities, 1,165 enum
+fields, 326 generated enum methods and 150 callback contracts. It left 65,611
+entries untested in the inventory of 99,518. A new run also selects 587 additional
+Java types. The published benchmark
 records the probe source digests, execution artifacts and nine samples from
 the same run as the published results. Check them with `python3 scripts/test_site_android.py`.
 

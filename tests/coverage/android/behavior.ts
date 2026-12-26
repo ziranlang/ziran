@@ -124,6 +124,7 @@ function androidInputs() {
       "run.py",
       "SdkProbeLoader.java",
       "java-types/java_types.py",
+      "java-types/bootstrap.py",
       "java-types/JavaTypeLoader.java",
       "callbacks/generate.py",
       "BleHeartRate.java",
@@ -458,6 +459,9 @@ try {
               `${name}=${path.join(patchRoot, name)}`
             ])
         : [];
+    if (moduleIds.some((id) => id.startsWith("java.base/java/security/acl/"))) {
+      patches.push("--add-exports", "java.base/java.security.acl=ALL-UNNAMED");
+    }
     const referenceArgs = moduleIds.length
       ? [...patches, "-cp", classes, "JavaTypeLoader", jar, id, ...moduleIds]
       : usesJar

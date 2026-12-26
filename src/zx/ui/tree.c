@@ -151,6 +151,7 @@ static int paged_tree, style_count, next_root;
  * linked, only structural selectors and inheritance can change those styles.
  * A new stylesheet or viewport also invalidates nodes outside a binding. */
 static unsigned long styled_revision;
+static unsigned char structural_candidate[BUNDLE_MAX_NODE];
 static NativeRegion *prior_regions;
 /* Frame entries hold indices only. Their handlers stay in prior_events. */
 static ZxUiFrames prior_frames;
@@ -682,13 +683,14 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
       }
     }
   }
+  int stale_candidates = related_change && styled_revision != css_revision();
   if (related_change) {
-    /* :has() may read a later node. Publish every state before matching
-       relatives. Keep the old states for the incremental path below. */
+    /* :has() may read a later node. Publish every CSS state before matching
+       relatives. Keep the old control states for local selectors below. */
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
       unsigned state =
           (retained[i].css.state & ~pointer_states) | zx_ui.pointer.state[i];
-      retained[i].css.state = zx_ui.bundle->node[i].control_state = state;
+      retained[i].css.state = state;
     }
   }
   static unsigned char inherited[BUNDLE_MAX_NODE], selectors[BUNDLE_MAX_NODE];
@@ -699,7 +701,10 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
     Node *node = &zx_ui.bundle->node[i];
     CssNode *css = &retained[i].css;
     unsigned state = (css->state & ~pointer_states) | zx_ui.pointer.state[i];
-    unsigned changed = state ^ css->state;
+    unsigned changed = state ^ (related_change ? node->control_state : css->state);
+    /* The structural filter already includes descendants of possible
+     * sibling and :has() targets. Pointer state cannot change that set. */
+    int rematch = related_change && (stale_candidates || structural_candidate[i]);
     if (node->placeholder_style) {
       int editing = zx_ui.focused_input &&
                     !strcmp(zx_ui.focused_input, select_string(node, SEM_ID));
@@ -714,7 +719,7 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
     /* A press can change hover, focus and active together. Retain the
      * interaction state for hit testing, but skip the cascade if none of
      * the changed bits can affect this element or its relatives. */
-    if (changed && !(changed & ~pointer_states) && !related_change && !selectors[i] &&
+    if (changed && !(changed & ~pointer_states) && !rematch && !selectors[i] &&
         !(parent >= 0 && inherited[parent]) && !node->placeholder_style &&
         !retained[i].base.native_appearance) {
       CssNode probe = *css;
@@ -724,8 +729,7 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
         continue;
       }
     }
-    if (related_change || changed || ancestor_changed ||
-        (parent >= 0 && inherited[parent])) {
+    if (rematch || changed || ancestor_changed || (parent >= 0 && inherited[parent])) {
       Style previous = retained[i].base;
       css->state = node->control_state = state;
       Style placeholder;
@@ -2780,7 +2784,6 @@ static void link_siblings(Bundle *b) {
 /* The structural filter reads only tree links, tag, id and classes. A binding
  * batch preserving those can reuse the candidate set. Always match candidates
  * again, including relatives outside the batch, for state and attribute edits. */
-static unsigned char structural_candidate[BUNDLE_MAX_NODE];
 static uint16_t structural_order[BUNDLE_MAX_NODE];
 static int structural_count;
 

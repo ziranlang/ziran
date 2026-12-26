@@ -215,10 +215,24 @@ static void rotate_pages(ZxRuntime *r) {
   assert(steady_styles == before);
   css_add_text("#steady { color: #a13627 } #steady:hover { color: #010203 }"
                ".slide > #active:nth-child(3) { color: #123456 }"
-               ".caption + #active { color: #654321 }");
+               ".caption + #active { color: #654321 }"
+               "#direct:hover { color: #314159 }"
+               "#direct:hover + #steady { color: #271828 }");
   zx_ui_tree_refresh();
   assert(b->style[node("steady")->style_id].color == 0xa13627);
   assert(b->style[node("active")->style_id].color == 0x123456);
+  /* Publish the hovered input before matching its sibling. The input has
+   * its own local rule too. Neither selector can affect a slide. */
+  int direct = node("direct")->arg;
+  slide_styles = 0;
+  zx_ui.pointer.state[direct] = CSS_HOVER;
+  zx_ui_tree_restyle(1);
+  assert(b->style[node("direct")->style_id].color == 0x314159);
+  assert(b->style[node("steady")->style_id].color == 0x271828);
+  zx_ui.pointer.state[direct] = 0;
+  zx_ui_tree_restyle(1);
+  assert(b->style[node("steady")->style_id].color == 0xa13627);
+  assert(!slide_styles);
   int footer = node("steady")->arg;
   zx_ui.pointer.state[footer] = CSS_HOVER | CSS_ACTIVE;
   zx_ui_tree_restyle(1);

@@ -57,5 +57,17 @@ export function main() {
   if (!(text.toString() == "á😀Zé")) {
     throw new Error("text.toString()");
   }
+  text.reverseCodePoints();
+  if (!(text.toString() == "éZ😀á")) {
+    throw new Error("text.toString()");
+  }
+  text.replaceFirst("😀", "λ");
+  if (!(text.toString() == "éZλá")) {
+    throw new Error("text.toString()");
+  }
+  text.deleteAll("Z");
+  if (!(text.toString() == "éλá")) {
+    throw new Error("text.toString()");
+  }
   print("PASS gdx/arrays -> modules/gdx/arrays.c");
 }

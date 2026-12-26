@@ -56,6 +56,19 @@ public class Main {
         if (!(Values.equal(text.toString(), "á😀Zé"))) {
             throw new RuntimeException("text.toString()");
         };
-        System.out.println("PASS gdx/arrays -> modules/gdx/arrays.c");
+        text.reverseCodePoints();
+        if (!(Values.equal(text.toString(), "éZ😀á"))) {
+            throw new RuntimeException("text.toString()");
+        };
+        text.replaceFirst("😀", "λ");
+        if (!(Values.equal(text.toString(), "éZλá"))) {
+            throw new RuntimeException("text.toString()");
+        };
+        text.deleteAll("Z");
+        if (!(Values.equal(text.toString(), "éλá"))) {
+            throw new RuntimeException("text.toString()");
+        };
+        System.out.println(("PASS gdx/arrays -> modules/gdx"
+            + "/arrays.c"));
     }
 }

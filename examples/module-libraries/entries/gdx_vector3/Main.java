@@ -10,8 +10,8 @@ public class Main {
         };
         if (!(Values.equal(
                 Values.equal(vector.crs(Library.Vector3(1, 0, 0)), vector), true))) {
-            throw new RuntimeException(
-                "equal(vector.crs(construct(Library.Vector3, 1, 0, 0)), vector)");
+            throw new RuntimeException(("equal(vector.crs(construct(Library.V"
+                + "ector3, 1, 0, 0)), vector)"));
         };
         if (!(Values.equal(vector.x, 0))) {
             throw new RuntimeException("vector.x");
@@ -30,6 +30,37 @@ public class Main {
         if (!(Values.equal(vector.isZero(), true))) {
             throw new RuntimeException("vector.isZero()");
         };
-        System.out.println("PASS gdx/vector3 -> modules/gdx/vector3.c");
+        var origin = Library.Vector3(1, 2, 3);
+        var direction = Library.Vector3(0, 3, 4);
+        var ray = Library.Ray(origin, direction);
+        ray.getEndPoint(vector, 5);
+        if (!(Values.equal(vector.y, 5))) {
+            throw new RuntimeException("vector.y");
+        };
+        if (!(Values.equal(vector.z, 7))) {
+            throw new RuntimeException("vector.z");
+        };
+        var box = Library.BoundingBox(vector, origin);
+        if (!(Values.equal(box.getHeight(), 3))) {
+            throw new RuntimeException("box.getHeight()");
+        };
+        if (!(Values.equal(box.contains(origin), true))) {
+            throw new RuntimeException("box.contains(origin)");
+        };
+        var segment = Library.Segment(origin, vector);
+        if (!(Values.equal(segment.len(), 5))) {
+            throw new RuntimeException("segment.len()");
+        };
+        var sphere = Library.Sphere(origin, 2);
+        if (!(Values.equal(sphere.overlaps(Library.Sphere(vector, 3)), false))) {
+            throw new RuntimeException(("sphere.overlaps(construct(Library.Sp"
+                + "here, vector, 3))"));
+        };
+        var plane = Library.Plane(direction, -5);
+        if (!(Values.equal(plane.distance(direction), 0))) {
+            throw new RuntimeException("plane.distance(direction)");
+        };
+        System.out.println(("PASS gdx/vector3 -> modules/gd"
+            + "x/vector3.c"));
     }
 }

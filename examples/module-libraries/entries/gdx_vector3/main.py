@@ -14,4 +14,19 @@ copy = vector.cpy()
 vector.setZero()
 assert copy.len2() == 45, "copy.len2()"
 assert vector.isZero() == True, "vector.isZero()"
+origin = m.Vector3(1, 2, 3)
+direction = m.Vector3(0, 3, 4)
+ray = m.Ray(origin, direction)
+ray.getEndPoint(vector, 5)
+assert vector.y == 5, "vector.y"
+assert vector.z == 7, "vector.z"
+box = m.BoundingBox(vector, origin)
+assert box.getHeight() == 3, "box.getHeight()"
+assert box.contains(origin) == True, "box.contains(origin)"
+segment = m.Segment(origin, vector)
+assert segment.len() == 5, "segment.len()"
+sphere = m.Sphere(origin, 2)
+assert sphere.overlaps(m.Sphere(vector, 3)) == False, "sphere.overlaps(construct(m.Sphere, vector, 3))"
+plane = m.Plane(direction, -5)
+assert plane.distance(direction) == 0, "plane.distance(direction)"
 print("PASS gdx/vector3 -> modules/gdx/vector3.c")

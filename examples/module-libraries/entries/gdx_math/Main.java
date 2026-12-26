@@ -14,14 +14,37 @@ public class Main {
             throw new RuntimeException("Library.MathUtils.floor(-2.25)");
         };
         if (!(Values.equal(Library.MathUtils.map(0, 10, 20, 40, 5), 30))) {
-            throw new RuntimeException("Library.MathUtils.map(0, 10, 20, 40, 5)");
+            throw new RuntimeException(("Library.MathUtils.map(0, 10, 20, 40,"
+                + " 5)"));
         };
         if (!(Values.equal(Library.MathUtils.lerpAngleDeg(350, 10, 0.5), 0))) {
-            throw new RuntimeException("Library.MathUtils.lerpAngleDeg(350, 10, 0.5)");
+            throw new RuntimeException(("Library.MathUtils.lerpAngleDeg(350, "
+                + "10, 0.5)"));
         };
         if (!(Values.equal(Library.MathUtils.sinDeg(90), 1))) {
             throw new RuntimeException("Library.MathUtils.sinDeg(90)");
         };
-        System.out.println("PASS gdx/math -> modules/gdx/math.c");
+        var affine = Library.Affine2();
+        affine.setToTrnScl(4, -3, 2, 5);
+        if (!(Values.equal(affine.det(), 10))) {
+            throw new RuntimeException("affine.det()");
+        };
+        var matrix = Library.Matrix3();
+        matrix.set(affine);
+        if (!(Values.equal(matrix.det(), 10))) {
+            throw new RuntimeException("matrix.det()");
+        };
+        matrix.translate(1, 2);
+        if (!(Values.equal(Values.get(matrix.getValues(), 6), 6))) {
+            throw new RuntimeException("matrix.getValues()[6]");
+        };
+        if (!(Values.equal(Values.get(matrix.getValues(), 7), 7))) {
+            throw new RuntimeException("matrix.getValues()[7]");
+        };
+        if (!(Values.equal(affine.m02, 4))) {
+            throw new RuntimeException("affine.m02");
+        };
+        System.out.println(("PASS gdx/math -> modules/gdx/m"
+            + "ath.c"));
     }
 }

@@ -40,6 +40,31 @@ int main(void) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };
+  Value affine = zx_call(zx_import("ziran/gdx/math", "Affine2"));
+  zx_method(affine, "setToTrnScl", 4, -3, 2, 5);
+  if (!zx_equal(zx_method(affine, "det"), 10)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  Value matrix = zx_call(zx_import("ziran/gdx/math", "Matrix3"));
+  zx_method(matrix, "set", affine);
+  if (!zx_equal(zx_method(matrix, "det"), 10)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  zx_method(matrix, "translate", 1, 2);
+  if (!zx_equal(zx_get(zx_method(matrix, "getValues"), 6), 6)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_method(matrix, "getValues"), 7), 7)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(affine, "m02"), 4)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/math -> modules/gdx/math.c"));
   return 0;
 }

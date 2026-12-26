@@ -91,6 +91,9 @@ struct GpuRenderer {
   GLint fill_scale;
   Program *current;
   GLuint vao, buffer;
+  GpuVertex *packed;
+  size_t packed_capacity;
+  int compact;
   Texture *textures;
   size_t texture_count, deferred_count;
   Texture kept[KEPT]; /* images of earlier scenes, latest first */
@@ -617,6 +620,11 @@ void gpu_renderer_viewport(GpuRenderer *r, int w, int h) {
   if (r->output_w != w || r->output_h != h) {
     r->output_w = w;
     r->output_h = h;
+    /* The softened clip edge is a physical pixel. A new scale can change
+     * which rows need vertices and textures even in the same capture. */
+    if (r->compact || r->deferred_count) {
+      r->uploaded_id = 0;
+    }
     r->drawn_id = 0;
   }
 }
@@ -777,6 +785,7 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   glDeleteProgram(r->fill.program);
   glDeleteProgram(r->effect.program);
   free(r->effect_source);
+  free(r->packed);
   free(r->previous);
   free(r->next);
   free(r->keys);
@@ -937,6 +946,25 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int 
   return 1;
 }
 
+/* Visible quads are already in paint order. Pack long scrolling lists once
+ * per frame, keeping the captured vertices intact for the next movement. */
+static int upload_visible(GpuRenderer *r, const GpuScene *s) {
+  size_t count = r->next_count * 6;
+  if (count > r->packed_capacity) {
+    GpuVertex *grown = realloc(r->packed, count * sizeof *grown);
+    if (!grown) {
+      return fail(r, "GPU visible vertex allocation failed");
+    }
+    r->packed = grown;
+    r->packed_capacity = count;
+  }
+  for (size_t i = 0; i < r->next_count; i++) {
+    memcpy(r->packed + 6 * i, s->vertices + r->next[i].first, 6 * sizeof(GpuVertex));
+  }
+  glBufferData(GL_ARRAY_BUFFER, count * sizeof(GpuVertex), r->packed, GL_STREAM_DRAW);
+  return 1;
+}
+
 static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
   if (upload_textures(r, s, w, h, defer) < 0) {
     return -1;
@@ -944,13 +972,18 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
   glBindBuffer(GL_ARRAY_BUFFER, r->buffer);
   /* A resting scrollbar only changes its own vertex colors. Require the
    * exact previous buffer so a skipped move cannot leave stale geometry. */
-  if (s->fade_base && r->uploaded_id == s->fade_base) {
+  if (!r->compact && s->fade_base && r->uploaded_id == s->fade_base) {
     for (size_t i = 0; i < s->fade_count; i++) {
       const GpuFade *fade = &s->fades[i];
       glBufferSubData(GL_ARRAY_BUFFER, fade->first * sizeof(GpuVertex),
                       fade->count * sizeof(GpuVertex), s->vertices + fade->first);
     }
     return 1;
+  }
+  /* Only copy when the packed transfer saves at least as many bytes as we copy. */
+  r->compact = defer && r->next_count * 6 <= s->vertex_count / 2;
+  if (r->compact) {
+    return upload_visible(r, s);
   }
   glBufferData(GL_ARRAY_BUFFER, s->vertex_count * sizeof(GpuVertex), s->vertices,
                GL_STATIC_DRAW);
@@ -1009,16 +1042,37 @@ static void draw_tile(GpuRenderer *r, GLuint id, const Tile *tile, int first,
   glDrawArrays(GL_TRIANGLES, first, count);
 }
 
-static void draw_texture(GpuRenderer *r, const GpuScene *s, const GpuBatch *b,
+typedef struct {
+  int first, count;
+} VertexRange;
+
+/* Walk the visible quads alongside their original batches. Damage repair
+ * can skip whole groups, so advance past any omitted batches first. */
+static VertexRange vertex_range(const GpuRenderer *r, const GpuBatch *b,
+                                size_t *cursor) {
+  if (!r->compact) {
+    return (VertexRange){b->first, b->count};
+  }
+  while (*cursor < r->next_count && r->next[*cursor].first < b->first) {
+    (*cursor)++;
+  }
+  size_t first = *cursor;
+  while (*cursor < r->next_count && r->next[*cursor].first < b->first + b->count) {
+    (*cursor)++;
+  }
+  return (VertexRange){(int)(6 * first), (int)(6 * (*cursor - first))};
+}
+
+static void draw_texture(GpuRenderer *r, const GpuScene *s, VertexRange range,
                          const Texture *t) {
   if (t->count == 1) {
-    draw_tile(r, t->tiles[0].id, NULL, b->first, b->count);
+    draw_tile(r, t->tiles[0].id, NULL, range.first, range.count);
     return;
   }
   /* Batches mix overlapping textured and solid quads. Preserve paint order,
    * and draw solids once even when their batch uses a tiled texture. */
-  for (int first = b->first; first < b->first + b->count; first += 6) {
-    const GpuVertex *v = &s->vertices[first];
+  for (int first = range.first; first < range.first + range.count; first += 6) {
+    const GpuVertex *v = (r->compact ? r->packed : s->vertices) + first;
     if (v->params[2] <= .5f) {
       draw_tile(r, 0, NULL, first, 6);
       continue;
@@ -1346,7 +1400,8 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   if (fbo == 0 && r->host.damage_region) {
     r->host.damage_region(r->host.user, r->scissor);
   }
-  if (!r->uploaded_id || r->uploaded_id != s->id || (fbo && r->deferred_count)) {
+  if (!r->uploaded_id || r->uploaded_id != s->id ||
+      (fbo && (r->deferred_count || r->compact))) {
     uint64_t upload_started = frame_timing() ? timing_now() : 0;
     int defer = !fbo && s->motion_count && !s->stretched;
     if (upload(r, s, w, h, defer) < 0) {
@@ -1366,6 +1421,7 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   int depth = 0;
   int fill_ready = 0;
   GLuint current = fbo;
+  size_t cursor = 0;
   for (size_t i = 0; i < s->batch_count; i++) {
     const GpuBatch *b = &s->batches[i];
     GLuint tex = 0;
@@ -1432,7 +1488,8 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
       state(r, s, current, w, h);
       tex = r->three.texture;
     }
-    if (!b->count) {
+    VertexRange range = vertex_range(r, b, &cursor);
+    if (!range.count) {
       continue;
     }
     const Texture *texture =
@@ -1456,7 +1513,7 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
       set_clips(r, b, &settled, &r->effect);
       glUniform2f(r->effect.size, span[0], span[1]);
       glUniform4fv(r->effect_params, 20, image->fragment->params[0]);
-      draw_texture(r, s, b, texture);
+      draw_texture(r, s, range, texture);
     } else if (!settled.plain && !settled.count && b->translated_fill && sx == sy &&
                (!texture || texture->count == 1)) {
       use(r, &r->fill);
@@ -1466,13 +1523,13 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
         fill_ready = 1;
       }
       glBindTexture(GL_TEXTURE_2D, texture ? texture->tiles[0].id : 0);
-      glDrawArrays(GL_TRIANGLES, b->first, b->count);
+      glDrawArrays(GL_TRIANGLES, range.first, range.count);
     } else {
       set_clips(r, b, &settled, &r->general);
       if (texture) {
-        draw_texture(r, s, b, texture);
+        draw_texture(r, s, range, texture);
       } else {
-        draw_tile(r, tex, NULL, b->first, b->count);
+        draw_tile(r, tex, NULL, range.first, range.count);
       }
     }
     if (settled.cut) {
@@ -1504,7 +1561,7 @@ int gpu_renderer_warm(GpuRenderer *r, const GpuScene *s) {
   if (!r || !s) {
     return -1;
   }
-  if (r->drawn_id && r->drawn_id == s->id && !r->deferred_count) {
+  if (r->drawn_id && r->drawn_id == s->id && !r->deferred_count && !r->compact) {
     return 0;
   }
   const GpuCapture *capture = &s->capture;

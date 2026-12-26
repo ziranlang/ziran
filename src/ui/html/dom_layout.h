@@ -15,7 +15,7 @@ typedef struct {
   double widest, margin;      /* the margin below the last block */
   double baseline;            /* of the last line */
   size_t first;               /* the first box of the line */
-  int begun, open, wraps, align;
+  int begun, open, wraps, align, rtl;
   double space;
 } Flow;
 
@@ -168,6 +168,8 @@ static void shift_boxes(size_t from, size_t to, double x, double y) {
   }
 }
 
+#include "dom_bidi.h"
+
 /* Puts the boxes of the line on its baseline, or where they want to be. */
 static void align_line(const Flow *flow, double height) {
   double offset = flow->align ? fmax(0, flow->width - flow->run) * flow->align / 2 : 0;
@@ -205,6 +207,7 @@ static void align_line(const Flow *flow, double height) {
 static void end_line(Flow *flow) {
   double height = fmax(flow->up + flow->down, flow->tall);
   if (flow->run > 0 || height > 0) {
+    bidi_line(flow);
     align_line(flow, height);
     flow->widest = fmax(flow->widest, flow->left + flow->run);
     flow->baseline = flow->top + flow->up;
@@ -277,10 +280,10 @@ static double advance_text(cairo_t *cr, const char *str) {
 static void text_stop(size_t offset, double x) {
   page.stops =
       page_grow(page.stops, page.stop_count, &page.stop_room, sizeof *page.stops);
-  page.stops[page.stop_count++] = (struct TextStop){offset, x};
+  page.stops[page.stop_count++] = (struct TextStop){offset, x, ' '};
 }
 
-#include "dom_bidi.h"
+#include "dom_shape.h"
 
 /* Keep one box per line of a Text node. Its stops move with that box through
  * baseline alignment, centering, scrolling and ancestor placement. */
@@ -299,25 +302,27 @@ static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
   raster.font_extents(cr, &font);
   double blank_width = advance_text(cr, " ");
   flow->wraps = style_is(r, node, "text-wrap-mode", "wrap");
-  const char *at = text->html.data, *end = at + text->html.data_length;
-  size_t offset = 0, slot = SIZE_MAX, first_box = page.box_count;
-  while (at < end) {
-    if (*at == '\n' && lines) {
+  hb_font_t *font_face = shape_font(cr, font_size_of(r, node, NULL));
+  ZxValue value = text_content(r, text);
+  ZxRoots roots = {r->roots, &value, 1};
+  r->roots = &roots;
+  const uint16_t *units = value.heap->text;
+  size_t end = value.heap->length, offset = 0, slot = SIZE_MAX;
+  while (offset < end) {
+    if (units[offset] == '\n' && lines) {
       in_line(r, flow, 0, up, down, 0);
       end_line(flow);
-      at++;
       offset++;
       continue;
     }
-    if (css_blank(*at) && !keeps) {
+    if ((units[offset] < 128 && css_blank(units[offset])) && !keeps) {
       if (flow->run > 0) {
         flow->space = blank_width;
       }
-      at++;
       offset++;
       continue;
     }
-    int blank = css_blank(*at);
+    int blank = (units[offset] < 128 && css_blank(units[offset]));
     size_t first_stop = page.stop_count;
     double width = 0, before = flow->space;
     /* Only the first collapsed space advances. Retain the other DOM
@@ -330,16 +335,13 @@ static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
     }
     size_t word_start = page.stop_count;
     text_stop(offset, 0);
+    size_t start = offset;
     do {
-      char glyph[5] = {0};
-      size_t n = 0;
-      do {
-        glyph[n++] = *at++;
-      } while (at < end && n < 4 && (*at & 0xc0) == 0x80);
-      width += advance_text(cr, glyph);
-      offset += n == 4 ? 2 : 1;
-      text_stop(offset, width);
-    } while (at < end && css_blank(*at) == blank && *at != '\n');
+      offset++;
+    } while (offset < end &&
+             (units[offset] < 128 && css_blank(units[offset])) == blank &&
+             units[offset] != '\n');
+    width = shape_word(font_face, units, start, offset, 1);
     flow->space = 0;
     double top = flow->top;
     in_line(r, flow, before + width, up, down, 1);
@@ -374,9 +376,8 @@ static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
   }
   raster.destroy(cr);
   flow->wraps = wraps;
-  if (first_box < page.box_count) {
-    text_runs(r, node, text, first_box);
-  }
+  shaper.font_destroy(font_face);
+  r->roots = roots.parent;
 }
 
 /* Remembers a box that its container places after everything else. */
@@ -648,18 +649,17 @@ static double text_width(ZxRuntime *r, Node *text, Node *node, int least) {
   if (!cr) {
     return 0;
   }
-  char *bytes = zx_to_utf8(r, words);
+  hb_font_t *face = shape_font(cr, font_size_of(r, node, NULL));
   double longest = 0;
   int split = least && !style_is(r, node, "text-wrap-mode", "nowrap");
-  for (char *word = bytes; word;) {
-    char *gap = split ? strchr(word, ' ') : NULL;
-    if (gap) {
-      *gap++ = 0;
+  size_t start = 0;
+  for (size_t i = 0; i <= words.heap->length; i++) {
+    if (i == words.heap->length || (split && words.heap->text[i] == ' ')) {
+      longest = fmax(longest, shape_word(face, words.heap->text, start, i, 0));
+      start = i + 1;
     }
-    longest = fmax(longest, advance_text(cr, word));
-    word = gap;
   }
-  free(bytes);
+  shaper.font_destroy(face);
   raster.destroy(cr);
   return longest;
 }
@@ -787,6 +787,7 @@ static size_t lay_out(ZxRuntime *r, Node *node, double x, double y, double avail
                .width = fmax(0, box.width - edges(&box, 1)),
                .height = isfinite(auto_height) ? auto_height - around : NAN,
                .wraps = 1,
+               .rtl = rtl,
                .first = page.box_count,
                .align =
                    token_in("center -webkit-center -internal-center", align) ? 1

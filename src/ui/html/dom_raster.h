@@ -9,7 +9,7 @@
   X(image_surface_create) X(image_surface_get_data) X(image_surface_get_stride) \
   X(surface_status) X(surface_destroy) X(surface_flush) X(surface_mark_dirty) \
   X(surface_write_to_png_stream) X(create) X(destroy) X(status) X(save) \
-  X(restore) X(get_matrix) X(set_matrix) X(transform) X(translate) X(scale) \
+  X(restore) X(get_scaled_font) X(get_matrix) X(set_matrix) X(transform) X(translate) X(scale) \
   X(rotate) X(identity_matrix) X(set_operator) X(set_source_rgba) \
   X(set_source_surface) X(get_source) X(pattern_set_filter) X(paint) \
   X(paint_with_alpha) X(new_path) X(append_path) X(copy_path) X(path_destroy) \

@@ -336,6 +336,40 @@ export function main() {
     r.setEnd(host.firstChild, 8);
     fragments(r);
   }
+  for (const dir of ["ltr", "rtl"]) {
+    host.dir = dir;
+    for (const markup of [
+      "<span>אב</span><span>גד</span>",
+      "<span>ab</span><span>אב</span><span>cd</span>",
+      "<span>אב</span><span>cd</span><span>גד</span>"
+    ]) {
+      host.innerHTML = markup;
+      r.selectNodeContents(host);
+      fragments(r);
+      const startSpan = host.firstChild;
+      const startBox = startSpan.getBoundingClientRect();
+      const position = document.caretPositionFromPoint(
+        startBox.left + startBox.width / 2,
+        startBox.top + 8
+      );
+      print([position.offsetNode === startSpan.firstChild, position.offset].join("|"));
+    }
+  }
+  host.dir = "auto";
+  host.style.fontFamily = "DejaVu Sans";
+  for (const word of ["سلام", "مرحبا", "éx", "office", "AV"]) {
+    host.textContent = word;
+    r.selectNodeContents(host.firstChild);
+    fragments(r);
+    const advances = [];
+    for (let index = 0; index < word.length; index++) {
+      r.setStart(host.firstChild, index);
+      r.setEnd(host.firstChild, index + 1);
+      const glyph = r.getBoundingClientRect();
+      advances.push([Math.round(glyph.left), Math.round(glyph.width)].join(","));
+    }
+    print(advances.join("|"));
+  }
   host.remove();
   r.selectNodeContents(runText);
   print([r.getClientRects().length, r.getBoundingClientRect().height].join("|"));

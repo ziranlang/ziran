@@ -5,6 +5,7 @@ import runpy
 import tempfile
 import unittest
 from test_sources import GraphicalSources
+from test_ui_headers import ModuleHeaders
 
 ROOT = Path(__file__).resolve().parents[2]
 layout = runpy.run_path(ROOT / 'tools/check-repository-layout.py')

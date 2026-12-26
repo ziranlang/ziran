@@ -109,11 +109,11 @@ static void render(X11GpuView *view, int late) {
   view->force = view->queued = 0;
   take_discards(view, &discard, &discards);
   pthread_mutex_unlock(&view->lock);
-  destroy_scenes(discard, discards);
   char error[256] = "";
   int result = 0;
   if (failed) {
     gpu_scene_destroy(next);
+    destroy_scenes(discard, discards);
     return;
   }
   if (!view->renderer) {
@@ -136,13 +136,6 @@ static void render(X11GpuView *view, int late) {
       snprintf(error, sizeof error, "%s", gpu_renderer_error(view->renderer));
       gpu_renderer_forget(view->renderer);
     }
-    if (next) {
-      gpu_scene_destroy(view->scene);
-      view->scene = next;
-      gpu_renderer_sweep(view->renderer);
-    }
-    zx_executor_alarm(view->executor, gpu_pace_next(&view->pace, view->scene, &hold),
-                      late_render, view);
     int damage[4];
     if (result > 0 &&
         !x11_gpu_present_region(
@@ -150,6 +143,18 @@ static void render(X11GpuView *view, int late) {
             error, sizeof error)) {
       result = -1;
     }
+  }
+  /* Submit the visible frame before releasing old tiles. Drop discarded
+   * references before sweeping so they don't linger until another draw. */
+  destroy_scenes(discard, discards);
+  if (view->renderer) {
+    if (next) {
+      gpu_scene_destroy(view->scene);
+      view->scene = next;
+      gpu_renderer_sweep(view->renderer);
+    }
+    zx_executor_alarm(view->executor, gpu_pace_next(&view->pace, view->scene, &hold),
+                      late_render, view);
   }
   if (result < 0) {
     pthread_mutex_lock(&view->lock);

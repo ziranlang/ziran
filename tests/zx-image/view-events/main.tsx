@@ -41,6 +41,7 @@ export default (
       <dialog
         id="dialog"
         open={dialog.value}
+        closedby="any"
         style="width:300px;height:200px;background:#eeeeff"
         onCancel={() => {
           log("cancel", 1);

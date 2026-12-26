@@ -1,4 +1,4 @@
-"""Compare C99 math and libc calls with the NDK's x86-64 static implementations."""
+"""Compare C99 calls with the static NDK implementations on each measured ABI."""
 
 from hashlib import sha256
 import math
@@ -9,17 +9,12 @@ from statistics import median
 import struct
 import subprocess
 import tempfile
-from time import perf_counter_ns
+
+import ndk_conversions as conversions
+import ndk_targets as targets
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-ABI = 'x86_64-linux-android'
-BUILTINS = 'lib/clang/19/lib/linux/libclang_rt.builtins-x86_64-android.a'
-ARCHIVES = {
-    'libm.a': '738000a19883f89e0e6767090625532e89d876487414eeb77f7d454d1dbe5d65',
-    'libc.a': 'be982fead4075f4bfc5c545696e551d8c19a838a6ed5697f350169362be302aa',
-    Path(BUILTINS).name: '82419d3e4735288342b2042c7418c3f49e352a721f43ce3966918a835580326a',
-}
 COMPILER = ROOT / 'build/ziran-compile'
 RUNNER = ROOT / 'build/ziran-run'
 
@@ -74,25 +69,40 @@ def libc_cases():
                      'wcsstr(wide, L"") == wide']
 
 
-LIBC = dict(libc_cases())
+LIBC = {**dict(libc_cases()), **conversions.MEMORY, **conversions.NUMBERS,
+        **conversions.MULTIBYTE, **conversions.WIDE, **conversions.STATEFUL}
 
 
 def libc_statement(name, expression):
+    if name in conversions.STATEFUL:
+        return conversions.state_statement(name, expression)
+    if name in conversions.NUMBERS:
+        return conversions.number_statement(name, expression)
+    if name in conversions.MULTIBYTE:
+        return conversions.mb_statement(name, expression)
     wide = name.startswith('w')
     text = 'wide' if wide else 'text'
     kind, literal = ('wchar_t', 'L') if wide else ('char', '')
     if not name.startswith(('str', 'mem', 'wcs', 'wmem')):
         return f'  emit({expression});'
     declare = f'{kind} {text}[12] = {literal}"abrba";'
+    if name.endswith('xfrm'):
+        return (f'  {{ {declare} emit({expression}); '
+                f'for (int i = 0; i < 12; i++) emit({text}[i]); }}')
     if width(name) == 13:
         # Include the returned pointer, terminator, padding and untouched tail.
-        return (f'  {{ {declare} emit({expression} == {text}); '
+        dest = expression.split('(', 1)[1].split(',', 1)[0]
+        return (f'  {{ {declare} emit({expression} == {dest}); '
                 f'for (int i = 0; i < 12; i++) emit({text}[i]); }}')
     return f'  {{ {declare} emit({expression}); }}'
 
 
 def width(name):
-    if name in LIBC and name.endswith(('cpy', 'cat', 'set')):
+    if name in conversions.NUMBERS and not name.startswith('ato'):
+        return 2
+    if name in conversions.MULTIBYTE:
+        return conversions.mb_width(name)
+    if name in LIBC and name.endswith(('cpy', 'cat', 'set', 'move', 'xfrm')):
         return 13
     return 2 if name in MULTI else 1
 
@@ -129,6 +139,8 @@ def cases():
         yield name, [check.replace('@', value) for value in (MODES if name.endswith('round') else FLAGS)], 0
     for name in NEIGHBORS:
         yield name, [f'{name}({args})' for args in ('1.0, 2.0', '1.0, 0.0', '-1.5, -2.0', '-1.5, 0.0')], 0
+    for name, expressions in conversions.NANS.items():
+        yield name, expressions, 0
     for name, expressions in LIBC.items():
         yield name, expressions, 0
     # Dyadic inputs are represented exactly at all three precisions. Compare
@@ -159,11 +171,12 @@ def cases():
 def program():
     lines = ['#include <math.h>', '#include <complex.h>', '#include <stdio.h>',
              '#include <fenv.h>', '#include <inttypes.h>', '#include <stdlib.h>',
-             '#include <string.h>', '#include <wchar.h>',
+             '#include <string.h>', '#include <wchar.h>', '#include <wctype.h>',
              # Bionic's ctype.h defines static inlines. Request the real
              # external functions and require relocations for every call.
              '#ifdef __ANDROID__', *[f'extern int {name}(int);' for name in CTYPE],
              '#else', '#include <ctype.h>', '#endif',
+             'static int compare_int(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }',
              'static int sign(int n) { return (n > 0) - (n < 0); }',
              'static void emit(double x) {',
              '  union { double value; unsigned words[2]; } u;',
@@ -180,7 +193,7 @@ def program():
                              'if (feholdexcept(&saved)) return 1; '
                              f'int ok = {arg}; '
                              'if (fesetenv(&saved)) return 1; emit(ok); }')
-            elif name in NEIGHBORS:
+            elif name in NEIGHBORS or name in conversions.NANS:
                 lines.append(f'  emit({arg});')
             elif name in LIBC:
                 lines.append(libc_statement(name, arg))
@@ -203,47 +216,6 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def reference(tools, archive, source, directory):
-    # The .so files in the sysroot are link stubs. Resolve every tested call
-    # from NDK archives before adding Linux process startup and stdout support.
-    obj = directory / 'calls.o'
-    resolved = directory / 'resolved.o'
-    executable = directory / 'reference'
-    command(tools / 'bin/clang', '--target=' + ABI + '35', '-std=c99', '-O2',
-            '-fno-builtin', '-c', source, '-o', obj)
-    # Extract the exact defining members, leaving process startup and stack
-    # protection to the host. Double ldexp is a libc export on this ABI.
-    libc = archive.with_name('libc.a')
-    symbols_by_member = command(tools / 'bin/llvm-nm', '-A', '--defined-only', libc)
-    members = {}
-    for line in symbols_by_member.splitlines():
-        path, _, tail = line.rpartition(':')
-        fields = tail.split()
-        if len(fields) == 3 and fields[1] == 'T' and (fields[2] in LIBC or fields[2] == 'ldexp'):
-            members[fields[2]] = path.rsplit(':', 1)[1]
-    if set(members) != {*LIBC, 'ldexp'}:
-        raise ValueError('Missing NDK libc archive members')
-    # memcmp uses cache-size data from the NDK. Discard unrelated init functions.
-    objects = sorted({*members.values(), 'libc_init_common.o'})
-    subprocess.run([tools / 'bin/llvm-ar', 'x', libc, *objects], cwd=directory, check=True)
-    command(tools / 'bin/ld.lld', '-r', '--gc-sections', '-u', 'main', obj, *[directory / name for name in objects],
-            archive, tools / BUILTINS, '-o', resolved)
-
-    def symbols(file, flag):
-        return set(command(tools / 'bin/llvm-nm', '--format=just-symbols', flag, file).splitlines())
-
-    expected = {name for name, _, _ in cases()}
-    calls = symbols(obj, '--undefined-only')
-    definitions = symbols(resolved, '--defined-only')
-    if expected - (calls & definitions):
-        raise ValueError(f'Missing NDK calls: {sorted(expected - (calls & definitions))}')
-    unresolved = symbols(resolved, '--undefined-only') - {'printf', '__stack_chk_fail'}
-    if unresolved:
-        raise ValueError(f'Unexpected host dependencies: {sorted(unresolved)}')
-    command('cc', resolved, '-o', executable)
-    return executable
-
-
 def parse(output):
     rows = output.splitlines()
     if len(rows) != len(list(cases())):
@@ -258,7 +230,7 @@ def parse(output):
     return result
 
 
-def compare(inventory, outputs):
+def compare(inventory, outputs, abi):
     checks = {}
     for name, args, tolerance in cases():
         expected = outputs['reference'][name]
@@ -267,7 +239,11 @@ def compare(inventory, outputs):
             raise ValueError(f'Invalid NDK reference for {name}')
         if name in FENV and any(value != 1 for value in expected):
             raise ValueError(f'Unexpected NDK environment result for {name}: {expected}')
-        if name in LIBC and (width(name) == 13 or ' == ' in args[0]):
+        if name in conversions.STATEFUL and any(value != 1 for value in expected):
+            raise ValueError(f'Invalid NDK postcondition for {name}')
+        if name in conversions.NANS and any(value != 1 for value in expected):
+            raise ValueError(f'Invalid NaN classification from {name}')
+        if name in LIBC and ((width(name) == 13 and not name.endswith('xfrm')) or ' == ' in args[0]):
             if any(value != 1 for value in expected[::width(name)]):
                 raise ValueError(f'Unexpected NDK pointer result for {name}')
         results = {}
@@ -285,60 +261,76 @@ def compare(inventory, outputs):
         group, symbol = entry.split(':', 1)
         name = symbol.split('@@', 1)[0]
         lib = 'libc.so' if name == 'ldexp' or name in LIBC else 'libm.so'
-        check = checks.pop(name, None) if group == f'{ABI}/{lib}' else None
+        check = checks.pop(name, None) if group == f'{abi}/{lib}' else None
         rows.append(dict(id=entry, **(check or {'status': 'untested'})))
     if checks or len(rows) != inventory['total']:
         raise ValueError(f'NDK cases disagree with pinned inventory: {sorted(checks)}')
     return rows
 
 
-def measure(inventory, samples=0):
+def compare_targets(inventory, outputs, abis):
+    # The same ZX image and native program must match every measured reference.
+    # Keep results separate, including any host-dependent last-bit differences.
+    tests = {abi: compare(inventory, dict(reference=outputs[abi], zx=outputs['zx'],
+                                         native=outputs['native']), abi) for abi in abis}
+    rows = []
+    for index, entry in enumerate(inventory['symbols']):
+        abi = entry.split('/', 1)[0]
+        rows.append(tests[abi][index] if abi in tests else dict(id=entry, status='untested'))
+    return rows
+
+
+def measure(inventory, samples=0, moto=False):
     if platform.system() != 'Linux' or platform.machine() != 'x86_64':
-        raise RuntimeError('NDK behavior requires a Linux x86-64 host')
+        raise RuntimeError('NDK behavior requires a Linux x86-64 host with IA32 execution')
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     release = inventory['version'].split()[0]
     tools = sdk / 'ndk' / release / 'toolchains/llvm/prebuilt/linux-x86_64'
-    archive = tools / 'sysroot/usr/lib' / ABI / 'libm.a'
+    abis = [*targets.HOST]
+    if moto:
+        abis.append(targets.ARM)
     command('make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run')
     headers = ROOT / 'src/compiler/frontends/c99/include'
-    inputs = [archive, archive.with_name('libc.a'), tools / BUILTINS, COMPILER, RUNNER,
-              Path(__file__), HERE / 'native.py', *[headers / name for name in (
-                  'math.h', 'complex.h', 'fenv.h', 'inttypes.h', 'stdlib.h', 'ctype.h',
-                  'wchar.h', 'string.h', '__string_ops.h')]]
-    before = {p.name: digest(p) for p in inputs}
-    if any(before[name] != digest for name, digest in ARCHIVES.items()):
-        raise ValueError('NDK archive differs from the pinned implementation')
-    with tempfile.TemporaryDirectory(prefix='ndk-math-') as scratch:
+    inputs = [COMPILER, RUNNER, Path(__file__), HERE / 'native.py', HERE / 'ndk_targets.py',
+              HERE / 'ndk_conversions.py', *sorted(headers.glob('*.h'))]
+
+    def fingerprint():
+        hashes = {p.name: digest(p) for p in inputs}
+        for abi in abis:
+            archives = {p.name: digest(p) for p in targets.archives(tools, abi)}
+            if archives != targets.ARCHIVES[abi]:
+                raise ValueError(f'{abi} NDK archives differ from the pinned implementation')
+            hashes[abi] = archives
+        return hashes
+
+    before = fingerprint()
+    with tempfile.TemporaryDirectory(prefix='ndk-api-') as scratch:
         directory = Path(scratch)
         source, image, binary = (directory / f'calls{ext}' for ext in ('.c', '.zx', ''))
         source.write_text(program())
-        oracle = reference(tools, archive, source, directory)
+        names = {name for name, _, _ in cases()}
+        references = {abi: targets.build(tools, abi, source, names) for abi in abis}
         command(COMPILER, 'source', source, '-o', image)
         command(COMPILER, 'build', image, '--target', 'native', '-o', binary)
-        commands = {'reference': [oracle], 'zx': [RUNNER, image], 'native': [binary]}
-        outputs = {key: parse(command(*args)) for key, args in commands.items()}
-        rows = compare(inventory, outputs)
-        timings = {key: [] for key in commands}
-        order = list(commands)
-        for _ in range(samples):
-            for key in order:
-                start = perf_counter_ns()
-                output = command(*commands[key])
-                elapsed = perf_counter_ns() - start
-                if parse(output) != outputs[key]:
-                    raise ValueError(f'Non-repeatable output from {key}')
-                timings[key].append(elapsed)
-            order = order[1:] + order[:1]
-        if before != {p.name: digest(p) for p in inputs}:
+        raw, timings = targets.host_runs(references, RUNNER, image, binary, samples)
+        device = None
+        if moto:
+            phone, elapsed, device = targets.moto_runs(references[targets.ARM], samples)
+            raw.update(phone)
+            timings.update(elapsed)
+        outputs = {key: parse(text) for key, text in raw.items()}
+        rows = compare_targets(inventory, outputs, abis)
+        if before != fingerprint():
             raise ValueError('NDK inputs changed during measurement')
-        artifacts = {p.name: digest(p) for p in (source, oracle, image, binary)}
+        artifacts = {p.name: digest(p) for p in (source, image, binary, *references.values())}
     passed = sum(row['status'] == 'pass' for row in rows)
     failed = sum(row['status'] == 'fail' for row in rows)
     report = {key: value for key, value in inventory.items() if key != 'symbols'}
     report.update(verified=passed, failed=failed, untested=len(rows) - passed - failed,
                   missing=len(rows) - passed, results=rows, inputs=before, artifacts=artifacts,
-                  scope='Linux host, x86_64 NDK static libm and libc. Finite math results converted to double. '
-                        'No Android device, dynamic linking or other ABIs measured.')
+                  abis=abis, device=device,
+                  scope='Static API 35 NDK references on matching physical CPUs compared with ZX and '
+                        'native execution on Linux x86-64. No dynamic linking or OS API compatibility claim.')
     if samples and not failed:
         report['benchmark'] = dict(samples_ns=timings, median_ns={k: median(v) for k, v in timings.items()})
     return report

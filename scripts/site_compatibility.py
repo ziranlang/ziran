@@ -51,7 +51,7 @@ def native_report(key, label, total, scope, *, card, tag, scorecard, page):
     import site_windows
 
     adapter, description = {
-        'android-ndk': (site_ndk, 'Measured Android NDK math and libc behavior on x86-64.'),
+        'android-ndk': (site_ndk, 'Measured Android NDK math and libc behavior by CPU architecture.'),
         'windows': (site_windows, 'Measured Direct2D and DirectWrite behavior against recorded Windows results.'),
     }[key]
     report = adapter.read_report()

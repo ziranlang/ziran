@@ -1,13 +1,22 @@
 # Android NDK behavior
 
 Run `npm run coverage:android-ndk -- --report "$TMPDIR/ndk.json"` on Linux x86-64.
-`--inventory-only` still checks the pinned symbols without compiling or awarding credit.
+Both x86 ABIs execute natively. Run on a host with IA32 support and unprivileged
+user and PID namespaces. A private PID namespace keeps 32-bit Bionic process IDs
+below 65,536 without changing host settings. No emulator is used.
+
+After coordinating access to the shared Moto, add `--moto` for the ARMv7
+reference. The runner locks the phone, verifies its serial and ABI, checks the
+uploaded executable hash, runs it in `/data/local/tmp` and verifies removal.
+The Moto runs Android API 28. The statically linked NDK code targets API 35.
+The test exercises that static code and makes no claim about Android 35 OS
+services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
 The reference uses r28c Clang targeting API 35 with builtins disabled. The harness
 checks each unresolved call in the original object and its definition after linking
 against the pinned static NDK archives. Bionic provides `ldexp` in libc and the
-remaining tested math functions in libm. Linux provides startup and stdout. The SDK's
+remaining tested math functions in libm. Bionic supplies startup and stdout. The SDK's
 shared objects are link stubs and never supply reference behavior.
 
 The libc checks cover ASCII classification, case conversion, integer arithmetic,
@@ -16,6 +25,11 @@ values and comparisons by sign. String writes check the returned pointer and
 all 12 destination elements, including padding and the untouched tail. `text`
 and `wide` start each case with `abrba` followed by seven zero elements. The
 reference calls exported ctype functions directly to bypass header inlining.
+
+Number parsing checks both the value and the first unconsumed character.
+UTF-8 cases check converted bytes, wide values, lengths and incomplete state.
+Additional probes check overlapping moves, tokenization, sorting, searches,
+heap writes, zero initialization and preservation across reallocation.
 
 The floating-point environment probes check rounding mode selection and
 restoration plus explicit exception flags, including clearing a subset and
@@ -31,11 +45,14 @@ and `frexp` it checks both the return value and output argument. Both must agree
 with the reference on signs, including zero, and within relative tolerance 2e-6
 for float or 2e-13 otherwise. Long double is compared after conversion to double.
 The check covers these finite values only. It cannot establish dynamic binding,
-full long double precision, device behavior or compatibility with another ABI.
+full long double precision or compatibility with unmeasured ABIs.
 
 `python3 tests/benchmarks/coverage/android_ndk.py` saves nine launch-to-exit
 samples per executor under `tests/benchmarks/coverage`. The launch order rotates
 and every result must reproduce the validated warmup. This measures the entire
 program including output, with compilation excluded. Pass
-`--report site/assets/android-ndk-coverage.json` to save the matching behavior
-evidence from the same build and warmup.
+`--moto --report site/assets/android-ndk-coverage.json` for the three-ABI
+measurement and the matching behavior evidence from the timed build. The host
+rotates the two references and both ZX executors inside the namespace. The
+separate ARMv7 samples include USB ADB transport. Compare those timings only
+with other measurements using the same transport.

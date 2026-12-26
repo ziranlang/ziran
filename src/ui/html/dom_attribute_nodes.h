@@ -2,7 +2,7 @@
  * classes Attr and NamedNodeMap. */
 
 /* What an Attr keeps. */
-enum { ATTR_OWNER, ATTR_NAME, ATTR_VALUE, ATTR_PARTS };
+enum { ATTR_OWNER, ATTR_NAME, ATTR_VALUE, ATTR_SPACE, ATTR_PARTS };
 
 static const HtmlAttribute *find_attribute(Node *node, const char *name) {
   int fold = folds_names(node);
@@ -46,22 +46,11 @@ static const char *attribute_namespace(Node *node, const char *name,
   return space;
 }
 
-static const HtmlAttribute *find_attribute_in(Node *node, const char *space,
-                                              const char *local) {
-  for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
-    const char *name;
-    if (same_text(attribute_namespace(node, a->name, &name), space) &&
-        !strcmp(name, local)) {
-      return a;
-    }
-  }
-  return NULL;
-}
-
 static ZxValue attr_access(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
-static ZxValue attr_new(ZxRuntime *r, Node *owner, ZxValue name, ZxValue value) {
-  ZxValue state[ATTR_PARTS] = {handle(owner), name, value};
+static ZxValue attr_new(ZxRuntime *r, Node *owner, ZxValue name, ZxValue value,
+                        ZxValue space) {
+  ZxValue state[ATTR_PARTS] = {handle(owner), name, value, space};
   return zx_userdata(r, &list_classes[ATTRIBUTE], NULL,
                      zx_native_closure(r, attr_access, state, ATTR_PARTS));
 }
@@ -78,9 +67,26 @@ static ZxValue attr_of(ZxRuntime *r, Node *node, const char *name) {
       return known->items[i];
     }
   }
-  ZxValue attr = attr_new(r, node, key, zx_void());
+  const char *local;
+  ZxValue space = text_or_null(r, attribute_namespace(node, name, &local));
+  ZxValue attr = attr_new(r, node, key, zx_void(), space);
   push(r, node->attributes, attr);
   return attr;
+}
+
+/* A qualified name does not determine its namespace. Bind the supplied URI
+ * to the Attr so it survives detachment, adoption and ancestor changes. */
+static const HtmlAttribute *find_attribute_in(ZxRuntime *r, Node *node,
+                                              const char *space, const char *local) {
+  ZxValue uri = text_or_null(r, space);
+  for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
+    const char *colon = space ? strchr(a->name, ':') : NULL;
+    if (!strcmp(colon ? colon + 1 : a->name, local) &&
+        zx_same_value(list_state(attr_of(r, node, a->name))[ATTR_SPACE], uri)) {
+      return a;
+    }
+  }
+  return NULL;
 }
 
 /* NODE has lost the attribute NAME: its object goes on alone with the last value. */
@@ -126,8 +132,9 @@ static ZxValue attr_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (token_in("name nodeName", key)) {
     result = state[ATTR_NAME];
   } else if (token_in("localName prefix namespaceURI", key)) {
-    const char *local, *space = attribute_namespace(owner, name, &local);
-    result = !strcmp(key, "namespaceURI") ? text_or_null(r, space)
+    const char *colon = state[ATTR_SPACE].type == ZX_STRING ? strchr(name, ':') : NULL;
+    const char *local = colon ? colon + 1 : name;
+    result = !strcmp(key, "namespaceURI") ? state[ATTR_SPACE]
              : !strcmp(key, "localName")  ? zx_utf8(r, local)
              : local == name              ? zx_null()
                              : zx_utf8_bytes(r, name, (size_t)(local - name - 1));
@@ -265,7 +272,8 @@ static void set_attribute_in(ZxRuntime *r, Node *node, const ZxValue *args) {
     free(name);
     failed(r, "NamespaceError", type, method, why);
   }
-  const HtmlAttribute *old = find_attribute_in(node, space, colon ? colon + 1 : name);
+  const HtmlAttribute *old =
+      find_attribute_in(r, node, space, colon ? colon + 1 : name);
   if (!old && folds_names(node) && strpbrk(name, "ABCDEFGHIJKLMNOPQRSTUVWXYZ")) {
     /* Only this way can the name have capital letters. */
     char *value = zx_to_utf8(r, zx_text(r, args[2]));
@@ -273,8 +281,17 @@ static void set_attribute_in(ZxRuntime *r, Node *node, const ZxValue *args) {
     free(value);
     mutation_attribute(r, node, name, zx_null());
   } else {
-    store_attribute(r, node, old ? old->name : name, zx_text(r, args[2]), 0);
+    if (old) {
+      char *existing = strdup(old->name);
+      if (!existing) {
+        zx_error("out of memory");
+      }
+      free(name);
+      name = existing;
+    }
+    store_attribute(r, node, name, zx_text(r, args[2]), 0);
   }
+  list_state(attr_of(r, node, name))[ATTR_SPACE] = text_or_null(r, space);
   free(given);
   free(name);
 }
@@ -349,7 +366,7 @@ static ZxValue attributes_method(ZxRuntime *r, ZxValue map, const char *name,
   char *space =
       spaced && args[0].type != ZX_NULL ? zx_to_utf8(r, zx_text(r, args[0])) : NULL;
   const HtmlAttribute *a =
-      spaced ? find_attribute_in(node, space && *space ? space : NULL, key)
+      spaced ? find_attribute_in(r, node, space && *space ? space : NULL, key)
              : find_attribute(node, key);
   char why[200];
   snprintf(why, sizeof why, "No item with name '%.100s' was found.", key);
@@ -362,7 +379,8 @@ static ZxValue attributes_method(ZxRuntime *r, ZxValue map, const char *name,
 }
 
 static ZxValue attr_copy(ZxRuntime *r, ZxValue attr) {
-  return attr_new(r, NULL, list_state(attr)[ATTR_NAME], field(r, attr, "value"));
+  return attr_new(r, NULL, list_state(attr)[ATTR_NAME], field(r, attr, "value"),
+                  list_state(attr)[ATTR_SPACE]);
 }
 
 /* The methods that an Attr has from Node. */
@@ -399,9 +417,18 @@ static ZxValue create_attr(ZxRuntime *r, Node *document, const char *method,
   need_arguments(r, "Document", method, count, spaced ? 2 : 1);
   char *name = attribute_name(r, args[spaced], "Document", method);
   ZxValue key = zx_utf8(r, name);
+  ZxValue space = spaced && args[0].type != ZX_NULL ? zx_text(r, args[0]) : zx_null();
+  if (space.type == ZX_STRING && !space.heap->length) {
+    space = zx_null();
+  }
+  if (spaced && space.type == ZX_NULL && strchr(name, ':')) {
+    free(name);
+    failed(r, "NamespaceError", "Document", method,
+           "A prefixed name requires a namespace.");
+  }
   free(name);
   return attr_new(r, NULL, spaced || document->xml ? key : zx_text_case(r, key, 0),
-                  zx_utf8(r, ""));
+                  zx_utf8(r, ""), space);
 }
 
 /* The methods of an element that are about its attributes. Returns 0 for others. */
@@ -471,7 +498,7 @@ static int call_attributes(ZxRuntime *r, Node *node, const char *name,
   char *space =
       spaced && args[0].type != ZX_NULL ? zx_to_utf8(r, zx_text(r, args[0])) : NULL;
   const HtmlAttribute *a =
-      spaced ? find_attribute_in(node, space && *space ? space : NULL, key)
+      spaced ? find_attribute_in(r, node, space && *space ? space : NULL, key)
              : find_attribute(node, key);
   free(space);
   free(key);

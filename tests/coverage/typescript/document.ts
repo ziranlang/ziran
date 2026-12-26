@@ -8,6 +8,7 @@ export function documentCases(p: Probes) {
       p.programs[p.programs.length - 1].browser = true;
     }
   }
+  attributeCases(group, tree);
   const nodes: Record<string, string> = {
     appendChild: "print(el.appendChild(a)===a,el.textContent);",
     childNodes: "print(el.childNodes.length,el.childNodes[0]===a);",
@@ -89,5 +90,126 @@ export function documentCases(p: Probes) {
     prototype: "print(Object.getPrototypeOf(t)===Text.prototype);",
     splitText: "const u=t.splitText(1);print(t.data,u.data);",
     wholeText: "print(t.wholeText);"
+  });
+}
+
+function attributeCases(
+  group: (owner: string, setup: string, cases: Record<string, string>) => void,
+  tree: string
+) {
+  const setup = tree + 'el.setAttribute("data-x","one");el.className="foo bar";';
+  group("Element", setup, {
+    attributes: "print(el.attributes.length,el.attributes[0].name);",
+    classList: 'print(el.classList.length,el.classList.contains("foo"));',
+    className: 'print(el.className,el.getAttribute("class"));',
+    closest: 'print(a.closest(".foo")===el,a.closest("section"));',
+    getAttribute: 'print(el.getAttribute("DATA-X"),el.getAttribute("other"));',
+    getAttributeNames: 'print(el.getAttributeNames().join("|"));',
+    getAttributeNode: 'print(el.getAttributeNode("data-x")!.value);',
+    getAttributeNodeNS: 'print(el.getAttributeNodeNS(null,"data-x")!.value);',
+    getAttributeNS: 'print(el.getAttributeNS(null,"data-x"));',
+    getElementsByClassName:
+      'a.className="foo";print(el.getElementsByClassName("foo")[0]===a);',
+    getElementsByTagName: 'print(el.getElementsByTagName("span")[0]===a);',
+    getElementsByTagNameNS: 'print(el.getElementsByTagNameNS("*","span").length);',
+    hasAttribute: 'print(el.hasAttribute("DATA-X"),el.hasAttribute("missing"));',
+    hasAttributeNS:
+      'print(el.hasAttributeNS(null,"data-x"),el.hasAttributeNS("urn:t","data-x"));',
+    hasAttributes: "print(el.hasAttributes(),a.hasAttributes());",
+    id: 'el.id="panel";print(el.getAttribute("id"),el.id);',
+    innerHTML: 'el.innerHTML="<i>bold</i>";print(el.innerHTML,el.textContent);',
+    insertAdjacentElement:
+      'a.insertAdjacentElement("afterend",document.createElement("br"));print(el.innerHTML);',
+    insertAdjacentHTML:
+      'a.insertAdjacentHTML("afterend","<i>!</i>");print(el.innerHTML);',
+    insertAdjacentText: 'a.insertAdjacentText("afterend","!");print(el.innerHTML);',
+    localName: "print(el.localName);",
+    matches: 'print(el.matches("div.foo"),el.matches("span"));',
+    namespaceURI: "print(el.namespaceURI);",
+    outerHTML: "print(a.outerHTML);",
+    ownerDocument: "print(el.ownerDocument===document);",
+    prefix: "print(el.prefix);",
+    prototype: "print(Element.prototype.isPrototypeOf(el));",
+    removeAttribute: 'el.removeAttribute("data-x");print(el.getAttribute("data-x"));',
+    removeAttributeNode:
+      'print(el.removeAttributeNode(el.getAttributeNode("data-x")!).value,el.getAttribute("data-x"));',
+    removeAttributeNS:
+      'el.removeAttributeNS(null,"data-x");print(el.getAttribute("data-x"));',
+    setAttribute: 'el.setAttribute("data-x","two");print(el.getAttribute("data-x"));',
+    setAttributeNS:
+      'el.setAttributeNS("urn:t","p:item","2");print(el.getAttributeNS("urn:t","item"),(el.cloneNode(true) as Element).getAttributeNS("urn:t","item"));',
+    setAttributeNode:
+      'const n=document.createAttribute("title");n.value="note";el.setAttributeNode(n);print(el.title);',
+    setAttributeNodeNS:
+      'const n=document.createAttributeNS("urn:t","p:item");n.value="note";el.setAttributeNodeNS(n);print(el.getAttributeNS("urn:t","item"),(el.cloneNode(true) as Element).getAttributeNS("urn:t","item"));',
+    shadowRoot:
+      'print(el.shadowRoot);const s=el.attachShadow({mode:"open"});print(el.shadowRoot===s);',
+    attachShadow:
+      'const s=el.attachShadow({mode:"closed"});print(s.host===el,el.shadowRoot);',
+    tagName: "print(el.tagName);",
+    textContent: "print(el.textContent);",
+    toggleAttribute:
+      'print(el.toggleAttribute("hidden"),el.toggleAttribute("hidden"));',
+    addEventListener: 'el.addEventListener("click",()=>print("clicked"));el.click();',
+    removeEventListener:
+      'let n=0;const listener=()=>n++;el.addEventListener("click",listener);el.click();el.removeEventListener("click",listener);el.click();print(n);'
+  });
+  group("Attr", setup + 'const n=el.getAttributeNode("data-x")!;', {
+    localName: "print(n.localName);",
+    name: "print(n.name);",
+    namespaceURI: "print(n.namespaceURI);",
+    ownerDocument: "print(n.ownerDocument===document);",
+    ownerElement: "print(n.ownerElement===el);",
+    prefix: "print(n.prefix);",
+    prototype: "print(Object.getPrototypeOf(n)===Attr.prototype);",
+    specified: "print(n.specified);",
+    textContent: "print(n.textContent);",
+    value: 'n.value="changed";print(el.getAttribute("data-x"));'
+  });
+  group("NamedNodeMap", setup + "const m=el.attributes;", {
+    "[Symbol.iterator]": 'print([...m].map(v=>v.name).join("|"));',
+    getNamedItem: 'print(m.getNamedItem("class")!.value);',
+    getNamedItemNS: 'print(m.getNamedItemNS(null,"data-x")!.value);',
+    item: "print(m.item(0)!.name,m.item(9));",
+    length: "print(m.length);",
+    prototype: "print(Object.getPrototypeOf(m)===NamedNodeMap.prototype);",
+    removeNamedItem: 'print(m.removeNamedItem("class").value,m.length);',
+    removeNamedItemNS: 'print(m.removeNamedItemNS(null,"data-x").value,m.length);',
+    setNamedItem:
+      'm.setNamedItem(document.createAttribute("alt"));print(m.length,el.hasAttribute("alt"));',
+    setNamedItemNS:
+      'm.setNamedItemNS(document.createAttributeNS("urn:t","p:item"));print(m.length,el.hasAttributeNS("urn:t","item"));'
+  });
+  group("DOMTokenList", setup + "const c=el.classList;", {
+    "[Symbol.iterator]": 'print([...c].join("|"));',
+    add: 'c.add("bar","baz");print(c.value);',
+    contains: 'print(c.contains("bar"),c.contains("baz"));',
+    entries: 'print([...c.entries()].join("|"));',
+    forEach: "c.forEach((v,k)=>print(k,v));",
+    item: "print(c.item(0),c.item(7));",
+    keys: 'print([...c.keys()].join("|"));',
+    length: "print(c.length);",
+    prototype: "print(Object.getPrototypeOf(c)===DOMTokenList.prototype);",
+    remove: 'c.remove("foo");print(el.className);',
+    replace: 'print(c.replace("foo","ok"),c.value);',
+    toggle: 'print(c.toggle("foo"),c.toggle("new"),c.value);',
+    toString: "print(c.toString());",
+    value: 'c.value="a b";print(c.value,el.className);',
+    values: 'print([...c.values()].join("|"));'
+  });
+  group("NodeList", tree + "const l=el.childNodes;", {
+    "[Symbol.iterator]": "print([...l].length);",
+    entries: "print([...l.entries()][1][1]===b);",
+    forEach: "l.forEach((v,k)=>print(k,v.nodeName));",
+    item: "print(l.item(0)===a,l.item(99));",
+    keys: 'print([...l.keys()].join("|"));',
+    length: "print(l.length);el.removeChild(a);print(l.length);",
+    prototype: "print(Object.getPrototypeOf(l)===NodeList.prototype);",
+    values: "print([...l.values()][1]===b);"
+  });
+  group("HTMLCollectionBase", tree + "const l=el.children;", {
+    "[Symbol.iterator]": "print([...l].length);",
+    item: "print(l.item(0)===a,l.item(99));",
+    length: "print(l.length);el.removeChild(a);print(l.length);"
   });
 }

@@ -57,6 +57,7 @@ export function promises(p: Probes) {
 }
 
 export function errorsAndDisposal(p: Probes) {
+  disposalPrograms(p);
   for (const name of [
     "Error",
     "EvalError",
@@ -139,4 +140,62 @@ export function errorsAndDisposal(p: Probes) {
     "Promise<void>",
     "stack: AsyncDisposableStack"
   );
+}
+
+function disposalPrograms(p: Probes) {
+  p.run(
+    "ErrorConstructor.isError",
+    'print(Error.isError(new Error("x")), Error.isError({name:"Error"}));'
+  );
+  p.run(
+    "PromiseConstructor.try",
+    'print(await Promise.try((x:number)=>x+1, 2)); try { await Promise.try(()=>{throw "failed";}); } catch(e) {print(e);}',
+    undefined,
+    "",
+    true
+  );
+  const init = 'const e=new SuppressedError("outer", "inner", "both");';
+  p.run("SuppressedError", init + "print(e.name,e.message,e instanceof Error);");
+  p.run(
+    "SuppressedErrorConstructor.prototype",
+    init + "print(Object.getPrototypeOf(e)===SuppressedError.prototype);"
+  );
+  for (const key of ["error", "suppressed"]) {
+    p.run(`SuppressedError.${key}`, init + `print(e.${key});`);
+  }
+  for (const async of [false, true]) {
+    const owner = async ? "AsyncDisposableStack" : "DisposableStack";
+    const method = async ? "disposeAsync" : "dispose";
+    const symbol = async ? "asyncDispose" : "dispose";
+    const wait = async ? "await " : "";
+    const close = `${wait}s.${method}();`;
+    const stack = `const s=new ${owner}();`;
+    const callbacks = 's.defer(()=>print("first")); s.defer(()=>print("second"));';
+    const item = `const item={${async ? "async " : ""}[Symbol.${symbol}](){print("released");}};`;
+    const test = (key: string, body: string) =>
+      p.run(`${owner}.${key}`, stack + body, undefined, "", async);
+    p.run(owner, stack + `print(s instanceof ${owner},s.disposed);`);
+    p.run(
+      `${owner}Constructor.prototype`,
+      stack + `print(Object.getPrototypeOf(s)===${owner}.prototype);`
+    );
+    test("adopt", "print(s.adopt(7,n=>print(n+1)));" + close);
+    test("defer", callbacks + close);
+    test("disposed", "print(s.disposed);" + close + "print(s.disposed);");
+    test(
+      "move",
+      callbacks +
+        `const m=s.move();print(s.disposed,m.disposed);${close}${wait}m.${method}();`
+    );
+    test("use", item + "print(s.use(item)===item);" + close);
+    test(method, callbacks + close + close + "print(s.disposed);");
+    test(
+      `[Symbol.${symbol}]`,
+      callbacks + `${wait}s[Symbol.${symbol}]();print(s.disposed);`
+    );
+    test(
+      "[Symbol.toStringTag]",
+      "print(s[Symbol.toStringTag],Object.prototype.toString.call(s));"
+    );
+  }
 }

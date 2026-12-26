@@ -679,7 +679,7 @@ static void sliding_grid_test(void) {
       gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
   assert(s && s->vertex_count == 6 * (Total + 1));
   int allocations = uploads;
-  GLintptr stride = 0;
+  GLint streams[3] = {0};
   for (int row = 0; row <= 40; row += 5) {
     if (row) {
       assert(gpu_scene_move(s, 100 + 20 * row, NULL));
@@ -688,11 +688,15 @@ static void sliding_grid_test(void) {
     assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
     assert(draws - start == Visible + 1 &&
            vertex_bytes == (Visible + 1) * 6 * sizeof(GpuVertex));
-    if (row == 5) {
-      stride = vertex_offset;
-      assert(stride >= vertex_bytes);
+    GLint current;
+    glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &current);
+    int frame = row / 5;
+    if (frame < 3) {
+      assert(current && current != streams[0] && current != streams[1]);
+      streams[frame] = current;
     }
-    assert(uploads == allocations + 1 && vertex_offset == (row / 5 % 3) * stride);
+    assert(current == streams[frame % 3] && vertex_offset == 0);
+    assert(uploads == allocations + (frame < 3 ? frame + 1 : 3));
     pixel(16, 16, 255, 80 * ((row * Columns) % 3), 0);
     pixel(112, 80, 255, 80 * (((row + 2) * Columns + 3) % 3), 0);
   }

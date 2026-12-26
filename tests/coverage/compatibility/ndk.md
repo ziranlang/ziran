@@ -6,8 +6,9 @@ user and PID namespaces. A private PID namespace keeps 32-bit Bionic process IDs
 below 65,536 without changing host settings. No emulator is used.
 
 After coordinating access to the shared Moto, add `--moto` for the ARMv7
-reference. The runner locks the phone, verifies its serial and ABI, checks the
-uploaded executable hash, runs it in `/data/local/tmp` and verifies removal.
+reference. The runner waits up to five minutes for the shared phone lock,
+verifies the serial, ABI and uploaded executable hash, runs the probe in
+`/data/local/tmp` and verifies removal before releasing the lock.
 The Moto runs Android API 28. The statically linked NDK code targets API 35.
 The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
@@ -44,10 +45,21 @@ and daylight saving transitions remain untested.
 Named file checks reopen in append mode, rename the file and remove it while
 reading from an open handle. Bionic uses an isolated working directory and
 ZX uses its in-image file namespace. The capture validates stdout bytes and
-return values, redirects stdin for narrow and wide scans, and checks EOF.
+return values, redirects stdin for narrow and wide scans, clears EOF after a
+short read and checks stderr by reading back a redirected diagnostic. The
+`tmpnam` test checks distinct nonempty names without opening either name.
 It also checks a controlled environment variable, delivery and suppression of
 SIGINT, time output arguments and nondecreasing CPU time. These checks do
 not measure asynchronous signal delivery or clock accuracy.
+
+The four double classification functions bypass Bionic's macros and check
+negative zero, positive and negative finite values, both infinities and NaN.
+The heap probe frees a block and a null pointer, then writes a surviving
+allocation. Seed checks require sixteen in-range draws, a different sequence
+with a different seed and exact replay after reseeding. They do not require
+the two libraries to use the same random number generator. Nonlocal jumps
+must preserve volatile state, map a zero argument to one and return 17 on
+the second jump to the same environment.
 
 The floating-point environment probes check rounding mode selection and
 restoration plus explicit exception flags, including clearing a subset and

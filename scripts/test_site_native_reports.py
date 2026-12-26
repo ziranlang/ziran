@@ -2,6 +2,8 @@
 
 from functools import partial
 import re
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import Mock
 
@@ -49,6 +51,27 @@ class NativeReports(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'Invalid NDK postcondition'):
                     site_ndk.validate(report)
                 row['reference'][-1] = 1
+
+    def test_ndk_process_and_classification_checks(self):
+        report = site_ndk.read_report()
+        rows = {row['id']: row for row in report['results']}
+        for abi in report['abis']:
+            for name in ('isfinite', 'isinf', 'isnan', 'isnormal', 'free', 'rand', 'srand',
+                         'setjmp', 'longjmp', 'stdin', 'stdout', 'stderr', 'tmpnam'):
+                with self.subTest(abi=abi, name=name):
+                    row = rows[f'{abi}/libc.so:{name}@@LIBC']
+                    self.assertEqual(row['status'], 'pass')
+                    self.assertEqual(row['reference'], [1])
+                    for backend in ('zx', 'native'):
+                        self.assertEqual(row['executors'][backend]['values'], [1])
+
+    def test_ndk_lock_survives_the_acquiring_process(self):
+        with tempfile.NamedTemporaryFile() as file:
+            with open(file.name, 'a') as first, open(file.name, 'a') as second:
+                site_ndk.targets.lock_device(first, timeout=0)
+                with self.assertRaises(subprocess.CalledProcessError):
+                    site_ndk.targets.lock_device(second, timeout=0)
+            site_ndk.targets.lock_device(file, timeout=0)
 
     def test_ndk_rejects_incorrect_standard_output(self):
         behavior = site_ndk.behavior

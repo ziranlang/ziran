@@ -1,6 +1,5 @@
 """Build static Android references and measure them on matching physical CPUs."""
 
-import fcntl
 from hashlib import sha256
 import json
 import os
@@ -98,6 +97,14 @@ def host_runs(binaries, runner, image, native, samples):
     return json.loads(result)
 
 
+def lock_device(lock, timeout=300):
+    # Queue on the same open file description used by other Moto tests.
+    # The parent keeps the lock through remote cleanup after flock exits.
+    fd = lock.fileno()
+    subprocess.run(['flock', '--exclusive', '--timeout', str(timeout), str(fd)],
+                   pass_fds=(fd,), check=True)
+
+
 def moto_runs(binary, samples):
     """Use the shared physical Moto only during the explicitly requested probe."""
     serial = 'ZE2223BQZT'
@@ -109,7 +116,7 @@ def moto_runs(binary, samples):
         return subprocess.check_output([*adb, 'shell', *args], text=True, timeout=20).strip()
 
     with (Path.home() / '.cache/harmony/moto.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        lock_device(lock)
         if shell('getprop', 'ro.serialno') != serial or shell('getprop', 'ro.kernel.qemu') == '1':
             raise RuntimeError('Expected the attached Moto e6 play')
         abi = shell('getprop', 'ro.product.cpu.abi')

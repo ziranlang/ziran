@@ -1,0 +1,83 @@
+{
+  "utc": "2026-12-26T03:19:56+00:00",
+  "inputs": {
+    "tests/coverage/numerics/probe.c": "5b3017182fe62db1c92e48102bdeadff80394b1ad82fc18f37c9853a20d47869",
+    "tests/coverage/numerics/run.py": "cf60c9073fce12234677926239ea68392dc266c4e6542d7867f94f06114166ad",
+    "modules/bytes/ieee754.h": "a188a24a730dad58bf1147a89aa2ae85dfd8513216a940e1fdc63b47d7e3b13c",
+    "modules/math/numeric.c": "4adfcd96909834266f7a07c66c3caae8badc003d11e7ddcf327dc1646dbd060e",
+    "modules/math/random.h": "a653cf7c255231a9891d17aca005b6877d9e51d54c50d1ad974bf51c2234e46f",
+    "modules/math/scalar.h": "010f87e4dce8b105e430a9af2c1260971468dd3de11161841e9f7eb1cd36c9ce",
+    "modules/math/decimal.h": "1a09e810766d5dbd61a31f47c56f82cc4809d7a68ab8791c75a0a4fae7eaef8d",
+    "modules/math/bigint.h": "5b315e1ff30989243e31a64034cfb983f1a6f67bf7d22a93f87f5e4d09885330",
+    "modules/math/libm.h": "dba95d7aed2009b7ec366f1e268aacef07d572905ef9616ac2645c57756f59e5",
+    "modules/math/sum.h": "24c708541e1d16e26af9a39af46486925879df4d57a7a4e437b1ad36f9826de1",
+    "modules/math/ziran_math.h": "424bb056ed4016a674705d8dd468f884044d84e76981e22850cff7e60347e3da",
+    "modules/math/ziran_linalg.h": "5e793da5d54a080613e3343432792f01722b11a04aa0625dc84c56bae4f370df",
+    "modules/math/tests/scalar.c": "51d1215dd7cbd8c1d04818af328bfd535def200472417cb40dbd3b80e056efa8",
+    "modules/math/tests/sum.c": "b9d098648667676a7b6ce0232f9427a86379b25070badd614790734d42cd2a42",
+    "modules/math/tests/libm.c": "9831ad23d962ed3b58c613b35e78e40dd62ca1baa1bc8176ff0ef0aeba3ce964"
+  },
+  "numpy": "2.2.4",
+  "mpmath": "1.3.0",
+  "results": {
+    "ieee754": {
+      "binary16 \u00b7 little endian": 65536,
+      "binary16 \u00b7 little endian \u00b7 rounding": 240,
+      "binary16 \u00b7 big endian": 65536,
+      "binary16 \u00b7 big endian \u00b7 rounding": 240,
+      "binary32 \u00b7 little endian": 8206,
+      "binary32 \u00b7 little endian \u00b7 rounding": 240,
+      "binary32 \u00b7 big endian": 8206,
+      "binary32 \u00b7 big endian \u00b7 rounding": 240,
+      "binary64 \u00b7 little endian": 8206,
+      "binary64 \u00b7 big endian": 8206
+    },
+    "libm": {
+      "acos": 256,
+      "acosh": 256,
+      "asin": 256,
+      "asinh": 256,
+      "atan": 256,
+      "atanh": 256,
+      "cbrt": 256,
+      "cos": 256,
+      "cosh": 256,
+      "exp": 256,
+      "expm1": 256,
+      "log": 256,
+      "log10": 256,
+      "log1p": 256,
+      "log2": 256,
+      "sin": 256,
+      "sinh": 256,
+      "tan": 256,
+      "tanh": 256,
+      "atan2": 256,
+      "hypot": 256,
+      "pow": 256
+    },
+    "summation": {
+      "Cancellation": 512,
+      "Subnormal inputs": 512,
+      "Halfway rounding": 512,
+      "Mixed exponents": 512
+    },
+    "number-conversion": {
+      "Decimal to binary64": 25752,
+      "Radix 2, 4, 8, 16 and 32": 2540
+    },
+    "blas": {
+      "Complex matrix \u00d7 column": 18,
+      "Complex matrix product": 18
+    },
+    "lapack": {
+      "Singular values": 36,
+      "Pivoted LU \u00b7 one right-hand side": 18,
+      "Cholesky \u00b7 lower": 36,
+      "Cholesky \u00b7 upper": 36,
+      "Pivoted LU \u00b7 multiple right-hand sides": 18,
+      "Singular system rejected": 6,
+      "Non-positive-definite input rejected": 6
+    }
+  }
+}

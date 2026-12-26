@@ -1,0 +1,79 @@
+/* Native consumers of the SDK headers. No alternate numerical implementation. */
+#include "bytes/ieee754.h"
+#include "math/libm.h"
+#include "math/sum.h"
+#include "math/ziran_linalg.h"
+
+void pack(uint8_t *out, double value, int width, int big) {
+  ziran_pack_float_ordered(out, value, width, big);
+}
+
+double unpack(const uint8_t *in, int width, int big) {
+  return ziran_unpack_float_ordered(in, width, big);
+}
+
+double total(const double *values, int n) {
+  ZiranSum acc;
+  ziran_sum_init(&acc);
+  for (int i = 0; i < n; i++) {
+    if (!ziran_sum_add(&acc, values[i])) {
+      return NAN;
+    }
+  }
+  return ziran_sum_result(&acc, 0);
+}
+
+#define UNARY(f)                                                                       \
+  double probe_##f(double x) {                                                         \
+    return ziran_##f(x);                                                               \
+  }
+#define BINARY(f)                                                                      \
+  double probe_##f(double x, double y) {                                               \
+    return ziran_##f(x, y);                                                            \
+  }
+UNARY(acos)
+UNARY(acosh)
+UNARY(asin)
+UNARY(asinh)
+UNARY(atan)
+UNARY(atanh)
+UNARY(cbrt)
+UNARY(cos)
+UNARY(cosh)
+UNARY(exp)
+UNARY(expm1)
+UNARY(log)
+UNARY(log10)
+UNARY(log1p)
+UNARY(log2)
+UNARY(sin)
+UNARY(sinh)
+UNARY(tan)
+UNARY(tanh)
+BINARY(atan2)
+BINARY(hypot)
+BINARY(pow)
+
+void product(const double complex *a, const double complex *b, double complex *c, int m,
+             int n, int p) {
+  ziran_la_mm(a, b, c, m, n, p);
+}
+
+int solve(double complex *a, double complex *b, int n, int cols) {
+  int pivots[n];
+  double logdet;
+  if (!ziran_la_lu_factor(a, n, pivots, &logdet)) {
+    return 0;
+  }
+  ziran_la_lu_solve(a, n, pivots, b, cols);
+  return 1;
+}
+
+int cholesky(const double complex *a, double complex *out, int n, int upper) {
+  return ziran_la_cholesky(a, n, out, upper);
+}
+
+int singular(const double complex *a, double *out, int m, int n) {
+  double complex work[m * n];
+  return ziran_la_jacobi_svd(a, m, n, out, NULL, NULL, 0, work);
+}

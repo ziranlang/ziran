@@ -14,10 +14,18 @@ python3 -B tests/benchmarks/coverage/run.py "$TMPDIR" --groups itertools --runs 
 
 ## Collections
 
-The [collections comparison](collections.json) runs all 105 observations from
-[the Python collections suite](../../coverage/pylibs/collections.ts). It checks
-live mapping precedence and updates, public wrappers, heap operations and
-bisection against CPython 3.13.5 before measuring each of six ZX clients.
+The [recorded collections comparison](collections.json) measured the earlier
+105 observations. The [current suite](../../coverage/pylibs/collections.ts)
+compares 163 observations across 159 public names with CPython 3.13.5 on each
+of six ZX clients. It exercises live parent mappings, stable sorting, string
+wrappers, heap operations and bisection. The benchmark uses the current suite.
+
+The BSD-3-Clause Python adapters share the existing mapping, iteration, string
+and codec implementations. Python-specific character predicates, line endings,
+translation and formatting are shared with NumPy through the
+[Python string adapter](../../../modules/python-string/UNICODE.md). The reference
+is CPython 3.13.5 under the PSF license. Unicode 15.1 tables supply categories
+and case mappings. The tests sample argument combinations and error behavior.
 
 ```sh
 python3 -B tests/benchmarks/coverage/run.py "$TMPDIR" --groups collections --runs 6 --output "$TMPDIR/collections.json"

@@ -3,6 +3,7 @@ import {
   assign,
   expr,
   field,
+  index,
   invoke,
   list,
   member,
@@ -255,6 +256,38 @@ function userString(k: string, text: string, wrapped: boolean, ...args: Arg[]) {
   );
 }
 
+function userStringPredicates() {
+  const cases = {
+    isalnum: ["café三½", "a b", ""],
+    isalpha: ["αβ三", "AⅢ", ""],
+    isascii: ["AZ\t9", "é", ""],
+    isdecimal: ["٣9", "²", ""],
+    isdigit: ["٣²", "½", ""],
+    isidentifier: ["_π9", "á", "9abc", "x-y", ""],
+    islower: ["α2ß", "A1", "42", ""],
+    isnumeric: ["三Ⅲ½", "A", ""],
+    isprintable: ["a 🦉", "a\nb", " ", ""],
+    isspace: [" \t\n", " a", ""],
+    istitle: ["ǅelta Foo", "FooBAR", "123", ""],
+    isupper: ["ΓΣ9", "Ábc", "2", ""]
+  };
+  return Object.entries(cases).map(([name, texts]) =>
+    probe(
+      "UserString." + name,
+      array(...texts.map((text) => method(col("UserString", text), name)))
+    )
+  );
+}
+
+const fields = expr(
+  '{"name":"ZX","n":7}',
+  '({name:"ZX",n:7})',
+  'table.torecord({name="ZX",n=7})',
+  'zx_props("name","ZX","n",7)'
+);
+const translation = method(d, "maketrans", "a🦉", "éZ", "!");
+const translated = (cp: number) => ({ ...index(result, cp), lua: `result["${cp}"]` });
+
 export const collectionsCases = [
   ...userMappings(),
   probe("UserList.copy", array(field(copy, "data"), field(d, "data")), [
@@ -283,6 +316,27 @@ export const collectionsCases = [
   userList("count", 4),
   userList("reverse"),
   userList("clear"),
+  ...userStringPredicates(),
+  userString("capitalize", "ǆELTA ΣΟΣ", true),
+  userString("casefold", "Straße ẞ Σς ﬃ İ", true),
+  userString("title", "ǆELTA foo-BAR σΟΣ", true),
+  userString("swapcase", "ΑΒΓ ΣΟΣ ßéZ!", true),
+  probe(
+    "UserString.encode",
+    array(
+      asList(method(d, "encode", "utf-8")),
+      asList(method(d, "encode", "ascii", "replace"))
+    ),
+    [assign("bucket", col("UserString", "café 🦉"))]
+  ),
+  userString("format", "{{{1}}} {0:04d}", false, 37, "id"),
+  userString("format_map", "{name}-{n:03d}", false, fields),
+  probe(
+    "UserString.maketrans",
+    array(translated(97), translated(129417), translated(33)),
+    [assign("bucket", col("UserString", "")), assign("result", translation)]
+  ),
+  userString("translate", "a🦉-!a", true, translation),
   userString("center", "🦉A", true, 7, "."),
   userString("count", "café café", false, col("UserString", "é"), 2),
   userString("endswith", "a🦉bc", false, "🦉b", 0, -1),

@@ -88,6 +88,7 @@ static _Thread_local struct {
   struct TextStop {
     size_t offset;
     double x;
+    unsigned scalar;
   } *stops;
 
   size_t stop_count, stop_room;

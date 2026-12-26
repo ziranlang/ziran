@@ -92,11 +92,20 @@ def main():
     deps = meta['units']['src/compiler/semantics/checking/check.c']
     check(before['compiler.a'] == meta['digest'] and deps[str(HEADER.relative_to(ROOT))] ==
           D['PREIMAGE'], 'archive provenance')
+    # Normalize relative include paths, checking even duplicate dependency entries.
+    dependencies = {}
+    for unit in ('check.c', 'check_flow.c'):
+        for path, digest in meta['units']['src/compiler/semantics/checking/' + unit].items():
+            file = (ROOT/path).resolve()
+            if file.is_relative_to(ROOT):
+                check(sha(file.read_bytes()) == digest, f'stale archive dependency {file.name}')
+                dependencies[str(file.relative_to(ROOT))] = digest
+    check(str(flow.relative_to(ROOT)) in dependencies, 'missing FlowDoubt dependency')
     definition = flow.read_text().split('struct FlowDoubt {', 1)[1].split('};', 1)[0]
     source = fixture.read_text().replace('/* FLOW_DOUBT_DEFINITION */',
                                          'struct FlowDoubt {' + definition + '};')
     probe = '#define frontend_held_types __wrap_frontend_held_types\n#define check_covers diagnostic_covers\n' + text + '\n#undef frontend_held_types\n#undef check_covers\n'
-    report = {'inputs': before, 'patch': sha(patch.encode()), 'patched': sha(text.encode())}
+    report = {'inputs': before, 'dependencies': dependencies, 'patch': sha(patch.encode()), 'patched': sha(text.encode())}
     report['fixture_binaries'] = {}
     with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as directory:
         tmp = Path(directory)
@@ -104,9 +113,12 @@ def main():
             flags = ['-Wl,--wrap=frontend_held_types'] if arm == 'probe' else []
             unit = source.replace('/* SOLVER_UNDER_TEST */', probe if flags else '')
             subprocess.run(['cc', '-std=gnu11', '-O2', '-Wall', '-Wextra', '-Werror', '-DZIRAN_NATIVE',
-                            '-Isrc', '-x', 'c', '-', '-x', 'none', *flags, '-Wl,--start-group',
+                            '-MMD', '-MF', tmp/'headers.d', '-Isrc', '-x', 'c', '-', '-x', 'none', *flags, '-Wl,--start-group',
                             *archives, '-Wl,--end-group', '-lm', '-o', tmp/arm], cwd=ROOT,
                            input=unit, text=True, check=True, timeout=30)
+            headers = (tmp/'headers.d').read_text().split(':', 1)[1].replace(chr(92), ' ').split()
+            used = {str((ROOT/h).resolve().relative_to(ROOT)) for h in headers}
+            check(used and used <= dependencies.keys(), 'unverified project header')
             report['fixture_binaries'][arm] = sha((tmp/arm).read_bytes())
         for case, ts in [('snapshot', None), ('plain', 'const a = 1;\n'), ('forward', forward()), ('chain', chain())]:
             if ts:
@@ -143,6 +155,7 @@ def main():
             report[case] = dict(input_sha256=sha(ts.encode()) if ts else before[fixture.name], output=sha(outputs[0]), bytes=len(outputs[0]), rounds=len(rounds),
                                 totals=totals, scratch=rounds[-1]['block_bytes'] + rounds[-1]['result_bytes'] if rounds else 0,
                                 round_data=rounds, log_bytes=len(result.stderr))
+    check(all(sha((ROOT/p).read_bytes()) == h for p, h in dependencies.items()), 'header drift')
     check(hashes() == before and D['instrument']() == (text, patch), 'inputs changed')
     report.update(child_peak_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
                   seconds=round(time.monotonic()-start, 3))

@@ -19,7 +19,9 @@ Compiler `377b402b9e12bb31fa495854b25f726f88640ee1` at preparation.
 
 [Fixture evidence](held-diagnostic-results.json) includes archive, binary, input and output hashes.
 The oracle links the original uninstrumented solver from the archive after checking
-its digest and recorded header dependency. Only the private probe redirects
+its digest and all project dependencies of `check.c` and `check_flow.c`.
+Both fixture builds emit dependency lists. Every project header must be covered
+by the verified manifest entries, which are checked again after the run. Only the private probe redirects
 `frontend_held_types` to the generated solver via GNU ld wrapping. Both run in
 fresh processes. The test rechecks the inputs after both arms.
 
@@ -66,8 +68,8 @@ The meter adds 5,032 bytes of fixed state here, with 48 rows reused for at most
 No per-node snapshots, arguments or stack contents are logged. Cumulative solver
 scratch requests are 16,400 bytes per 1,024-entry block plus 24 per result here,
 excluding allocator overhead, spare capacity and frontend allocations. The forward
-fixture requested 152,800 bytes. Preparation took 0.49 s with a largest child RSS
-of 36,936 KiB. This does not predict application memory.
+fixture requested 152,800 bytes. Preparation took 0.907 s with a largest child RSS
+of 37,024 KiB. This does not predict application memory.
 
 App capture remains on hold for review and memory coordination. Revalidate binary
 and source identities before any released capture. Limit each app to one direct

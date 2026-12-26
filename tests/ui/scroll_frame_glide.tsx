@@ -1,7 +1,13 @@
+import { bounds } from "ziran";
+
 /* A list, contents upside down and a list inside a list. */
 const rows = Array.from({ length: 300 }, (_, i) => i);
 
 function told(event: any): any {
+  const other = bounds("mirrored");
+  if (!other || other.scrollEdgeActive !== false || typeof other.scrollY !== "number") {
+    throw new Error("unrelated box inherited scroll state");
+  }
   const target = event.currentTarget;
   const speed = Math.round(event.velocityY * 100);
   console.log(event.phase, target.scrollTop, target.clientHeight, speed);

@@ -148,6 +148,13 @@ static void tell_now(const char *phase, double speed_x, double speed_y) {
   }
 }
 
+/* The offset stops before the edge finishes. Read the live effect, not the
+ * last layout, and never dereference a box removed during reconciliation. */
+int zx_ui_edge_active(const char *id) {
+  return edge.shown && edge.box && zx_ui.bundle && lives(edge.box) &&
+         !strcmp(ui_node_id(node_of(edge.box)), id);
+}
+
 int zx_ui_panning(void) {
   return pan.gliding || pan.waiting || pan.untold || pan.stopped || edge.shown || moves;
 }

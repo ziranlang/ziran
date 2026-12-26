@@ -171,9 +171,12 @@ declare module "ziran" {
     width: number,
     height: number
   ): boolean;
-  export function bounds(
-    id: string
-  ): { x: number; y: number; width: number; height: number } | undefined;
+  export function bounds(id: string): {
+    x: number; y: number; width: number; height: number;
+    scrollX: number; scrollY: number; scrollWidth: number; scrollHeight: number;
+    /** Live overscroll glow or stretch. Sample in an event or frame callback. */
+    scrollEdgeActive: boolean;
+  } | undefined;
   /** Request keyboard focus after the current event updates the view. */
   /** With caret, collapse the focused text field to that UTF-16 offset once. */
   export function focus(id: string, caret?: number): void;

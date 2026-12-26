@@ -293,7 +293,9 @@ optional UI host supplies this capability; calling it without that host fails.
 viewport coordinates, or `undefined` when it is absent. The result also has
 `offsetX` and `offsetY` from the inside of the parent's border, the four border
 widths `borderTop` to `borderLeft`, and `scrollX`, `scrollY`, `scrollWidth` and
-`scrollHeight`. On the first render a
+`scrollHeight`. In a frame callback, `scrollEdgeActive` tells whether this
+box still shows an overscroll glow or stretch, even after its offset stops.
+It does not subscribe the view to animation ticks. On the first render a
 new element has no bounds yet. Bindings that measure an element are evaluated
 again after layout settles; changing its own size based on its bounds must
 converge. The hosts reject a layout that still changes after eight passes.

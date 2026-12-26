@@ -153,12 +153,14 @@ static ZxValue ui_bounds(ZxRuntime *r, const char *id) {
 
   enum { COUNT = sizeof parts / sizeof *parts };
 
-  ZxValue keys[COUNT], values[COUNT];
+  ZxValue keys[COUNT + 1], values[COUNT + 1];
   for (int i = 0; i < COUNT; i++) {
     keys[i] = zx_utf8(r, parts[i].name);
     values[i] = zx_number(parts[i].value);
   }
-  return zx_object(r, keys, values, COUNT);
+  keys[COUNT] = zx_utf8(r, "scrollEdgeActive");
+  values[COUNT] = zx_boolean(zx_ui_edge_active(id));
+  return zx_object(r, keys, values, COUNT + 1);
 }
 
 static void ui_focus(ZxRuntime *r, const char *id, int caret, int has_caret) {

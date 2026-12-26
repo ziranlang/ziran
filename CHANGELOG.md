@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Views can check `bounds(id).scrollEdgeActive` before starting background work during overscroll.
 - HTML pages receive `visibilitychange` and update `document.hidden` when their Linux window hides or returns. Page scripts receive window resize events and media query changes when a viewport changes size.
 - Width-dependent views can avoid a second build when their initial width matches layout.
 - Explore Ziran with side-by-side code examples, searchable guides and simpler navigation. Dates & time now has 19 reports covering calendar arithmetic, recurring dates, time zones and more.

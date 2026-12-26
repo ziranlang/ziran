@@ -451,7 +451,7 @@ def javascript_inputs():
     runner_rule = ("coverage-javascript-inputs:\n"
                    "\t@$(CC) -std=gnu11 -O2 -Isrc $(ZX_RUN_FLAGS) "
                    "$(shell pkg-config --cflags libxml-2.0) -MM -MT coverage-javascript "
-                   "$(ZX_RUN_SRCS) $(ZX_POSIX_HOST)\n"
+                   "-DZX_DIRECT_CLIB modules/host/clib.c $(ZX_RUN_SRCS) $(ZX_POSIX_HOST)\n"
                    "\t@$(CC) -std=gnu11 -O2 -Isrc $(ZX_RUN_FLAGS) -pthread -fPIC -shared "
                    "$(shell pkg-config --cflags libxml-2.0) -MM -MT coverage-javascript-html "
                    "$(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS)\n"

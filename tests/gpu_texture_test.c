@@ -277,11 +277,25 @@ static void run_case(int w, int h, int mask, int clipped, int limit, int crop_ax
 int main(void) {
   setvbuf(stdout, NULL, _IONBF, 0);
   EGLDisplay d = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+#ifdef ZIRAN_GL_CORE
+  assert(eglInitialize(d, NULL, NULL) && eglBindAPI(EGL_OPENGL_API));
+  EGLint api = EGL_OPENGL_BIT;
+  EGLint ca[] = {EGL_CONTEXT_MAJOR_VERSION,
+                 4,
+                 EGL_CONTEXT_MINOR_VERSION,
+                 1,
+                 EGL_CONTEXT_OPENGL_PROFILE_MASK,
+                 EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
+                 EGL_NONE};
+#else
   assert(eglInitialize(d, NULL, NULL) && eglBindAPI(EGL_OPENGL_ES_API));
+  EGLint api = EGL_OPENGL_ES3_BIT;
+  EGLint ca[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+#endif
   EGLint attrs[] = {EGL_SURFACE_TYPE,
                     EGL_PBUFFER_BIT,
                     EGL_RENDERABLE_TYPE,
-                    EGL_OPENGL_ES3_BIT,
+                    api,
                     EGL_RED_SIZE,
                     8,
                     EGL_GREEN_SIZE,
@@ -294,13 +308,12 @@ int main(void) {
   EGLConfig config;
   EGLint count;
   assert(eglChooseConfig(d, attrs, &config, 1, &count) && count);
-  EGLint ca[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
   EGLint sa[] = {EGL_WIDTH, EDGE, EGL_HEIGHT, EDGE, EGL_NONE};
   EGLContext c = eglCreateContext(d, config, EGL_NO_CONTEXT, ca);
   EGLSurface surface = eglCreatePbufferSurface(d, config, sa);
   assert(eglMakeCurrent(d, surface, surface, c));
   glGetIntegerv(GL_MAX_TEXTURE_SIZE, &real_limit);
-  printf("GLES %s / %s; real texture limit %d\n", glGetString(GL_VERSION),
+  printf("GL %s / %s; real texture limit %d\n", glGetString(GL_VERSION),
          glGetString(GL_RENDERER), real_limit);
   for (int mask = 0; mask <= 1; mask++) {
     for (int clip = 0; clip <= 1; clip++) {

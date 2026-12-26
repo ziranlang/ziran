@@ -16,9 +16,11 @@ export async function serve(assets: Map<string, Buffer>) {
         ? "text/html"
         : url.endsWith(".js") || url.endsWith(".mjs")
           ? "text/javascript"
-          : url.endsWith(".wasm")
-            ? "application/wasm"
-            : "application/octet-stream",
+          : url.endsWith(".css")
+            ? "text/css"
+            : url.endsWith(".wasm")
+              ? "application/wasm"
+              : "application/octet-stream",
       "Cache-Control": "no-store"
     });
     res.end(asset);

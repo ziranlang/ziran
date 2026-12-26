@@ -38,7 +38,10 @@ it with the source `app-<name>.tsx` in the same folder. The manifest lists the
 two files; nothing else changes. A manifest can instead point `source` at a
 shared file outside this folder with `staged: true` when that source imports
 the SDK modules directly, and `export` names a non-`App` export, as the
-gallery showcase does.
+gallery showcase does. Set `stylesheet` to the name of a sibling CSS file imported
+by the fixture. Both staged sources resolve the same stylesheet. The report
+includes its SHA-256 and the React bundle's CSS transfer size. The showcase
+checks the computed grid layout on each runtime before accepting startup.
 
 ## Reading the results
 

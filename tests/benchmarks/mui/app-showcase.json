@@ -1,8 +1,9 @@
 {
   "source": "../../../examples/material-gallery/showcase.tsx",
   "staged": true,
+  "stylesheet": "showcase.css",
   "export": "Showcase",
-  "ready": "document.querySelector('.cart-actions output')?.textContent==='0 items in cart' && !!document.querySelector('.song-settings input') && !!document.querySelector('[aria-label=\"Play music\"]')",
+  "ready": "!!document.querySelector('.showcase') && getComputedStyle(document.querySelector('.showcase')).display==='grid' && document.querySelector('.cart-actions output')?.textContent==='0 items in cart' && !!document.querySelector('.song-settings input') && !!document.querySelector('[aria-label=\"Play music\"]')",
   "steps": [
     {
       "name": "Add to cart",

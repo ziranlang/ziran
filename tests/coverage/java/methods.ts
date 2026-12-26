@@ -75,6 +75,7 @@ import { scanners } from "./scanners.ts";
 import { matchPositions } from "./matchPositions.ts";
 import { priorities } from "./priorities.ts";
 import { locales } from "./locales.ts";
+import { swingPanes } from "./swingPanes.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -538,5 +539,6 @@ methods.push(
   ...matchPositions,
   ...priorities,
   ...locales,
+  ...swingPanes,
   ...splitting
 );

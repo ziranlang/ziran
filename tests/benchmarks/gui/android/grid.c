@@ -1,6 +1,7 @@
 /* Measure completed GLES frames independently of window swap and panel cadence.
  * A moving grid has two rounded layers, a placeholder and a cached thumbnail. */
 #include "platform/gpu/renderer.h"
+#include "platform/gpu/internal.h"
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 #include <assert.h>
@@ -97,34 +98,71 @@ int main(void) {
   GpuScene *s = grid();
   printf("%s, %dx%d, %zu batches\n", glGetString(GL_RENDERER), Width, Height,
          gpu_scene_batch_count(s));
-  double samples[Frames], total = 0;
+  double samples[2][Frames];
   unsigned char first[4], moved[4];
-  int late = 0;
+  size_t bytes = Width * Height * 4;
+  unsigned char *reference = malloc(bytes), *actual = malloc(bytes);
+  assert(reference && actual);
   for (int i = 1; i <= Warm + Frames; i++) {
     double start = ms();
     assert(gpu_scene_move(s, 100 + i * (1000. / 60), NULL));
-    assert(gpu_renderer_draw(r, s, 0, 1) == 1);
-    glFinish();
-    double cost = ms() - start;
-    /* Outside the measured frames, check the pattern actually moves. */
+    double move = ms() - start;
+    /* Both paths see identical resident textures and geometry. Alternate which
+     * path draws first so neither consistently gets the first submission. */
+    for (int pass = 0; pass < 2; pass++) {
+      int fast = (i + pass) % 2;
+      for (size_t b = 0; b < s->batch_count; b++) {
+        assert(s->batches[b].translated_fill);
+        s->batches[b].translated_fill = fast;
+      }
+      start = ms();
+      assert(gpu_renderer_draw(r, s, 0, 1) == 1);
+      glFinish();
+      double cost = move + ms() - start;
+      if (i > Warm) {
+        samples[fast][i - Warm - 1] = cost;
+      } else if (i == Warm) {
+        glReadPixels(0, 0, Width, Height, GL_RGBA, GL_UNSIGNED_BYTE,
+                     fast ? actual : reference);
+      }
+      for (size_t b = 0; b < s->batch_count; b++) {
+        s->batches[b].translated_fill = 1;
+      }
+    }
     if (i == 1) {
       glReadPixels(110, 110, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, first);
     } else if (i == Warm) {
       glReadPixels(110, 110, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, moved);
       assert(memcmp(first, moved, 3));
-    }
-    if (i > Warm) {
-      samples[i - Warm - 1] = cost;
-      total += cost;
-      late += cost > 1000. / 60;
+      int maximum = 0;
+      for (size_t j = 0; j < bytes; j++) {
+        int difference = abs(actual[j] - reference[j]);
+        if (difference > maximum) {
+          maximum = difference;
+        }
+      }
+      printf("Maximum channel difference: %d/255\n", maximum);
+      assert(maximum <= 2);
     }
   }
+  free(reference);
+  free(actual);
   assert(glGetError() == GL_NO_ERROR);
-  qsort(samples, Frames, sizeof *samples, compare);
-  printf("%d completed frames, %.2f fps, median %.2f ms, p95 %.2f ms, max %.2f ms, %d "
-         "over 16.67 ms\n",
-         Frames, 1000 * Frames / total, samples[Frames / 2],
-         samples[Frames * 95 / 100 - 1], samples[Frames - 1], late);
+  for (int fast = 0; fast < 2; fast++) {
+    double *times = samples[fast], total = 0;
+    int late = 0;
+    for (int i = 0; i < Frames; i++) {
+      total += times[i];
+      late += times[i] > 1000. / 60;
+    }
+    qsort(times, Frames, sizeof *times, compare);
+    printf("%s: %d completed frames, %.2f fps, median %.2f ms, p95 %.2f ms, max %.2f "
+           "ms, %d "
+           "over 16.67 ms\n",
+           fast ? "Translated" : "General", Frames, 1000 * Frames / total,
+           (times[Frames / 2 - 1] + times[Frames / 2]) * .5,
+           times[Frames * 95 / 100 - 1], times[Frames - 1], late);
+  }
   gpu_scene_destroy(s);
   gpu_renderer_destroy(r);
   eglMakeCurrent(d, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);

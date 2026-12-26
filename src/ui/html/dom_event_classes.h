@@ -440,8 +440,9 @@ static ZxValue part_value(ZxRuntime *r, ZxValue value, int class, int owner,
   }
 }
 
-static const char event_modifiers[] =
-    "AltGraph CapsLock Fn FnLock Hyper NumLock ScrollLock Super Symbol SymbolLock";
+/* Chromium exposes only these extended modifier states on synthetic events.
+ * FnLock, Hyper, Super and SymbolLock have dictionary fields but no key state. */
+static const char event_modifiers[] = "AltGraph CapsLock Fn NumLock ScrollLock Symbol";
 
 /* Takes what the initializer INIT says into STATE. */
 static void initialize_event(ZxRuntime *r, ZxValue state, int class, ZxValue init) {

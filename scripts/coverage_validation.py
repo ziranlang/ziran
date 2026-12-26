@@ -192,7 +192,7 @@ def validate_scores(suite):
                         for runtime in ('zx', 'native', 'portable')}
         elif name in {'re', 'requests', 'random', 'numpy'}:
             required = {'py-zx', 'py-native', 'ts-zx', 'js-zx', 'java-zx', 'lua-zx', 'c-zx'}
-        elif name in {'txt', 'commonmark', 'gfm', 'csv', 'tsv', 'tcpip'}:
+        elif name in {'txt', 'commonmark', 'gfm', 'csv', 'tsv', 'yaml', 'tcpip'}:
             required = {'typescript/zx'}
         elif name in {'odt', 'odp', 'docx', 'pptx'}:
             required = {'c99/native'}

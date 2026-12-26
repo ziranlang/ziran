@@ -1,7 +1,7 @@
 # Changelog
 ## [Unreleased]
 - Explore Ziran with side-by-side code examples, searchable guides and simpler navigation.
-- Gnumeric XML coverage now checks named schema declarations. Numbers & math coverage adds floating-point, C99 conversion, summation, BLAS and LAPACK checks. Coverage distinguishes Lua 5.1 from LuaJIT 2.1 extensions, separates DEFLATE, zlib, gzip and LZ4 and shows Unicode, international hostnames, packet codecs, Linux interoperability and six-language text examples.
+- Data formats coverage adds YAML and checks every named Gnumeric XML declaration. Numbers & math coverage adds floating-point, C99 conversion, summation, BLAS and LAPACK checks. Coverage distinguishes Lua 5.1 from LuaJIT 2.1 extensions, separates DEFLATE, zlib, gzip and LZ4 and shows Unicode, international hostnames, packet codecs, Linux interoperability and six-language text examples.
 - TypeScript page scripts can traverse node lists with item(), forEach(), tree walkers and node iterators.
 - Native image providers can shade a complete layer with a GPU fragment program. Short Android swipes keep momentum even when only the press and lift arrive. Scrolling reuses row styles, animation settings and layout as unchanged rows move. Small finger movements and nested scrolling avoid rebuilding controls. Small edits reuse scroll boxes. Pointer changes skip unchanged controls and unrelated branches when matching selectors. Identical frames skip redraws and preserve pending repairs for older buffers. Web views reuse text measurements to lay out repeated labels faster.
 - Page scripts receive window resize events and media query changes when a viewport changes size.

@@ -1,5 +1,6 @@
 /* The pictures of an app, with a decoder made up here and a real renderer. */
 #include "platform/gpu/internal.h"
+#include "ui/image_draw.h"
 #include "platform/gpu/pictures.h"
 #include "platform/gpu/renderer.h"
 #include <EGL/egl.h>
@@ -323,6 +324,56 @@ static void sizes(void) {
   show(2, 1);
   show(1, 1);
   assert(!queued && textures == before + 3);
+}
+
+/* Place one image via both the direct and the cached renderer. The direct
+ * provider supplies a half-size decode with the original crop coordinates. */
+static int direct_picture(void *user, GpuBuilder *b, const AppImage *image) {
+  return image_draw(b, user, image);
+}
+
+static void placement(void) {
+  static const File stripe = {.w = 160, .h = 80, .left = 80, .color = {255, 0, 0, 255}};
+  unsigned char *pixels = calloc(80 * 40, 4);
+  assert(pixels);
+  for (int i = 0; i < 80 * 40; i++) {
+    if (i % 80 >= 40) {
+      memcpy(pixels + i * 4, stripe.color, 4);
+    }
+  }
+  GpuImage *direct = gpu_image_take(pixels, 80, 40, 0);
+  assert(direct);
+  restart(0);
+  AppImage *image = add(1, &stripe, 0, 0, 120);
+  image->natural_w = 160;
+  image->natural_h = 80;
+  image->sx = 40;
+  image->sw = 120;
+  image->sh = 80;
+  for (int cover = 0; cover <= 1; cover++) {
+    image->object_fit = cover ? OBJECT_COVER : OBJECT_CONTAIN;
+    image->object_x = 50;
+    image->object_y = 75;
+    for (int cached = 0; cached <= 1; cached++) {
+      if (cached) {
+        show(1, 1);
+      } else {
+        char error[128];
+        GpuCapture capture = {.image = direct_picture, .user = direct, .scale = 1};
+        GpuScene *draw = gpu_scene_capture(app, &capture, error, sizeof error);
+        assert(draw && gpu_renderer_draw(renderer, draw, 0, 0) >= 0);
+        gpu_scene_destroy(draw);
+      }
+      /* Contain puts the stripe at x=40, y=30..110. Cover centers the
+       * cropped 80-pixel square and moves its red edge to x=30. */
+      pixel(25, 60, 0, 0, 0);
+      pixel(35, 60, cover ? 255 : 0, 0, 0);
+      pixel(50, 25, cover ? 255 : 0, 0, 0);
+      pixel(50, 35, 255, 0, 0);
+      pixel(50, 115, cover ? 255 : 0, 0, 0);
+    }
+  }
+  gpu_image_release(direct);
 }
 
 /* A picture that can't be read, and no memory for one. */
@@ -1180,6 +1231,7 @@ int main(void) {
   retry_batch();
   recycling();
   sizes();
+  placement();
   failures();
   far();
   pending_pictures();

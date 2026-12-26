@@ -1993,30 +1993,35 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePrepareIcons(JNIEnv 
     unsigned count, pixels;
   } small = {16, 192 * 1024}, sheets = {4, 768 * 1024};
 
-  for (uint32_t id = 0;
-       id < machine.program.resource_count && id < 512 && (small.count || sheets.count);
-       id++) {
-    if (gpu_picture_known((int)id)) {
-      continue;
+  // Medium artwork can exhaust the sheet slots before a large atlas is
+  // reached. Give larger decodes first claim, then fill any unused slots.
+  // Small icons have an independent budget and only run on the first pass.
+  for (int pass = 0; pass < 2; pass++) {
+    for (uint32_t id = 0; id < machine.program.resource_count && id < 512 &&
+                          (sheets.count || (!pass && small.count));
+         id++) {
+      const ZxResource *resource = &machine.program.resources[id];
+      unsigned pixels;
+      if (!strcmp(resource->mime, "image/png")) {
+        pixels = png_icon_pixels(resource);
+      } else if (!strcmp(resource->mime, "image/webp") &&
+                 resource->length <= 32 * 1024) {
+        pixels = webp_canvas_pixels(resource, 512);
+      } else {
+        continue;
+      }
+      struct IconBudget *budget = pixels <= 128 * 128 ? &small : &sheets;
+      int medium = pixels > 128 * 128 && pixels < 256 * 256;
+      if (medium != pass || !pixels || !budget->count || pixels > budget->pixels ||
+          gpu_picture_known((int)id)) {
+        continue;
+      }
+      if (!prepare_picture((int)id, 0)) {
+        return;
+      }
+      budget->count--;
+      budget->pixels -= pixels;
     }
-    const ZxResource *resource = &machine.program.resources[id];
-    unsigned pixels;
-    if (!strcmp(resource->mime, "image/png")) {
-      pixels = png_icon_pixels(resource);
-    } else if (!strcmp(resource->mime, "image/webp") && resource->length <= 32 * 1024) {
-      pixels = webp_canvas_pixels(resource, 512);
-    } else {
-      continue;
-    }
-    struct IconBudget *budget = pixels <= 128 * 128 ? &small : &sheets;
-    if (!pixels || !budget->count || pixels > budget->pixels) {
-      continue;
-    }
-    if (!prepare_picture((int)id, 0)) {
-      return;
-    }
-    budget->count--;
-    budget->pixels -= pixels;
   }
 }
 

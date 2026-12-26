@@ -58,11 +58,11 @@ on ZX and 8.58 ms for TypeScript on ZX on a shared host with the JDK limits abov
 31.08 ms for upstream Java, 8.47 ms for Java on ZX and 8.52 ms for TypeScript
 on ZX on a shared host with the JDK limits shown above.
 
-[All executable probes](executable-probes.json) cover 6,928 cases per process.
-Medians were 282.69 ms for upstream Java, 297.17 ms for Java on ZX and 358.32 ms
-for TypeScript on ZX. This diagnostic run limited the JDK to one active processor
-and a 256 MiB heap while the host was shared. The two ZX clients took 1.05 and
-1.27 times the reference median, respectively.
+[All executable probes](executable-probes.json) cover 9,039 cases per process.
+Medians were 133.42 ms for upstream Java, 288.05 ms for Java on ZX and 311.92 ms
+for TypeScript on ZX. The JDK used one active processor and a 256 MiB heap on a
+shared host. The Java and TypeScript ZX clients took 2.16 and 2.34 times the
+reference median, respectively.
 
 [Focused samples](math-extensions.json) cover 389 cases per process on a shared
 Linux host. The medians were 83.67 ms for upstream Java, 10.65 ms for Java on

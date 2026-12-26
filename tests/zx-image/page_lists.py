@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check the lists of a page: children, collections, query results and class words."""
-from js_json_adapter import run
+from js_json_adapter import compare, run
 
 EXPECTED = r'''[...b.childNodes].length => 3
 Array.from(b.children).length => 2
@@ -141,7 +141,9 @@ def main():
     output = run('build/ziran-compile', 'run', 'tests/zx-image/page_lists.ts')
     if output != EXPECTED:
         raise AssertionError(output)
-    print('PASS lists of a page')
+    output = run('build/ziran-compile', 'run', 'tests/zx-image/page_traversal.ts')
+    compare('typed traversal', output, 'true\n' * 8 + '0:true,1:true\n2\none\ntwo\n')
+    print('PASS lists and typed traversal of a page')
 
 
 if __name__ == '__main__':

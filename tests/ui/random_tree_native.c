@@ -12,7 +12,18 @@
 #include <sys/resource.h>
 
 static double stamped;
-static size_t computed;
+static size_t computed, rows;
+int __real_layout_flex_row(Bundle *, Node *, Style *, int, int, int, int, int,
+                           unsigned long, float, int, int, int, int);
+
+int __wrap_layout_flex_row(Bundle *b, Node *n, Style *style, int x, int y, int width,
+                           int cw, int cy, unsigned long color, float size, int font,
+                           int weight, int italic, int fixed_height) {
+  rows++;
+  return __real_layout_flex_row(b, n, style, x, y, width, cw, cy, color, size, font,
+                                weight, italic, fixed_height);
+}
+
 void __real_css_compute(const CssNode *, Style *);
 
 void __wrap_css_compute(const CssNode *element, Style *style) {
@@ -70,6 +81,16 @@ static void snapshot(ZxRuntime *r, uint64_t out[PARTS]) {
   for (int i = 0; i < b->scene.npaint; i++) {
     const AppPaint *paint = &b->scene.paint[i];
     out[LAYOUT] = number(out[LAYOUT], paint->kind);
+    out[LAYOUT] = number(out[LAYOUT], paint->clipped);
+    if (paint->clipped) {
+      out[LAYOUT] = bytes_hash(out[LAYOUT], &paint->clip, sizeof paint->clip);
+    }
+    if (paint->kind == PaintRect) {
+      const AppRect *rect = &b->scene.rect[paint->index];
+      const int box[] = {rect->x, rect->y, rect->w, rect->h};
+      out[LAYOUT] = bytes_hash(out[LAYOUT], box, sizeof box);
+      out[LAYOUT] = number(out[LAYOUT], rect->color);
+    }
     if (paint->kind == PaintText) {
       const AppText *line = &b->scene.text[paint->index];
       out[LAYOUT] = number(number(text(out[LAYOUT], line->text), line->x), line->y);
@@ -78,7 +99,8 @@ static void snapshot(ZxRuntime *r, uint64_t out[PARTS]) {
   out[CLICKS] = number(out[CLICKS], b->scene.nbutton);
   for (int i = 0; i < b->scene.nbutton; i++) {
     const AppButton *button = &b->scene.button[i];
-    const int box[] = {button->x, button->y, button->w, button->h, button->kind};
+    const int box[] = {button->x,    button->y,   button->w,    button->h,
+                       button->kind, button->arg, button->event};
     out[CLICKS] = bytes_hash(out[CLICKS], box, sizeof box);
   }
   for (int i = 0; i < b->nnode; i++) {
@@ -174,6 +196,7 @@ int main(int argc, char **argv) {
   fclose(reference);
   printf("%s: %d steps, at most %d elements, %d in place, %zu styles computed\n",
          record ? "from scratch" : "reused", steps, most, in_place, computed);
+  printf("%zu flex rows laid out\n", rows);
   assert(record || in_place > steps / 20);
   zx_ui_close();
   zx_dispose(&r);

@@ -23,16 +23,33 @@ const rows = Array.from({ length: 64 }, (_, i) => {
 
 export default () => (
   <window title="Sliding rows" w={400} h={700}>
-    <style>{`.row { display:flex; height:48px } .dot { width:24px }
+    <style>{`.row { display:flex; height:48px } .dot { width:24px; background:#edfabc; overflow:hidden }
       .other + .other { color:red } .dark .dot { color:#114455 }`}</style>
-    <button id="step" onClick={() => { start.value = (start.value + 1) % 16; }}>step</button>
-    <div id="live" onFrame={(time: number): any => {
-      tick.value = time;
-      return { bindings: true };
-    }}>{tick.value}</div>
-    <main className={start.value >= 12 ? "dark" : "light"}>
-      {rows.slice(4 * Math.min(start.value, 16 - start.value),
-                  4 * Math.min(start.value, 16 - start.value) + 32)}
+    <button
+      id="step"
+      onClick={() => {
+        start.value = (start.value + 1) % 16;
+      }}
+    >
+      step
+    </button>
+    <div
+      id="live"
+      onFrame={(time: number): any => {
+        tick.value = time;
+        return { bindings: true };
+      }}
+    >
+      {tick.value}
+    </div>
+    <main
+      className={start.value >= 12 ? "dark" : "light"}
+      style={start.value >= 8 ? "padding-left:8px" : "padding-right:8px"}
+    >
+      {rows.slice(
+        4 * Math.min(start.value, 16 - start.value),
+        4 * Math.min(start.value, 16 - start.value) + 32
+      )}
     </main>
   </window>
 );

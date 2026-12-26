@@ -36,9 +36,15 @@ with tempfile.TemporaryDirectory() as tmp:
 
     manifest.write_text('[app]\nid="plain"\n')
     subprocess.run(command, env=env, check=True)
+    runner = apps / 'org.ziran_lang.zx.desktop'
+    old = root / 'data/ziran/bootstrap/build/bin/zx'
+    runner.write_text(f'[Desktop Entry]\nExec={old} %f\nTryExec={old}\n')
     subprocess.run([*command[:-1], '--mascot'], env=env, check=True)
     theme = root / 'data/icons/hicolor'
     expected = (theme / '512x512/apps/org.ziran_lang.zx.png').read_bytes()
     assert (theme / '512x512/apps/plain.png').read_bytes() == expected
     assert (theme / '512x512/mimetypes/application-x-ziran-bundle.png').read_bytes() == expected
     assert (theme / '22x22/apps/org.ziran_lang.zx.png').is_file()
+    assert 'StartupWMClass=org.ziran_lang.zx\n' in runner.read_text()
+    assert f'TryExec={sdk}/ziran\n' in runner.read_text()
+    assert ' run %f\n' in runner.read_text()

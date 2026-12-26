@@ -544,142 +544,202 @@
   "library/Intl.DateTimeFormatOptions.calendar": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.calendar",
       "field-Intl.DateTimeFormatOptions.calendar"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.calendar"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.dateStyle": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.dateStyle",
       "field-Intl.DateTimeFormatOptions.dateStyle"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.dateStyle"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.day": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.day",
       "field-Intl.DateTimeFormatOptions.day"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.day"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.dayPeriod": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.dayPeriod",
       "field-Intl.DateTimeFormatOptions.dayPeriod"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.dayPeriod"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.era": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.era",
       "field-Intl.DateTimeFormatOptions.era"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.era"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.formatMatcher": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.formatMatcher",
       "field-Intl.DateTimeFormatOptions.formatMatcher"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.formatMatcher"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.fractionalSecondDigits": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.fractionalSecondDigits",
       "field-Intl.DateTimeFormatOptions.fractionalSecondDigits"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.fractionalSecondDigits"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.hour": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.hour",
       "field-Intl.DateTimeFormatOptions.hour"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.hour"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.hour12": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.hour12",
       "field-Intl.DateTimeFormatOptions.hour12"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.hour12"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.hourCycle": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.hourCycle",
       "field-Intl.DateTimeFormatOptions.hourCycle"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.hourCycle"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.localeMatcher": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.localeMatcher",
       "field-Intl.DateTimeFormatOptions.localeMatcher"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.localeMatcher"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.minute": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.minute",
       "field-Intl.DateTimeFormatOptions.minute"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.minute"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.month": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.month",
       "field-Intl.DateTimeFormatOptions.month"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.month"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.numberingSystem": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.numberingSystem",
       "field-Intl.DateTimeFormatOptions.numberingSystem"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.numberingSystem"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.second": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.second",
       "field-Intl.DateTimeFormatOptions.second"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.second"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.timeStyle": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.timeStyle",
       "field-Intl.DateTimeFormatOptions.timeStyle"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.timeStyle"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.timeZone": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.timeZone",
       "field-Intl.DateTimeFormatOptions.timeZone"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.timeZone"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.timeZoneName": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.timeZoneName",
       "field-Intl.DateTimeFormatOptions.timeZoneName"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.timeZoneName"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.weekday": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.weekday",
       "field-Intl.DateTimeFormatOptions.weekday"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.weekday"
+    ]
   },
   "library/Intl.DateTimeFormatOptions.year": {
     "status": "pass",
     "cases": [
+      "observe-Intl.DateTimeFormatOptions.year",
       "field-Intl.DateTimeFormatOptions.year"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.DateTimeFormatOptions.year"
+    ]
   },
   "library/Intl.DateTimeFormatPart.type": {
     "status": "pass",
@@ -802,142 +862,202 @@
   "library/Intl.ResolvedDateTimeFormatOptions.calendar": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.calendar",
       "field-Intl.ResolvedDateTimeFormatOptions.calendar"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.calendar"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.dateStyle": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.dateStyle",
       "field-Intl.ResolvedDateTimeFormatOptions.dateStyle"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.dateStyle"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.day": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.day",
       "field-Intl.ResolvedDateTimeFormatOptions.day"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.day"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.dayPeriod": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.dayPeriod",
       "field-Intl.ResolvedDateTimeFormatOptions.dayPeriod"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.dayPeriod"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.era": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.era",
       "field-Intl.ResolvedDateTimeFormatOptions.era"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.era"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.formatMatcher": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.formatMatcher",
       "field-Intl.ResolvedDateTimeFormatOptions.formatMatcher"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.formatMatcher"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.fractionalSecondDigits": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.fractionalSecondDigits",
       "field-Intl.ResolvedDateTimeFormatOptions.fractionalSecondDigits"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.fractionalSecondDigits"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.hour": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.hour",
       "field-Intl.ResolvedDateTimeFormatOptions.hour"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.hour"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.hour12": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.hour12",
       "field-Intl.ResolvedDateTimeFormatOptions.hour12"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.hour12"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.hourCycle": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.hourCycle",
       "field-Intl.ResolvedDateTimeFormatOptions.hourCycle"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.hourCycle"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.locale": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.locale",
       "field-Intl.ResolvedDateTimeFormatOptions.locale"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.locale"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.minute": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.minute",
       "field-Intl.ResolvedDateTimeFormatOptions.minute"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.minute"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.month": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.month",
       "field-Intl.ResolvedDateTimeFormatOptions.month"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.month"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.numberingSystem": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.numberingSystem",
       "field-Intl.ResolvedDateTimeFormatOptions.numberingSystem"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.numberingSystem"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.second": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.second",
       "field-Intl.ResolvedDateTimeFormatOptions.second"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.second"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.timeStyle": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.timeStyle",
       "field-Intl.ResolvedDateTimeFormatOptions.timeStyle"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.timeStyle"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.timeZone": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.timeZone",
       "field-Intl.ResolvedDateTimeFormatOptions.timeZone"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.timeZone"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.timeZoneName": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.timeZoneName",
       "field-Intl.ResolvedDateTimeFormatOptions.timeZoneName"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.timeZoneName"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.weekday": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.weekday",
       "field-Intl.ResolvedDateTimeFormatOptions.weekday"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.weekday"
+    ]
   },
   "library/Intl.ResolvedDateTimeFormatOptions.year": {
     "status": "pass",
     "cases": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.year",
       "field-Intl.ResolvedDateTimeFormatOptions.year"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Intl.ResolvedDateTimeFormatOptions.year"
+    ]
   },
   "library/Temporal": {
     "status": "pass",
@@ -951,58 +1071,82 @@
   "library/Temporal.DateLikeObject.calendar": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DateLikeObject.calendar",
       "field-Temporal.DateLikeObject.calendar"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DateLikeObject.calendar"
+    ]
   },
   "library/Temporal.DateLikeObject.day": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DateLikeObject.day",
       "field-Temporal.DateLikeObject.day"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DateLikeObject.day"
+    ]
   },
   "library/Temporal.DateLikeObject.era": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DateLikeObject.era",
       "field-Temporal.DateLikeObject.era"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DateLikeObject.era"
+    ]
   },
   "library/Temporal.DateLikeObject.eraYear": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DateLikeObject.eraYear",
       "field-Temporal.DateLikeObject.eraYear"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DateLikeObject.eraYear"
+    ]
   },
   "library/Temporal.DateLikeObject.month": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DateLikeObject.month",
       "field-Temporal.DateLikeObject.month"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DateLikeObject.month"
+    ]
   },
   "library/Temporal.DateLikeObject.monthCode": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DateLikeObject.monthCode",
       "field-Temporal.DateLikeObject.monthCode"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DateLikeObject.monthCode"
+    ]
   },
   "library/Temporal.DateLikeObject.year": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DateLikeObject.year",
       "field-Temporal.DateLikeObject.year"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DateLikeObject.year"
+    ]
   },
   "library/Temporal.DisambiguationOptions.disambiguation": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DisambiguationOptions.disambiguation",
       "field-Temporal.DisambiguationOptions.disambiguation"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DisambiguationOptions.disambiguation"
+    ]
   },
   "library/Temporal.Duration": {
     "status": "pass",
@@ -1288,86 +1432,122 @@
   "library/Temporal.DurationLikeObject.days": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DurationLikeObject.days",
       "field-Temporal.DurationLikeObject.days"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DurationLikeObject.days"
+    ]
   },
   "library/Temporal.DurationLikeObject.hours": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DurationLikeObject.hours",
       "field-Temporal.DurationLikeObject.hours"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DurationLikeObject.hours"
+    ]
   },
   "library/Temporal.DurationLikeObject.microseconds": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DurationLikeObject.microseconds",
       "field-Temporal.DurationLikeObject.microseconds"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DurationLikeObject.microseconds"
+    ]
   },
   "library/Temporal.DurationLikeObject.milliseconds": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DurationLikeObject.milliseconds",
       "field-Temporal.DurationLikeObject.milliseconds"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DurationLikeObject.milliseconds"
+    ]
   },
   "library/Temporal.DurationLikeObject.minutes": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DurationLikeObject.minutes",
       "field-Temporal.DurationLikeObject.minutes"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DurationLikeObject.minutes"
+    ]
   },
   "library/Temporal.DurationLikeObject.months": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DurationLikeObject.months",
       "field-Temporal.DurationLikeObject.months"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DurationLikeObject.months"
+    ]
   },
   "library/Temporal.DurationLikeObject.nanoseconds": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DurationLikeObject.nanoseconds",
       "field-Temporal.DurationLikeObject.nanoseconds"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DurationLikeObject.nanoseconds"
+    ]
   },
   "library/Temporal.DurationLikeObject.seconds": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DurationLikeObject.seconds",
       "field-Temporal.DurationLikeObject.seconds"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DurationLikeObject.seconds"
+    ]
   },
   "library/Temporal.DurationLikeObject.weeks": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DurationLikeObject.weeks",
       "field-Temporal.DurationLikeObject.weeks"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DurationLikeObject.weeks"
+    ]
   },
   "library/Temporal.DurationLikeObject.years": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DurationLikeObject.years",
       "field-Temporal.DurationLikeObject.years"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DurationLikeObject.years"
+    ]
   },
   "library/Temporal.DurationRelativeToOptions.relativeTo": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DurationRelativeToOptions.relativeTo",
       "field-Temporal.DurationRelativeToOptions.relativeTo"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DurationRelativeToOptions.relativeTo"
+    ]
   },
   "library/Temporal.DurationTotalOptions.unit": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.DurationTotalOptions.unit",
       "field-Temporal.DurationTotalOptions.unit"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.DurationTotalOptions.unit"
+    ]
   },
   "library/Temporal.Instant": {
     "status": "pass",
@@ -1472,10 +1652,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.Instant.toLocaleString",
+      "observe-Temporal.Instant.toLocaleString",
       "type-Temporal.Instant.toLocaleString"
     ],
     "runtime": [
-      "run-Temporal.Instant.toLocaleString"
+      "run-Temporal.Instant.toLocaleString",
+      "observe-Temporal.Instant.toLocaleString"
     ]
   },
   "library/Temporal.Instant.toString": {
@@ -1571,9 +1753,12 @@
   "library/Temporal.InstantToStringOptions.timeZone": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.InstantToStringOptions.timeZone",
       "field-Temporal.InstantToStringOptions.timeZone"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.InstantToStringOptions.timeZone"
+    ]
   },
   "library/Temporal.Now": {
     "status": "pass",
@@ -1647,9 +1832,12 @@
   "library/Temporal.OverflowOptions.overflow": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.OverflowOptions.overflow",
       "field-Temporal.OverflowOptions.overflow"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.OverflowOptions.overflow"
+    ]
   },
   "library/Temporal.PlainDate": {
     "status": "pass",
@@ -1774,10 +1962,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.PlainDate.eraYear",
+      "observe-Temporal.PlainDate.eraYear",
       "type-Temporal.PlainDate.eraYear"
     ],
     "runtime": [
-      "run-Temporal.PlainDate.eraYear"
+      "run-Temporal.PlainDate.eraYear",
+      "observe-Temporal.PlainDate.eraYear"
     ]
   },
   "library/Temporal.PlainDate.inLeapYear": {
@@ -1854,10 +2044,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.PlainDate.toLocaleString",
+      "observe-Temporal.PlainDate.toLocaleString",
       "type-Temporal.PlainDate.toLocaleString"
     ],
     "runtime": [
-      "run-Temporal.PlainDate.toLocaleString"
+      "run-Temporal.PlainDate.toLocaleString",
+      "observe-Temporal.PlainDate.toLocaleString"
     ]
   },
   "library/Temporal.PlainDate.toPlainDateTime": {
@@ -2444,23 +2636,32 @@
   "library/Temporal.PlainDateToStringOptions.calendarName": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.PlainDateToStringOptions.calendarName",
       "field-Temporal.PlainDateToStringOptions.calendarName"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.PlainDateToStringOptions.calendarName"
+    ]
   },
   "library/Temporal.PlainDateToZonedDateTimeOptions.plainTime": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.PlainDateToZonedDateTimeOptions.plainTime",
       "field-Temporal.PlainDateToZonedDateTimeOptions.plainTime"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.PlainDateToZonedDateTimeOptions.plainTime"
+    ]
   },
   "library/Temporal.PlainDateToZonedDateTimeOptions.timeZone": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.PlainDateToZonedDateTimeOptions.timeZone",
       "field-Temporal.PlainDateToZonedDateTimeOptions.timeZone"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.PlainDateToZonedDateTimeOptions.timeZone"
+    ]
   },
   "library/Temporal.PlainMonthDay": {
     "status": "pass",
@@ -2535,10 +2736,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.PlainMonthDay.toLocaleString",
+      "observe-Temporal.PlainMonthDay.toLocaleString",
       "type-Temporal.PlainMonthDay.toLocaleString"
     ],
     "runtime": [
-      "run-Temporal.PlainMonthDay.toLocaleString"
+      "run-Temporal.PlainMonthDay.toLocaleString",
+      "observe-Temporal.PlainMonthDay.toLocaleString"
     ]
   },
   "library/Temporal.PlainMonthDay.toPlainDate": {
@@ -2604,23 +2807,32 @@
   "library/Temporal.PlainMonthDayToPlainDateOptions.era": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.PlainMonthDayToPlainDateOptions.era",
       "field-Temporal.PlainMonthDayToPlainDateOptions.era"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.PlainMonthDayToPlainDateOptions.era"
+    ]
   },
   "library/Temporal.PlainMonthDayToPlainDateOptions.eraYear": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.PlainMonthDayToPlainDateOptions.eraYear",
       "field-Temporal.PlainMonthDayToPlainDateOptions.eraYear"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.PlainMonthDayToPlainDateOptions.eraYear"
+    ]
   },
   "library/Temporal.PlainMonthDayToPlainDateOptions.year": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.PlainMonthDayToPlainDateOptions.year",
       "field-Temporal.PlainMonthDayToPlainDateOptions.year"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.PlainMonthDayToPlainDateOptions.year"
+    ]
   },
   "library/Temporal.PlainTime": {
     "status": "pass",
@@ -2765,10 +2977,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.PlainTime.toLocaleString",
+      "observe-Temporal.PlainTime.toLocaleString",
       "type-Temporal.PlainTime.toLocaleString"
     ],
     "runtime": [
-      "run-Temporal.PlainTime.toLocaleString"
+      "run-Temporal.PlainTime.toLocaleString",
+      "observe-Temporal.PlainTime.toLocaleString"
     ]
   },
   "library/Temporal.PlainTime.toString": {
@@ -3004,10 +3218,12 @@
     "status": "pass",
     "cases": [
       "run-Temporal.PlainYearMonth.toLocaleString",
+      "observe-Temporal.PlainYearMonth.toLocaleString",
       "type-Temporal.PlainYearMonth.toLocaleString"
     ],
     "runtime": [
-      "run-Temporal.PlainYearMonth.toLocaleString"
+      "run-Temporal.PlainYearMonth.toLocaleString",
+      "observe-Temporal.PlainYearMonth.toLocaleString"
     ]
   },
   "library/Temporal.PlainYearMonth.toPlainDate": {
@@ -3103,93 +3319,132 @@
   "library/Temporal.PlainYearMonthToPlainDateOptions.day": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.PlainYearMonthToPlainDateOptions.day",
       "field-Temporal.PlainYearMonthToPlainDateOptions.day"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.PlainYearMonthToPlainDateOptions.day"
+    ]
   },
   "library/Temporal.RoundingOptions.roundingIncrement": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.RoundingOptions.roundingIncrement",
       "field-Temporal.RoundingOptions.roundingIncrement"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.RoundingOptions.roundingIncrement"
+    ]
   },
   "library/Temporal.RoundingOptions.roundingMode": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.RoundingOptions.roundingMode",
       "field-Temporal.RoundingOptions.roundingMode"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.RoundingOptions.roundingMode"
+    ]
   },
   "library/Temporal.RoundingOptions.smallestUnit": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.RoundingOptions.smallestUnit",
       "field-Temporal.RoundingOptions.smallestUnit"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.RoundingOptions.smallestUnit"
+    ]
   },
   "library/Temporal.RoundingOptionsWithLargestUnit.largestUnit": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.RoundingOptionsWithLargestUnit.largestUnit",
       "field-Temporal.RoundingOptionsWithLargestUnit.largestUnit"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.RoundingOptionsWithLargestUnit.largestUnit"
+    ]
   },
   "library/Temporal.TimeLikeObject.hour": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.TimeLikeObject.hour",
       "field-Temporal.TimeLikeObject.hour"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.TimeLikeObject.hour"
+    ]
   },
   "library/Temporal.TimeLikeObject.microsecond": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.TimeLikeObject.microsecond",
       "field-Temporal.TimeLikeObject.microsecond"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.TimeLikeObject.microsecond"
+    ]
   },
   "library/Temporal.TimeLikeObject.millisecond": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.TimeLikeObject.millisecond",
       "field-Temporal.TimeLikeObject.millisecond"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.TimeLikeObject.millisecond"
+    ]
   },
   "library/Temporal.TimeLikeObject.minute": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.TimeLikeObject.minute",
       "field-Temporal.TimeLikeObject.minute"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.TimeLikeObject.minute"
+    ]
   },
   "library/Temporal.TimeLikeObject.nanosecond": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.TimeLikeObject.nanosecond",
       "field-Temporal.TimeLikeObject.nanosecond"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.TimeLikeObject.nanosecond"
+    ]
   },
   "library/Temporal.TimeLikeObject.second": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.TimeLikeObject.second",
       "field-Temporal.TimeLikeObject.second"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.TimeLikeObject.second"
+    ]
   },
   "library/Temporal.ToStringRoundingOptionsWithFractionalSeconds.fractionalSecondDigits": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.ToStringRoundingOptionsWithFractionalSeconds.fractionalSecondDigits",
       "field-Temporal.ToStringRoundingOptionsWithFractionalSeconds.fractionalSecondDigits"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.ToStringRoundingOptionsWithFractionalSeconds.fractionalSecondDigits"
+    ]
   },
   "library/Temporal.TransitionOptions.direction": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.TransitionOptions.direction",
       "field-Temporal.TransitionOptions.direction"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.TransitionOptions.direction"
+    ]
   },
   "library/Temporal.ZonedDateTime": {
     "status": "pass",
@@ -3725,36 +3980,51 @@
   "library/Temporal.ZonedDateTimeFromOptions.offset": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.ZonedDateTimeFromOptions.offset",
       "field-Temporal.ZonedDateTimeFromOptions.offset"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.ZonedDateTimeFromOptions.offset"
+    ]
   },
   "library/Temporal.ZonedDateTimeLikeObject.offset": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.ZonedDateTimeLikeObject.offset",
       "field-Temporal.ZonedDateTimeLikeObject.offset"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.ZonedDateTimeLikeObject.offset"
+    ]
   },
   "library/Temporal.ZonedDateTimeLikeObject.timeZone": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.ZonedDateTimeLikeObject.timeZone",
       "field-Temporal.ZonedDateTimeLikeObject.timeZone"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.ZonedDateTimeLikeObject.timeZone"
+    ]
   },
   "library/Temporal.ZonedDateTimeToStringOptions.offset": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.ZonedDateTimeToStringOptions.offset",
       "field-Temporal.ZonedDateTimeToStringOptions.offset"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.ZonedDateTimeToStringOptions.offset"
+    ]
   },
   "library/Temporal.ZonedDateTimeToStringOptions.timeZoneName": {
     "status": "pass",
     "cases": [
+      "observe-Temporal.ZonedDateTimeToStringOptions.timeZoneName",
       "field-Temporal.ZonedDateTimeToStringOptions.timeZoneName"
     ],
-    "runtime": []
+    "runtime": [
+      "observe-Temporal.ZonedDateTimeToStringOptions.timeZoneName"
+    ]
   }
 }

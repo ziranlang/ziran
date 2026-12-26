@@ -31,6 +31,162 @@ const selected = ({ feature }) => ids.includes(feature);
 probes.programs = probes.programs.filter(selected);
 probes.contracts = probes.contracts.filter(selected);
 probes.rejections = [];
+// Keep the declaration checks, including the part-type registry. Only attach
+// runtime evidence to fields read or returned by an actual operation.
+function observe(member: string, body: string) {
+  const feature = `library/${member}`;
+  if (!ids.includes(feature)) {
+    throw Error(`Unknown date feature ${member}`);
+  }
+  probes.programs.push({
+    id: `observe-${member}`,
+    feature,
+    source: `export function main(){${body}}`
+  });
+}
+
+const formats = {
+  calendar: 'calendar:"buddhist", year:"numeric"',
+  dateStyle: 'dateStyle:"full"',
+  day: 'day:"2-digit"',
+  dayPeriod: 'dayPeriod:"long",hour:"numeric",hour12:true',
+  era: 'era:"long",year:"numeric"',
+  formatMatcher: 'formatMatcher:"basic",weekday:"short"',
+  fractionalSecondDigits: 'second:"numeric",fractionalSecondDigits:3',
+  hour: 'hour:"2-digit"',
+  hour12: 'hour:"numeric",hour12:false',
+  hourCycle: 'hour:"numeric",hourCycle:"h11"',
+  localeMatcher: 'localeMatcher:"lookup"',
+  minute: 'hour:"numeric",minute:"2-digit"',
+  month: 'month:"long"',
+  numberingSystem: 'numberingSystem:"arab"',
+  second: 'minute:"numeric",second:"2-digit"',
+  timeStyle: 'timeStyle:"medium"',
+  timeZone: 'timeZone:"Asia/Kathmandu",hour:"numeric",minute:"numeric"',
+  timeZoneName: 'timeZoneName:"long",hour:"numeric"',
+  weekday: 'weekday:"long"',
+  year: 'year:"2-digit"'
+};
+for (const [key, fields] of Object.entries(formats)) {
+  const locale = key === "localeMatcher" ? '["zz-ZZ","fr-FR"]' : '"en-US"';
+  const setup = `const f=new Intl.DateTimeFormat(${locale},{${fields}});`;
+  const output =
+    "print(f.format(Date.UTC(2024,1,29,0,5,9,123)));" +
+    (key === "dayPeriod"
+      ? `for(const part of f.formatToParts(0)) print(part.type,part.value); print(f.format(22*3600000));`
+      : "");
+  const validation = ["formatMatcher", "localeMatcher"].includes(key)
+    ? `try {new Intl.DateTimeFormat("en",{${key}:"bad" as any});} catch(e){print(e instanceof RangeError);}`
+    : "";
+  observe(`Intl.DateTimeFormatOptions.${key}`, setup + output + validation);
+  // Node accepts formatMatcher as input but omits it from the resolved record.
+  const property = key === "localeMatcher" ? "locale" : key;
+  observe(
+    `Intl.ResolvedDateTimeFormatOptions.${property}`,
+    setup +
+      (property === "formatMatcher"
+        ? 'print("formatMatcher" in f.resolvedOptions());'
+        : `print(f.resolvedOptions().${property});`)
+  );
+}
+
+function temporal(member: string, expression: string) {
+  observe(`Temporal.${member}`, `print(${expression});`);
+}
+
+for (const key of ["year", "month", "day", "monthCode", "calendar", "era", "eraYear"]) {
+  const fields =
+    key === "monthCode"
+      ? 'year:2024,monthCode:"M02",day:29'
+      : key === "calendar" || key.startsWith("era")
+        ? 'calendar:"gregory",era:"bce",eraYear:2,month:3,day:4'
+        : "year:2024,month:2,day:29";
+  temporal(`DateLikeObject.${key}`, `Temporal.PlainDate.from({${fields}}).toString()`);
+}
+observe(
+  "Temporal.PlainDate.eraYear",
+  `const d=Temporal.PlainDate.from("0000-01-01[u-ca=gregory]"); print(d.era,d.eraYear,d.calendarId,d.withCalendar("iso8601").toString());`
+);
+const clock = ["hour", "minute", "second", "millisecond", "microsecond", "nanosecond"];
+for (const key of clock) {
+  temporal(`TimeLikeObject.${key}`, `Temporal.PlainTime.from({${key}:7}).toString()`);
+}
+for (const key of ["years", "months", "weeks", "days", ...clock.map((k) => k + "s")]) {
+  temporal(
+    `DurationLikeObject.${key}`,
+    `Temporal.Duration.from({${key}:3}).toString()`
+  );
+}
+const date = "new Temporal.PlainDate(2024,2,29)";
+const time = "new Temporal.PlainTime(13,38,7,456)";
+const zoned = 'new Temporal.ZonedDateTime(0n,"+05:30")';
+for (const [member, expression] of Object.entries({
+  "DurationRelativeToOptions.relativeTo":
+    'Temporal.Duration.from("P1M").total({unit:"days",relativeTo:"2024-02-01"})',
+  "DurationTotalOptions.unit": 'Temporal.Duration.from("PT90M").total({unit:"hours"})',
+  "InstantToStringOptions.timeZone":
+    'new Temporal.Instant(0n).toString({timeZone:"-03:30"})',
+
+  "PlainDateToStringOptions.calendarName": `${date}.toString({calendarName:"critical"})`,
+  "PlainDateToZonedDateTimeOptions.plainTime": `${date}.toZonedDateTime({timeZone:"UTC",plainTime:"21:15"}).toString()`,
+  "PlainDateToZonedDateTimeOptions.timeZone": `${date}.toZonedDateTime({timeZone:"-04:00"}).toString()`,
+  "PlainMonthDayToPlainDateOptions.year":
+    "new Temporal.PlainMonthDay(2,29).toPlainDate({year:2023}).toString()",
+  "PlainYearMonthToPlainDateOptions.day":
+    "new Temporal.PlainYearMonth(2024,2).toPlainDate({day:29}).toString()",
+  "RoundingOptions.roundingIncrement": `${time}.round({smallestUnit:"minute",roundingIncrement:15}).toString()`,
+  "RoundingOptions.roundingMode": `${time}.round({smallestUnit:"hour",roundingMode:"floor"}).toString()`,
+  "RoundingOptions.smallestUnit": `${time}.round({smallestUnit:"hour"}).toString()`,
+  "RoundingOptionsWithLargestUnit.largestUnit": `${time}.since("11:38:07.456",{largestUnit:"minute"}).toString()`,
+  "ToStringRoundingOptionsWithFractionalSeconds.fractionalSecondDigits": `${time}.toString({fractionalSecondDigits:2})`,
+  "ZonedDateTimeFromOptions.offset":
+    'Temporal.ZonedDateTime.from("2024-01-01T11:00+02:00[UTC]",{offset:"use"}).toString()',
+  "ZonedDateTimeLikeObject.offset":
+    'Temporal.ZonedDateTime.from({year:2024,month:1,day:1,timeZone:"UTC",offset:"-03:00"},{offset:"use"}).toString()',
+  "ZonedDateTimeLikeObject.timeZone":
+    'Temporal.ZonedDateTime.from({year:2024,month:1,day:1,timeZone:"+05:45"}).toString()',
+  "ZonedDateTimeToStringOptions.offset": `${zoned}.toString({offset:"never"})`,
+  "ZonedDateTimeToStringOptions.timeZoneName": `${zoned}.toString({timeZoneName:"critical"})`
+})) {
+  temporal(member, expression);
+}
+for (const key of ["era", "eraYear"]) {
+  temporal(
+    `PlainMonthDayToPlainDateOptions.${key}`,
+    'new Temporal.PlainMonthDay(3,4,"gregory").toPlainDate({era:"bce",eraYear:2}).toString()'
+  );
+}
+for (const [member, [valid, invalid]] of Object.entries({
+  "OverflowOptions.overflow": [
+    'Temporal.PlainDate.from({year:2023,month:2,day:29},{overflow:"constrain"}).toString()',
+    'Temporal.PlainDate.from({year:2023,month:2,day:29},{overflow:"reject"})'
+  ],
+  "TransitionOptions.direction": [
+    `${zoned}.getTimeZoneTransition({direction:"previous"})`,
+    `${zoned}.getTimeZoneTransition({direction:"bad" as any})`
+  ],
+  "DisambiguationOptions.disambiguation": [
+    'Temporal.ZonedDateTime.from("2024-01-01T00:00[UTC]",{disambiguation:"later"}).toString()',
+    'Temporal.ZonedDateTime.from("2024-01-01T00:00[UTC]",{disambiguation:"bad" as any})'
+  ]
+})) {
+  observe(
+    `Temporal.${member}`,
+    `print(${valid}); try {${invalid};print(false);} catch(e){print(e instanceof RangeError);}`
+  );
+}
+for (const [kind, expression] of Object.entries({
+  PlainMonthDay:
+    'new Temporal.PlainMonthDay(2,29,"gregory").toLocaleString("fr-FR",{month:"long",day:"numeric"})',
+  PlainYearMonth:
+    'new Temporal.PlainYearMonth(2024,2).toLocaleString("fr-FR-u-ca-iso8601",{month:"long"})',
+  PlainDate: `${date}.toLocaleString("fr-FR",{dateStyle:"full"})`,
+  PlainTime: `${time}.toLocaleString("ja-JP",{timeStyle:"short"})`,
+  Instant:
+    'new Temporal.Instant(0n).toLocaleString("en-GB",{timeZone:"Asia/Kathmandu",timeStyle:"short"})'
+})) {
+  observe(`Temporal.${kind}.toLocaleString`, `print(${expression});`);
+}
 
 function command(exe: string, args: string[], cwd = root) {
   const r = spawnSync(exe, args, {

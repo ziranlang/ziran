@@ -48,9 +48,39 @@ static int snapshot(void) {
   return 0;
 }
 
+/* The second return must widen an existing result in the same bucket. */
+static int replacement(void) {
+  Type number = {.kind = ZX_NUMBER}, string = {.kind = ZX_STRING},
+       boolean = {.kind = ZX_BOOLEAN};
+  Type signature = {.kind = ZX_FUNCTION, .result = &number};
+  Node left = {.kind = N_NAME, .type = &string, .loose = 1};
+  Node right = {.kind = N_NAME, .type = &boolean, .loose = 1};
+  Node second = {.kind = N_RETURN, .a = &right};
+  Node first = {.kind = N_RETURN, .a = &left, .next = &second};
+  Node body = {.kind = N_BLOCK, .items = &first};
+  Node function = {.kind = N_FUNCTION, .type = &signature, .a = &body};
+  Symbol symbol = {.type = &signature, .declaration = &function};
+  Node callee = {.kind = N_NAME, .symbol = &symbol, .type = &signature};
+  Node call = {.kind = N_CALL, .type = &number, .a = &callee, .next = &function};
+  Node tree = {.kind = N_BLOCK, .items = &call};
+  SourceModule module = {.source = {.path = "held.ts"}, .tree = &tree};
+  FlowDoubt doubt = {.read = &left, .certain = 1, .name = &symbol, .type = &signature};
+  Frontend frontend = {.modules = &module, .doubts = &doubt};
+  frontend_held_types(&frontend);
+  if (!call.loose || call.type->kind != TYPE_UNION ||
+      !check_covers(&number, call.type) || !check_covers(&string, call.type) ||
+      !check_covers(&boolean, call.type)) {
+    return 1;
+  }
+  printf("%d %d %d %d\n", call.loose, call.type->kind, call.type->element->kind,
+         call.type->result->kind);
+  source_free(&frontend.arena);
+  return 0;
+}
+
 int main(void) {
   if (getenv("HELD_SNAPSHOT")) {
-    return snapshot();
+    return !strcmp(getenv("HELD_SNAPSHOT"), "replacement") ? replacement() : snapshot();
   }
   ZxRuntime runtime = {0}, loaded = {0};
   compiler_source(&runtime, "held.ts", getenv("ZIRAN_ROOT"), NULL, NULL, 0, NULL);

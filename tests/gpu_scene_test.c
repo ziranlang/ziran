@@ -2204,6 +2204,13 @@ static void list_cadence_test(void) {
   static unsigned char partial[128 * 128 * 4], full[128 * 128 * 4];
   GpuScene *s = list_scene(100, 1, 1);
   GpuScene *whole = list_scene(100, 1, 1);
+  /* Track a row that starts below the screen and enters during the glide. */
+  size_t row = 0;
+  while (row < s->vertex_count / 6 && s->quads[row].bounds[1] < s->height) {
+    row++;
+  }
+  assert(row < s->vertex_count / 6 && !s->quads[row].key);
+  int entered = 0;
   GpuPace p = {.interval = 1000.0 / 60};
   assert(gpu_pace_scene(&p, s, NULL));
   assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
@@ -2211,6 +2218,10 @@ static void list_cadence_test(void) {
     double due = gpu_pace_next(&p, s, NULL);
     assert(fabs(due - (100 + (i + .5) * p.interval)) < .001);
     assert(gpu_pace_due(&p, s, due, NULL));
+    if (s->quads[row].bounds[1] < s->height && s->quads[row].bounds[3] > 0) {
+      assert(s->quads[row].key);
+      entered = 1;
+    }
     int before = sorts;
     assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
     assert(sorts == before && gpu_renderer_damage(renderer, rect));
@@ -2228,6 +2239,7 @@ static void list_cadence_test(void) {
       assert(s->quads[j].key == whole->quads[j].key);
     }
   }
+  assert(entered);
   gpu_scene_destroy(whole);
   gpu_scene_destroy(s);
   gpu_renderer_destroy(renderer);

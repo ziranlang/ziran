@@ -1985,7 +1985,27 @@ static uint64_t hash(const unsigned char *p, size_t n) {
   return h ^ (h >> 33);
 }
 
+static uint64_t damage_key(const GpuVertex *x, uint64_t source, uint64_t clips,
+                           int kind) {
+  uint64_t words[3] = {source, clips, (uint64_t)kind};
+  unsigned char bytes[sizeof(GpuVertex) + 6 * sizeof(float) + sizeof words];
+  size_t n = 0;
+  memcpy(bytes, x, sizeof *x);
+  n += sizeof *x;
+  memcpy(bytes + n, x[1].position, 2 * sizeof(float));
+  n += 2 * sizeof(float);
+  memcpy(bytes + n, x[2].position, 2 * sizeof(float));
+  n += 2 * sizeof(float);
+  memcpy(bytes + n, x[5].uv, 2 * sizeof(float));
+  n += 2 * sizeof(float);
+  memcpy(bytes + n, words, sizeof words);
+  n += sizeof words;
+  return hash(bytes, n);
+}
+
 static void finish(GpuScene *s) {
+  float span[2];
+  gpu_scene_span(s, span);
   for (size_t i = 0; i < s->batch_count; i++) {
     GpuBatch *g = &s->batches[i];
     /* Stationary controls retain their damage keys during a scroll. During
@@ -1996,9 +2016,8 @@ static void finish(GpuScene *s) {
     g->dirty = 0;
     g->extent[0] = g->extent[1] = INFINITY;
     g->extent[2] = g->extent[3] = -INFINITY;
-    uint64_t clips = g->clip_count ? hash((const unsigned char *)g->clips,
-                                          g->clip_count * sizeof(GpuClip))
-                                   : 0;
+    uint64_t clips = 0;
+    int need_clips = g->clip_count;
     const GpuTexture *t = g->texture >= 0 ? &s->textures[g->texture] : NULL;
     uint64_t texture = t ? (t->id ? t->id : t->hash) : 0;
     g->translated_fill = g->kind == GPU_DRAW;
@@ -2006,23 +2025,22 @@ static void finish(GpuScene *s) {
     for (int v = g->first; v < g->first + g->count; v += 6) {
       GpuQuad *q = &s->quads[v / 6];
       const GpuVertex *x = &s->vertices[v];
-      uint64_t words[3] = {q->source ? q->source : texture, clips, (uint64_t)g->kind};
-      unsigned char bytes[sizeof(GpuVertex) + 6 * sizeof(float) + sizeof words];
-      size_t n = 0;
-      memcpy(bytes, x, sizeof *x);
-      n += sizeof *x;
-      memcpy(bytes + n, x[1].position, 2 * sizeof(float));
-      n += 2 * sizeof(float);
-      memcpy(bytes + n, x[2].position, 2 * sizeof(float));
-      n += 2 * sizeof(float);
-      memcpy(bytes + n, x[5].uv, 2 * sizeof(float));
-      n += 2 * sizeof(float);
-      memcpy(bytes + n, words, sizeof words);
-      n += sizeof words;
-      q->key = hash(bytes, n);
       for (int k = 0; k < 2; k++) {
         g->extent[k] = fminf(g->extent[k], q->bounds[k]);
         g->extent[k + 2] = fmaxf(g->extent[k + 2], q->bounds[k + 2]);
+      }
+      /* Damage compares only quads intersecting the scene. Keep geometry
+       * for later motion, which marks the batch dirty before a row enters. */
+      if (q->bounds[3] <= 0 || q->bounds[1] >= span[1] || q->bounds[2] <= 0 ||
+          q->bounds[0] >= span[0]) {
+        q->key = 0;
+      } else {
+        if (need_clips) {
+          clips =
+              hash((const unsigned char *)g->clips, g->clip_count * sizeof(GpuClip));
+          need_clips = 0;
+        }
+        q->key = damage_key(x, q->source ? q->source : texture, clips, g->kind);
       }
       g->translated_fill &=
           x->params[1] == 0 && x->params[2] <= 1 && x->params[3] == 0 &&

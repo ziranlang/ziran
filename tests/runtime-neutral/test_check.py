@@ -3,6 +3,7 @@
 
 from collections import Counter
 import importlib.util
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -215,6 +216,28 @@ class PolicyGateTests(unittest.TestCase):
         hits = self.scan()
         self.assertEqual({key[1] for key in hits}, {"modules/audio/client.c", "modules/audio/android.c"})
         self.assertFalse(POLICY.result(hits, hits, False)[0])
+
+    def test_compiler_provider_contract_and_abi(self):
+        self.source("modules/lua/zx-package.json",
+                    '{"format":1,"name":"ziran/lua","hosts":{"native":"native.json"}}')
+        register = "ziran_lua_compiler_register"
+        provider = {"register": register, "compilerPackages": ["lua"]}
+        self.source("modules/lua/native.json", json.dumps(provider))
+        inventory = self.source("src/compiler/frontends/lua/runtime-package.json", json.dumps({
+            "format": 1, "register": register, "sources": ["frontends/lua/compile.c"]}))
+        self.source("src/compiler/frontends/lua/compile.c", "return ZX_BUILTIN_TABLE_GET;\n")
+        self.assertEqual({key[1] for key in self.scan()}, {"src/compiler/frontends/lua/compile.c"})
+        for names in ([], ["lua", "lua"], "lua", ["../lua"], [0]):
+            with self.subTest(names=names), self.assertRaises(POLICY.manifest.PackageError):
+                POLICY.manifest.compiler_package_sources(self.root / "src/compiler",
+                                                         dict(provider, compilerPackages=names))
+        for sources in ([], ["../outside.c"], ["missing.c"], ["frontends/lua/compile.h"]):
+            inventory.write_text(json.dumps({"format": 1, "register": register, "sources": sources}))
+            with self.subTest(sources=sources), self.assertRaises(POLICY.manifest.PackageError):
+                self.scan()
+        inventory.write_text('{"format":1,"register":"wrong","sources":["missing.c"]}')
+        with self.assertRaisesRegex(POLICY.manifest.PackageError, "contract"):
+            self.scan()
 
     def test_python_trace_shortcuts_cannot_return(self):
         for name in ("wide_sum", "wide_integer", "list_binary", "reduce_array",

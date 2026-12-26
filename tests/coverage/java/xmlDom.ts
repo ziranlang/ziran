@@ -1,4 +1,5 @@
 import type { Case } from "./cases.ts";
+import { xmlDomExtras } from "./xmlDomExtras.ts";
 
 export const xmlDom: Case[] = [];
 const factory = "javax.xml.parsers.DocumentBuilderFactory";
@@ -571,3 +572,5 @@ rangeCase(
   "failed",
   "q.detach();boolean failed=false;try{q.getStartOffset();}catch(Exception e){failed=true;}"
 );
+
+xmlDom.push(...xmlDomExtras);

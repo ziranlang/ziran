@@ -59,16 +59,20 @@ def backing(app, hashes, guest):
     raise RuntimeError('missing image mapping')
 
 
-def save(conn, app, value):
-    before = app['path'].stat().st_ino
-    enter(conn, app, value)
-    deadline = time.monotonic() + 8
+def check_replacement(app, before, value, timeout=8):
+    deadline = time.monotonic() + timeout
     while app['path'].stat().st_ino == before:
         if time.monotonic() > deadline:
-            raise TimeoutError('save')
+            raise TimeoutError(f"{app['kind']} save of {value}, exit={app['proc'].poll()}")
         time.sleep(.02)
     pilot.check(app['env'], app['path'], value)
     app['value'] = value
+
+
+def save(conn, app, value):
+    before = app['path'].stat().st_ino
+    enter(conn, app, value)
+    check_replacement(app, before, value)
 
 
 def start_editor(stack, conn, tmp, name, hashes, kind, i):

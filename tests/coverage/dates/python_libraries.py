@@ -20,6 +20,19 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 VERSIONS = {'python-dateutil': '2.9.0', 'pendulum': '3.1.0'}
 CASES = {
+    'python_libraries_fields': {
+        'dateutil': 'easter.EASTER_JULIAN easter.EASTER_ORTHODOX easter.EASTER_WESTERN '
+                    'easter.easter relativedelta.relativedelta tz.UTC ' + ' '.join(
+                        'relativedelta.' + day for day in 'MO TU WE TH FR SA SU'.split()),
+        'pendulum': 'Date UTC datetime Date.year Date.month Date.day Date.weekday Date.isoweekday '
+                    'Date.toordinal Date.strftime Date.replace Date.isoformat DateTime.year '
+                    'DateTime.month DateTime.day DateTime.hour DateTime.minute DateTime.second '
+                    'DateTime.microsecond DateTime.weekday DateTime.isoweekday DateTime.toordinal '
+                    'DateTime.days_in_month DateTime.day_of_year DateTime.quarter DateTime.to_date_string '
+                    'DateTime.format DateTime.strftime DateTime.subtract DateTime.replace DateTime.date '
+                    'DateTime.time DateTime.tzname DateTime.timestamp DateTime.start_of DateTime.end_of '
+                    'DateTime.isoformat',
+    },
     'python_libraries_cases': {
         'dateutil': 'relativedelta.relativedelta relativedelta.MO parser.parse parser.isoparse '
                     'tz.tzutc tz.tzoffset easter.easter',

@@ -2332,13 +2332,25 @@ static void follow_test(GpuRenderer *renderer) {
   assert(gpu_scene_moves_until(s, &hold) == 1010);
   assert(gpu_scene_move(s, 1016, &hold));
   same_list(renderer, s, 119);
+  /* A second sample arrives after the renderer advanced past its timestamp.
+   * Without another runtime scene the new position still needs one frame. */
+  GpuPace pace = {.interval = 16, .shown = 1016};
+  assert(!gpu_pace_next(&pace, s, &hold));
+  finger->time = 1015;
   finger->y = 341;
-  assert(gpu_scene_move(s, 1016, &hold));
+  double alarm = gpu_pace_next(&pace, s, &hold);
+  assert(alarm == 1040 && gpu_pace_due(&pace, s, alarm, &hold));
   same_list(renderer, s, 80);
+  assert(!gpu_pace_next(&pace, s, &hold));
   /* The end of the list holds it. */
   finger->y = 60;
-  gpu_scene_move(s, 1016, &hold);
+  finger->released = 1;
+  finger->time = pace.shown;
+  alarm = gpu_pace_next(&pace, s, &hold);
+  assert(alarm == 1056 && gpu_pace_due(&pace, s, alarm, &hold));
   same_list(renderer, s, 190);
+  finger->y = 40;
+  assert(!gpu_pace_next(&pace, s, &hold));
   /* It stands where the program's own glide stands. */
   *finger = (GpuFinger){.gesture = 7, .released = 1, .y = 290, .time = 1020};
   finger->speed_y = 800;

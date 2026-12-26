@@ -2487,8 +2487,18 @@ static double motion_until(const GpuScene *s, const GpuHold *hold, double shown)
       until = fmax(until, held(m, s->poses[m->pose + m->count - 1].time, hold));
     } else if (m->axis) {
       /* The thumb follows this same list and ends at the same instant. */
-      until =
-          fmax(until, follow_until(&s->follow, hold, shown, m->now.transform[m->axis]));
+      float shift = m->now.transform[m->axis];
+      double end = follow_until(&s->follow, hold, shown, shift);
+      /* The input clock dates a sample, not its delivery. A delayed move or
+       * lift can change the pose even after its timestamp has passed. Only
+       * wake for an actual change, including rounding and list limits. */
+      if (end <= shown && isfinite(shown)) {
+        const GpuFinger *finger = follow_finger(&s->follow, hold);
+        if (finger && follow_shift(&s->follow, finger, shown) != shift) {
+          return INFINITY;
+        }
+      }
+      until = fmax(until, end);
     }
   }
   return until;

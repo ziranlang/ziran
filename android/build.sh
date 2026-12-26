@@ -57,7 +57,14 @@ if [ "$RUNNER" = 1 ]; then
 fi
 # Resolve the owning project exactly as the driver does, including modules.
 PROJECT=$(dirname "$(realpath "$APP")")
-while [ ! -f "$PROJECT/ziran.toml" ] && [ ! -e "$PROJECT/.git" ]; do
+# Source archives of the document runner have no .git directory. Its checked
+# capability profile selects services without compiling a guest into the APK.
+LOCKED_RUNNER=0
+if [ "$RUNNER" = 1 ] && [ "${RUNNER_STANDALONE:-}" = 1 ]; then
+    LOCKED_RUNNER=1
+    PROJECT=$(realpath zx-runner)
+fi
+while [ "$LOCKED_RUNNER" = 0 ] && [ ! -f "$PROJECT/ziran.toml" ] && [ ! -e "$PROJECT/.git" ]; do
     parent=$(dirname "$PROJECT")
     if [ "$parent" = "$PROJECT" ]; then
         echo "Android build requires an owning ziran.toml or Git repository for $APP" >&2
@@ -158,14 +165,19 @@ case "$EDITION" in
     standard) export ZIRAN_DISTRIBUTION=direct ;;
     fdroid|gplay) export ZIRAN_DISTRIBUTION="$EDITION" ;;
 esac
-case "$APP" in
-    *.zx) cp "$APP" "$IMAGE" ;;
-    *.ts|*.tsx|*.lua) ./ziran build "$APP" --target "${ZIRAN_ANDROID_IMAGE_TARGET:-zx}" -o "$IMAGE" ;;
-    *) echo "expected a TypeScript or Lua source or a .zx image: $APP" >&2; exit 1 ;;
-esac
+if [ "$LOCKED_RUNNER" = 1 ]; then
+    python3 zx-runner/android/profile.py "$APP" "$BUILD" "$ZIRAN_DISTRIBUTION"
+    IMAGE=
+else
+    case "$APP" in
+        *.zx) cp "$APP" "$IMAGE" ;;
+        *.ts|*.tsx|*.lua) ./ziran build "$APP" --target "${ZIRAN_ANDROID_IMAGE_TARGET:-zx}" -o "$IMAGE" ;;
+        *) echo "expected a TypeScript or Lua source or a .zx image: $APP" >&2; exit 1 ;;
+    esac
 
-# A love game's files, staged by its own build, are read from APK assets.
-python3 tools/check-distribution.py "$IMAGE" "$ZIRAN_DISTRIBUTION" "${ZIRAN_WALT_PAY:-0}"
+    # A love game's files, staged by its own build, are read from APK assets.
+    python3 tools/check-distribution.py "$IMAGE" "$ZIRAN_DISTRIBUTION" "${ZIRAN_WALT_PAY:-0}"
+fi
 if [ -n "${ZIRAN_ANDROID_ASSETS:-}" ]; then
     cp -R "$ZIRAN_ANDROID_ASSETS"/. "$BUILD/assets/"
 fi
@@ -189,15 +201,17 @@ cat >"$BUILD/android-exports.map" <<'EOF'
 { global: Java_*; JNI_OnLoad*; ANativeActivity_onCreate*; local: *; };
 EOF
 LDFLAGS=""
-image_format=$(head -c 4 "$IMAGE")
-case "$image_format" in
-    ZX01) ;;
-    *)
-        echo "$APP: Android requires a current ZX image. Rebuild the app from source with ./ziran build." >&2
-        exit 1 ;;
-esac
 USES_THREE=0
-make -s "$COMPILER_BUILD/ziran-compile"
+if [ -n "$IMAGE" ]; then
+    image_format=$(head -c 4 "$IMAGE")
+    case "$image_format" in
+        ZX01) ;;
+        *)
+            echo "$APP: Android requires a current ZX image. Rebuild the app from source with ./ziran build." >&2
+            exit 1 ;;
+    esac
+    make -s "$COMPILER_BUILD/ziran-compile"
+fi
 if [ "$EXECUTION" = runner ]; then
     # Providers are native and cached; app instructions stay in the portable image.
     CFLAGS="$CFLAGS -DZIRAN_ANDROID_RUNNER"
@@ -207,7 +221,9 @@ if [ "$EXECUTION" = runner ]; then
     APP_SOURCE=src/zx/launch.c
     # The app checks a function only at its first call. Refuse a damaged image here;
     # emit-native checks it in the other mode.
-    "$COMPILER_BUILD/ziran-compile" inspect "$IMAGE" >/dev/null
+    if [ -n "$IMAGE" ]; then
+        "$COMPILER_BUILD/ziran-compile" inspect "$IMAGE" >/dev/null
+    fi
 else
     APP_SOURCE=$BUILD/app.ll
     CFLAGS="$CFLAGS -DZIRAN_NATIVE"
@@ -245,7 +261,9 @@ fs.writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + '\n');
 JS
 fi
 LDFLAGS="-Wl,--no-undefined"
-"$COMPILER_BUILD/ziran-compile" services "$IMAGE" --sdk-from "$APP" --target android -o "$BUILD"
+if [ -n "$IMAGE" ]; then
+    "$COMPILER_BUILD/ziran-compile" services "$IMAGE" --sdk-from "$APP" --target android -o "$BUILD"
+fi
 if [ "$EDITION" = gplay ]; then
     # A program without services gets the registry of its own Host package or the SDK's.
     if ! grep -q '/host/services\.c$' "$BUILD/services.sources"; then
@@ -343,7 +361,7 @@ fi
 
 USES_AVIF=0
 if [ -n "$(find "$BUILD/assets" -type f -iname '*.avif' -print -quit)" ] ||
-    LC_ALL=C grep -aqF 'image/avif' "$IMAGE"; then
+    { [ -n "$IMAGE" ] && LC_ALL=C grep -aqF 'image/avif' "$IMAGE"; }; then
     USES_AVIF=1
     SOURCES="$SOURCES modules/avif/decode.c"
 fi
@@ -407,7 +425,7 @@ if [ -z "$RES" ] && grep -Fq 'android:icon="@drawable/icon"' "$MANIFEST"; then
     RES=$BUILD/launcher-res
     icon=$PROJECT/assets/icon.png
     if [ "$RUNNER" = 1 ]; then icon=site/assets/logo-capybara.png; fi
-    ./ziran icons "$icon" -o "$RES"
+    sh ./ziran icons "$icon" -o "$RES"
 fi
 rm -rf "$BUILD/start-res"
 if [ "$RUNNER" != 1 ]; then
@@ -876,7 +894,7 @@ if [ "$ACTIVITY" != com.ziran.app.LoveActivity ]; then
         set -- ! -path android/java/com/ziran/app/LoveActivity.java
     fi
 fi
-find android/java -type f -name '*.java' "$@" >"$BUILD/java-sources"
+find -L android/java -type f -name '*.java' "$@" >"$BUILD/java-sources"
 if [ "${ZIRAN_ANDROID_INPUT_TIMING:-0}" = 1 ]; then
     # A compile-time constant removes the whole Activity timing branch in
     # ordinary builds. Generate only the explicitly instrumented variant.

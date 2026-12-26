@@ -3073,8 +3073,29 @@ public class ZxActivity extends ResultActivity {
         private final int fastestFling =
             android.view.ViewConfiguration.get(ZxActivity.this)
                 .getScaledMaximumFlingVelocity();
-        // A quick swipe can leave the tap area for the first time at lift.
-        private boolean insideTap;
+        // Android may supply only the first part of a flick before ACTION_UP.
+        // Keep the furthest sample, including batched moves, to distinguish a
+        // sparse release from lifting a finger that has already stopped.
+        private float furthestX, furthestY;
+        private boolean singleFinger;
+        private void noteMove(float x, float y) {
+            float dx = x - pressX, dy = y - pressY;
+            if (Math.abs(dx) > Math.abs(furthestX))
+                furthestX = dx;
+            if (Math.abs(dy) > Math.abs(furthestY))
+                furthestY = dy;
+        }
+        private boolean sparseLift(float dx, float dy) {
+            if (!singleFinger)
+                return false;
+            float moved = Math.max(Math.abs(furthestX), Math.abs(furthestY));
+            if (moved <= touchSlop)
+                return true;
+            // Only infer motion if most of the travel is new at lift and
+            // continues in the direction of the earlier drag.
+            return Math.max(Math.abs(dx), Math.abs(dy)) > 2 * moved
+                && dx * furthestX + dy * furthestY > 0;
+        }
         // Shared by queued presses and moves. Only lifts carry their own velocity.
         private final float[] noSpeed = new float[2];
         private boolean outsideTap(float x, float y) {
@@ -3087,18 +3108,17 @@ public class ZxActivity extends ResultActivity {
                 if (velocity != null)
                     velocity.recycle();
                 velocity = VelocityTracker.obtain();
-                insideTap = true;
-            } else if (insideTap) {
-                // A real drag may have stopped before release. Respect zero
-                // velocity even when only the batched history shows the drag.
-                if (action != MotionEvent.ACTION_UP
-                    && (action != MotionEvent.ACTION_MOVE
-                        || outsideTap(event.getX(), event.getY())))
-                    insideTap = false;
-                for (int i = 0; insideTap && i < event.getHistorySize(); i++) {
-                    if (outsideTap(event.getHistoricalX(i), event.getHistoricalY(i)))
-                        insideTap = false;
-                }
+                furthestX = furthestY = 0;
+                singleFinger = true;
+            } else if (action != MotionEvent.ACTION_MOVE
+                && action != MotionEvent.ACTION_UP) {
+                singleFinger = false;
+            } else if (singleFinger
+                && event.getEventTime() - event.getDownTime() <= 100) {
+                for (int i = 0; i < event.getHistorySize(); i++)
+                    noteMove(event.getHistoricalX(i), event.getHistoricalY(i));
+                if (action == MotionEvent.ACTION_MOVE)
+                    noteMove(event.getX(), event.getY());
             }
             if (velocity == null)
                 return speed;
@@ -3107,12 +3127,13 @@ public class ZxActivity extends ResultActivity {
                 velocity.computeCurrentVelocity(1000, fastestFling);
                 speed[0] = velocity.getXVelocity();
                 speed[1] = velocity.getYVelocity();
-                if (insideTap && speed[0] == 0 && speed[1] == 0) {
+                if (speed[0] == 0 && speed[1] == 0) {
                     long ms = event.getEventTime() - event.getDownTime();
                     float dx = event.getX() - pressX, dy = event.getY() - pressY;
                     // Limit the estimate to a short flick outside the tap area.
                     if (ms > 0 && ms <= 100
-                        && Math.max(Math.abs(dx), Math.abs(dy)) > touchSlop) {
+                        && Math.max(Math.abs(dx), Math.abs(dy)) > touchSlop
+                        && sparseLift(dx, dy)) {
                         speed[0] = Math.max(
                             -fastestFling, Math.min(fastestFling, dx * 1000 / ms));
                         speed[1] = Math.max(

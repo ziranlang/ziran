@@ -21,6 +21,16 @@ ROOT = HERE.parents[2]
 VERSIONS = {'python-dateutil': '2.9.0', 'pendulum': '3.1.0'}
 CALENDAR_FIELDS = 'week_of_year week_of_month day_of_week isocalendar is_long_year is_leap_year ctime timetuple is_same_day is_anniversary is_birthday'.split()
 CASES = {
+    'python_libraries_clocks': {
+        'dateutil': ' '.join('tz.' + cls + '.' + method for cls in ('tzutc', 'tzoffset')
+                             for method in ('dst', 'utcoffset', 'tzname', 'fromutc', 'is_ambiguous')),
+        'pendulum': 'Date.fromordinal Date.fromisocalendar Date.fromisoformat DateTime.fromordinal '
+                    'DateTime.fromisocalendar DateTime.fromisoformat DateTime DateTime.for_json Date.for_json Time time Time.min Time.max Time.resolution '
+                    'Time.fromisoformat Time.hour Time.minute Time.second Time.microsecond Time.fold '
+                    'Time.tzinfo Time.tzname Time.utcoffset Time.dst Time.isoformat Time.for_json '
+                    'Time.strftime Time.format Time.add Time.subtract Time.add_timedelta '
+                    'Time.subtract_timedelta Time.replace',
+    },
     'python_libraries_calendar': {
         'pendulum': ' '.join(cls + '.' + name for cls in ('Date', 'DateTime') for name in CALENDAR_FIELDS)
                     + ' DateTime.to_time_string DateTime.to_datetime_string DateTime.naive DateTime.int_timestamp '

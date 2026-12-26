@@ -492,24 +492,34 @@
       ]
     },
     "dateutil.tz.tzoffset.dst": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "dateutil.tz.tzoffset.fromutc": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "dateutil.tz.tzoffset.is_ambiguous": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "dateutil.tz.tzoffset.tzname": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "dateutil.tz.tzoffset.utcoffset": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "dateutil.tz.tzrange": {
       "status": "untested",
@@ -574,24 +584,34 @@
       ]
     },
     "dateutil.tz.tzutc.dst": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "dateutil.tz.tzutc.fromutc": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "dateutil.tz.tzutc.is_ambiguous": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "dateutil.tz.tzutc.tzname": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "dateutil.tz.tzutc.utcoffset": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "dateutil.tz.tzwin": {
       "status": "untested",
@@ -714,8 +734,10 @@
       "cases": []
     },
     "pendulum.Date.for_json": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Date.format": {
       "status": "pass",
@@ -724,16 +746,22 @@
       ]
     },
     "pendulum.Date.fromisocalendar": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Date.fromisoformat": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Date.fromordinal": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Date.fromtimestamp": {
       "status": "untested",
@@ -915,8 +943,10 @@
       ]
     },
     "pendulum.DateTime": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.DateTime.EPOCH": {
       "status": "untested",
@@ -1030,8 +1060,10 @@
       "cases": []
     },
     "pendulum.DateTime.for_json": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.DateTime.format": {
       "status": "pass",
@@ -1040,16 +1072,22 @@
       ]
     },
     "pendulum.DateTime.fromisocalendar": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.DateTime.fromisoformat": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.DateTime.fromordinal": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.DateTime.fromtimestamp": {
       "status": "untested",
@@ -1764,16 +1802,22 @@
       "cases": []
     },
     "pendulum.Time": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.add": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.add_timedelta": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.closest": {
       "status": "untested",
@@ -1788,92 +1832,132 @@
       "cases": []
     },
     "pendulum.Time.dst": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.farthest": {
       "status": "untested",
       "cases": []
     },
     "pendulum.Time.fold": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.for_json": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.format": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.fromisoformat": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.hour": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.instance": {
       "status": "untested",
       "cases": []
     },
     "pendulum.Time.isoformat": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.max": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.microsecond": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.min": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.minute": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.replace": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.resolution": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.second": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.strftime": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.subtract": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.subtract_timedelta": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.tzinfo": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.tzname": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Time.utcoffset": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.Timezone": {
       "status": "untested",
@@ -2109,8 +2193,10 @@
       "cases": []
     },
     "pendulum.time": {
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "python_libraries_clocks"
+      ]
     },
     "pendulum.timezone": {
       "status": "untested",

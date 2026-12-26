@@ -55,7 +55,7 @@ class DateCoverageTest(unittest.TestCase):
         self.assertEqual(len(rows), 1065)
         self.assertEqual(Counter(k for k, row in rows if row[1] == "pass"), {
             "date-fns-api": 173, "dayjs-api": 38, "luxon-api": 74,
-            "dateutil-api": 17, "pendulum-api": 89,
+            "dateutil-api": 27, "pendulum-api": 122,
         })
         js["dayjs"]["checks"]["invented"] = 1
         with self.assertRaises(ValueError):

@@ -983,15 +983,21 @@ static void round_coverage_test(GpuRenderer *renderer) {
     a->nrect = a->npaint = 0;
     rect(a, 16, 32, 96, 64, radius, 0xffffff);
     GpuScene *s = gpu_scene_capture(a, NULL, error, sizeof error);
-    assert(s && gpu_renderer_draw(renderer, s, 0, 1) == 1);
-    glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-    for (int y = 0; y < 128; y++) {
-      for (int x = 0; x < 128; x++) {
-        float u = fabsf(x + .5f - 64) - 48 + radius;
-        float v = fabsf(y + .5f - 64) - 32 + radius;
-        float d = hypotf(fmaxf(u, 0), fmaxf(v, 0)) + fminf(fmaxf(u, v), 0) - radius;
-        int expected = lroundf(255 * fminf(1, fmaxf(0, .5f - d)));
-        assert(abs(pixels[y][x][0] - expected) <= 2);
+    assert(s && s->batch_count == 1 && s->batches[0].translated_fill);
+    /* Exercise the specialized program and the general clip shader against
+     * the same independent reference. */
+    for (int fast = 1; fast >= 0; fast--) {
+      s->batches[0].translated_fill = fast;
+      assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
+      glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+      for (int y = 0; y < 128; y++) {
+        for (int x = 0; x < 128; x++) {
+          float u = fabsf(x + .5f - 64) - 48 + radius;
+          float v = fabsf(y + .5f - 64) - 32 + radius;
+          float d = hypotf(fmaxf(u, 0), fmaxf(v, 0)) + fminf(fmaxf(u, v), 0) - radius;
+          int expected = lroundf(255 * fminf(1, fmaxf(0, .5f - d)));
+          assert(abs(pixels[y][x][0] - expected) <= 2);
+        }
       }
     }
     gpu_scene_destroy(s);

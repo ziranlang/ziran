@@ -22,6 +22,7 @@ import hashlib
 import re
 import subprocess
 import sys
+import site_network_text
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,7 +42,9 @@ def git(*args):
 
 
 def problems():
-    found = []
+    found = site_network_text.publication_problems(SITE)
+    if found:
+        found.append('Regenerate the coverage pages with python3 scripts/site_network_text.py')
     # A page rendered again here differs only when its committed copy is outdated.
     subprocess.run([sys.executable, 'scripts/site_core.py'], cwd=ROOT, check=True,
                    stdout=subprocess.DEVNULL)

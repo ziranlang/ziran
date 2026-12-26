@@ -101,3 +101,35 @@ def publish(catalog, card, tag, page, ring):
         <h2>Reproduce locally</h2><pre><code>python3 tests/coverage/standards/network_text.py</code></pre>
         <p>Counts apply to the listed checks. Each language run counts once per listed example or operation. Other platforms remain unverified in this run.</p></section>'''
         page(key, title, scope, content)
+
+
+def publication_problems(site):
+    """Catch an updated measurement paired with old detail pages or catalog cards."""
+    asset = (site / 'assets/network-text.json').read_bytes()
+    data = json.loads(asset)
+    token = hashlib.sha256(asset).hexdigest()[:12]
+    catalog = ' '.join((site / 'coverage.html').read_text().split())
+    problems = []
+    for key, entries in rows(data).items():
+        page = site / 'coverage' / (key + '.html')
+        total = sum(n for _, _, n in entries)
+        expected = f'<title id="{key}-diagram-title"> {INFO[key][0]} · {total:,} passed, 0 failing, 0 untested </title>'
+        if expected not in catalog or f'href="/coverage/{key}"' not in catalog:
+            problems.append(f'Missing or outdated {key} coverage card')
+        detail = ' '.join(page.read_text().split()) if page.is_file() else ''
+        if (f'/assets/network-text.json?v={token}' not in detail or
+                f'{total:,} / {total:,} checks passed' not in detail or data['utc'] not in detail):
+            problems.append(f'Missing or outdated {key} report')
+    return problems
+
+
+if __name__ == '__main__':
+    import site_coverage
+    from site_assets import version_assets, SITE
+    site_coverage.render(refresh_all=False)
+    pages = [SITE / 'coverage.html', *(SITE / 'coverage' / (name + '.html') for name in ('linux', 'android', *INFO))]
+    version_assets(pages)
+    subprocess.run(['node_modules/.bin/prettier', '--write', *pages], cwd=ROOT, check=True)
+    errors = publication_problems(SITE)
+    if errors:
+        raise SystemExit('\n'.join(errors))

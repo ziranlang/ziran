@@ -21,6 +21,57 @@ static int already_sampled(const GpuPace *p, const GpuScene *scene, const GpuHol
          gpu_scene_next_change(scene, hold, time) == time;
 }
 
+static const GpuMotion *captured_glide(const GpuPace *p, const GpuScene *scene,
+                                       const GpuHold *hold) {
+  for (size_t i = 0; i < scene->motion_count; i++) {
+    const GpuMotion *m = &scene->motions[i];
+    if (m->axis && !m->follows && !(hold && (hold->owners & m->owners)) &&
+        scene->poses[m->pose + m->count - 1].time > p->shown) {
+      return m;
+    }
+  }
+  return NULL;
+}
+
+/* A drag can be rebased at the finger on every capture. Remember the absolute
+ * position actually drawn, including any movement since the finger lifted. */
+static void remember_drag(GpuPace *p, const GpuScene *scene) {
+  p->gesture = 0;
+  if (!scene->follow.gesture) {
+    return;
+  }
+  for (size_t i = 0; i < scene->motion_count; i++) {
+    const GpuMotion *m = &scene->motions[i];
+    if (m->follows && m->axis) {
+      p->gesture = scene->follow.gesture;
+      p->offset = m->offset - (int)lroundf(m->now.transform[m->axis]);
+      return;
+    }
+  }
+}
+
+/* Release callbacks can publish the last drag position and then a curve
+ * starting there, without an intervening renderer tick. In that case keep
+ * the curve for the next tick instead of swapping the release point twice. */
+static int repeats_release(const GpuPace *p, const GpuScene *scene, const GpuHold *hold,
+                           double time) {
+  if (!p->gesture || !hold || scene->follow.gesture || !(p->interval > 0)) {
+    return 0;
+  }
+  const GpuFinger *finger = hold->finger;
+  if (finger->gesture != p->gesture || !finger->released || finger->stopped ||
+      fabs(time - finger->time) >= p->interval ||
+      fabs(time - p->shown) >= p->interval) {
+    return 0;
+  }
+  const GpuMotion *glide = captured_glide(p, scene, hold);
+  if (!glide || glide->offset != p->offset) {
+    return 0;
+  }
+  float speed = glide->axis == 5 ? finger->speed_y : finger->speed_x;
+  return fabsf(speed) > finger->slowest;
+}
+
 int gpu_pace_scene(GpuPace *p, GpuScene *scene, const GpuHold *hold) {
   /* The finger may be farther than the program knew. What the hold stopped is at rest
    * in the new scene, or began anew. */
@@ -29,13 +80,14 @@ int gpu_pace_scene(GpuPace *p, GpuScene *scene, const GpuHold *hold) {
     memcpy(finger.finger, hold->finger, sizeof finger.finger);
   }
   double time = gpu_scene_time(scene);
-  p->held = p->ahead && already_sampled(p, scene, hold, time);
+  p->held = (p->ahead && already_sampled(p, scene, hold, time)) ||
+            repeats_release(p, scene, hold, time);
+  gpu_scene_move(scene, p->held ? fmax(time, p->shown) : time, &finger);
   if (!p->held) {
     p->ahead = 0;
-    p->gesture = 0;
     p->shown = time;
+    remember_drag(p, scene);
   }
-  gpu_scene_move(scene, fmax(time, p->shown), &finger);
   return !p->held;
 }
 
@@ -48,18 +100,6 @@ static int drag_position(const GpuScene *scene, const GpuHold *hold, int *offset
   }
   *offset = follow_offset(&scene->follow, finger);
   return finger->gesture;
-}
-
-static int captured_glide(const GpuPace *p, const GpuScene *scene,
-                          const GpuHold *hold) {
-  for (size_t i = 0; i < scene->motion_count; i++) {
-    const GpuMotion *m = &scene->motions[i];
-    if (m->axis && !m->follows && !(hold && (hold->owners & m->owners)) &&
-        scene->poses[m->pose + m->count - 1].time > p->shown) {
-      return 1;
-    }
-  }
-  return 0;
 }
 
 /* A held animation can spend the grace period uploading its new tiles.
@@ -123,7 +163,7 @@ int gpu_pace_due(GpuPace *p, GpuScene *scene, double now, const GpuHold *hold) {
   p->ahead = 1;
   int show = gpu_scene_move(scene, p->shown, hold) || p->held;
   if (show) {
-    p->gesture = drag_position(scene, hold, &p->offset);
+    remember_drag(p, scene);
   }
   p->held = 0;
   return show;

@@ -298,6 +298,45 @@ def historical_runtimes(suite, current, revisions):
     return hashes
 
 
+def python_build_rules(source):
+    """Keep all rules except the compiler choice for the separate Android host tool."""
+    # The Android profile compiler is a deferred variable used by this recipe
+    # alone. Never mask other assignments, targets, prerequisites or recipes.
+    target = b'$(BUILD_DIR)/ziran-android-crypto: '
+    blocks = source.split(b'\n\n')
+    for index, block in enumerate(blocks):
+        lines = block.split(b'\n')
+        if not any(line.startswith(target) for line in lines):
+            continue
+        while lines and lines[0].startswith(b'# ') and not lines[0].endswith(b'\\'):
+            lines.pop(0)
+        if lines and lines[0].startswith(b'ANDROID_PROFILE_CC = ') and not lines[0].endswith(b'\\'):
+            lines.pop(0)
+        if len(lines) != 3 or not lines[0].startswith(target) or not lines[2].startswith(b'\t$('):
+            return None
+        lines[0] = lines[0].removesuffix(b' Makefile')
+        lines[2] = lines[2].replace(b'\t$(ANDROID_PROFILE_CC) ', b'\t$(CC) ', 1)
+        blocks[index] = b'\n'.join(lines)
+        rules = b'\n\n'.join(blocks)
+        if b'ANDROID_PROFILE_CC' not in rules and rules.count(target) == 1:
+            return rules
+    return None
+
+
+def archived_python_makefile(baseline, current):
+    """Prove a changed Makefile from both Git revisions before comparing build rules."""
+    rules = []
+    for snapshot in (baseline, current):
+        rows = [item for item in snapshot['inputs'] if item['path'] == 'Makefile']
+        if len(rows) != 1 or rows[0].get('tracked') is not True or rows[0].get('modified') is not False:
+            return False
+        source = subprocess.check_output(['git', 'cat-file', 'blob', snapshot['commit'] + ':Makefile'], cwd=ROOT)
+        if sha256(source).hexdigest() != rows[0]['sha256']:
+            return False
+        rules.append(python_build_rules(source))
+    return rules[0] is not None and rules[0] == rules[1]
+
+
 def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     """Only for historical site snapshots. Never used by registry publication."""
     from site_coverage import validated_capture
@@ -352,7 +391,12 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
                 continue
             result[path] = item['sha256']
         return result
-    return checked_inputs(baseline) == (checked_inputs(current) | pinned)
+    measured, live = checked_inputs(baseline), checked_inputs(current)
+    if suite['name'] == 'python' and measured.get('Makefile') != live.get('Makefile'):
+        if not archived_python_makefile(baseline, current):
+            return False
+        pinned['Makefile'] = measured['Makefile']
+    return measured == (live | pinned)
 
 
 def validate(report, suite, baseline, current, *, archive=False, runtime_revisions=None):

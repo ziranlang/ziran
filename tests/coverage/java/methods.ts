@@ -85,6 +85,7 @@ import { addresses } from "./addresses.ts";
 import { nioViews } from "./nioViews.ts";
 import { naming } from "./naming.ts";
 import { vectorPermutations } from "./vectorPermutations.ts";
+import { filePaths } from "./filePaths.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -558,5 +559,6 @@ methods.push(
   ...nioViews,
   ...naming,
   ...vectorPermutations,
+  ...filePaths,
   ...splitting
 );

@@ -1960,6 +1960,26 @@ static int differences(const unsigned char *a, const unsigned char *b) {
   return count;
 }
 
+/* Check damage bounds against the all six rendered vertices, including the
+ * two shared corners of rotated rows and moving opacity groups. */
+static void check_quad_bounds(const GpuScene *s) {
+  for (size_t v = 0; v < s->vertex_count; v += 6) {
+    const GpuVertex *x = s->vertices + v;
+    assert(!memcmp(x + 1, x + 4, sizeof *x));
+    assert(!memcmp(x + 2, x + 3, sizeof *x));
+    const float *bounds = s->quads[v / 6].bounds;
+    for (int axis = 0; axis < 2; axis++) {
+      float low = INFINITY, high = -INFINITY;
+      for (int i = 0; i < 6; i++) {
+        float at = s->vertices[v + i].position[axis];
+        low = fminf(low, at);
+        high = fmaxf(high, at);
+      }
+      assert(bounds[axis] == low && bounds[axis + 2] == high);
+    }
+  }
+}
+
 /* A scene moved on to a time shows what a scene of that time shows. */
 static void move_test(GpuRenderer *renderer) {
   gpu_renderer_viewport(renderer, 128, 128);
@@ -1972,6 +1992,8 @@ static void move_test(GpuRenderer *renderer) {
   for (size_t i = 0; i < sizeof times / sizeof *times; i++) {
     assert(gpu_scene_move(s, times[i], NULL) == (times[i] != 400));
     GpuScene *fresh = moving_scene(fmin(times[i], 110));
+    check_quad_bounds(s);
+    check_quad_bounds(fresh);
     unsigned char *moved = drawn(renderer, s), *want = drawn(renderer, fresh);
     int wrong = differences(moved, want), far = differences(start, want);
     if (wrong > 24 || (times[i] > 20 && far < 1000)) {
@@ -2299,23 +2321,6 @@ static void reversal_test(GpuRenderer *renderer) {
     assert(abs(displayed - offset) == 120);
     offset = displayed;
     gpu_scene_destroy(s);
-  }
-}
-
-/* Check damage bounds against the actual translated vertices, including
- * fractional thumb positions and non-axis-aligned contents. */
-static void check_quad_bounds(const GpuScene *s) {
-  for (size_t v = 0; v < s->vertex_count; v += 6) {
-    const float *bounds = s->quads[v / 6].bounds;
-    for (int axis = 0; axis < 2; axis++) {
-      float low = INFINITY, high = -INFINITY;
-      for (int i = 0; i < 6; i++) {
-        float at = s->vertices[v + i].position[axis];
-        low = fminf(low, at);
-        high = fmaxf(high, at);
-      }
-      assert(bounds[axis] == low && bounds[axis + 2] == high);
-    }
   }
 }
 

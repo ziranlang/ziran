@@ -10,10 +10,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 import office
+import spreadsheet_cases
 
 ROOT = Path(__file__).resolve().parents[3]
 CLIENT = Path(__file__).with_suffix('.ts')
 PIN = office.HERE / 'spreadsheet-inputs.json'
+PORTABLE = 'typescript/zx-spreadsheet'
 BACKEND = 'typescript/zx-libspreadsheet'
 LIBRARY = 'libspreadsheet-1.12'
 GNM = '{http://www.gnumeric.org/v10.dtd}'
@@ -25,6 +27,11 @@ MIME = 'application/vnd.oasis.opendocument.spreadsheet'
 
 def inputs(name):
     paths = [Path(__file__), CLIENT, PIN, CLIENT.with_name('verify_office.py'), *office.parts(name)]
+    paths.append(Path(spreadsheet_cases.__file__))
+    for module in ('spreadsheet', 'formula', 'zip', 'csv', 'process'):
+        directory = ROOT / 'modules' / module
+        paths.extend(p for folder in (directory, directory / 'functions') if folder.is_dir()
+                     for p in folder.iterdir() if p.suffix in ('.c', '.h', '.ts', '.json'))
     for module, files in [('gnumeric', ['workbook.ts', 'sheet_objects.h']),
                           ('process', ['process.ts', 'arguments.h'])]:
         directory = ROOT / 'modules' / module
@@ -158,7 +165,7 @@ def ods(path):
 def compare(rows, observations):
     results = []
     for row in rows:
-        direction, key = row['id'].split('-', 1)
+        direction, _, key = row['id'].partition('-')
         if direction not in observations:
             continue
         values = observations[direction]
@@ -194,21 +201,115 @@ def execute(name, rows, scratch, tools):
     def freeze():
         return {key: sha256(path.read_bytes()).hexdigest() for key, path in paths.items()}
 
+    target.unlink(missing_ok=True)
+    args = [tools['compiler'], 'run', image, '--', source, target]
+    cases = list(spreadsheet_cases.probes(name))
+    for i, (key, case) in enumerate(cases):
+        path = scratch / f'probe-{i}.{name}'
+        spreadsheet_cases.package(name, key, case, path)
+        paths[key] = path
+        args.append(path)
     before = freeze()
-    args = [tools['compiler'], 'run', image, '--', source]
-    if name != 'xlsx':
-        target.unlink(missing_ok=True)
-        args.append(target)
     # A provider assertion must never earn a pass from otherwise valid JSON.
     env['G_DEBUG'] = ','.join(filter(None, [env.get('G_DEBUG'), 'fatal-criticals']))
     output = subprocess.check_output(args, cwd=ROOT, env=env, timeout=180, text=True)
     if freeze() != before:
         raise ValueError(f'{name}: execution inputs changed')
     result = json.loads(output)
-    observations = {'import': result['observed']}
-    if name != 'xlsx':
-        observations['export'] = None
-        if result['saved'] and target.exists():
-            before['output'] = sha256(target.read_bytes()).hexdigest()
-            observations['export'] = {'gnumeric': gnumeric, 'ods': ods}[name](target)
-    return compare(rows, observations), before
+    observations = {'import': result['observed'], 'export': None}
+    if result['saved'] and target.exists():
+        before['output'] = sha256(target.read_bytes()).hexdigest()
+        observations['export'] = {'gnumeric': gnumeric, 'ods': ods, 'xlsx': xlsx}[name](target)
+    results = compare(rows, observations)
+    if cases:
+        base, *changed = result['portable']
+        if len(changed) != len(cases):
+            raise ValueError(f'{name}: incomplete portable observations')
+        imports = {r['id']: r for r in compare(rows, {'import': base})}
+        for row in results:
+            if row['id'] in imports:
+                check = imports[row['id']]
+                row['backends'][PORTABLE] = check['status']
+                row['detail'] += '\nPortable ' + check['detail']
+                if check['status'] == 'fail':
+                    row['status'] = 'fail'
+        for (key, (_, old, new, field, expected)), actual in zip(cases, changed):
+            values = [base[field], actual[field]]
+            wanted = [office.IMPORT[field], expected]
+            state = 'pass' if json.dumps(values) == json.dumps(wanted) else 'fail'
+            results.append(dict(id=key, feature=key, status=state, backends={PORTABLE: state},
+                                detail=f'{old!r} → {new!r}\n{field}: expected {wanted!r}\nObserved {values!r}'))
+    return results, before
+
+
+def schema_rows(name):
+    inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
+    features = {row['id']: row for row in inventory['features']}
+    return [features[key] for key, _ in spreadsheet_cases.probes(name)]
+
+
+def xlsx(path):
+    """Inspect the Linux export independently of both spreadsheet engines."""
+    main = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+    rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+    opc = '{http://schemas.openxmlformats.org/package/2006/relationships}'
+    with zipfile.ZipFile(path) as archive:
+        def xml(member):
+            return ET.fromstring(archive.read(member))
+
+        roots = xml('_rels/.rels').findall(opc + 'Relationship')
+        if not any(r.get('Type') == rel + '/officeDocument' and
+                   r.get('Target').lstrip('/') == 'xl/workbook.xml' for r in roots):
+            raise ValueError('Missing workbook relationship')
+        sheets = xml('xl/workbook.xml').findall(f'{main}sheets/{main}sheet')
+        links = {r.get('Id'): r for r in xml('xl/_rels/workbook.xml.rels').findall(opc + 'Relationship')}
+
+        def part(link, kind):
+            if link.get('Type') != rel + '/' + kind:
+                raise ValueError(f'Expected {kind} relationship')
+            target = link.get('Target')
+            return xml(target[1:] if target.startswith('/') else 'xl/' + target)
+
+        def shared(kind):
+            link, = [r for r in links.values() if r.get('Type') == rel + '/' + kind]
+            return part(link, kind)
+
+        pages = [part(links[s.get('{' + rel + '}id')], 'worksheet') for s in sheets]
+        styles = shared('styles')
+        strings = shared('sharedStrings').findall(main + 'si')
+    fonts = styles.findall(f'{main}fonts/{main}font')
+    formats = styles.findall(f'{main}cellXfs/{main}xf')
+    rows = {row.get('r'): row for row in pages[0].findall(f'{main}sheetData/{main}row')}
+
+    def cell(address, sheet=0):
+        return pages[sheet].find(f'{main}sheetData/{main}row[@r="1"]/{main}c[@r="{address}"]')
+
+    def text(address, sheet=0):
+        c = cell(address, sheet)
+        if c is None:
+            return ''
+        if c.get('t') == 'inlineStr':
+            return ''.join(t.text or '' for t in c.iter(main + 't'))
+        if c.get('t') != 's':
+            return None
+        index = int(c.findtext(main + 'v'))
+        return ''.join(t.text or '' for t in strings[index].iter(main + 't')) if index >= 0 else None
+
+    def style(address):
+        return formats[int(cell(address).get('s', '0'))]
+
+    def bold(address):
+        b = fonts[int(style(address).get('fontId', '0'))].find(main + 'b')
+        return b is not None and b.get('val', '1') in ('1', 'true')
+
+    number, boolean = cell('B1'), cell('D1')
+    merge = pages[0].find(f'{main}mergeCells/{main}mergeCell')
+    return dict(sheets=[s.get('name') for s in sheets], text=text('A1'),
+                number=float(number.findtext(main + 'v')) if number.get('t', 'n') == 'n' else None,
+                decimals=2 if style('B1').get('numFmtId') == '2' else None,
+                formula='=' + cell('C1').findtext(main + 'f', ''),
+                boolean=boolean.get('t') == 'b' and boolean.findtext(main + 'v') == '1',
+                sparse=[text(col + '1') for col in 'EFG'], bold=[bold(a) for a in ('A1', 'B1')],
+                merged=merge.get('ref') if merge is not None else None,
+                hidden=[rows[r].get('hidden') in ('1', 'true') for r in ('2', '3')],
+                second=text('A1', 1))

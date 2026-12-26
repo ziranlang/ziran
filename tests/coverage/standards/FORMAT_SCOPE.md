@@ -46,14 +46,19 @@ a Boolean, two decimal places, a bold heading, a merged range and a hidden row.
 | --- | --- | --- | --- |
 | Gnumeric XML | [v10 schema from Gnumeric 1.12.57](https://gitlab.gnome.org/GNOME/gnumeric/-/blob/a6dc0c3845d8d698b98c710361cd59c487285378/gnumeric.xsd) | 11 properties | 12 including the sheet name index |
 | ODS | OpenDocument 1.2 [schema](https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html), [OpenFormula](https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part2.html) and [packages](https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part3.html) | 11 properties | 13 including the MIME stream and manifest |
-| XLSX | [ECMA-376, fifth edition](https://ecma-international.org/publications-and-standards/standards/ecma-376/), Part 1 §18, Part 2 packaging and Part 4 Transitional schemas | 11 properties | 11 untested, no XLSX writer |
+| XLSX | [ECMA-376, fifth edition](https://ecma-international.org/publications-and-standards/standards/ecma-376/), Part 1 §18, Part 2 packaging and Part 4 Transitional schemas | 11 properties | 11 via the Linux Excel saver |
 
 [Source pins](formats/office-pins.json) identify the publications and their
 SHA-256 digests. [Input digests](formats/spreadsheet-inputs.json) cover the
 independent XML and package parts validated against those schemas. At run time
 we compress the Gnumeric XML and assemble the two ZIP packages, then open each
 file with the [ZX client](spreadsheet.ts). The client reads cells and styles
-through the Linux libspreadsheet provider. A formula must preserve both its
+through the Linux libspreadsheet provider. For XLSX and ODS, the portable
+`ziran/spreadsheet/workbook` C99 reader must also match every import value.
+[Schema probes](spreadsheet_cases.py) change individual XML fields, compress
+the modified packages, and compare the affected workbook property before and
+after the change. Strict and Transitional SpreadsheetML use separate namespaces.
+A formula must preserve both its
 expression and its displayed result to earn one import pass.
 
 Export starts from a new document. A [separate reader](spreadsheet.py) inspects
@@ -64,7 +69,7 @@ saved files. Timestamps can change the binary export hash across runs.
 
 These percentages describe selected file properties. They do not measure
 complete schema validity of generated files, other execution targets, drawings,
-charts, all formulas, strict OOXML or the Gnumeric application API. The
+charts, all formulas, complete Strict OOXML support or the Gnumeric application API. The
 [Workbook regressions](../../workbook/README.md) run separately.
 
 ## Historical evidence

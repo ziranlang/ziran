@@ -430,6 +430,8 @@ def main():
             # Refresh and the uniform GFM differential consume only the published corpus.
             if name in {'commonmark', 'gfm'}:
                 rows.extend(markdown_sections.sections(name, rows))
+            if name in ('ods', 'xlsx'):
+                rows.extend(spreadsheet.schema_rows(name))
             before = report(name, rows, [])[1]['inputs']
             results, artifacts = [], {}
             execution = 'Inventory only. No behavior executed.'
@@ -439,6 +441,8 @@ def main():
                 elif name in office.SPREADSHEETS:
                     results, artifacts = spreadsheet.execute(name, rows, scratch, tools)
                     execution = 'TypeScript client on the C ZX interpreter with the Linux libspreadsheet 1.12.57 provider.'
+                    if name in ('ods', 'xlsx'):
+                        execution += ' Also opens original and modified packages with the portable C99 spreadsheet module on ZX.'
                 else:
                     results = execute(name, rows, scratch, tools, args.markdown_backends)
                     artifacts = {key: hashlib.sha256(value.read_bytes()).hexdigest() for key, value in tools.items()}

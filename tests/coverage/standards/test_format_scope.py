@@ -83,19 +83,23 @@ class FormatScope(unittest.TestCase):
             formats.site.validation.expand_inventory(suite)
             measured = snapshot['measurements'][name]
             self.assertFalse(suite['summary']['requirement_inventory_complete'])
-            self.assertEqual(set(suite['summary']['backends']), {spreadsheet.BACKEND})
+            backends = {spreadsheet.BACKEND}
+            if name in ('ods', 'xlsx'):
+                backends.add(spreadsheet.PORTABLE)
+                cases = {row['feature']: row for row in suite['results']}
+                for row in spreadsheet.schema_rows(name):
+                    self.assertEqual(set(cases[row['id']]['backends']), {spreadsheet.PORTABLE})
+                    self.assertIn(row['id'], measured['artifacts'])
+                for key in office.IMPORT:
+                    self.assertEqual(set(cases['import-' + key]['backends']), backends)
+            self.assertEqual(set(suite['summary']['backends']), backends)
             self.assertEqual(suite['categories']['Import']['tested'], len(office.IMPORT))
             self.assertIn('libspreadsheet', measured['artifacts'])
             self.assertEqual(suite['sources'][0], office.SOURCES[office.OFFICE[name][0]])
             self.assertEqual({row['id']: row['url'] for row in suite['features'] if row['category'] in ('Import', 'Export')},
                              {row['id']: row['url'] for row in office.inventory(name)})
-            if name == 'xlsx':
-                self.assertNotIn('output', measured['artifacts'])
-                self.assertEqual(suite['categories']['Export']['tested'], 0)
-                self.assertEqual(suite['categories']['Export']['untested'], len(office.IMPORT))
-            else:
-                self.assertIn('output', measured['artifacts'])
-                self.assertEqual(suite['categories']['Export']['untested'], 0)
+            self.assertIn('output', measured['artifacts'])
+            self.assertEqual(suite['categories']['Export']['untested'], 0)
 
     def test_tsv_quotes_and_invalid_width(self):
         rows = {r['id']: r for r in formats.fixtures('tsv')}
@@ -152,7 +156,8 @@ class FormatScope(unittest.TestCase):
 
     def test_export_readers_detect_changes(self):
         with tempfile.TemporaryDirectory() as scratch:
-            for name, reader in [('gnumeric', spreadsheet.gnumeric), ('ods', spreadsheet.ods)]:
+            for name, reader in [('gnumeric', spreadsheet.gnumeric), ('ods', spreadsheet.ods),
+                                 ('xlsx', spreadsheet.xlsx)]:
                 path = Path(scratch) / name
                 office.pack(name, path)
                 rows = formats.fixtures(name)
@@ -172,8 +177,13 @@ class FormatScope(unittest.TestCase):
                         parts = {key: source.read(key) for key in source.namelist()}
                     with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as dest:
                         for key, data in parts.items():
-                            dest.writestr(key, data.replace(b'[.B1]*2', b'[.B1]*3'))
-                    self.assertEqual(failures(), {'export-mimetype', 'export-formula'})
+                            if name == 'xlsx':
+                                data = data.replace(b'<f>B1*2</f>', b'<f>B1*3</f>').replace(b'<b/>', b'<b val="0"/>')
+                            else:
+                                data = data.replace(b'[.B1]*2', b'[.B1]*3')
+                            dest.writestr(key, data)
+                    extra = 'export-bold' if name == 'xlsx' else 'export-mimetype'
+                    self.assertEqual(failures(), {extra, 'export-formula'})
 
     def test_original_evidence_preserved(self):
         archive = json.loads((Path(__file__).parent / 'evidence/format-scope-before-20261216.json').read_text())

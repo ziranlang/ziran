@@ -4,8 +4,10 @@ import { print } from "ziran";
 import { openWorkbook, createWorkbook } from "ziran/gnumeric/workbook";
 import { argv } from "ziran/process/process";
 
-function read(path: string) {
-  const book = openWorkbook(path);
+import { openWorkbook as openPortable } from "ziran/spreadsheet/workbook";
+import { readFileSync } from "ziran/process/fs";
+
+function read(book: ReturnType<typeof openWorkbook> | ReturnType<typeof openPortable>) {
   if (!book) {
     return null;
   }
@@ -67,6 +69,14 @@ function write(path: string) {
 
 export function main() {
   const args = argv();
-  const observed = read(args[1]);
-  print(JSON.stringify({ observed, saved: args.length === 3 && write(args[2]) }));
+  const observed = read(openWorkbook(args[1]));
+  const portable = [];
+  if (args.length > 3) {
+    for (let i = 1; i < args.length; i++) {
+      if (i !== 2) {
+        portable.push(read(openPortable(readFileSync(args[i]), args[i])));
+      }
+    }
+  }
+  print(JSON.stringify({ observed, portable, saved: write(args[2]) }));
 }

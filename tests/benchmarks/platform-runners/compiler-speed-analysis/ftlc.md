@@ -1,6 +1,6 @@
 # FTLC on Ziran's C tools
 
-[FTLC](https://github.com/rysana-os/ftlc) worked on all four standalone ZX specification tools. The current Linux compiler driver and native application build both failed with FTLC. The SDK default remains unchanged.
+[FTLC](https://github.com/rysana-os/ftlc) worked on all four standalone ZX specification tools. The current Linux compiler driver and native application build both failed with FTLC. The SDK keeps its native compiler and linker. Self-contained checks and the Android dependency helper now prefer FTLC if installed. Set `CC` to choose another compiler.
 
 ## Measurements on Omega
 
@@ -24,3 +24,9 @@ All fixture runs printed the expected line. Every checker printed the same JSON 
 Using the strict flags from `spec/zx-spec/Makefile`, FTLC built the checker, SSA oracle, compact reader and metadata tests. The suite passed 2,933 conformance fixtures, 15,349 reachable graphs, 63 program images and 80 canonical images with five comparisons. The specification package already accepts `make -B CC='ftlc -j 1' check` in its own directory. For this trial the equivalent commands used temporary outputs to preserve the shared checkout's binaries.
 
 The standalone cache utility and a syntax check of `src/compiler/driver/main.c` encountered missing declarations for `renameat`, `seekdir`, `telldir` and `mkdirat`. Setting `CC` to FTLC for the native build of the C fixture image failed at `-E -CC` in `tools/compiler-cache.py`. FTLC also rejected a GCC-built ELF object in a separate link test. Removing a flag would leave the [object format restriction](https://github.com/rysana-os/ftlc/blob/master/docs/differences.md) in place. None of these failed builds contributes to the timing table.
+
+## Integration checks on Omega
+
+The FTLC and GCC register fixtures generated identical 75,537-byte LLVM output. That output passed the x86-64 region tests at `-O2` and `-Os`, with and without ThinLTO, and linked through the Android NDK for ARMv7 and AArch64. The macro, scope, profiling and header-reuse tests also passed with FTLC. The C99 frontend reference test retains its system compiler because FTLC rejects `-fno-builtin`.
+
+For the Android host helper, six alternating fresh builds used `-std=c99 -O2 -Wall -Wextra` on `main.c` and `profile.c` in `src/compiler/tools/android_crypto`. FTLC used `-j 1`. GCC took 198.81, 339.10, 149.41, 842.06, 155.61 and 362.62 ms (median 268.96 ms). FTLC took 646.57, 65.44, 55.78, 69.86, 84.45 and 72.33 ms (median 71.10 ms). The shared host had substantial scheduling noise. These timings exclude the dependency build itself. The FTLC-built helper prepared the ARMv7 storage profile with NDK 28.2.13676358 and reused the same completed library on its second invocation.

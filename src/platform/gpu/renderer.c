@@ -1970,6 +1970,9 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
       return -1;
     }
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  r->upload_times[GPU_REGIONS_DRAWN] = timing_now();
+#endif
   if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
     memset(r->stream_capacity, 0, sizeof r->stream_capacity);
     gpu_renderer_forget(r);

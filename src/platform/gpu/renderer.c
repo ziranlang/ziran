@@ -965,19 +965,45 @@ static int upload_visible(GpuRenderer *r, const GpuScene *s) {
   return 1;
 }
 
-static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
-  if (upload_textures(r, s, w, h, defer) < 0) {
-    return -1;
+/* A fade changes only colors. A skipped frame or a disappearing thumb can
+ * invalidate the offsets, so patch only an exact match for the last layout. */
+static int upload_fades(GpuRenderer *r, const GpuScene *s, int defer) {
+  if (!s->fade_base || r->uploaded_id != s->fade_base) {
+    return 0;
   }
-  glBindBuffer(GL_ARRAY_BUFFER, r->buffer);
-  /* A resting scrollbar only changes its own vertex colors. Require the
-   * exact previous buffer so a skipped move cannot leave stale geometry. */
-  if (!r->compact && s->fade_base && r->uploaded_id == s->fade_base) {
+  if (!r->compact) {
     for (size_t i = 0; i < s->fade_count; i++) {
       const GpuFade *fade = &s->fades[i];
       glBufferSubData(GL_ARRAY_BUFFER, fade->first * sizeof(GpuVertex),
                       fade->count * sizeof(GpuVertex), s->vertices + fade->first);
     }
+    return 1;
+  }
+  if (!defer || r->previous_count != r->next_count ||
+      r->previous_capture != s->capture_id) {
+    return 0;
+  }
+  for (size_t i = 0; i < r->next_count; i++) {
+    if (r->previous[i].first != r->next[i].first) {
+      return 0;
+    }
+  }
+  for (size_t i = 0; i < r->next_count; i++) {
+    if (r->previous[i].key != r->next[i].key) {
+      GpuVertex *quad = r->packed + 6 * i;
+      memcpy(quad, s->vertices + r->next[i].first, 6 * sizeof *quad);
+      glBufferSubData(GL_ARRAY_BUFFER, 6 * i * sizeof *quad, 6 * sizeof *quad, quad);
+    }
+  }
+  return 1;
+}
+
+static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
+  if (upload_textures(r, s, w, h, defer) < 0) {
+    return -1;
+  }
+  glBindBuffer(GL_ARRAY_BUFFER, r->buffer);
+  if (upload_fades(r, s, defer)) {
     return 1;
   }
   /* Only copy when the packed transfer saves at least as many bytes as we copy. */
@@ -1110,6 +1136,24 @@ static void include(float *area, const float *bounds) {
   area[3] = fmaxf(area[3], bounds[3]);
 }
 
+static int touches(const float *a, const float *b) {
+  return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+}
+
+static void clip_bounds(const GpuBatch *b, float sx, float sy, float *box) {
+  for (int j = 0; j < b->clip_count; j++) {
+    float edge[4];
+    if (upright_edges(&b->clips[j], sx, sy, edge)) {
+      /* Retain the full softened edge even when the current batch can
+       * use a hard scissor. Batching can change between captures. */
+      box[0] = fmaxf(box[0], floorf(edge[0] - 1) / sx);
+      box[1] = fmaxf(box[1], floorf(edge[1] - 1) / sy);
+      box[2] = fminf(box[2], ceilf(edge[2] + 1) / sx);
+      box[3] = fminf(box[3], ceilf(edge[3] + 1) / sy);
+    }
+  }
+}
+
 /* Clip before combining damage. Two hidden rows on opposite sides of a
  * scroll port would otherwise invalidate everything between them. Keep raw
  * scene geometry intact so motion can reveal the rows on a later frame. */
@@ -1129,16 +1173,13 @@ static int visible_quads(GpuRenderer *r, const GpuScene *s, const float *span, f
   for (size_t i = 0; i < s->batch_count; i++) {
     const GpuBatch *b = &s->batches[i];
     float box[4] = {0, 0, span[0], span[1]};
-    for (int j = 0; j < b->clip_count; j++) {
-      float edge[4];
-      if (upright_edges(&b->clips[j], sx, sy, edge)) {
-        /* Retain the full softened edge even when the current batch can
-         * use a hard scissor. Batching can change between captures. */
-        box[0] = fmaxf(box[0], floorf(edge[0] - 1) / sx);
-        box[1] = fmaxf(box[1], floorf(edge[1] - 1) / sy);
-        box[2] = fminf(box[2], ceilf(edge[2] + 1) / sx);
-        box[3] = fminf(box[3], ceilf(edge[3] + 1) / sy);
-      }
+    if (!touches(b->extent, box)) {
+      continue;
+    }
+    clip_bounds(b, sx, sy, box);
+    /* A skipped batch may also contain the next fade. */
+    while (fade < s->fade_count && s->fades[fade].first < b->first) {
+      fade++;
     }
     for (int v = b->first; v < b->first + b->count; v += 6) {
       /* Fade records follow paint order. A vanished thumb must damage its
@@ -1310,10 +1351,6 @@ static void physical(const float *area, float sx, float sy, int w, int h, int *o
     out[2] = x1 - x0;
     out[3] = y1 - y0;
   }
-}
-
-static int touches(const float *a, const float *b) {
-  return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 }
 
 static uint64_t timing_now(void) {

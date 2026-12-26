@@ -556,6 +556,16 @@ static void sliding_grid_test(void) {
                     .follow = {.down = 1}};
   AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
   a->ahead = &ahead;
+  a->bg = 0x0000ff;
+  a->bar[a->nbar++] = (AppScrollbar){.after = Total,
+                                     .x = 94,
+                                     .y = 16,
+                                     .w = 4,
+                                     .h = 12,
+                                     .clip = slide.port,
+                                     .color = 0xff0000,
+                                     .fade_from = 900,
+                                     .fade_to = 1100};
   for (int i = 0; i < 3; i++) {
     strip[i] = plain(255, 80 * i, 0);
   }
@@ -572,17 +582,29 @@ static void sliding_grid_test(void) {
   GpuScene *s =
       gpu_scene_capture(a, &(GpuCapture){.image = strip_image}, error, sizeof error);
   free(a);
-  assert(s && s->vertex_count == 6 * Total);
+  assert(s && s->vertex_count == 6 * (Total + 1));
   for (int row = 0; row <= 40; row += 5) {
     if (row) {
       assert(gpu_scene_move(s, 100 + 20 * row, NULL));
     }
     int start = draws;
     assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
-    assert(draws - start == Visible && vertex_bytes == Visible * 6 * sizeof(GpuVertex));
+    assert(draws - start == Visible + 1 &&
+           vertex_bytes == (Visible + 1) * 6 * sizeof(GpuVertex));
     pixel(16, 16, 255, 80 * ((row * Columns) % 3), 0);
     pixel(112, 80, 255, 80 * (((row + 2) * Columns + 3) % 3), 0);
   }
+  /* The thumb is last in both buffers, but at different vertex offsets. */
+  pixel(96, 20, 255, 0, 0);
+  int before = uploads;
+  assert(gpu_scene_move(s, 1000, NULL) && s->fade_base);
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  pixel(96, 20, 128, 0, 128);
+  assert(uploads == before);
+  assert(gpu_scene_move(s, 1100, NULL));
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  pixel(96, 20, 0, 0, 255);
+  assert(vertex_bytes == Visible * 6 * sizeof(GpuVertex));
   gpu_scene_destroy(s);
   gpu_renderer_destroy(renderer);
   for (int i = 0; i < 3; i++) {

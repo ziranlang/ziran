@@ -5,6 +5,12 @@ import * as m from "ziran/time/utc";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  if (!(m.parseIsoDate("2024-060") == 20240229)) {
+    throw new Error('m.parseIsoDate("2024-060")');
+  }
+  if (!(m.parseIsoDate("2020-W53-7") == 20210103)) {
+    throw new Error('m.parseIsoDate("2020-W53-7")');
+  }
   if (!(m.parseUtc("1970-01-01T00:00:01.234Z") == 1234)) {
     throw new Error('m.parseUtc("1970-01-01T00:00:01.234Z")');
   }

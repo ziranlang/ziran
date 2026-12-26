@@ -8,6 +8,16 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  if (!zx_equal(zx_call(zx_import("ziran/time/utc", "parseIsoDate"), "2024-060"),
+                20240229)) {
+    zxv_print(zx("FAIL time/utc: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/time/utc", "parseIsoDate"), "2020-W53-7"),
+                20210103)) {
+    zxv_print(zx("FAIL time/utc: assertion"));
+    return 1;
+  };
   if (!zx_equal(
           zx_call(zx_import("ziran/time/utc", "parseUtc"), "1970-01-01T00:00:01.234Z"),
           1234)) {

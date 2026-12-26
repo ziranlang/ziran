@@ -5,6 +5,18 @@ import * as m from "ziran/time/civil";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  if (!(m.dayOfYear(20240229) == 60)) {
+    throw new Error("m.dayOfYear(20240229)");
+  }
+  if (!(m.julianDayNumber(19700101) == 2440588)) {
+    throw new Error("m.julianDayNumber(19700101)");
+  }
+  if (!(m.julianDate(19700101) == 19691219)) {
+    throw new Error("m.julianDate(19700101)");
+  }
+  if (!(m.buddhistDate(19700101) == 25130101)) {
+    throw new Error("m.buddhistDate(19700101)");
+  }
   if (!(m.addDays(20240228, 1) == 20240229)) {
     throw new Error("m.addDays(20240228, 1)");
   }

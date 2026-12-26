@@ -4,13 +4,20 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Library.parseIsoDate("2024-060"), 20240229))) {
+            throw new RuntimeException("Library.parseIsoDate(\"2024-060\")");
+        };
+        if (!(Values.equal(Library.parseIsoDate("2020-W53-7"), 20210103))) {
+            throw new RuntimeException("Library.parseIsoDate(\"2020-W53-7\")");
+        };
         if (!(Values.equal(Library.parseUtc("1970-01-01T00:00:01.234Z"), 1234))) {
-            throw new RuntimeException(
-                "Library.parseUtc(\"1970-01-01T00:00:01.234Z\")");
+            throw new RuntimeException(("Library.parseUtc(\"1970-01-01T00:00:"
+                + "01.234Z\")"));
         };
         if (!(Values.equal(Library.formatUtc(1234), "1970-01-01T00:00:01.234Z"))) {
             throw new RuntimeException("Library.formatUtc(1234)");
         };
-        System.out.println("PASS time/utc -> modules/time/utc.ts");
+        System.out.println(("PASS time/utc -> modules/time/"
+            + "utc.ts"));
     }
 }

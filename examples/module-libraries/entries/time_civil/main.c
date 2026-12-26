@@ -8,6 +8,25 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  if (!zx_equal(zx_call(zx_import("ziran/time/civil", "dayOfYear"), 20240229), 60)) {
+    zxv_print(zx("FAIL time/civil: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/time/civil", "julianDayNumber"), 19700101),
+                2440588)) {
+    zxv_print(zx("FAIL time/civil: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/time/civil", "julianDate"), 19700101),
+                19691219)) {
+    zxv_print(zx("FAIL time/civil: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/time/civil", "buddhistDate"), 19700101),
+                25130101)) {
+    zxv_print(zx("FAIL time/civil: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_call(zx_import("ziran/time/civil", "addDays"), 20240228, 1),
                 20240229)) {
     zxv_print(zx("FAIL time/civil: assertion"));

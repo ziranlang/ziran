@@ -5,6 +5,22 @@ import * as m from "ziran/time/rfc3339";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  if (
+    !(
+      m.normalizeRfc3339("2016-12-31T23:59:60.123456789Z") ==
+      "2016-12-31T23:59:60.123456789Z"
+    )
+  ) {
+    throw new Error('m.normalizeRfc3339("2016-12-31T23:59:60.123456789Z")');
+  }
+  if (
+    !(
+      m.normalizeIxdtf("2024-03-01T00:01:00+01:00[Europe/Paris]") ==
+      "2024-02-29T23:01:00Z"
+    )
+  ) {
+    throw new Error('m.normalizeIxdtf("2024-03-01T00:01:00+01:00[Europe/Paris]")');
+  }
   if (!(m.parseRfc3339("1970-01-01T01:00:00+01:00") == 0)) {
     throw new Error('m.parseRfc3339("1970-01-01T01:00:00+01:00")');
   }

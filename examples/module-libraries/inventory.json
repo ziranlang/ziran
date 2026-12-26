@@ -2100,6 +2100,13 @@
     "example": true
   },
   {
+    "module": "time/recurrence",
+    "source": "time/recurrence.c",
+    "package": "ziran/time",
+    "entry": "recurrence",
+    "example": true
+  },
+  {
     "module": "time/rfc3339",
     "source": "time/rfc3339.ts",
     "package": "ziran/time",

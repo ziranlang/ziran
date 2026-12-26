@@ -4,6 +4,8 @@ from binding import _record
 def add(a, b):
     return a + b
 
+assert m.parseIsoDate("2024-060") == 20240229, "m.parseIsoDate(\"2024-060\")"
+assert m.parseIsoDate("2020-W53-7") == 20210103, "m.parseIsoDate(\"2020-W53-7\")"
 assert m.parseUtc("1970-01-01T00:00:01.234Z") == 1234, "m.parseUtc(\"1970-01-01T00:00:01.234Z\")"
 assert m.formatUtc(1234) == "1970-01-01T00:00:01.234Z", "m.formatUtc(1234)"
 print("PASS time/utc -> modules/time/utc.ts")

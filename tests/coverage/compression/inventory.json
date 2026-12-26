@@ -7,7 +7,7 @@
       "version": "RFC 1951, 1950, 1952 and LZ4 block v1.10.0",
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/compression.py",
       "definitions": "https://www.rfc-editor.org/rfc/rfc1951.txt",
-      "sha256": "312ebd8e6ae6bb456a590544a5fb192c8a992a8246d7d5f94700a6baae874f81",
+      "sha256": "ddd2f92fbdd551fd553bbc6fb5e948355d3ffac2e99566719dbd5c2007fbbc35",
       "license": "See referenced specification and repository licenses"
     },
     {
@@ -229,6 +229,642 @@
     {
       "id": "lz4-offset",
       "name": "Reject zero match offset",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "deflate-encode-tiny",
+      "name": "Encode short inputs of 1–16 bytes at levels 0–9",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-decode-tiny",
+      "name": "Decode independent streams for short inputs of 1–16 bytes",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-encode-literal-boundary",
+      "name": "Encode literal extension boundaries at levels 0–9",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-decode-literal-boundary",
+      "name": "Decode independent streams for literal extension boundaries",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-encode-window-boundary",
+      "name": "Encode 32 KiB history boundaries at levels 0–9",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-decode-window-boundary",
+      "name": "Decode independent streams for 32 KiB history boundaries",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-encode-block-boundary",
+      "name": "Encode 64 KiB block boundaries at levels 0–9",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-decode-block-boundary",
+      "name": "Decode independent streams for 64 KiB block boundaries",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-encode-entropy",
+      "name": "Encode seeded incompressible bytes at levels 0–9",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-decode-entropy",
+      "name": "Decode independent streams for seeded incompressible bytes",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-encode-mixed",
+      "name": "Encode alternating runs and binary data at levels 0–9",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-decode-mixed",
+      "name": "Decode independent streams for alternating runs and binary data",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-encode-utf8",
+      "name": "Encode multilingual UTF-8 with embedded NUL bytes at levels 0–9",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-decode-utf8",
+      "name": "Decode independent streams for multilingual UTF-8 with embedded NUL bytes",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-exact",
+      "name": "API output limit equal to decoded size",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-short",
+      "name": "Reject output exceeding the API limit by one byte",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "zlib-encode-tiny",
+      "name": "Encode short inputs of 1–16 bytes at levels 0–9",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-decode-tiny",
+      "name": "Decode independent streams for short inputs of 1–16 bytes",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-encode-literal-boundary",
+      "name": "Encode literal extension boundaries at levels 0–9",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-decode-literal-boundary",
+      "name": "Decode independent streams for literal extension boundaries",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-encode-window-boundary",
+      "name": "Encode 32 KiB history boundaries at levels 0–9",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-decode-window-boundary",
+      "name": "Decode independent streams for 32 KiB history boundaries",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-encode-block-boundary",
+      "name": "Encode 64 KiB block boundaries at levels 0–9",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-decode-block-boundary",
+      "name": "Decode independent streams for 64 KiB block boundaries",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-encode-entropy",
+      "name": "Encode seeded incompressible bytes at levels 0–9",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-decode-entropy",
+      "name": "Decode independent streams for seeded incompressible bytes",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-encode-mixed",
+      "name": "Encode alternating runs and binary data at levels 0–9",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-decode-mixed",
+      "name": "Decode independent streams for alternating runs and binary data",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-encode-utf8",
+      "name": "Encode multilingual UTF-8 with embedded NUL bytes at levels 0–9",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-decode-utf8",
+      "name": "Decode independent streams for multilingual UTF-8 with embedded NUL bytes",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-exact",
+      "name": "API output limit equal to decoded size",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-short",
+      "name": "Reject output exceeding the API limit by one byte",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "gzip-encode-tiny",
+      "name": "Encode short inputs of 1–16 bytes at levels 0–9",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-decode-tiny",
+      "name": "Decode independent streams for short inputs of 1–16 bytes",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-encode-literal-boundary",
+      "name": "Encode literal extension boundaries at levels 0–9",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-decode-literal-boundary",
+      "name": "Decode independent streams for literal extension boundaries",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-encode-window-boundary",
+      "name": "Encode 32 KiB history boundaries at levels 0–9",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-decode-window-boundary",
+      "name": "Decode independent streams for 32 KiB history boundaries",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-encode-block-boundary",
+      "name": "Encode 64 KiB block boundaries at levels 0–9",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-decode-block-boundary",
+      "name": "Decode independent streams for 64 KiB block boundaries",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-encode-entropy",
+      "name": "Encode seeded incompressible bytes at levels 0–9",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-decode-entropy",
+      "name": "Decode independent streams for seeded incompressible bytes",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-encode-mixed",
+      "name": "Encode alternating runs and binary data at levels 0–9",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-decode-mixed",
+      "name": "Decode independent streams for alternating runs and binary data",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-encode-utf8",
+      "name": "Encode multilingual UTF-8 with embedded NUL bytes at levels 0–9",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-decode-utf8",
+      "name": "Decode independent streams for multilingual UTF-8 with embedded NUL bytes",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-exact",
+      "name": "API output limit equal to decoded size",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-short",
+      "name": "Reject output exceeding the API limit by one byte",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "lz4-encode-tiny",
+      "name": "Encode short inputs of 1–16 bytes at levels 0–9",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-decode-tiny",
+      "name": "Decode independent streams for short inputs of 1–16 bytes",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-encode-literal-boundary",
+      "name": "Encode literal extension boundaries at levels 0–9",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-decode-literal-boundary",
+      "name": "Decode independent streams for literal extension boundaries",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-encode-window-boundary",
+      "name": "Encode 32 KiB history boundaries at levels 0–9",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-decode-window-boundary",
+      "name": "Decode independent streams for 32 KiB history boundaries",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-encode-block-boundary",
+      "name": "Encode 64 KiB block boundaries at levels 0–9",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-decode-block-boundary",
+      "name": "Decode independent streams for 64 KiB block boundaries",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-encode-entropy",
+      "name": "Encode seeded incompressible bytes at levels 0–9",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-decode-entropy",
+      "name": "Decode independent streams for seeded incompressible bytes",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-encode-mixed",
+      "name": "Encode alternating runs and binary data at levels 0–9",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-decode-mixed",
+      "name": "Decode independent streams for alternating runs and binary data",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-encode-utf8",
+      "name": "Encode multilingual UTF-8 with embedded NUL bytes at levels 0–9",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-decode-utf8",
+      "name": "Decode independent streams for multilingual UTF-8 with embedded NUL bytes",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-exact",
+      "name": "API output limit equal to decoded size",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-short",
+      "name": "Reject output exceeding the API limit by one byte",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "deflate-strategy-filtered",
+      "name": "Decode zlib strategy filtered",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-strategy-Huffman only",
+      "name": "Decode zlib strategy Huffman only",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-strategy-run length",
+      "name": "Decode zlib strategy run length",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-strategy-fixed",
+      "name": "Decode zlib strategy fixed",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-sync",
+      "name": "Decode multiple blocks across a sync flush",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-full",
+      "name": "Decode multiple blocks across a full flush",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-truncated",
+      "name": "Reject every incomplete prefix of a complete stream",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "zlib-strategy-filtered",
+      "name": "Decode zlib strategy filtered",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-strategy-Huffman only",
+      "name": "Decode zlib strategy Huffman only",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-strategy-run length",
+      "name": "Decode zlib strategy run length",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-strategy-fixed",
+      "name": "Decode zlib strategy fixed",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-sync",
+      "name": "Decode multiple blocks across a sync flush",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-full",
+      "name": "Decode multiple blocks across a full flush",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-truncated",
+      "name": "Reject every incomplete prefix of a complete stream",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "gzip-strategy-filtered",
+      "name": "Decode zlib strategy filtered",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-strategy-Huffman only",
+      "name": "Decode zlib strategy Huffman only",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-strategy-run length",
+      "name": "Decode zlib strategy run length",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-strategy-fixed",
+      "name": "Decode zlib strategy fixed",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-sync",
+      "name": "Decode multiple blocks across a sync flush",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-full",
+      "name": "Decode multiple blocks across a full flush",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-truncated",
+      "name": "Reject every incomplete prefix of a complete stream",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "deflate-stored-empty",
+      "name": "Decode empty stored blocks before a final block",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-codes",
+      "name": "Reject reserved fixed literal/length symbols 286 and 287",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-incomplete-tree",
+      "name": "Reject incomplete dynamic Huffman headers",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "zlib-cinfo",
+      "name": "Accept CINFO 0–7 with a short literal payload",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-bad-methods",
+      "name": "Reject all unsupported compression methods with valid FCHECK",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "zlib-adler-bits",
+      "name": "Reject single-bit changes in all four Adler-32 bytes",
+      "category": "ZLIB",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt"
+    },
+    {
+      "id": "gzip-flags-all",
+      "name": "Accept all 32 combinations of defined header flags",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-magic",
+      "name": "Reject incorrect first and second signature bytes",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-method",
+      "name": "Reject unsupported compression methods",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-extra-short",
+      "name": "Reject truncated extra field or length",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-unterminated",
+      "name": "Reject unterminated filename and comment",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-late-crc",
+      "name": "Reject corruption in the final concatenated member",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "gzip-trailer-bits",
+      "name": "Reject single-bit changes in CRC32 and ISIZE",
+      "category": "GZIP",
+      "url": "https://www.rfc-editor.org/rfc/rfc1952.txt"
+    },
+    {
+      "id": "lz4-extensions",
+      "name": "Decode chained literal extensions including exact multiples of 255",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-distances",
+      "name": "Decode overlapping matches at offsets 1–8",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-maximum",
+      "name": "Decode a match at the maximum 65535-byte offset",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-literal-tail",
+      "name": "Reject truncated literal bytes",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-offset-tail",
+      "name": "Reject a partial offset",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-history",
+      "name": "Reject an offset before history",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-length-tail",
+      "name": "Reject unterminated literal lengths",
+      "category": "LZ4 block format",
+      "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
+    },
+    {
+      "id": "lz4-match-tail",
+      "name": "Reject unterminated match lengths",
       "category": "LZ4 block format",
       "url": "https://raw.githubusercontent.com/lz4/lz4/v1.10.0/doc/lz4_Block_format.md"
     }

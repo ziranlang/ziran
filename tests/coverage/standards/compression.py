@@ -2,6 +2,7 @@
 import ctypes as c
 import hashlib
 from pathlib import Path
+import random
 import struct
 import subprocess
 import zlib
@@ -57,6 +58,38 @@ def fixtures():
     add(LZ4, 'literal', 'Literal length extension at exactly 15 bytes')
     add(LZ4, 'overlap', 'Offset one with extended match length and five final literals')
     add(LZ4, 'offset', 'Reject zero match offset', 'reject')
+    for fmt in range(4):
+        for key, label in CORPORA.items():
+            add(fmt, 'encode-' + key, 'Encode ' + label + ' at levels 0–9', 'encode')
+            add(fmt, 'decode-' + key, 'Decode independent streams for ' + label)
+        add(fmt, 'exact', 'API output limit equal to decoded size')
+        add(fmt, 'short', 'Reject output exceeding the API limit by one byte', 'reject')
+    for fmt in (RAW, ZLIB, GZIP):
+        for key, strategy in STRATEGIES.items():
+            add(fmt, 'strategy-' + key, 'Decode zlib strategy ' + key)
+        for key in ('sync', 'full'):
+            add(fmt, key, 'Decode multiple blocks across a ' + key + ' flush')
+        add(fmt, 'truncated', 'Reject every incomplete prefix of a complete stream', 'reject')
+    add(RAW, 'stored-empty', 'Decode empty stored blocks before a final block')
+    add(RAW, 'codes', 'Reject reserved fixed literal/length symbols 286 and 287', 'reject')
+    add(RAW, 'incomplete-tree', 'Reject incomplete dynamic Huffman headers', 'reject')
+    add(ZLIB, 'cinfo', 'Accept CINFO 0–7 with a short literal payload')
+    add(ZLIB, 'bad-methods', 'Reject all unsupported compression methods with valid FCHECK', 'reject')
+    add(ZLIB, 'adler-bits', 'Reject single-bit changes in all four Adler-32 bytes', 'reject')
+    add(GZIP, 'flags-all', 'Accept all 32 combinations of defined header flags')
+    add(GZIP, 'magic', 'Reject incorrect first and second signature bytes', 'reject')
+    add(GZIP, 'method', 'Reject unsupported compression methods', 'reject')
+    add(GZIP, 'extra-short', 'Reject truncated extra field or length', 'reject')
+    add(GZIP, 'unterminated', 'Reject unterminated filename and comment', 'reject')
+    add(GZIP, 'late-crc', 'Reject corruption in the final concatenated member', 'reject')
+    add(GZIP, 'trailer-bits', 'Reject single-bit changes in CRC32 and ISIZE', 'reject')
+    add(LZ4, 'extensions', 'Decode chained literal extensions including exact multiples of 255')
+    add(LZ4, 'distances', 'Decode overlapping matches at offsets 1–8')
+    add(LZ4, 'maximum', 'Decode a match at the maximum 65535-byte offset')
+    for key, label in [('literal-tail', 'truncated literal bytes'), ('offset-tail', 'a partial offset'),
+                       ('history', 'an offset before history'), ('length-tail', 'unterminated literal lengths'),
+                       ('match-tail', 'unterminated match lengths')]:
+        add(LZ4, key, 'Reject ' + label, 'reject')
     return rows
 
 
@@ -65,20 +98,101 @@ def packed(data, window, **options):
     return encoder.compress(data) + encoder.flush()
 
 
+CORPORA = {'tiny': 'short inputs of 1–16 bytes', 'literal-boundary': 'literal extension boundaries',
+           'window-boundary': '32 KiB history boundaries', 'block-boundary': '64 KiB block boundaries',
+           'entropy': 'seeded incompressible bytes', 'mixed': 'alternating runs and binary data',
+           'utf8': 'multilingual UTF-8 with embedded NUL bytes'}
+STRATEGIES = {'filtered': zlib.Z_FILTERED, 'Huffman only': zlib.Z_HUFFMAN_ONLY,
+              'run length': zlib.Z_RLE, 'fixed': zlib.Z_FIXED}
+
+
+def independent(fmt, data, lz4):
+    if fmt != LZ4:
+        return packed(data, WINDOW[fmt])
+    buf = c.create_string_buffer(lz4.LZ4_compressBound(len(data)))
+    size = lz4.LZ4_compress_default(data, buf, len(data), len(buf))
+    if size <= 0:
+        raise ValueError('liblz4 compression failed')
+    return buf.raw[:size]
+
+
+def extended(length):
+    return bytes([255]) * (length // 255) + bytes([length % 255])
+
+
+def extra_vectors(lz4):
+    rng = random.Random(1951)
+    noisy = rng.randbytes(65537)
+    test = b'Hello, wire!' * 200 + noisy[:512]
+    corpora = {'tiny': [noisy[:n] for n in range(1, 17)],
+               'literal-boundary': [noisy[:n] for n in (14, 15, 16, 269, 270, 271, 524, 525, 526)],
+               'window-boundary': [noisy[:n] + noisy[:258] for n in (32767, 32768, 32769)],
+               'block-boundary': [noisy[:n] for n in (65534, 65535, 65536, 65537)],
+               'entropy': [rng.randbytes(n) for n in (129, 1024, 8192, 49152)],
+               'mixed': [(b'x' * 4096 + noisy[:1024]) * 15],
+               'utf8': ['Αθήνα\0東京🌐العربية'.encode() * 511]}
+    for fmt in range(4):
+        for key, values in corpora.items():
+            yield (fmt, 'encode-' + key), [(v, v) for v in values]
+            yield (fmt, 'decode-' + key), [(independent(fmt, v, lz4), v) for v in values]
+        for key in ('exact', 'short'):
+            yield (fmt, key), [(independent(fmt, v, lz4), v) for v in (b'a', test, noisy)]
+    for fmt, window in enumerate(WINDOW):
+        for key, strategy in STRATEGIES.items():
+            yield (fmt, 'strategy-' + key), [(packed(test, window, strategy=strategy), test)]
+        for key, mode in [('sync', zlib.Z_SYNC_FLUSH), ('full', zlib.Z_FULL_FLUSH)]:
+            obj = zlib.compressobj(wbits=window)
+            wire = obj.compress(test) + obj.flush(mode) + obj.compress(test) + obj.flush()
+            yield (fmt, key), [(wire, test * 2)]
+        stream = packed(b'abcd' * 100, window)
+        yield (fmt, 'truncated'), [(stream[:n], None) for n in range(len(stream))]
+    yield (RAW, 'stored-empty'), [(bytes.fromhex('000000ffff') * n + packed(test, -15), test) for n in (1, 4)]
+    yield (RAW, 'codes'), [(bytes.fromhex(w), None) for w in ('1b03', '1b07')]
+    yield (RAW, 'incomplete-tree'), [(literal_tree()[:n], None) for n in range(1, 9)]
+    def zheader(cmf):
+        return bytes([cmf, -256 * cmf % 31]) + packed(b'abc', 15)[2:]
+    yield (ZLIB, 'cinfo'), [(zheader(i * 16 + 8), b'abc') for i in range(8)]
+    yield (ZLIB, 'bad-methods'), [(zheader(i), None) for i in range(16) if i != 8]
+    for fmt, length in [(ZLIB, 4), (GZIP, 8)]:
+        wire = packed(test, WINDOW[fmt])
+        yield (fmt, 'adler-bits' if fmt == ZLIB else 'trailer-bits'), [
+            (wire[:i] + bytes([wire[i] ^ (1 << b)]) + wire[i + 1:], None)
+            for i in range(len(wire) - length, len(wire)) for b in range(8)]
+    member = packed(test, 31)
+    def head(flags):
+        return member[:3] + bytes([flags]) + member[4:10]
+    def flagged(flags):
+        h = head(flags)
+        for mask, field in ((4, b'\x05\0XY\x01\0a'), (8, b'file\0'), (16, b'comment\0')):
+            if flags & mask:
+                h += field
+        if flags & 2:
+            h += struct.pack('<H', zlib.crc32(h) & 65535)
+        return h + member[10:]
+    yield (GZIP, 'flags-all'), [(flagged(flags), test) for flags in range(32)]
+    yield (GZIP, 'magic'), [(flip(member, i), None) for i in (0, 1)]
+    yield (GZIP, 'method'), [(member[:2] + bytes([m]) + member[3:], None) for m in (0, 7, 9, 255)]
+    yield (GZIP, 'extra-short'), [(head(4) + v, None) for v in (b'\x01', b'\xff\xffab')]
+    yield (GZIP, 'unterminated'), [(head(f) + b'abc', None) for f in (8, 16)]
+    yield (GZIP, 'late-crc'), [(member + flip(member, -8), None)]
+    yield (LZ4, 'extensions'), [(b'\xf0' + extended(n - 15) + noisy[:n], noisy[:n]) for n in (269, 270, 271, 525, 65535)]
+    yield (LZ4, 'distances'), [(bytes([(d << 4) | 12]) + noisy[:d] + b'%c\0\x50abcde' % d,
+                                  (noisy[:d] * 17)[:d + 16] + b'abcde') for d in range(1, 9)]
+    yield (LZ4, 'maximum'), [(b'\xfc' + extended(65535 - 15) + noisy[:65535] + b'\xff\xff\x50abcde',
+                              noisy[:65535] + noisy[:16] + b'abcde')]
+    for key, wire in [('literal-tail', '40616263'), ('offset-tail', '106101'), ('history', '18610200506162636465'),
+                      ('length-tail', 'f0ffff'), ('match-tail', '1f610100ff')]:
+        yield (LZ4, key), [(bytes.fromhex(wire), None)]
+
+
 def vectors(lz4):
+    yield from extra_vectors(lz4)
     binary = bytes(range(256)) * 400
     run = b'a' * 70000
     corpus = [b'', binary, run]
     for fmt, window in enumerate(WINDOW):
         yield (fmt, 'decode'), [(packed(data, window), data) for data in corpus]
-    blocks = []
-    for data in corpus:
-        buf = c.create_string_buffer(lz4.LZ4_compressBound(len(data)))
-        size = lz4.LZ4_compress_default(data, buf, len(data), len(buf))
-        if size <= 0:
-            raise ValueError('liblz4 compression failed')
-        blocks.append((buf.raw[:size], data))
-    yield (LZ4, 'decode'), blocks
+    yield (LZ4, 'decode'), [(independent(LZ4, data, lz4), data) for data in corpus]
     for fmt in range(4):
         inputs = corpus
         if fmt == LZ4:
@@ -186,20 +300,23 @@ def execute(rows, scratch):
         errors = []
         samples = cases.pop((fmt, key))
         for wire, expected in samples:
-            if (expected is None) != (row['operation'] == 'reject'):
+            if (expected is None) != (row['operation'] == 'reject' and key != 'short'):
                 raise ValueError(f'Incorrect expectation for {key}')
             size = len(expected) if expected is not None else 280
-            encode = key == 'encode'
+            encode = row['operation'] == 'encode'
             if not encode:
                 # liblz4 may accept offset zero despite the block specification.
                 if not (fmt == LZ4 and key == 'offset') and reference(fmt, wire, size, lz4) != expected:
                     raise ValueError(f'Invalid reference vector {row["id"]}')
                 if fmt == LZ4:
                     wire = struct.pack('<I', size) + wire
-            for level in ([0, 1, 6, 9] if encode else [None]):
+            limit = size - 1 if key == 'short' else size if key == 'exact' else 200000
+            if key == 'short':
+                expected = None
+            for level in (range(10) if encode else [None]):
                 n = c.c_size_t()
                 fn = codec.zc_compress if encode else codec.zc_decompress
-                ptr = fn(fmt, wire, len(wire), level if encode else 200000, c.byref(n))
+                ptr = fn(fmt, wire, len(wire), level if encode else limit, c.byref(n))
                 try:
                     actual = c.string_at(ptr, n.value) if ptr else None
                 finally:
@@ -212,12 +329,13 @@ def execute(rows, scratch):
                 if actual != expected:
                     errors.append(f'{len(wire)} input bytes, level {level}, expected {describe(expected)}, observed {describe(actual)}')
         status = 'fail' if errors else 'pass'
-        results.append(dict(id=row['id'], feature=row['id'], status=status,
-                            backends={'c99/native': status}, detail='\n'.join(errors) or row['name']))
+        calls = len(samples) * (10 if row['operation'] == 'encode' else 1)
+        results.append(dict(id=row['id'], calls=calls, feature=row['id'], status=status,
+                            backends={'c99/native': status}, detail='\n'.join(errors) or f"{row['name']} · {calls} codec calls"))
     if cases:
         raise ValueError(f'Unregistered compression fixtures {cases.keys()}')
     execution = (f'Native C99 zip with Python zlib {zlib.ZLIB_RUNTIME_VERSION} and '
-                 f'liblz4 {lz4.LZ4_versionString().decode()}. Encoder levels 0, 1, 6 and 9.')
+                 f'liblz4 {lz4.LZ4_versionString().decode()}. Encoder levels 0–9. {sum(r["calls"] for r in results):,} codec calls across {len(results)} grouped checks.')
     return results, {'zip': hashlib.sha256(library.read_bytes()).hexdigest()}, execution
 
 

@@ -20,6 +20,7 @@ class PublicApi {
         if (!Runtime.version().toString().equals("21.0.13.1+2-1-deb13u1-Debian")) {
             throw new IllegalStateException("Review the JDK pin before refreshing");
         }
+        boolean metadata = Arrays.equals(args, new String[] {"--metadata"});
         var rows = new TreeSet<String>();
         for (var ref : ModuleFinder.ofSystem().findAll()) {
             var descriptor = ref.descriptor();
@@ -45,10 +46,16 @@ class PublicApi {
                         continue;
                     }
                     Class<?> parent = type;
-                    while (parent != null && visible(parent.getModifiers())) {
+                    while (parent != null
+                        && (metadata ? Modifier.isPublic(parent.getModifiers())
+                                     : visible(parent.getModifiers()))) {
                         parent = parent.getDeclaringClass();
                     }
                     if (parent != null) {
+                        continue;
+                    }
+                    if (metadata) {
+                        rows.add(name + "\t" + type.getModifiers());
                         continue;
                     }
                     String key = module.getName() + "\t" + name + "\t";

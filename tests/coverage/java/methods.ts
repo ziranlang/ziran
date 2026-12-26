@@ -329,3 +329,16 @@ for (const line of fs
   );
   check("valueOf(java.lang.String)", `${owner}.valueOf("${last}")==${owner}.${last}`);
 }
+
+for (const api of fs
+  .readFileSync(new URL("./types.tsv", import.meta.url), "utf8")
+  .trimEnd()
+  .split("\n")) {
+  methods.push({
+    id: `type-${api}`,
+    section: "",
+    api,
+    batch: true,
+    expression: `${api}.class.getName()+"/"+${api}.class.getModifiers()`
+  });
+}

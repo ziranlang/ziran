@@ -770,7 +770,7 @@ def check_campaign_reference(levels, digest):
     # The reference hashes complete level rows joined with LF, no final LF.
     if (len(levels) != 176 or sum(level["actions"] for level in levels) != 25792
             or digest != "9bb4ad0d3fcc6946ea507fd7c52633dd22dff07d0ce05b20754e97364f3ea7de"):
-        raise SystemExit("Campaign differs from the 176-board reference")
+        raise ValueError("Campaign differs from the 176-board reference")
 
 
 def campaign_replay(commands, scratch, pairs):

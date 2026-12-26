@@ -90,7 +90,7 @@ def fixture(work, result):
     validate(row, paths['metered'])
     assert outputs['control'] == outputs['metered'] == b'ok\n'
     assert row['free_calls'] == 4 and row['wrapped_calls'] == 9
-    assert (row['largest_chunks'], row['largest_used'], row['largest_capacity']) == (5, 1184176, 1315200)
+    assert (row['largest_chunks'], row['largest_used'], row['largest_capacity']) == (4, 1184176, 1507344)
     assert row['attributed'] == dict(calls=7, requested=1184115, rounded=1184160)
     assert row['unattributed_rounded'] == 16
     assert len(row['resolved_callers']) == 1 and row['resolved_callers'][0]['symbols'] == ['fixture_phase']

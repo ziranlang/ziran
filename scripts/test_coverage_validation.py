@@ -138,6 +138,19 @@ class CoverageEvidenceTest(unittest.TestCase):
                 if name == 'lua':
                     self.assertIn(site.lua_references(suite)[1], scope)
 
+    def test_focused_language_catalog(self):
+        from unittest.mock import patch
+        catalog = site.saved_catalog()
+        with patch.object(site, 'write_page') as write:
+            site.write_catalog(catalog)
+            self.assertEqual(write.call_count, 1)
+            self.assertEqual(write.call_args.args[0], '')
+            for name in (*site.GROUPS['languages'][1], 'datetime', 'x-charts'):
+                self.assertEqual(write.call_args.args[3].count(f'id="{name}-card"'), 1)
+            del catalog['typescript']
+            with self.assertRaisesRegex(ValueError, 'one category'):
+                site.write_catalog(catalog)
+
     def test_format_cards_match_saved_results(self):
         index = ' '.join((site.SITE / 'coverage.html').read_text().split())
         for name in site.GROUPS['formats'][1]:
@@ -313,6 +326,35 @@ class CoverageEvidenceTest(unittest.TestCase):
         for changed in (inputs[1:], inputs + [inputs[0]],
                         [dict(inputs[0], sha256='0' * 64), *inputs[1:]]):
             self.assertFalse(evidence.same_frozen_inputs(suite, baseline, dict(current, inputs=changed)))
+
+    def test_language_archive_keeps_web_inputs_and_proves_harness(self):
+        revision = site.git('rev-parse', 'HEAD')
+        paths = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py']
+        inputs = [dict(path=p, sha256=hashlib.sha256((site.git('show', f'{revision}:{p}') + '\n').encode()).hexdigest())
+                  for p in paths]
+        inputs.extend(dict(path=p, sha256='0' * 64) for p in
+                      ['src/compiler/codegen/link.c', 'src/compiler/frontends/c99/include/math.h',
+                       'tests/coverage/typescript/suite.ts', 'modules/text/html/document.c', 'tools/web/reader.c'])
+        capture = dict(suite='typescript', commit=revision, inputs=inputs)
+        keys = {'compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers',
+                'web_worker', 'web_module', 'web_wasm'}
+        inputs.append(dict(path='tests/coverage/web-engine.ts', sha256='0' * 64))
+        measurement = dict(capture=capture, imports_stable=True, artifacts_stable=True,
+                           validated_before_and_after_freeze=True, artifacts={key: '0' * 64 for key in keys})
+        suite = dict(name='typescript', measurement=measurement)
+        def sign():
+            measurement['capture_sha256'] = hashlib.sha256(json.dumps(capture, separators=(',', ':')).encode()).hexdigest()
+        sign()
+        current = dict(capture, inputs=[dict(item) for item in inputs])
+        current['inputs'][2]['sha256'] = '1' * 64
+        self.assertTrue(evidence.archived_toolchain(suite, capture, current))
+        self.assertFalse(evidence.same_frozen_inputs(suite, capture, current))
+        for item in inputs[3:] + inputs[:2]:
+            old = item['sha256']
+            item['sha256'] = '2' * 64
+            sign()
+            self.assertFalse(evidence.archived_toolchain(suite, capture, current), item['path'])
+            item['sha256'] = old
 
     def test_archive_keeps_case_and_module_checks(self):
         suite = site.read_snapshot('ip')['ip']

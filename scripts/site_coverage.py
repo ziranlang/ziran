@@ -322,6 +322,30 @@ def write_suite(name, suite, measured):
                 'groups': evidence_ui.groups(name, suite, measured)})
 
 
+def saved_catalog():
+    """Keep unrelated cards intact when refreshing a language or calendar suite."""
+    text = (SITE / 'coverage.html').read_text()
+    cards = re.findall(r'(<article\s+id="([\w-]+)-card"[^>]*class="standard-card catalog-card".*?</article>)',
+                       text, re.S)
+    catalog = {name: card for card, name in cards}
+    if len(cards) != len(catalog):
+        raise ValueError('Duplicate coverage card')
+    for name in GROUPS['languages'][1]:
+        snapshot = read_snapshot(name)
+        catalog[name] = catalog_suite_card(name, snapshot[name], snapshot['measurements'][name])
+    return catalog
+
+
+def write_catalog(catalog):
+    order = [key for _, names in GROUPS.values() for key in names]
+    if set(order) != catalog.keys() or len(order) != len(catalog):
+        raise ValueError('Each compatibility card needs one category')
+    write_page('', 'Compatibility coverage',
+               'Capabilities grouped by function, with results per upstream reference '
+               'and runnable examples in six languages.',
+               catalog_page(catalog), catalog_head=CATALOG_STYLES)
+
+
 def render(refresh_all=True, *, seed_history=False, inventories_only=False):
     evidence_ui.profiles.cache_clear()
     evidence_ui.samples.cache_clear()
@@ -388,13 +412,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
     site_network_text.publish(catalog, catalog_card, reference_tag_anchor, write_page, coverage_ring)
     site_numerics.publish(catalog, catalog_card, reference_tag_anchor, write_page, coverage_ring)
     site_dates.publish(catalog, catalog_card, reference_tag_anchor, write_page, coverage_ring)
-    order = [key for _, names in GROUPS.values() for key in names]
-    if set(order) != catalog.keys() or len(order) != len(catalog):
-        raise ValueError('Each compatibility card needs one category')
-    write_page('', 'Compatibility coverage',
-               'Capabilities grouped by function, with results per upstream reference '
-               'and runnable examples in six languages.',
-               catalog_page(catalog), catalog_head=CATALOG_STYLES)
+    write_catalog(catalog)
     if refresh_all:
         site_behavior.render(profiles, write_page)
         import site_conformance
@@ -2256,6 +2274,7 @@ def update(report_path, inputs_path=None, *, archive=False, runtime_revisions=No
         evidence_ui.record_comparison(name, read_snapshot(name), suite, measured)
     write_suite(name, suite, measured)
     print(f"Refreshed {name}: {suite['summary']['tested_feature_percent']}% inventory exercised")
+    return name
 
 
 def main():
@@ -2288,8 +2307,13 @@ def main():
     elif args.command == "render":
         render(seed_history=args.seed_history, inventories_only=args.inventories_only)
     else:
-        update(args.report, args.inputs, archive=args.archive, runtime_revisions=dict(args.runtime_revision or []))
-        render(refresh_all=False)
+        name = update(args.report, args.inputs, archive=args.archive, runtime_revisions=dict(args.runtime_revision or []))
+        if name in GROUPS['languages'][1]:
+            write_catalog(saved_catalog())
+            subprocess.run([ROOT / 'node_modules/.bin/prettier', '--write', SITE / 'coverage.html',
+                            SITE / 'coverage' / f'{name}.html'], check=True)
+        else:
+            render(refresh_all=False)
 
 
 if __name__ == "__main__":

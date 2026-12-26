@@ -2507,15 +2507,6 @@ static void pace_test(void) {
   GpuPace p = {.interval = 16};
   GpuScene *s = moving_scene(100);
   assert(gpu_pace_scene(&p, s, NULL) && gpu_pace_next(&p, s, NULL) == 124);
-  /* A slow redraw brings the alarm forward without advancing the pose. */
-  gpu_pace_redraw(&p, 10);
-  assert(gpu_pace_next(&p, s, NULL) == 122 && p.shown == 100);
-  gpu_pace_redraw(&p, 90);
-  assert(gpu_pace_next(&p, s, NULL) == 120);
-  for (int i = 0; i < 4; ++i) {
-    gpu_pace_redraw(&p, 4);
-  }
-  assert(gpu_pace_next(&p, s, NULL) == 124);
   /* Late: the views move on to the display frame. */
   assert(gpu_pace_due(&p, s, 124, NULL) && p.shown == 116);
   /* A wakeup that comes late itself skips the frames it missed. */

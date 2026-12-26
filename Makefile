@@ -243,7 +243,7 @@ HDRS += src/ui/bounds.h src/ui/scroll.h src/ui/gauge.h
 HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/ui/scene3d.h src/ui/scene3d_internal.h src/ui/scene3d_math.h src/platform/x11/svg.h src/platform/x11/scene3d.h modules/three/renderer.h modules/three/surface.h src/zx/scene3d_values.h modules/avif/decode.h src/platform/x11/appearance.h
 HDRS += src/platform/x11/gpu.h src/platform/x11/gpu_view.h src/platform/x11/gpu_capture.h src/platform/x11/gpu_text.h src/platform/gpu/scene.h src/platform/gpu/pace.h src/platform/gpu/jpeg.h src/platform/gpu/pictures.h src/platform/gpu/renderer.h src/platform/gpu/internal.h src/platform/gpu/three_snapshot.h src/runtime/threading.h
 
-ZX_VIEW_PACKAGES := libxml-2.0 libpng libwebp libavif xft pangocairo xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2
+ZX_VIEW_PACKAGES := freetype2 libxml-2.0 libpng libwebp libavif xft pangocairo xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2
 ZX_VIEW_FLAGS = $(CPPFLAGS) $(shell pkg-config --cflags $(ZX_VIEW_PACKAGES)) -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI
 ZX_VIEW_LIBS = -lm -ldl -lpthread $(LDLIBS) $(shell pkg-config --libs $(ZX_VIEW_PACKAGES))
 ZX_VIEW_HEADERS := src/platform/x11/capybara.png src/ui/graphical.mk src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/css/css.h

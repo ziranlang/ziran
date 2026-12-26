@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -37,6 +38,25 @@ class JavaTypesTest(unittest.TestCase):
         self.assertIn(error, result.stderr)
         self.assertEqual(result.stdout, '')
 
+    def test_enum_modifiers_follow_profile(self):
+        source = self.root / 'EnumFlags.java'
+        source.write_text('public class EnumFlags { public static void main(String[] args) { '
+                          'System.out.println(java.awt.font.NumericShaper.Range.class.getModifiers()); } }')
+        subprocess.run(['javac', '-d', self.root, source], check=True)
+        jdk = subprocess.check_output(['java', '-cp', self.root, 'EnumFlags'])
+        self.assertEqual(jdk, b'16393\n')
+        repo = types.HERE.parents[3]
+        image = self.root / 'flags.zx'
+        for sdk, expected in [(None, jdk), ('jdk-21', jdk), ('android-37.0', b'16409\n')]:
+            with self.subTest(sdk=sdk):
+                env = os.environ.copy()
+                env.pop('ZIRAN_JAVA_ENUM_SDK', None)
+                if sdk:
+                    env['ZIRAN_JAVA_ENUM_SDK'] = sdk
+                subprocess.run([repo / 'build/ziran-compile', 'source', source, '-o', image],
+                               cwd=repo, check=True, env=env)
+                self.assertEqual(subprocess.check_output([repo / 'build/ziran-run', image]), expected)
+
     def test_behavior(self):
         rows, cmd = self.compile_probe()
         expected = ''.join(f'{i}:true\n' for i in range(len(rows)))
@@ -46,17 +66,10 @@ class JavaTypesTest(unittest.TestCase):
         repo = types.HERE.parents[3]
         image = self.root / 'main.zx'
         subprocess.run([repo / 'build/ziran-compile', 'source', self.root / 'JavaTypes.java',
-                        '-o', image], cwd=repo, check=True)
+                        '-o', image], cwd=repo, check=True,
+                       env=dict(os.environ, ZIRAN_JAVA_ENUM_SDK='android-37.0'))
         output = subprocess.check_output([repo / 'build/ziran-run', image], cwd=repo, text=True)
         lines = output.splitlines()
         self.assertEqual(len(rows), 357)
         self.assertEqual(len(lines), len(rows))
-        failures = []
-        for i, row in enumerate(rows):
-            self.assertIn(lines[i], (f'{i}:true', f'{i}:false'))
-            if lines[i] != f'{i}:true':
-                failures.append(row['id'])
-        # Keep this failure visible for integration. Android marks Range final,
-        # whereas the shared JDK type table does not (16409 vs 16393).
-        print(f'{len(rows) - len(failures)}/{len(rows)} ZX matches, failures: {failures}')
-        self.assertFalse(set(failures) - {'java/awt/font/NumericShaper$Range'})
+        self.assertEqual(output, expected)

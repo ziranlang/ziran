@@ -1,7 +1,7 @@
 # Android
 
 `npm run coverage:android -- --report /tmp/android-coverage.json` measures
-Android constant access, class identity and enum behavior against the full pinned
+Android constant access, class identity, enum behavior and callback dispatch against the full pinned
 public API inventory.
 `npm run coverage:android` runs the same comparisons without saving a report.
 `python3 tests/coverage/android/run.py --inventory-only` checks inventory
@@ -66,8 +66,13 @@ integrity without exercising APIs or adding passing credit.
   through the loaded class. Direct source access remains restricted.
   `SdkProbeLoader.java` loads each generated probe and resolves SDK types
   directly from the pinned jar. It checks the code source and bypasses host
-  delegation for `javax.*` and XML packages. The JVM reserves `java.*`, so
-  its 1,220 classes receive no credit from this test.
+  delegation for `javax.*` and XML packages. The JVM reserves `java.*`.
+  For 357 of those 1,220 classes, `--java-types` uses temporary module patches
+  from the pinned SDK. `JavaTypeLoader` checks the module name and bytes of
+  each class before invoking the probe. The probe resolves the class through
+  its own loader because the target may have a null bootstrap loader.
+  Android enum modifiers follow the selected profile, including the final
+  flag on `java.awt.font.NumericShaper.Range`.
   These probes never invoke Android stub methods. They do not measure an
   Android device's framework class loader, constructors or method behavior.
 - `--enums` selects 1,165 fields and 326 generated methods across 163 enums.
@@ -82,13 +87,19 @@ integrity without exercising APIs or adding passing credit.
   patches. The loader checks each selected class resource against the pinned
   bytes and rejects unpatched host classes. Two enums remain untested because
   the reference JVM requires `VarHandle.AccessMode.COUNT` and a working
-  `TimeUnit` implementation during startup. Module checks add no type credit.
+  `TimeUnit` implementation during startup. Enum checks add no type credit.
   An isolated JVM loads the pinned jar and executes the
   same assertions as ZX. Fields must return the expected name and ordinal.
   `values()` must return distinct arrays with every member in order, and
   `valueOf(String)` must return the matching singleton for every declared name.
   Ordering is specific to this SDK jar. Device ordering and invalid lookups
   are outside the scope of these measurements.
+- `--callbacks` executes 150 abstract methods through 114 public Android
+  interfaces with app-defined receivers. Each call must select the correct
+  implementation, deliver its arguments and return the expected result.
+  See [callback contracts](callbacks/README.md) for scope and limitations.
+  Combine `--java-types --callbacks` to reproduce the eight batches in
+  `tests/benchmarks/coverage/android-dispatch.json`.
 - Reference access failures stay untested. Ziran compilation or execution
   failures fail the affected entries. All other APIs remain untested.
 - Compiler, runtime and header inputs are frozen for the measurement, with

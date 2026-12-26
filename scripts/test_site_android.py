@@ -54,6 +54,18 @@ class AndroidShards(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'module evidence'):
                 site_android.module_enums(bad)
 
+    def test_dispatch_and_bootstrap_types_need_evidence(self):
+        probe = dict(types=['java/sql/Date'], module_types=['java.sql/java/sql/Date'])
+        measurement = dict(enum_sdk='android-37.0', android_inputs={'java-types/java_types.py': 'a' * 64})
+        self.assertTrue(site_android.check_modules(probe, measurement))
+        for patch in ([], ['java.sql/java/sql/Time'], ['java.base/java/sql/Date'], ['unknown/java/sql/Date']):
+            with self.assertRaisesRegex(ValueError, 'module evidence'):
+                site_android.check_modules(dict(probe, module_types=patch), measurement)
+        with self.assertRaisesRegex(ValueError, 'module evidence'):
+            site_android.check_modules(probe, dict(measurement, enum_sdk='jdk-21'))
+        with self.assertRaisesRegex(ValueError, 'callback contracts'):
+            site_android.check_dispatch([dict(id='Callbacks0', callbacks=['android/example#foo()V'], sha256='a' * 64)])
+
     def test_evidence_preserves_inventory_and_batch_boundaries(self):
         report = site_android.read_report()
         row = next(item for item in report['results'] if item['status'] == 'untested')

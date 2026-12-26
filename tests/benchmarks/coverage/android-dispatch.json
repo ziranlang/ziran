@@ -1,0 +1,139 @@
+{
+  "pin": {
+    "android_version": "17",
+    "api_level": "37.0",
+    "class_files": 6440,
+    "jar_bytes": 43044472,
+    "packages": 299,
+    "platform": "android-37.0",
+    "platform_revision": 2,
+    "reference": {
+      "constructor": 5645,
+      "field": 32797,
+      "method": 54641,
+      "type": 6435
+    },
+    "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "uncounted_classes": 5
+  },
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "reference": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "metric": "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
+  "total": 99518,
+  "verified": 507,
+  "batches": [
+    {
+      "id": "AndroidBatch0",
+      "sha256": "a4ef66cd1317e4a06271f1c38bc41c017a3e7daca052c2a0ac4c5fc88c1415c5",
+      "count": 320
+    },
+    {
+      "id": "AndroidBatch1",
+      "sha256": "67c7e6d115e156db1366707cf1dbe3dab9792199e86cc3db96db7c1091ba20ed",
+      "count": 37
+    },
+    {
+      "id": "Callbacks0",
+      "sha256": "943e6d325bf812bb397a98993f56325e48f4ab15c97db45d28f0c1ee8849c3c2",
+      "count": 30
+    },
+    {
+      "id": "Callbacks1",
+      "sha256": "496f9d15d9b0d54522798109589890f451117bd4704f8171f77b4fc19000eb09",
+      "count": 2
+    },
+    {
+      "id": "Callbacks2",
+      "sha256": "071563ef3a72825e088fd24629969038d2a47216abe1607edbd2238dc5773365",
+      "count": 28
+    },
+    {
+      "id": "Callbacks3",
+      "sha256": "aabeb0b5648d84c03af22cd4ed4749790aa86a3dda82c4af37c8136875fcb0ca",
+      "count": 27
+    },
+    {
+      "id": "Callbacks4",
+      "sha256": "c4ffc8a7ad29dbc803eea107e43b495c8d1843e1c7c9f9ba3639d9e979891d50",
+      "count": 27
+    },
+    {
+      "id": "Callbacks5",
+      "sha256": "442b4f034a52b37f64eb91339193b9d6062c88e598265b50d7699b16b71cc3bd",
+      "count": 36
+    }
+  ],
+  "capture_sha256": "ac7bf4741fa179eb75e3c8c91c00f4af824a826b37fc73d8023d85008233ab12",
+  "android_inputs": {
+    "behavior.ts": "7a56625b79afcee7f57cdfb29c71cd9a7cb920273fa5691114db476a1e865c4f",
+    "constants.py": "778fcb0cee4b097454740f343ffb3488a6ddede4af2b8193e93e3f27ce8aead1",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "run.py": "bcbd832a464ca60731236cb9e4c63c743eba75cb5bd53cdb067a6929edf208ca",
+    "SdkProbeLoader.java": "4dba454d95f625c1383dff29c9db36a3c8f72e5e7ed8ffe0ba97da374490d499",
+    "java-types/java_types.py": "504c8ea5491e3a6ed7e24e59612036a939ec9c8dc615b5cadc0e28b8a07de355",
+    "java-types/JavaTypeLoader.java": "7d2f116c92e46aab550e880679fcdbb3ea6458a6b99f125a3d82078fead45b32",
+    "callbacks/generate.py": "89904d9ec441e7c2056747ca753069d73260ca4a382f025d4e68799e1b989f35",
+    "BleHeartRate.java": "89ed8927254d7534b7bf48d8c7c6f8b0a440f19051e81336dbe12bdc32946a64"
+  },
+  "enum_sdk": "android-37.0",
+  "artifacts": {
+    "compiler": "f99056f3045b7233467f3ec93d6d4cb58b3b853e7ca2e64750c831c7147f33f2",
+    "runner": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
+    "worker": "1b1416ff272288b1522669c5a2b0c31e5500129df4f71347c51a2d02c6544b05",
+    "native_runtime": "9dd6971768c5710344ecf5433d05e9534369a3720b977bf5e2dc12f2225599c8",
+    "native_headers": "57141ba04ec82d0b3c1cab3d9ac6feb9340c341083d77781014a40571790655a",
+    "reference": "86187934e8cf72a3ceea0936efde8a7165b1b8e7b2536ebf2cfe7814a2900be2"
+  },
+  "samples_ns": {
+    "reference": [
+      1053206515,
+      621889362,
+      549036190,
+      562181402,
+      652572437,
+      513209039,
+      490737001,
+      505859424,
+      488354666
+    ],
+    "zx": [
+      51600939,
+      47053904,
+      46474096,
+      48461330,
+      47308135,
+      42287533,
+      42132183,
+      38441986,
+      39121082
+    ],
+    "portable": [
+      765031289,
+      732281426,
+      713223495,
+      703670783,
+      715585192,
+      651709733,
+      620827637,
+      603031336,
+      617234903
+    ],
+    "native": [
+      53985783,
+      55360512,
+      53269990,
+      46647204,
+      54018531,
+      49940382,
+      49050310,
+      45106662,
+      46946586
+    ]
+  },
+  "median_ns": {
+    "reference": 549036190,
+    "zx": 46474096,
+    "portable": 703670783,
+    "native": 49940382
+  }
+}

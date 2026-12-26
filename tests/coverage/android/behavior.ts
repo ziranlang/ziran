@@ -15,7 +15,7 @@ const enumSdk = "android-37.0";
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --package-fields | --long | --enums | --java-enums] [--benchmark FILE]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --package-fields | --long | --enums | --java-enums | --java-types | --callbacks] [--benchmark FILE]"
   );
 }
 const limit = args.includes("--limit")
@@ -38,7 +38,10 @@ function run(command: string, args: string[], timeout = 120000) {
   return result.stdout;
 }
 
+type Callback = { name: string; ids: string[]; source: string };
+
 type Row = {
+  module?: string;
   id: string;
   name: string;
   kind: string;
@@ -120,6 +123,9 @@ function androidInputs() {
       "pin.json",
       "run.py",
       "SdkProbeLoader.java",
+      "java-types/java_types.py",
+      "java-types/JavaTypeLoader.java",
+      "callbacks/generate.py",
       "BleHeartRate.java",
       ...(args.includes("--moto") ? ["BleConfiguration.java", "ble-reference.sh"] : [])
     ].map((name) => [
@@ -168,23 +174,27 @@ try {
   const javaEnums = args.includes("--java-enums");
   const enums = args.includes("--enums") || javaEnums;
   const longs = args.includes("--long");
-  if (
-    [
-      bluetooth,
-      additional,
-      types,
-      protectedOnly,
-      inherited,
-      packageFields,
-      longs,
-      enums
-    ].filter(Boolean).length > 1
-  ) {
+  const javaTypes = args.includes("--java-types");
+  const callbacks = args.includes("--callbacks");
+  const extra = javaTypes || callbacks;
+  const scopes = [
+    bluetooth,
+    additional,
+    types,
+    protectedOnly,
+    inherited,
+    packageFields,
+    longs,
+    enums,
+    extra
+  ].filter(Boolean);
+  if (scopes.length > 1) {
     throw Error("Select one Android probe scope");
   }
   const fields = rows
     .filter(
       (row) =>
+        !extra &&
         row.type &&
         (!packageFields || row.access_package) &&
         (!additional || !row.access_package) &&
@@ -200,6 +210,7 @@ try {
   const classesToTest = rows
     .filter(
       (row) =>
+        !extra &&
         !additional &&
         !packageFields &&
         !enums &&
@@ -218,6 +229,7 @@ try {
   const enumsToTest = rows
     .filter(
       (row) =>
+        !extra &&
         !additional &&
         !packageFields &&
         !types &&
@@ -233,6 +245,56 @@ try {
     )
     .slice(0, limit - fields.length - classesToTest.length);
   const candidates = [...fields, ...classesToTest, ...enumsToTest];
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const typeModules = path.join(directory, "modules");
+  const moduleTypes: Row[] = [];
+  const dispatch: { probe: Callback; selected: Row[] }[] = [];
+  if ((!scopes.length || javaTypes || types) && candidates.length < limit) {
+    const data: {
+      jar: string;
+      rows: { id: string; module: string; modifiers: number }[];
+    } = JSON.parse(
+      run("python3", ["tests/coverage/android/java-types/java_types.py", directory])
+    );
+    if (data.jar !== jar) {
+      throw Error("Different Java type reference");
+    }
+    for (const type of data.rows.slice(0, limit - candidates.length)) {
+      const row = byId.get(type.id);
+      if (!row || row.kind !== "type" || !row.id.startsWith("java/")) {
+        throw Error(`Unknown type ${type.id}`);
+      }
+      Object.assign(row, type);
+      moduleTypes.push(row);
+      candidates.push(row);
+    }
+  }
+  if ((!scopes.length || callbacks) && candidates.length < limit) {
+    const data: { jar: string; sha256: string; probes: Callback[] } = JSON.parse(
+      run("python3", ["tests/coverage/android/callbacks/generate.py", "--probes"])
+    );
+    if (data.jar !== jar || data.sha256 !== pin.sha256) {
+      throw Error("Different callback reference");
+    }
+    for (const probe of data.probes) {
+      // Each class implements a complete group of interfaces. Never truncate it.
+      if (candidates.length + probe.ids.length > limit) {
+        break;
+      }
+      const selected = probe.ids.map((key) => {
+        const row = byId.get(key);
+        if (!row || row.kind !== "method" || !key.startsWith("android/")) {
+          throw Error(`Unknown callback ${key}`);
+        }
+        return row;
+      });
+      dispatch.push({ probe, selected });
+      candidates.push(...selected);
+    }
+  }
+  if (new Set(candidates.map((row) => row.id)).size !== candidates.length) {
+    throw Error("Duplicate Android probe");
+  }
   if (!candidates.length) {
     throw Error("No Android probes selected");
   }
@@ -252,6 +314,8 @@ try {
     classpath?: string;
     loader_sha256?: string;
     module_enums?: string[];
+    module_types?: string[];
+    callbacks?: string[];
     types?: string[];
     enums?: string[];
   }[] = [];
@@ -262,26 +326,35 @@ try {
   const classes = path.join(directory, "classes");
   fs.mkdirSync(classes);
   const image = path.join(directory, "main.zx");
-  if (classesToTest.length || enumsToTest.length) {
+  if (
+    classesToTest.length ||
+    enumsToTest.length ||
+    moduleTypes.length ||
+    dispatch.length
+  ) {
     run("javac", [
       "--release",
       "21",
       "-d",
       classes,
-      "tests/coverage/android/SdkProbeLoader.java"
+      "tests/coverage/android/SdkProbeLoader.java",
+      "tests/coverage/android/java-types/JavaTypeLoader.java"
     ]);
   }
   const version = run("java", ["--version"]).trim();
   let batch = 0;
-  function measure(selected: Row[]) {
+  function measure(selected: Row[], callback?: Callback) {
     if (!selected.length) {
       return;
     }
-    const id = `AndroidBatch${batch++}`;
+    const id = callback?.name ?? `AndroidBatch${batch++}`;
     // Alternate fully qualified and explicitly imported nested class access.
     const checkType = selected[0].kind === "type";
     const checkEnum = selected[0].enum_index !== undefined || !!selected[0].enum_names;
-    const usesJar = checkType || checkEnum;
+    const usesJar = checkType || checkEnum || !!callback;
+    const moduleIds = selected[0].module
+      ? selected.map((row) => `${row.module}/${row.id}`)
+      : [];
     const packageAccess = !!selected[0].access_package;
     const imported = !usesJar && !packageAccess && batch % 2 === 0;
     const owners = usesJar
@@ -305,44 +378,49 @@ try {
     // Keep the entry point outside java.*. javac must inline the constant
     // expressions in those packages because the JVM reserves their names.
     const readers = new Map<string, { name: string; checks: string[] }>();
-    const assertions = selected.map((row, index) => {
-      let test;
-      let declaration = "";
-      if (checkEnum) {
-        test = enumAssertion(row);
-      } else if (checkType) {
-        // loadClass resolves the binary name without initializing an SDK stub.
-        // An unrecognized or bootstrap-loaded class cannot pass this probe.
-        const cls = row.binary_only ? `loaded${index}` : `${row.name}.class`;
-        const binary = JSON.stringify(row.id.replaceAll("/", "."));
-        if (row.binary_only) {
-          declaration = `Class<?> ${cls} = ${id}.class.getClassLoader().loadClass(${binary});\n`;
-        }
-        test = `${cls}.getClassLoader().loadClass(${binary}) == ${cls} && ${cls}.getName().equals(${binary}) && ${cls}.getModifiers() == ${row.modifiers} && !${cls}.isInstance(null)`;
-      } else if (row.access_package) {
-        const pkg = row.access_package;
-        if (!readers.has(pkg)) {
-          readers.set(pkg, { name: `${id}Access${readers.size}`, checks: [] });
-        }
-        const reader = readers.get(pkg)!;
-        reader.checks.push(
-          `public static final boolean check${index} = ${assertion(row, row.owner!)};`
-        );
-        test = `${reader.name}.check${index}`;
-      } else {
-        // One inventory entry may have many legal source qualifiers.
-        // Verify every path and report only the original declaring field.
-        test = (row.qualifiers ?? [row.owner!])
-          .map((owner) =>
-            assertion(
-              row,
-              imports.includes(owner) ? owner.slice(owner.lastIndexOf(".") + 1) : owner
-            )
-          )
-          .join(" && ");
-      }
-      return `${declaration}System.out.println("${index}:" + (${test}));`;
-    });
+    const assertions = callback
+      ? []
+      : selected.map((row, index) => {
+          let test;
+          let declaration = "";
+          if (checkEnum) {
+            test = enumAssertion(row);
+          } else if (checkType) {
+            // loadClass resolves the binary name without initializing an SDK stub.
+            // Bootstrap types need the probe loader because their own loader is null.
+            const cls = row.binary_only ? `loaded${index}` : `${row.name}.class`;
+            const binary = JSON.stringify(row.id.replaceAll("/", "."));
+            if (row.binary_only) {
+              declaration = `Class<?> ${cls} = ${id}.class.getClassLoader().loadClass(${binary});\n`;
+            }
+            const loader = row.module ? `${id}.class` : cls;
+            test = `${loader}.getClassLoader().loadClass(${binary}) == ${cls} && ${cls}.getName().equals(${binary}) && ${cls}.getModifiers() == ${row.modifiers} && !${cls}.isInstance(null)`;
+          } else if (row.access_package) {
+            const pkg = row.access_package;
+            if (!readers.has(pkg)) {
+              readers.set(pkg, { name: `${id}Access${readers.size}`, checks: [] });
+            }
+            const reader = readers.get(pkg)!;
+            reader.checks.push(
+              `public static final boolean check${index} = ${assertion(row, row.owner!)};`
+            );
+            test = `${reader.name}.check${index}`;
+          } else {
+            // One inventory entry may have many legal source qualifiers.
+            // Verify every path and report only the original declaring field.
+            test = (row.qualifiers ?? [row.owner!])
+              .map((owner) =>
+                assertion(
+                  row,
+                  imports.includes(owner)
+                    ? owner.slice(owner.lastIndexOf(".") + 1)
+                    : owner
+                )
+              )
+              .join(" && ");
+          }
+          return `${declaration}System.out.println("${index}:" + (${test}));`;
+        });
     const packageSources: Record<string, string> = {};
     const sources: string[] = [];
     for (const [pkg, { name, checks }] of readers) {
@@ -355,7 +433,9 @@ try {
       sources.push(file);
       packageSources[qualified] = createHash("sha256").update(source).digest("hex");
     }
-    const source = `${imports.map((owner) => `import ${owner};\n`).join("")}public class ${id} {
+    const source =
+      callback?.source ??
+      `${imports.map((owner) => `import ${owner};\n`).join("")}public class ${id} {
       public static void main(String[] args)${checkType ? " throws Exception" : ""} {
         ${assertions.join("\n")}
       }
@@ -367,15 +447,22 @@ try {
       checkEnum && selected[0].id.startsWith("java/")
         ? [...new Set(selected.map((row) => row.id.split("#")[0]))]
         : [];
-    const patches = patched.length
-      ? fs
-          .readdirSync(modules)
-          .sort()
-          .flatMap((name) => ["--patch-module", `${name}=${path.join(modules, name)}`])
-      : [];
-    const referenceArgs = usesJar
-      ? [...patches, "-cp", classes, "SdkProbeLoader", jar, classes, id, ...patched]
-      : ["-cp", classes, id];
+    const patchRoot = moduleIds.length ? typeModules : modules;
+    const patches =
+      patched.length || moduleIds.length
+        ? fs
+            .readdirSync(patchRoot)
+            .sort()
+            .flatMap((name) => [
+              "--patch-module",
+              `${name}=${path.join(patchRoot, name)}`
+            ])
+        : [];
+    const referenceArgs = moduleIds.length
+      ? [...patches, "-cp", classes, "JavaTypeLoader", jar, id, ...moduleIds]
+      : usesJar
+        ? [...patches, "-cp", classes, "SdkProbeLoader", jar, classes, id, ...patched]
+        : ["-cp", classes, id];
     const boot =
       usesJar ||
       packageAccess ||
@@ -390,6 +477,9 @@ try {
       // Class and enum probes load android.jar. ConstantValue fields must be inlined.
       reference = run("java", referenceArgs);
     } catch (error) {
+      if (callback || moduleIds.length) {
+        throw error;
+      }
       if (selected.length > 1) {
         const middle = Math.floor(selected.length / 2);
         measure(selected.slice(0, middle));
@@ -405,17 +495,27 @@ try {
       sha256: createHash("sha256").update(source).digest("hex"),
       ...(packageAccess ? { package_sources: packageSources } : {}),
       ...(patched.length ? { module_enums: patched } : {}),
+      ...(moduleIds.length ? { module_types: moduleIds } : {}),
       ...(boot ? { bootclasspath: pin.sha256 } : {}),
       ...(usesJar
         ? {
             classpath: pin.sha256,
-            loader_sha256: inputs["SdkProbeLoader.java"],
-            [checkEnum ? "enums" : "types"]: selected.map((row) => row.id)
+            loader_sha256:
+              inputs[
+                moduleIds.length
+                  ? "java-types/JavaTypeLoader.java"
+                  : "SdkProbeLoader.java"
+              ],
+            [callback ? "callbacks" : checkEnum ? "enums" : "types"]: selected.map(
+              (row) => row.id
+            )
           }
         : {}),
       fields: usesJar ? [] : selected.map((row) => row.id)
     });
-    const expected = selected.map((_, index) => `${index}:true\n`);
+    const expected = selected.map((_, index) =>
+      callback ? "true\n" : `${index}:true\n`
+    );
     const oracle = reference.split(/(?<=\n)/);
     const outputs: Record<string, string[]> = {};
     let compileError = "";
@@ -492,12 +592,16 @@ try {
     [fields.filter((row) => row.access_package), fieldBatch],
     [fields.filter((row) => row.qualifiers), 80],
     [classesToTest, 320],
+    [moduleTypes, 320],
     [enumsToTest.filter((row) => !row.id.startsWith("java/")), 144],
     [enumsToTest.filter((row) => row.id.startsWith("java/")), 144]
   ] as const) {
     for (let start = 0; start < group.length; start += size) {
       measure(group.slice(start, start + size));
     }
+  }
+  for (const { probe, selected } of dispatch) {
+    measure(selected, probe);
   }
   function compareBluetooth(file: string, reference: string) {
     references.push(reference);
@@ -611,7 +715,7 @@ try {
     failed,
     untested: rows.length - verified - failed,
     scope:
-      "Public and same-package protected primitive and String constants (wide long values checked by decimal expansion) and selected class identity, binary name, modifiers and null instance checks. Enum probes exercise the pinned jar’s names, ordinals, values() and valueOf(String). No Android device behavior is inferred.",
+      "Public and same-package protected primitive and String constants (wide long values checked by decimal expansion) and selected class identity, binary name, modifiers and null instance checks. Enum probes exercise the pinned jar’s names, ordinals, values() and valueOf(String). Callback probes check dispatch through SDK interfaces and app-defined implementations. No Android device behavior is inferred.",
     executors: ["zx", "portable", "native"],
     reference: version,
     probes,
@@ -642,12 +746,18 @@ try {
         "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
       total: rows.length,
       verified,
-      batches: probes.map(({ id, sha256, fields, types, enums, package_sources }) => ({
-        id,
-        sha256,
-        ...(package_sources ? { package_sources } : {}),
-        count: fields.length + (types?.length ?? 0) + (enums?.length ?? 0)
-      })),
+      batches: probes.map(
+        ({ id, sha256, fields, types, enums, callbacks, package_sources }) => ({
+          id,
+          sha256,
+          ...(package_sources ? { package_sources } : {}),
+          count:
+            fields.length +
+            (types?.length ?? 0) +
+            (enums?.length ?? 0) +
+            (callbacks?.length ?? 0)
+        })
+      ),
       capture_sha256: measurement.capture_sha256,
       android_inputs: inputs,
       enum_sdk: measurement.enum_sdk,

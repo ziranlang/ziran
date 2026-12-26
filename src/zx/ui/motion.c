@@ -29,7 +29,9 @@ typedef struct MotionNode {
   Animation *animations;
 } MotionNode;
 
-enum { MOTION_BUCKETS = 256 };
+/* A transition rule retains even static nodes. Keep gallery-sized trees
+ * from walking long chains of separately allocated styles on every refresh. */
+enum { MOTION_BUCKETS = 1024 };
 
 static MotionNode *buckets[MOTION_BUCKETS];
 static MotionNode *pending[BUNDLE_MAX_NODE];
@@ -289,19 +291,24 @@ void zx_ui_motion_refresh(double now) {
     while (node && (node->identity != identity || node->generation == generation)) {
       node = node->next;
     }
-    if (!node) {
+    int fresh = !node;
+    if (fresh) {
       node = allocate(sizeof *node);
       node->identity = identity;
       node->next = *bucket;
       *bucket = node;
-    } else if ((node->base.motion || style->motion) &&
-               memcmp(&node->base, style, sizeof *style)) {
-      for (unsigned property = 0; property < CSS_MOTION_PROPERTIES; property++) {
-        update_transition(node, style, property, now);
-      }
     }
-    update_animations(node, style, now);
-    node->base = *style;
+    /* A retained base can stay untouched while an animation or transition
+     * continues to advance. Sampling below still uses the current time. */
+    if (fresh || memcmp(&node->base, style, sizeof *style)) {
+      if (!fresh && (node->base.motion || style->motion)) {
+        for (unsigned property = 0; property < CSS_MOTION_PROPERTIES; property++) {
+          update_transition(node, style, property, now);
+        }
+      }
+      update_animations(node, style, now);
+      node->base = *style;
+    }
     node->generation = generation;
     node->style_id = item->style_id;
     // Static nodes retain their base for future transitions. Their style is

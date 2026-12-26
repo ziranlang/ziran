@@ -40,9 +40,9 @@ def libc_cases():
     for name in CTYPE:
         test = '!!' if name.startswith('is') else ''
         yield name, [f'{test}{name}({code})' for code in (0, 9, 32, 33, 55, 65, 102, 122, 127, 255)]
-    for name in ('abs', 'labs', 'llabs'):
+    for name in ('abs', 'labs', 'llabs', 'imaxabs'):
         yield name, [f'{name}({x})' for x in (-319, 0, 477)]
-    for name in ('div', 'ldiv', 'lldiv'):
+    for name in ('div', 'ldiv', 'lldiv', 'imaxdiv'):
         yield name, [f'{name}({x}, {y}).{part}' for x, y in ((-17, 3), (19, -4), (6, 2))
                      for part in ('quot', 'rem')]
     for prefix, mem, literal, buf in [('str', 'mem', '', 'text'), ('wcs', 'wmem', 'L', 'wide')]:
@@ -97,7 +97,38 @@ def width(name):
     return 2 if name in MULTI else 1
 
 
+# Each fenv check starts from saved state, observes a change, and restores
+# the environment before printing. FE_* bit assignments differ across targets.
+MODES = ('FE_DOWNWARD', 'FE_UPWARD', 'FE_TOWARDZERO', 'FE_TONEAREST')
+FLAGS = ('FE_INVALID', 'FE_DIVBYZERO', 'FE_OVERFLOW')
+FENV = {
+    'fesetround': 'fesetround(@) == 0 && fegetround() == @',
+    'fegetround': 'fesetround(@) == 0 && fegetenv(&env) == 0 && fesetround(FE_TONEAREST) == 0 '
+                  '&& fesetenv(&env) == 0 && fegetround() == @',
+    'feclearexcept': 'feraiseexcept(@ | FE_INEXACT) == 0 && feclearexcept(@) == 0 '
+                     '&& !fetestexcept(@) && fetestexcept(FE_INEXACT)',
+    'feraiseexcept': 'feraiseexcept(@) == 0 && fetestexcept(@)',
+    'fetestexcept': '!fetestexcept(@) && feraiseexcept(@) == 0 && fetestexcept(@)',
+    'fegetexceptflag': 'feraiseexcept(@) == 0 && fegetexceptflag(&flags, @) == 0 '
+                       '&& feclearexcept(@) == 0 && fesetexceptflag(&flags, @) == 0 && fetestexcept(@)',
+    'fesetexceptflag': 'fegetexceptflag(&flags, @) == 0 && feraiseexcept(@ | FE_INEXACT) == 0 '
+                       '&& fesetexceptflag(&flags, @) == 0 && !fetestexcept(@) && fetestexcept(FE_INEXACT)',
+    'feholdexcept': 'feraiseexcept(@) == 0 && feholdexcept(&env) == 0 && !fetestexcept(@) '
+                    '&& fesetenv(&env) == 0 && fetestexcept(@)',
+    'fegetenv': 'feraiseexcept(@) == 0 && fegetenv(&env) == 0 && feclearexcept(@) == 0 '
+                '&& fesetenv(&env) == 0 && fetestexcept(@)',
+    'fesetenv': 'fegetenv(&env) == 0 && feraiseexcept(@) == 0 && fesetenv(&env) == 0 && !fetestexcept(@)',
+    'feupdateenv': 'feraiseexcept(@) == 0 && feholdexcept(&env) == 0 && feraiseexcept(FE_INEXACT) == 0 '
+                   '&& feupdateenv(&env) == 0 && fetestexcept(@) && fetestexcept(FE_INEXACT)',
+}
+NEIGHBORS = ('nextafter', 'nextafterf', 'nexttoward', 'nexttowardf')
+
+
 def cases():
+    for name, check in FENV.items():
+        yield name, [check.replace('@', value) for value in (MODES if name.endswith('round') else FLAGS)], 0
+    for name in NEIGHBORS:
+        yield name, [f'{name}({args})' for args in ('1.0, 2.0', '1.0, 0.0', '-1.5, -2.0', '-1.5, 0.0')], 0
     for name, expressions in LIBC.items():
         yield name, expressions, 0
     # Dyadic inputs are represented exactly at all three precisions. Compare
@@ -127,7 +158,8 @@ def cases():
 
 def program():
     lines = ['#include <math.h>', '#include <complex.h>', '#include <stdio.h>',
-             '#include <stdlib.h>', '#include <string.h>', '#include <wchar.h>',
+             '#include <fenv.h>', '#include <inttypes.h>', '#include <stdlib.h>',
+             '#include <string.h>', '#include <wchar.h>',
              # Bionic's ctype.h defines static inlines. Request the real
              # external functions and require relocations for every call.
              '#ifdef __ANDROID__', *[f'extern int {name}(int);' for name in CTYPE],
@@ -143,7 +175,14 @@ def program():
     for name, args, _ in cases():
         lines.append(f'  printf("{name}");')
         for arg in args:
-            if name in LIBC:
+            if name in FENV:
+                lines.append('  { fenv_t saved, env; fexcept_t flags; '
+                             'if (feholdexcept(&saved)) return 1; '
+                             f'int ok = {arg}; '
+                             'if (fesetenv(&saved)) return 1; emit(ok); }')
+            elif name in NEIGHBORS:
+                lines.append(f'  emit({arg});')
+            elif name in LIBC:
                 lines.append(libc_statement(name, arg))
             elif name.startswith(('frexp', 'modf', 'remquo')):
                 kind = {'modf': 'double', 'modff': 'float', 'modfl': 'long double'}.get(name, 'int')
@@ -226,6 +265,8 @@ def compare(inventory, outputs):
         count = len(args) * width(name)
         if len(expected) != count or not all(map(math.isfinite, expected)):
             raise ValueError(f'Invalid NDK reference for {name}')
+        if name in FENV and any(value != 1 for value in expected):
+            raise ValueError(f'Unexpected NDK environment result for {name}: {expected}')
         if name in LIBC and (width(name) == 13 or ' == ' in args[0]):
             if any(value != 1 for value in expected[::width(name)]):
                 raise ValueError(f'Unexpected NDK pointer result for {name}')
@@ -262,7 +303,8 @@ def measure(inventory, samples=0):
     headers = ROOT / 'src/compiler/frontends/c99/include'
     inputs = [archive, archive.with_name('libc.a'), tools / BUILTINS, COMPILER, RUNNER,
               Path(__file__), HERE / 'native.py', *[headers / name for name in (
-                  'math.h', 'complex.h', 'stdlib.h', 'ctype.h', 'wchar.h', 'string.h', '__string_ops.h')]]
+                  'math.h', 'complex.h', 'fenv.h', 'inttypes.h', 'stdlib.h', 'ctype.h',
+                  'wchar.h', 'string.h', '__string_ops.h')]]
     before = {p.name: digest(p) for p in inputs}
     if any(before[name] != digest for name, digest in ARCHIVES.items()):
         raise ValueError('NDK archive differs from the pinned implementation')

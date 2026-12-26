@@ -17,8 +17,15 @@ all 12 destination elements, including padding and the untouched tail. `text`
 and `wide` start each case with `abrba` followed by seven zero elements. The
 reference calls exported ctype functions directly to bypass header inlining.
 
-One C99 program makes three calls per math function, writes each binary64 result as two
-words, and runs through the ZX interpreter and native compiler. For complex
+The floating-point environment probes check rounding mode selection and
+restoration plus explicit exception flags, including clearing a subset and
+merging saved and pending flags. Each case saves and restores the environment.
+Arithmetic under nondefault rounding modes and automatic exception raising
+remain untested. `nextafter`, `nexttoward` and their float variants must return
+the exact adjacent value in both directions.
+
+One C99 program writes each binary64 result as two words and runs through
+the ZX interpreter and native compiler. For complex
 results it checks real and imaginary parts separately. For `modf`, `remquo`
 and `frexp` it checks both the return value and output argument. Both must agree
 with the reference on signs, including zero, and within relative tolerance 2e-6

@@ -152,20 +152,24 @@ export async function javascript(
   const engine = freezeWebEngine(root, scratch, compiler, (name, args) =>
     requireCommand(name, args, undefined, 600000)
   );
-  const after = capture("javascript-inputs-after.json");
   const hashes = (value: typeof captured) =>
     value.inputs.map((item: { path: string; sha256: string }) => [
       item.path,
       item.sha256
     ]);
-  if (!isDeepStrictEqual(hashes(captured), hashes(after))) {
-    const beforeHashes = Object.fromEntries(hashes(captured));
-    const afterHashes = Object.fromEntries(hashes(after));
+  const baseline = hashes(captured);
+  function verifyInputs(name: string, phase: string) {
+    const current = hashes(capture(name));
+    if (isDeepStrictEqual(baseline, current)) {
+      return;
+    }
+    const beforeHashes = Object.fromEntries(baseline);
+    const afterHashes = Object.fromEntries(current);
     const changed = [
       ...new Set([...Object.keys(beforeHashes), ...Object.keys(afterHashes)])
     ].filter((file) => beforeHashes[file] !== afterHashes[file]);
     throw Error(
-      `JavaScript inputs changed while freezing compiler/runtime artifacts (${changed.join(", ")}). Rerun measurement.`
+      `JavaScript inputs changed ${phase} (${changed.join(", ") || "input order or multiplicity changed"}). Rerun measurement.`
     );
   }
   const artifacts = {
@@ -197,6 +201,10 @@ export async function javascript(
     )
   });
   const frozen = fingerprint();
+  verifyInputs(
+    "javascript-inputs-after.json",
+    "while freezing compiler/runtime artifacts"
+  );
   // Share only immutable inputs. Keep corpus order stable irrespective of the
   // order in which compilers and reference processes finish.
   const results: (Result & { feature: string })[] = new Array(corpus.cases.length);
@@ -263,13 +271,15 @@ export async function javascript(
   if (!isDeepStrictEqual(frozen, fingerprint())) {
     throw Error("Frozen JavaScript artifacts changed during measurement");
   }
+  verifyInputs("javascript-inputs-final.json", "during measurement");
   return Object.assign(results, {
     measurement: {
       capture: captured,
       capture_sha256: hash(JSON.stringify(captured)),
       artifacts: frozen,
       validated_before_and_after_freeze: true,
-      artifacts_stable: true
+      artifacts_stable: true,
+      imports_stable: true
     }
   });
 }

@@ -10,6 +10,16 @@ import reproduce
 
 
 class Reproducibility(unittest.TestCase):
+    def test_reviewed_inventory(self):
+        result = reproduce.command(['node', '--input-type=module', '-e',
+            "import {cases} from './tests/coverage/java/cases.ts'; console.log(JSON.stringify(cases.map(x=>x.id)));"], None)
+        self.assertEqual(result['status'], 0, result['stderr'])
+        ids = json.loads(result['stdout'])
+        reproduce.verify_inventory(ids)
+        for changed in (ids[:-1], ids[::-1], ids[:-1] + [ids[0]], ids[:-1] + ['replacement']):
+            with self.assertRaisesRegex(RuntimeError, 'fixture IDs'):
+                reproduce.verify_inventory(changed)
+
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
         self.addCleanup(self.scratch.cleanup)

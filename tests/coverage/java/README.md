@@ -46,7 +46,7 @@ python3 tests/coverage/java/reproduce.py /absolute/new/preparation
 python3 tests/coverage/java/test_reproduce.py
 ```
 
-The preparation checks all 3581 distinct fixture IDs, current Make recipes,
+The preparation checks the SHA-256 digest of the ordered, distinct fixture IDs, current Make recipes,
 cached compilation dependencies and archive hashes, executable hashes, and the
 resolved JDK installation (including its modules). Every nested Make invocation
 uses query mode: a stale target fails instead of rebuilding the SDK. An archive

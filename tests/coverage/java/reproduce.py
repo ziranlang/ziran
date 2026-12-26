@@ -16,6 +16,15 @@ QUERY = '-q --assume-old=ziran-compiler-mode'
 ARTIFACTS = {'compiler': 'build/ziran-compile', 'runner': 'build/ziran-run',
              'reader': 'build/zx-reader.wasm'}
 ATTEMPT_DIRECTORY = None
+# Review the ordered fixture list whenever a new family lands. A count alone
+# cannot detect replacement of one signature by another.
+CASE_DIGEST = '4a9634c9907cd174bea376ebe67b70080510ad22474457134d574ea4954dfc90'
+
+
+def verify_inventory(ids):
+    data = json.dumps(ids, ensure_ascii=False, separators=(',', ':')).encode()
+    if len(set(ids)) != len(ids) or hashlib.sha256(data).hexdigest() != CASE_DIGEST:
+        raise RuntimeError('Java fixture IDs differ from the reviewed inventory')
 
 
 def digest(file):
@@ -208,7 +217,7 @@ def main():
     parser.add_argument('directory', type=Path, help='New absolute durable directory outside checkout')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--case', help='Explicit one-case tooling verification; never full coverage')
-    mode.add_argument('--full', action='store_true', help='Run all 3581 cases after C hands off the lane')
+    mode.add_argument('--full', action='store_true', help='Run the complete reviewed fixture inventory')
     parser.add_argument('--build-measurement', type=Path,
                         help='Retained frozen measurement following an observed build')
     parser.add_argument('--observed-build', help='Command ID of that actually observed build')
@@ -231,8 +240,7 @@ def main():
     if inventory['status']:
         raise RuntimeError('Cannot enumerate the Java fixture inventory')
     ids = json.loads(inventory['stdout'])
-    if len(ids) != 3581 or len(set(ids)) != 3581:
-        raise RuntimeError('Expected 3581 distinct Java cases')
+    verify_inventory(ids)
     save(directory / 'case-inventory.json', ids)
     before = snapshot(env)
     baseline = jdk(env)
@@ -248,7 +256,7 @@ def main():
     eligible = (not before['mismatches'] and before['query']['status'] == 0
                 and before['recipe']['status'] == 0 and linked)
     save(directory / 'readiness.json', {
-        'expected_cases': 3581, 'eligible_for_full_measurement': eligible,
+        'expected_cases': len(ids), 'eligible_for_full_measurement': eligible,
         'binary_source_link': 'observed build and matching retained measurement' if linked
                              else 'unproven: no observed build with matching retained measurement',
         'observed_build': args.observed_build,
@@ -269,7 +277,7 @@ import fs from 'node:fs';
 import { cases } from './tests/coverage/java/cases.ts';
 import { java } from './tests/coverage/java/run.ts';
 const [directory, selected] = process.argv.slice(1);
-if (cases.length !== 3581 || new Set(cases.map(x => x.id)).size !== 3581) throw Error('Expected 3581 distinct Java cases');
+if (JSON.stringify(cases.map(x => x.id)) !== JSON.stringify(JSON.parse(fs.readFileSync(directory + '/case-inventory.json', 'utf8')))) throw Error('Java inventory changed after preparation');
 if (selected) { const found = cases.filter(x => x.id === selected); if (found.length !== 1) throw Error('Unknown regression case'); cases.splice(0, cases.length, ...found); }
 fs.writeFileSync(directory + '/selected.json', JSON.stringify(cases.map(x => x.id)));
 const results = java(process.cwd(), directory, process.env);

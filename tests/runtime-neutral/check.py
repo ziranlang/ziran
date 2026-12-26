@@ -159,7 +159,11 @@ def abi_consumers(root):
         package = manifest.load_package(directory)
         if not package.get("hosts"):
             continue
-        files, _ = manifest.collect_files(directory, package)
+        compiler_files = []
+        files, _ = manifest.collect_files(directory, package, compiler=root / "src/compiler",
+                                          compiler_files=compiler_files)
+        for source in compiler_files:
+            yield Path("src/compiler") / source, RETIRED_ENGINE
         for name in files:
             if name.endswith((".c", ".h")):
                 yield (directory / name).relative_to(root), RETIRED_ENGINE

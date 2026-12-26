@@ -418,7 +418,29 @@ def service_referenced_files(root, service_path, link_service, module_name):
 WEB_FEATURES = ("webgl2", "host-suspension")
 
 
-def native_referenced_files(root, descriptor_path, module_name):
+def compiler_package_sources(compiler, descriptor):
+    """Resolve compiler-owned sources without adding them to the module archive."""
+    if "compilerPackages" not in descriptor:
+        return []
+    names = descriptor["compilerPackages"]
+    if (not isinstance(names, list) or len(names) != 1 or not isinstance(names[0], str)
+            or not SYMBOL_RE.fullmatch(names[0])):
+        raise PackageError("a native provider must select one compiler package identifier")
+    inventory = os.path.join(compiler, "frontends", names[0], "runtime-package.json")
+    try:
+        with open(inventory, encoding="utf-8") as handle:
+            package = json.load(handle)
+    except (OSError, ValueError) as error:
+        raise PackageError(f"cannot read compiler package {inventory}: {error}") from error
+    if (not isinstance(package, dict) or package.get("format") != 1
+            or package.get("register") != descriptor["register"]):
+        raise PackageError(f"invalid compiler package contract: {inventory}")
+    sources = []
+    add_native_sources(compiler, "runtime-package.json", names[0], package.get("sources"), sources)
+    return sources
+
+
+def native_referenced_files(root, descriptor_path, module_name, *, compiler=None, compiler_files=None):
     """Collect the sources selected by a native module descriptor."""
     with open(os.path.join(root, descriptor_path), encoding="utf-8") as handle:
         try:
@@ -428,7 +450,9 @@ def native_referenced_files(root, descriptor_path, module_name):
     register = descriptor.get("register") if isinstance(descriptor, dict) else None
     if not isinstance(register, str) or not SYMBOL_RE.fullmatch(register):
         raise PackageError("invalid native register function: %s" % descriptor_path)
-    if set(descriptor) - {"register", "services", "lua", "sources", "native", "android", "windows", "web", "dependencies"}:
+    allowed = {"register", "services", "lua", "sources", "native", "android", "windows",
+               "web", "dependencies", "compilerPackages"}
+    if set(descriptor) - allowed:
         raise PackageError("unknown keys in native descriptor: %s" % descriptor_path)
     dependencies = descriptor.get("dependencies", [])
     if not isinstance(dependencies, list) or any(
@@ -479,7 +503,12 @@ def native_referenced_files(root, descriptor_path, module_name):
                 raise PackageError("invalid %s.packages in %s" % (label, descriptor_path))
             validate_system_libraries(group.get("libraries", []), label, descriptor_path)
             add_native_sources(root, descriptor_path, label, sources, files)
-    if len(files) == 1:
+    if compiler is None:
+        compiler = os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../src/compiler")
+    compiler_sources = compiler_package_sources(compiler, descriptor)
+    if compiler_files is not None:
+        compiler_files.extend(compiler_sources)
+    if len(files) == 1 and not compiler_sources:
         raise PackageError("native descriptor has no platform sources: %s" % descriptor_path)
     return files
 
@@ -529,7 +558,7 @@ def add_native_sources(root, descriptor_path, label, sources, files):
         files.append(path)
 
 
-def collect_files(root, package):
+def collect_files(root, package, *, compiler=None, compiler_files=None):
     """Collect packaged host and asset files in deterministic order.
 
     Returns (host_files, asset_files) as sorted relative-path lists with no
@@ -544,7 +573,9 @@ def collect_files(root, package):
             )
         )
     if hosts.get("native"):
-        host_files.extend(native_referenced_files(root, hosts["native"], package["name"].split("/")[1]))
+        host_files.extend(native_referenced_files(
+            root, hosts["native"], package["name"].split("/")[1],
+            compiler=compiler, compiler_files=compiler_files))
     for item in hosts.get("include", []):
         relpath = posixpath.normpath(item)
         path = os.path.join(root, relpath)

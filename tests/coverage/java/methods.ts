@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { descriptors } from "./descriptors.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -385,3 +386,5 @@ for (const [member, expression] of [
   const api = `java.lang.Throwable.${member}`;
   methods.push({ id: `throwable-${api}`, section: "", api, batch: true, expression });
 }
+
+methods.push(...descriptors);

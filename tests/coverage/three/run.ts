@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { shaderSources } from "./shaderSources.ts";
 import { prepare } from "./freeze.ts";
 import { providers } from "./providers.ts";
 import { providerReference } from "./oracle.ts";
@@ -29,6 +31,7 @@ const root = path.resolve(import.meta.dirname, "../../..");
 const operations = [
   buffers,
   sceneItems,
+  shaderSources,
   maths,
   curves,
   materials,
@@ -283,16 +286,18 @@ export async function three(
       }
     }
     const pass = mismatches.length === 0;
+    // Keep the report compact after comparing the full GLSL source above.
+    const detail =
+      feature.startsWith("ShaderChunk.") && typeof value === "string"
+        ? `GLSL source, ${value.length} characters, SHA-256 ${createHash("sha256").update(value).digest("hex")}`
+        : JSON.stringify(value);
     const kind = constants.some(([name]) => name === feature) ? "value" : "operation";
     return {
       id: `three.${feature}.${kind}`,
       feature,
       status: pass ? ("pass" as const) : ("fail" as const),
       backends,
-      detail: [
-        `Three.js r180 observation ${JSON.stringify(value)}`,
-        ...mismatches
-      ].join(", ")
+      detail: [`Three.js r180 observation ${detail}`, ...mismatches].join(", ")
     };
   });
   return Object.assign(cases, { measurement });

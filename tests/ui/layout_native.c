@@ -304,6 +304,36 @@ int main(int argc, char **argv) {
   zx_ui_motion_invalidate(parent_index);
   zx_ui_motion_apply_edits(start_motion + 4000);
   assert(!zx_ui_motion_pending() && icon_style->color == transition.color);
+  /* Removing a leaf with an active transition must drop its pending
+   * sample. Its next appearance starts fresh, with a new transition base. */
+  int child_index = (int)(find("icon-box") - zx_ui.bundle->node);
+  Style original_child = *icon_child;
+  icon_child->motion = transition.motion;
+  icon_child->color = 0xabcdef;
+  zx_ui_motion_invalidate(child_index);
+  zx_ui_motion_apply_edits(start_motion + 4100);
+  assert(zx_ui_motion_pending());
+  icon_child->flags |= STYLE_DISPLAY;
+  icon_child->display = STYLE_DISPLAY_NONE;
+  zx_ui_motion_invalidate(child_index);
+  zx_ui_motion_apply_edits(start_motion + 4200);
+  assert(!zx_ui_motion_pending() && !zx_ui_motion_sample(start_motion + 4250));
+  zx_ui_motion_invalidate(child_index);
+  zx_ui_motion_apply_edits(start_motion + 4300);
+  *icon_child = original_child;
+  icon_child->motion = transition.motion;
+  icon_child->color = 0xabcdef;
+  zx_ui_motion_invalidate(child_index);
+  zx_ui_motion_apply_edits(start_motion + 4400);
+  assert(!zx_ui_motion_pending() && icon_child->color == 0xabcdef);
+  icon_child->color = original_child.color;
+  zx_ui_motion_invalidate(child_index);
+  zx_ui_motion_apply_edits(start_motion + 4500);
+  assert(zx_ui_motion_pending() && icon_child->color == 0xabcdef);
+  *icon_child = original_child;
+  zx_ui_motion_invalidate(child_index);
+  zx_ui_motion_apply_edits(start_motion + 4600);
+  assert(!zx_ui_motion_pending());
   icon_style->outline = 0;
   icon_style->outline_css.set &= ~2;
   Node *stage = find("stage"), *empty = find("empty");

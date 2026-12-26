@@ -86,6 +86,42 @@ function probe(value: Child) { const label: number = value.prototype.label; retu
 export function main() {}`
   });
   reject(
+    "override-declare",
+    "class A { x = 1; } class B extends A { override declare x: number; }",
+    "TS1040",
+    "PropertyDeclaration"
+  );
+  reject(
+    "mapped-extra",
+    "type Fields = { [K in 'x']: number; y: string };",
+    "TS7061",
+    "MappedType"
+  );
+  reject(
+    "mapped-any",
+    "declare const data: { [K in any]: { value: string } }; data.x.missing;",
+    "TS2339",
+    "MappedType"
+  );
+  reject(
+    "const-enum-call",
+    "const enum E { X = Math.random() }",
+    "TS2474",
+    "EnumDeclaration"
+  );
+  reject(
+    "typed-accessor-pair",
+    "const obj = { get x(this: object) { return 1; }, set x(this: object, n: number) {} };",
+    "TS2784",
+    "GetAccessor"
+  );
+  reject(
+    "private-extends",
+    "class A { private constructor() {} } class B extends A {}",
+    "TS2675",
+    "ClassDeclaration"
+  );
+  reject(
     "shorthand-definite",
     "const a = 1; const obj = { a! };",
     "TS1255",

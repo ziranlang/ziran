@@ -248,9 +248,12 @@ def exercise(widget, themed=False):
     print(widget.winfo_exists())
 
 
-with open('widget.options', 'w') as options:
-    options.write('*probeColor: dark blue\n')
 root = tk.Tk()
+# Tk reads its option database from Tcl's filesystem. Use the same interpreter
+# to create the resource in each backend's isolated working directory.
+options = root.tk.call('open', 'widget.options', 'w')
+root.tk.call('puts', options, '*probeColor: dark blue')
+root.tk.call('close', options)
 root.geometry('360x220+0+0')
 root.update()
 for factory in (tk.Button, tk.Canvas, tk.Checkbutton, tk.Entry, tk.Frame, tk.Label,

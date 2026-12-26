@@ -13,7 +13,16 @@ const stem = path.join(output, "counter");
 // Counts what the page asks of WebGL. ziranPicture reads what it has drawn, without
 // being counted.
 function instrument() {
-  const counts = { calls: 0, draws: 0 };
+  const counts = { calls: 0, draws: 0, buttonWidths: 0 };
+  const context = OffscreenCanvasRenderingContext2D.prototype;
+  const measure = context.measureText;
+  context.measureText = function (text) {
+    // The layout context is 1x1. A separate canvas measures the painted glyphs.
+    if (text === "+1" && this.canvas.width === 1 && this.canvas.height === 1) {
+      counts.buttonWidths++;
+    }
+    return measure.call(this, text);
+  };
   const raw = {};
   const proto = WebGL2RenderingContext.prototype;
   for (const name of Object.getOwnPropertyNames(proto)) {
@@ -210,6 +219,8 @@ try {
         document.querySelector("[data-ziran-semantics] p")?.textContent === "count: 3"
     );
     const third = await scan();
+    const widths = await page.evaluate(() => globalThis.ziranCounts.buttonWidths);
+    assert.ok(widths > 0 && widths <= 2, `unchanged button measured ${widths} times`);
     assert.notEqual(third.digest, second.digest, "assistive activation must redraw");
     assert.deepEqual(failures, []);
     const timer = await browser.newPage({ viewport: { width: 240, height: 80 } });

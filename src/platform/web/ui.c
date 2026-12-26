@@ -28,10 +28,34 @@ void web_scene3d_captured(void) __attribute__((weak));
 void web_scene3d_lost(void) __attribute__((weak));
 void web_scene3d_close(void) __attribute__((weak));
 
-enum { FONT_STACKS = 64, FAMILY_LENGTH = 8 * 70, HEIGHTS = 64 };
+enum { FONT_STACKS = 64, FAMILY_LENGTH = 8 * 70, HEIGHTS = 64, WIDTHS = 1024 };
 
 typedef struct {
-  char font[FAMILY_LENGTH + 32];
+  int font, weight, italic;
+  float size;
+} FontKey;
+
+static unsigned font_hash(FontKey key) {
+  unsigned bits;
+  memcpy(&bits, &key.size, sizeof bits);
+  return ((bits ^ (bits >> 16) ^ (bits >> 21)) * 31u + key.font) * 31u +
+         key.weight * 7u + key.italic;
+}
+
+static int same_font(FontKey a, FontKey b) {
+  return a.font == b.font && a.size == b.size && a.weight == b.weight &&
+         a.italic == b.italic;
+}
+
+typedef struct {
+  FontKey key;
+  float spacing;
+  int width;
+  char text[96];
+} Width;
+
+typedef struct {
+  FontKey key;
   int height;
   PlatformFontMetrics metrics;
 } Height;
@@ -51,6 +75,7 @@ static struct {
   char fontstacks[FONT_STACKS][8][64];
   char families[FONT_STACKS][FAMILY_LENGTH];
   Height heights[HEIGHTS];
+  Width widths[WIDTHS];
   char error[512];
 } web = {.density = 1, .cursor = -1};
 
@@ -117,6 +142,7 @@ void platform_use_fonts(const App *a) {
     }
   }
   memset(web.heights, 0, sizeof web.heights);
+  memset(web.widths, 0, sizeof web.widths);
   text_layout_clear_cache();
 }
 
@@ -129,21 +155,39 @@ static const char *family(void *user, int font) {
 
 int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *s) {
+  // Layout repeatedly measures the same words and prefixes. Bound both the
+  // table and the scan, and compare the full key even on a hash collision.
+  FontKey key = {font, weight, italic, size};
+  unsigned hash = font_hash(key);
+  size_t n = 0;
+  while (n < sizeof web.widths[0].text && s[n]) {
+    hash = (hash ^ (unsigned char)s[n++]) * 16777619u;
+  }
+  Width *entry = &web.widths[hash % WIDTHS];
+  int cacheable = n && n < sizeof entry->text;
+  if (cacheable && same_font(entry->key, key) && entry->spacing == spacing &&
+      !strcmp(entry->text, s)) {
+    return entry->width;
+  }
   char css[FAMILY_LENGTH + 32];
   web_gpu_font(css, sizeof css, family(NULL, font), size, weight, italic);
-  return (int)llround(web_measure(css, spacing, s));
+  int width = (int)llround(web_measure(css, spacing, s));
+  if (cacheable) {
+    entry->key = key;
+    entry->spacing = spacing;
+    entry->width = width;
+    memcpy(entry->text, s, n + 1);
+  }
+  return width;
 }
 
 static const Height *font_height(int font, float size, int weight, int italic) {
-  char css[FAMILY_LENGTH + 32];
-  web_gpu_font(css, sizeof css, family(NULL, font), size, weight, italic);
-  size_t slot = 0;
-  for (const char *p = css; *p; p++) {
-    slot = slot * 31 + (unsigned char)*p;
-  }
-  Height *h = &web.heights[slot % HEIGHTS];
-  if (strcmp(h->font, css) || !h->height) {
-    snprintf(h->font, sizeof h->font, "%s", css);
+  FontKey key = {font, weight, italic, size};
+  Height *h = &web.heights[font_hash(key) % HEIGHTS];
+  if (!h->height || !same_font(h->key, key)) {
+    char css[FAMILY_LENGTH + 32];
+    web_gpu_font(css, sizeof css, family(NULL, font), size, weight, italic);
+    h->key = key;
     float measured[3];
     web_font_metrics(css, measured);
     int ascent = (int)lroundf(measured[0]), descent = (int)lroundf(measured[1]);
@@ -748,6 +792,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_update(void) {
 /* The page has loaded a font that texts may already have asked for. */
 EMSCRIPTEN_KEEPALIVE int zx_web_ui_fonts(void) {
   memset(web.heights, 0, sizeof web.heights);
+  memset(web.widths, 0, sizeof web.widths);
   web_gpu_forget_text();
   if (zx_ui.bundle) {
     bundle_layout_forget(zx_ui.bundle);
@@ -773,5 +818,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_close(void) {
   web.selector = web.title = web.clipboard = NULL;
   web.cursor = -1;
   web.nfontstacks = 0;
+  memset(web.heights, 0, sizeof web.heights);
+  memset(web.widths, 0, sizeof web.widths);
   return ok;
 }

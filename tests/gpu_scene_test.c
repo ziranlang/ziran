@@ -1773,6 +1773,31 @@ static void round_fill_test(GpuRenderer *renderer) {
     a->rect[0].css_box.color[i] = 0xffff0000;
   }
   assert(bitmaps(a) == 1);
+  /* Three matching edges still leave a visible stripe on the fourth. */
+  CssBorderPaint *paint = &a->rect[0].css_box;
+  for (int i = 0; i < 3; i++) {
+    paint->color[i] = 0xff0000ff;
+  }
+  assert(bitmaps(a) == 1);
+  paint->color[3] = 0xff0000ff;
+  s = gpu_scene_capture(a, NULL, error, sizeof error);
+  assert(s && s->texture_count == 0);
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  pixel(64, 15, 0, 0, 255);
+  pixel(64, 64, 0, 0, 255);
+  pixel(20, 20, 0, 0, 0);
+  gpu_scene_destroy(s);
+  paint->style[1] = CSS_BORDER_GROOVE;
+  assert(bitmaps(a) == 1);
+  paint->style[1] = CSS_BORDER_SOLID;
+  paint->background.clip[0] = 1;
+  assert(bitmaps(a) == 1);
+  paint->background.clip[0] = 0;
+  a->rect[0].color = style_background_color(0x0000ff, 128);
+  for (int i = 0; i < 4; i++) {
+    paint->color[i] = style_argb(a->rect[0].color);
+  }
+  assert(bitmaps(a) == 1);
   round_box(a);
   a->rect[0].shadows.count = 1;
   a->rect[0].shadows.layers[0] = (BoxShadow){.y = 4, .blur = 8, .color = 0x80000000};

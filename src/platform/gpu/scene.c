@@ -1812,9 +1812,9 @@ static int raster_draw(GpuBuilder *b, int kind, const AppRect *r, const float *a
   return ok;
 }
 
-/* A borderless, single-colour box with four equal corners, round or square,
- * is the shape the rectangle shader draws itself. Rasterising it costs a new bitmap per
- * size. A border style at zero width also marks a box for CSS painting. */
+/* An opaque solid border matching the fill adds no visible edge. Draw the
+ * outer shape once, just as for a zero-width border. Translucent layers
+ * must still composite separately even when both colors match. */
 static int plain_round_box(const AppRect *r, float *radius) {
   const CssBorderPaint *paint = &r->css_box;
   if (r->background_gradient || paint->inset.count) {
@@ -1826,8 +1826,12 @@ static int plain_round_box(const AppRect *r, float *radius) {
     }
   }
   for (int i = 0; i < 4; i++) {
-    if (paint->shape[i] != 1 || paint->width[i] != 0 ||
-        paint->background.clip[i] != 0) {
+    if (paint->shape[i] != 1 || paint->background.clip[i] != 0) {
+      return 0;
+    }
+    if (paint->width[i] != 0 && (paint->style[i] != CSS_BORDER_SOLID ||
+                                 style_background_alpha(r->color) != 255 ||
+                                 paint->color[i] != style_argb(r->color))) {
       return 0;
     }
   }

@@ -18,7 +18,7 @@
   "html": {"passes": 1916, "backends": {"native": 1916}, "known": []},
   "itertools": {"passes": 34, "backends": {"c-zx": 34, "java-zx": 34, "js-zx": 34, "lua-zx": 34, "py-native": 34, "py-zx": 34, "ts-zx": 34}, "known": []},
   "java": {"passes": 468, "backends": {"compile": 468, "native": 468, "portable": 468, "zx": 468}, "known": []},
-  "kotlin": {"passes": 113, "backends": {"compile": 113, "native": 113, "portable": 113, "zx": 113}, "known": []},
+  "kotlin": {"passes": 176, "backends": {"compile": 176, "native": 176, "portable": 176, "zx": 176}, "known": []},
   "javascript": {"passes": 6633, "backends": {"native": 6633, "portable": 6633, "zx": 6633}, "known": []},
   "tcpip": {"passes": 18, "backends": {"typescript/zx": 18}, "known": []},
   "ip": {"passes": 47, "backends": {"c/native": 47, "c/portable": 47, "c/zx": 47, "java/native": 47, "java/portable": 47, "java/zx": 47, "javascript/native": 47, "javascript/portable": 47, "javascript/zx": 47, "lua/native": 47, "lua/portable": 47, "lua/zx": 47, "python/native": 47, "python/portable": 47, "python/zx": 47, "typescript/native": 47, "typescript/portable": 47, "typescript/zx": 47}, "known": []},

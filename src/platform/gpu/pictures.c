@@ -55,6 +55,7 @@ typedef struct Job {
   int w, h, reduction;
   float part[4];
   struct Job *next;
+  struct Job *same_bucket;
 } Job;
 
 /* In windows: decode pictures this near ahead of time, and drop them beyond. */
@@ -77,6 +78,7 @@ enum { ALONE = 1 << 24 };
 static struct {
   GpuPictureHost host;
   Picture *buckets[BUCKETS];
+  Job *pending[BUCKETS];
   float scale;
   int ahead;           /* the scene is for later */
   unsigned pass, last; /* this scene, and the last one that was shown */
@@ -184,10 +186,16 @@ static Job *job_find(int id) {
   return job;
 }
 
+/* Only the scene thread looks up jobs by resource. Workers keep the full
+ * queue in scheduling order, including jobs already being decoded. */
+static Job **job_bucket(int resource) {
+  return &store.pending[(unsigned)resource % BUCKETS];
+}
+
 static Job *job_for(int resource, int mask) {
-  Job *job = work.jobs;
+  Job *job = *job_bucket(resource);
   while (job && (job->source.resource != resource || job->mask != mask)) {
-    job = job->next;
+    job = job->same_bucket;
   }
   return job;
 }
@@ -201,6 +209,11 @@ static void job_remove(Job *job) {
   }
   *slot = job->next;
   pthread_mutex_unlock(&work.lock);
+  slot = job_bucket(job->source.resource);
+  while (*slot != job) {
+    slot = &(*slot)->same_bucket;
+  }
+  *slot = job->same_bucket;
   gpu_image_release(job->pixels);
   gpu_picture_bytes_free(job->bytes, job->length);
   free(job);
@@ -263,6 +276,9 @@ static Job *job_add(const AppImage *source, int mask) {
   job->next = work.jobs;
   work.jobs = job;
   pthread_mutex_unlock(&work.lock);
+  Job **slot = job_bucket(source->resource);
+  job->same_bucket = *slot;
+  *slot = job;
   return job;
 }
 
@@ -1175,13 +1191,14 @@ void gpu_pictures_begin(const App *app, float scale, int shown) {
     if (image->svg || image->scene3d || (!image->bytes && !image->load)) {
       continue;
     }
-    for (int mask = 0; mask < 2; mask++) {
-      Picture *p = find(image->resource, mask);
-      if (p) {
+    /* Both the color image and its mask stay mounted. */
+    for (Picture *p = *bucket(image->resource); p; p = p->next) {
+      if (p->resource == image->resource) {
         p->mounted = store.pass;
       }
-      Job *job = work.jobs ? job_for(image->resource, mask) : NULL;
-      if (job) {
+    }
+    for (Job *job = *job_bucket(image->resource); job; job = job->same_bucket) {
+      if (job->source.resource == image->resource) {
         job->mounted = store.pass;
       }
     }

@@ -303,6 +303,38 @@ static int take(void) {
   return file.color[0];
 }
 
+/* Cancel and requeue both forms of an image between two colliding IDs. */
+static void pending_pictures(void) {
+  restart(1 << 20);
+  gpu_pictures_open(&(GpuPictureHost){.decode = start, .wake = wake});
+  woken = 0;
+  add(-1, &red, 0, 0, 24)->result = NULL;
+  add(-257, &green, 32, 0, 24)->result = NULL;
+  AppImage *mask = add(-257, &green, 64, 0, 24);
+  mask->result = NULL;
+  mask->tinted = 1;
+  add(-513, &blue, 96, 0, 24)->result = NULL;
+  show(1, 1);
+  show(1, 1);
+  assert(woken == 4);
+  gpu_picture_gone(-257);
+  assert(gpu_picture_known(-1) && !gpu_picture_known(-257) && gpu_picture_known(-513));
+  show(1, 1);
+  assert(woken == 6);
+  assert(take() == 255);
+  for (int i = 0; i < 3; i++) {
+    take();
+  }
+  assert(decoded == 4 && gpu_pictures_collect());
+  show(1, 1);
+  assert(woken == 6);
+  pixel(12, 12, 255, 0, 0);
+  pixel(44, 12, 0, 255, 0);
+  pixel(108, 12, 0, 0, 255);
+  gpu_picture_gone(-257);
+  assert(!gpu_picture_known(-257));
+}
+
 /* Workers that take the next picture get the nearest one, whatever came first. */
 static void nearest(void) {
   enum { Rows = 12 };
@@ -936,6 +968,7 @@ int main(void) {
   sizes();
   failures();
   far();
+  pending_pictures();
   nearest();
   gliding();
   photographs();

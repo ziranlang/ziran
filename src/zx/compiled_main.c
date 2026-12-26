@@ -1,5 +1,6 @@
 /* Standalone host. Embedded applications and sidecars supply their own host. */
 #include "runtime.h"
+#include "image.h"
 #include "html_missing.h"
 #include <stdio.h>
 #include <string.h>
@@ -95,7 +96,8 @@ int main(void) {
   zx_windows_error_log();
 #endif
   ZxRuntime r = {0};
-  zx_load(&r, zx_image, zx_image_size);
+  /* The linker keeps zx_image read-only for the life of this process. */
+  zx_load_static(&r, zx_image, zx_image_size);
   zx_host_prepare(&r);
   r.write = write_stdout;
 #ifdef ZIRAN_PREPARE_SERVICES

@@ -1,0 +1,24 @@
+--- a/src/zx/compiled_main.c
++++ b/src/zx/compiled_main.c
+@@ -3,6 +3,7 @@
+ #include "image.h"
+ #include "html_missing.h"
+ #include <stdio.h>
++#include <stdlib.h>
+ #include <string.h>
+ #include <unistd.h>
+ extern const unsigned char zx_image[];
+@@ -96,8 +97,11 @@
+   zx_windows_error_log();
+ #endif
+   ZxRuntime r = {0};
+-  /* The linker keeps zx_image read-only for the life of this process. */
+-  zx_load_static(&r, zx_image, zx_image_size);
++  if (getenv("ZX_BENCH_STATIC_IMAGE")) {
++    zx_load_static(&r, zx_image, zx_image_size);
++  } else {
++    zx_load(&r, zx_image, zx_image_size);
++  }
+   zx_host_prepare(&r);
+   r.write = write_stdout;
+ #ifdef ZIRAN_PREPARE_SERVICES

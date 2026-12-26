@@ -134,6 +134,12 @@ declare module "ziran" {
     currentTarget: ScrollTarget;
     target: ScrollTarget;
   }
+  export interface ScrollPhaseEvent extends ScrollEvent {
+    phase: "drag" | "pull" | "pulled" | "release" | "glide" | "rest";
+    velocityX: number;
+    velocityY: number;
+    distance: number;
+  }
   /** After a details element opened or closed, as in browsers. */
   export interface ToggleEvent {
     oldState: "open" | "closed";
@@ -270,6 +276,8 @@ declare namespace JSX {
     ) => boolean | void | { handled: boolean; changed: boolean };
     /** Called once per frame, with the last position. */
     onScroll?: (event: import("ziran").ScrollEvent) => boolean | void;
+    /** Return false to observe a gesture phase without rebuilding the view. */
+    onScrollPhase?: (event: import("ziran").ScrollPhaseEvent) => boolean | void;
     onKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
     onDocumentKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
     /** Return false for no change, or a live img's next handle to repaint only its pixels. */

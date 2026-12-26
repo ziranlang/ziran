@@ -255,6 +255,8 @@ def checked_results(data):
             "clock.c",
             "clock-host.c",
             "clock-host.h",
+            "zone-file.h",
+            "tzif.h",
             "tests/clock.ts",
             "tests/posix.ts",
         )

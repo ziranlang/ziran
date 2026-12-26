@@ -31,7 +31,18 @@ void gpu_renderer_sweep(GpuRenderer *);
 const char *gpu_renderer_error(const GpuRenderer *);
 int gpu_renderer_damage(const GpuRenderer *, int rect[4]);
 #if ZIRAN_ANDROID_FRAME_TIMING
-/* Monotonic nanoseconds at upload start, after textures and after vertices. */
+/* Monotonic nanoseconds. The first three marks enclose the texture and
+ * vertex phases. The remaining marks partition texture work. */
+enum {
+  GPU_UPLOAD_START,
+  GPU_TEXTURES_READY,
+  GPU_VERTICES_READY,
+  GPU_TABLE_MATCHED,
+  GPU_OLD_RETIRED,
+  GPU_IMMEDIATE_READY,
+  GPU_UPLOAD_MARKS
+};
+
 const uint64_t *gpu_renderer_upload_times(const GpuRenderer *);
 #endif
 void gpu_renderer_destroy(GpuRenderer *);

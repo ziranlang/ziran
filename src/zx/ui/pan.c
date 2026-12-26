@@ -1076,7 +1076,7 @@ static AppSlide slide_of(const ScrollBox *box, const AppPose *pose, int count) {
 /* From where CURVE is at the moment of the scene. The contents were at LAST in its
  * places, which they follow in the direction of WAY. Returns 0 if they stay. */
 static int slide_on(AppSlide *slide, AppPose *pose, const ScrollBox *box, int down,
-                    Glide curve, double scale, int last, int way) {
+                    AppGlide glide) {
   if (!box->slides || box->x != box->layout_x || box->y != box->layout_y) {
     return 0;
   }
@@ -1086,24 +1086,24 @@ static int slide_on(AppSlide *slide, AppPose *pose, const ScrollBox *box, int do
   pose[0] = (AppPose){
       .time = zx_ui.scene_time, .transform = {1, 0, 0, 1, 0, 0}, .opacity = 1};
   int frames = slide_frames(pose[0].time);
-  int direction = way * ui_glide_direction(&curve);
+  int direction = glide.way * ui_glide_direction(&glide.curve);
   int axis = down ? 5 : 4;
   for (int i = 1, running = 1; i <= frames && running; i++) {
     pose[i] = pose[0];
     pose[i].time += i * 1000.0 / SLIDE_HZ;
-    if (pose[i].time < curve.since) {
+    if (pose[i].time < glide.curve.since) {
       continue;
     }
-    running = ui_glide_move(&curve, pose[i].time);
-    int place = start + way * ((int)lround(curve.place / scale) - last);
-    place = place < least ? least : place > most ? most : place;
-    pose[i].transform[axis] = (float)(start - place);
+    running = ui_glide_move(&glide.curve, pose[i].time);
+    int shift = app_glide_shift(&glide, start, least, most);
+    pose[i].transform[axis] = (float)shift;
     if (pose[i].transform[axis] != pose[i - 1].transform[axis]) {
       kept = i;
     }
     /* Once a one-way motion reaches the last painted row, every later
      * sample would be clamped to the same place until the next capture. */
-    if ((direction > 0 && place == most) || (direction < 0 && place == least)) {
+    if ((direction > 0 && shift == start - most) ||
+        (direction < 0 && shift == start - least)) {
       break;
     }
   }
@@ -1149,13 +1149,19 @@ int zx_ui_pan_ahead(const AppSlide **slides) {
     count += slide_held(slide, pose[0]);
   }
   if (pan.gliding && pan.box && lives(pan.box)) {
-    count += slide_on(slide, pose[0], pan.box, pan.axis == DOWN, pan.curve, pan.density,
-                      pan.last, way());
+    AppGlide glide = {pan.curve, pan.density, pan.last, way()};
+    if (slide_on(slide, pose[0], pan.box, pan.axis == DOWN, glide)) {
+      if (ui_glide_direction(&glide.curve)) {
+        slide->glide = glide;
+      }
+      count++;
+    }
   }
   for (const Move *move = moves; move && count < AHEAD_SLIDES; move = move->next) {
     if (move->started && lives(move->box) && !(pan.gliding && move->box == pan.box)) {
-      count += slide_on(&slide[count], pose[count], move->box, move->down, move->curve,
-                        move->density, move->down ? move->box->y : move->box->x, 1);
+      AppGlide glide = {move->curve, move->density,
+                        move->down ? move->box->y : move->box->x, 1};
+      count += slide_on(&slide[count], pose[count], move->box, move->down, glide);
     }
   }
   return count;

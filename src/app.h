@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stddef.h>
 #include <string.h>
+#include "ui/glide.h"
 #include "ui/text_layout.h"
 #include "bundle_format.h"
 #include "zx/picture_file.h"
@@ -436,6 +437,19 @@ typedef struct {
   float friction;               /* of the glide when it lets go, or 0 for none */
 } AppFollow;
 
+/* The finger's curve in display pixels and its anchor in layout coordinates. */
+typedef struct {
+  Glide curve;
+  double density;
+  int last, way;
+} AppGlide;
+
+static inline int app_glide_shift(const AppGlide *g, int start, int least, int most) {
+  int place = start + g->way * ((int)lround(g->curve.place / g->density) - g->last);
+  place = place < least ? least : place > most ? most : place;
+  return start - place;
+}
+
 /* Contents that glide on in a frame that stays where it is, such as the rows of a list.
  * The way from the first to the last pose says where they are going and how fast. */
 typedef struct {
@@ -449,6 +463,7 @@ typedef struct {
   int count;
   const AppPose *pose; /* shifts, the first one is none */
   AppFollow follow;
+  AppGlide glide; /* exact motion when a new finger catches a one-way glide */
 } AppSlide;
 
 typedef struct {

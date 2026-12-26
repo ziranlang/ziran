@@ -2194,6 +2194,7 @@ void gpu_scene_destroy(GpuScene *s) {
   s->texture_count = 0;
   s->motion_count = 0;
   s->follow = (AppFollow){0};
+  s->glide_list = 0;
   s->fade_count = 0;
   s->stretched = 0;
   s->pose_count = 0;
@@ -2397,6 +2398,9 @@ static int slide_begin(GpuBuilder *b, const App *a, int at, int depth, Slide *op
       f = &b->scene->follow;
       least[f->down] = (float)(f->offset - f->most);
       most[f->down] = (float)(f->offset - f->least);
+    } else if (s->glide.curve.running) {
+      b->scene->glide = s->glide;
+      b->scene->glide_list = open->motion + 1;
     }
     list->axis = f->down ? 5 : 4;
     list->offset = f->offset;
@@ -2741,15 +2745,43 @@ static void regroup(GpuScene *s) {
   }
 }
 
+/* Two captures interpolate between different rounded samples. At a press,
+ * solve the original glide once so both lists and their thumbs stop exactly
+ * where the UI handles the touch. Stay inside the captured time range. */
+static int caught_glide(const GpuScene *s, double time, const GpuHold *hold,
+                        AppPose *at) {
+  if (!s->glide_list || !hold || !(hold->owners & (UINT64_C(1) << APP_GLIDE_OWNER))) {
+    return -1;
+  }
+  const GpuMotion *list = &s->motions[s->glide_list - 1];
+  const AppPose *poses = s->poses + list->pose;
+  double stop = hold->time[APP_GLIDE_OWNER];
+  if (time < stop || stop <= poses[0].time || stop >= poses[list->count - 1].time ||
+      stop < s->glide.curve.since) {
+    return -1;
+  }
+  AppGlide glide = s->glide;
+  ui_glide_move(&glide.curve, stop);
+  *at = poses[0];
+  at->time = stop;
+  at->transform[list->axis] =
+      app_glide_shift(&glide, list->offset, list->least, list->most);
+  return list->pose;
+}
+
 int gpu_scene_move(GpuScene *s, double time, const GpuHold *hold) {
   int moved = 0;
   /* One finger controls both the list and its thumb. Solve the glide once. */
   const GpuFinger *finger = follow_finger(&s->follow, hold);
   float shift = finger ? follow_shift(&s->follow, finger, time) : 0;
+  AppPose caught;
+  int pose = caught_glide(s, time, hold, &caught);
   /* Inner groups come later and move within the place their outer one still has. */
   for (size_t i = s->motion_count; i-- > 0;) {
     GpuMotion *m = &s->motions[i];
-    AppPose to = app_motion_at(s->poses + m->pose, m->count, held(m, time, hold));
+    AppPose to = m->pose == pose
+                     ? caught
+                     : app_motion_at(s->poses + m->pose, m->count, held(m, time, hold));
     if (m->follows) {
       if (!finger) {
         /* Later touches displaced this gesture. Keep its last displayed place. */

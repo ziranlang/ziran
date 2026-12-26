@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Use TCP and UDP over IPv4 and IPv6 with the new lwIP-based `ziran/tcpip` module.
 - Page and worker scripts can identify message ports, combine abort signals, set timeouts and handle the original cancellation reason.
 - Desktop click targets show a hand over nested icons and labels, and text fields show an insertion cursor.
 - Android foreground services can keep app timers running while the window is hidden.

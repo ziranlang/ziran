@@ -106,21 +106,21 @@
           <p class="lead">Delimited text (CSV and TSV) parsing and formatting.</p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#benchmarks">Benchmarks</a><a href="#consumers">Used by (2)</a>
+            ><a href="#benchmarks">Benchmarks</a><a href="#consumers">Used by (3)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 8abd4bb94</p>
+          <p class="eyebrow">C99 module · cc1cdd639</p>
           <a
-            href="https://git.waozi.xyz/ziran/csv/src/commit/8abd4bb9414a03477450536fec7e70103fbdf30b/csv.c"
+            href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.c"
             >csv.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/csv/src/commit/8abd4bb9414a03477450536fec7e70103fbdf30b/zx-package.json"
+            href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/csv/commit/8abd4bb9414a03477450536fec7e70103fbdf30b"
+            href="https://git.waozi.xyz/ziran/csv/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7"
             >Pinned commit ↗</a
           >
         </div>
@@ -359,20 +359,21 @@ Lima, Peru|PE</code></pre>
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">1 entry · 6 exports · 0 types</span>
+          <span class="muted">1 entry · 8 exports · 0 types</span>
         </div>
         <details
           class="entry"
           id="api-csv"
-          data-api-search="csv/csv parse, format, parserfc4180, formatrfc4180, parsetsv, formattsv parse delimited text into rows, including quoted delimiters, line breaks and doubled quotes. formatting joins rows with lf. select parserfc4180 and formatrfc4180 for the explicit ascii grammar, equal record widths and crlf output; invalid profile input throws."
+          data-api-search="csv/csv parse, format, parserfc4180, formatrfc4180, parsetsv, formattsv, parsecsvmedia, parsetsvmedia parse delimited text into rows, including quoted delimiters, line breaks and doubled quotes. formatting joins rows with lf. select parserfc4180 and formatrfc4180 for the explicit ascii grammar, equal record widths and crlf output; invalid profile input throws."
           open
         >
           <summary>
             <div class="entry-title">
-              <code>csv/csv</code><span class="entry-count">6 exports</span>
+              <code>csv/csv</code><span class="entry-count">8 exports</span>
             </div>
             <span class="entry-symbols"
-              >parse, format, parseRfc4180, formatRfc4180, parseTsv, formatTsv</span
+              >parse, format, parseRfc4180, formatRfc4180, parseTsv, formatTsv,
+              parseCsvMedia, parseTsvMedia</span
             >
           </summary>
           <div class="entry-body">
@@ -391,7 +392,9 @@ format: (rows: string[][], delimiter: string) =&gt; string
 parseRfc4180: (text: string) =&gt; string[][]
 formatRfc4180: (rows: string[][]) =&gt; string
 parseTsv: (text: string) =&gt; string[][]
-formatTsv: (rows: string[][]) =&gt; string</code></pre>
+formatTsv: (rows: string[][]) =&gt; string
+parseCsvMedia: (text: string, charset: string, header: string) =&gt; { header: string[]; records: string[][]; }
+parseTsvMedia: (text: string, charset: string, encoding: string) =&gt; string[][]</code></pre>
             </div>
             <div class="api-sub">
               <h3>Errors &amp; failure results</h3>
@@ -413,7 +416,7 @@ formatTsv: (rows: string[][]) =&gt; string</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/csv/src/commit/8abd4bb9414a03477450536fec7e70103fbdf30b/csv.ts"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/cc1cdd639e8ca39d3274a7362966945f19724ac7/csv.ts"
                 >Source · csv.ts ↗</a
               >
               <div class="tags">
@@ -567,10 +570,11 @@ formatTsv: (rows: string[][]) =&gt; string</code></pre>
       </section>
       <section id="consumers" class="connections">
         <div>
-          <h2>Used by 2 packages</h2>
+          <h2>Used by 3 packages</h2>
           <div class="tags">
             <a href="https://git.waozi.xyz/ziran/gnumeric">gnumeric</a>
             <a href="https://git.waozi.xyz/ziran/python-csv">python-csv</a>
+            <a href="/core/spreadsheet">spreadsheet</a>
           </div>
         </div>
         <div>

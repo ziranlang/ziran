@@ -108,22 +108,22 @@
           </p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#headers">C99 headers (8)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#headers">C99 headers (9)</a><a href="#benchmarks">Benchmarks</a
             ><a href="#consumers">Used by (6)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · ccd9b6735</p>
+          <p class="eyebrow">C99 module · be244e603</p>
           <a
-            href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/sha512.h"
+            href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/sha512.h"
             >sha512.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/zx-package.json"
+            href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/crypto/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa"
+            href="https://git.waozi.xyz/ziran/crypto/commit/be244e60318d5e6dde7998719ff55b9514898260"
             >Pinned commit ↗</a
           >
         </div>
@@ -350,7 +350,7 @@ public class Main {
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">14 entries · 25 exports · 5 types</span>
+          <span class="muted">14 entries · 26 exports · 6 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -397,7 +397,7 @@ sha256: (text: string) =&gt; string</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/sha256.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/sha256.ts"
                 >Source · sha256.ts ↗</a
               >
               <div class="tags">
@@ -463,7 +463,7 @@ sha256: (text: string) =&gt; string</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/blake2b.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/blake2b.ts"
                 >Source · blake2b.ts ↗</a
               >
               <div class="tags">
@@ -499,14 +499,14 @@ sha256: (text: string) =&gt; string</code></pre>
         <details
           class="entry"
           id="api-chacha20-poly1305"
-          data-api-search="crypto/chacha20-poly1305 seal, open seal a message with a unique nonce per key. the final 16 bytes are the authentication tag. opening requires matching associated data."
+          data-api-search="crypto/chacha20-poly1305 seal, open, openfiles seal a message with a unique nonce per key. the final 16 bytes are the authentication tag. opening requires matching associated data."
         >
           <summary>
             <div class="entry-title">
               <code>crypto/chacha20-poly1305</code
-              ><span class="entry-count">2 exports</span>
+              ><span class="entry-count">3 exports</span>
             </div>
-            <span class="entry-symbols">seal, open</span>
+            <span class="entry-symbols">seal, open, openFiles</span>
           </summary>
           <div class="entry-body">
             <p class="entry-note">
@@ -518,7 +518,17 @@ sha256: (text: string) =&gt; string</code></pre>
               <pre
                 class="signatures"
               ><code class="language-typescript">seal: (key: number[], nonce: number[], plain: number[], aad: number[]) =&gt; number[] | undefined
-open: (key: number[], nonce: number[], sealed: number[], aad: number[]) =&gt; number[] | undefined</code></pre>
+open: (key: number[], nonce: number[], sealed: number[], aad: number[]) =&gt; number[] | undefined
+openFiles: (parts: SealedFile[], target: string) =&gt; boolean</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface SealedFile {
+  key: number[];
+  nonce: number[];
+  aad: number[];
+  source: string;
+}</code></pre>
             </div>
             <div class="api-sub">
               <h3>Errors &amp; failure results</h3>
@@ -534,7 +544,7 @@ open: (key: number[], nonce: number[], sealed: number[], aad: number[]) =&gt; nu
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/chacha20-poly1305.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/chacha20-poly1305.ts"
                 >Source · chacha20-poly1305.ts ↗</a
               >
               <div class="tags">
@@ -611,7 +621,7 @@ hchacha20: (key: number[], nonce: number[]) =&gt; number[] | undefined</code></p
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/chacha20.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/chacha20.ts"
                 >Source · chacha20.ts ↗</a
               >
               <div class="tags">
@@ -679,7 +689,7 @@ hchacha20: (key: number[], nonce: number[]) =&gt; number[] | undefined</code></p
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/hkdf.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/hkdf.ts"
                 >Source · hkdf.ts ↗</a
               >
               <div class="tags">
@@ -757,7 +767,7 @@ hmacSha512: (key: number[], message: number[]) =&gt; number[] | undefined</code>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/hmac.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/hmac.ts"
                 >Source · hmac.ts ↗</a
               >
               <div class="tags">
@@ -841,7 +851,7 @@ cancel: (id: number) =&gt; Result</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/pbkdf2.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/pbkdf2.ts"
                 >Source · pbkdf2.ts ↗</a
               >
               <div class="tags">
@@ -917,7 +927,7 @@ interface Crypto {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/node.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/node.ts"
                 >Source · node.ts ↗</a
               >
               <div class="tags">
@@ -986,7 +996,7 @@ interface Crypto {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/openssl.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/openssl.ts"
                 >Source · openssl.ts ↗</a
               >
               <div class="tags">
@@ -1052,7 +1062,7 @@ interface Crypto {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/poly1305.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/poly1305.ts"
                 >Source · poly1305.ts ↗</a
               >
               <div class="tags">
@@ -1120,7 +1130,7 @@ interface Crypto {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/sha1.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/sha1.ts"
                 >Source · sha1.ts ↗</a
               >
               <div class="tags">
@@ -1188,7 +1198,7 @@ interface Crypto {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/sha512.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/sha512.ts"
                 >Source · sha512.ts ↗</a
               >
               <div class="tags">
@@ -1257,7 +1267,7 @@ interface Crypto {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/stream.c"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/stream.c"
                 >Source · stream.c ↗</a
               >
               <div class="tags">
@@ -1328,7 +1338,7 @@ open: (key: number[], nonce: number[], sealed: number[], aad: number[]) =&gt; nu
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/xchacha20-poly1305.ts"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/xchacha20-poly1305.ts"
                 >Source · xchacha20-poly1305.ts ↗</a
               >
               <div class="tags">
@@ -1368,7 +1378,7 @@ open: (key: number[], nonce: number[], sealed: number[], aad: number[]) =&gt; nu
             <p class="eyebrow">Native C99 interface</p>
             <h2>C99 headers</h2>
           </div>
-          <span class="muted">8 public headers</span>
+          <span class="muted">9 public headers</span>
         </div>
         <details class="entry header-entry" id="header-derive-job-h">
           <summary>
@@ -1395,7 +1405,7 @@ int zx_derive_integer(ZxValue, double minimum, double maximum);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/derive_job.h"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/derive_job.h"
                 >Header · derive_job.h ↗</a
               >
             </div>
@@ -1421,8 +1431,33 @@ static inline void zx_digest32_words(ZxCryptoHash kind, const uint8_t *data, siz
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/digest32.h"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/digest32.h"
                 >Header · digest32.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-open-file-h">
+          <summary>
+            <div class="entry-title">
+              <code>open_file.h</code><span class="entry-count">1 fn · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;open_file.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  const uint8_t *key;
+  ZxCryptoBytes nonce, aad;
+  const char *source;
+} ZxCryptoSealedFile;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">int zx_crypto_open_files(const ZxCryptoSealedFile *parts, size_t count, const char *target);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/open_file.h"
+                >Header · open_file.h ↗</a
               >
             </div>
           </div>
@@ -1441,7 +1476,7 @@ static inline void zx_sha256_compress(uint32_t state[8], const unsigned char *bl
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/sha256.h"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/sha256.h"
                 >Header · sha256.h ↗</a
               >
             </div>
@@ -1464,7 +1499,7 @@ ZX_SHA256_STREAM void zx_crypto_sha256_final(ZxCryptoSha256 *context, uint8_t ou
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/sha256_stream.h"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/sha256_stream.h"
                 >Header · sha256_stream.h ↗</a
               >
             </div>
@@ -1493,7 +1528,7 @@ static inline void zx_sha3_digest(const ZxSha3 *state, unsigned suffix, uint8_t 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/sha3.h"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/sha3.h"
                 >Header · sha3.h ↗</a
               >
             </div>
@@ -1514,7 +1549,7 @@ static inline void zx_sha512_bytes(const uint8_t *input, size_t length, uint8_t 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/sha512.h"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/sha512.h"
                 >Header · sha512.h ↗</a
               >
             </div>
@@ -1568,7 +1603,7 @@ size_t zx_crypto_openssl_decrypt(const uint8_t *text, size_t length, ZxCryptoByt
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/ziran_crypto.h"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/ziran_crypto.h"
                 >Header · ziran_crypto.h ↗</a
               >
             </div>
@@ -1601,7 +1636,7 @@ static inline void zx_blake2_digest(const ZxBlake2 *state, uint8_t *out);</code>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/crypto/src/commit/ccd9b67353cdd779537f0291181e38ff4a5bedfa/blake2.h"
+                href="https://git.waozi.xyz/ziran/crypto/src/commit/be244e60318d5e6dde7998719ff55b9514898260/blake2.h"
                 >Header · blake2.h ↗</a
               >
             </div>

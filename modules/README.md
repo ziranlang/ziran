@@ -96,6 +96,7 @@ Habits, and UI components use the optional UI host.
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
 | `statistics/` | Sample windows, circular-series cuts, moments, covariance and correlation matrices, density kernels and the MT19937 generator |
 | `terminal/` | Headless VT emulation, scrollback and search, a session controller and a typed [TerminalView with Find](../examples/terminal/main.tsx) |
+| `tcpip/` | lwIP 2.2.1 TCP streams, UDP datagrams and raw IPv4/IPv6 packet I/O |
 | `text/` | URI splitting and path resolution, regular expression matching, ASCII trimming, case comparison, integer parsing, numbered placeholders, UTF-8 codecs, balanced concatenation and bounded font-size selection |
 | `three/` | Optional react-three-fiber style 3D scenes: meshes, geometries, materials, lights, cameras, shader materials and raycast pointer events, drawn with OpenGL ES 3 |
 | `theme/` | Optional live GTK, Android and browser system appearance, semantic color pairs, fonts and accessibility preferences |

@@ -109,21 +109,21 @@
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
             ><a href="#headers">C99 headers (7)</a><a href="#benchmarks">Benchmarks</a
-            ><a href="#consumers">Used by (24)</a>
+            ><a href="#consumers">Used by (25)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 98f46ccbc</p>
+          <p class="eyebrow">C99 module · 9b7c7953b</p>
           <a
-            href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/ieee754.h"
+            href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/ieee754.h"
             >ieee754.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/zx-package.json"
+            href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/bytes/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e"
+            href="https://git.waozi.xyz/ziran/bytes/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02"
             >Pinned commit ↗</a
           >
         </div>
@@ -458,7 +458,7 @@ decodeHex: (text: string) =&gt; number[] | undefined</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/hex.ts"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/hex.ts"
                 >Source · hex.ts ↗</a
               >
               <div class="tags">
@@ -517,7 +517,7 @@ decodeHex: (text: string) =&gt; number[] | undefined</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/array.ts"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/array.ts"
                 >Source · array.ts ↗</a
               >
               <div class="tags">
@@ -593,7 +593,7 @@ decodeBase64Url: (text: string, maximum: number) =&gt; number[] | undefined</cod
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/base64url.ts"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/base64url.ts"
                 >Source · base64url.ts ↗</a
               >
               <div class="tags">
@@ -656,15 +656,15 @@ export interface Buffer extends Uint8Array {
   toString(encoding?: BufferEncoding, start?: number, end?: number): string;
   subarray(start?: number, end?: number): Buffer;
   /** Shares the memory, as in Node. */
-  slice(start?: number, end?: number): Buffer;
+  slice(start?: number, end?: number): Buffer &amp; Uint8Array&lt;ArrayBuffer&gt;;
   map(
-    make: (value: number, index: number, bytes: Uint8Array) =&gt; number,
+    make: (value: number, index: number, bytes: this) =&gt; number,
     receiver?: unknown
-  ): Buffer;
+  ): Buffer &amp; Uint8Array&lt;ArrayBuffer&gt;;
   filter(
-    keep: (value: number, index: number, bytes: Uint8Array) =&gt; unknown,
+    keep: (value: number, index: number, bytes: this) =&gt; unknown,
     receiver?: unknown
-  ): Buffer;
+  ): Buffer &amp; Uint8Array&lt;ArrayBuffer&gt;;
   readUInt32BE(offset?: number): number;
 }
 export interface BufferConstructor {
@@ -682,7 +682,7 @@ export interface BufferConstructor {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/buffer.ts"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/buffer.ts"
                 >Source · buffer.ts ↗</a
               >
               <div class="tags">
@@ -776,7 +776,7 @@ export interface TextEncoder {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/encoding.c"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/encoding.c"
                 >Source · encoding.c ↗</a
               >
               <div class="tags">
@@ -834,7 +834,7 @@ static inline double ziran_unpack_float_ordered(const uint8_t *src, int width, i
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/ieee754.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/ieee754.h"
                 >Header · ieee754.h ↗</a
               >
             </div>
@@ -855,7 +855,7 @@ static inline char *zx_percent_decode(const char *s, size_t len, int plus, size_
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/percent.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/percent.h"
                 >Header · percent.h ↗</a
               >
             </div>
@@ -882,7 +882,7 @@ static ZxWideDecoded zx_bytes_decode_wide(zx_value bytes, int width, int little)
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/unicode.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/unicode.h"
                 >Header · unicode.h ↗</a
               >
             </div>
@@ -918,7 +918,7 @@ static zx_value read_utf8(zx_value bytes, double start, double end, zx_value *pe
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/utf8.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/utf8.h"
                 >Header · utf8.h ↗</a
               >
             </div>
@@ -937,7 +937,7 @@ static zx_value read_utf8(zx_value bytes, double start, double end, zx_value *pe
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/encoding.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/encoding.h"
                 >Header · encoding.h ↗</a
               >
             </div>
@@ -964,7 +964,7 @@ static inline int zx_base64url_decode_digit(uint16_t code, unsigned *accumulator
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/ziran_bytes.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/ziran_bytes.h"
                 >Header · ziran_bytes.h ↗</a
               >
             </div>
@@ -999,7 +999,7 @@ static inline uint64_t zb_load(const uint8_t *p, unsigned size, unsigned big);</
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/bytes/src/commit/98f46ccbcb1fbd08132949eddcc9a8921ad0d50e/binary.h"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02/binary.h"
                 >Header · binary.h ↗</a
               >
             </div>
@@ -1124,13 +1124,14 @@ b800c090010000000000be000000
       </section>
       <section id="consumers" class="connections">
         <div>
-          <h2>Used by 24 packages</h2>
+          <h2>Used by 25 packages</h2>
           <div class="tags">
             <a href="https://git.waozi.xyz/ziran/argon2id">argon2id</a>
             <a href="/core/crypto">crypto</a> <a href="/coverage/libgdx">gdx</a>
             <a href="https://git.waozi.xyz/ziran/graphics">graphics</a>
-            <a href="/core/http">http</a> <a href="/coverage/love">love</a>
-            <a href="/core/math">math</a>
+            <a href="/core/http">http</a>
+            <a href="https://git.waozi.xyz/ziran/javascript">javascript</a>
+            <a href="/coverage/love">love</a> <a href="/core/math">math</a>
             <a href="https://git.waozi.xyz/ziran/mesh">mesh</a>
             <a href="/coverage/numpy">numpy</a>
             <a href="https://git.waozi.xyz/ziran/process">process</a>
@@ -1157,6 +1158,7 @@ b800c090010000000000be000000
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags">
+          <a href="/coverage/compression">compression</a>
           <a href="/coverage/libgdx">libgdx</a> <a href="/coverage/love">love</a>
           <a href="/coverage/numpy">numpy</a> <a href="/coverage/python">python</a>
           <a href="/coverage/raylib">raylib</a> <a href="/coverage/react">react</a>

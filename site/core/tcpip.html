@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Send TCP streams and UDP datagrams over IPv4 and IPv6 with lwIP."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/core/tcpip" />
+    <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
+    <title>tcpip · Core modules · Ziran</title>
+    <script src="/assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../zx.html">Specification</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../core.html" aria-current="page">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <header class="detail-hero">
+        <div>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Network &amp; system</span>
+          </div>
+          <h1>tcpip</h1>
+          <p class="lead">
+            Send TCP streams and UDP datagrams over IPv4 and IPv6 with lwIP.
+          </p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (1)</a><a href="#consumers">Used by (0)</a>
+          </nav>
+        </div>
+        <div class="source">
+          <p class="eyebrow">C99 module · 692fc21b4</p>
+          <a
+            href="https://git.waozi.xyz/ziran/tcpip/src/commit/692fc21b4e70c630d00ff004ac3a023721f481b7/stack.c"
+            >stack.c ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/tcpip/src/commit/692fc21b4e70c630d00ff004ac3a023721f481b7/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/tcpip/commit/692fc21b4e70c630d00ff004ac3a023721f481b7"
+            >Pinned commit ↗</a
+          >
+        </div>
+      </header>
+      <section id="example" class="workbench-section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Send a binary IPv6 datagram</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            languages</span
+          >
+        </div>
+        <div class="workbench" data-module="tcpip">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/tcpip/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/tcpip/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/tcpip/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/tcpip/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c"
+                  aria-selected="false"
+                  aria-controls="panel-c"
+                  tabindex="-1"
+                  data-lang="c"
+                  data-command="./ziran run examples/core/tcpip/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/tcpip/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/tcpip/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/tcpip/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/tcpip/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/tcpip/main.py"
+                  data-file="main.py"
+                  data-note=""
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/tcpip/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/tcpip/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/tcpip/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import {
+  start,
+  udpBind,
+  udpSend,
+  poll,
+  receive,
+  closeEndpoint
+} from &quot;ziran/tcpip/tcpip&quot;;
+
+export function main() {
+  start(&quot;10.0.0.1&quot;, &quot;fd00::1&quot;);
+  const sock = udpBind(&quot;fd00::1&quot;, 9000);
+  udpSend(sock, &quot;fd00::1&quot;, 9000, &quot;00ff41&quot;);
+  poll(0);
+  print(receive(sock));
+  closeEndpoint(sock);
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import {
+  start,
+  udpBind,
+  udpSend,
+  poll,
+  receive,
+  closeEndpoint
+} from &quot;ziran/tcpip/tcpip&quot;;
+
+export function main() {
+  start(&quot;10.0.0.1&quot;, &quot;fd00::1&quot;);
+  const sock = udpBind(&quot;fd00::1&quot;, 9000);
+  udpSend(sock, &quot;fd00::1&quot;, 9000, &quot;00ff41&quot;);
+  poll(0);
+  print(receive(sock));
+  closeEndpoint(sock);
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  zx_call(zx_import(&quot;ziran/tcpip/tcpip&quot;, &quot;start&quot;), &quot;10.0.0.1&quot;, &quot;fd00::1&quot;);
+  Value sock = zx_call(zx_import(&quot;ziran/tcpip/tcpip&quot;, &quot;udpBind&quot;), &quot;fd00::1&quot;, 9000);
+  zx_call(zx_import(&quot;ziran/tcpip/tcpip&quot;, &quot;udpSend&quot;), sock, &quot;fd00::1&quot;, 9000, &quot;00ff41&quot;);
+  zx_call(zx_import(&quot;ziran/tcpip/tcpip&quot;, &quot;poll&quot;), 0);
+  zxv_print(zx_call(zx_import(&quot;ziran/tcpip/tcpip&quot;, &quot;receive&quot;), sock));
+  zx_call(zx_import(&quot;ziran/tcpip/tcpip&quot;, &quot;closeEndpoint&quot;), sock);
+  return 0;
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-lua">local m = require(&quot;ziran/tcpip/tcpip&quot;)
+m.start(&quot;10.0.0.1&quot;, &quot;fd00::1&quot;)
+local sock = m.udpBind(&quot;fd00::1&quot;, 9000)
+m.udpSend(sock, &quot;fd00::1&quot;, 9000, &quot;00ff41&quot;)
+m.poll(0)
+print(m.receive(sock))
+m.closeEndpoint(sock)</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-python">import binding as m
+m.start(&quot;10.0.0.1&quot;, &quot;fd00::1&quot;)
+sock = m.udpBind(&quot;fd00::1&quot;, 9000)
+m.udpSend(sock, &quot;fd00::1&quot;, 9000, &quot;00ff41&quot;)
+m.poll(0)
+print(m.receive(sock))
+m.closeEndpoint(sock)</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-java">import ziran.Tcpip;
+public class Main {
+    public static void main(String[] args) {
+        Tcpip.start(&quot;10.0.0.1&quot;, &quot;fd00::1&quot;);
+        var sock = Tcpip.udpBind(&quot;fd00::1&quot;, 9000);
+        Tcpip.udpSend(sock, &quot;fd00::1&quot;, 9000, &quot;00ff41&quot;);
+        Tcpip.poll(0);
+        System.out.println(Tcpip.receive(sock));
+        Tcpip.closeEndpoint(sock);
+    }
+}</code></pre>
+              </div>
+            </div>
+          </div>
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/tcpip/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>00ff41</code></pre>
+            </div>
+            <p class="example-caption">
+              Bind a local port, send three bytes to that port and poll the loopback
+              queue. The received hex preserves zero and 255.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="api" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">1 entry · 12 exports · 0 types</span>
+        </div>
+        <details
+          class="entry"
+          id="api-tcpip"
+          data-api-search="tcpip/tcpip outputpacket, inputpacket, closeendpoint, receive, tcpwrite, tcpaccept, tcpconnect, tcplisten, udpsend, udpbind, poll, start start lwip with local ipv4 and ipv6 addresses. bind udp or listen and connect with tcp. poll elapsed milliseconds and exchange raw packets through inputpacket and outputpacket. negative status means failure. receive returns hex, an empty string while idle or error for a closed or invalid stream."
+          open
+        >
+          <summary>
+            <div class="entry-title">
+              <code>tcpip/tcpip</code><span class="entry-count">12 exports</span>
+            </div>
+            <span class="entry-symbols"
+              >outputPacket, inputPacket, closeEndpoint, receive, tcpWrite, tcpAccept,
+              tcpConnect, tcpListen, udpSend, udpBind, poll, start</span
+            >
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Start lwIP with local IPv4 and IPv6 addresses. Bind UDP or listen and
+              connect with TCP. Poll elapsed milliseconds and exchange raw packets
+              through inputPacket and outputPacket. Negative status means failure.
+              Receive returns hex, an empty string while idle or error for a closed or
+              invalid stream.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">outputPacket: () =&gt; string
+inputPacket: (arg0: string) =&gt; number
+closeEndpoint: (arg0: number) =&gt; number
+receive: (arg0: number) =&gt; string
+tcpWrite: (arg0: number, arg1: string) =&gt; number
+tcpAccept: (arg0: number) =&gt; number
+tcpConnect: (arg0: string, arg1: number) =&gt; number
+tcpListen: (arg0: string, arg1: number) =&gt; number
+udpSend: (arg0: number, arg1: string, arg2: number, arg3: string) =&gt; number
+udpBind: (arg0: string, arg1: number) =&gt; number
+poll: (arg0: number) =&gt; number
+start: (arg0: string, arg1: string) =&gt; number</code></pre>
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/tcpip/src/commit/692fc21b4e70c630d00ff004ac3a023721f481b7/tcpip.c"
+                >Source · tcpip.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/tcpip_tcpip/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/tcpip_tcpip/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/tcpip_tcpip/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/tcpip_tcpip/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/tcpip_tcpip/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/tcpip_tcpip/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">1 public header</span>
+        </div>
+        <details class="entry header-entry" id="header-stack-h">
+          <summary>
+            <div class="entry-title">
+              <code>stack.h</code><span class="entry-count">12 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;stack.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">int zt_start(const char *ipv4, const char *ipv6);
+int zt_poll(int elapsed);
+int zt_bind(const char *addr, int port);
+int zt_send(int id, const char *addr, int port, const uint8_t *data, int length);
+int zt_listen(const char *addr, int port);
+int zt_connect(const char *addr, int port);
+int zt_accept(int id);
+int zt_write(int id, const uint8_t *data, int length);
+int zt_receive(int id, uint8_t *out);
+int zt_close(int id);
+int zt_input(const uint8_t *packet, int length);
+int zt_output(uint8_t *out);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/tcpip/src/commit/692fc21b4e70c630d00ff004ac3a023721f481b7/stack.h"
+                >Header · stack.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="consumers" class="connections">
+        <div>
+          <h2>Used by 0 packages</h2>
+          <div class="tags">
+            <span class="muted">No SDK packages import this module directly.</span>
+          </div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
+        </div>
+      </section>
+      <section class="notes">
+        <h2>Related compatibility reports</h2>
+        <div class="tags"><a href="/coverage">All compatibility reports</a></div>
+      </section>
+    </main>
+    <footer>
+      <a href="/coverage">Compatibility coverage</a
+      ><a href="/modules">Module inventory</a>
+      <a href="/assets/core-results.json" download>Download measurements</a
+      ><a href="#main">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

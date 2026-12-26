@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Evaluate spreadsheet formulas and cell references."
+      content="Read, calculate and rewrite spreadsheet formulas."
     />
     <link rel="canonical" href="https://ziran-lang.org/core/formula" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
@@ -103,24 +103,24 @@
             ><span class="module-cat">Data formats</span>
           </div>
           <h1>formula</h1>
-          <p class="lead">Evaluate spreadsheet formulas and cell references.</p>
+          <p class="lead">Read, calculate and rewrite spreadsheet formulas.</p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#headers">C99 headers (3)</a><a href="#consumers">Used by (1)</a>
+            ><a href="#headers">C99 headers (6)</a><a href="#consumers">Used by (2)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 4d0b365a0</p>
+          <p class="eyebrow">C99 module · 45d2cbfa4</p>
           <a
-            href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/reference.c"
+            href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/reference.c"
             >reference.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/zx-package.json"
+            href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/formula/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db"
+            href="https://git.waozi.xyz/ziran/formula/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67"
             >Pinned commit ↗</a
           >
         </div>
@@ -367,7 +367,7 @@ public class Main {
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">3 entries · 8 exports · 2 types</span>
+          <span class="muted">4 entries · 10 exports · 5 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -471,7 +471,7 @@ export interface CellReference {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/reference.c"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/reference.c"
                 >Source · reference.c ↗</a
               >
               <div class="tags">
@@ -498,6 +498,82 @@ export interface CellReference {
                 >
                 <a
                   href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
+          </div>
+        </details>
+        <details
+          class="entry"
+          id="api-calculate"
+          data-api-search="formula/calculate calculatearray, calculate evaluate a spreadsheet formula with a callback that resolves cell references. check the result type before using its value."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>formula/calculate</code><span class="entry-count">2 exports</span>
+            </div>
+            <span class="entry-symbols">calculateArray, calculate</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Evaluate a spreadsheet formula with a callback that resolves cell
+              references. Check the result type before using its value.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">calculateArray: (arg0: string, arg1?: FormulaCells) =&gt; FormulaValue | FormulaValue[][]
+calculate: (arg0: string, arg1?: FormulaCells) =&gt; FormulaValue</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export type FormulaCells = (arg0: number, arg1: number, arg2?: string) =&gt; FormulaValue;
+export type FormulaValue = number | string | boolean | null | FormulaError;
+export interface FormulaError {
+  error: string;
+}</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>calculateArray → FormulaError</code></li>
+                <li><code>calculateArray → returns null when absent</code></li>
+                <li><code>calculate → FormulaError</code></li>
+                <li><code>calculate → returns null when absent</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/calculate.c"
+                >Source · calculate.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_calculate/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_calculate/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_calculate/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_calculate/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_calculate/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_calculate/Main.java"
                   >Java</a
                 >
               </div>
@@ -539,7 +615,7 @@ export interface CellReference {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/integer.ts"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/integer.ts"
                 >Source · integer.ts ↗</a
               >
               <div class="tags">
@@ -597,7 +673,7 @@ export interface CellReference {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/number.ts"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/number.ts"
                 >Source · number.ts ↗</a
               >
               <div class="tags">
@@ -637,24 +713,65 @@ export interface CellReference {
             <p class="eyebrow">Native C99 interface</p>
             <h2>C99 headers</h2>
           </div>
-          <span class="muted">3 public headers</span>
+          <span class="muted">6 public headers</span>
         </div>
         <details class="entry header-entry" id="header-axis-h">
           <summary>
             <div class="entry-title">
-              <code>axis.h</code><span class="entry-count">2 fns</span>
+              <code>axis.h</code><span class="entry-count">3 fns · 1 type</span>
             </div>
             <span class="entry-symbols">#include &quot;axis.h&quot;</span>
           </summary>
           <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum FormulaInput { REQUIRED_INPUT, SUM_INPUT, LIST_INPUT, COUNT_INPUT };</code></pre>
             <h4>C functions</h4>
-            <pre><code class="language-c">static inline int formula_shift_index(int index, int start, int count);
+            <pre><code class="language-c">static inline enum FormulaInput formula_input_kind(const char *name);
+static inline int formula_shift_index(int index, int start, int count);
 static inline bool formula_shift_interval(int *first, int *last, int start, int count);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/axis.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/axis.h"
                 >Header · axis.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-dates-h">
+          <summary>
+            <div class="entry-title">
+              <code>dates.h</code><span class="entry-count">6 fns · 3 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;dates.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum {
+  FORMULA_DAYS_TO_1970 = 25569,
+  FORMULA_DAYS_TO_1904 = 1462,
+  FORMULA_LAST_DATE = 2958465,
+  FORMULA_FIRST_YEAR = 100
+};
+typedef struct {
+  int year, month, day;
+} FormulaDate;
+typedef struct {
+  int hour, minute;
+  double second;
+} FormulaTime;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline double formula_serial(int year, int month, int day, bool from_1904);
+static inline bool formula_date(double serial, bool from_1904, FormulaDate *date);
+static inline double formula_loose_date(double year, double month, double day, bool from_1904);
+static inline bool formula_add_months(double serial, double months, bool from_1904, double *result);
+static inline int formula_weekday(const FormulaDate *date);
+static inline FormulaTime formula_time(double serial, int digits, bool *carry);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/dates.h"
+                >Header · dates.h ↗</a
               >
             </div>
           </div>
@@ -673,8 +790,286 @@ static inline bool formula_decimal_places(const char *pattern, int limit, int *m
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/decimal.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/decimal.h"
                 >Header · decimal.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-decimal-digits-h">
+          <summary>
+            <div class="entry-title">
+              <code>decimal_digits.h</code
+              ><span class="entry-count">5 fns · 3 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;decimal_digits.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum { FORMULA_DIGITS = 15 };
+typedef struct {
+  char digits[20];
+  int count, point;
+} FormulaDecimal;
+typedef enum { FORMULA_HALF_UP, FORMULA_UP, FORMULA_DOWN } FormulaRounding;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline FormulaDecimal formula_decimal(double size);
+static inline int formula_digit(const FormulaDecimal *decimal, int index);
+static inline void formula_round_places(FormulaDecimal *decimal, int places, FormulaRounding rounding);
+static inline void formula_settle(FormulaDecimal *decimal);
+static inline double formula_decimal_value(const FormulaDecimal *decimal);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/decimal_digits.h"
+                >Header · decimal_digits.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-engine-h">
+          <summary>
+            <div class="entry-title">
+              <code>engine.h</code><span class="entry-count">34 fns · 20 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;engine.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef enum {
+  FORMULA_EMPTY,
+  FORMULA_NUMBER,
+  FORMULA_TEXT,
+  FORMULA_LOGICAL,
+  FORMULA_ERROR,
+  FORMULA_MATRIX,
+  FORMULA_REFERENCE,
+  
+  FORMULA_MISSING
+} FormulaKind;
+typedef enum {
+  FORMULA_ERROR_NONE,
+  FORMULA_ERROR_NULL,
+  FORMULA_ERROR_DIVIDE,
+  FORMULA_ERROR_VALUE,
+  FORMULA_ERROR_REFERENCE,
+  FORMULA_ERROR_NAME,
+  FORMULA_ERROR_NUMBER,
+  FORMULA_ERROR_MISSING,
+  
+  FORMULA_ERROR_UNSUPPORTED,
+  
+  FORMULA_ERROR_CIRCULAR,
+  FORMULA_ERROR_MEMORY,
+  FORMULA_ERROR_COUNT
+} FormulaError;
+typedef struct {
+  uint8_t kind;
+  uint8_t error;
+  
+  uint32_t length;
+
+  union {
+    double number;
+    bool logical;
+    const char *text;
+    const FormulaMatrix *matrix;
+    const FormulaAreas *areas;
+  } as;
+} FormulaValue;
+typedef struct {
+  int32_t sheet, last_sheet;
+  int32_t top, left, bottom, right;
+} FormulaArea;
+typedef struct {
+  FormulaBlock *top;
+  size_t total;
+  
+  bool unsupported;
+} FormulaArena;
+typedef struct {
+  FormulaBlock *block;
+  size_t used;
+} FormulaMark;
+enum {
+  FORMULA_FIXED_ROW = 1,
+  FORMULA_FIXED_COLUMN = 2,
+  FORMULA_FIXED_LAST_ROW = 4,
+  FORMULA_FIXED_LAST_COLUMN = 8,
+  
+  FORMULA_ONE_CELL = 16,
+  FORMULA_WHOLE_ROWS = 32,
+  FORMULA_WHOLE_COLUMNS = 64
+};
+typedef struct {
+  int32_t row, column, last_row, last_column;
+  uint32_t flags;
+  uint32_t sheet, sheet_length;
+  uint32_t last_sheet, last_sheet_length;
+} FormulaReference;
+typedef enum {
+  FORMULA_TOKEN_REFERENCE,
+  FORMULA_TOKEN_NUMBER,
+  FORMULA_TOKEN_TEXT,
+  FORMULA_TOKEN_WORD,
+  FORMULA_TOKEN_ERROR,
+  FORMULA_TOKEN_NAME,
+  FORMULA_TOKEN_FUNCTION,
+  FORMULA_TOKEN_OPERATOR,
+  FORMULA_TOKEN_ARGUMENT,
+  FORMULA_TOKEN_COLUMN,
+  FORMULA_TOKEN_ROW,
+  FORMULA_TOKEN_OPEN,
+  FORMULA_TOKEN_CLOSE,
+  FORMULA_TOKEN_BRACE_OPEN,
+  FORMULA_TOKEN_BRACE_CLOSE
+} FormulaTokenKind;
+typedef struct {
+  uint8_t kind;
+  
+  uint8_t mark;
+  uint32_t start, end;
+  
+  int32_t reference;
+} FormulaToken;
+typedef struct {
+  
+  const char *text;
+  uint32_t length;
+  int32_t token_count, reference_count, node_count, root;
+  const FormulaToken *tokens;
+  const FormulaReference *references;
+  const FormulaNode *nodes;
+  
+  const char *strings;
+  
+  bool changing;
+  
+  bool incomplete;
+} FormulaTree;
+typedef struct {
+  const char *formula, *format;
+  uint32_t formula_length, format_length;
+  int align;
+  bool unlocked;
+  bool hidden_row;
+  bool subtotal;
+  
+  double width;
+} FormulaCellInfo;
+typedef struct {
+  void *state;
+  
+  FormulaValue (*cell)(void *state, int32_t sheet, int32_t row, int32_t column);
+  
+  void (*each)(void *state, int32_t sheet, const FormulaArea *area, FormulaVisit visit,
+               void *visitor);
+  
+  void (*extent)(void *state, int32_t *rows, int32_t *columns);
+  
+  int32_t (*find_sheet)(void *state, const char *name, uint32_t length);
+  const char *(*sheet_name)(void *state, int32_t sheet);
+  int32_t (*sheet_count)(void *state);
+  
+  const FormulaTree *(*find_name)(void *state, int32_t sheet, const char *name,
+                                  uint32_t length, int32_t *row, int32_t *column,
+                                  int32_t *home);
+  bool (*describe)(void *state, int32_t sheet, int32_t row, int32_t column,
+                   FormulaCellInfo *info);
+  
+  double (*now)(void *state);
+  double (*zone)(void *state, double serial);
+  double (*random)(void *state);
+} FormulaHost;
+typedef struct FormulaContext {
+  const FormulaHost *host;
+  FormulaArena *arena;
+  const FormulaTree *tree;
+  
+  int32_t sheet, row, column;
+  
+  int32_t row_shift, column_shift;
+  
+  bool array;
+  bool from_1904;
+  int depth;
+} FormulaContext;
+typedef struct {
+  const char *name;
+  const char *signature;
+  FormulaRun run;
+  
+  const char *format;
+  bool changing;
+} FormulaFunction;
+typedef struct {
+  double value;
+  char format[48];
+} FormulaTyped;
+typedef struct {
+  int year;
+  bool from_1904;
+} FormulaCalendar;
+typedef enum {
+  FORMULA_FORMAT_GENERAL,
+  FORMULA_FORMAT_NUMBER,
+  FORMULA_FORMAT_PERCENT,
+  FORMULA_FORMAT_DATE,
+  FORMULA_FORMAT_TEXT
+} FormulaFormatKind;
+typedef struct {
+  FormulaArena *arena;
+  char *text;
+  size_t length, capacity;
+  
+  bool failed;
+} FormulaText;
+typedef struct {
+  const char *name;
+  size_t name_length;
+  bool rows;
+  int32_t start, count;
+} FormulaEdit;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">void *formula_allocate(FormulaArena *arena, size_t size);
+FormulaMark formula_mark(const FormulaArena *arena);
+void formula_release(FormulaArena *arena, FormulaMark mark);
+void formula_arena_free(FormulaArena *arena);
+FormulaTree *formula_parse(const char *text, size_t length);
+void formula_tree_free(FormulaTree *tree);
+FormulaTree *formula_keep(const char *text, size_t length);
+bool formula_kept(const FormulaTree *tree);
+bool formula_calls(const FormulaTree *tree, const char *name);
+bool formula_names_known(const FormulaTree *tree, bool (*find)(void *state, const char *name, size_t length), void *state);
+FormulaValue formula_calculate(FormulaContext *context);
+void formula_precedents(FormulaContext *context, FormulaAreaVisit visit, void *state);
+bool formula_only_areas(FormulaContext *context);
+const char *formula_result_format(const FormulaTree *tree);
+const FormulaFunction *formula_function(const char *name, size_t length);
+int formula_function_count(void);
+const FormulaFunction *formula_function_at(int index);
+const char *formula_error_text(FormulaError error);
+FormulaError formula_error_from(const char *text, size_t length);
+int formula_compare(const FormulaValue *left, const FormulaValue *right);
+int formula_compare_text(const char *left, size_t left_length, const char *right, size_t right_length);
+int formula_number_text(double value, char text[FORMULA_NUMBER_TEXT]);
+bool formula_read_number(const char *text, size_t length, FormulaCalendar calendar, FormulaTyped *typed);
+FormulaValue formula_read_typed(const char *text, size_t length, FormulaCalendar calendar, char format[48]);
+FormulaValue formula_format(FormulaArena *arena, const FormulaValue *value, const char *format, size_t format_length, bool from_1904, uint32_t *color);
+FormulaFormatKind formula_format_kind(const char *format, size_t length);
+size_t formula_format_decimals(const char *format, size_t length, bool more, char *out, size_t capacity);
+void formula_append(FormulaText *out, const char *text, size_t length);
+void formula_relocate(const FormulaTree *tree, int32_t rows, int32_t columns, FormulaText *out);
+void formula_wrap(const FormulaTree *tree, int32_t rows, int32_t columns, int32_t height, int32_t width, FormulaText *out);
+bool formula_shift(const FormulaTree *tree, const FormulaEdit *edit, bool local, FormulaText *out);
+bool formula_rename_sheet(const FormulaTree *tree, const char *name, size_t length, const char *next, size_t next_length, FormulaText *out);
+void formula_append_sheet(FormulaText *out, const char *name, size_t length);
+void formula_append_column(FormulaText *out, int32_t column);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/engine.h"
+                >Header · engine.h ↗</a
               >
             </div>
           </div>
@@ -702,7 +1097,7 @@ typedef struct {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/4d0b365a0b55c01ec93266f6e5f56886b91113db/reference.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/reference.h"
                 >Header · reference.h ↗</a
               >
             </div>
@@ -711,14 +1106,18 @@ typedef struct {
       </section>
       <section id="consumers" class="connections">
         <div>
-          <h2>Used by 1 package</h2>
+          <h2>Used by 2 packages</h2>
           <div class="tags">
             <a href="https://git.waozi.xyz/ziran/gnumeric">gnumeric</a>
+            <a href="/core/spreadsheet">spreadsheet</a>
           </div>
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
+          <div class="tags">
+            <a href="/core/math">math</a> <a href="/core/text">text</a>
+            <a href="/core/time">time</a>
+          </div>
         </div>
       </section>
       <section class="notes">

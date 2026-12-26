@@ -105,9 +105,9 @@
         </div>
         <div class="hero-panel">
           <div class="hero-stats">
-            <div><strong>21</strong><span>C99 modules</span></div>
-            <div><strong>89</strong><span>library entries</span></div>
-            <div><strong>243</strong><span>typed exports</span></div>
+            <div><strong>23</strong><span>C99 modules</span></div>
+            <div><strong>92</strong><span>library entries</span></div>
+            <div><strong>263</strong><span>typed exports</span></div>
           </div>
         </div>
       </header>
@@ -142,6 +142,7 @@
               <option>device-secret</option>
               <option>embedded-app</option>
               <option>files</option>
+              <option>formula</option>
               <option>gdx</option>
               <option>gnumeric</option>
               <option>graphics</option>
@@ -192,6 +193,8 @@
               <option>requests</option>
               <option>scroll</option>
               <option>server</option>
+              <option>spreadsheet</option>
+              <option>statistics</option>
               <option>storage</option>
               <option>tasks</option>
               <option>terminal</option>
@@ -204,7 +207,7 @@
               <option>zip</option>
             </select>
           </div>
-          <output id="count" aria-live="polite">21 modules</output>
+          <output id="count" aria-live="polite">23 modules</output>
         </div>
         <div class="category-chips" role="group" aria-label="Module category">
           <button type="button" class="chip active" data-category="">All</button
@@ -244,9 +247,9 @@
         ><a
           class="module"
           href="/core/bytes"
-          data-consumers="argon2id crypto gdx graphics http love math mesh numpy process python python-binascii python-codecs python-struct python-urllib raylib react requests server storage wasm4 websocket x25519 zip"
+          data-consumers="argon2id crypto gdx graphics http javascript love math mesh numpy process python python-binascii python-codecs python-struct python-urllib raylib react requests server storage wasm4 websocket x25519 zip"
           data-category="Encoding &amp; crypto"
-          data-search="bytes byte arrays, node&#x27;s buffer, and hex and base64url encoding. encoding &amp; crypto decode bytes and explicit-endian unicode array base64url buffer encoding hex validbytes encodebase64url decodebase64url buffer decodeutf32 decodeutf16 textdecoder textencoder encodehex ishex decodehex ieee754.h percent.h unicode.h utf8.h encoding.h ziran_bytes.h binary.h argon2id crypto gdx graphics http love math mesh numpy process python python-binascii python-codecs python-struct python-urllib raylib react requests server storage wasm4 websocket x25519 zip"
+          data-search="bytes byte arrays, node&#x27;s buffer, and hex and base64url encoding. encoding &amp; crypto decode bytes and explicit-endian unicode array base64url buffer encoding hex validbytes encodebase64url decodebase64url buffer decodeutf32 decodeutf16 textdecoder textencoder encodehex ishex decodehex ieee754.h percent.h unicode.h utf8.h encoding.h ziran_bytes.h binary.h argon2id crypto gdx graphics http javascript love math mesh numpy process python python-binascii python-codecs python-struct python-urllib raylib react requests server storage wasm4 websocket x25519 zip"
           ><div class="module-top">
             <span class="module-cat">Encoding &amp; crypto</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -282,7 +285,7 @@
           href="/core/crypto"
           data-consumers="argon2id love mesh python python-random raylib"
           data-category="Encoding &amp; crypto"
-          data-search="crypto hashing, hmac, key derivation and chacha20-poly1305 encryption. encoding &amp; crypto hash a short message blake2b chacha20-poly1305 chacha20 hkdf hmac pbkdf2 node openssl poly1305 sha1 sha256 sha512 stream xchacha20-poly1305 blake2b seal open chacha20block chacha20 hchacha20 hkdfsha256 hmacsha1 hmacsha256 hmacsha512 start poll cancel randombytes randomuuid createhash openssldecrypt poly1305 digestsha1 digestsha256 sha256 digestsha512 createsha256 seal open derive_job.h digest32.h sha256.h sha256_stream.h sha3.h sha512.h ziran_crypto.h blake2.h argon2id love mesh python python-random raylib"
+          data-search="crypto hashing, hmac, key derivation and chacha20-poly1305 encryption. encoding &amp; crypto hash a short message blake2b chacha20-poly1305 chacha20 hkdf hmac pbkdf2 node openssl poly1305 sha1 sha256 sha512 stream xchacha20-poly1305 blake2b seal open openfiles chacha20block chacha20 hchacha20 hkdfsha256 hmacsha1 hmacsha256 hmacsha512 start poll cancel randombytes randomuuid createhash openssldecrypt poly1305 digestsha1 digestsha256 sha256 digestsha512 createsha256 seal open derive_job.h digest32.h open_file.h sha256.h sha256_stream.h sha3.h sha512.h ziran_crypto.h blake2.h argon2id love mesh python python-random raylib"
           ><div class="module-top">
             <span class="module-cat">Encoding &amp; crypto</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -293,15 +296,15 @@
           </p>
           <div class="module-example">Hash a short message</div>
           <div class="module-meta">
-            <span>25 APIs</span><span>8 C headers</span
+            <span>26 APIs</span><span>9 C headers</span
             ><span class="bench-chip">Benchmarked</span>
           </div></a
         ><a
           class="module"
           href="/core/csv"
-          data-consumers="gnumeric python-csv"
+          data-consumers="gnumeric python-csv spreadsheet"
           data-category="Data formats"
-          data-search="csv delimited text (csv and tsv) parsing and formatting. data formats change the delimiter without splitting a city name csv parse format parserfc4180 formatrfc4180 parsetsv formattsv gnumeric python-csv"
+          data-search="csv delimited text (csv and tsv) parsing and formatting. data formats change the delimiter without splitting a city name csv parse format parserfc4180 formatrfc4180 parsetsv formattsv parsecsvmedia parsetsvmedia gnumeric python-csv spreadsheet"
           ><div class="module-top">
             <span class="module-cat">Data formats</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -314,22 +317,22 @@
             Change the delimiter without splitting a city name
           </div>
           <div class="module-meta">
-            <span>6 APIs</span><span class="bench-chip">Benchmarked</span>
+            <span>8 APIs</span><span class="bench-chip">Benchmarked</span>
           </div></a
         ><a
           class="module"
           href="/core/formula"
-          data-consumers="gnumeric"
+          data-consumers="gnumeric spreadsheet"
           data-category="Data formats"
-          data-search="formula evaluate spreadsheet formulas and cell references. data formats move a spreadsheet formula integer number reference evaluate numbertext shiftreferences rewritesheet columnname sheetprefix relocate findreference axis.h decimal.h reference.h gnumeric"
+          data-search="formula read, calculate and rewrite spreadsheet formulas. data formats move a spreadsheet formula calculate integer number reference calculatearray calculate evaluate numbertext shiftreferences rewritesheet columnname sheetprefix relocate findreference axis.h dates.h decimal.h decimal_digits.h engine.h reference.h gnumeric spreadsheet"
           ><div class="module-top">
             <span class="module-cat">Data formats</span
             ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
           <h2 class="module-name">formula</h2>
-          <p class="module-desc">Evaluate spreadsheet formulas and cell references.</p>
+          <p class="module-desc">Read, calculate and rewrite spreadsheet formulas.</p>
           <div class="module-example">Move a spreadsheet formula</div>
-          <div class="module-meta"><span>8 APIs</span><span>3 C headers</span></div></a
+          <div class="module-meta"><span>10 APIs</span><span>6 C headers</span></div></a
         ><a
           class="module"
           href="/core/gltf"
@@ -395,9 +398,9 @@
         ><a
           class="module"
           href="/core/math"
-          data-consumers="gdx javascript json love lua mesh numpy python three"
+          data-consumers="formula gdx javascript json love lua mesh numpy python statistics three"
           data-category="Math &amp; time"
-          data-search="math compute numeric functions, matrix operations and bounded index ranges. math &amp; time read every other sample in reverse math range twice abs sign min max clamp pow gcd lcm isqrt div_ceil lerp half plan range.h sum.h scalar.h libm.h decimal.h random.h bigint.h digits.h ziran_math.h ziran_vector.h ziran_vector3.h ziran_physics.h ziran_batch.h ziran_linalg.h gdx javascript json love lua mesh numpy python three"
+          data-search="math compute numeric functions, matrix operations and bounded index ranges. math &amp; time read every other sample in reverse math range twice abs sign min max clamp pow gcd lcm isqrt div_ceil lerp half plan range.h sum.h scalar.h libm.h decimal.h random.h bigint.h digits.h ziran_math.h ziran_vector.h ziran_vector3.h ziran_physics.h ziran_batch.h ziran_linalg.h formula gdx javascript json love lua mesh numpy python statistics three"
           ><div class="module-top">
             <span class="module-cat">Math &amp; time</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -499,7 +502,7 @@
           href="/core/statistics"
           data-consumers="numpy python-random python-statistics"
           data-category="Math &amp; time"
-          data-search="statistics sample statistics, covariance, density kernels and mt19937. math &amp; time maintain a three-sample moving average samples average100 appendsample circularcut density.h moments.h mt19937.h numpy python-random python-statistics"
+          data-search="statistics sample statistics, covariance, density kernels and mt19937. math &amp; time maintain a three-sample moving average samples average100 appendsample circularcut density.h exact.h moments.h mt19937.h numpy python-random python-statistics"
           ><div class="module-top">
             <span class="module-cat">Math &amp; time</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -510,15 +513,47 @@
           </p>
           <div class="module-example">Maintain a three-sample moving average</div>
           <div class="module-meta">
-            <span>3 APIs</span><span>3 C headers</span
+            <span>3 APIs</span><span>4 C headers</span
             ><span class="bench-chip">Benchmarked</span>
           </div></a
         ><a
           class="module"
+          href="/core/spreadsheet"
+          data-consumers=""
+          data-category="Data formats"
+          data-search="spreadsheet spreadsheet documents with calculation, looks, undo and files. data formats calculate a small sheet workbook openworkbook createworkbook workbook.h"
+          ><div class="module-top">
+            <span class="module-cat">Data formats</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
+          </div>
+          <h2 class="module-name">spreadsheet</h2>
+          <p class="module-desc">
+            Spreadsheet documents with calculation, looks, undo and files.
+          </p>
+          <div class="module-example">Calculate a small sheet</div>
+          <div class="module-meta"><span>2 APIs</span><span>1 C header</span></div></a
+        ><a
+          class="module"
+          href="/core/tcpip"
+          data-consumers=""
+          data-category="Network &amp; system"
+          data-search="tcpip send tcp streams and udp datagrams over ipv4 and ipv6 with lwip. network &amp; system send a binary ipv6 datagram tcpip outputpacket inputpacket closeendpoint receive tcpwrite tcpaccept tcpconnect tcplisten udpsend udpbind poll start stack.h"
+          ><div class="module-top">
+            <span class="module-cat">Network &amp; system</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
+          </div>
+          <h2 class="module-name">tcpip</h2>
+          <p class="module-desc">
+            Send TCP streams and UDP datagrams over IPv4 and IPv6 with lwIP.
+          </p>
+          <div class="module-example">Send a binary IPv6 datagram</div>
+          <div class="module-meta"><span>12 APIs</span><span>1 C header</span></div></a
+        ><a
+          class="module"
           href="/core/text"
-          data-consumers="bytes csv files http i18n json lua marked mesh mui numpy python python-argparse python-codecs python-collections python-io python-pathlib python-random python-re python-string python-urllib requests storage terminal time ui zip"
+          data-consumers="bytes csv files formula http i18n json lua marked mesh mui numpy python python-argparse python-codecs python-collections python-io python-pathlib python-random python-re python-string python-urllib requests storage terminal time ui zip"
           data-category="Text &amp; UI"
-          data-search="text text helpers for trimming, formatting, utf-8, regular expressions and markdown. text &amp; ui parse markdown into a reusable document ascii concat fit format markdown_format markdown utf8 html_format casing pattern integer equalignoringcase trim concat choosetextfit filled renderhtml parseinline parsedocument markdownnext editablemarkdownlines markdownlines displaywidth cellwidth decodeutf8 encodeutf8 bytelength parsefragment uppercase lowercase matchat ziran_text.h value.h markdown_format.h markdown_document.h markdown_parser.h markdown_values.h markdown_policy.h markdown_blocks.h markdown_inline.h markdown_render.h regex.h uri.h rope.h diagnostic.h unicode.h cells.h encoding.h html/document.h html/internal.h html/reflected_strings.h html/foreign.h case.h unicode_lower.h pattern.h bytes csv files http i18n json lua marked mesh mui numpy python python-argparse python-codecs python-collections python-io python-pathlib python-random python-re python-string python-urllib requests storage terminal time ui zip"
+          data-search="text text helpers for trimming, formatting, utf-8, regular expressions and markdown. text &amp; ui parse markdown into a reusable document ascii concat fit format markdown_format markdown utf8 html_format casing pattern integer equalignoringcase trim concat choosetextfit filled renderhtml parseinline parsedocument markdownnext editablemarkdownlines markdownlines displaywidth cellwidth decodeutf8 encodeutf8 bytelength parsefragment uppercase lowercase matchat ziran_text.h value.h markdown_format.h markdown_document.h markdown_parser.h markdown_values.h markdown_policy.h markdown_blocks.h markdown_inline.h markdown_render.h regex.h uri.h rope.h diagnostic.h unicode.h cells.h encoding.h html/document.h html/internal.h html/reflected_strings.h html/foreign.h case.h unicode_lower.h pattern.h bytes csv files formula http i18n json lua marked mesh mui numpy python python-argparse python-codecs python-collections python-io python-pathlib python-random python-re python-string python-urllib requests storage terminal time ui zip"
           ><div class="module-top">
             <span class="module-cat">Text &amp; UI</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -536,9 +571,9 @@
         ><a
           class="module"
           href="/core/time"
-          data-consumers="charts javascript lua mesh numpy python-datetime ui"
+          data-consumers="charts formula javascript lua mesh numpy python-datetime ui"
           data-category="Math &amp; time"
-          data-search="time dates, calendars, durations and time pickers. math &amp; time step across a leap day calendar clock duration month picker rfc3339 sky time utc weekday lastdayofmonth calendardate containsday dayordinal monotonicmilliseconds durationtext monthstart monthgrid pickerclamp pickerpart pickerpick pickerstep pickeroffset parserfc3339 sunlongitude moonlongitude moonphase now localdate localminute today clocktext clockminute datetext fromlocalminute formatutc parseutc gregorian.h zone.h clock-host.h charts javascript lua mesh numpy python-datetime ui"
+          data-search="time dates, calendars, durations and time pickers. math &amp; time step across a leap day calendar clock duration month picker rfc3339 sky time utc weekday lastdayofmonth calendardate containsday dayordinal monotonicmilliseconds durationtext monthstart monthgrid pickerclamp pickerpart pickerpick pickerstep pickeroffset parserfc3339 sunlongitude moonlongitude moonphase now localdate localminute today clocktext clockminute datetext fromlocalminute formatutc parseutc gregorian.h zone.h clock-host.h charts formula javascript lua mesh numpy python-datetime ui"
           ><div class="module-top">
             <span class="module-cat">Math &amp; time</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -569,20 +604,20 @@
         ><a
           class="module"
           href="/core/zip"
-          data-consumers="love python-compression raylib"
+          data-consumers="love python-compression raylib spreadsheet"
           data-category="Encoding &amp; crypto"
-          data-search="zip read zip archives and compress and decompress gzip data. encoding &amp; crypto round-trip a bounded binary payload zlib zip gunzipsync gzipsync gunzip gzip open beginbytes codecs.h deflate.h archive.h love python-compression raylib"
+          data-search="zip read and write zip archives and compress and decompress gzip data. encoding &amp; crypto round-trip a bounded binary payload zlib zip gunzipsync gzipsync gunzip gzip open create beginbytes files.h codecs.h deflate.h archive.h build.h love python-compression raylib spreadsheet"
           ><div class="module-top">
             <span class="module-cat">Encoding &amp; crypto</span
             ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
           <h2 class="module-name">zip</h2>
           <p class="module-desc">
-            Read ZIP archives and compress and decompress gzip data.
+            Read and write ZIP archives and compress and decompress gzip data.
           </p>
           <div class="module-example">Round-trip a bounded binary payload</div>
           <div class="module-meta">
-            <span>6 APIs</span><span>3 C headers</span
+            <span>7 APIs</span><span>5 C headers</span
             ><span class="bench-chip">Benchmarked</span>
           </div></a
         >

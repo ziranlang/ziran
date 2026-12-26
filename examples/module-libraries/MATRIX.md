@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-280 example entries / 312 manifest library entries outside the Python compatibility inventory.
+281 example entries / 313 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -271,6 +271,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/sync:inbox` | [sync/inbox.ts](../../modules/sync/inbox.ts) | P | P | P | P | P | P |
 | `ziran/sync:outbox` | [sync/outbox.ts](../../modules/sync/outbox.ts) | P | P | P | P | P | P |
 | `ziran/tasks:tasks` | [tasks/tasks.ts](../../modules/tasks/tasks.ts) | P | P | P | P | P | P |
+| `ziran/tcpip:tcpip` | [tcpip/tcpip.c](../../modules/tcpip/tcpip.c) | P | P | P | P | P | P |
 | `ziran/terminal:terminal` | [terminal/terminal.c](../../modules/terminal/terminal.c) | P | P | P | P | P | P |
 | `ziran/terminal:engine` | [terminal/engine.c](../../modules/terminal/engine.c) | P | P | P | P | P | P |
 | `ziran/terminal:xterm` | [terminal/xterm.c](../../modules/terminal/xterm.c) | P | P | P | P | P | P |
@@ -319,6 +320,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 280}; ts {'passed': 280}; js {'passed': 280}; lua {'passed': 280}; c99 {'passed': 280}; java {'passed': 280}.
+Per frontend: python {'passed': 281}; ts {'passed': 281}; js {'passed': 281}; lua {'passed': 281}; c99 {'passed': 281}; java {'passed': 281}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

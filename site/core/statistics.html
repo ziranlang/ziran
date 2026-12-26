@@ -108,22 +108,22 @@
           </p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#headers">C99 headers (3)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#headers">C99 headers (4)</a><a href="#benchmarks">Benchmarks</a
             ><a href="#consumers">Used by (3)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · c8075834e</p>
+          <p class="eyebrow">C99 module · 69a272694</p>
           <a
-            href="https://git.waozi.xyz/ziran/statistics/src/commit/c8075834e97396d8e3253c1dac18571948160b53/moments.h"
+            href="https://git.waozi.xyz/ziran/statistics/src/commit/69a272694848328c1bac24dcf49f5c2627d38511/moments.h"
             >moments.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/statistics/src/commit/c8075834e97396d8e3253c1dac18571948160b53/zx-package.json"
+            href="https://git.waozi.xyz/ziran/statistics/src/commit/69a272694848328c1bac24dcf49f5c2627d38511/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/statistics/commit/c8075834e97396d8e3253c1dac18571948160b53"
+            href="https://git.waozi.xyz/ziran/statistics/commit/69a272694848328c1bac24dcf49f5c2627d38511"
             >Pinned commit ↗</a
           >
         </div>
@@ -398,7 +398,7 @@ circularCut: (values: number[], period: number) =&gt; number</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/c8075834e97396d8e3253c1dac18571948160b53/samples.ts"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/69a272694848328c1bac24dcf49f5c2627d38511/samples.ts"
                 >Source · samples.ts ↗</a
               >
               <div class="tags">
@@ -438,7 +438,7 @@ circularCut: (values: number[], period: number) =&gt; number</code></pre>
             <p class="eyebrow">Native C99 interface</p>
             <h2>C99 headers</h2>
           </div>
-          <span class="muted">3 public headers</span>
+          <span class="muted">4 public headers</span>
         </div>
         <details class="entry header-entry" id="header-density-h">
           <summary>
@@ -467,8 +467,38 @@ static inline double ziran_normal_overlap(double m, double s, double u, double v
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/c8075834e97396d8e3253c1dac18571948160b53/density.h"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/69a272694848328c1bac24dcf49f5c2627d38511/density.h"
                 >Header · density.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-exact-h">
+          <summary>
+            <div class="entry-title">
+              <code>exact.h</code><span class="entry-count">8 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;exact.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  double high, low;
+} ZiranPair;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline ZiranPair ziran_pair_sum(double a, double b);
+static inline ZiranPair ziran_pair_product(double a, double b);
+static inline ZiranPair ziran_pair_divide(ZiranPair a, double by);
+static inline ZiranPair ziran_sum_pair(ZiranSum *sum);
+static inline ZiranPair ziran_exact_sum(const double *x, size_t n);
+static inline ZiranPair ziran_exact_mean(const double *x, size_t n);
+static inline ZiranPair ziran_exact_product(const double *x, const double *y, size_t n, ZiranPair mx, ZiranPair my);
+static inline double ziran_pair_sqrt(ZiranPair a);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/69a272694848328c1bac24dcf49f5c2627d38511/exact.h"
+                >Header · exact.h ↗</a
               >
             </div>
           </div>
@@ -488,7 +518,7 @@ static inline void ziran_covariance_matrix(const double *x, size_t rows, size_t 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/c8075834e97396d8e3253c1dac18571948160b53/moments.h"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/69a272694848328c1bac24dcf49f5c2627d38511/moments.h"
                 >Header · moments.h ↗</a
               >
             </div>
@@ -509,7 +539,7 @@ static uint32_t ziran_mt_temper(uint32_t x);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/c8075834e97396d8e3253c1dac18571948160b53/mt19937.h"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/69a272694848328c1bac24dcf49f5c2627d38511/mt19937.h"
                 >Header · mt19937.h ↗</a
               >
             </div>
@@ -648,7 +678,7 @@ static uint32_t ziran_mt_temper(uint32_t x);</code></pre>
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
+          <div class="tags"><a href="/core/math">math</a></div>
         </div>
       </section>
       <section class="notes">

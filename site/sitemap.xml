@@ -240,6 +240,8 @@
   <url><loc>https://ziran-lang.org/core/records</loc></url>
   <url><loc>https://ziran-lang.org/core/rpc</loc></url>
   <url><loc>https://ziran-lang.org/core/statistics</loc></url>
+  <url><loc>https://ziran-lang.org/core/spreadsheet</loc></url>
+  <url><loc>https://ziran-lang.org/core/tcpip</loc></url>
   <url><loc>https://ziran-lang.org/core/text</loc></url>
   <url><loc>https://ziran-lang.org/core/time</loc></url>
   <url><loc>https://ziran-lang.org/core/ui</loc></url>

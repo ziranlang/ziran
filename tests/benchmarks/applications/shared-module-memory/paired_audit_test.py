@@ -67,6 +67,15 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(idle['bootstrap95'], [4, 4])
         self.assertEqual(idle['paired_percent'], 20)
 
+    def test_percent_uses_eager_median(self):
+        self.generate('B', 2)
+        for row in self.rows:
+            if row['run'] == 'B-1-eager' and row['checkpoint'] == 'idle':
+                row['Pss'] = 20
+        self.pairs[1]['arms']['eager']['pss']['idle'] = 20
+        # Median saving 7 KiB over median eager 15 KiB.
+        self.assertEqual(self.audit()['metrics']['idle_kib']['paired_percent'], 46.667)
+
     def test_statistics_are_paired(self):
         result = stats([(10, 9), (100, 101), (101, 1)])
         self.assertEqual(result['paired'], 1)

@@ -10,7 +10,6 @@ import json
 import math
 from pathlib import Path
 import re
-from statistics import median
 import sys
 
 from overlap_review import stats
@@ -170,7 +169,8 @@ def review(path):
     for stage in STAGES:
         key = stage + '_kib'
         if key in metrics:
-            metrics[key]['paired_percent'] = round(median(100 * (a-b) / a for a, b in samples[key]), 2)
+            metric = metrics[key]
+            metric["paired_percent"] = round(100 * metric["paired"] / metric["medians"][0], 3)
     return dict(dataset=path.name, workload=WORKLOADS[scenario], attempts=attempts, planned=planned,
                 accepted=count, rejected=rejected, rollups=rollups, modes=MODES,
                 attempted_balance=scheduled, accepted_balance=kept,

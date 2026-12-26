@@ -1,7 +1,14 @@
 /* Standalone host. Embedded applications and sidecars supply their own host. */
 #include "runtime.h"
 #include "image.h"
+#ifdef ZIRAN_HTML_PROVIDER
+#include "native_abi.h"
+int zx_provider_abi_v1(const uint32_t *, size_t);
+void zx_html_prepare(ZxRuntime *);
+double zx_html_timers(ZxRuntime *, int);
+#else
 #include "html_missing.h"
+#endif
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -37,6 +44,7 @@ static void write_stderr(void *host, const char *text, size_t length) {
   fwrite(text, 1, length, stderr);
 }
 #else
+#ifndef ZIRAN_HTML_PROVIDER
 static ZxValue fetch_missing(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   (void)fn;
@@ -61,6 +69,7 @@ static void globals_install(ZxRuntime *r) {
   r->roots = roots.parent;
 }
 
+#endif
 /* A program without a window ends when no task and no timer is left. */
 static void drain(ZxRuntime *r) {
   for (;;) {
@@ -104,7 +113,15 @@ int main(void) {
   ZIRAN_PREPARE_SERVICES(&r, NULL);
 #endif
   zx_native_bind(&r);
+#ifdef ZIRAN_HTML_PROVIDER
+  if (!zx_provider_abi_v1(zx_native_layout, sizeof zx_native_layout)) {
+    zx_error("HTML provider does not match the native runtime ABI");
+  }
+  zx_html_prepare(&r);
+  zx_ui_timers = zx_html_timers;
+#else
   zx_register_native(&r, "html.document", html_missing);
+#endif
 #ifdef ZIRAN_APP_UI
   zx_ui_prepare(&r);
   zx_ui_timers_install(&r);
@@ -120,7 +137,7 @@ int main(void) {
     return result;
   }
 #endif
-#ifndef ZIRAN_APP_UI
+#if !defined(ZIRAN_APP_UI) && !defined(ZIRAN_HTML_PROVIDER)
   globals_install(&r);
 #endif
 #ifdef ZIRAN_APP_IMAGES

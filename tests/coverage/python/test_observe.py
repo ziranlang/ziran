@@ -101,6 +101,17 @@ assert os.path.join('a', 'b') == 'a/b'
             'stdlib.io.BytesIO', 'stdlib.io.BytesIO.write', 'stdlib.os.path.join',
             'stdlib.statistics.mean'])
 
+    def test_inherited_static_method_requires_dispatch(self):
+        source = """
+from tkinter import EventType
+
+code = EventType.VirtualEvent
+code.maketrans('35', 'xy')
+code.lower
+"""
+        self.assertEqual(observe(source, 'event.py', '@stdlib'), [
+            'stdlib.tkinter.EventType.maketrans'])
+
     def test_public_path_class_requires_concrete_receiver(self):
         source = """
 from pathlib import PurePosixPath

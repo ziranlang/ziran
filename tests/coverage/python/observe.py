@@ -81,6 +81,8 @@ def library_call(frame, path, imports, function, first):
             and isinstance(descriptor, MethodDescriptorType)
             and descriptor.__get__(value, cls) == function):
         return f'stdlib.{module}.{cls.__name__}.{name}'
+    if isinstance(descriptor, staticmethod) and descriptor.__func__ is function:
+        return f'stdlib.{module}.{cls.__name__}.{name}'
     if first is value and descriptor is function:
         return f'stdlib.{module}.{cls.__name__}.{name}'
     return None

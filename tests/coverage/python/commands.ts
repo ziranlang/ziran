@@ -8,10 +8,14 @@ export function commands(root: string, directory: string, env: NodeJS.ProcessEnv
     // A small import can pull a whole library into the native translation
     // unit. Allow time for optimization without extending program execution.
     const timeout = args.includes(path.join(directory, "program.ll")) ? 600000 : 120000;
+    // Isolate both file I/O and Tcl profile lookup for each interpreter run.
+    const cwd =
+      input === undefined ? root : fs.mkdtempSync(path.join(directory, "run-"));
+    const gui =
+      input !== undefined && command === path.join(root, "tools/private-display");
     const result = spawnSync(command, args, {
-      env,
-      // Programs may create files. Keep reference I/O in the suite scratch space.
-      cwd: input === undefined ? root : fs.mkdtempSync(path.join(directory, "run-")),
+      env: gui ? { ...env, HOME: cwd } : env,
+      cwd,
       input,
       encoding: "utf8",
       timeout
@@ -29,6 +33,10 @@ export function commands(root: string, directory: string, env: NodeJS.ProcessEnv
           `${path.basename(command)} exited with ${result.signal ?? result.status}`
       );
     }
-    return result.stdout;
+    // Tk.report_callback_exception writes its diagnostic to stderr. Compare both
+    // channels independently and preserve the rejection of empty reference output.
+    return gui && result.stdout
+      ? JSON.stringify([result.stdout, result.stderr])
+      : result.stdout;
   };
 }

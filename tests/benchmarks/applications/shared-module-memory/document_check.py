@@ -22,29 +22,31 @@ def profile(home):
 def check_cells(book, seed, marker, peer, values):
     if book.sheetnames != ['First', 'Second']:
         raise ValueError(f'unexpected sheets {book.sheetnames}')
-    first, second = book.worksheets
+    mode = 'values' if values else 'formulas'
+    # Saved ODS may extend formatting to column IV. Ignore only blank cells,
+    # checking every stored value and streaming wide rows without retaining them.
     for sheet in book:
-        for row in sheet.values:
-            for cell in row:
-                if isinstance(cell, str) and peer in cell:
-                    raise ValueError(f'peer marker in {sheet.title}')
-
-    def expect(sheet, row, expected):
-        actual = tuple(sheet.cell(row, col).value for col in range(1, len(expected) + 1))
-        if actual != expected:
-            mode = 'values' if values else 'formulas'
-            raise ValueError(f'{sheet.title} row {row} {mode}: {actual!r} != {expected!r}')
-
-    if first.dimensions != 'A1:E4097' or second.dimensions != 'A1:A1':
-        raise ValueError('unexpected sheet dimensions')
-    if first['D1'].number_format != '0.00000000':
-        raise ValueError('First!D1 lost precision format')
-    expect(first, 1, (seed, seed * 2 if values else '=A1*2', 'π-' + marker,
-                      1.23456789, '#DIV/0!' if values else '=1/0'))
-    expect(second, 1, ('isolated-' + marker,))
-    for row in range(2, 4098):
-        result = (row - 1) * 3 if values else f'=A{row}*3'
-        expect(first, row, (row - 1, result, None, None, None))
+        count = 0
+        for row, cells in enumerate(sheet.iter_rows(), 1):
+            actual = tuple(cell.value for cell in cells)
+            if any(isinstance(value, str) and peer in value for value in actual):
+                raise ValueError(f'peer marker in {sheet.title}')
+            if sheet.title == 'Second':
+                expected = ('isolated-' + marker,) if row == 1 else ()
+            elif row == 1:
+                expected = (seed, seed * 2 if values else '=A1*2', 'π-' + marker,
+                            1.23456789, '#DIV/0!' if values else '=1/0')
+                if len(cells) < 4 or cells[3].number_format != '0.00000000':
+                    raise ValueError('First!D1 lost precision format')
+            elif row <= 4097:
+                expected = (row - 1, (row - 1) * 3 if values else f'=A{row}*3')
+            else:
+                expected = ()
+            if actual[:len(expected)] != expected or any(v is not None for v in actual[len(expected):]):
+                raise ValueError(f'{sheet.title} row {row} {mode} mismatch')
+            count += bool(expected)
+        if count != (4097 if sheet.title == 'First' else 1):
+            raise ValueError(f'missing rows in {sheet.title}')
 
 
 def check(env, path, seed, peer):
@@ -56,7 +58,7 @@ def check(env, path, seed, peer):
         output = Path(tmp) / 'reopened.xlsx'
         subprocess.run(['ssconvert', path, output], env=env, check=True, timeout=20)
         for values in (False, True):
-            book = load_workbook(output, data_only=values)
+            book = load_workbook(output, data_only=values, read_only=True)
             try:
                 check_cells(book, seed, home.name, peer, values)
             finally:

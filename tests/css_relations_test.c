@@ -269,6 +269,25 @@ static void large_theme_reuse(void) {
   }
 }
 
+/* All four IDs occupy the same low nine hash bits. Only the list and
+ * last occur in the sheet. Unrelated cell IDs must not split the cache. */
+static void unrelated_cell_ids(void) {
+  load("#habit-rows { color:#123456 } #habit-day-1562-1 { color:#abcdef }");
+  CssNode cell = {.tag = "button", .id = "habit-day-1258-1"};
+  Style result;
+  css_compute(&cell, &result);
+  unsigned long before = css_cache_hits();
+  cell.id = "habit-day-1399-1";
+  css_compute(&cell, &result);
+  assert(css_cache_hits() == before + 1);
+  cell.id = "habit-rows";
+  css_compute(&cell, &result);
+  assert(result.color == 0x123456);
+  cell.id = "habit-day-1562-1";
+  css_compute(&cell, &result);
+  assert(result.color == 0xabcdef);
+}
+
 /* A long mounted list outlives many more descendant styles than the
  * ancestry cache holds. Its repeated siblings still have the same parent. */
 static void wide_parent_identity(void) {
@@ -512,6 +531,7 @@ static void relative_list_scope(void) {
 }
 
 int main(void) {
+  unrelated_cell_ids();
   wide_parent_identity();
   relative_list_scope();
   focus_on_unrelated_ancestor();

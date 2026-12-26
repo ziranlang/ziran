@@ -1667,7 +1667,8 @@ void css_selector_free(CssSelector *selector) {
   }
 }
 
-static unsigned char selector_ids[512], selector_attributes[512];
+static uint32_t selector_ids[512];
+static unsigned char selector_attributes[512];
 static int observe_all_ids, observe_all_attributes;
 static unsigned pointer_states, position_flags;
 
@@ -1795,8 +1796,25 @@ void css_selector_observations_clear(void) {
   relation_pass++;
 }
 
+/* An unrelated ID in the style key splits the cache for the whole subtree.
+ * Check two more parts of the hash within the same bucket. Collisions can
+ * still retain an extra ID, but can never hide one that a selector reads. */
+static uint32_t id_bits(uint32_t hash) {
+  return (UINT32_C(1) << (hash >> 27)) | (UINT32_C(1) << ((hash >> 16) & 31));
+}
+
+static void observe_id(const char *id, size_t length) {
+  uint32_t hash = name_hash(id, length, 0);
+  selector_ids[hash % 512] |= id_bits(hash);
+}
+
 int css_selector_observes_id(const char *id) {
-  return id && (observe_all_ids || selector_ids[name_hash(id, strlen(id), 0) % 512]);
+  if (!id || observe_all_ids) {
+    return id != NULL;
+  }
+  uint32_t hash = name_hash(id, strlen(id), 0);
+  uint32_t bits = id_bits(hash);
+  return (selector_ids[hash % 512] & bits) == bits;
 }
 
 static int ascii_name(const char *name, size_t length) {
@@ -1940,11 +1958,11 @@ static void observe_selector(const char *selector) {
       const char *from = p + 1, *end = from;
       while (!delimiter(*end)) {
         if (*end == ',' || *end == ')' || *end == '>' || isspace((unsigned char)*end)) {
-          selector_ids[name_hash(from, (size_t)(end - from), 0) % 512] = 1;
+          observe_id(from, (size_t)(end - from));
         }
         end++;
       }
-      selector_ids[name_hash(from, (size_t)(end - from), 0) % 512] = 1;
+      observe_id(from, (size_t)(end - from));
     } else if (*p == '[') {
       const char *from = p + 1;
       while (isspace((unsigned char)*from)) {

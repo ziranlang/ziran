@@ -1,6 +1,17 @@
 """Real data transformations and state changes from the published shared SDK entries."""
 import json
 CASES = {
+    'tcpip/tcpip': [
+        ('m.start("10.0.0.1", "fd00::1")', 0), ('m.inputPacket("gg")', -16),
+        ('sock = m.udpBind("fd00::1", 9000)', None),
+        ('m.udpSend(sock, "fd00::1", 9000, "00ff41")', 0), ('m.poll(0)', 0),
+        ('m.receive(sock)', '00ff41'), ('m.closeEndpoint(sock)', 0),
+        ('server = m.tcpListen("10.0.0.1", 9050)', None),
+        ('client = m.tcpConnect("10.0.0.1", 9050)', None), ('m.poll(1)', 0),
+        ('peer = m.tcpAccept(server)', None), ('m.tcpWrite(client, "ff00")', 0),
+        ('m.poll(1)', 0), ('m.receive(peer)', 'ff00'), ('m.closeEndpoint(peer)', 0),
+        ('m.closeEndpoint(client)', 0), ('m.closeEndpoint(server)', 0), ('m.outputPacket()', ''),
+    ],
     'math/math': [('m.gcd(84, 30)', 6), ('m.lcm(6, 14)', 42), ('m.isqrt(81)', 9), ('m.clamp(12, 0, 10)', 10)],
     'math/range': [
         ('reverse = m.plan(6, -2)', None), ('reverse.ok', True),

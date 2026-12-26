@@ -18,6 +18,7 @@
     "rpc": "reply.c",
     "statistics": "moments.h",
     "spreadsheet": "workbook.c",
+    "tcpip": "stack.c",
     "text": "markdown_format.c",
     "time": "gregorian.h",
     "ui": "components.h",

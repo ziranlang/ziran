@@ -1903,6 +1903,13 @@
     "limitations": "Checks the documented unavailable result in the standalone runner. Spawning, waiting for and stopping a child image require an embedding that supplies the task service."
   },
   {
+    "module": "tcpip/tcpip",
+    "source": "tcpip/tcpip.c",
+    "package": "ziran/tcpip",
+    "entry": "tcpip",
+    "example": true
+  },
+  {
     "module": "terminal/terminal",
     "source": "terminal/terminal.c",
     "package": "ziran/terminal",

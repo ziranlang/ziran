@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 312,
+  "library_entries": 313,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -39,26 +39,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 280,
+  "example_entries": 281,
   "unexercised_entries": 32,
   "matrix": {
     "python": {
-      "passed": 280
+      "passed": 281
     },
     "ts": {
-      "passed": 280
+      "passed": 281
     },
     "js": {
-      "passed": 280
+      "passed": 281
     },
     "lua": {
-      "passed": 280
+      "passed": 281
     },
     "c99": {
-      "passed": 280
+      "passed": 281
     },
     "java": {
-      "passed": 280
+      "passed": 281
     }
   },
   "modules": [
@@ -56289,6 +56289,282 @@
       "limitations": "Checks the documented unavailable result in the standalone runner. Spawning, waiting for and stopping a child image require an embedding that supplies the task service."
     },
     {
+      "module": "tcpip/tcpip",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/tcpip_tcpip/main.c",
+      "source_sha256": "20e6652140cac88b2cf6a85f8bc3a5c2c7200abc3e67e32de8603ac1e535c091",
+      "runner_entry": "examples/module-libraries/entries/tcpip_tcpip/main.c",
+      "module_sha256": "a978d520ca52630c9f81243b8ca4883082b1b34c5e4b445e1e2604fd5f8a89e5",
+      "inputs": {
+        "examples/module-libraries/entries/tcpip_tcpip/main.c": "20e6652140cac88b2cf6a85f8bc3a5c2c7200abc3e67e32de8603ac1e535c091",
+        "examples/module-libraries/entries/tcpip_tcpip/binding.c": "1237d5ac12a9035fe1b129d47bbf1694655429f95577d31f24290f2ef8780093",
+        "examples/module-libraries/entries/tcpip_tcpip/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "87cb2c528d1c9dbf955dcf350a73d8a27f06e2b466147f27f10507199336a0a9",
+      "runner_sha256": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+      "prepared_fixture": {},
+      "seconds": 0.119,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:01:09.495097+00:00",
+      "package": "ziran/tcpip",
+      "entry": "tcpip",
+      "module_source": "modules/tcpip/tcpip.c",
+      "assertions": 14,
+      "operations": [
+        "m.start(\"10.0.0.1\", \"fd00::1\")",
+        "m.inputPacket(\"gg\")",
+        "sock = m.udpBind(\"fd00::1\", 9000)",
+        "m.udpSend(sock, \"fd00::1\", 9000, \"00ff41\")",
+        "m.poll(0)",
+        "m.receive(sock)",
+        "m.closeEndpoint(sock)",
+        "server = m.tcpListen(\"10.0.0.1\", 9050)",
+        "client = m.tcpConnect(\"10.0.0.1\", 9050)",
+        "m.poll(1)",
+        "peer = m.tcpAccept(server)",
+        "m.tcpWrite(client, \"ff00\")",
+        "m.poll(1)",
+        "m.receive(peer)",
+        "m.closeEndpoint(peer)",
+        "m.closeEndpoint(client)",
+        "m.closeEndpoint(server)",
+        "m.outputPacket()"
+      ]
+    },
+    {
+      "module": "tcpip/tcpip",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/tcpip_tcpip/Main.java",
+      "source_sha256": "77906455361f47c405be61eaeb577db2e390b064e7dc03cc4e5b83690e70ecd3",
+      "runner_entry": "examples/module-libraries/entries/tcpip_tcpip/Main.java",
+      "module_sha256": "a978d520ca52630c9f81243b8ca4883082b1b34c5e4b445e1e2604fd5f8a89e5",
+      "inputs": {
+        "examples/module-libraries/entries/tcpip_tcpip/Main.java": "77906455361f47c405be61eaeb577db2e390b064e7dc03cc4e5b83690e70ecd3",
+        "examples/module-libraries/entries/tcpip_tcpip/binding.c": "1237d5ac12a9035fe1b129d47bbf1694655429f95577d31f24290f2ef8780093",
+        "examples/module-libraries/entries/tcpip_tcpip/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "87cb2c528d1c9dbf955dcf350a73d8a27f06e2b466147f27f10507199336a0a9",
+      "runner_sha256": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+      "prepared_fixture": {},
+      "seconds": 0.119,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:01:09.495352+00:00",
+      "package": "ziran/tcpip",
+      "entry": "tcpip",
+      "module_source": "modules/tcpip/tcpip.c",
+      "assertions": 14,
+      "operations": [
+        "m.start(\"10.0.0.1\", \"fd00::1\")",
+        "m.inputPacket(\"gg\")",
+        "sock = m.udpBind(\"fd00::1\", 9000)",
+        "m.udpSend(sock, \"fd00::1\", 9000, \"00ff41\")",
+        "m.poll(0)",
+        "m.receive(sock)",
+        "m.closeEndpoint(sock)",
+        "server = m.tcpListen(\"10.0.0.1\", 9050)",
+        "client = m.tcpConnect(\"10.0.0.1\", 9050)",
+        "m.poll(1)",
+        "peer = m.tcpAccept(server)",
+        "m.tcpWrite(client, \"ff00\")",
+        "m.poll(1)",
+        "m.receive(peer)",
+        "m.closeEndpoint(peer)",
+        "m.closeEndpoint(client)",
+        "m.closeEndpoint(server)",
+        "m.outputPacket()"
+      ]
+    },
+    {
+      "module": "tcpip/tcpip",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/tcpip_tcpip/main.js",
+      "source_sha256": "2284bcec9ff48ac0ccf6a458452518135c27eed513e2e529e63441dd3fb4194f",
+      "runner_entry": "examples/module-libraries/entries/tcpip_tcpip/main.js",
+      "module_sha256": "a978d520ca52630c9f81243b8ca4883082b1b34c5e4b445e1e2604fd5f8a89e5",
+      "inputs": {
+        "examples/module-libraries/entries/tcpip_tcpip/main.js": "2284bcec9ff48ac0ccf6a458452518135c27eed513e2e529e63441dd3fb4194f",
+        "examples/module-libraries/entries/tcpip_tcpip/binding.c": "1237d5ac12a9035fe1b129d47bbf1694655429f95577d31f24290f2ef8780093",
+        "examples/module-libraries/entries/tcpip_tcpip/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "87cb2c528d1c9dbf955dcf350a73d8a27f06e2b466147f27f10507199336a0a9",
+      "runner_sha256": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+      "prepared_fixture": {},
+      "seconds": 0.221,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:01:09.495417+00:00",
+      "package": "ziran/tcpip",
+      "entry": "tcpip",
+      "module_source": "modules/tcpip/tcpip.c",
+      "assertions": 14,
+      "operations": [
+        "m.start(\"10.0.0.1\", \"fd00::1\")",
+        "m.inputPacket(\"gg\")",
+        "sock = m.udpBind(\"fd00::1\", 9000)",
+        "m.udpSend(sock, \"fd00::1\", 9000, \"00ff41\")",
+        "m.poll(0)",
+        "m.receive(sock)",
+        "m.closeEndpoint(sock)",
+        "server = m.tcpListen(\"10.0.0.1\", 9050)",
+        "client = m.tcpConnect(\"10.0.0.1\", 9050)",
+        "m.poll(1)",
+        "peer = m.tcpAccept(server)",
+        "m.tcpWrite(client, \"ff00\")",
+        "m.poll(1)",
+        "m.receive(peer)",
+        "m.closeEndpoint(peer)",
+        "m.closeEndpoint(client)",
+        "m.closeEndpoint(server)",
+        "m.outputPacket()"
+      ]
+    },
+    {
+      "module": "tcpip/tcpip",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/tcpip_tcpip/main.lua",
+      "source_sha256": "b5725c3a55b50049ef524c53aaa80dae8d181a9cf514f979e173c72155e070e6",
+      "runner_entry": "examples/module-libraries/entries/tcpip_tcpip/main.lua",
+      "module_sha256": "a978d520ca52630c9f81243b8ca4883082b1b34c5e4b445e1e2604fd5f8a89e5",
+      "inputs": {
+        "examples/module-libraries/entries/tcpip_tcpip/main.lua": "b5725c3a55b50049ef524c53aaa80dae8d181a9cf514f979e173c72155e070e6",
+        "examples/module-libraries/entries/tcpip_tcpip/binding.c": "1237d5ac12a9035fe1b129d47bbf1694655429f95577d31f24290f2ef8780093",
+        "examples/module-libraries/entries/tcpip_tcpip/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "87cb2c528d1c9dbf955dcf350a73d8a27f06e2b466147f27f10507199336a0a9",
+      "runner_sha256": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+      "prepared_fixture": {},
+      "seconds": 0.37,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:01:09.495481+00:00",
+      "package": "ziran/tcpip",
+      "entry": "tcpip",
+      "module_source": "modules/tcpip/tcpip.c",
+      "assertions": 14,
+      "operations": [
+        "m.start(\"10.0.0.1\", \"fd00::1\")",
+        "m.inputPacket(\"gg\")",
+        "sock = m.udpBind(\"fd00::1\", 9000)",
+        "m.udpSend(sock, \"fd00::1\", 9000, \"00ff41\")",
+        "m.poll(0)",
+        "m.receive(sock)",
+        "m.closeEndpoint(sock)",
+        "server = m.tcpListen(\"10.0.0.1\", 9050)",
+        "client = m.tcpConnect(\"10.0.0.1\", 9050)",
+        "m.poll(1)",
+        "peer = m.tcpAccept(server)",
+        "m.tcpWrite(client, \"ff00\")",
+        "m.poll(1)",
+        "m.receive(peer)",
+        "m.closeEndpoint(peer)",
+        "m.closeEndpoint(client)",
+        "m.closeEndpoint(server)",
+        "m.outputPacket()"
+      ]
+    },
+    {
+      "module": "tcpip/tcpip",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/tcpip_tcpip/main.py",
+      "source_sha256": "00094f8f21ab94c98a31729d7dc107f0e49c194b0d4f495a2f26af60cb22d046",
+      "runner_entry": "examples/module-libraries/entries/tcpip_tcpip/main.py",
+      "module_sha256": "a978d520ca52630c9f81243b8ca4883082b1b34c5e4b445e1e2604fd5f8a89e5",
+      "inputs": {
+        "examples/module-libraries/entries/tcpip_tcpip/main.py": "00094f8f21ab94c98a31729d7dc107f0e49c194b0d4f495a2f26af60cb22d046",
+        "examples/module-libraries/entries/tcpip_tcpip/binding.c": "1237d5ac12a9035fe1b129d47bbf1694655429f95577d31f24290f2ef8780093",
+        "examples/module-libraries/entries/tcpip_tcpip/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "87cb2c528d1c9dbf955dcf350a73d8a27f06e2b466147f27f10507199336a0a9",
+      "runner_sha256": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+      "prepared_fixture": {},
+      "seconds": 2.492,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:01:09.495538+00:00",
+      "package": "ziran/tcpip",
+      "entry": "tcpip",
+      "module_source": "modules/tcpip/tcpip.c",
+      "assertions": 14,
+      "operations": [
+        "m.start(\"10.0.0.1\", \"fd00::1\")",
+        "m.inputPacket(\"gg\")",
+        "sock = m.udpBind(\"fd00::1\", 9000)",
+        "m.udpSend(sock, \"fd00::1\", 9000, \"00ff41\")",
+        "m.poll(0)",
+        "m.receive(sock)",
+        "m.closeEndpoint(sock)",
+        "server = m.tcpListen(\"10.0.0.1\", 9050)",
+        "client = m.tcpConnect(\"10.0.0.1\", 9050)",
+        "m.poll(1)",
+        "peer = m.tcpAccept(server)",
+        "m.tcpWrite(client, \"ff00\")",
+        "m.poll(1)",
+        "m.receive(peer)",
+        "m.closeEndpoint(peer)",
+        "m.closeEndpoint(client)",
+        "m.closeEndpoint(server)",
+        "m.outputPacket()"
+      ]
+    },
+    {
+      "module": "tcpip/tcpip",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/tcpip_tcpip/main.ts",
+      "source_sha256": "dad9026dc0295ce785b3b60eeff76ee57f6710d653fb8d9ef13be1f5ca3d7e48",
+      "runner_entry": "examples/module-libraries/entries/tcpip_tcpip/main.ts",
+      "module_sha256": "a978d520ca52630c9f81243b8ca4883082b1b34c5e4b445e1e2604fd5f8a89e5",
+      "inputs": {
+        "examples/module-libraries/entries/tcpip_tcpip/main.ts": "dad9026dc0295ce785b3b60eeff76ee57f6710d653fb8d9ef13be1f5ca3d7e48",
+        "examples/module-libraries/entries/tcpip_tcpip/binding.c": "1237d5ac12a9035fe1b129d47bbf1694655429f95577d31f24290f2ef8780093",
+        "examples/module-libraries/entries/tcpip_tcpip/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "87cb2c528d1c9dbf955dcf350a73d8a27f06e2b466147f27f10507199336a0a9",
+      "runner_sha256": "1148948e8769714b5e695b11211efb8d627494bc79dc95748ae5f4ed097ec832",
+      "prepared_fixture": {},
+      "seconds": 0.171,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:01:09.495595+00:00",
+      "package": "ziran/tcpip",
+      "entry": "tcpip",
+      "module_source": "modules/tcpip/tcpip.c",
+      "assertions": 14,
+      "operations": [
+        "m.start(\"10.0.0.1\", \"fd00::1\")",
+        "m.inputPacket(\"gg\")",
+        "sock = m.udpBind(\"fd00::1\", 9000)",
+        "m.udpSend(sock, \"fd00::1\", 9000, \"00ff41\")",
+        "m.poll(0)",
+        "m.receive(sock)",
+        "m.closeEndpoint(sock)",
+        "server = m.tcpListen(\"10.0.0.1\", 9050)",
+        "client = m.tcpConnect(\"10.0.0.1\", 9050)",
+        "m.poll(1)",
+        "peer = m.tcpAccept(server)",
+        "m.tcpWrite(client, \"ff00\")",
+        "m.poll(1)",
+        "m.receive(peer)",
+        "m.closeEndpoint(peer)",
+        "m.closeEndpoint(client)",
+        "m.closeEndpoint(server)",
+        "m.outputPacket()"
+      ]
+    },
+    {
       "module": "terminal/engine",
       "language": "c99",
       "status": "passed",
@@ -66652,9 +66928,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-25T04:48:40.440507+00:00",
+  "updated_at": "2026-12-26T02:01:09.501610+00:00",
   "refreshed_modules": [
-    "spreadsheet/workbook"
+    "tcpip/tcpip"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

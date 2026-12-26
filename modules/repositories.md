@@ -122,6 +122,7 @@ registry namespace. The SDK pins each one under `modules/`.
 | `modules/sync` | [ziran/sync](https://git.waozi.xyz/ziran/sync) |
 | `modules/tasks` | [ziran/tasks](https://git.waozi.xyz/ziran/tasks) |
 | `modules/terminal` | [ziran/terminal](https://git.waozi.xyz/ziran/terminal) |
+| `modules/tcpip` | [ziran/tcpip](https://git.waozi.xyz/ziran/tcpip) |
 | `modules/text` | [ziran/text](https://git.waozi.xyz/ziran/text) |
 | `modules/theme` | [ziran/theme](https://git.waozi.xyz/ziran/theme) |
 | `modules/three` | [ziran/three](https://git.waozi.xyz/ziran/three) |

@@ -388,6 +388,24 @@ class CoverageEvidenceTest(unittest.TestCase):
         self.assertFalse(required - paths)
         self.assertTrue(any(p.startswith('node_modules/playwright-core/lib/') for p in paths))
 
+    def test_python_input_engine_evidence(self):
+        capture = site.capture('python')
+        paths = {item['path'] for item in capture['inputs']}
+        self.assertTrue({'tests/coverage/web-engine.ts', 'tests/zx-image/web_browser.mjs'} <= paths)
+        encoded = json.dumps(capture, separators=(',', ':'), ensure_ascii=False).encode()
+        base = {'compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers', 'zx-http.so'}
+        measurement = dict(capture=capture, capture_sha256=hashlib.sha256(encoded).hexdigest(),
+                           validated_before_and_after_freeze=True, artifacts_stable=True,
+                           artifacts={key: '0' * 64 for key in base})
+        suite = dict(name='python', measurement=measurement, results=[dict(feature='builtin.print')])
+        self.assertEqual(site.validated_capture(suite), capture)
+        suite['results'].append(dict(feature='builtin.input'))
+        for key in ('web_worker', 'web_module', 'web_wasm'):
+            with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
+                site.validated_capture(suite)
+            measurement['artifacts'][key] = '1' * 64
+        self.assertEqual(site.validated_capture(suite), capture)
+
     def test_typescript_frozen_artifacts(self):
         base = {'compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers'}
         web = {'web_worker', 'web_module', 'web_wasm'}

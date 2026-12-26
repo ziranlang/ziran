@@ -163,6 +163,49 @@ class B {
     "TS1270"
   );
   run(
+    "UndefinedParameter",
+    "print(missing(undefined),ignore(undefined));",
+    "true undefined",
+    "function missing(value:undefined){return value===undefined;} function ignore(value:void){return typeof value;}",
+    "VoidExpression"
+  );
+  reject(
+    "LegacyMethodDecorator",
+    "declare function legacy(target:object,key:string,descriptor:PropertyDescriptor):void; class Box { @legacy method(){} }",
+    "TS1241",
+    "Decorator"
+  );
+  run(
+    "ShadowedObject",
+    "const box=new Object(); print(box.value,box.who(),box instanceof Object);",
+    "5 7 true",
+    "export class Object { static id=7; x=5; get value(){return this.x;} who(){return Object.id;} }",
+    "GetAccessor"
+  );
+  run(
+    "SuperAssignmentPatterns",
+    "Derived.assign();",
+    "4\n7",
+    `class Base { static set x(n:number){this.y=n;} static y=0; }
+     class Derived extends Base {
+       static assign(){[super.x]=[4]; print(this.y); ({x:super.x}={x:7}); print(this.y);}
+     }`,
+    "SetAccessor"
+  );
+  run(
+    "RemoveReadonly",
+    "const x:Writable<{readonly n:number}>={n:3}; x.n=4; const y:Writable<readonly [number,number]>=[1,2]; y[0]=5; print(x.n,y[0]);",
+    "4 5",
+    "type Writable<T> = { -readonly [P in keyof T]: T[P] };",
+    "MappedType"
+  );
+  reject(
+    "AddReadonly",
+    "type Frozen<T> = { +readonly [P in keyof T]: T[P] }; const x:Frozen<{n:number}>={n:3}; x.n=4;",
+    "TS2540",
+    "MappedType"
+  );
+  run(
     "DefaultClause",
     "switch (8 as number) { case 3: print(3); break; default: print(9); }",
     "9"

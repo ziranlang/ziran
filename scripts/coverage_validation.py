@@ -260,7 +260,7 @@ def same_frozen_inputs(suite, baseline, current):
 def archived_toolchain(suite, baseline, current):
     """Only for historical site snapshots. Never used by registry publication."""
     from site_coverage import validated_capture
-    if (suite['name'] not in {'ip', 'requests', 're'} or validated_capture(suite) != baseline
+    if (suite['name'] not in {'ip', 'requests', 're', 'lua'} or validated_capture(suite) != baseline
             or suite['measurement'].get('imports_stable') is not True
             or current['suite'] != baseline['suite']):
         return False

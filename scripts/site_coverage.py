@@ -640,6 +640,8 @@ def capture(name):
     elif name == "javascript":
         paths.update(javascript_inputs())
     elif name == "lua":
+        paths.update({'zx-runtime/portable.mk', 'zx-runner/desktop.mk', 'tools/compiler-cache.py'})
+        directories += ['modules/lua', 'modules/math', 'modules/text']
         # Pure Lua links the compiler and non-UI runtime, not native UI layout.
         # Keep the HTML parser because it is part of the compiler executable,
         # and the host module because the production ZX runner links it.
@@ -659,6 +661,8 @@ def capture(name):
                  or not p.endswith(".c") or p == "src/zx/ui/timers.c"}
     if name in {"love", "lua"}:
         paths = {p for p in paths if not p.startswith("src/zx/ui/")}
+        if name == "lua":
+            paths.add("src/zx/ui/timers.c")
     modified = set(git("diff", "HEAD", "--name-only").splitlines())
     tracked = set(git("ls-files").splitlines())
     inputs = []
@@ -2075,6 +2079,7 @@ def validated_capture(suite):
     if measurement is None:
         return None
     expected_artifacts = {
+        "lua": {"compiler", "runner", "reference", "web_module", "web_wasm", "web_bridge", "native_host", "native_runtime", "native", "expected"},
         **{name: {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so"}
            for name in PY_LIB_SUITES},
         "requests": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-http.so", "zx-modules.so"},

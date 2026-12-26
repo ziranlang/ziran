@@ -682,14 +682,37 @@ const char *gpu_renderer_error(const GpuRenderer *r) {
   return r ? r->error : "renderer is NULL";
 }
 
-static void texture_free(Texture *t) {
+/* A single grid update can retire hundreds of textures. Group their GL
+ * names on the stack and flush the last partial batch before returning. */
+typedef struct {
+  GLsizei count;
+  GLuint ids[32];
+} Retired;
+
+static void delete_retired(Retired *batch) {
+  if (batch->count) {
+    glDeleteTextures(batch->count, batch->ids);
+    batch->count = 0;
+  }
+}
+
+static void retire(Retired *batch, GLuint id) {
+  if (id) {
+    batch->ids[batch->count++] = id;
+    if (batch->count == sizeof batch->ids / sizeof batch->ids[0]) {
+      delete_retired(batch);
+    }
+  }
+}
+
+static void texture_free(Texture *t, Retired *batch) {
   if (t->tile_count) {
     for (size_t i = 0; i < t->tile_count; i++) {
-      glDeleteTextures(1, &t->storage.tiles[i].id);
+      retire(batch, t->storage.tiles[i].id);
     }
     free(t->storage.tiles);
-  } else if (t->storage.whole) {
-    glDeleteTextures(1, &t->storage.whole);
+  } else {
+    retire(batch, t->storage.whole);
   }
   if (t->owner) {
     gpu_image_lost(t->owner);
@@ -698,11 +721,12 @@ static void texture_free(Texture *t) {
   memset(t, 0, sizeof *t);
 }
 
-static void textures_free(Texture *t, size_t n) {
+static void textures_clear(Texture *t, size_t n) {
+  Retired batch = {0};
   for (size_t i = 0; i < n; i++) {
-    texture_free(&t[i]);
+    texture_free(&t[i], &batch);
   }
-  free(t);
+  delete_retired(&batch);
 }
 
 static int texture_matches(const Texture *old, const GpuTexture *t) {
@@ -749,12 +773,12 @@ static void reuse_textures(const GpuScene *s, Texture *next, int *wanted, Textur
   }
 }
 
-static void hold(GpuRenderer *r, Texture *t) {
+static void hold(GpuRenderer *r, Texture *t, Retired *batch) {
   if (r->held_count == r->held_capacity) {
     size_t capacity = r->held_capacity ? r->held_capacity * 2 : 16;
     Texture *grown = realloc(r->held, capacity * sizeof *grown);
     if (!grown) {
-      texture_free(t);
+      texture_free(t, batch);
       return;
     }
     r->held = grown;
@@ -774,8 +798,9 @@ static int can_recycle(const Texture *t, const GpuImage *image) {
 /* A live picture keeps its texture. Once its last reference is gone, detach
  * only the storage needed for pending uploads and release the picture. */
 static void sweep(GpuRenderer *r, size_t limit) {
+  Retired batch = {0};
   while (r->spare_count > limit) {
-    glDeleteTextures(1, &r->spare[--r->spare_count].id);
+    retire(&batch, r->spare[--r->spare_count].id);
   }
   size_t count = 0;
   for (size_t i = 0; i < r->held_count; i++) {
@@ -789,8 +814,9 @@ static void sweep(GpuRenderer *r, size_t limit) {
       r->spare[r->spare_count++] = (Spare){t->storage.whole, t->width, t->height};
       t->storage.whole = 0;
     }
-    texture_free(t);
+    texture_free(t, &batch);
   }
+  delete_retired(&batch);
   r->held_count = count;
 }
 
@@ -803,6 +829,7 @@ void gpu_renderer_sweep(GpuRenderer *r) {
 /* Sending a large image again takes longer than a frame on a phone. Those that leave
  * the scene stay for a return to their page, up to the pixels of two windows. */
 static void keep_images(GpuRenderer *r, double room) {
+  Retired batch = {0};
   Texture next[KEPT] = {0};
   size_t count = 0;
   for (int pass = 0; pass < 2; pass++) {
@@ -810,7 +837,7 @@ static void keep_images(GpuRenderer *r, double room) {
     size_t n = pass ? r->kept_count : r->texture_count;
     for (size_t i = 0; i < n; i++) {
       if (from[i].owner) {
-        hold(r, &from[i]);
+        hold(r, &from[i], &batch);
         continue;
       }
       double bytes =
@@ -820,10 +847,11 @@ static void keep_images(GpuRenderer *r, double room) {
         next[count++] = from[i];
         room -= bytes;
       } else {
-        texture_free(&from[i]);
+        texture_free(&from[i], &batch);
       }
     }
   }
+  delete_retired(&batch);
   free(r->textures);
   memcpy(r->kept, next, sizeof next);
   r->kept_count = count;
@@ -834,9 +862,8 @@ void gpu_renderer_trim(GpuRenderer *r) {
   if (!r) {
     return;
   }
-  while (r->kept_count) {
-    texture_free(&r->kept[--r->kept_count]);
-  }
+  textures_clear(r->kept, r->kept_count);
+  r->kept_count = 0;
   sweep(r, 0);
 }
 
@@ -844,9 +871,11 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   if (!r) {
     return;
   }
-  textures_free(r->textures, r->texture_count);
+  textures_clear(r->textures, r->texture_count);
+  free(r->textures);
   gpu_renderer_trim(r);
-  textures_free(r->held, r->held_count);
+  textures_clear(r->held, r->held_count);
+  free(r->held);
   for (int i = 0; i < GPU_MAX_GROUPS; i++) {
     target_free(&r->layers[i]);
   }

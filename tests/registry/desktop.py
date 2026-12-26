@@ -24,8 +24,13 @@ with tempfile.TemporaryDirectory() as tmp:
     entry.write_text(original.replace('Icon=probe\n', 'Name[fr]=Essai\n') + action)
     unrelated = apps / 'probe.desktop'
     unrelated.write_text('[Desktop Entry]\nExec=other\n')
+    actions_only = apps / 'actions-only.desktop'
+    other = '[Desktop Entry]\nName=Other\n[Desktop Action Probe]\n' + next(
+        line for line in original.splitlines(True) if line.startswith('Exec='))
+    actions_only.write_text(other)
     for _ in range(2):
         subprocess.run(command, env=env, check=True)
+    assert actions_only.read_text() == other
     assert entry.read_text().endswith(action)
     assert 'Name[fr]=Essai\n' in entry.read_text()
     assert entry.read_text().count('Icon=probe\n') == 1
@@ -38,7 +43,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(command, env=env, check=True)
     runner = apps / 'org.ziran_lang.zx.desktop'
     old = root / 'data/ziran/bootstrap/build/bin/zx'
-    runner.write_text(f'[Desktop Entry]\nExec={old} %f\nTryExec={old}\n')
+    runner.write_text(f'# retained\n[Desktop Entry]\nExec={old} %f\nTryExec={old}\n' + action)
     subprocess.run([*command[:-1], '--mascot'], env=env, check=True)
     theme = root / 'data/icons/hicolor'
     expected = (theme / '512x512/apps/org.ziran_lang.zx.png').read_bytes()
@@ -48,3 +53,9 @@ with tempfile.TemporaryDirectory() as tmp:
     assert 'StartupWMClass=org.ziran_lang.zx\n' in runner.read_text()
     assert f'TryExec={sdk}/ziran\n' in runner.read_text()
     assert ' run %f\n' in runner.read_text()
+    assert runner.read_text().startswith('# retained\n') and runner.read_text().endswith(action)
+
+    foreign = f'[Desktop Entry]\nExec=other\n[Desktop Action Old]\nExec={old} %f\n'
+    runner.write_text(foreign)
+    subprocess.run([*command[:-1], '--mascot'], env=env, check=True)
+    assert runner.read_text() == foreign

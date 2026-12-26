@@ -1,0 +1,57 @@
+--- a/codegen/zx01.c
++++ b/codegen/zx01.c
+@@ -975,6 +975,41 @@
+ }
+ 
+ /* Mark reads preceding a definition and return the final PC of each block. */
++static void scalar_block_inputs(Lower *l, uint32_t count, const uint32_t *defined, const uint32_t *seen) {
++  const ZxFunction *f = l->fn;
++  for (uint32_t i = 0; i < f->registers; i++) {
++    if (l->named[i] || l->spill[i] == NONE) {
++      continue;
++    }
++    unsigned uses = 0, defs = 0, first = NONE;
++    for (uint32_t b = 1; b <= count; b++) {
++      size_t at = b * l->width + i / 32;
++      uint32_t mask = 1u << (i % 32);
++      defs += !!(defined[at] & mask);
++      if (l->live[at] & mask) {
++        if (!uses) {
++          first = b;
++        }
++        uses++;
++      }
++      if (defs > 1 && uses > 4) {
++        break;
++      }
++    }
++    /* A live range starting after its only defining block cannot be
++       reached by any path bypassing the definition. Such a path would
++       propagate liveness back to entry. Reuse the outgoing SSA value
++       and any numeric proof instead of threading it through every edge. */
++    if (uses > 1 && defs == 1 && seen[i] < first) {
++      l->flow[i] = FLOW_SHARED;
++      l->spill[i] = NONE;
++    } else if (uses && uses <= 4) {
++      l->flow[i] = FLOW_ARGUMENT;
++      l->spill[i] = NONE;
++    }
++  }
++}
++
+ static uint32_t *analyze(Lower *l) {
+   const ZxFunction *f = l->fn;
+   uint32_t *seen = slots(f->registers), *queue = slots(f->length);
+@@ -1193,8 +1228,12 @@
+      Keep those in promoted frame slots. A debugger-visible binding always
+      retains its cell, even when only one successor reads it. */
+   ENCODE_BEGIN(inputs);
++  if (getenv("ZIRAN_INPUT_CONTROL")) {
++    scalar_block_inputs(l, count, defined, seen);
++  } else {
+   block_inputs(f->registers, count, l->width, l->live, defined, seen, l->named,
+                l->spill, l->flow);
++  }
+   ENCODE_END(inputs);
+   if (!l->fn->debug_scope) {
+     ENCODE_BEGIN(counter);

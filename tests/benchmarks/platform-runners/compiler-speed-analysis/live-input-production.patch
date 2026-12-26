@@ -1,0 +1,156 @@
+diff --git a/codegen/zx01.c b/codegen/zx01.c
+index df368d9..245946b 100644
+--- a/codegen/zx01.c
++++ b/codegen/zx01.c
+@@ -6,6 +6,7 @@
+ #include "../../zx/ops01.h"
+ #include "../../zx/ssa.h"
+ #include "word_range.h"
++#include "block_inputs.h"
+ #include "parents.h"
+ #include "../core/numeric.h"
+ #if defined(__SSE2__)
+@@ -639,7 +640,7 @@ static int ends_block(uint32_t op) {
+          op == ZX_OP_RETURN;
+ }
+ 
+-enum { FLOW_ARGUMENT = 1, FLOW_SHARED };
++enum { FLOW_ARGUMENT = BLOCK_INPUT_ARGUMENT, FLOW_SHARED = BLOCK_INPUT_SHARED };
+ 
+ #include "word_flow.h"
+ #include "value_flow.h"
+@@ -1170,6 +1171,7 @@ static uint32_t *analyze(Lower *l) {
+   }
+   /* Backward fixed point, including loop-carried values. Row zero represents
+    * an absent successor and is always empty. */
++  ENCODE_BEGIN(live);
+   int changed;
+   do {
+     changed = 0;
+@@ -1186,40 +1188,14 @@ static uint32_t *analyze(Lower *l) {
+       }
+     }
+   } while (changed);
++  ENCODE_END(live);
+   /* Repeating a long-lived value on every edge can dwarf the program.
+      Keep those in promoted frame slots. A debugger-visible binding always
+      retains its cell, even when only one successor reads it. */
+-  for (uint32_t i = 0; i < f->registers; i++) {
+-    if (l->named[i] || l->spill[i] == NONE) {
+-      continue;
+-    }
+-    unsigned uses = 0, defs = 0, first = NONE;
+-    for (uint32_t b = 1; b <= count; b++) {
+-      size_t at = b * l->width + i / 32;
+-      uint32_t mask = 1u << (i % 32);
+-      defs += !!(defined[at] & mask);
+-      if (l->live[at] & mask) {
+-        if (!uses) {
+-          first = b;
+-        }
+-        uses++;
+-      }
+-      if (defs > 1 && uses > 4) {
+-        break;
+-      }
+-    }
+-    /* A live range starting after its only defining block cannot be
+-       reached by any path bypassing the definition. Such a path would
+-       propagate liveness back to entry. Reuse the outgoing SSA value
+-       and any numeric proof instead of threading it through every edge. */
+-    if (uses > 1 && defs == 1 && seen[i] < first) {
+-      l->flow[i] = FLOW_SHARED;
+-      l->spill[i] = NONE;
+-    } else if (uses && uses <= 4) {
+-      l->flow[i] = FLOW_ARGUMENT;
+-      l->spill[i] = NONE;
+-    }
+-  }
++  ENCODE_BEGIN(inputs);
++  block_inputs(f->registers, count, l->width, l->live, defined, seen, l->named,
++               l->spill, l->flow);
++  ENCODE_END(inputs);
+   if (!l->fn->debug_scope) {
+     ENCODE_BEGIN(counter);
+     l->counters = counter_words(l->fn, l->blocks, count, end);
+--- /dev/null
++++ b/codegen/block_inputs.h
+@@ -0,0 +1,78 @@
++/* Classify edge values in groups of 32 registers. Live-block counts saturate
++ * at five: larger counts only matter when one definition can be shared. */
++#ifndef ZIRAN_BLOCK_INPUTS_H
++#define ZIRAN_BLOCK_INPUTS_H
++#include <stdint.h>
++#include <stddef.h>
++
++static unsigned block_input_bit(uint32_t bits) {
++#if defined(__GNUC__) || defined(__clang__)
++  return (unsigned)__builtin_ctz(bits);
++#else
++  unsigned bit = 0;
++  while (!(bits & 1)) {
++    bits >>= 1;
++    ++bit;
++  }
++  return bit;
++#endif
++}
++
++enum { BLOCK_INPUT_ARGUMENT = 1, BLOCK_INPUT_SHARED };
++
++static void block_inputs(uint32_t registers, uint32_t count, size_t width,
++                         const uint32_t *live, const uint32_t *defined,
++                         const uint32_t *last, const uint32_t *named, uint32_t *spill,
++                         uint32_t *flow) {
++  for (size_t w = 0; w < width; ++w) {
++    uint32_t candidates = 0;
++    for (unsigned k = 0; k < 32 && w * 32 + k < registers; ++k) {
++      size_t i = w * 32 + k;
++      if (!named[i] && spill[i] != UINT32_MAX) {
++        candidates |= UINT32_C(1) << k;
++      }
++    }
++    uint32_t eligible = candidates;
++    uint32_t once = 0, multiple = 0, ones = 0, twos = 0, fours = 0;
++    uint32_t first[32];
++    for (uint32_t b = 1; candidates && b <= count; ++b) {
++      size_t at = b * width + w;
++      uint32_t defs = defined[at] & candidates;
++      multiple |= once & defs;
++      once |= defs;
++      /* Counts saturate at five. Three bit planes count all 32 registers
++       * in parallel; only a first observation needs a per-register store. */
++      uint32_t reads = live[at] & candidates & ~(fours & ones);
++      uint32_t fresh = reads & ~(ones | twos | fours);
++      while (fresh) {
++        first[block_input_bit(fresh)] = b;
++        fresh &= fresh - 1;
++      }
++      uint32_t carry = ones & reads;
++      ones ^= reads;
++      uint32_t carry2 = twos & carry;
++      twos ^= carry;
++      fours |= carry2;
++      candidates &= ~(multiple & fours & ones);
++    }
++    uint32_t shared = once & ~multiple & (twos | fours);
++    uint32_t argument = (ones | twos | fours) & ~(fours & ones);
++    while (eligible) {
++      unsigned k = block_input_bit(eligible);
++      uint32_t mask = UINT32_C(1) << k;
++      size_t i = w * 32 + k;
++      /* A bypass around the sole definition would propagate liveness to an
++       * earlier block. Preserve its SSA value only when that cannot happen. */
++      if ((shared & mask) && last[i] < first[k]) {
++        flow[i] = BLOCK_INPUT_SHARED;
++        spill[i] = UINT32_MAX;
++      } else if (argument & mask) {
++        flow[i] = BLOCK_INPUT_ARGUMENT;
++        spill[i] = UINT32_MAX;
++      }
++      eligible &= eligible - 1;
++    }
++  }
++}
++
++#endif

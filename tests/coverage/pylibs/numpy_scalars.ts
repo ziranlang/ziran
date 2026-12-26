@@ -304,10 +304,37 @@ export function scalarCases(numeric: string[], abstract: string[]) {
         for (const k of ["argmin", "argmax"]) {
           out.push(rejected(key(k), fn(k), [self]));
         }
-        out.push(
-          rejected(key("setfield"), fn("setfield"), [self, 7, "uint16", 1], true)
+        const rows = method(
+          member("np", "rec"),
+          "fromarrays",
+          array(array(23), array(87)),
+          null,
+          null,
+          "i2,i4",
+          "x,y"
         );
+        const row = variable("row");
+        add(
+          "setfield",
+          array(
+            field(row, "x"),
+            field(row, "y"),
+            invoke(fn("getfield"), row, "uint8", 1)
+          ),
+          [
+            assign("row", method(rows, "__getitem__", 0)),
+            step(invoke(fn("setfield"), row, 63, "uint8", 1))
+          ]
+        );
+        out.push({
+          ...rejected(key("setfield"), fn("setfield"), [self, 7, "uint16", 1], true),
+          id: `${owner}-setfield-bounds`
+        });
       }
+    }
+    if (owner === "double" || owner === "float64") {
+      add("hex", array(call("hex"), invoke(fn("hex"), np(type, -0.125))));
+      add("fromhex", invoke(fn("fromhex"), "-0x1.8ap+3"));
     }
     add("base", none(get("base")));
     for (const k of ["device", "itemsize", "nbytes", "ndim", "size"]) {
@@ -536,6 +563,51 @@ function stringCases(owner: string) {
           py: `b${JSON.stringify(text)}`
         }
       : value(text);
+  const cls = member("np", owner);
+  const call = (k: string, text: string, ...args: Arg[]) =>
+    method(cls, k, np(owner, literal(text)), ...args);
+  const raw = (x: Expr) => method(np("frombuffer", x, "uint8"), "tolist");
+  const result = (x: Expr) => (binary ? raw(x) : x);
+  const extra: Probe[] = [];
+  const add = (k: string, x: Expr) => extra.push(probe(`${owner}.${k}`, x));
+  add(
+    "join",
+    result(call("join", "::", array(literal("a"), literal(""), literal("bc"))))
+  );
+  const lines = call("splitlines", "a\r\nb\n", true);
+  add("splitlines", binary ? array(raw(index(lines, 0)), raw(index(lines, 1))) : lines);
+  const table = method(cls, "maketrans", literal("ab"), literal("XY"));
+  const mapped = (i: number) => ({ ...index(table, i), lua: `${table.lua}["${i}"]` });
+  add("maketrans", binary ? raw(table) : array(mapped(97), mapped(98)));
+  add("translate", result(call("translate", "banana", table)));
+  if (binary) {
+    add("hex", call("hex", "AZ!", ":", 2));
+    add("fromhex", raw(method(cls, "fromhex", "00 7f 80 ff")));
+    const utf8 = {
+      ...moduleCall("st")("pack", "3B", 65, 195, 169),
+      py: "b'A\\xc3\\xa9'"
+    };
+    add("decode", method(cls, "decode", np(owner, utf8), "utf-8"));
+  } else {
+    add("casefold", call("casefold", "Straße Σς"));
+    add("encode", raw(call("encode", "café ☕", "utf-8")));
+    add("format", call("format", "{{{1}}} {0:04d}", 37, "id"));
+    const mapping = expr(
+      `{"name":"ZX","n":7}`,
+      `({name:"ZX",n:7})`,
+      `table.torecord({name="ZX",n=7})`,
+      'zx_props("name","ZX","n",7)'
+    );
+    add("format_map", call("format_map", "{name}-{n:03d}", mapping));
+    for (const [k, items] of Object.entries({
+      isdecimal: ["٣9", "²", ""],
+      isnumeric: ["½Ⅲ", "一", "A"],
+      isidentifier: ["α_9", "9x", "a-b"],
+      isprintable: ["a b", "a\nb", ""]
+    })) {
+      add(k, array(...items.map((t) => call(k, t))));
+    }
+  }
   const examples: Record<string, [string, ...(string | number)[]]> = {
     capitalize: ["hELLo"],
     center: ["ZX", 7, "-"],
@@ -573,30 +645,32 @@ function stringCases(owner: string) {
     upper: ["aBc"],
     zfill: ["-52", 6]
   };
-  return Object.entries(examples).map(([name, [text, ...args]]) => {
-    const result = method(
-      member("np", owner),
-      name,
-      np(owner, literal(text)),
-      ...args.map((x) => (typeof x === "string" ? literal(x) : x))
-    );
-    const key = `${owner}.${name}`;
-    if (!binary || /^(is|count|endswith|starts|r?find|r?index)/.test(name)) {
-      return probe(key, result);
-    }
-    const bytes = (v: Expr) => method(np("frombuffer", v, "uint8"), "tolist");
-    if (name.endsWith("partition") || name.endsWith("split")) {
-      const val = variable("val");
-      return probe(
-        key,
-        array(
-          ...Array.from({ length: name.endsWith("partition") ? 3 : 2 }, (_, i) =>
-            bytes(index(val, i))
-          )
-        ),
-        [assign("val", result)]
+  return extra.concat(
+    Object.entries(examples).map(([name, [text, ...args]]) => {
+      const result = method(
+        member("np", owner),
+        name,
+        np(owner, literal(text)),
+        ...args.map((x) => (typeof x === "string" ? literal(x) : x))
       );
-    }
-    return probe(key, bytes(result));
-  });
+      const key = `${owner}.${name}`;
+      if (!binary || /^(is|count|endswith|starts|r?find|r?index)/.test(name)) {
+        return probe(key, result);
+      }
+      const bytes = (v: Expr) => method(np("frombuffer", v, "uint8"), "tolist");
+      if (name.endsWith("partition") || name.endsWith("split")) {
+        const val = variable("val");
+        return probe(
+          key,
+          array(
+            ...Array.from({ length: name.endsWith("partition") ? 3 : 2 }, (_, i) =>
+              bytes(index(val, i))
+            )
+          ),
+          [assign("val", result)]
+        );
+      }
+      return probe(key, bytes(result));
+    })
+  );
 }

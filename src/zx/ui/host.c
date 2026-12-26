@@ -663,7 +663,11 @@ void zx_ui_open(ZxRuntime *r) {
   if (zx_ui.viewport_w > 0 && zx_ui.viewport_h > 0) {
     css_viewport(zx_ui.viewport_w, zx_ui.viewport_h);
   }
+  /* The display interval can arrive after startup. Measure construction
+   * separately from platform_open, which is never part of a restore. */
+  double tree_start = zx_ui_prepared ? zx_frame_clock() : 0;
   zx_ui_tree_refresh();
+  zx_ui.visible_rebuild_ms = tree_start ? zx_frame_clock() - tree_start : 0;
   platform_window_options(&zx_ui.window_options);
   if (!platform_open(&zx_ui.bundle->scene)) {
     zx_error("cannot open UI platform");

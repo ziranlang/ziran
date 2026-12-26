@@ -555,7 +555,7 @@ compile_source() {
         set -- "$@" -DZIRAN_ANDROID_STARTUP_TIMING=1
     fi
     case "$source" in
-        src/platform/android/gpu.c|modules/three/android.c)
+        src/platform/android/gpu.c|src/platform/gpu/renderer.c|modules/three/android.c)
             if [ "${ZIRAN_ANDROID_FRAME_TIMING:-0}" = 1 ]; then
                 set -- "$@" -DZIRAN_ANDROID_FRAME_TIMING=1
             fi

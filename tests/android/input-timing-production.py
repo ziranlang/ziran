@@ -168,6 +168,8 @@ def native(work):
                 assert 'ZX_FRAME' in outputs['combined'], target
                 assert 'ZX_SCROLL' in outputs['combined'], target
                 assert 'ZX_SCROLL' not in outputs['disabled'], target
+                assert 'gpu_renderer_upload_times' in outputs['combined'], target
+                assert 'gpu_renderer_upload_times' not in outputs['disabled'], target
                 assert 'ZX_PHASE' in outputs['combined'] and 'ZX_PHASE' not in outputs['enabled'], target
                 assert 'ZX_TOUCH' in outputs['combined'] and 'ZX_TOUCH' not in outputs['disabled'], target
         print('PASS ' + target + ': disabled native IR unchanged except assert locations')

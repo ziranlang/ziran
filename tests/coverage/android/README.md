@@ -26,7 +26,11 @@ integrity without exercising APIs or adding passing credit.
   for strings and primitive types. It accepts `long` constants only between
   −(2⁵³−1) and 2⁵³−1, the exact range supported for Java integer literals.
   The remaining 26 long constants stay untested. The sorted index joins
-  25,671 SDK-only constants with the JDK table. The two APIs share 669 fields.
+  25,671 directly accessible SDK-only constants with the JDK table. The two
+  APIs share 669 fields. A further 294 public constants declared in protected
+  interfaces are accessible through 2,865 inherited names. The scanner follows
+  superclass and interface paths, accounts for hiding, and rejects ambiguous
+  origins. Every public access path must agree for a declaration to pass once.
   Regenerate the index after changing `tests/coverage/java/constants.tsv`. Fully qualified names,
   explicit class imports, package wildcard imports and static imports resolve
   to their pinned values while retaining the declared Java type. Generate
@@ -90,11 +94,13 @@ and `android-types.json` in `tests/benchmarks/coverage`. The checked-in
 `android-types-sample.json` records the initial 160-class run before the
 addition of isolated `javax.*` and XML probes. Reproduce the isolated batch
 in `android-isolated.json` with `--types --limit 320`. Use `--protected`
-for the 33 binary-name lookups recorded in `android-protected.json`.
+for the 33 binary-name lookups recorded in `android-protected.json` and
+`--inherited` for the provider columns in `android-inherited.json`.
 The focused report retains all 99,518 entries and leaves every other row
 untested. It cannot replace a full measurement. Omit `--additional` to time
 all supported fields and classes. Full runs use batches of up to 640 fields
-or 320 classes. Each batch warms up once and runs nine more times
+or 320 classes. Inherited fields run in groups of 80 because one check can
+exercise many access paths. Each batch warms up once and runs nine more times
 with rotating executor order. Every output must match the reference.
 Samples sum process launch through exit including stdout across batches.
 Compilation is excluded. javac may fold constant comparisons, so these are

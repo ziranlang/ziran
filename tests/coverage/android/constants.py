@@ -6,6 +6,8 @@ No SDK classes are instantiated and no Android stub method is executed.
 """
 
 import argparse
+from collections import defaultdict
+from functools import cache
 import json
 import math
 import os
@@ -26,11 +28,48 @@ TYPES = {b'I': 'int', b'B': 'byte', b'S': 'short', b'C': 'char',
          b'F': 'float', b'D': 'double', b'J': 'long', b'Z': 'boolean', b'Ljava/lang/String;': 'String'}
 
 
+def inherited_constants(rows, bases, declared, hidden):
+    """Resolve public access paths while retaining one row per declaration."""
+    @cache
+    def members(owner):
+        result = defaultdict(set)
+        for parent in bases.get(owner, ()):
+            for field, origins in members(parent).items():
+                result[field].update(origins)
+        # A field declaration hides inherited fields of the same name, even
+        # when it is not a public compile-time constant.
+        for field in declared.get(owner, ()):
+            result[field] = {owner}
+        return result
+
+    paths = defaultdict(list)
+    for owner in sorted(bases.keys() - hidden):
+        for field, origins in members(owner).items():
+            # A diamond may reach the same declaration twice. Distinct
+            # declarations with the same name make the expression ambiguous.
+            if len(origins) == 1 and origins <= hidden:
+                key = next(iter(origins)), field
+                paths[key].append(owner.replace('/', '.').replace('$', '.'))
+    for row in rows:
+        if 'value' not in row:
+            continue
+        owner = row['id'].split('#')[0]
+        if owner not in hidden:
+            continue
+        qualifiers = paths.get((owner, row['field']))
+        if qualifiers:
+            row['qualifiers'] = qualifiers
+        else:
+            for key in ('value', 'type', 'owner', 'field', 'shared'):
+                del row[key]
+
+
 def inventory(jar):
     # The JDK list identifies shared fields by name and type only. Values and
     # descriptors (including nested owners) come from the pinned Android jar.
     candidates = set(SHARED.read_text().splitlines())
     rows = []
+    bases, declared, hidden = {}, {}, set()
     with zipfile.ZipFile(jar) as archive:
         for entry in sorted(archive.namelist()):
             if not entry.endswith('.class') or entry.startswith('META-INF/') or entry == 'module-info.class':
@@ -39,6 +78,11 @@ def inventory(jar):
             # The JVM forbids defining classes in java.* from this loader.
             info = None if entry.startswith('java/') else {}
             access, owner, fields, methods = run.parse_class(archive.read(entry), entry, True, info)
+            if info:
+                bases[owner] = info.pop('bases')
+                declared[owner] = [name.decode('ascii') for _, name, _, _ in fields]
+                if info.get('binary_only') or not run.visible(access):
+                    hidden.add(owner)
             if not run.visible(access):
                 continue
             source_owner = owner.replace('/', '.').replace('$', '.')
@@ -70,12 +114,14 @@ def inventory(jar):
                 rows.append(dict(id=f'{owner}#{member}{descriptor.decode("ascii")}',
                                  name=f'{source_owner}.{member}{descriptor.decode("ascii")}',
                                  kind='constructor' if name == b'<init>' else 'method'))
+    inherited_constants(rows, bases, declared, hidden)
     return rows
 
 
 def supported(rows):
-    fields = (row for row in rows if 'value' in row and not row['shared'])
-    return sorted(fields, key=lambda row: f'{row["owner"]}#{row["field"]}')
+    fields = (dict(row, owner=owner) for row in rows if 'value' in row and not row['shared']
+              for owner in row.get('qualifiers', [row['owner']]))
+    return sorted(fields, key=lambda row: ('qualifiers' in row, f'{row["owner"]}#{row["field"]}'))
 
 
 def literal(row):

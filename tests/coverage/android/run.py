@@ -114,9 +114,13 @@ def parse_class(data, entry, with_constants=False, type_info=None):
     access = reader.u2()
     this_index = reader.u2()
     name = class_bytes(pool, this_index)
-    reader.u2()  # super class
+    parent = reader.u2()
     interfaces = reader.u2()
-    reader.skip(2 * interfaces)
+    if type_info is None:
+        reader.skip(2 * interfaces)
+    else:
+        bases = [parent, *(reader.u2() for _ in range(interfaces))]
+        type_info['bases'] = [class_bytes(pool, i).decode('ascii') for i in bases if i]
 
     def table(fields=False):
         rows = []
@@ -174,7 +178,7 @@ def parse_class(data, entry, with_constants=False, type_info=None):
         type_info['modifiers'] = modifiers
         if not public_owner:
             type_info['binary_only'] = True
-    if with_constants and not public_owner:
+    if with_constants and not public_owner and type_info is None:
         fields = [(flags, field, descriptor, None) for flags, field, descriptor, value in fields]
     if reader.pos != len(data):
         raise ParseError('trailing bytes')

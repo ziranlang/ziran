@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth | --additional | --types | --protected | --long] [--benchmark FILE]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth | --additional | --types | --protected | --inherited | --long] [--benchmark FILE]"
   );
 }
 const limit = args.includes("--limit")
@@ -42,6 +42,7 @@ type Row = {
   name: string;
   kind: string;
   owner?: string;
+  qualifiers?: string[];
   field?: string;
   value?: string | number | boolean;
   type?: string;
@@ -112,16 +113,21 @@ try {
     throw Error("Empty Android inventory");
   }
   const additional = args.includes("--additional");
+  const inherited = args.includes("--inherited");
   const protectedOnly = args.includes("--protected");
   const types = args.includes("--types");
   const longs = args.includes("--long");
-  if ([bluetooth, additional, types, protectedOnly, longs].filter(Boolean).length > 1) {
+  if (
+    [bluetooth, additional, types, protectedOnly, inherited, longs].filter(Boolean)
+      .length > 1
+  ) {
     throw Error("Select one Android probe scope");
   }
   const fields = rows
     .filter(
       (row) =>
         row.type &&
+        (!inherited || row.qualifiers) &&
         (!longs || row.type === "long") &&
         (!additional || row.type !== "long") &&
         (!additional ||
@@ -136,6 +142,7 @@ try {
         !additional &&
         !bluetooth &&
         !longs &&
+        !inherited &&
         row.modifiers !== undefined &&
         (!protectedOnly || row.binary_only)
     )
@@ -192,7 +199,9 @@ try {
     // Alternate fully qualified and explicitly imported nested class access.
     const checkType = selected[0].kind === "type";
     const imported = !checkType && batch % 2 === 0;
-    const owners = checkType ? [] : [...new Set(selected.map((row) => row.owner!))];
+    const owners = checkType
+      ? []
+      : [...new Set(selected.flatMap((row) => row.qualifiers ?? [row.owner!]))];
     const names = new Map<string, string[]>();
     for (const owner of owners) {
       const simple = owner.slice(owner.lastIndexOf(".") + 1);
@@ -221,11 +230,16 @@ try {
         }
         test = `${cls}.getClassLoader().loadClass(${binary}) == ${cls} && ${cls}.getName().equals(${binary}) && ${cls}.getModifiers() == ${row.modifiers} && !${cls}.isInstance(null)`;
       } else {
-        const owner = row.owner!;
-        test = assertion(
-          row,
-          imports.includes(owner) ? owner.slice(owner.lastIndexOf(".") + 1) : owner
-        );
+        // One inventory entry may have many legal source qualifiers.
+        // Verify every path and report only the original declaring field.
+        test = (row.qualifiers ?? [row.owner!])
+          .map((owner) =>
+            assertion(
+              row,
+              imports.includes(owner) ? owner.slice(owner.lastIndexOf(".") + 1) : owner
+            )
+          )
+          .join(" && ");
       }
       return `${declaration}System.out.println("${index}:" + (${test}));`;
     });
@@ -347,7 +361,8 @@ try {
   // Keep class probes below the JVM method size limit. javac folds field checks.
   const fieldBatch = additional || longs || bluetooth ? 160 : 640;
   for (const [group, size] of [
-    [fields, fieldBatch],
+    [fields.filter((row) => !row.qualifiers), fieldBatch],
+    [fields.filter((row) => row.qualifiers), 80],
     [classesToTest, 320]
   ] as const) {
     for (let start = 0; start < group.length; start += size) {

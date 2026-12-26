@@ -44,6 +44,20 @@ static uint64_t identity(const Bundle *b, int index, uint64_t *known) {
   return known[index] = hash ? hash : 1;
 }
 
+static void remeasure(ScrollBox *s) {
+  s->max_x = s->max_y = 0;
+  s->measured = 0;
+  s->retained = s->slides = 0;
+}
+
+/* A same-shape binding update may replace nodes, but the existing boxes
+ * still belong to those exact indices. Layout will supply fresh limits. */
+void ui_scroll_remeasure(UiScroll *state) {
+  for (ScrollBox *s = state->first; s; s = s->next) {
+    remeasure(s);
+  }
+}
+
 void ui_scroll_sync(UiScroll *state, Bundle *b) {
   ScrollBox *bucket[BUCKETS] = {0};
   uint64_t *known = NULL;
@@ -56,7 +70,8 @@ void ui_scroll_sync(UiScroll *state, Bundle *b) {
   for (int i = 0; i < b->nnode; i++) {
     Node *n = &b->node[i];
     const Style *style = &b->style[n->style_id];
-    if (style->overflow_x < OVERFLOW_HIDDEN && style->overflow_y < OVERFLOW_HIDDEN) {
+    if (!ui_scroll_box_style(style)) {
+      n->scroll = NULL;
       continue;
     }
     if (!known) {
@@ -87,9 +102,7 @@ void ui_scroll_sync(UiScroll *state, Bundle *b) {
     n->scroll = s;
     s->seen = 1;
     s->index = i;
-    s->max_x = s->max_y = 0;
-    s->measured = 0;
-    s->retained = s->slides = 0;
+    remeasure(s);
   }
   free(known);
   ScrollBox **at = &state->first;

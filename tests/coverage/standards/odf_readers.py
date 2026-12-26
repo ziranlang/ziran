@@ -11,6 +11,7 @@ from hashlib import sha256
 import io
 import json
 from pathlib import Path
+from xml.sax.saxutils import escape
 import subprocess
 import tempfile
 import zipfile
@@ -114,6 +115,8 @@ def package(name, body, *, fault='', pages=False):
     ns = 'urn:oasis:names:tc:opendocument:xmlns:'
     namespaces = dict(o='office', t='text', d='drawing', p='presentation', a='table')
     attrs = ' '.join(f'xmlns:{key}="{ns}{value}:1.0"' for key, value in namespaces.items())
+    attrs += ' xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:dc="http://purl.org/dc/elements/1.1/"'
+    attrs += f' xmlns:of="{ns}of:1.2"'
     if name == 'odp' and not pages:
         body = f'<d:page d:name="A" d:master-page-name="Default"><d:frame><d:text-box>{body}</d:text-box></d:frame></d:page>'
     if fault == 'kind':
@@ -149,6 +152,7 @@ def package(name, body, *, fault='', pages=False):
 
 
 def cases(name):
+    yield from reader_cases(name)
     prefix = [(2, 0, 'A')] if name == 'odp' else []
     visible = '<t:p>Visible</t:p>'
     for key, fault in [('package/mime', 'mime'), ('package/missing', 'missing'),
@@ -238,6 +242,185 @@ def report(name, data, path, inventory_only):
                     artifacts=artifacts, execution='Native C99 text reader' if results else 'Inventory only')
     print(name, summary)
     return dict(suite=suite, measurement=measured)
+
+
+
+# These examples check the rendered string stored in each field. They make no
+# claim about recalculation, external data access or navigation to a target.
+FIELDS = {
+    'author-name': 'Ana Muñoz', 'author-initials': 'AM', 'creator': 'Kai Li',
+    'initial-creator': 'Zoë Lee', 'title': 'Wind & Water', 'subject': 'Estuaries',
+    'keywords': 'river, delta', 'description': 'Tidal flows < 2 m/s',
+    'creation-date': '15 May 2020', 'creation-time': '09:35',
+    'modification-date': '2 June 2021', 'modification-time': '18:12:45',
+    'print-date': '3 June 2021', 'print-time': '07:49', 'printed-by': 'Editor',
+    'editing-cycles': '26', 'editing-duration': '4 h 15 min',
+    'file-name': 'Informe.odt', 'template-name': 'Research.ott',
+    'page-number': 'xvii', 'page-variable-get': '42', 'chapter': 'IV. Results',
+    'sender-firstname': 'Lucía', 'sender-lastname': 'Díaz', 'sender-initials': 'LD',
+    'sender-company': 'A & B', 'sender-position': 'Archivist', 'sender-title': 'Dr.',
+    'sender-street': '15 Elm St', 'sender-city': 'Asunción', 'sender-country': 'Paraguay',
+    'sender-postal-code': '001001', 'sender-state-or-province': 'Central',
+    'sender-phone-work': '+595 21 000', 'sender-phone-private': '+595 22 001',
+    'sender-email': 'contact@ziran-lang.org', 'sender-fax': '+595 23 002',
+    'date': 'Monday, 6 June', 'time': '8:30 pm', 'text-input': 'Edited response',
+    'placeholder': '<Recipient>', 'user-defined': 'Draft B', 'variable-get': '€12.50',
+    'variable-input': 'New input', 'variable-set': 'Visible assignment',
+    'user-field-get': 'Stored value', 'user-field-input': 'Entered value',
+    'expression': '36.5%', 'sequence': 'IV', 'sequence-ref': 'Figure IV',
+    'note-ref': 'vii', 'table-formula': '1,024.00', 'meta': 'Linked metadata',
+    'meta-field': 'Formatted metadata', 'sheet-name': 'Annual totals',
+}
+FIELD_ATTRIBUTES = {
+    'date': 't:date-value="2022-06-06"', 'time': 't:time-value="PT20H30M"',
+    'chapter': 't:display="number-and-name" t:outline-level="1"',
+    'placeholder': 't:placeholder-type="text"', 'user-defined': 't:name="Revision"',
+    'variable-get': 't:name="Cost"', 'variable-input': 't:name="Input" o:value-type="string"',
+    'variable-set': 't:name="Result" o:value-type="string" t:display="value"',
+    'user-field-get': 't:name="Status"', 'user-field-input': 't:name="Owner"',
+    'expression': 't:formula="of:=0.365" o:value-type="percentage" o:value="0.365"',
+    'sequence': 't:name="Figure" t:ref-name="fig4" t:formula="of:=4"',
+    'sequence-ref': 't:ref-name="fig4" t:reference-format="category-and-value"',
+    'note-ref': 't:ref-name="ftn7" t:note-class="footnote" t:reference-format="text"',
+    'table-formula': 't:formula="of:=1024"', 'meta': 'xml:id="topic"',
+    'meta-field': 'xml:id="field"',
+}
+
+
+def reader_cases(name):
+    prefix = [(2, 0, 'A')] if name == 'odp' else []
+    paragraph = 'paragraph-content/element:text:'
+
+    def blocks(key, label, body, expected):
+        return 'schema.rng/' + key, label, package(name, body), prefix + [(0, 0, s) for s in expected]
+
+    def inline(key, label, markup, value):
+        return blocks(key, label, f'<t:p>Left[{markup}]Right</t:p>', [f'Left[{value}]Right'])
+
+    for field, value in FIELDS.items():
+        attrs = FIELD_ATTRIBUTES.get(field, '')
+        markup = f'<t:{field} {attrs}>{escape(value)}</t:{field}>'
+        yield inline(paragraph + field, 'saved-display-text', markup, value)
+
+    yield inline('text-a/element:text:a', 'link-label',
+                 '<t:a xlink:type="simple" xlink:href="https://ziran-lang.org/">Visit <t:span>Ziran</t:span></t:a>', 'Visit Ziran')
+    yield inline(paragraph + 'script', 'omit-script-source',
+                 '<t:script t:language="of:formula">Private source</t:script>', '')
+    yield inline('text-soft-page-break/element:text:soft-page-break', 'flow-across-break',
+                 'One<t:soft-page-break/>Two', 'OneTwo')
+    yield inline('office-binary-data/element:office:binary-data', 'omit-image-bytes',
+                 '<d:frame t:anchor-type="as-char"><d:image><o:binary-data>QUJD</o:binary-data></d:image></d:frame>', '')
+    yield inline('office-annotation-end/element:office:annotation-end', 'annotated-range',
+                 '<o:annotation o:name="c"><dc:creator>Reviewer</dc:creator><t:p>Private</t:p></o:annotation>'
+                 'Reviewed<t:span> phrase</t:span><o:annotation-end o:name="c"/>', 'Reviewed phrase')
+    yield blocks('office-annotation/element:office:annotation', 'multiline-comment',
+                 '<t:p>A<o:annotation><t:p>Comment</t:p><t:p>Reply</t:p></o:annotation> B</t:p><t:p>C</t:p>', ['A B', 'C'])
+    for key, kind, citation, body in [
+        (paragraph + 'note', 'footnote', '1', 'Confidential note'),
+        ('paragraph-content/text:note/element:text:note-citation', 'endnote', 'iv', 'End matter'),
+        ('paragraph-content/text:note/element:text:note-body', 'footnote', '*', 'Hidden body'),
+    ]:
+        note = (f'<t:note t:id="n1" t:note-class="{kind}"><t:note-citation>{citation}</t:note-citation>'
+                f'<t:note-body><t:p>{body}</t:p><t:p>Second line</t:p></t:note-body></t:note>')
+        yield inline(key, kind + '-citation-only', note, citation)
+    yield inline('paragraph-content/text:ruby/element:text:ruby-base', 'base-with-span',
+                 '<t:ruby><t:ruby-base><t:span>東京</t:span></t:ruby-base><t:ruby-text>とうきょう</t:ruby-text></t:ruby>', '東京')
+    for mark, stem in [('bookmark', 'text-bookmark'), ('reference-mark', 'paragraph-content')]:
+        for suffix, label in [('', 'point'), ('-start', 'range-start'), ('-end', 'range-end')]:
+            key = stem + (suffix if mark == 'bookmark' else '') + '/element:text:' + mark + suffix
+            if suffix:
+                markup = f'<t:{mark}-start t:name="anchor"/>{label}<t:{mark}-end t:name="anchor"/>'
+            else:
+                markup = f'{label}<t:{mark} t:name="anchor"/>'
+            yield inline(key, 'preserve-marked-text', markup, label)
+
+    yield from visibility_cases(inline, blocks)
+    yield from structure_cases(name, blocks)
+
+
+def visibility_cases(inline, blocks):
+    paragraph = 'paragraph-content/element:text:'
+    hidden = 't:condition="of:=true()" t:is-hidden="true"'
+    yield inline(paragraph + 'hidden-text', 'suppress-hidden-run',
+                 f'<t:hidden-text {hidden} t:string-value="Secret">Secret</t:hidden-text>', '')
+    yield inline('text-hidden-text-attlist/attribute:text:is-hidden', 'numeric-true',
+                 '<t:hidden-text t:condition="of:=true()" t:is-hidden="1" t:string-value="Draft"/>', '')
+    yield inline('text-hidden-text-attlist/attribute:text:string-value', 'visible-attribute',
+                 '<t:hidden-text t:condition="of:=false()" t:is-hidden="false" t:string-value="A &amp; B"/>', 'A & B')
+    yield blocks(paragraph + 'hidden-paragraph', 'retroactive-suppression',
+                 f'<t:p>Before</t:p><t:p>Secret<t:hidden-paragraph {hidden}/>tail</t:p><t:p>After</t:p>', ['Before', 'After'])
+    yield blocks('text-hidden-paragraph-attlist/attribute:text:is-hidden', 'false-then-true',
+                 '<t:p>Keep<t:hidden-paragraph t:condition="of:=false()" t:is-hidden="false"/></t:p>'
+                 f'<t:p><t:hidden-paragraph {hidden}/>Drop</t:p>', ['Keep'])
+    for key, state, value in [
+        (paragraph + 'conditional-text', 'true', 'Accepted'),
+        ('text-conditional-text-attlist/attribute:text:current-value', '0', 'Pending'),
+        ('text-conditional-text-attlist/attribute:text:string-value-if-true', '1', 'Accepted'),
+        ('text-conditional-text-attlist/attribute:text:string-value-if-false', 'false', 'Pending'),
+    ]:
+        markup = (f'<t:conditional-text t:condition="of:=[Ready]" t:current-value="{state}" '
+                  't:string-value-if-true="Accepted" t:string-value-if-false="Pending"/>')
+        yield inline(key, 'cached-condition-' + state, markup, value)
+    yield inline(paragraph + 'conditional-text', 'saved-result-without-condition-state',
+                 '<t:conditional-text t:condition="of:=[Ready]" t:string-value-if-true="Yes" '
+                 't:string-value-if-false="No">Yes</t:conditional-text>', 'Yes')
+    yield inline(paragraph + 'variable-set', 'hidden-assignment',
+                 '<t:variable-set t:name="secret" o:value-type="string" t:display="none">Private</t:variable-set>', '')
+    yield inline(paragraph + 'user-field-get', 'hidden-user-value',
+                 '<t:user-field-get t:name="secret" t:display="none">Private</t:user-field-get>', '')
+    yield blocks('text-section/element:text:section', 'nested-sections',
+                 '<t:section t:name="outer"><t:p>One</t:p><t:section t:name="inner"><t:p>Two</t:p></t:section></t:section>', ['One', 'Two'])
+    yield blocks('text-section-attlist/attribute:text:display', 'hidden-section',
+                 '<t:section t:name="secret" t:display="none"><t:p>Private</t:p></t:section>'
+                 '<t:section t:name="public" t:display="true"><t:p>Public</t:p></t:section>', ['Public'])
+    for mode in ('collapse', 'filter'):
+        yield blocks('table-table-row-attlist/attribute:table:visibility', mode,
+                     f'<a:table a:name="T"><a:table-column/><a:table-row a:visibility="{mode}">'
+                     '<a:table-cell><t:p>Hidden</t:p></a:table-cell></a:table-row>'
+                     '<a:table-row a:visibility="visible"><a:table-cell><t:p>Shown</t:p></a:table-cell></a:table-row></a:table>', ['Shown'])
+
+
+def structure_cases(name, blocks):
+    for key, kind, markup, expected in [
+        ('text-tracked-changes/element:text:tracked-changes', 'deletion',
+         'New<t:change t:change-id="c1"/> version', 'New version'),
+        ('change-marks/element:text:change', 'deletion',
+         'A<t:change t:change-id="c1"/>B', 'AB'),
+        ('change-marks/element:text:change-start', 'insertion',
+         '<t:change-start t:change-id="c1"/>Inserted<t:change-end t:change-id="c1"/> suffix', 'Inserted suffix'),
+        ('change-marks/element:text:change-end', 'format-change',
+         'Prefix <t:change-start t:change-id="c1"/><t:span>styled</t:span><t:change-end t:change-id="c1"/>!', 'Prefix styled!'),
+    ]:
+        removed = '<t:p>Deleted text</t:p>' if kind == 'deletion' else ''
+        changes = (f'<t:tracked-changes><t:changed-region xml:id="c1" t:id="c1"><t:{kind}>'
+                   '<o:change-info><dc:creator>Editor</dc:creator><dc:date>2021-01-01T12:00:00</dc:date>'
+                   f'<t:p>Private edit comment</t:p></o:change-info>{removed}</t:{kind}>'
+                   '</t:changed-region></t:tracked-changes>')
+        body = f'<t:p>{markup}</t:p>'
+        if name == 'odp':
+            body = f'<d:page d:name="A" d:master-page-name="Default"><d:frame><d:text-box>{body}</d:text-box></d:frame></d:page>'
+        yield ('schema.rng/' + key, kind, package(name, changes + body, pages=True),
+               ([(2, 0, 'A')] if name == 'odp' else []) + [(0, 0, expected)])
+    yield blocks('text-numbered-paragraph/element:text:numbered-paragraph', 'numbered-body',
+                 '<t:numbered-paragraph t:list-id="list1" t:level="1"><t:p>Item</t:p></t:numbered-paragraph>', ['Item'])
+    yield blocks('table-table-row/element:table:table-row', 'row-order',
+                 '<a:table a:name="Rows"><a:table-column/><a:table-row><a:table-cell><t:p>B</t:p></a:table-cell></a:table-row>'
+                 '<a:table-row><a:table-cell><t:p>A</t:p></a:table-cell></a:table-row></a:table>', ['B', 'A'])
+    if name == 'odp':
+        for shape in ('rect', 'ellipse', 'circle', 'custom-shape', 'caption'):
+            page = (f'<d:page d:name="Shapes" d:master-page-name="Default"><d:{shape}>'
+                    f'<t:p>{shape} label</t:p><t:p>Second line</t:p></d:{shape}></d:page>')
+            yield (f'schema.rng/draw-{shape}/element:draw:{shape}', 'shape-paragraphs',
+                   package(name, page, pages=True), [(2, 0, 'Shapes'), (0, 0, shape + ' label'), (0, 0, 'Second line')])
+        group = ('<d:page d:name="Group" d:master-page-name="Default"><d:g>'
+                 '<d:rect><t:p>Before</t:p></d:rect><d:g><d:ellipse><t:p>Nested</t:p></d:ellipse></d:g>'
+                 '<d:rect><t:p>After</t:p></d:rect></d:g></d:page>')
+        yield ('schema.rng/draw-g/element:draw:g', 'nested-group-order', package(name, group, pages=True),
+               [(2, 0, 'Group'), (0, 0, 'Before'), (0, 0, 'Nested'), (0, 0, 'After')])
+        pages = ''.join(f'<d:page d:name="{n}" d:master-page-name="Default"><d:frame><d:text-box>'
+                        f'<t:p>{n} body</t:p></d:text-box></d:frame></d:page>' for n in ('Z', 'B'))
+        yield ('schema.rng/draw-text-box/element:draw:text-box', 'box-on-each-slide', package(name, pages, pages=True),
+               [(2, 0, 'Z'), (0, 0, 'Z body'), (2, 0, 'B'), (0, 0, 'B body')])
 
 
 if __name__ == '__main__':

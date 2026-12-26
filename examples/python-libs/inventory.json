@@ -322,6 +322,48 @@
     "limit": null
   },
   {
+    "module": "dateutil",
+    "source": "python-datetime/datetime.c",
+    "package": "ziran/python-datetime",
+    "entry": "datetime",
+    "limit": null
+  },
+  {
+    "module": "dateutil.relativedelta",
+    "source": "python-datetime/datetime.c",
+    "package": "ziran/python-datetime",
+    "entry": "datetime",
+    "limit": null
+  },
+  {
+    "module": "dateutil.parser",
+    "source": "python-datetime/datetime.c",
+    "package": "ziran/python-datetime",
+    "entry": "datetime",
+    "limit": null
+  },
+  {
+    "module": "dateutil.easter",
+    "source": "python-datetime/datetime.c",
+    "package": "ziran/python-datetime",
+    "entry": "datetime",
+    "limit": null
+  },
+  {
+    "module": "dateutil.tz",
+    "source": "python-datetime/datetime.c",
+    "package": "ziran/python-datetime",
+    "entry": "datetime",
+    "limit": null
+  },
+  {
+    "module": "pendulum",
+    "source": "python-datetime/datetime.c",
+    "package": "ziran/python-datetime",
+    "entry": "datetime",
+    "limit": null
+  },
+  {
     "module": "zoneinfo",
     "source": "python-datetime/zoneinfo.c",
     "package": "ziran/python-datetime",

@@ -6,7 +6,7 @@ import callbacks
 import json
 from pathlib import Path
 import re
-from cases import CASES, LIMITS
+from cases import CASES, LIMITS, IMPORT_CASES
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -203,16 +203,36 @@ def render(node, lang):
     raise ValueError(ast.dump(node))
 
 
+def operations(entry, lang=None):
+    module = entry['module']
+    if module == 'itertools' and lang == 'python':
+        # Python exposes a lazy iterator. The SDK finite export returns an array.
+        return [('list(m.combinations([1, 2, 3], 2))[2][1]', 3)]
+    if module not in IMPORT_CASES:
+        return CASES[Path(entry['source']).name]
+    if lang != 'python':
+        return IMPORT_CASES[module]
+    if module == 'dateutil.relativedelta':
+        return [('start = civil_date(2024, 1, 31)', None),
+                ('delta = m.relativedelta(months=1)', None),
+                ('(start + delta).isoformat()', '2024-02-29')]
+    return [(source.replace('m._' + module + '.', 'm.'), expected)
+            for source, expected in IMPORT_CASES[module]]
+
+
 def body(entry, lang):
     global CURRENT
     CURRENT = entry
     out = []
-    for source, expected in CASES[Path(entry['source']).name]:
+    for source, expected in operations(entry, lang):
         if lang == 'lua' and Path(entry['source']).name == 'dictionary.c':
             # Lua reads null as nil, so it cannot store Python's None.
             source = source.replace('__setitem__(7, None)', '__setitem__(7, "none")')
             source = source.replace('.get(7) is None', '.get(7) == "none"')
         node = ast.parse(source).body[0]
+        if lang == 'python' and entry['module'] == 'dateutil.relativedelta':
+            out.append(source if expected is None else f'assert {source} == {expected!r}')
+            continue
         if isinstance(node, ast.Assign):
             decl = {'python': '', 'lua': 'local ', 'c99': 'Value ', 'java': 'var '}.get(lang, 'const ')
             target = node.targets[0]
@@ -270,6 +290,7 @@ def generate():
     global CALLBACKS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--module', action='append')
+    parser.add_argument('--aggregate', action='store_true', help='Also rebuild complete programs with a module filter')
     args = parser.parse_args()
     entries = inventory()
     if args.module and set(args.module) - {entry['module'] for entry in entries}:
@@ -281,7 +302,7 @@ def generate():
             continue
         folder = generated / entry['module'].replace('.', '_')
         folder.mkdir(exist_ok=True)
-        trees = [ast.parse(src) for src, _ in CASES[Path(entry['source']).name]]
+        trees = [ast.parse(src) for src, _ in operations(entry)]
         CALLBACKS = callbacks.collect(trees)
         exports = sorted({n.attr for tree in trees for n in ast.walk(tree) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == 'm'})
         bridge = ['#include <zx.h>', 'static void zx_module_init(void) {', 'Value api = zx_object();']
@@ -302,6 +323,8 @@ def generate():
                 text = '# ' + provenance + '\nimport ' + ('builtins' if entry['module'].startswith('builtins.') else entry['module']) + ' as m\nimport tkinter as tk\n\ndef add(a, b):\n    return a + b\n\n' + code + '\n'
                 if entry['module'] in ('builtins.dictionary', 'builtins.system', 'builtins.string_methods'):
                     text = text.replace('import builtins as m', 'from binding import Library as m')
+                if entry['module'] == 'dateutil.relativedelta':
+                    text = text.replace('import tkinter as tk', 'from datetime import date as civil_date')
                 filename = 'main.py'
             elif lang in ('ts', 'js'):
                 text = '// ' + provenance + f'\nimport {{ print }} from "ziran";\nimport * as m from "{path}";\nimport * as tk from "{TK}";\nconst add = (a, b) => a + b;\nexport function main() {{\n' + code + '\n}\n'
@@ -329,7 +352,7 @@ def generate():
             (folder / filename).write_text(text)
     (HERE / 'inventory.json').write_text(json.dumps(entries, indent=2) + '\n')
     from aggregate import write
-    if not args.module:
+    if not args.module or args.aggregate:
         write(entries)
     print(f'Generated {len(entries)} imports × {len(LANGS)} frontends')
 

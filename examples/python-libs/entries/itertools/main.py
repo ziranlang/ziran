@@ -4,5 +4,5 @@ import itertools as m
 def add(a, b):
     return a + b
 
-assert m.combinations([1, 2, 3], 2)[2][1] == 3, "m.combinations([1, 2, 3], 2)[2][1]"
+assert list(m.combinations([1, 2, 3], 2))[2][1] == 3, "list(m.combinations([1, 2, 3], 2))[2][1]"
 print("PASS itertools -> modules/python-itertools/itertools.c")

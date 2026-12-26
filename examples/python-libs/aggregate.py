@@ -2,7 +2,6 @@
 import re
 import ast
 import callbacks
-from pathlib import Path
 import generate as g
 
 
@@ -17,13 +16,15 @@ def write(entries):
         module = entry['module']
         safe = module.replace('.', '_')
         path = g.library(entry)
-        headers['python'].append(f'from entries.{safe}.binding import Library as m{i}' if module in ('builtins.dictionary', 'builtins.system', 'builtins.string_methods') else f'import {"builtins" if module.startswith("builtins.") else module} as m{i}')
+        headers['python'].append(f'from bridge import Module{i} as m{i}' if module in ('builtins.dictionary', 'builtins.system', 'builtins.string_methods') else f'import {"builtins" if module.startswith("builtins.") else module} as m{i}')
+        if module == 'dateutil.relativedelta':
+            headers['python'].append('from datetime import date as civil_date')
         for lang in ('ts', 'js'):
             headers[lang].append(f'import * as m{i} from "{path}";')
         java_bindings.append(f'examples.Module{i} ./bridge.c')
         headers['java'].append(f'import examples.Module{i};')
         bridge.append(f'zxv_export("Module{i}", zx_import("./entries/{safe}/binding.c", "Library"));')
-        g.CALLBACKS = callbacks.collect([ast.parse(source) for source, _ in g.CASES[Path(entry['source']).name]], '_callback_' + str(i) + '_')
+        g.CALLBACKS = callbacks.collect([ast.parse(source) for source, _ in g.operations(entry)], '_callback_' + str(i) + '_')
         callback_code.append(callbacks.c99(g.CALLBACKS, g.render))
         for lang in g.LANGS:
             code = g.body(entry, lang)

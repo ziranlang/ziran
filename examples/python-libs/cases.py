@@ -190,3 +190,25 @@ CASES = {
     ],
 }
 LIMITS = {}
+
+# Distinct Python namespaces sharing the datetime SDK entry. Other frontends
+# select the namespace exported by the C implementation explicitly.
+IMPORT_CASES = {
+    'dateutil': [('m._dateutil.parser.isoparse("2024-02-29T23:45:00Z").isoformat()',
+                  '2024-02-29T23:45:00+00:00')],
+    'dateutil.parser': [('m._dateutil.parser.parse("2000-02-29").weekday()', 1),
+                        ('m._dateutil.parser.isoparse("2024-01-01T00:00:00+05:30").isoformat()',
+                         '2024-01-01T00:00:00+05:30')],
+    'dateutil.easter': [('m._dateutil.easter.easter(2024).isoformat()', '2024-03-31'),
+                        ('m._dateutil.easter.easter(2024, m._dateutil.easter.EASTER_ORTHODOX).isoformat()',
+                         '2024-05-05')],
+    'dateutil.tz': [('m._dateutil.tz.tzoffset("NPT", 20700).utcoffset(None).total_seconds()', 20700),
+                    ('m._dateutil.tz.tzutc().tzname(None)', 'UTC')],
+    'dateutil.relativedelta': [
+        ('start = m.date(2024, 1, 31)', None),
+        ('delta = m._dateutil.relativedelta.relativedelta({"$keywords": {"months": 1}})', None),
+        ('start.__add__(delta).isoformat()', '2024-02-29'),
+    ],
+    'pendulum': [('m._pendulum.date(2024, 1, 31).add(0, 1).to_date_string()', '2024-02-29'),
+                 ('m._pendulum.date(2100, 2, 1).end_of("month").format("YYYYMMDD")', '21000228')],
+}

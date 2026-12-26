@@ -1137,6 +1137,15 @@ void zx_ui_scroll_input(int pixels) {
   }
 }
 
+static int has_wheel_listener(const Bundle *bundle) {
+  for (int i = 0; i < bundle->nnode; i++) {
+    if (bundle->node[i].wheel_event != EVENT_ENTRY) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static int scroll_delta(int x, int y, int wheel, int wheel_x, int scroll,
                         const ScrollBox *box) {
   zx_ui_pan_stop(NULL);
@@ -1144,11 +1153,20 @@ static int scroll_delta(int x, int y, int wheel, int wheel_x, int scroll,
     zx_ui_update();
     return 1;
   }
-  int hit = zx_ui.pointer.valid
-                ? ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y)
-                : ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
-  int handled =
-      wheel && (wheel_x || y) && zx_ui.pointer.valid ? zx_ui_wheel(wheel_x, y, hit) : 0;
+  /* Once a pan owns its scroll box, only a wheel listener can use the
+   * pointer's hit path. Avoid mapping the point through every row's clips
+   * and transforms on each move when no listener exists. */
+  int dispatch = wheel && (wheel_x || y) && zx_ui.pointer.valid;
+  if (box && dispatch) {
+    dispatch = has_wheel_listener(zx_ui.bundle);
+  }
+  int hit = -1;
+  if (!box || dispatch) {
+    hit = zx_ui.pointer.valid
+              ? ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y)
+              : ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
+  }
+  int handled = dispatch ? zx_ui_wheel(wheel_x, y, hit) : 0;
   if (handled == 2) {
     return 1;
   }
@@ -1159,11 +1177,10 @@ static int scroll_delta(int x, int y, int wheel, int wheel_x, int scroll,
   if (!scroll) {
     return 0;
   }
-  if (handled && zx_ui.pointer.valid) {
-    hit = ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y);
-  }
   if (box) {
     hit = box->index;
+  } else if (handled && zx_ui.pointer.valid) {
+    hit = ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y);
   }
   zx_ui_scroll_target(hit, x, y, zx_ui.pointer.x, zx_ui.pointer.y, handled);
   return 0;

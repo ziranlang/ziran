@@ -1,0 +1,69 @@
+--- a/codegen/value_flow.h
++++ b/codegen/value_flow.h
+@@ -559,6 +559,7 @@
+   if (!active) {
+     zx_error("out of memory");
+   }
++  int baseline = getenv("ZIRAN_COUNTER_BASELINE") != NULL;
+   active[1] = 1;
+   for (size_t i = 0; i < cells; i++) {
+     out[i] = counter_none;
+@@ -566,14 +567,19 @@
+   for (int changed = 1; changed;) {
+     changed = 0;
+     memset(reaches, 0, count + 1);
+-    counter_pass(&flow, in, out, active, reaches, NULL);
++    if (baseline) {
++      for (size_t i = 0; i < cells; i++) {
++        out[i] = counter_none;
++      }
++    }
++    counter_pass(&flow, in, out, baseline ? reached : active, reaches, NULL);
+     memset(active, 0, count + 1);
+     for (uint32_t b = 2; b <= count; b++) {
+-      if (!reaches[b]) {
++      if (!baseline && !reaches[b]) {
+         continue;
+       }
+-      active[b] = !reached[b];
+-      reached[b] = 1;
++      active[b] = reaches[b] && !reached[b];
++      reached[b] |= reaches[b];
+       for (uint32_t r = 0; r < f->registers; r++) {
+         size_t i = b * width + r;
+         CounterRange merged = counter_join(in[i], out[i]);
+--- a/codegen/zx01.c
++++ b/codegen/zx01.c
+@@ -750,6 +750,8 @@
+    travels as a block parameter, never in a cell, so it is never boxed. */
+ static void typed_flow(Lower *l, uint32_t count, const uint32_t *end) {
+   const ZxFunction *f = l->fn;
++  int baseline = getenv("ZIRAN_COUNTER_BASELINE") != NULL;
++  int scalar = getenv("ZIRAN_ENCODE_SCALAR") != NULL;
+   size_t width = f->registers;
+   int any = 0, numbers = 0;
+   l->precise = 1;
+@@ -828,7 +830,13 @@
+       }
+       unsigned char *target = in + t * width;
+       int changed = !seen[t];
+-      if (changed) {
++      if (baseline || (scalar && !changed)) {
++        for (size_t r = 0; r < width; ++r) {
++          unsigned char merged = seen[t] ? merge_states(target[r], state[r]) : state[r];
++          changed |= merged != target[r];
++          target[r] = merged;
++        }
++      } else if (changed) {
+         memcpy(target, state, width);
+       } else {
+         changed = merge_row(target, state, width);
+@@ -3370,6 +3378,8 @@
+ }
+ 
+ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue android) {
++  compiler_profile_count("encode.control", getenv("ZIRAN_COUNTER_BASELINE") ? 1 :
++                          getenv("ZIRAN_ENCODE_SCALAR") ? 2 : 3);
+   ENCODE_BEGIN(prune);
+   PrunedProgram *pruned = prune_program(p);
+   ENCODE_END(prune);

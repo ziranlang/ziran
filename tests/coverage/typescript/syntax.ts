@@ -503,6 +503,25 @@ export function main() {}`
     "TS1091",
     "ForInStatement"
   );
+  reject(
+    "missing-explicit-receiver",
+    "declare const x: ThisParameterType<() => number>; const n: number = x;",
+    "TS2322",
+    "TypeReference"
+  );
+  reject(
+    "wrong-explicit-receiver",
+    "const x: ThisParameterType<(this: string) => number> = 3;",
+    "TS2322",
+    "TypeReference"
+  );
+  run(
+    "explicit-this-parameter-type",
+    "const receiver: ThisParameterType<typeof read> = { n: 4 }; print(read.call(receiver));",
+    "4",
+    "function read(this: { n: number }) { return this.n; }",
+    "TypeReference"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

@@ -197,12 +197,12 @@ for (const [member, body] of Object.entries({
   "ZonedDateTime.hoursInDay": `for(const s of [${gap},${fold},"2024-10-06T12:00[Australia/Lord_Howe]","2024-04-07T05:00[Australia/Lord_Howe]"])print(Temporal.ZonedDateTime.from(s).hoursInDay);`,
   "ZonedDateTime.add": `const a=${ny};print(a.add({days:1}).toString(),a.add({hours:24}).toString());`,
   "ZonedDateTime.subtract": `const a=${ny}.add({days:1});print(a.subtract({hours:24}).toString(),a.subtract({days:1}).toString());`,
-  "ZonedDateTime.until": `const a=${ny},b=a.add({days:1});print(a.until(b).toString(),a.until(b,{largestUnit:"day"}).toString());`,
+  "ZonedDateTime.until": `const a=${ny},b=a.add({days:1});print(a.until(b).toString(),a.until(b,{largestUnit:"day"}).toString());const early=Temporal.ZonedDateTime.from(${fold}),late=Temporal.ZonedDateTime.from(${fold},{disambiguation:"later"});print(early.until(late,{largestUnit:"day"}).toString(),late.since(early,{largestUnit:"day"}).toString());`,
   "ZonedDateTime.withTimeZone": `print(${ny}.withTimeZone("Asia/Kathmandu").toString());`,
   "ZonedDateTime.startOfDay":
     'print(Temporal.ZonedDateTime.from("2018-11-04T12:00[America/Sao_Paulo]").startOfDay().toString());',
   "ZonedDateTime.round":
-    'print(Temporal.ZonedDateTime.from("2024-03-10T12:15[America/New_York]").round("day").toString());',
+    'print(Temporal.ZonedDateTime.from("2024-03-10T12:15[America/New_York]").round("day").toString());print(Temporal.ZonedDateTime.from("2024-03-10T00:00[America/New_York]").round({smallestUnit:"day",roundingMode:"ceil"}).toString());',
   "ZonedDateTime.offsetNanoseconds":
     'const a=Temporal.ZonedDateTime.from("1890-01-01T00:00Z[Europe/Paris]");print(a.offsetNanoseconds,a.offset,a.toString());',
   "ZonedDateTime.timeZoneId":
@@ -214,7 +214,7 @@ for (const [member, body] of Object.entries({
     'print(Temporal.Instant.from("2050-07-01T00:00Z").toZonedDateTimeISO("America/New_York").getTimeZoneTransition("next")!.toString());',
   "PlainDateTime.toZonedDateTime":
     'print(Temporal.PlainDateTime.from("2024-11-03T01:30").toZonedDateTime("America/New_York",{disambiguation:"later"}).toString());',
-  "Duration.total": `print(Temporal.Duration.from("P1D").total({unit:"hours",relativeTo:${ny}}));`
+  "Duration.total": `print(Temporal.Duration.from("P1D").total({unit:"hours",relativeTo:${ny}}));for(const h of [12,23,24,25,-24])print(Temporal.Duration.from({hours:h}).total({unit:"days",relativeTo:${ny}}));`
 })) {
   observe(`Temporal.${member}`, body);
 }

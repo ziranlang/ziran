@@ -38,6 +38,8 @@ interface Manifest {
   source?: string;
   /** The source imports the SDK packages by name; the runner reverts them for React. */
   staged?: boolean;
+  /** Local stylesheet imported by this fixture on both runtimes. */
+  stylesheet?: string;
   /** Export name when the source does not export `App`. */
   export?: string;
   ready: string;
@@ -69,6 +71,16 @@ function build(app: App, manifest: Manifest, tmp: string) {
     ? path.resolve(here, manifest.source)
     : path.join(here, `app-${app}.tsx`);
   const original = fs.readFileSync(file, "utf8");
+  const styles = manifest.stylesheet;
+  if (styles) {
+    if (
+      path.basename(styles) !== styles ||
+      !original.includes(`import "./${styles}"`)
+    ) {
+      throw Error(`Unexpected stylesheet in ${file}`);
+    }
+    fs.symlinkSync(path.join(path.dirname(file), styles), path.join(dir, styles));
+  }
   const modules = path.relative(dir, path.join(root, "modules"));
   // A staged source may also import the modules relative to its own folder.
   const local = path.relative(path.dirname(file), path.join(root, "modules"));
@@ -158,19 +170,24 @@ function build(app: App, manifest: Manifest, tmp: string) {
     define: { "process.env.NODE_ENV": '"production"' },
     outfile: path.join(dir, "mui.js")
   });
+  const muiFiles = ["mui.html", "mui.js"];
+  if (styles) {
+    muiFiles.push("mui.css");
+  }
+  const link = styles ? '<link rel="stylesheet" href="mui.css">' : "";
   fs.writeFileSync(
     path.join(dir, "mui.html"),
-    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Benchmark</title><body><div id="root"></div><script src="mui.js"></script></body></html>'
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Benchmark</title>${link}<body><div id="root"></div><script src="mui.js"></script></body></html>`
   );
-  const zxFiles = ["zx.html", "zx.js", "zx-web.zx"];
-  if (fs.existsSync(path.join(dir, "zx-native-module.mjs"))) {
-    zxFiles.push("zx-native-module.mjs", "zx.wasm");
-  }
+  const zxFiles = fs.readdirSync(dir).filter((file) => /^zx[.-]/.test(file));
   return {
     app,
     sha256: sha256(original),
+    ...(styles
+      ? { stylesheetSha256: sha256(fs.readFileSync(path.join(dir, styles))) }
+      : {}),
     zx: artifacts(dir, zxFiles, assets),
-    mui: artifacts(dir, ["mui.html", "mui.js"], assets)
+    mui: artifacts(dir, muiFiles, assets)
   };
 }
 

@@ -633,6 +633,58 @@ static void grid_texture_test(void) {
   free(a);
 }
 
+/* A moving grid can prepare empty storage without transferring even one
+ * clipped image. The next reveal must fill it before it can be sampled. */
+static void thumbnail_reserve_test(void) {
+  char error[128];
+  GpuRenderer *renderer = gpu_renderer_create(NULL, error, sizeof error);
+  App *a = calloc(1, sizeof *a);
+  assert(renderer && a);
+  a->w = a->h = 128;
+  AppPose pose = {100, {1, 0, 0, 1, 0, 0}, 1};
+  AppSlide slide = {
+      .to = 5,
+      .port = {0, 0, 128, 128},
+      .count = 1,
+      .pose = &pose,
+      .follow = {.gesture = 7, .down = 1, .density = 1, .most = 128, .way = 1}};
+  AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
+  a->ahead = &ahead;
+  GpuImage *images[5];
+  for (int i = 0; i < 5; i++) {
+    images[i] = plain(255, i * 50, 0);
+    gpu_image_renewable(images[i]);
+    a->image[a->nimage++] = (AppImage){.bytes = encoded,
+                                       .resource = i,
+                                       .x = i % 4 * 32,
+                                       .y = i < 4 ? 32 : 160,
+                                       .w = 24,
+                                       .h = 24};
+    a->paint[a->npaint++] =
+        (AppPaint){.kind = PaintImage, .index = i, .clipped = 1, .clip = slide.port};
+  }
+  GpuScene *s = gpu_scene_capture(a, &(GpuCapture){.user = images, .image = grid_image},
+                                  error, sizeof error);
+  int before = textures;
+  assert(s && gpu_renderer_draw(renderer, s, 0, 0) == 1 && textures == before + 4);
+  GpuHold hold = {.finger = {{.gesture = 7, .y = -8, .time = 110}}};
+  assert(gpu_scene_move(s, 110, &hold));
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  assert(textures == before + 5 && images[4]->pixels);
+  hold.finger[0].y = -96;
+  hold.finger[0].time = 120;
+  assert(gpu_scene_move(s, 120, &hold));
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  assert(textures == before + 5 && !images[4]->pixels);
+  pixel(12, 76, 255, 200, 0);
+  gpu_scene_destroy(s);
+  gpu_renderer_destroy(renderer);
+  for (int i = 0; i < 5; i++) {
+    gpu_image_release(images[i]);
+  }
+  free(a);
+}
+
 /* Eleven viewports of already resident images. The outer rows have no
  * intersection with the target, even before applying the scrolling clip. */
 static void sliding_grid_test(void) {
@@ -3389,6 +3441,7 @@ int main(void) {
   queue_recovery_test();
   gpu_renderer_destroy(renderer);
   sliding_images_test();
+  thumbnail_reserve_test();
   sliding_grid_test();
   grid_texture_test();
   renewable_test();

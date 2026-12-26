@@ -11,10 +11,7 @@ typedef struct {
   double shown;    /* the frame the visible picture stands for */
   int ahead;       /* the visible picture was moved on by this thread */
   int held;        /* a late scene waits for the next display frame */
-  double cost;     /* recent render-thread redraw time, in milliseconds */
 } GpuPace;
-
-void gpu_pace_redraw(GpuPace *, double elapsed);
 
 /* A new SCENE arrived. Returns whether to show it now. */
 int gpu_pace_scene(GpuPace *, GpuScene *scene, const GpuHold *);

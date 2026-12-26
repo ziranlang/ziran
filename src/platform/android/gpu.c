@@ -486,10 +486,7 @@ static void late(void *unused) {
     return; /* the scene has just come */
   }
   if (gpu_pace_due(&gpu.pace, gpu.current, zx_executor_clock(), &hold)) {
-    double start = zx_executor_clock();
-    if (present(0)) {
-      gpu_pace_redraw(&gpu.pace, zx_executor_clock() - start);
-    }
+    present(0);
   }
   watch(&hold);
 }

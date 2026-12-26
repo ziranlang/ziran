@@ -1,0 +1,127 @@
+{
+  "compiler_sha256": "7b76a317f448c63a74eb0416ce84789669bd4edf765222513d1ace4ac82cd261",
+  "groups": {
+    "love-linux": {
+      "command_id": "9eda7f5fddb73f134e5b8bac150b7c0e5b1f",
+      "baseline": "assets/love-benchmarks-linux.json",
+      "baseline_sha256": "c0f9d9931b2e5aba044ecc89863e391033c23b761286fa8fd5490e13550ca713",
+      "report_sha256": "1695482095327dd245254b5b643c712bac1776df189968d64bac40774dfe8a30",
+      "before": {
+        "utc": "2026-12-26T19:39:38.083203+00:00",
+        "load": [
+          13.33447265625,
+          23.44140625,
+          33.701171875
+        ],
+        "revisions": {
+          ".": "7867de4b74c1ed08ca823e6bb1b224bdc30f9626",
+          "src/compiler": "74ddfc5ec914729f881e2bc756e2e4f8634ad320",
+          "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+          "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+        },
+        "source_files": 2376,
+        "sources_sha256": "b4b80882009d928557ac6ddbf7174a75100c1d42e166715833a5976f4a58e436"
+      },
+      "after": {
+        "utc": "2026-12-26T19:40:06.758014+00:00",
+        "load": [
+          12.439453125,
+          22.26513671875,
+          32.98291015625
+        ],
+        "revisions": {
+          ".": "7867de4b74c1ed08ca823e6bb1b224bdc30f9626",
+          "src/compiler": "74ddfc5ec914729f881e2bc756e2e4f8634ad320",
+          "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+          "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+        },
+        "source_files": 2376,
+        "sources_sha256": "b4b80882009d928557ac6ddbf7174a75100c1d42e166715833a5976f4a58e436"
+      },
+      "reviewed_changes": [
+        "WebGL batching added, native single-call timer unchanged"
+      ]
+    },
+    "cui": {
+      "command_id": "61fe44f9a9031e55b883268c3154a7f5c66b",
+      "baseline": "assets/cui-benchmarks.json",
+      "baseline_sha256": "745a72e6ad3e4debdc474e92e055cfc007afc46a77f8b4e2ae1b7a76947ecb68",
+      "report_sha256": "ac43c805abc5fd2fc4afc4e7df8bfa89ead5731be91f4d761d43fecf847e4968",
+      "before": {
+        "utc": "2026-12-26T19:40:16.664179+00:00",
+        "load": [
+          11.1474609375,
+          21.6630859375,
+          32.671875
+        ],
+        "revisions": {
+          ".": "7867de4b74c1ed08ca823e6bb1b224bdc30f9626",
+          "src/compiler": "74ddfc5ec914729f881e2bc756e2e4f8634ad320",
+          "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+          "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+        },
+        "source_files": 2176,
+        "sources_sha256": "2b2cd68adbb7595d71b8f302f2ad2a899efb8437a80d4b5b50d1dcdfa8526cff"
+      },
+      "after": {
+        "utc": "2026-12-26T19:40:42.643592+00:00",
+        "load": [
+          10.0732421875,
+          20.56494140625,
+          32.01513671875
+        ],
+        "revisions": {
+          ".": "7867de4b74c1ed08ca823e6bb1b224bdc30f9626",
+          "src/compiler": "74ddfc5ec914729f881e2bc756e2e4f8634ad320",
+          "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+          "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+        },
+        "source_files": 2176,
+        "sources_sha256": "2b2cd68adbb7595d71b8f302f2ad2a899efb8437a80d4b5b50d1dcdfa8526cff"
+      },
+      "reviewed_changes": [
+        "CUI driver includes platform/image.h",
+        "CUI package import path"
+      ]
+    },
+    "wasm4": {
+      "command_id": "ec45ab17db9f90a7105ee87d487fe4319d80",
+      "baseline": "assets/wasm4-benchmarks.json",
+      "baseline_sha256": "ee70427d1f29e3d4428f94a391819df4e24f6fe303dfbe9683473fd5628a5722",
+      "report_sha256": "e9c86b189d924ce698c4f4210466703615c22f5ed068f0b48d098e3c2ffeeee9",
+      "before": {
+        "utc": "2026-12-26T19:41:42.779433+00:00",
+        "load": [
+          9.19482421875,
+          18.50634765625,
+          30.59423828125
+        ],
+        "revisions": {
+          ".": "f69ee7430b642195022e24a50affed31ed78c3b8",
+          "src/compiler": "74ddfc5ec914729f881e2bc756e2e4f8634ad320",
+          "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+          "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+        },
+        "source_files": 2147,
+        "sources_sha256": "eda8d0ebef74eeaf17e2597874d3cfc56578c3ef25c28599b698b9b711b5303b"
+      },
+      "after": {
+        "utc": "2026-12-26T19:41:51.657735+00:00",
+        "load": [
+          9.39306640625,
+          18.2421875,
+          30.37841796875
+        ],
+        "revisions": {
+          ".": "f69ee7430b642195022e24a50affed31ed78c3b8",
+          "src/compiler": "74ddfc5ec914729f881e2bc756e2e4f8634ad320",
+          "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+          "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+        },
+        "source_files": 2147,
+        "sources_sha256": "eda8d0ebef74eeaf17e2597874d3cfc56578c3ef25c28599b698b9b711b5303b"
+      },
+      "reviewed_changes": []
+    }
+  }
+}

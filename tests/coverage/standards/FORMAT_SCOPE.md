@@ -81,6 +81,11 @@ cover 1,203 and 409 such declarations respectively. They check reader behavior
 for selected inputs. They do not certify all members of a type, schema validity
 of a modified document or visual fidelity.
 
+For remaining ODS declarations, [the checked reader](odf_readers.py) opens
+three packages per field. Relax NG independently checks the valid placement,
+the same field under another parent and an unrelated field under the original
+parent. The reader must identify both misplaced fields and their parents.
+
 Export starts from a new document. A [separate reader](spreadsheet.py) inspects
 typed XML values, cell positions, style references and package entries without
 reopening the output through the writer. Measurements pin the SDK client,

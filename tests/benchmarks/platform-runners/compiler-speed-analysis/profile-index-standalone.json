@@ -1,0 +1,9 @@
+{
+  "fixture": "src/compiler/tools/test_compiler_profile.py check_records at 27e1ab84508cbdcd9ab950afad4caf0fd395d84c",
+  "method": "Local Linux cc -std=c99 -O2 -Wall -Wextra -Werror. Streamed original or in-memory candidate and the fixture in one translation unit. One quiet check then three enabled processes per implementation. Elapsed milliseconds include process creation, report serialization and stderr capture. JSON checks run after timing.",
+  "baseline": "ac5cd25:core/profile.c",
+  "records": 8197,
+  "abandoned_scopes": 1,
+  "linear_ms": [218.236, 226.517, 199.534],
+  "indexed_ms": [29.608, 29.307, 22.669]
+}

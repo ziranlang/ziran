@@ -332,7 +332,7 @@ static void update_frame(double time, enum Refresh refresh) {
     zx_ui_scroll_note();
     sync_pointer_state(zx_ui_pan_dragging());
   }
-  int sampled = 0;
+  int sampled = 0, remeasure = 0;
   for (int pass = 0;; pass++) {
     /* Pointer hit testing can change after layout even when the new state
      * leaves computed styles and the already sampled scene untouched. */
@@ -363,7 +363,7 @@ static void update_frame(double time, enum Refresh refresh) {
       css_viewport(zx_ui.viewport_w > 0 ? zx_ui.viewport_w : zx_ui.bundle->scene.w,
                    zx_ui.viewport_h > 0 ? zx_ui.viewport_h : zx_ui.bundle->scene.h);
       double start = zx_ui.frame_timing ? zx_frame_clock() : 0;
-      zx_ui_tree_refresh();
+      zx_ui_tree_build(remeasure);
       if (zx_ui.frame_timing) {
         frame_span("tree", start);
       }
@@ -537,8 +537,8 @@ static void update_frame(double time, enum Refresh refresh) {
                       reveal_popover,
                       focused ? (int)(focused - zx_ui.bundle->node) : -1);
     ui_scroll_commit(&zx_ui.scrolling);
-    int bounds_changed =
-        ui_bounds_commit(&zx_ui.measurements, zx_ui.bundle, zx_ui.scroll_y);
+    remeasure = ui_bounds_commit(&zx_ui.measurements, zx_ui.bundle, zx_ui.scroll_y);
+    int bounds_changed = remeasure;
     bounds_changed |= publish_focus();
     for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
       bounds_changed |= zx_ui_scroll_hold(box);

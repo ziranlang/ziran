@@ -9,7 +9,20 @@
 
 void zx_view_prepare(ZxRuntime *);
 static unsigned roots, presentations;
-static unsigned transitions;
+static unsigned transitions, stable_styles, resized_styles;
+
+void __real_css_compute(const CssNode *, Style *);
+
+void __wrap_css_compute(const CssNode *css, Style *style) {
+  if (css->id && !strcmp(css->id, "stable")) {
+    stable_styles++;
+  }
+  if (css->id && !strcmp(css->id, "resized")) {
+    resized_styles++;
+  }
+  __real_css_compute(css, style);
+}
+
 static double delays[] = {-1, -1};
 static int replace_callback;
 
@@ -55,9 +68,11 @@ static ZxValue root(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t coun
   (void)args;
   assert(!count);
   roots++;
+  UiBox box;
+  int measured = ui_bounds_read(&zx_ui.measurements, "stable", &box);
   zx_ui_transition_watch(0, zx_native_closure(r, transition_update, NULL, 0),
                          zx_void());
-  return zx_void();
+  return zx_number(measured ? box.width : 0);
 }
 
 static ZxValue delay(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
@@ -107,14 +122,21 @@ int main(int argc, char **argv) {
   zx_start(&runtime);
   css_reset();
   zx_ui.runtime = &runtime;
+  zx_ui.viewport_w = 400;
+  zx_ui.viewport_h = 300;
   zx_ui.bundle = calloc(1, sizeof *zx_ui.bundle);
   assert(zx_ui.bundle);
   zx_ui_update();
 
+  /* The first pass measures the parent. Only the child changes on the
+   * settling pass. The ordinary refresh below still runs every producer. */
+  assert(roots == 2 && stable_styles == 1 && resized_styles == 2);
+  assert(node("resized")->w == 90);
   unsigned before = roots;
   unsigned long updates = zx_ui_update_count();
   assert(zx_ui_frame(100) == ZX_UI_CHANGED);
   assert(roots == before + 1);
+  assert(stable_styles == 2 && resized_styles == 3);
   assert(zx_ui_update_count() == updates + 1);
 
   /* A transition callback changes state after the first tree was published. */

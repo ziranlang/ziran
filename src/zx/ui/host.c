@@ -1035,6 +1035,9 @@ int zx_ui_run(ZxRuntime *r) {
     if (event & PlatformResize) {
       zx_ui_resize(x, y);
     }
+    if ((event & PlatformVisibility) && r->window_state) {
+      r->window_state(r, x ? "background" : "active");
+    }
     if (event & PlatformExpose) {
       zx_ui_redraw();
     }

@@ -20,6 +20,7 @@ enum {
   PlatformWake = 8192,
   PlatformCompose = 16384,
   PlatformPictureClose = 32768,
+  PlatformVisibility = 262144, /* x is nonzero while hidden. */
 };
 
 enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };

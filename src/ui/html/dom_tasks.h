@@ -34,7 +34,8 @@ enum {
   HOST_REPORTING,
   HOST_RECT_KEY,
   HOST_QUERY_KEY,
-  HOST_VIEWPORTS
+  HOST_VIEWPORTS,
+  HOST_HIDDEN
 };
 
 static int error_taken(ZxRuntime *, Node *, ZxValue);

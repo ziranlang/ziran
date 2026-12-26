@@ -328,11 +328,11 @@ static int has_state(Atom one, Atom two, Atom three) {
 static void update_hidden(void) {
   int hidden = x11.unmapped || has_state(x11.wm_hidden, x11.wm_hidden, x11.wm_hidden);
   pthread_mutex_lock(&pump.lock);
-  int shown = pump.hidden && !hidden;
+  int changed = pump.hidden != hidden;
   pump.hidden = hidden;
   pthread_mutex_unlock(&pump.lock);
-  if (shown) {
-    emit(PlatformExpose, 0, 0, 0, NULL);
+  if (changed) {
+    emit(PlatformVisibility | (hidden ? 0 : PlatformExpose), hidden, 0, 0, NULL);
   }
 }
 

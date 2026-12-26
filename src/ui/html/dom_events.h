@@ -1,6 +1,9 @@
 /* Event properties hold ZX callbacks. Mark the dispatch path before entering
  * application code, since a callback may detach a subtree or trigger GC. */
 static int supports_handler(Node *node, const char *name) {
+  if (node->html.type == HTML_DOCUMENT && !strcmp(name, "onvisibilitychange")) {
+    return 1;
+  }
   if (token_in("onfullscreenchange onfullscreenerror", name)) {
     return 1;
   }

@@ -107,14 +107,14 @@ INFO = {
         "ECMA-402",
         "https://tc39.es/ecma402/#datetimeformat-objects",
         TS,
-        "Formatting, parts, ranges and option types. Examples cover selected locales.",
+        "Formatting, parts, ranges and option types for selected locales. The 13 part-type registry entries have declaration checks only.",
     ),
     "temporal": (
         "Temporal",
         "ECMAScript",
         "https://tc39.es/proposal-temporal/",
         TS,
-        "Plain and zoned dates, times, durations, instants and option types.",
+        "Plain dates, times, durations, instants and option types. Zoned examples cover UTC and numeric offsets. Temporal does not yet resolve transitions in named IANA zones.",
     ),
     "lua-time": (
         "Lua date and time",
@@ -152,11 +152,11 @@ INFO = {
         "Half-open interval lengths and elapsed time labels at second and minute boundaries.",
     ),
     "monotonic": (
-        "Monotonic clock",
+        "Monotonic and thread CPU clocks",
         "POSIX",
         "https://pubs.opengroup.org/onlinepubs/9799919799/functions/clock_gettime.html",
         "POSIX.1-2024",
-        "The Linux host clock must return nonnegative safe integer milliseconds, never go backwards and advance during a sleep.",
+        "The Linux host clock must return nonnegative safe integer milliseconds, never go backwards and advance during a sleep. A second probe resolves the calling thread’s CPU clock and checks that it can be read.",
     ),
     "date-fns": (
         "date-fns",
@@ -229,7 +229,7 @@ TOTALS = {
     "intervals": 14,
     "rfc3339": 46,
     "zoneinfo": 18,
-    "monotonic": 1,
+    "monotonic": 2,
 }
 STATES = {"pass": "Passed", "fail": "Failing", "untested": "Untested"}
 
@@ -256,6 +256,7 @@ def checked_results(data):
             "clock-host.c",
             "clock-host.h",
             "tests/clock.ts",
+            "tests/posix.ts",
         )
     }
     required.update(("tests/coverage/dates/run.py", "tests/coverage/dates/references.cjs"))

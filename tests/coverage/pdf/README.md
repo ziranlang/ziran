@@ -30,3 +30,12 @@ For an independent integration check, build `build/ziran-compile` and
 This compiles a TypeScript client with its own PDF resource into a ZX image
 and calls `readPage` through the Linux service. Its assertions earn no extra
 inventory credit.
+
+The Linux annotation checks require `libqpdf.so.30` for metadata and Poppler
+GLib ABI 8 for painting. Across 24 subtypes, the fixtures change one field
+at a time and compare decoded values, including original flags and PDF dates.
+Separate pixel comparisons vary normal appearance streams, selected states and
+optional content visibility. Highlight appearance forms include an explicit
+blend mode. These probes do not test interactive actions, attachment playback,
+3D model decoding, printing or an entire subtype's conformance. The ZX client
+also checks multiple annotations, Unicode text, border styles and empty pages.

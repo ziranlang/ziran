@@ -21,7 +21,11 @@ def main():
     env = dict(os.environ, ZIRAN_ROOT=str(ROOT), MAKEFLAGS='-j1')
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
-        (tmp / 'fixture.pdf').write_bytes(document('BT /F1 16 Tf 8 40 Td (First) Tj ET'))
+        notes = [b'<< /Type /Annot /Subtype /Text /Rect [10 10 30 30] /Contents <FEFF00430061006600E9> '
+                 b'/NM (review) /T (Ana) /Subj (Draft) /F 4 /CA 0.5 /C [0.5] /Border [0 0 2] >>',
+                 b'<< /Type /Annot /Subtype /Square /Rect [50 10 60 20] /BS << /W 3 >> /C [0 1 1 0] >>']
+        (tmp / 'fixture.pdf').write_bytes(document('BT /F1 16 Tf 8 40 Td (First) Tj ET',
+                                                 attributes='/Annots [8 0 R 9 0 R]', extra=notes))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -32,7 +36,14 @@ def main():
             assert page['count'] == 2 and page['width'] == width and page['height'] == height, output
             assert page['text'] == text and page['image']['mime'] == 'image/png', output
         assert first['image']['__ziranImage'] != second['image']['__ziranImage'], output
-        print('ZX PDF import, page dimensions, text, image replacement and out-of-range rejection passed')
+        assert first['annotationsComplete'] and second['annotationsComplete'], output
+        assert second['annotations'] == [], output
+        note, square = first['annotations']
+        assert note == dict(subtype='Text', rect=[10, 10, 30, 30], name='review', contents='Café',
+                            flags=4, author='Ana', subject='Draft', opacity=0.5, color='#808080',
+                            borderWidth=2, created='', modified=''), output
+        assert square['subtype'] == 'Square' and square['borderWidth'] == 3 and square['color'] == '#ff0000', output
+        print('ZX PDF import, page dimensions, text, annotations, image replacement and out-of-range rejection passed')
 
 
 if __name__ == '__main__':

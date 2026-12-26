@@ -15,16 +15,17 @@ MODULE = ROOT / 'modules/pdf'
 sys.path.insert(0, str(ROOT / 'scripts'))
 import coverage_validation as validation
 from operators import compare
+from annotations import compare_annotations
 
 
 def document(content, attributes='', compressed=False, *, resources='', extra=(), tree='',
-             kids='4 0 R 3 0 R', media='0 0 120 80', contents='5 0 R', base_font='Helvetica'):
+             kids='4 0 R 3 0 R', media='0 0 120 80', contents='5 0 R', base_font='Helvetica', catalog=''):
     def stream(data, encode=False):
         payload = zlib.compress(data) if encode else data
         filters = b' /Filter /FlateDecode' if encode else b''
         return b'<< /Length %d%s >>\nstream\n%s\nendstream' % (len(payload), filters, payload)
 
-    objects = [b'<< /Type /Catalog /Pages 2 0 R >>',
+    objects = [f'<< /Type /Catalog /Pages 2 0 R {catalog} >>'.encode(),
                (f'<< /Type /Pages /Count 2 /Kids [{kids}] /MediaBox [{media}] {tree} '
                 f'/Resources << /Font << /F1 7 0 R >> {resources} >> >>').encode(),
                b'<< /Type /Page /Parent 2 0 R /Contents 6 0 R /MediaBox [0 0 40 60] >>',
@@ -52,19 +53,22 @@ def execute(tmp):
                     HERE / 'probe.c', MODULE / 'reader.c', '-o', probe, *flags.split(), '-ldl', '-lm'], check=True)
     results = []
 
-    def read(data, page=0, edge=120):
+    def read(data, page=0, edge=120, annotations=False):
         output = subprocess.check_output([probe, str(page), str(edge)], input=data, timeout=10)
         if output == b'rejected':
             return None
         header, body = output.split(b'\n', 1)
         count, w, h, width, height, length = map(int, header.split())
-        text, pixels = body[:length], body[length:]
+        text = body[:length]
+        metadata, pixels = body[length:].split(b'\n', 1)
         if len(pixels) != width * height * 3:
             raise ValueError('Incomplete raster')
 
         def rgb(x, y):
             offset = 3 * (x + (height - 1 - y) * width)
             return pixels[offset:offset + 3].hex()
+        if annotations:
+            return json.loads(metadata), rgb
         return count, (w, h), (width, height), text.decode(), rgb
 
     def check(key, actual, expected):
@@ -119,6 +123,7 @@ def execute(tmp):
     for op, args in [('Tj', '(Hello)'), ('TJ', '[(He) 0 (llo)]'), ("'", '(Hello)'), ('"', '0 0 (Hello)')]:
         check('operator/' + op, read(document(f'BT /F1 12 Tf 14 TL 10 50 Td {args} {op} ET'))[3], 'Hello')
     compare(document, read, check)
+    compare_annotations(document, read, check)
     return results, {'probe': sha256(probe.read_bytes()).hexdigest()}
 
 
@@ -128,8 +133,8 @@ def git(folder, *args):
 
 def inputs():
     items = []
-    for folder, names in [(HERE, ['run.py', 'operators.py', 'refresh.py', 'inventory.json', 'probe.c']),
-                          (MODULE, ['reader.h', 'reader.c']), (ROOT / 'scripts', ['coverage_validation.py'])]:
+    for folder, names in [(HERE, ['run.py', 'annotations.py', 'operators.py', 'refresh.py', 'inventory.json', 'probe.c']),
+                          (MODULE, ['reader.h', 'reader.c', 'annotations.h']), (ROOT / 'scripts', ['coverage_validation.py'])]:
         for name in names:
             path = folder / name
             tracked = bool(git(folder, 'ls-files', '--', name))
@@ -169,8 +174,10 @@ def main():
                  features=[], results=results, summary=summary)
     validation.expand_inventory(suite)
     validation.validate_inventory(suite, inventory)
+    if results:
+        validation.validate_scores(suite)
     measured = dict(commit=git(ROOT, 'rev-parse', 'HEAD'), inputs=before, artifacts=artifacts,
-                    execution='Inventory only' if args.inventory_only else 'Native C99 PDF provider on Linux with Poppler GLib and Cairo',
+                    execution='Inventory only' if args.inventory_only else 'Native C99 PDF provider on Linux with Poppler GLib, Cairo and qpdf 12',
                     generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'))
     args.output.write_text(json.dumps({'pdf': dict(suite=suite, measurement=measured)}, indent=2) + '\n')
     print(summary)

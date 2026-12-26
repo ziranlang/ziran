@@ -20,6 +20,8 @@ void ui_glide_start(Glide *, double time, float density, float friction, int pla
 /* From one place to another in a fixed time, slow at both ends: a view that turns its
  * page. */
 void ui_glide_turn(Glide *, double time, int place, int end, int duration);
+/* Direction of the remaining motion, or zero if still or able to reverse. */
+int ui_glide_direction(const Glide *);
 /* Moves on to TIME. Returns whether it still runs. */
 int ui_glide_move(Glide *, double time);
 /* Where a glide with these values would end. */

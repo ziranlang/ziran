@@ -94,6 +94,12 @@ int main(int argc, char **argv) {
     double now = 1000;
     int place, end, step = 0, wrong = 0, last = start;
     ui_glide_start(&g, now, density, friction, start, speed, least, most, over);
+    int direction = ui_glide_direction(&g);
+    if (start >= least && start <= most && g.end > least && g.end < most &&
+        g.end != start && !direction) {
+      fprintf(stderr, "curve %d missed a one-way glide\n", cases);
+      wrong = 1;
+    }
     while ((end = fgetc(f)) == ' ') {
       if (fscanf(f, "%d", &place) != 1 || !g.running) {
         wrong = 1;
@@ -101,6 +107,10 @@ int main(int argc, char **argv) {
       }
       ui_glide_move(&g, now += 16);
       step++;
+      if ((direction > 0 && place < last) || (direction < 0 && place > last)) {
+        fprintf(stderr, "curve %d reversed after a one-way prediction\n", cases);
+        wrong = 1;
+      }
       if (g.place != place && !wrong) {
         printf("%g %g %d %d: %d after %d ms, Android %d\n", density, friction, start,
                speed, g.place, 16 * step, place);

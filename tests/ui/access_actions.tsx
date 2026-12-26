@@ -1,0 +1,67 @@
+import { useState } from "../../modules/react/index.c";
+import { AppRegistry, renderApplication, View } from "../../modules/react/native.c";
+
+function App() {
+  const [shared, setShared] = useState(false);
+  return (
+    <View>
+      <View
+        accessible
+        testID="actions"
+        style={{ height: 60 }}
+        accessibilityActions={
+          shared
+            ? [{ name: "pin" }]
+            : [
+                { name: "activate" },
+                { name: "longpress" },
+                { name: "increment" },
+                { name: "decrement" },
+                { name: "expand" },
+                { name: "collapse" },
+                { name: "pin", label: "Épingler" },
+                { name: "share", label: "Share" }
+              ]
+        }
+        onAccessibilityAction={(event) => {
+          console.log(event.nativeEvent.actionName);
+          if (event.nativeEvent.actionName === "share") {
+            setShared(true);
+          }
+        }}
+      />
+      <View
+        accessible
+        testID="disabled"
+        style={{ height: 60 }}
+        accessibilityState={{ disabled: true }}
+        accessibilityActions={[{ name: "activate" }]}
+        onAccessibilityAction={() => console.log("unexpected")}
+      />
+      <View
+        accessible
+        testID="plain"
+        style={{ height: 60 }}
+        onAccessibilityAction={() => console.log("unexpected")}
+      />
+      <View
+        accessible
+        testID="silent"
+        style={{ height: 40 }}
+        accessibilityActions={[{ name: "activate" }]}
+      />
+      <View
+        accessible
+        testID="adjustable"
+        accessibilityRole="adjustable"
+        style={{ height: 40 }}
+        accessibilityActions={[{ name: "increment" }]}
+        onAccessibilityAction={(event) => console.log(event.nativeEvent.actionName)}
+      />
+    </View>
+  );
+}
+
+AppRegistry.registerComponent("Actions", () => App);
+AppRegistry.runApplication("Actions", { rootTag: 1 });
+export default () => <window title="Actions">{renderApplication(1)}</window>;

@@ -311,6 +311,7 @@ static const ZxUiField binding_events[] = {
     {"onKeyDown", offsetof(Node, key_event)},
     {"onDocumentKeyDown", offsetof(Node, document_key_event)},
     {"onClickOutside", offsetof(Node, outside_event)},
+    {"accessibilityActions", offsetof(Node, access_actions)},
     {"onCancel", offsetof(Node, cancel_event)},
     {"onDismiss", offsetof(Node, dismiss_event)},
     {"onInput", offsetof(Node, input_event)},
@@ -328,7 +329,10 @@ static int scene_events(Node *node, int index, ZxValue props) {
   for (size_t i = 0; i < sizeof binding_events / sizeof *binding_events; i++) {
     int slot = *(int *)((char *)node + binding_events[i].key);
     ZxValue handler = zx_ui_get(props, binding_events[i].name);
-    if ((handler.type == ZX_FUNCTION) != (slot != EVENT_ENTRY)) {
+    int present = binding_events[i].key == offsetof(Node, access_actions)
+                      ? handler.type == ZX_OBJECT
+                      : handler.type == ZX_FUNCTION;
+    if (present != (slot != EVENT_ENTRY)) {
       return 0;
     }
     if (slot != EVENT_ENTRY) {
@@ -904,6 +908,7 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
                      &node->key_event,
                      &node->document_key_event,
                      &node->outside_event,
+                     &node->access_actions,
                      &node->submit_event,
                      &node->toggle_event,
                      &node->cancel_event,

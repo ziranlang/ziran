@@ -94,6 +94,24 @@ def main():
         )
         assert {"os_scalar_time", "os_scalar_date", "os_date_field"} <= linked
         assert not {"os_prepare", "os_field", "arith_entry", "os_set"} & linked
+        linked = check(
+            work,
+            "civil.lua",
+            'print(os.time{year=2001,month=3,day=1}-os.time{year=2001,month=2,day=28}, '
+            'os.time{day=1,year=1971,month=1,hour=0})',
+            "86400\t31536000\n",
+        )
+        assert "os_civil_time" in linked
+        assert not {"os_mktime", "os_init_host", "format_number"} & linked
+        linked = check(
+            work,
+            "date_type.lua",
+            'print(type(os.date("!%Y",1e18)),type(os.date()),type(os.date("!%%s",0)))',
+            "nil\tstring\tstring\n",
+        )
+        assert "os_date_type" in linked and "os_conversion" not in linked
+        linked = check(work, "zone.lua", 'print(os.date("!%Z",0))', "GMT\n")
+        assert "os_zone_date" in linked
         check(
             work,
             "nil.lua",

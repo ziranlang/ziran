@@ -667,9 +667,18 @@ try {
       "suppressed",
       "12900,61,start,1,992",
       "22900,64",
-      "23000,61,start,1,992"
+      "23000,61,start,1,992",
+      "rejected",
+      "23200,66,resume",
+      "suppressed",
+      "23400,61,start,1,992"
     ];
-    const expected = [...packets, ...stream].join("\n") + "\n";
+    const battery = [
+      -1,
+      -1,
+      ...Array.from({ length: 256 }, (_, i) => (i <= 100 ? i : -1))
+    ];
+    const expected = [...packets, ...stream, ...battery].join("\n") + "\n";
     run("javac", ["--release", "21", "-d", classes, file]);
     const reference = run("java", ["-cp", classes, "BleHeartRate"]);
     if (reference !== expected) {
@@ -680,10 +689,11 @@ try {
       characteristic: "0x2A37",
       cases: packets.length,
       streamSteps: stream.length,
+      batteryLevel: { characteristic: "0x2A19", cases: battery.length },
       sha256: createHash("sha256").update(fs.readFileSync(file)).digest("hex")
     };
     console.log(
-      `BLE Heart Rate Measurement: ${heartRate.cases} packets and ${heartRate.streamSteps} stream steps passed`
+      `BLE Heart Rate Measurement: ${heartRate.cases} packets, ${heartRate.streamSteps} stream steps and ${battery.length} battery cases passed`
     );
   }
   if (run("sha256sum", [jar]).split(" ")[0] !== pin.sha256) {

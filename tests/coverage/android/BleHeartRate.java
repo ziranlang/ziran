@@ -43,21 +43,33 @@ public class BleHeartRate {
         return result;
     }
 
-    // Track the last accepted elapsed time and whether a new RR run must start.
+    // Battery Level (0x2A19) is a single percentage, including a genuine 0%.
+    static int battery(byte[] packet) {
+        if (packet.length != 1)
+            return -1;
+        int level = packet[0] & 255;
+        return level <= 100 ? level : -1;
+    }
+
+    // State: last accepted elapsed time, RR interruption, contact interruption.
     // A suppressed BPM-only reading still breaks continuity, as does contact loss.
     static String record(int[] state, int elapsed, byte[] packet) {
         int offset = rrOffset(packet);
         boolean gap = state[1] != 0;
         state[1] = 1;
+        if (offset < 0)
+            state[2] = 1;
         if (offset < 0 || elapsed <= state[0])
             return "rejected";
         int count = (packet.length - offset) / 2;
-        if (count == 0 && elapsed - state[0] < 10000)
+        boolean resumed = state[2] != 0 && state[0] >= 0;
+        if (!resumed && count == 0 && elapsed - state[0] < 10000)
             return "suppressed";
         state[0] = elapsed;
+        state[2] = 0;
         String row = elapsed + "," + bpm(packet);
         if (count == 0)
-            return row;
+            return resumed ? row + ",resume" : row;
         state[1] = 0;
         row = row + (gap ? ",start," : ",rr,") + count;
         for (int i = offset; i < packet.length; i += 2) {
@@ -67,7 +79,7 @@ public class BleHeartRate {
     }
 
     static void stream() {
-        int[] state = new int[] {-10000, 1};
+        int[] state = new int[] {-10000, 1, 1};
         byte[] reading = new byte[] {16, 61, -32, 3};
         System.out.println(record(state, 0, reading));
         System.out.println(
@@ -80,6 +92,10 @@ public class BleHeartRate {
         System.out.println(record(state, 12900, reading));
         System.out.println(record(state, 22900, new byte[] {0, 64}));
         System.out.println(record(state, 23000, reading));
+        System.out.println(record(state, 23100, new byte[] {4, 64}));
+        System.out.println(record(state, 23200, new byte[] {0, 66}));
+        System.out.println(record(state, 23300, new byte[] {0, 67}));
+        System.out.println(record(state, 23400, reading));
     }
 
     public static void main(String[] args) {
@@ -103,5 +119,10 @@ public class BleHeartRate {
         System.out.println(decode(new byte[] {16, 60, 0, 4, 1}));
         System.out.println(decode(new byte[] {0, 60, 0, 4}));
         stream();
+        System.out.println(battery(new byte[] {}));
+        System.out.println(battery(new byte[] {50, 0}));
+        for (int i = 0; i < 256; i++) {
+            System.out.println(battery(new byte[] {(byte)i}));
+        }
     }
 }

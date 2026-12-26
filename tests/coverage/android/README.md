@@ -185,8 +185,11 @@ wide readings, optional energy, multiple intervals, and rejected packets. Sleep
 excludes lost contact, reserved flags and readings outside 1–300 BPM. A sequence of
 notifications also checks Sleep’s elapsed-time rows, oldest-first RR ticks, the
 ten-second limit for BPM-only samples, and continuity after lost contact, repeated
-timestamps and suppressed samples. The report separates packet cases and stream
-steps from SDK credit. These host checks do not test radio access, scanning, GATT
+timestamps and suppressed samples. Following contact loss, the first valid
+BPM-only sample starts a new chart segment even inside the ten-second window.
+Battery Level (0x2A19) checks all 256 single-byte values and rejects missing
+and extra bytes. The report separates packet, battery and stream cases from
+SDK credit. These host checks do not test radio access, scanning, GATT
 callbacks, storage or an installed app.
 
 Add `--moto` to the focused Bluetooth command for a separate API 28 comparison.

@@ -1,0 +1,33 @@
+{
+  "cuda_tools": {
+    "nvcc": null,
+    "nvidia-smi": null
+  },
+  "nvidia_device_nodes": [],
+  "drm": [
+    {
+      "render": "/dev/dri/renderD128",
+      "vendor": "0x1002",
+      "device": "0x67df",
+      "mode": "0660",
+      "access_read_write": true
+    },
+    {
+      "render": "/dev/dri/renderD129",
+      "vendor": "0x1002",
+      "device": "0x13c0",
+      "mode": "0660",
+      "access_read_write": true
+    }
+  ],
+  "vulkaninfo_status": 1,
+  "vulkaninfo_diagnostic": "RADV could not open /dev/dri/renderD129 or /dev/dri/renderD128: Permission denied (VK_ERROR_INCOMPATIBLE_DRIVER); vkEnumeratePhysicalDevices failed with ERROR_INITIALIZATION_FAILED.",
+  "receipts": [
+    "4aab69e89b783103bd52a8bb9e9b6ed1ec91",
+    "e9e031de4465d2e472a377d3a8e11b88c00c",
+    "ba2b38491b958aae722331653b2fb7be949b",
+    "8c39a9860e8da43b82d9c6f3f63a6e5a5908"
+  ],
+  "registered_gpu_tools_found": false,
+  "note": "Read-only inventory and failed hardware probe. No GPU timings or compiler GPU execution."
+}

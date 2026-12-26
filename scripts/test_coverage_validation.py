@@ -381,6 +381,34 @@ class CoverageEvidenceTest(unittest.TestCase):
             self.assertFalse(evidence.archived_toolchain(suite, capture, current), item['path'])
             item['sha256'] = old
 
+    def test_archived_python_launcher_requires_exact_historical_hash(self):
+        revision = site.git('rev-parse', 'HEAD')
+        paths = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py', 'ziran',
+                 'tests/zx-image/web_browser.mjs', 'tests/coverage/python/cases.ts', 'tests/coverage/web-engine.ts']
+        inputs = [dict(path=p, sha256=hashlib.sha256((site.git('show', f'{revision}:{p}') + '\n').encode()).hexdigest())
+                  for p in paths]
+        capture = dict(suite='python', commit=revision, inputs=inputs)
+        keys = {'compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers',
+                'zx-http.so', 'web_worker', 'web_module', 'web_wasm'}
+        measurement = dict(capture=capture, imports_stable=True, artifacts_stable=True,
+                           validated_before_and_after_freeze=True, artifacts={key: '0' * 64 for key in keys})
+        suite = dict(name='python', measurement=measurement, results=[dict(feature='builtin.input')])
+
+        def sign():
+            measurement['capture_sha256'] = hashlib.sha256(json.dumps(capture, separators=(',', ':')).encode()).hexdigest()
+
+        sign()
+        current = dict(capture, inputs=[dict(item) for item in inputs])
+        current['inputs'][2]['sha256'] = '1' * 64
+        self.assertTrue(evidence.archived_toolchain(suite, capture, current))
+        self.assertFalse(evidence.same_frozen_inputs(suite, capture, current))
+        for item in inputs[2:]:
+            old = item['sha256']
+            item['sha256'] = '2' * 64
+            sign()
+            self.assertFalse(evidence.archived_toolchain(suite, capture, current), item['path'])
+            item['sha256'] = old
+
     def test_archive_keeps_case_and_module_checks(self):
         suite = site.read_snapshot('ip')['ip']
         baseline = site.validated_capture(suite)

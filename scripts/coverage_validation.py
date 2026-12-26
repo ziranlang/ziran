@@ -358,7 +358,15 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
         artifacts = suite['measurement']['artifacts']
         if not {'web_worker', 'web_module', 'web_wasm'} <= artifacts.keys():
             return False
-        for path in ('tests/coverage/freeze.ts', 'scripts/site_coverage.py'):
+        harness = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py']
+        # The Python workers invoke the frozen compiler and runner directly.
+        # The checkout launcher is build tooling. Retain its exact Git hash
+        # alongside the harness, never the hash of an uncommitted launcher.
+        if suite['name'] == 'python':
+            if not any(item['path'] == 'ziran' for item in current['inputs']):
+                return False
+            harness.append('ziran')
+        for path in harness:
             source = subprocess.check_output(['git', 'cat-file', 'blob', revisions[0] + ':' + path], cwd=ROOT)
             pinned[path] = sha256(source).hexdigest()
     # Compiler, runner and web artifacts were hashed before and after use.

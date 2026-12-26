@@ -23,9 +23,7 @@
 - Android decodes neighboring carousel layers off the UI thread and prioritizes them over speculative icons.
 - Word text preserves special hyphens and positional tabs and omits hidden runs. PowerPoint text includes explicit character bullets. Both readers expose explicit formatting and chart properties.
 - Large documents use less memory when opened and saved on Android and Linux.
-
 - A prepared page warms its pictures on the graphics card before anyone shows it, so the first frame does not wait for shaders and uploads.
-
 - Mobile web apps can take photos without switching away from the browser.
 - Android apps can import 10- and 12-bit HEIC photos offline on older phones.
 - Windows apps scroll in the correct wheel direction, commit memory as content grows and release scene tables on close.
@@ -48,7 +46,7 @@
 - Native C calls through functions, pointers and sorting callbacks run faster.
 - Rebuild older images for the new language adapters and shared public type tables.
 - Windowless apps can use timers and storage. Unresolvable waits and failed async entry points report errors.
-- Builds detect changed sources, share package files and check generated declarations for lost type information.
+- Native builds check shared headers once per pass. Builds share package files and check generated declarations for lost type information.
 
 ## [0.11.0] - 2026-12-13
 

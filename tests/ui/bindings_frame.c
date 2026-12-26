@@ -100,12 +100,13 @@ void *__wrap_realloc(void *pointer, size_t size) {
 }
 
 void zx_view_prepare(ZxRuntime *);
-static unsigned collections, root_calls;
+static unsigned collections, root_calls, id_reads;
 static double clicked;
 
 static ZxValue collect(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   assert(n == 1);
+  id_reads += zx_ui_key_is(args[0], "after");
   zx_collect(r);
   collections++;
   return args[0];
@@ -283,9 +284,12 @@ int main(int argc, char **argv) {
     rotate_pages(&r);
     goto cleanup;
   }
+  /* The renderer and accessibility read the same ID during each build. */
+  assert(id_reads == 1 && node("after"));
   /* Compare two disjoint mounts with an ordinary rebuild. Force a collection
    * inside a producer while the release result is live. */
   zx_ui_tree_refresh();
+  assert(id_reads == 2 && node("after"));
   ZxValue ids = zx_array(&r, NULL, 0);
   ZxRoots guard = {r.roots, &ids, 1};
   r.roots = &guard;

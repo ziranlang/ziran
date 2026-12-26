@@ -101,6 +101,21 @@ assert os.path.join('a', 'b') == 'a/b'
             'stdlib.io.BytesIO', 'stdlib.io.BytesIO.write', 'stdlib.os.path.join',
             'stdlib.statistics.mean'])
 
+    def test_public_path_class_requires_concrete_receiver(self):
+        source = """
+from pathlib import PurePosixPath
+
+class Custom(PurePosixPath):
+    pass
+
+plain = PurePosixPath('src')
+plain.joinpath('app.py')
+other = Custom('src')
+other.with_suffix('.txt')
+"""
+        self.assertEqual(observe(source, 'paths.py', '@stdlib'), [
+            'stdlib.pathlib.PurePosixPath', 'stdlib.pathlib.PurePosixPath.joinpath'])
+
     def test_no_credit_for_shadowed_modules_or_lookalikes(self):
         source = '''
 import statistics as stats

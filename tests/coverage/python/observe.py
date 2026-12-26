@@ -69,9 +69,9 @@ def library_call(frame, path, imports, function, first):
         first, function = function.__self__, function.__func__
     cls = type(value)
     module = cls.__module__
-    # CPython publishes _io stream classes under io. Require the public binding below.
-    if module == '_io':
-        module = 'io'
+    # Resolve CPython's private implementation modules only when the public
+    # package exports the very same concrete class (checked below).
+    module = {'_io': 'io', 'pathlib._local': 'pathlib'}.get(module, module)
     namespace = sys.modules.get(module)
     if (module.split('.')[0] not in sys.stdlib_module_names or not isinstance(namespace, ModuleType)
             or vars(namespace).get(cls.__name__) is not cls):

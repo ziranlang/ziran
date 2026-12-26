@@ -1,55 +1,14 @@
 #include "glide.h"
+#include "glide_samples.h"
 #include <math.h>
 #include <stdlib.h>
 
 enum { GLIDING, SPRINGING, BOUNCING, TURNING };
 
-#define SAMPLES 100
-#define BEND 0.35f
 #define GRAVITY 2000.0f
-
-static float places[SAMPLES + 1], times[SAMPLES + 1];
 
 static float slowing_rate(void) {
   return (float)(log(0.78) / log(0.9));
-}
-
-/* The place along a curve from 0 to 1 for a part of its time, and the reverse. */
-static void sample(void) {
-  float low_time = 0, low_place = 0;
-  for (int i = 0; i < SAMPLES; i++) {
-    float part = (float)i / SAMPLES, high = 1, x, bend, found;
-    for (;;) {
-      x = low_time + (high - low_time) / 2;
-      bend = 3 * x * (1 - x);
-      found = bend * ((1 - x) * (0.5f * BEND) + x * (1 - (1 - BEND))) + x * x * x;
-      if (fabs(found - part) < 1E-5) {
-        break;
-      }
-      if (found > part) {
-        high = x;
-      } else {
-        low_time = x;
-      }
-    }
-    places[i] = bend * ((1 - x) * 0.5f + x) + x * x * x;
-    high = 1;
-    for (;;) {
-      x = low_place + (high - low_place) / 2;
-      bend = 3 * x * (1 - x);
-      found = bend * ((1 - x) * 0.5f + x) + x * x * x;
-      if (fabs(found - part) < 1E-5) {
-        break;
-      }
-      if (found > part) {
-        high = x;
-      } else {
-        low_place = x;
-      }
-    }
-    times[i] = bend * ((1 - x) * (0.5f * BEND) + x * (1 - (1 - BEND))) + x * x * x;
-  }
-  places[SAMPLES] = times[SAMPLES] = 1;
 }
 
 static double level(const Glide *g, int speed) {
@@ -155,9 +114,6 @@ static void glide(Glide *g, int start, int speed, int least, int most) {
 
 void ui_glide_start(Glide *g, double time, float density, float friction, int place,
                     int speed, int least, int most, int over) {
-  if (!times[SAMPLES]) {
-    sample();
-  }
   *g = (Glide){.since = floor(time), .friction = friction, .over = over};
   /* Gravity in inches of 160 layout pixels, and a factor that Android's authors tuned
    * by hand. */

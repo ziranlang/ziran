@@ -336,6 +336,7 @@ def reader_cases(name):
 
     yield from visibility_cases(inline, blocks)
     yield from structure_cases(name, blocks)
+    yield from table_cases(name, blocks)
 
 
 def visibility_cases(inline, blocks):
@@ -421,6 +422,41 @@ def structure_cases(name, blocks):
                         f'<t:p>{n} body</t:p></d:text-box></d:frame></d:page>' for n in ('Z', 'B'))
         yield ('schema.rng/draw-text-box/element:draw:text-box', 'box-on-each-slide', package(name, pages, pages=True),
                [(2, 0, 'Z'), (0, 0, 'Z body'), (2, 0, 'B'), (0, 0, 'B body')])
+
+
+def table_cases(name, blocks):
+    def table(rows):
+        return ('<a:table a:name="Report"><a:table-column a:number-columns-repeated="3"/>'
+                + rows + '</a:table>')
+
+    def row(label):
+        return f'<a:table-row><a:table-cell><t:p>{label}</t:p></a:table-cell></a:table-row>'
+
+    cell_key = 'table-table-cell-attlist/attribute:table:number-columns-repeated'
+    row_key = 'table-table-row-attlist/attribute:table:number-rows-repeated'
+    repeat = ('<a:table-row a:number-rows-repeated="2"><a:table-cell a:number-columns-repeated="2">'
+              '<t:p>A</t:p><t:p>B</t:p></a:table-cell><a:table-cell><t:p>C</t:p></a:table-cell></a:table-row>')
+    yield blocks(row_key, 'repeat-complete-row', table(row('First') + repeat + row('Last')),
+                 ['First', 'A', 'B', 'A', 'B', 'C', 'A', 'B', 'A', 'B', 'C', 'Last'])
+    yield blocks(cell_key, 'repeat-multiple-paragraphs', table(repeat.replace('rows-repeated="2"', 'rows-repeated="1"')),
+                 ['A', 'B', 'A', 'B', 'C'])
+    for feature, token in [(cell_key, 'columns-repeated'), (row_key, 'rows-repeated')]:
+        for count in ('0', '-1', '999999999', '3.5'):
+            body = table(row('Prior') + repeat.replace(token + '="2"', f'{token}="{count}"'))
+            yield 'schema.rng/' + feature, 'invalid-' + count, package(name, body), None
+    yield blocks('table-table-row-group-attlist/attribute:table:display', 'collapsed-group',
+                 table('<a:table-row-group a:display="false">' + row('Hidden') + '</a:table-row-group>' + row('Shown')), ['Shown'])
+    yield blocks('table-table-row-group/element:table:table-row-group', 'nested-visible-groups',
+                 table('<a:table-row-group>' + row('Outer') + '<a:table-row-group>' + row('Inner') +
+                       '</a:table-row-group>' + row('End') + '</a:table-row-group>'), ['Outer', 'Inner', 'End'])
+    yield blocks('table-table-header-rows/element:table:table-header-rows', 'header-before-data',
+                 table('<a:table-header-rows>' + row('Header') + '</a:table-header-rows>' + row('Data')), ['Header', 'Data'])
+    yield blocks('table-table-rows/element:table:table-rows', 'rows-container',
+                 table('<a:table-rows>' + row('First') + row('Second') + '</a:table-rows>'), ['First', 'Second'])
+    yield blocks('table-covered-table-cell/element:table:covered-table-cell', 'merged-cell',
+                 table('<a:table-row><a:table-cell a:number-columns-spanned="2"><t:p>Merged</t:p></a:table-cell>'
+                       '<a:covered-table-cell><t:p>Old value</t:p></a:covered-table-cell>'
+                       '<a:table-cell><t:p>End</t:p></a:table-cell></a:table-row>'), ['Merged', 'End'])
 
 
 if __name__ == '__main__':

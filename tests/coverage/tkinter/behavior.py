@@ -1365,3 +1365,83 @@ def misc_methods():
 
 
 misc_methods()
+
+
+def entry_widgets():
+    root = tk.Tk()
+    root.geometry('250x120+25+25')
+    for kind, factory in [('Spinbox', tk.Spinbox), ('tkinter.ttk.Entry', ttk.Entry),
+                          ('tkinter.ttk.Combobox', ttk.Combobox),
+                          ('tkinter.ttk.Spinbox', ttk.Spinbox)]:
+        def check(name, value):
+            print(kind + '.' + name, value)
+
+        w = factory(root, width=8)
+        w.pack()
+        w.update()
+        if kind == 'Spinbox':
+            w.configure(from_=1, to=12)
+            check('invoke', (w.invoke('buttonup'), w.get()))
+            check('identify', w.identify(3, 4))
+        elif kind == 'tkinter.ttk.Combobox':
+            w.configure(values=('red', 'green', 'blue'))
+            w.current(1)
+            check('current', (w.current(), w.get()))
+            w.set('blue')
+            check('set', (w.current(), w.get()))
+        elif kind == 'tkinter.ttk.Spinbox':
+            w.set('72')
+            check('set', w.get())
+        w.delete(0, 'end')
+        w.insert(0, 'abcdef0123456789' * 4)
+        check('insert', w.get())
+        w.delete(3, 5)
+        check('delete', w.get())
+        check('get', w.get())
+        w.icursor(4)
+        check('icursor', w.index('insert'))
+        check('index', w.index('end'))
+        if kind != 'Spinbox':
+            check('validate', w.validate())
+        w.selection_range(1, 4)
+        check('selection_range', w.index('sel.last'))
+        check('selection_present', w.selection_present())
+        if kind == 'Spinbox':
+            check('selection_element', w.selection_element())
+            check('selection', (w.selection('clear'), w.selection_present()))
+        # Some ttk versions reject the inherited Entry selection and scan
+        # subcommands. Compare Tcl's actual diagnostic along with widget state.
+        def change(name, operation, index):
+            try:
+                value = operation(index)
+                check(name, (value, w.selection_present(), w.xview()))
+            except tk.TclError as error:
+                check(name, ('TclError', str(error)))
+
+        change('selection_from', w.selection_from, 2)
+        change('selection_to', w.selection_to, 6)
+        change('selection_adjust', w.selection_adjust, 7)
+        w.selection_clear()
+        if kind != 'Spinbox':
+            w.select_range(2, 5)
+            check('select_range', w.index('sel.last'))
+            check('select_present', w.select_present())
+            change('select_from', w.select_from, 1)
+            change('select_to', w.select_to, 4)
+            change('select_adjust', w.select_adjust, 5)
+            w.select_clear()
+            check('select_clear', w.select_present())
+        else:
+            check('scan', w.scan('mark', 4))
+        check('xview', w.xview())
+        w.xview_moveto(0.5)
+        check('xview_moveto', w.xview())
+        w.xview_scroll(-1, 'units')
+        check('xview_scroll', w.xview())
+        change('scan_mark', w.scan_mark, 7)
+        change('scan_dragto', w.scan_dragto, 3)
+        w.destroy()
+    root.destroy()
+
+
+entry_widgets()

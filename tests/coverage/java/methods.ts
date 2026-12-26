@@ -91,6 +91,14 @@ import { swingResources } from "./swingResources.ts";
 import { swingChoosers } from "./swingChoosers.ts";
 import { dateFormats } from "./dateFormats.ts";
 import { jmxValues } from "./jmxValues.ts";
+import { printMedia } from "./printMedia.ts";
+import { characters } from "./characters.ts";
+import { imageStreams } from "./imageStreams.ts";
+import { beansMore } from "./beansMore.ts";
+import { stringRegex } from "./stringRegex.ts";
+import { swingEditing } from "./swingEditing.ts";
+import { swingStyles } from "./swingStyles.ts";
+import { swingGeometry } from "./swingGeometry.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -570,5 +578,13 @@ methods.push(
   ...swingChoosers,
   ...dateFormats,
   ...jmxValues,
+  ...printMedia,
+  ...characters,
+  ...imageStreams,
+  ...beansMore,
+  ...stringRegex,
+  ...swingEditing,
+  ...swingStyles,
+  ...swingGeometry,
   ...splitting
 );

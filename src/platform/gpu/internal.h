@@ -6,6 +6,7 @@
 #define GPU_MAX_GROUPS 32
 #define GPU_ATLAS_EDGE 1024
 #define GPU_ATLAS_ITEM 256
+#define GPU_THUMBNAIL_PIXELS 16384
 
 typedef struct {
   float inverse[6], box[4], radius, kind;

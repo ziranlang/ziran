@@ -89,7 +89,7 @@ typedef struct {
 enum { HISTORY = 4, KEPT = 64 };
 
 /* At most one MiB of RGBA storage, only while more images await upload. */
-enum { SPARES = 16, SPARE_PIXELS = 16384 };
+enum { SPARES = 16 };
 
 typedef struct {
   float bounds[4];
@@ -792,7 +792,7 @@ static void hold(GpuRenderer *r, Texture *t, Retired *batch) {
  * use different formats or sampling rules. */
 static int can_recycle(const Texture *t, const GpuImage *image) {
   return image && image->renewable && !image->fragment && !t->mask &&
-         (size_t)t->width * t->height <= SPARE_PIXELS;
+         (size_t)t->width * t->height <= GPU_THUMBNAIL_PIXELS;
 }
 
 /* A live picture keeps its texture. Once its last reference is gone, detach

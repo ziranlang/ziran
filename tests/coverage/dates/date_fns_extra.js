@@ -149,3 +149,57 @@ check("setDefaultOptions", fns.setDefaultOptions({ weekStartsOn: 1 }));
 check("getDefaultOptions", fns.getDefaultOptions().weekStartsOn);
 fns.setDefaultOptions({ weekStartsOn: undefined });
 check("getDefaultOptions", fns.getDefaultOptions().weekStartsOn);
+const stamp = new Date("2024-02-29T17:08:09.123Z");
+for (const format of ["basic", "extended"]) {
+  for (const representation of ["date", "time", "complete"]) {
+    check("formatISO", fns.formatISO(stamp, { format, representation }));
+    check("formatISO9075", fns.formatISO9075(stamp, { format, representation }));
+  }
+}
+for (const fractionDigits of [0, 1, 2, 3]) {
+  check("formatRFC3339", fns.formatRFC3339(stamp, { fractionDigits }));
+}
+check("formatRFC7231", fns.formatRFC7231(stamp));
+const span = { years: 2, months: 0, days: 1, hours: 5, seconds: 34 };
+check("formatISODuration", fns.formatISODuration(span));
+check("formatDuration", fns.formatDuration(span));
+check(
+  "formatDuration",
+  fns.formatDuration(span, {
+    zero: true,
+    format: ["days", "months", "hours"],
+    delimiter: ", "
+  })
+);
+check(
+  "intlFormat",
+  fns.intlFormat(
+    stamp,
+    { year: "numeric", month: "long", day: "numeric" },
+    { locale: "en-US" }
+  )
+);
+for (const seconds of [
+  -40000000, -8640000, -604800, -86400, -30, 0, 9, 30, 90, 1800, 3600, 86400, 432000,
+  40000000
+]) {
+  const later = new Date(stamp.getTime() + seconds * 1000);
+  check("formatRelative", fns.formatRelative(later, stamp));
+  check(
+    "formatDistance",
+    fns.formatDistance(later, stamp, { addSuffix: true, includeSeconds: true })
+  );
+  check("formatDistanceStrict", fns.formatDistanceStrict(later, stamp));
+  check(
+    "intlFormatDistance",
+    fns.intlFormatDistance(later, stamp, { locale: "en-US" })
+  );
+}
+check(
+  "formatDistanceToNow",
+  fns.formatDistanceToNow(new Date(Date.now() - 7200000), { addSuffix: true })
+);
+check(
+  "formatDistanceToNowStrict",
+  fns.formatDistanceToNowStrict(new Date(Date.now() + 7200000))
+);

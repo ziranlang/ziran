@@ -3,6 +3,7 @@ import contextlib
 import errno
 import fcntl
 import os
+import select
 import subprocess
 import tempfile
 from pathlib import Path
@@ -45,6 +46,49 @@ def exercise(local, data, seal, expected, count=1):
               'image PSS', sum(r['image']['Pss'] for r in rows))
 
 
+def alias_and_invalid_original():
+    with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
+        alias = Path(tmp)/'guest.zx'
+        alias.symlink_to(GUEST)
+        st = GUEST.stat()
+        children = []
+        for path in (GUEST, alias):
+            with path.open('rb') as stream:
+                fd = stream.fileno()
+                assert os.path.samestat(os.fstat(fd), st)
+                child = stack.enter_context(subprocess.Popen(
+                    [ROOT/'build/memory-resident', str(fd), 'borrowed', '1'],
+                    pass_fds=(fd,), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True))
+                children.append(child)
+                assert select.select([child.stdout], [], [], 10)[0]
+        rows = [sample(child, st) for child in children]
+        assert all(r['image']['Shared_Clean'] > 0 for r in rows)
+        print('alias shared clean KiB', [r['image']['Shared_Clean'] for r in rows],
+              'combined image PSS KiB', sum(r['image']['Pss'] for r in rows))
+
+        # An offer cannot repair a truncated local header. Even a sealed,
+        # byte-identical match must pass the ordinary reader before use.
+        with GUEST.open('rb') as header:
+            broken = header.read(4)
+        alias.unlink()
+        alias.write_bytes(broken)
+        for payload, expected in ((GUEST.read_bytes(), 'private'), (broken, 'adopted')):
+            with alias.open('rb') as original, os.fdopen(os.memfd_create(
+                    'zx-control', os.MFD_ALLOW_SEALING | os.MFD_CLOEXEC), 'wb', buffering=0) as offer:
+                assert offer.write(payload) == len(payload)
+                fcntl.fcntl(offer, fcntl.F_ADD_SEALS, SEALS)
+                fds = original.fileno(), offer.fileno()
+                run = subprocess.run([ROOT/'build/memory-resident', str(fds[0]), 'borrowed',
+                                      '1', str(fds[1])], pass_fds=fds, capture_output=True,
+                                     text=True, timeout=10, stdin=subprocess.DEVNULL)
+                assert run.returncode == 1 and run.stdout.strip() == expected and run.stderr
+                print('invalid original refused', expected, run.stderr.strip())
+        for child in reversed(children):
+            child.stdin.write('\n')
+            child.stdin.flush()
+            assert child.wait(timeout=10) == 0
+
+
 def replace_while_live():
     # Two separately built artifacts, no package writes. Swap a test-local name.
     with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
@@ -74,6 +118,9 @@ def replace_while_live():
 
 
 if __name__ == '__main__':
+    if not __debug__:
+        raise RuntimeError('enable assertions')
+    alias_and_invalid_original()
     replace_while_live()
     with GUEST.open('rb') as local:
         data = local.read()

@@ -86,7 +86,16 @@ async (a: Promise<number>[]) { let last = null; for (const p of a) { const x = a
 (n: number) { let v; v = 1; for (; n > 0; v = "x") { v * 2; n--; continue; } }'''
 
 # Switches, and tests of an assignment.
-BRANCHES = r'''(flag: boolean): number { if (flag) return 1; }
+BRANCHES = r'''() { const o = Object.freeze({x: 1}); o.x = 2; }
+(o: {x: number}) { const view = Object.freeze(o); view.x = 2; }
+(a: number[]) { const view = Object.freeze(a); view[0] = 1; }
+(o: {x: number}) { const view = Object.freeze(o); o.x = 2; return view.x; }
+() { const view = Object.freeze({child: {x: 1}}); view.child.x = 2; }
+(a: number[]) { const view = Object.freeze(a); a[0] = 1; return view[0]; }
+() { const obj = Object.seal({x: 1}); obj.x = 2; }
+() { const fn = Object.freeze((v: number) => v + 1); return fn(1); }
+() { const n: number = Object.freeze(1); return n; }
+(flag: boolean): number { if (flag) return 1; }
 async (flag: boolean): Promise<number> { if (flag) return 1; }
 (flag: boolean): number | undefined { if (flag) return 1; }
 (flag: boolean): unknown { if (flag) return 1; }

@@ -111,6 +111,8 @@ def prepare(scratch, work, report):
         run.assemble_runtime(tree, player, True, log, compiler)
     finally:
         shutil.rmtree(phase_cache)
+    run.provider_config(tree)
+    verify_file(work / 'providers.json', love['providers.json']['sha256'])
     package = run.build_love_package(tree)
     return {'source_sha256': run.sha256(replay), 'love_sha256': package['sha256'],
             'image_sha256': run.sha256(build / 'shovey.zx'),

@@ -26,6 +26,17 @@ class EvidenceChecks(unittest.TestCase):
         cls.phase_raw = (run.ROOT / 'site/assets/shovey-phases-linux.json').read_bytes()
         cls.report = json.loads(cls.raw)
 
+    def test_campaign_reference(self):
+        campaign = self.report['campaign_replay']
+        levels = copy.deepcopy(campaign['levels'])
+        digest = campaign['runs']['zx'][0]['rows_sha256']
+        run.check_campaign_reference(levels, digest)
+        with self.assertRaises(SystemExit):
+            run.check_campaign_reference(levels, '0' * 64)
+        levels[0]['actions'] += 1
+        with self.assertRaises(SystemExit):
+            run.check_campaign_reference(levels, digest)
+
     def test_real_saved_pair(self):
         result = verify.verify_reports(self.raw, self.phase_raw)
         self.assertEqual(result['performance']['pairs'], 7)

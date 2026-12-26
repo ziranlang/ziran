@@ -173,7 +173,9 @@ software GL threads and a fresh home and save directory. The default loops run
 freely. Only the simulation step is fixed at 1/60 second so the same animations
 and result screen span the same frames. Durations use real elapsed time.
 
-The harness opens Classic 1 from the title, declines the update prompt, advances
+The harness queues Return after nine completed frames and a ready title. This
+allows one splash frame and one per startup step, including any earlier title
+frames in the measurements. It opens Classic 1, declines the update prompt, advances
 the guide and queues each authored move through normal keyboard events. It
 waits for the win, continues for 120 frames and verifies the result view drew.
 Both sides must pass every check, exit cleanly and match on moves, key sequence,

@@ -39,7 +39,7 @@ def main():
                             f'RANDOM_TREE={folder}/{name}',
                             f'RANDOM_TREE_FLAGS={flags}', f'{folder}/{name}'],
                            cwd=ROOT, env=env, check=True)
-            costs = []
+            costs, rows = [], []
             for mode in ('record', 'compare'):
                 output = subprocess.run(
                     [ROOT / 'tools/private-display', f'{folder}/{name}', sliding,
@@ -47,6 +47,10 @@ def main():
                     timeout=120, stdout=subprocess.PIPE, text=True).stdout
                 print('sliding rows:', output, end='')
                 costs.append(int(re.search(r'(\d+) styles computed', output)[1]))
+                rows.append(int(re.search(r'(\d+) flex rows laid out', output)[1]))
+            # Four new rows per shift, plus initial layout and theme changes.
+            # Recomputing all 32 for every shift costs over 1,000 row layouts.
+            assert 0 < rows[1] * 10 < rows[0], rows
             # A positional-only restore cascades over every row on each shift.
             assert costs[1] * 12 < costs[0], costs
             for mode, steps in modes:

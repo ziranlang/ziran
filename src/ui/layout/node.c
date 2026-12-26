@@ -1344,7 +1344,7 @@ struct LayoutCache {
   LayoutKey key;
   LayoutMark count;
   int x, y, bottom;
-  int nodes;
+  int nodes, anchored;
   CachedGeometry *geometry;
   AppText *text;
   AppButton *buttons;
@@ -1460,6 +1460,17 @@ static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutK
   for (int i = 0; i < cache->nodes; i++) {
     const Node *node = &b->node[index + i];
     const ScrollBox *scroll = node->scroll;
+    /* A normal flow subtree moves as a unit. A fixed or deferred child
+     * can belong to another containing block, a scrollport has its own
+     * ranges, and hidden boxes have no position to translate. */
+    const Style *style = &b->style[node->style_id];
+    int scrollport = scroll && (node->nkids || scroll->max_x || scroll->max_y ||
+                                style->overflow_x >= OVERFLOW_AUTO ||
+                                style->overflow_y >= OVERFLOW_AUTO);
+    if (scrollport || layout_out_of_flow(style) || node->transformed ||
+        ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE)) {
+      cache->anchored = 1;
+    }
     cache->geometry[i] =
         (CachedGeometry){.x = node->x,
                          .list_ordinal = layout_list_ordinal(b, index + i),
@@ -1684,10 +1695,18 @@ static int layout_in_flow(Bundle *b, int index, int x, int y, int avail,
   const LayoutKey key = {avail,  containing_height,        font, weight,
                          italic, margins_joined(b, index), size, color};
   struct LayoutCache *cache = node->layout_cache;
-  if (cache && cache->x == x && cache->y == y &&
+  if (cache && (!cache->anchored || (cache->x == x && cache->y == y)) &&
       layout_matches(b, index, &key, cache)) {
+    LayoutMark from = layout_scene_mark(b);
     restore_layout(b, index, cache);
-    return cache->bottom;
+    /* Keep the saved origin immutable. Repeated forward and reverse moves
+     * always start from the same boxes, before the parent clips them. */
+    int dx = x - cache->x, dy = y - cache->y;
+    if (dx || dy) {
+      layout_scene_shift(b, from, layout_scene_mark(b), dx, dy);
+      layout_shift_nodes(b, index, dx, dy);
+    }
+    return cache->bottom + dy;
   }
   bundle_layout_cache_free(cache);
   node->layout_cache = NULL;

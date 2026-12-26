@@ -52,6 +52,21 @@ class Compare(unittest.TestCase):
             with self.subTest(edit=edit), self.assertRaises(ValueError):
                 compare('cui', self.old, new)
 
+    def test_browser_patch_is_reported_and_other_platform_changes_exclude_deltas(self):
+        old = json.loads(dict(baselines())['love-web'][1].read_bytes())
+        device = 'Chromium 156.0.8078.114 built on Debian GNU/Linux 13 (trixie)'
+        old['platform']['device'] = device
+        new = copy.deepcopy(old)
+        new['platform']['device'] = device.replace('.114 ', '.159 ')
+        result = compare('love', old, new)
+        self.assertEqual(result['counts'], {'equal': 24})
+        self.assertEqual(result['environment_changes']['platform'], [old['platform'], new['platform']])
+        for key, value in [('device', device.replace('8078.', '8079.')), ('arch', 'arm64'),
+                           ('execution', 'native'), ('os', 'Windows')]:
+            new['platform'] = {**old['platform'], key: value}
+            with self.subTest(key=key):
+                self.assertEqual(compare('love', old, new)['counts'], {'not comparable': 24})
+
 
 if __name__ == '__main__':
     unittest.main()

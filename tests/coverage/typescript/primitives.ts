@@ -302,7 +302,7 @@ export function regexps(p: Probes) {
 }
 
 export function legacyStrings(p: Probes) {
-  for (const name of "big blink bold fixed italics small strike sub sup".split(" ")) {
+  for (const name of "big blink bold italics small strike sub sup".split(" ")) {
     p.run(`String.${name}`, `print("<a>&😀".${name}());`);
   }
   for (const name of ["link", "anchor", "fontcolor", "fontsize"]) {
@@ -314,9 +314,16 @@ export function legacyStrings(p: Probes) {
   }
   p.run("String.trimLeft", 'print("["+"  xy  ".trimLeft()+"]");');
   p.run("String.trimRight", 'print("["+"  xy  ".trimRight()+"]");');
-  p.programs.push({
-    id: "library-String.substr",
-    feature: "library/String.substr",
-    source: 'export function main(){print("abcde".substr(-3,2));}'
-  });
+  p.programs.push(
+    {
+      id: "library-String.fixed",
+      feature: "library/String.fixed",
+      source: 'export function main(){print("<a>&😀".fixed());}'
+    },
+    {
+      id: "library-String.substr",
+      feature: "library/String.substr",
+      source: 'export function main(){print("abcde".substr(-3,2));}'
+    }
+  );
 }

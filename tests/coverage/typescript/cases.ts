@@ -461,8 +461,8 @@ export const cases = [
     'function choose<T>(a:T,b:T,first:boolean):T{return first?a:b;}export function main(){const row=choose({x:3},{y:5},false);const tag:"a"|"b"=choose("a","b",true);print(row.x,row.y,tag,choose(7,null,false),choose(undefined,"ok",false));}',
     "undefined 5 a null ok"
   ],
-  // Deprecated string members are outside the library inventory. Exercise
-  // the call and method reference syntax without changing its denominator.
+  // These syntax cases check method references. The library cases in
+  // primitives.ts independently exercise the legacy String operations.
   [
     "run-String.fixed",
     "syntax/PropertyAccessExpression",

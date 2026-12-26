@@ -68,7 +68,7 @@ export const cases = [
   [
     "nullable",
     "nullableType quest elvisExpression elvis",
-    "val n: Int? = null\nprintln(n ?: 8)"
+    'val n: Int? = null\nprintln(n ?: 8)\nval x: Any? = n\nprintln(x is String?)\nprintln(x !is Int?)\nprintln(x is Any)\nval y: Any? = "hi"\nprintln(y is Any)\nprintln(y is String?)\nprintln(y !is Boolean?)'
   ],
   [
     "safe",
@@ -90,7 +90,12 @@ export const cases = [
     "isOperator typeTest",
     "val n: Any = 3\nprintln(n !is String)\nprintln(n !is Int)\nprintln(when (n) { !is Int -> 2\nis Int -> 1\nelse -> 0 })"
   ],
-  ["cast", "asExpression asOperator", "val n: Any = 3\nprintln((n as Int) + 2)"],
+  [
+    "cast",
+    "asExpression asOperator",
+    'val n: Any = 3\nprintln((n as Int) + 2)\nprintln((n as? Int) ?: 7)\nprintln((n as? String) ?: "miss")\nprintln((read() as? String)?.length ?: -1)\nprintln(calls)',
+    'var calls = 0\nfun read(): Any { calls += 1; return "night" }'
+  ],
   ["index", "indexingSuffix", 'val s = "night"\nprintln(s[2])'],
   [
     "class",

@@ -130,8 +130,8 @@ export const remaining = [
   [
     "reify",
     "typeParameterModifiers typeParameterModifier reificationModifier",
-    "println(matches<Int>(8))\nprintln(matches<String>(8))",
-    "inline fun <reified T> matches(v: Any): Boolean = v is T"
+    "println(matches<Int>(8))\nprintln(matches<String>(8))\nprintln(matches<String?>(null))\nprintln(matches<Any>(null))\nprintln(matches<Any>(8))",
+    "inline fun <reified T> matches(v: Any?): Boolean = v is T"
   ],
   ["platform", "platformModifier", "println(hour())", "actual fun hour(): Int = 6"]
 ];

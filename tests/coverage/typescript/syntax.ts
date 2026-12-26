@@ -241,6 +241,26 @@ export function main() {}`
     "function identity<T>(value: T): T { return value; }",
     "ExpressionWithTypeArguments"
   );
+  reject(
+    "empty-query-arguments",
+    "declare function f<T>(): T; type A = typeof f<>;",
+    "TS1099",
+    "TypeQuery"
+  );
+  reject("bigint-literal-sign", "const n: -1n = 1n;", "TS2322", "LiteralType");
+  reject(
+    "bigint-literal-precision",
+    "const n: 9007199254740993n = 9007199254740992n;",
+    "TS2322",
+    "BigIntLiteral"
+  );
+  run(
+    "bigint-literal-types",
+    "const a: -16n = -0x10n; const b: 0b11n = 3n; const c: 0n = -0n; print(a + BigInt(b), c);",
+    "-13 0",
+    "",
+    "BigIntLiteral"
+  );
   run(
     "optional-method-omitted",
     "const obj = new Box(); print(obj.read?.() ?? 3);",

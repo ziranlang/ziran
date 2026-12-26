@@ -284,3 +284,20 @@ probe(
   "",
   "static boolean inherited=false;"
 );
+
+// The second occurrence starts at UTF-16 offset 4, after a surrogate pair.
+for (const [signature, call] of [
+  ["startsWith(java.lang.String)", 'startsWith("ab🌱")'],
+  ["startsWith(java.lang.String,int)", 'startsWith("ab",4)'],
+  ["endsWith(java.lang.String)", 'endsWith("🌱ab")'],
+  ["indexOf(java.lang.String)", 'indexOf("🌱")'],
+  ["indexOf(java.lang.String,int)", 'indexOf("ab",1)'],
+  ["lastIndexOf(java.lang.String)", 'lastIndexOf("ab")'],
+  ["lastIndexOf(java.lang.String,int)", 'lastIndexOf("ab",3)'],
+  ["substring(int)", "substring(4)"],
+  ["substring(int,int)", "substring(2,4)"],
+  ["repeat(int)", "repeat(2)"],
+  ["concat(java.lang.String)", 'concat("🌱")']
+]) {
+  probe(`java.lang.String.${signature}`, `s.${call}`, 'String s="ab🌱ab";');
+}

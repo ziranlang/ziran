@@ -46,7 +46,7 @@ python3 tests/coverage/java/reproduce.py /absolute/new/preparation
 python3 tests/coverage/java/test_reproduce.py
 ```
 
-The preparation checks all 3570 distinct fixture IDs, current Make recipes,
+The preparation checks all 3581 distinct fixture IDs, current Make recipes,
 cached compilation dependencies and archive hashes, executable hashes, and the
 resolved JDK installation (including its modules). Every nested Make invocation
 uses query mode: a stale target fails instead of rebuilding the SDK. An archive
@@ -68,7 +68,7 @@ Neither mode edits an existing report or publishes results.
 
 ## JDK calls
 
-`methods.ts` and the module fixtures in `cases.ts` supply 65 independent Java programs for methods and constructors.
+`methods.ts` and the module fixtures in `cases.ts` supply 76 independent Java programs for methods and constructors.
 Each program exercises one named inventory entry, with a fresh JVM and the
 same three ZX executors as the language cases. The tests cover selected string,
 class, module, service discovery, enum, reference, reflection, threading and stream behaviors. Methods used only for

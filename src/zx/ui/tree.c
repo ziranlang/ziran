@@ -3204,6 +3204,7 @@ static int refresh_binding(int index, BindingBatch *batch) {
       b->node[i].image.frame_x = old->node.image.frame_x;
       b->node[i].image.frame_y = old->node.image.frame_y;
       index_interaction(i);
+      ui_bounds_replace_node(&zx_ui.measurements, &old->node, &b->node[i]);
       dispose_node(&old->node);
       free((void *)old->input.css.inline_style);
     }

@@ -29,10 +29,12 @@ typedef struct {
   size_t count, capacity;
   size_t *index;
   size_t index_capacity;
-  int scroll;
+  int scroll, indexed_nodes;
 } UiBounds;
 
 void ui_bounds_begin(UiBounds *, int scroll);
+/* Between tree builds a binding can replace a node in its existing slot. */
+void ui_bounds_replace_node(UiBounds *, const Node *before, const Node *after);
 /* An explicitly remounted probe can seed layout from its last settled box. */
 void ui_bounds_probe(UiBounds *, const char *id);
 int ui_bounds_read(UiBounds *, const char *id, UiBox *);

@@ -220,7 +220,7 @@ function systemCases() {
     check("shuffle", permutation, assign("deck", three), step(call("shuffle", deck))),
     check(
       "randbytes",
-      expr("len(octets)", "octets.length", "#octets", "zx_length(octets)"),
+      expr("len(octets)", "octets.length", "#octets", "zx(zx_length(octets))"),
       assign("octets", list(st("unpack", "13B", call("randbytes", 13))))
     )
   ];

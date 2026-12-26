@@ -12,13 +12,40 @@ import struct
 import unittest
 
 from build import check_image, runner_recipe
-from compare import scope_check
+from compare import ASSET, PAGE_SHA256, ZX01, compare, compare_page, scope_check, summarize
 from refresh import (HARNESS, ROOT, TRANSITION, adapter_transition, record_source,
                      assemble, copy_captured_folder, digest, main, manifest,
                      proven_inlined, read, remeasure_targets, save, selection,
                      verified_rows, verify_manifest, verify_toolchains)
 
 ERRORED = [10, 11, 32, 60, 64, 65]
+
+
+class PageTest(unittest.TestCase):
+    def test_archived_pairs_and_raw_identity(self):
+        raw = (ROOT / ASSET).read_bytes()
+        page = compare_page(raw)
+        self.assertEqual(page['format'], 'ZX04')
+        self.assertEqual(page['baseline'], PAGE_SHA256)
+        self.assertEqual(page['total']['matched'], 152)
+        self.assertEqual(page['total']['clever_wins'], 152)
+        self.assertAlmostEqual(page['total']['zx_over_clever'], 219.17678507054018)
+        with self.assertRaisesRegex(ValueError, 'pinned'):
+            compare_page(raw + b' ')
+        with self.assertRaisesRegex(ValueError, 'verified ZX01'):
+            compare_page(raw, read(ROOT / ASSET))
+        with self.assertRaisesRegex(ValueError, 'verified ZX01'):
+            compare(read(ZX01), read(ROOT / ASSET), baseline=digest(ZX01))
+
+    def test_only_common_pairs_contribute(self):
+        before = dict(common=dict(zx=2, clever=3), lost=dict(zx=3, clever=1), gained=None)
+        after = dict(common=dict(zx=1, clever=6), lost=None, gained=dict(zx=5, clever=1))
+        rows = {'lost': dict(build={'error': 'timeout'}, zx=[], clever=[])}
+        result = summarize(before, after, rows, 'test', 'baseline', 2)
+        self.assertEqual(result['lost'], ['lost'])
+        self.assertEqual(result['gained'], ['gained'])
+        self.assertEqual(result['current_over_original'], {'common': {'zx': 0.5, 'clever': 2}})
+        self.assertEqual(result['failures'], {'zx: timeout': 1})
 
 
 class AdapterTransitionTest(unittest.TestCase):

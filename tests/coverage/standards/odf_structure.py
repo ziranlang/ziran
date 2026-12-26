@@ -62,7 +62,7 @@ class Examples:
         for node in root.iter():
             if tag(node) == 'ref':
                 children = [self.defs[node.get('name')]]
-            elif node.get('name') == 'office-body-content':
+            elif kind and node.get('name') == 'office-body-content':
                 children = [node.find(f'.//{RNG}element[@name="office:{kind}"]')]
             else:
                 children = [n for n in node if n.tag.startswith(RNG)]

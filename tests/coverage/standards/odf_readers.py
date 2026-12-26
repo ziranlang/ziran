@@ -6,7 +6,10 @@ other document types. No credit for merely parsing a fixture containing a name.
 The optional checked C99 reader reports misplaced fields; its tests compare three
 packages per declaration against lxml Relax NG. The artifact hash combines the
 three binary SHA-256 digests in order (valid, moved, unrelated field). Run
-odf_structure.py to regenerate the portable table from the pinned schema.
+odf_structure.py and odf_fragments.py to regenerate both portable tables.
+Fragment cases check isolated named productions including shared ODF types.
+Their artifacts combine sample digests in order, valid before invalid. The
+inventory measures declarations, not rendering fidelity or full conformance.
 """
 import argparse
 import ctypes
@@ -23,6 +26,7 @@ import zipfile
 import formats
 import office
 import odf_structure
+import odf_fragments
 
 ROOT = formats.ROOT
 COVERAGE = Path(__file__).resolve().parents[1]
@@ -57,7 +61,8 @@ def verify_examples(name, folder):
     from lxml import etree
 
     def grammar(key):
-        data = (odf_structure.SCHEMA if key == 'schema.rng' and not (folder / key).exists() else folder / key).read_bytes()
+        pinned = odf_structure.SCHEMA if key == 'schema.rng' else odf_fragments.MANIFEST
+        data = (folder / key if (folder / key).exists() else pinned).read_bytes()
         if sha256(data).hexdigest() != office.SOURCES[key]['sha256']:
             raise ValueError(f'Changed ODF grammar {key}')
         return etree.RelaxNG(etree.fromstring(data))
@@ -117,7 +122,7 @@ class Document(ctypes.Structure):
     _fields_ = [('blocks', ctypes.POINTER(Block)), ('count', ctypes.c_size_t), ('styles', ctypes.c_void_p)]
 
 
-SOURCES = ['src/documents/odf.c', 'modules/spreadsheet/xml.c',
+SOURCES = ['src/documents/odf.c', 'src/documents/odf_fragment.c', 'modules/spreadsheet/xml.c',
            'modules/zip/archive.c', 'modules/zip/deflate.c']
 
 
@@ -136,6 +141,8 @@ def build(folder):
     native.odf_free.restype = None
     native.odf_style_property.argtypes = [ctypes.POINTER(Document)] + [ctypes.c_char_p] * 4
     native.odf_style_property.restype = ctypes.c_char_p
+    native.odf_check_fragment.argtypes = [ctypes.c_bool, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t]
+    native.odf_check_fragment.restype = ctypes.c_bool
     return native
 
 
@@ -246,11 +253,12 @@ def cases(name):
 
 def inputs(path):
     paths = [Path(__file__).resolve(), Path(odf_structure.__file__), odf_structure.SCHEMA,
+             Path(odf_fragments.__file__), odf_fragments.MANIFEST, odf_fragments.HEADER,
              odf_structure.HEADER, path, ODS, office.PINS, Path(office.__file__),
              Path(formats.__file__), ROOT / 'scripts/coverage_validation.py']
     paths += [ROOT / p for p in SOURCES + ['src/documents/odf.h', 'modules/spreadsheet/xml.h',
               'modules/formula/engine.h', 'modules/zip/archive.h', 'modules/zip/deflate.h',
-              'modules/text/ziran_text.h']]
+              'modules/text/ziran_text.h', 'modules/text/regex.h']]
     for file in sorted(paths):
         relative = file.relative_to(ROOT)
         repo = ROOT / relative.parts[0] / relative.parts[1] if relative.parts[0] == 'modules' else ROOT
@@ -330,10 +338,12 @@ def report(name, data, path, inventory_only):
                 results.append(dict(id=key, feature=feature, status=state, backends={'c99/native': state},
                                     detail=f'Expected {expected!r}\nObserved {actual!r}'))
             structure_results(native, name, results, artifacts)
+            odf_fragments.measure(native, data, results, artifacts, KINDS[name])
     passed = sum(row['status'] == 'pass' for row in results)
     summary = dict(cases=len(results), passed=passed, failed=len(results) - passed,
                    case_pass_percent=round(100 * passed / len(results), 2) if results else 0,
                    requirement_inventory_complete=False)
+    summary['fragment_cases'] = sum(r['id'].endswith('/fragment') for r in results)
     summary['placement_cases'] = sum(r['id'].endswith('/placement') for r in results)
     suite = dict(name=name, inventory_version=VERSION, sources=data['sources'], features=[],
                  results=results, excluded=[], summary=summary)
@@ -343,7 +353,7 @@ def report(name, data, path, inventory_only):
         formats.site.validation.validate_scores(suite)
     measured = dict(commit=formats.site.git('rev-parse', 'HEAD'), inputs=list(inputs(path)),
                     generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-                    artifacts=artifacts, execution='Native C99 text, style and placement reader' if results else 'Inventory only')
+                    artifacts=artifacts, execution='Native C99 text, style, placement and fragment reader' if results else 'Inventory only')
     print(name, summary)
     return dict(suite=suite, measurement=measured)
 

@@ -191,6 +191,56 @@ export function main() {}`
     "class Parent { protected missing?(): void; protected show() { print(7); } } class Child extends Parent { read() { super.missing && super.missing(); super.show(); } }",
     "MethodDeclaration"
   );
+  reject(
+    "empty-type-arguments",
+    "declare function f<T>(): T; const a=f<>;",
+    "TS1099",
+    "ExpressionWithTypeArguments"
+  );
+  reject(
+    "generic-dot",
+    "declare function f<T>():T; const a=f<number>.name;",
+    "TS1477",
+    "ExpressionWithTypeArguments",
+    true
+  );
+  reject(
+    "non-generic-value",
+    "function f() {} const a=f<number>;",
+    "TS2635",
+    "ExpressionWithTypeArguments"
+  );
+  reject(
+    "specialized-call",
+    'function id<T>(x:T):T{return x;} const f=id<number>; f("x");',
+    "TS2345",
+    "ExpressionWithTypeArguments"
+  );
+  reject(
+    "decorator-chain",
+    "declare const d:any; @d().decorate class A {}",
+    "TS1497",
+    "Decorator"
+  );
+  reject(
+    "missing-decorator",
+    "declare const d:any; @d?.x class A {}",
+    "TS1497",
+    "Decorator"
+  );
+  reject(
+    "empty-call",
+    "declare function f<T>():T; const a=f<>();",
+    "TS1099",
+    "CallExpression"
+  );
+  run(
+    "instantiation-expression",
+    "const numberId = identity<number>; print(numberId(8));",
+    "8",
+    "function identity<T>(value: T): T { return value; }",
+    "ExpressionWithTypeArguments"
+  );
   run(
     "optional-method-omitted",
     "const obj = new Box(); print(obj.read?.() ?? 3);",

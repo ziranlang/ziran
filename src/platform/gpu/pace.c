@@ -2,9 +2,16 @@
 #include <math.h>
 #include <string.h>
 
-/* A scene that misses this part of its display frame counts as late. The rest is
- * left for drawing. */
-#define LATE 0.5
+/* Wait up to half a frame for a new scene. If a redraw takes longer than
+ * the remaining time, start earlier, still giving the app a quarter frame.
+ * Decay the estimate so a blocked swap cannot keep advancing the alarm. */
+void gpu_pace_redraw(GpuPace *p, double elapsed) {
+  p->cost = fmin(0.75 * p->interval, fmax(elapsed, p->cost * 0.875));
+}
+
+static double grace(const GpuPace *p) {
+  return fmax(0.25, fmin(0.5, 1 - p->cost / p->interval));
+}
 
 int gpu_pace_scene(GpuPace *p, GpuScene *scene, const GpuHold *hold) {
   /* The finger may be farther than the program knew. What the hold stopped is at rest
@@ -36,11 +43,11 @@ double gpu_pace_next(const GpuPace *p, const GpuScene *scene, const GpuHold *hol
     return 0;
   }
   double idle = floor((next - p->shown) / p->interval);
-  return p->shown + p->interval * (idle + 1 + LATE);
+  return p->shown + p->interval * (idle + 1 + grace(p));
 }
 
 int gpu_pace_due(GpuPace *p, GpuScene *scene, double now, const GpuHold *hold) {
-  double frames = floor((now - p->shown) / p->interval - LATE);
+  double frames = floor((now - p->shown) / p->interval - grace(p));
   p->shown += p->interval * fmax(1, frames);
   p->ahead = 1;
   int show = gpu_scene_move(scene, p->shown, hold) || p->held;

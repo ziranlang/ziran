@@ -64,12 +64,13 @@ class FormatScope(unittest.TestCase):
                         self.fail(f'Stale Workbook target in {page.name}')
 
     def test_published_format_digests_use_wrapping_markup(self):
-        for name in (*office.OFFICE, 'commonmark', 'gfm', 'compression'):
+        for name in (*office.OFFICE, 'commonmark', 'gfm', 'compression', 'yaml'):
             page = (formats.site.SITE / 'coverage' / f'{name}.html').read_text()
             measured = formats.site.read_snapshot(name)['measurements'][name]
-            for key, digest in measured['artifacts'].items():
-                pattern = rf'Frozen {re.escape(key)} SHA-256\s+<code\s*>{digest}</code\s*>'
-                self.assertIsNotNone(re.search(pattern, page), f'{name}: {key} digest lacks code markup')
+            # Formatting may wrap the label separately from the code element.
+            pattern = r'Frozen ([^<>]+?) SHA-256 <code\s*>([0-9a-f]{64})</code\s*>'
+            pairs = re.findall(pattern, ' '.join(page.split()))
+            self.assertCountEqual(pairs, measured['artifacts'].items(), name)
 
     def test_authoritative_format_references(self):
         for name, url in [('csv', formats.RFC), ('tsv', formats.TSV)]:

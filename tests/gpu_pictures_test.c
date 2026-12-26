@@ -560,6 +560,32 @@ static void gliding(void) {
   assert(!take());
 }
 
+/* Two lists reveal different rows at the same time. Ties between the new
+ * rows use job order. The old rows are then ranked by their own slide. */
+static void opposite_slides(void) {
+  restart(1 << 20);
+  gpu_pictures_open(&(GpuPictureHost){.decode = start, .wake = wake, .idle = 1 << 20});
+  File files[4];
+  const int y[] = {8, 136, 8, -120};
+  for (int i = 0; i < 4; i++) {
+    files[i] = green;
+    files[i].color[0] = (unsigned char)(i + 1);
+    add(-1 - i, &files[i], i / 2 * 64, y[i], 48)->result = NULL;
+  }
+  AppPose up[] = {{100, {1, 0, 0, 1, 0, 0}, 1}, {110, {1, 0, 0, 1, 0, -128}, 1}};
+  AppPose down[] = {{100, {1, 0, 0, 1, 0, 0}, 1}, {110, {1, 0, 0, 1, 0, 128}, 1}};
+  AppSlide slides[] = {
+      {.to = 2, .port = {0, 0, 64, 128}, .count = 2, .pose = up},
+      {.from = 2, .to = 4, .port = {64, 0, 64, 128}, .count = 2, .pose = down}};
+  AppAhead ahead = {.time = 100, .slides = 2, .slide = slides};
+  app->ahead = &ahead;
+  show(1, 1);
+  assert(take() == 2 && take() == 4 && gpu_pictures_collect());
+  assert(take() == 3 && take() == 1 && gpu_pictures_collect());
+  assert(!take());
+  clear();
+}
+
 /* Photos of phones. Those in rounds, which decoders keep whole, wait for each other. */
 static unsigned char photos[4][32];
 
@@ -1112,6 +1138,7 @@ int main(void) {
   cancel_neighbours();
   nearest();
   gliding();
+  opposite_slides();
   photographs();
   tiny_ones();
   appearing();

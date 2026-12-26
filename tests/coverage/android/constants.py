@@ -35,9 +35,9 @@ def inventory(jar):
         for entry in sorted(archive.namelist()):
             if not entry.endswith('.class') or entry.startswith('META-INF/') or entry == 'module-info.class':
                 continue
-            # Only platform-specific classes can be loaded unambiguously from
-            # this jar by an ordinary JVM without replacing bootstrap classes.
-            info = {} if entry.startswith(('android/', 'dalvik/', 'org/apache/', 'org/json/', 'org/xmlpull/')) else None
+            # SdkProbeLoader loads platform classes directly from the pinned jar.
+            # The JVM forbids defining classes in java.* from this loader.
+            info = None if entry.startswith('java/') else {}
             access, owner, fields, methods = run.parse_class(archive.read(entry), entry, True, info)
             if not run.visible(access):
                 continue
@@ -131,6 +131,9 @@ def generate_types(rows, pin):
              f' * SHA-256 {pin["sha256"]} */', 'static const SdkType android_types[] = {']
     names = set()
     for row in sorted((r for r in rows if 'modifiers' in r), key=lambda r: r['name']):
+        # Shared javax and XML literals are handled by the Java type table.
+        if row['name'].startswith(('javax.', 'org.xml.', 'org.w3c.')) and not row['name'].startswith('javax.microedition.'):
+            continue
         if row['name'] in names:
             raise ValueError(f'Duplicate canonical SDK name: {row["name"]}')
         names.add(row['name'])

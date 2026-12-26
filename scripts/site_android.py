@@ -40,10 +40,12 @@ def read_report():
         raise ValueError('Android API kinds differ from the full inventory')
     probed = [field for probe in report['probes'] for field in probe['fields']]
     types = []
+    loader = measurement.get('android_inputs', {}).get('SdkProbeLoader.java')
     for probe in report['probes']:
         if 'types' in probe:
             if (probe['fields'] or not probe['types'] or probe.get('classpath') != pin['sha256']
-                    or 'bootclasspath' in probe):
+                    or probe.get('bootclasspath') != pin['sha256'] or not loader
+                    or probe.get('loader_sha256') != loader):
                 raise ValueError('Android class identity probe did not use the pinned jar')
             types.extend(probe['types'])
     probed.extend(types)
@@ -63,7 +65,7 @@ def read_report():
         if (row['status'] == 'pass') != all(value == 'pass' for value in row['backends'].values()):
             raise ValueError('Android entry disagrees with its execution results')
         if row['id'] in type_ids:
-            if (row['kind'] != 'type' or not row['id'].startswith(('android/', 'dalvik/', 'org/apache/', 'org/json/', 'org/xmlpull/'))
+            if (row['kind'] != 'type' or not row['id'].startswith(('android/', 'dalvik/', 'javax/', 'org/'))
                     or row['id'].replace('/', '.').replace('$', '.') != row['name']):
                 raise ValueError('Invalid Android class identity probe')
             continue
@@ -107,7 +109,7 @@ def content(report, scorecard, explorer):
             + '<details><summary>Reproduce / source hashes</summary>'
             '<pre><code>npm run coverage:android -- --report site/assets/android-coverage.json\n'
             'python3 scripts/site_coverage.py render</code></pre>'
-            '<p>javac compiles each probe against android.jar. Only class identity probes load the jar at runtime. '
+            '<p>javac compiles each probe against android.jar. Only class identity probes load the jar at runtime. An isolated loader checks each SDK class source. '
             'No SDK stub methods are executed. Inventory decoding adds no passing credit.</p>'
             f'<p>Android {escape(report["pin"]["android_version"])} · API {escape(report["pin"]["api_level"])}</p>'
             f'<p class="digest">android.jar SHA-256 {report["pin"]["sha256"]}</p>'

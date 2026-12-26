@@ -74,7 +74,26 @@ function assertion(row: Row, owner: string) {
   return `${field} == ${JSON.stringify(row.value)}`;
 }
 
+function androidInputs() {
+  return Object.fromEntries(
+    [
+      "behavior.ts",
+      "constants.py",
+      "pin.json",
+      "run.py",
+      "SdkProbeLoader.java",
+      "BleHeartRate.java"
+    ].map((name) => [
+      name,
+      createHash("sha256")
+        .update(fs.readFileSync(path.join(root, "tests/coverage/android", name)))
+        .digest("hex")
+    ])
+  );
+}
+
 try {
+  const inputs = androidInputs();
   const inventory = path.join(directory, "inventory.json");
   run("python3", ["tests/coverage/android/constants.py", "--inventory", inventory]);
   const {
@@ -135,6 +154,7 @@ try {
     fields: string[];
     bootclasspath?: string;
     classpath?: string;
+    loader_sha256?: string;
     types?: string[];
   }[] = [];
   const benchmark = args.includes("--benchmark")
@@ -144,6 +164,15 @@ try {
   const classes = path.join(directory, "classes");
   fs.mkdirSync(classes);
   const image = path.join(directory, "main.zx");
+  if (classesToTest.length) {
+    run("javac", [
+      "--release",
+      "21",
+      "-d",
+      classes,
+      "tests/coverage/android/SdkProbeLoader.java"
+    ]);
+  }
   const version = run("java", ["--version"]).trim();
   let batch = 0;
   function measure(selected: Row[]) {
@@ -195,8 +224,10 @@ try {
     const file = path.join(directory, `${id}.java`);
     fs.writeFileSync(file, source);
     let reference: string;
-    const classpath = checkType ? [classes, jar].join(path.delimiter) : classes;
-    const boot = !checkType && selected.some((row) => !row.id.startsWith("android/"));
+    const referenceArgs = checkType
+      ? ["-cp", classes, "SdkProbeLoader", jar, classes, id]
+      : ["-cp", classes, id];
+    const boot = checkType || selected.some((row) => !row.id.startsWith("android/"));
     try {
       // A classpath entry cannot override java.base. Use the pinned SDK as
       // javac's boot class path for fields shared with the Java frontend.
@@ -205,7 +236,7 @@ try {
         : ["--release", "21", "-cp", jar];
       run("javac", [...platform, "-Xlint:none", "-d", classes, file]);
       // Only class identity probes load android.jar. Fields must be inlined.
-      reference = run("java", ["-cp", classpath, id]);
+      reference = run("java", referenceArgs);
     } catch (error) {
       if (selected.length > 1) {
         const middle = Math.floor(selected.length / 2);
@@ -222,7 +253,11 @@ try {
       sha256: createHash("sha256").update(source).digest("hex"),
       ...(boot ? { bootclasspath: pin.sha256 } : {}),
       ...(checkType
-        ? { classpath: pin.sha256, types: selected.map((row) => row.id) }
+        ? {
+            classpath: pin.sha256,
+            loader_sha256: inputs["SdkProbeLoader.java"],
+            types: selected.map((row) => row.id)
+          }
         : {}),
       fields: checkType ? [] : selected.map((row) => row.id)
     });
@@ -273,7 +308,7 @@ try {
     });
     if (benchmark && selected.every((row) => row.status === "pass")) {
       const executions = Object.entries({
-        reference: () => run("java", ["-cp", classpath, id]),
+        reference: () => run("java", referenceArgs),
         zx: () => run(runner, [image]),
         portable: () => run(process.execPath, [worker, image]),
         native: () => run(binary, [])
@@ -296,9 +331,14 @@ try {
       `${id}: ${selected.filter((row) => row.status === "pass").length}/${selected.length}`
     );
   }
-  for (const group of [fields, classesToTest]) {
-    for (let start = 0; start < group.length; start += 160) {
-      measure(group.slice(start, start + 160));
+  // Keep class probes below the JVM method size limit. javac folds field checks.
+  const fieldBatch = additional || longs || bluetooth ? 160 : 640;
+  for (const [group, size] of [
+    [fields, fieldBatch],
+    [classesToTest, 320]
+  ] as const) {
+    for (let start = 0; start < group.length; start += size) {
+      measure(group.slice(start, start + size));
     }
   }
   if (run("sha256sum", [jar]).split(" ")[0] !== pin.sha256) {
@@ -340,7 +380,10 @@ try {
     };
     console.log(`BLE Heart Rate Measurement: ${heartRate.cases} cases passed`);
   }
-  const measurement = finish(references);
+  if (JSON.stringify(inputs) !== JSON.stringify(androidInputs())) {
+    throw Error("Android probe sources changed during measurement");
+  }
+  const measurement = { ...finish(references), android_inputs: inputs };
   const results = rows.map((row) => ({
     id: row.id,
     name: row.name,
@@ -398,6 +441,7 @@ try {
         count: fields.length + (types?.length ?? 0)
       })),
       capture_sha256: measurement.capture_sha256,
+      android_inputs: inputs,
       artifacts: measurement.artifacts,
       samples_ns: timings,
       median_ns

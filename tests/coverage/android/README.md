@@ -42,9 +42,12 @@ integrity without exercising APIs or adding passing credit.
   and Ziran each have to load the binary name through the class loader,
   match the class literal by identity, return the correct binary name and
   modifiers, and reject `null` as an instance. Nested modifiers come from
-  `InnerClasses`. Only publicly accessible classes in `android`, `dalvik`,
-  `org.apache`, `org.json` and `org.xmlpull` are selected. JVM bootstrap
-  classes and protected nested classes receive no credit from this test.
+  `InnerClasses`. All 5,182 accessible classes outside `java.*` are candidates.
+  `SdkProbeLoader.java` loads each generated probe and resolves SDK types
+  directly from the pinned jar. It checks the code source and bypasses host
+  delegation for `javax.*` and XML packages. `java.*` belongs to the JVM and
+  protected nested classes remain inaccessible to ordinary callers. These
+  types receive no credit from this test.
   These probes never invoke Android stub methods. They do not measure an
   Android device's framework class loader, constructors or method behavior.
 - Reference access failures stay untested. Ziran compilation or execution
@@ -81,10 +84,13 @@ to exercise non-long fields beyond the original `android.*` int and string set.
 Use `--long` to isolate exact long constants and `--types` to isolate class
 behavior. Save each focused benchmark separately, e.g. `android-long.json`
 and `android-types.json` in `tests/benchmarks/coverage`. The checked-in
-`android-types-sample.json` uses `--types --limit 160` across all five namespaces.
+`android-types-sample.json` records the initial 160-class run before the
+addition of isolated `javax.*` and XML probes. Reproduce the isolated batch
+in `android-isolated.json` with `--types --limit 320`.
 The focused report retains all 99,518 entries and leaves every other row
 untested. It cannot replace a full measurement. Omit `--additional` to time
-all supported fields and classes. Each batch warms up once and runs nine more times
+all supported fields and classes. Full runs use batches of up to 640 fields
+or 320 classes. Each batch warms up once and runs nine more times
 with rotating executor order. Every output must match the reference.
 Samples sum process launch through exit including stdout across batches.
 Compilation is excluded. javac may fold constant comparisons, so these are

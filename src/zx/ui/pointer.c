@@ -125,6 +125,7 @@ static int press_focus(int x, int y, int bound) {
 typedef enum { TAPS_FREE, TAPS_NEVER, TAPS_HANDLED, TAPS_ALWAYS } TapRule;
 
 static int tap_dismisses;
+static int press_x, press_y;
 
 static TapRule tap_rule(int hit) {
   if (!zx_ui.focused_input || !zx_ui.pointer_type ||
@@ -458,7 +459,13 @@ int zx_ui_pointer_yield(int x, int y, int dx, int dy) {
       !zx_ui_gives_way(held) || zx_ui_responder_holds()) {
     return 0;
   }
+  /* Cancel the pressed control at the current coordinates. The pan starts
+   * where the finger went down, even when coalesced moves have already
+   * crossed into another scroll container. */
+  int start_x = press_x, start_y = press_y;
   zx_ui_pointer_up(x, y, 1);
+  zx_ui.pointer.x = start_x;
+  zx_ui.pointer.y = start_y;
   zx_ui.pointer.valid = zx_ui.pointer.down = 1;
   return 1;
 }
@@ -571,8 +578,8 @@ static int pointer_press(int x, int y, const char *type, int refresh, int defer_
   }
   zx_ui.pointer_type = pointer_type;
   zx_ui.pointer.consumed = zx_ui.pointer.moved = 0;
-  zx_ui.pointer.x = x;
-  zx_ui.pointer.y = y;
+  zx_ui.pointer.x = press_x = x;
+  zx_ui.pointer.y = press_y = y;
   zx_ui.pointer.valid = zx_ui.pointer.down = 1;
   zx_ui.backdrop = BACKDROP_IDLE;
   tap_dismisses = 0;

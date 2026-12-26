@@ -14,31 +14,34 @@ ROOT = HERE.parents[2]
 MODULE = ROOT / 'modules/pdf'
 sys.path.insert(0, str(ROOT / 'scripts'))
 import coverage_validation as validation
+from operators import compare
 
 
-def document(content, attributes='', compressed=False):
+def document(content, attributes='', compressed=False, *, resources='', extra=(), tree='',
+             kids='4 0 R 3 0 R', media='0 0 120 80', contents='5 0 R', base_font='Helvetica'):
     def stream(data, encode=False):
         payload = zlib.compress(data) if encode else data
         filters = b' /Filter /FlateDecode' if encode else b''
         return b'<< /Length %d%s >>\nstream\n%s\nendstream' % (len(payload), filters, payload)
 
     objects = [b'<< /Type /Catalog /Pages 2 0 R >>',
-               b'<< /Type /Pages /Count 2 /Kids [4 0 R 3 0 R] /MediaBox [0 0 120 80] '
-               b'/Resources << /Font << /F1 7 0 R >> >> >>',
+               (f'<< /Type /Pages /Count 2 /Kids [{kids}] /MediaBox [{media}] {tree} '
+                f'/Resources << /Font << /F1 7 0 R >> {resources} >> >>').encode(),
                b'<< /Type /Page /Parent 2 0 R /Contents 6 0 R /MediaBox [0 0 40 60] >>',
-               b'<< /Type /Page /Parent 2 0 R /Contents 5 0 R %s >>' % attributes.encode(),
-               stream(content.encode(), compressed), stream(b'BT /F1 12 Tf 3 20 Td (Two) Tj ET'),
-               b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+               f'<< /Type /Page /Parent 2 0 R /Contents {contents} {attributes} >>'.encode(),
+               stream(content.encode('latin1'), compressed), stream(b'BT /F1 12 Tf 3 20 Td (Two) Tj ET'),
+               f'<< /Type /Font /Subtype /Type1 /BaseFont /{base_font} >>'.encode()]
+    objects.extend(extra)
     data = bytearray(b'%PDF-1.7\n%\xf0\xe0\xd0\xc0\n')
     offsets = []
     for i, obj in enumerate(objects, 1):
         offsets.append(len(data))
         data.extend(b'%d 0 obj\n%s\nendobj\n' % (i, obj))
     xref = len(data)
-    data.extend(b'xref\n0 8\n0000000000 65535 f \n')
+    data.extend(b'xref\n0 %d\n0000000000 65535 f \n' % (len(objects) + 1))
     for pos in offsets:
         data.extend(b'%010d 00000 n \n' % pos)
-    data.extend(b'trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % xref)
+    data.extend(b'trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (len(objects) + 1, xref))
     return data
 
 
@@ -53,8 +56,9 @@ def execute(tmp):
         output = subprocess.check_output([probe, str(page), str(edge)], input=data, timeout=10)
         if output == b'rejected':
             return None
-        header, text, pixels = output.split(b'\n', 2)
-        count, w, h, width, height = map(int, header.split())
+        header, body = output.split(b'\n', 1)
+        count, w, h, width, height, length = map(int, header.split())
+        text, pixels = body[:length], body[length:]
         if len(pixels) != width * height * 3:
             raise ValueError('Incomplete raster')
 
@@ -114,6 +118,7 @@ def execute(tmp):
               ['000000' if op[0] in 'Bb' else 'ffffff', '000000', 'ffffff' if '*' in op else '000000'])
     for op, args in [('Tj', '(Hello)'), ('TJ', '[(He) 0 (llo)]'), ("'", '(Hello)'), ('"', '0 0 (Hello)')]:
         check('operator/' + op, read(document(f'BT /F1 12 Tf 14 TL 10 50 Td {args} {op} ET'))[3], 'Hello')
+    compare(document, read, check)
     return results, {'probe': sha256(probe.read_bytes()).hexdigest()}
 
 
@@ -123,7 +128,7 @@ def git(folder, *args):
 
 def inputs():
     items = []
-    for folder, names in [(HERE, ['run.py', 'refresh.py', 'inventory.json', 'probe.c']),
+    for folder, names in [(HERE, ['run.py', 'operators.py', 'refresh.py', 'inventory.json', 'probe.c']),
                           (MODULE, ['reader.h', 'reader.c']), (ROOT / 'scripts', ['coverage_validation.py'])]:
         for name in names:
             path = folder / name
@@ -150,6 +155,10 @@ def main():
     if not args.inventory_only:
         with tempfile.TemporaryDirectory() as tmp:
             results, artifacts = execute(Path(tmp))
+        operators = {f['id'] for f in inventory['features'] if f['id'].startswith('operator/')}
+        missing = operators - {row['feature'] for row in results}
+        if len(operators) != 73 or missing:
+            raise ValueError(f'Incomplete PDF operator matrix: {sorted(missing)}')
     if [(i['path'], i['sha256']) for i in before] != [(i['path'], i['sha256']) for i in inputs()]:
         raise ValueError('Reader or test sources changed during measurement')
     passed = sum(r['status'] == 'pass' for r in results)

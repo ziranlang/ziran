@@ -1,0 +1,201 @@
+"""Differential content-stream checks. Coordinates use PDF's bottom-left origin."""
+
+
+def stream(dictionary, content):
+    data = content.encode('latin1')
+    return (f'<< {dictionary} /Length {len(data)} >>\nstream\n'.encode()
+            + data + b'\nendstream')
+
+
+def compare(document, read, check):
+    black, white, red, blue = '000000', 'ffffff', 'ff0000', '0000ff'
+
+    def render(content, **options):
+        return read(document(content, **options))[4]
+
+    def sample(content, points, **options):
+        paint = render(content, **options)
+        return [paint(x, y) for x, y in points]
+
+    def pair(key, content, control, points, positive, negative, **options):
+        check(key, (sample(content, points, **options), sample(control, points, **options)),
+              (positive, negative))
+
+    rect = '0 0 40 40 re f'
+    pair('operator/q', 'q 1 g Q ' + rect, '1 g ' + rect, [(20, 20)], [black], [white])
+    pair('operator/m', '4 w 10 10 m 60 10 l S', '4 w 40 10 m 60 10 l S', [(20, 10)], [black], [white])
+    pair('operator/l', '4 w 10 10 m 60 10 l S', '4 w 10 10 m 30 10 l S', [(50, 10)], [black], [white])
+    for op, path, y in [('c', '10 70 90 70 90 10 c', 55), ('v', '90 70 90 10 v', 32),
+                        ('y', '10 70 90 10 y', 32)]:
+        pair('operator/' + op, f'6 w 10 10 m {path} S', '6 w 10 10 m 90 10 l S',
+             [(50, y), (50, 10)], [black, white], [white, black])
+    corner = ' 20 w 10 20 m 60 20 l 60 70 l S'
+    for op, setting in [('j', '2 j'), ('M', '1 M')]:
+        pair('operator/' + op, setting + corner, '0 j 10 M' + corner, [(68, 12), (63, 18)],
+             [white, black], [black, black])
+    for op, color, path, point in [('cs', '0 0 1 sc', rect, (10, 10)),
+                                   ('CS', '0 0 1 SC', '6 w 0 10 m 50 10 l S', (10, 10))]:
+        pair('operator/' + op, f'/DeviceRGB {op} {color} {path}', path, [point], [blue], [black])
+    for op, path in [('k', rect), ('K', '6 w 0 10 m 50 10 l S')]:
+        # CMYK conversion is color-managed. Test the channels, not a specific ICC profile.
+        def cyan(inks):
+            r, g, b = bytes.fromhex(render(f'{inks} {op} {path}')(10, 10))
+            return r < 80 and g > 100 and b > 150
+        check('operator/' + op, [cyan('1 0 0 0'), cyan('0 0 0 0')], [True, False])
+
+    # Compare the bounds of actual painted glyphs. No dependency on specific glyph bearings.
+    def bounds(commands, **options):
+        paint = render(commands, **options)
+        ink = [(x, y) for x in range(120) for y in range(80) if paint(x, y) != white]
+        if not ink:
+            return ()
+        xs, ys = zip(*ink)
+        return min(xs), min(ys), max(xs), max(ys)
+
+    def text(body, word='H'):
+        return f'BT /F1 16 Tf 5 40 Td {body} ({word}) Tj ET'
+
+    base = bounds(text(''))
+    for op, args, dx, dy in [('Td', '20 -10 Td', 20, -10), ('TD', '10 -10 TD T*', 10, -20),
+                             ('Tm', '1 0 0 1 35 20 Tm', 30, -20), ('Ts', '10 Ts', 0, 10),
+                             ('TL', '17 TL T*', 0, -17), ('T*', '12 TL T*', 0, -12)]:
+        observed = bounds(text(args))
+        check('operator/' + op, tuple(a-b for a, b in zip(observed, base)), (dx, dy, dx, dy))
+    for op, args, word in [('Tw', '10 Tw', 'H H'), ('Tc', '10 Tc', 'HH')]:
+        check('operator/' + op, bounds(text(args, word))[2] - bounds(text('', word))[2], 10)
+    for op, args, axis in [('Tf', '/F1 32 Tf', 1), ('Tz', '200 Tz', 0)]:
+        box = bounds(text(args))
+        check('operator/' + op, box[axis+2] - box[axis] > 1.6 * (base[axis+2] - base[axis]), True)
+    check('operator/Tr', [bool(base), bool(bounds(text('3 Tr')))], [True, False])
+    check('operator/BT', [bounds('BT /F1 16 Tf 70 0 Td ET ' + text('')) == base,
+                          bounds(text('70 0 Td')) == base], [True, False])
+    # Text clipping takes effect at ET. Only pixels inside the letter can be painted.
+    check('operator/ET', [bounds(text('7 Tr') + ' 0 0 120 80 re f'), bounds('0 0 120 80 re f')],
+          [base, (0, 0, 119, 79)])
+
+    for op in ['d0', 'd1']:
+        font = ('/Resources << /Font << /F2 << /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] '
+                '/FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 8 0 R >> '
+                '/Encoding << /Type /Encoding /Differences [65 /A] >> /FirstChar 65 /LastChar 65 '
+                '/Widths [1000] /Resources << >> >> >> >>')
+        glyph = ('1000 0 d0 0 0 1 rg' if op == 'd0' else '1000 0 0 0 1000 1000 d1') + ' 0 0 800 800 re f'
+        word = '1 0 0 rg BT /F2 20 Tf 10 10 Td (AA) Tj ET'
+        color = blue if op == 'd0' else red
+        pair('operator/' + op, word, word.replace('(AA)', '(A)'), [(15, 15), (28, 15), (35, 15)],
+             [color, white, color], [color, white, white], attributes=font, extra=[stream('', glyph)])
+
+    gs = '/ExtGState << /Thin << /LW 2 >> /Wide << /LW 12 >> >>'
+    line = ' 0 10 m 60 10 l S'
+    pair('operator/gs', '/Wide gs' + line, '/Thin gs' + line, [(30, 14)], [black], [white], resources=gs)
+    form = '/Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << >>'
+    resources = '/XObject << /Box 8 0 R >>'
+    pair('operator/Do', '/Box Do', 'q Q', [(5, 5), (30, 30)], [black, white], [white, white],
+         resources=resources, extra=[stream(form, rect)])
+    shading = ('/Shading << /S << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [20 0 100 0] '
+               '/Function << /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >> '
+               '/Extend [true true] >> >>')
+    pair('operator/sh', '/S sh', 'q Q', [(5, 5), (110, 5)], [red, blue], [white, white], resources=shading)
+    image = 'q 30 0 0 30 0 0 cm BI /W 1 /H 1 /BPC 8 /CS /RGB ID \xff\x00\x00 EI Q '
+    pair('operator/BI', image, 'q Q', [(10, 10), (40, 10)], [red, white], [white, white])
+    pair('operator/ID', image, image.replace('\xff\x00\x00', '\x00\x00\xff'), [(10, 10)], [red], [blue])
+    pair('operator/EI', image + '40 0 10 10 re f', image, [(5, 5), (45, 5)], [red, black], [red, white])
+
+    # Non-painting commands must leave adjacent marks and graphics state intact.
+    # This checks visible behavior only, not tag retrieval or device halftoning.
+    for op, command in [('ri', '/RelativeColorimetric ri'), ('i', '5 i'), ('MP', '/Point MP'),
+                        ('DP', '/Point << /MCID 0 >> DP'), ('BMC', '/Span BMC'),
+                        ('BDC', '/Span << /MCID 0 >> BDC'), ('BX', 'BX 42 UnknownOp')]:
+        close = {'BMC': 'EMC', 'BDC': 'EMC', 'BX': 'EX'}.get(op, '')
+        pair('operator/' + op, f'1 0 0 rg {command} {rect} {close}', f'{command} {rect} {close}',
+             [(10, 10), (60, 10)], [red, white], [black, white])
+    for op, start in [('EMC', '/Span BMC'), ('EX', 'BX 42 UnknownOp')]:
+        pair('operator/' + op, f'{start} {rect} {op} 1 0 0 rg 50 0 20 20 re f', f'{start} {rect} {op}',
+             [(10, 10), (55, 10)], [black, red], [black, white])
+
+    # Change the referenced object or dictionary value while keeping the drawing fixed.
+    def variants(key, options, observe, expected):
+        check(key, [observe(option) for option in options], expected)
+
+    variants('PageTreeNodeRoot/Kids', ['4 0 R 3 0 R', '3 0 R 4 0 R'],
+             lambda kids: read(document('', kids=kids))[1], [(120, 80), (40, 60)])
+    variants('PageTreeNodeRoot/Rotate', [0, 90], lambda n: read(document('', tree=f'/Rotate {n}'))[1],
+             [(120, 80), (80, 120)])
+    variants('PageTreeNodeRoot/CropBox', ['', '/CropBox [0 0 30 50]'],
+             lambda crop: read(document('', tree=crop))[1], [(120, 80), (30, 50)])
+    variants('PageTreeNodeRoot/MediaBox', ['0 0 120 80', '10 10 60 40'],
+             lambda box: read(document('', media=box))[1], [(120, 80), (50, 30)])
+    variants('PageObject/Contents', ['5 0 R', '[5 0 R 8 0 R]'],
+             lambda refs: render(rect, contents=refs, extra=[stream('', '1 g ' + rect)])(10, 10), [black, white])
+    variants('PageObject/Resources', ['', '/Resources << /XObject << /Box 9 0 R >> >>'],
+             lambda local: render('/Box Do', resources=resources, attributes=local,
+                                  extra=[stream(form, rect), stream(form, '1 0 0 rg ' + rect)])(10, 10),
+             [black, red])
+    variants('XObjectFormType1/BBox', [20, 40],
+             lambda w: render('/Box Do', resources=resources,
+                              extra=[stream(form.replace('20 20', f'{w} 20'), rect)])(30, 10), [white, black])
+    variants('XObjectFormType1/Matrix', [0, 50],
+             lambda dx: render('/Box Do', resources=resources,
+                               extra=[stream(form + f' /Matrix [1 0 0 1 {dx} 0]', rect)])(55, 10), [white, black])
+    variants('Resource/XObject', [8, 9],
+             lambda obj: render('/Box Do', resources=f'/XObject << /Box {obj} 0 R >>',
+                                extra=[stream(form, rect), stream(form, '0 0 1 rg ' + rect)])(10, 10), [black, blue])
+    variants('Resource/ColorSpace', ['DeviceRGB', 'DeviceGray'],
+             lambda name: render('/C cs ' + ('1 0 0 sc ' if name == 'DeviceRGB' else '0 sc ') + rect,
+                                 resources=f'/ColorSpace << /C /{name} >>')(10, 10), [red, black])
+    variants('Resource/ExtGState', [0, 1],
+             lambda n: render('/Paint gs ' + rect, resources=f'/ExtGState << /Paint << /ca {n} >> >>')(10, 10),
+             [white, black])
+    for key, commands, point, values, expected in [
+        ('LW', line, (30, 14), ['2', '12'], [white, black]),
+        ('LC', ' 10 w 10 10 m 60 10 l S', (7, 10), ['0', '1'], [white, black]),
+        ('LJ', corner, (68, 12), ['0', '2'], [black, white]),
+        ('ML', corner, (68, 12), ['1', '10'], [white, black]),
+        ('D', ' 4 w' + line, (15, 10), ['[[10 10] 0]', '[[] 0]'], [white, black]),
+        ('CA', ' 4 w' + line, (15, 10), ['0', '1'], [white, black]),
+        ('ca', ' ' + rect, (10, 10), ['0', '1'], [white, black]),
+        ('BM', ' 0 0 1 rg ' + rect, (10, 10), ['/Normal', '/Multiply'], [blue, black]),
+    ]:
+        start = '1 0 0 rg ' + rect + ' ' if key == 'BM' else ''
+        variants('GraphicsStateParameter/' + key, values,
+                 lambda v: render(start + '/G gs' + commands,
+                                  resources=f'/ExtGState << /G << /{key} {v} >> >>')(*point), expected)
+    for key, old, new, point, expected in [
+        ('ShadingType2/Extend', 'true true', 'false false', (5, 5), [red, white]),
+        ('ShadingType2/Coords', '20 0 100 0', '100 0 20 0', (5, 5), [red, blue]),
+        ('FunctionType2/C0', '1 0 0]', '0 0 0]', (5, 5), [red, black]),
+        ('FunctionType2/C1', '0 0 1]', '1 1 1]', (110, 5), [blue, white]),
+    ]:
+        variants(key, [shading, shading.replace(old, new)], lambda spec: render('/S sh', resources=spec)(*point), expected)
+    variants('FunctionType2/N', [1, 3],
+             lambda n: bytes.fromhex(render('/S sh', resources=shading.replace('/N 1', f'/N {n}'))(60, 10))[2] > 90,
+             [True, False])
+
+    image_dict = '/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray'
+    draw = 'q 40 0 0 40 0 0 cm /Box Do Q'
+    for key, spec, data, point, expected in [
+        ('Decode', image_dict + ' /Decode [1 0]', '\x00', (10, 10), white),
+        ('Width', image_dict.replace('/Width 1', '/Width 2'), '\x00\xff', (35, 10), white),
+        ('Height', image_dict.replace('/Height 1', '/Height 2'), '\x00\xff', (10, 5), white),
+        ('ColorSpace', image_dict.replace('DeviceGray', 'DeviceRGB'), '\x00\x00\xff', (10, 10), blue),
+        ('Mask', image_dict + ' /Mask [0 0]', '\x00', (10, 10), white),
+    ]:
+        variants('XObjectImage/' + key, [(image_dict, '\x00'), (spec, data)],
+                 lambda args: render(draw, resources=resources, extra=[stream(*args)])(*point), [black, expected])
+    variants('XObjectImage/BitsPerComponent', [1, 8],
+             lambda bits: render(draw, resources=resources,
+                                 extra=[stream(image_dict.replace('Component 8', f'Component {bits}'), '\x80')])(10, 10),
+             [white, '808080'])
+
+    # Annotation appearance streams avoid host-dependent default annotation art.
+    appearance = stream(form, '1 0 0 rg ' + rect)
+    note = '<< /Type /Annot /Subtype /Square /Rect [0 0 20 20] /AP << /N 9 0 R >> >>'
+    def annotated(annot, refs='/Annots [8 0 R]'):
+        return render('', attributes=refs, extra=[annot.encode(), appearance])(10, 10)
+    variants('PageObject/Annots', ['', '/Annots [8 0 R]'], lambda refs: annotated(note, refs), [white, red])
+    variants('AnnotSquare/Rect', [note, note.replace('[0 0 20 20]', '[30 30 50 50]')], annotated, [red, white])
+    variants('AnnotSquare/F', [note, note.replace('/Rect', '/F 2 /Rect')], annotated, [red, white])
+    variants('AnnotSquare/AP', [red, blue],
+             lambda color: render('', attributes='/Annots [8 0 R]', extra=[note.encode(), stream(form,
+                 ('1 0 0 rg ' if color == red else '0 0 1 rg ') + rect)])(10, 10), [red, blue])
+    variants('FontType1/BaseFont', ['Helvetica', 'Courier'],
+             lambda name: bounds(text('', 'iiii'), base_font=name)[2] > 30, [False, True])

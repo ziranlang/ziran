@@ -16,3 +16,11 @@ with classic cross-reference tables. Expected page boxes, text and pixel colors
 are independent of the implementation. This does not measure the ZX bridge,
 Android, web or interactive navigation. Passing one case is evidence for that
 particular behavior only. The site is maintained separately.
+
+Every content operator has an observation. The operator checks cover visible
+output and extracted text. For non-painting marked-content points, rendering
+intent, flatness and compatibility sections, the assertion is limited to safe
+processing and preservation of adjacent marks. It does not measure accessibility
+trees, device halftoning, ICC intent mapping or recognition of ignored tokens.
+The additional dictionary probes change page inheritance, references, graphics
+state, shading, annotation appearance, fonts and image decoding independently.

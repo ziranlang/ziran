@@ -187,6 +187,10 @@ static void report(Sample *s) {
   }
 }
 
+#ifdef ZX_SHAPE_PROBE
+#include "shape.h"
+#endif
+
 int main(int argc, char **argv) {
   if (argc != 5) {
     return 2;
@@ -200,20 +204,26 @@ int main(int argc, char **argv) {
   for (int i = 0; i < 2; i++) {
     read_sample(samples + i, argv[1 + i], argv[3 + i]);
   }
+#ifdef ZX_SHAPE_PROBE
+  compare_shapes(samples);
+#else
   for (int i = 0; i < 2; i++) {
     report(samples + i);
   }
+#endif
   for (int i = 0; i < 2; i++) {
     /* Full validation on a separate runtime after sampling both mappings. */
     ZxRuntime check = {0};
     ZxImageLayout *l = &samples[i].layout;
     ZxImageReader *reader = samples[i].runtime.program.reader;
     zx_load_with_layout(&check, reader->image, reader->size, l);
+#ifndef ZX_SHAPE_PROBE
     printf("L");
     for (unsigned j = 0; j < check.program.function_count; j++) {
       printf(" %zu", l->function_offsets[j]);
     }
     printf(" %zu\n", l->resources);
+#endif
     zx_dispose(&check);
     free(l->function_offsets);
     free(l->module_offsets);

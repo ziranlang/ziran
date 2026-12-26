@@ -1,0 +1,20 @@
+Workbook / Werkzeug workbook init
+image e49ebfcb7f27751bdfc36783312c0d9e76efedaea694a6468269a2b88e2ec48f eligible 86
+image 97ee0be2c15b2208aa4b683189c2b750f50afbc00eefa32d651602d1a7d70391 eligible 68
+pairs 55 different_operands 55 instructions 2571 private_words_per_image 7636 shared_bytes 24576 page_bytes 4096 private_index_bytes_total 440 probe_cpu_ms 0.619
+alias_rss_kib 48 alias_pss_kib 24
+Workbook / Werkzeug workbook all
+image e49ebfcb7f27751bdfc36783312c0d9e76efedaea694a6468269a2b88e2ec48f eligible 1591
+image 97ee0be2c15b2208aa4b683189c2b750f50afbc00eefa32d651602d1a7d70391 eligible 1637
+pairs 1263 different_operands 1084 instructions 64717 private_words_per_image 180551 shared_bytes 520192 page_bytes 4096 private_index_bytes_total 10104 probe_cpu_ms 3.114
+alias_rss_kib 1016 alias_pss_kib 508
+Workbook / Werkzeug calculator init
+image e49ebfcb7f27751bdfc36783312c0d9e76efedaea694a6468269a2b88e2ec48f eligible 86
+image f3dc0d9ea6bee64b1355b17ada4c56b889aec3cfb6ec5ff54aba3c247e9214d8 eligible 43
+pairs 9 different_operands 9 instructions 172 private_words_per_image 501 shared_bytes 4096 page_bytes 4096 private_index_bytes_total 72 probe_cpu_ms 0.685
+alias_rss_kib 8 alias_pss_kib 4
+Workbook / Werkzeug calculator all
+image e49ebfcb7f27751bdfc36783312c0d9e76efedaea694a6468269a2b88e2ec48f eligible 1591
+image f3dc0d9ea6bee64b1355b17ada4c56b889aec3cfb6ec5ff54aba3c247e9214d8 eligible 1785
+pairs 491 different_operands 378 instructions 33247 private_words_per_image 95827 shared_bytes 266240 page_bytes 4096 private_index_bytes_total 3928 probe_cpu_ms 2.388
+alias_rss_kib 520 alias_pss_kib 260

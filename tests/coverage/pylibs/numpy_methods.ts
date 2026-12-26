@@ -1,3 +1,4 @@
+import { recordCases } from "./numpy_records.ts";
 import { subclassCases } from "./numpy_subclasses.ts";
 import {
   array,
@@ -35,6 +36,7 @@ const raw = (k: string) => {
 };
 export const numpyMethodsCases = [
   ...subclassCases,
+  ...recordCases,
   ...["itemset", "newbyteorder", "ptp"].flatMap((name) =>
     [np("array", 7), np("array", array()), arr].flatMap((source, i) =>
       ["set", "delete"].map((operation) => {

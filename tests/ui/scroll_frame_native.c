@@ -240,6 +240,7 @@ static void glow_checks(void) {
   assert(zx_ui_update_count() == updates && list->y == 0);
   assert((light[0].color & 0xffffff) == 0xf5f5f5 && light[0].color >> 24);
   assert(light[0].side == 0 && !light[1].color);
+  assert(zx_ui_edge_active("list") && !zx_ui_edge_active("mirrored"));
   assert(light[0].reach > 0 && light[0].reach < 1 && light[0].shift < 0);
   float reach = light[0].reach;
   zx_ui_pan_end(0, 0, 50, 2);
@@ -249,6 +250,7 @@ static void glow_checks(void) {
     zx_ui_frame(time += 16);
   }
   assert(!light[0].color && !zx_ui_panning());
+  assert(!zx_ui_edge_active("list"));
 
   list->y = list->max_y - 20;
   zx_ui_update();
@@ -294,6 +296,7 @@ static void stretch_checks(void) {
     zx_ui_pan(0, -10);
     assert(zx_ui_frame(time += 16) == ZX_UI_PIXELS);
   }
+  assert(zx_ui_edge_active("list") && !zx_ui_edge_active("inner"));
   float most = stretch->amount;
   assert(most > 0.005f && most < 0.032f && stretch->down &&
          stretch->from < stretch->to);

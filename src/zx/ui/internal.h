@@ -104,6 +104,7 @@ int zx_ui_site_resource(const char *base, const char *url, CssResource *out);
 int zx_ui_page_frame(double time);
 int zx_ui_pan_frame(double time);
 int zx_ui_panning(void);
+int zx_ui_edge_active(const char *id);
 void zx_ui_pan_stop(const ScrollBox *);
 /* Draws the contents of a box at PLACE before the program hears of it, if the last
  * picture will do. Returns 0 if not. The other one tells the program. */

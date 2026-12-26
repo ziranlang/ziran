@@ -37,7 +37,7 @@
   "react": {"passes": 136, "backends": {"browser": 85, "compile": 136, "native": 51}, "known": []},
   "react-native": {"passes": 259, "backends": {"native": 259}, "known": []},
   "requests": {"passes": 491, "backends": {"c-zx": 491, "java-zx": 491, "js-zx": 491, "lua-zx": 491, "py-native": 491, "py-zx": 491, "ts-zx": 491}, "known": []},
-  "struct": {"passes": 40, "backends": {"c-zx": 40, "java-zx": 40, "js-zx": 40, "lua-zx": 40, "py-native": 40, "py-zx": 40, "ts-zx": 40}, "known": []},
+  "struct": {"passes": 43, "backends": {"c-zx": 43, "java-zx": 43, "js-zx": 43, "lua-zx": 43, "py-native": 43, "py-zx": 43, "ts-zx": 43}, "known": []},
   "three": {"passes": 422, "backends": {"native": 422, "zx": 422}, "known": []},
   "tkinter": {"passes": 2511, "backends": {"c-zx": 10, "java-zx": 10, "js-zx": 10, "lua-zx": 10, "py-native": 2511, "py-zx": 2511, "ts-zx": 10}, "known": []},
   "txt": {"passes": 197, "backends": {"typescript/zx": 197}, "known": []},

@@ -5,7 +5,7 @@
 - TypeScript page scripts can traverse node lists with item(), forEach(), tree walkers and node iterators.
 - Native image providers can shade a complete layer with a GPU fragment program. Short Android swipes keep momentum even when only the press and lift arrive. Scrolling reuses row styles, animation settings and layout as unchanged rows move. Small finger movements and nested scrolling avoid rebuilding controls. Small edits reuse scroll boxes. Pointer changes skip unchanged controls and unrelated branches when matching selectors. Identical frames skip redraws and preserve pending repairs for older buffers. Web views reuse text measurements to lay out repeated labels faster.
 - Page scripts receive window resize events and media query changes when a viewport changes size.
-- Python regular expressions expose flag operations, exception notes and formatted error arguments. StatisticsError supports exception notes and traceback handling.
+- Python regular expressions expose flag operations, exception notes and formatted error arguments. StatisticsError and struct.error support exception notes and traceback handling.
 - Use TCP and UDP over IPv4 and IPv6 with `ziran/tcpip`. Use `ziran/ip` for CIDR, DNS, discovery, time, messaging and mail packets.
 - Page and worker scripts can identify message ports, combine abort signals, set timeouts and handle the original cancellation reason.
 - Desktop click targets show a hand over nested icons and labels, and text fields show an insertion cursor.

@@ -1,6 +1,7 @@
 import {
   array,
   assign,
+  equal,
   expr,
   field,
   index,
@@ -45,13 +46,6 @@ function typeCheck(name: string, x: Expr) {
 }
 
 const a = variable("cached");
-const equal = (x: Expr, y: Expr) =>
-  expr(
-    `${x.py} is ${y.py}`,
-    `${x.ts} === ${y.ts}`,
-    `${x.lua} == ${y.lua}`,
-    `zx_bool(zx_equal(${x.c},${y.c}))`
-  );
 const flags = member("re", "RegexFlag");
 const mask = re("RegexFlag", 266);
 export const reCases = [

@@ -1,5 +1,6 @@
 import {
   assign,
+  equal,
   expr,
   field,
   index,
@@ -22,6 +23,8 @@ const bytes = (x: Expr, n: number) => ({
   py: `list(${x.py})`
 });
 const data = variable("data");
+const problem = variable("problem");
+const makeProblem = assign("problem", st("error", "bad format", 17));
 
 function write(instance: boolean) {
   const buffer = expr(
@@ -70,6 +73,17 @@ export const structCases = [
   write(false),
   write(true),
   probe("error", index(field(st("error", "bad format"), "args"), 0)),
+  probe("error.args", field(problem, "args"), [makeProblem]),
+  probe("error.add_note", field(problem, "__notes__"), [
+    makeProblem,
+    step(method(problem, "add_note", "header")),
+    step(method(problem, "add_note", "offset 17"))
+  ]),
+  probe(
+    "error.with_traceback",
+    equal(problem, method(problem, "with_traceback", null)),
+    [makeProblem]
+  ),
   ...vectors.flatMap(([base, encoded, raw]) => {
     const packed = st("pack", `${raw.length}B`, ...raw);
     const encode = base + "encode",

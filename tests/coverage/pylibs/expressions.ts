@@ -85,6 +85,14 @@ export function invoke(x: Expr, ...xs: Arg[]) {
   );
 }
 
+export const equal = (x: Expr, y: Expr) =>
+  expr(
+    `${x.py} is ${y.py}`,
+    `${x.ts} === ${y.ts}`,
+    `${x.lua} == ${y.lua}`,
+    `zx_bool(zx_equal(${x.c},${y.c}))`
+  );
+
 export function method(x: Expr, name: string, ...xs: Arg[]) {
   const a = args(xs);
   return {

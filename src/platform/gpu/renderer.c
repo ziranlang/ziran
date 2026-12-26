@@ -997,6 +997,41 @@ static GLuint create_texture(const GpuTexture *t, int w, int h,
   return id;
 }
 
+/* A new capture can expose an entire grid before any of its old tiles
+ * retire. On a moving frame with no transfers, prepare at most one empty
+ * slot for a repeated thumbnail size. Leave clipped pixels on the CPU. */
+static int reserve_thumbnail(GpuRenderer *r, const GpuScene *s) {
+  if (!s->follow.gesture || r->spare_count >= r->moving_tiles ||
+      r->previous_capture != s->capture_id || s->fade_base) {
+    return 1;
+  }
+  const GpuTexture *sample = NULL;
+  int matches = 0;
+  for (size_t i = 0; i < r->next_count; i++) {
+    int index = r->next[i].texture;
+    if (index < 0 || r->textures[index].tile_count ||
+        !can_recycle(s->textures[index].image)) {
+      continue;
+    }
+    const GpuTexture *t = &s->textures[index];
+    if (!sample || sample->width != t->width || sample->height != t->height) {
+      sample = t;
+      matches = 0;
+    }
+    if (++matches == 4) {
+      glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+      GLuint id = create_texture(t, t->width, t->height, NULL);
+      if (CHECK_ERRORS && glGetError() != GL_NO_ERROR) {
+        glDeleteTextures(1, &id);
+        return fail(r, "GPU thumbnail allocation failed");
+      }
+      r->spare[r->spare_count++] = (Spare){id, t->width, t->height};
+      break;
+    }
+  }
+  return 1;
+}
+
 static int upload_tiles(GpuRenderer *r, Texture *out, const GpuTexture *t,
                         const unsigned char *pixels) {
   int step_x = t->width > r->texture_limit ? r->texture_limit - 2 : t->width;
@@ -1140,7 +1175,7 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int 
   }
 #endif
   if (same && !r->deferred_count) {
-    return 1;
+    return defer ? reserve_thumbnail(r, s) : 1;
   }
   if (!same && match_textures(r, s, w, h) < 0) {
     return -1;
@@ -1172,6 +1207,9 @@ static int upload_textures(GpuRenderer *r, const GpuScene *s, int w, int h, int 
 #if ZIRAN_ANDROID_FRAME_TIMING
   r->upload_times[GPU_TRANSFERS_DONE] = timing_now();
 #endif
+  if (same && defer && !staged) {
+    return reserve_thumbnail(r, s);
+  }
   return finish_textures(r, s, staged);
 }
 

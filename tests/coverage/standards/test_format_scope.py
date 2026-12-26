@@ -11,6 +11,7 @@ import zipfile
 import formats
 import office
 import spreadsheet
+import spreadsheet_model
 
 
 class FormatScope(unittest.TestCase):
@@ -85,13 +86,16 @@ class FormatScope(unittest.TestCase):
             self.assertFalse(suite['summary']['requirement_inventory_complete'])
             backends = {spreadsheet.BACKEND}
             if name in ('ods', 'xlsx'):
-                backends.add(spreadsheet.PORTABLE)
+                backends.update((spreadsheet.PORTABLE, spreadsheet_model.BACKEND))
+                model = {key for *_, keys in spreadsheet_model.cases(name) for key in keys}
                 cases = {row['feature']: row for row in suite['results']}
                 for row in spreadsheet.schema_rows(name):
-                    self.assertEqual(set(cases[row['id']]['backends']), {spreadsheet.PORTABLE})
+                    backend = spreadsheet_model.BACKEND if row['id'] in model else spreadsheet.PORTABLE
+                    self.assertEqual(set(cases[row['id']]['backends']), {backend})
                     self.assertIn(row['id'], measured['artifacts'])
                 for key in office.IMPORT:
-                    self.assertEqual(set(cases['import-' + key]['backends']), backends)
+                    self.assertEqual(set(cases['import-' + key]['backends']),
+                                     {spreadsheet.BACKEND, spreadsheet.PORTABLE})
             self.assertEqual(set(suite['summary']['backends']), backends)
             self.assertEqual(suite['categories']['Import']['tested'], len(office.IMPORT))
             self.assertIn('libspreadsheet', measured['artifacts'])

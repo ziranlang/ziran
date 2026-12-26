@@ -11,6 +11,7 @@ import zipfile
 
 import office
 import spreadsheet_cases
+import spreadsheet_model
 
 ROOT = Path(__file__).resolve().parents[3]
 CLIENT = Path(__file__).with_suffix('.ts')
@@ -28,6 +29,8 @@ MIME = 'application/vnd.oasis.opendocument.spreadsheet'
 def inputs(name):
     paths = [Path(__file__), CLIENT, PIN, CLIENT.with_name('verify_office.py'), *office.parts(name)]
     paths.append(Path(spreadsheet_cases.__file__))
+    if name in ('ods', 'xlsx'):
+        paths.extend(spreadsheet_model.inputs(name))
     for module in ('spreadsheet', 'formula', 'zip', 'csv', 'process'):
         directory = ROOT / 'modules' / module
         paths.extend(p for folder in (directory, directory / 'functions') if folder.is_dir()
@@ -239,13 +242,16 @@ def execute(name, rows, scratch, tools):
             state = 'pass' if json.dumps(values) == json.dumps(wanted) else 'fail'
             results.append(dict(id=key, feature=key, status=state, backends={PORTABLE: state},
                                 detail=f'{old!r} → {new!r}\n{field}: expected {wanted!r}\nObserved {values!r}'))
+        spreadsheet_model.execute(name, scratch, results, before)
     return results, before
 
 
 def schema_rows(name):
     inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
     features = {row['id']: row for row in inventory['features']}
-    return [features[key] for key, _ in spreadsheet_cases.probes(name)]
+    ids = [key for key, _ in spreadsheet_cases.probes(name)]
+    ids.extend(key for *_, keys in spreadsheet_model.cases(name) for key in keys)
+    return [features[key] for key in ids]
 
 
 def xlsx(path):

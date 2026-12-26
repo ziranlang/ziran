@@ -442,7 +442,8 @@ def main():
                     results, artifacts = spreadsheet.execute(name, rows, scratch, tools)
                     execution = 'TypeScript client on the C ZX interpreter with the Linux libspreadsheet 1.12.57 provider.'
                     if name in ('ods', 'xlsx'):
-                        execution += ' Also opens original and modified packages with the portable C99 spreadsheet module on ZX.'
+                        execution += (' Portable C99 workbook imports run on ZX. Native C99 regression checks compare '
+                                      'the workbook model with a field present, omitted and in an unrelated namespace.')
                 else:
                     results = execute(name, rows, scratch, tools, args.markdown_backends)
                     artifacts = {key: hashlib.sha256(value.read_bytes()).hexdigest() for key, value in tools.items()}

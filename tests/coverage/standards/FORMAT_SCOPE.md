@@ -58,8 +58,28 @@ through the Linux libspreadsheet provider. For XLSX and ODS, the portable
 [Schema probes](spreadsheet_cases.py) change individual XML fields, compress
 the modified packages, and compare the affected workbook property before and
 after the change. Strict and Transitional SpreadsheetML use separate namespaces.
-A formula must preserve both its
-expression and its displayed result to earn one import pass.
+A formula must preserve both its expression and its displayed result to earn
+one import pass.
+
+[Native C99 model regressions](spreadsheet_model.py) build the portable module
+with its `tests/files.c` consumer. The [XLSX](spreadsheet_xlsx.jsonl) and
+[ODS](spreadsheet_ods.jsonl) cases identify a document, archive part, zero-based
+XML node in document order, optional attribute and the declarations on its
+schema path. The XLSX cases use the original or Strict namespaces. Additional
+[chart and layout variants](spreadsheet_variants.py) use the module's fixture
+packages. Each case opens three documents. Removing the named field must change
+the workbook model at the pinned record and value. Moving that field into an
+unrelated namespace must give the same complete model as removing it. All three
+must open. The change tuple records the model record kind, preceding context,
+then the original and changed text at the first difference. These windows are
+regression expectations from the reader, not independent specification values.
+The artifact digest combines the three binary SHA-256 digests in that order.
+
+A case can exercise the element or attribute and its declared type or group.
+Each declaration scores at most once. The 795 XLSX and 220 ODS comparisons
+cover 1,203 and 409 such declarations respectively. They check reader behavior
+for selected inputs. They do not certify all members of a type, schema validity
+of a modified document or visual fidelity.
 
 Export starts from a new document. A [separate reader](spreadsheet.py) inspects
 typed XML values, cell positions, style references and package entries without
@@ -68,8 +88,8 @@ compiler, interpreter, libspreadsheet and applicable plugin, plus input and
 saved files. Timestamps can change the binary export hash across runs.
 
 These percentages describe selected file properties. They do not measure
-complete schema validity of generated files, other execution targets, drawings,
-charts, all formulas, complete Strict OOXML support or the Gnumeric application API. The
+complete schema validity of generated files, other execution targets, all drawings,
+charts or formulas, complete Strict OOXML support or the Gnumeric application API. The
 [Workbook regressions](../../workbook/README.md) run separately.
 
 ## Historical evidence

@@ -15,6 +15,19 @@ import interpolation_cases as curves
 import counter_cases as counters
 
 
+def bits_sources(directory, probes):
+    java = directory / 'Reference.java'
+    ts = directory / 'client.ts'
+    java.write_text('import com.badlogic.gdx.utils.Bits; class Reference {\n'
+                    + ''.join(suite.bits_cases.helpers('java')) + 'public static void main(String[] args) {\n'
+                    + ''.join(f'System.out.println({expr});\n' for _, _, expr in probes) + '}}\n')
+    ts.write_text('import {print} from "ziran";\n'
+                  + f'import {{Bits}} from "{ROOT}/modules/gdx/collections.c";\n'
+                  + ''.join(suite.bits_cases.helpers('typescript')) + 'export function main() {\n'
+                  + ''.join(f'print({expr});\n' for _, _, expr in probes) + '}\n')
+    return java, ts
+
+
 def focused_sources(directory, probes):
     java = directory / 'Reference.java'
     ts = directory / 'client.ts'
@@ -49,11 +62,15 @@ def inputs():
     return {str(p.relative_to(ROOT)): digest(p) for p in sorted(paths)}
 
 
-def measure(directory, focused, rounds):
+def measure(directory, scope, rounds):
     jar = suite.reference()
     before = inputs()
-    probes = [*curves.cases(), *counters.cases()] if focused else list(suite.cases())
-    sources = focused_sources if focused else suite.client_sources
+    if scope == 'Bits':
+        probes, sources = list(suite.bits_cases.cases()), bits_sources
+    elif scope == 'interpolation and counters':
+        probes, sources = [*curves.cases(), *counters.cases()], focused_sources
+    else:
+        probes, sources = list(suite.cases()), suite.client_sources
     java, ts = sources(directory, probes)
     suite.lines('javac', '-cp', jar, java)
     commands = {'libgdx-jvm': ['java', '-cp', f'{directory}:{jar}', 'Reference']}
@@ -70,7 +87,7 @@ def measure(directory, focused, rounds):
         if not values or len(values) != len(probes):
             raise ValueError(f'{name} returned {len(values)} of {len(probes)} values')
         mismatches = [(p[2], got, ref) for p, got, ref in zip(probes, values, outputs['libgdx-jvm'], strict=True)
-                      if not suite.equal(got, ref)]
+                      if not suite.probe_equal(p[0], got, ref)]
         if mismatches:
             raise ValueError(f'{name}: {len(mismatches)} mismatches, first 8 {mismatches[:8]}')
     samples = {name: [] for name in commands}
@@ -87,7 +104,7 @@ def measure(directory, focused, rounds):
     after = inputs()
     if before != after:
         raise ValueError(f'Changed inputs: {[p for p in before.keys() | after.keys() if before.get(p) != after.get(p)]}')
-    return dict(scope='interpolation and counters' if focused else 'all executable probes',
+    return dict(scope=scope,
                 cases=len(probes), version=suite.VERSION, jar_sha256=suite.SHA,
                 java=suite.lines('java', '--version')[0], inputs=before, images=images,
                 samples_ns=samples, median_ns={k: median(v) for k, v in samples.items()})
@@ -95,14 +112,17 @@ def measure(directory, focused, rounds):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--math-extensions', action='store_true')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--math-extensions', dest='scope', action='store_const', const='interpolation and counters')
+    group.add_argument('--bits', dest='scope', action='store_const', const='Bits')
+    parser.set_defaults(scope='all executable probes')
     parser.add_argument('--rounds', type=int, default=6)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error('rounds must be positive')
     with TemporaryDirectory() as tmp:
-        result = measure(Path(tmp), args.math_extensions, args.rounds)
+        result = measure(Path(tmp), args.scope, args.rounds)
     if args.output:
         args.output.write_text(json.dumps(result, indent=2) + '\n')
     print(result['scope'], result['cases'], 'cases, medians (ns)', result['median_ns'])

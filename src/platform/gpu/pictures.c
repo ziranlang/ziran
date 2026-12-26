@@ -1,7 +1,7 @@
 #include "pictures.h"
 #include "internal.h"
 #include "jpeg.h"
-#include "../../bundle_format.h"
+#include "../../ui/image_draw.h"
 #include "../../zx/picture_file.h"
 #ifdef __ARM_NEON
 #include <arm_neon.h>
@@ -1059,8 +1059,51 @@ static Place place_of(const GpuBuilder *b, const AppImage *image) {
   return at;
 }
 
+/* A cached decode may omit transparent margins. Intersect in source pixels
+ * before mapping the remaining part into the snapped destination. */
+static int draw_picture(GpuBuilder *b, Picture *p, const AppImage *image) {
+  int sw = image->sw ? image->sw : p->w, sh = image->sh ? image->sh : p->h;
+  if (image->sx < 0 || image->sy < 0 || sw <= 0 || sh <= 0 || sw > p->w - image->sx ||
+      sh > p->h - image->sy) {
+    return fail("source rectangle exceeds image resource", image->resource);
+  }
+  if (image->w <= 0 || image->h <= 0) {
+    return 1;
+  }
+  ImagePlacement fit =
+      image_placement(image, image->sx, image->sy, sw, sh, p->pixels->fragment != NULL);
+  double left = fmax(fit.sx, p->part[0]), top = fmax(fit.sy, p->part[1]);
+  double right = fmin(fit.sx + fit.sw, (double)p->part[0] + p->part[2]);
+  double bottom = fmin(fit.sy + fit.sh, (double)p->part[1] + p->part[3]);
+  if (right <= left || bottom <= top) {
+    return 1;
+  }
+  if (store.scale != 1) {
+    int across, down;
+    gpu_builder_snap(b, fit.box, &across, &down);
+  }
+  double x = fit.box[0], y = fit.box[1], dx = fit.box[2] / fit.sw,
+         dy = fit.box[3] / fit.sh;
+  /* The scene has already culled rows outside the finger's travel. Keep
+   * small pictures in that window without asking for any extra decodes. */
+  const AppSlide *slide = gpu_builder_slide(b);
+  if (slide && slide->follow.gesture && bytes_of(p) <= 4 * GPU_THUMBNAIL_PIXELS) {
+    p->follows = 1;
+  }
+  p->used = 1;
+  appear(b, p, image->fade);
+  int ok = gpu_builder_image(
+      b, p->pixels, (float)(x + (left - fit.sx) * dx), (float)(y + (top - fit.sy) * dy),
+      (float)((right - left) * dx), (float)((bottom - top) * dy), image->radius,
+      image_tint(image), (float)((left - p->part[0]) / p->part[2]),
+      (float)((top - p->part[1]) / p->part[3]),
+      (float)((right - p->part[0]) / p->part[2]),
+      (float)((bottom - p->part[1]) / p->part[3]));
+  gpu_builder_fade(b, 0, 0, 0);
+  return ok;
+}
+
 int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
-  AppImage at = *image;
   if (!image->bytes || !image->length) {
     return 1;
   }
@@ -1093,69 +1136,7 @@ int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
   if (!resident(p) || (place.now > 0 && !gpu_builder_moving(b))) {
     return 1;
   }
-  int sw = at.sw ? at.sw : p->w, sh = at.sh ? at.sh : p->h;
-  if (at.sx < 0 || at.sy < 0 || sw <= 0 || sh <= 0 || sw > p->w - at.sx ||
-      sh > p->h - at.sy) {
-    return fail("source rectangle exceeds image resource", image->resource);
-  }
-  if (at.w <= 0 || at.h <= 0) {
-    return 1;
-  }
-  double sx = at.sx, sy = at.sy, width = sw, height = sh;
-  int wide = (int64_t)at.w * sh > (int64_t)at.h * sw;
-  if (p->pixels->fragment) {
-    /* Lookup texels have no intrinsic display aspect. */
-  } else if (at.object_fit == OBJECT_COVER) {
-    if (wide) {
-      height = (double)at.h * sw / at.w;
-      sy += (sh - height) * at.object_y / 100;
-    } else {
-      width = (double)at.w * sh / at.h;
-      sx += (sw - width) * at.object_x / 100;
-    }
-  } else if (at.object_fit == OBJECT_CONTAIN || at.resource < 0) {
-    int contain = at.object_fit == OBJECT_CONTAIN;
-    int fitted = (int)(wide ? (int64_t)at.h * sw / sh : (int64_t)at.w * sh / sw);
-    fitted = fitted > 0 ? fitted : 1;
-    if (wide) {
-      at.x += (int)((int64_t)(at.w - fitted) * (contain ? at.object_x : 50) / 100);
-      at.w = fitted;
-    } else {
-      at.y += (int)((int64_t)(at.h - fitted) * (contain ? at.object_y : 50) / 100);
-      at.h = fitted;
-    }
-  }
-  double left = fmax(sx, p->part[0]), top = fmax(sy, p->part[1]);
-  double right = fmin(sx + width, (double)p->part[0] + p->part[2]);
-  double bottom = fmin(sy + height, (double)p->part[1] + p->part[3]);
-  if (right <= left || bottom <= top) {
-    return 1;
-  }
-  float box[] = {at.x + (at.frame_x - roundf(at.frame_x)),
-                 at.y + (at.frame_y - roundf(at.frame_y)), at.w, at.h};
-  if (store.scale != 1) {
-    int across, down;
-    gpu_builder_snap(b, box, &across, &down);
-  }
-  double x = box[0], y = box[1], dx = box[2] / width, dy = box[3] / height;
-  /* The scene has already culled rows outside the finger's travel. Keep
-   * small pictures in that window without asking for any extra decodes. */
-  const AppSlide *slide = gpu_builder_slide(b);
-  if (slide && slide->follow.gesture && bytes_of(p) <= 4 * GPU_THUMBNAIL_PIXELS) {
-    p->follows = 1;
-  }
-  p->used = 1;
-  appear(b, p, image->fade);
-  int ok = gpu_builder_image(
-      b, p->pixels, (float)(x + (left - sx) * dx), (float)(y + (top - sy) * dy),
-      (float)((right - left) * dx), (float)((bottom - top) * dy), at.radius,
-      mask ? (uint32_t)(at.tint << 8) | style_background_alpha(at.tint) : 0xffffffff,
-      (float)((left - p->part[0]) / p->part[2]),
-      (float)((top - p->part[1]) / p->part[3]),
-      (float)((right - p->part[0]) / p->part[2]),
-      (float)((bottom - p->part[1]) / p->part[3]));
-  gpu_builder_fade(b, 0, 0, 0);
-  return ok;
+  return draw_picture(b, p, image);
 }
 
 void gpu_picture_gone(int resource) {

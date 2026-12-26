@@ -100,3 +100,31 @@ execution mode of the other ZX suites and of `ziran run`.
 Results are recorded per commit under `tests/benchmarks/suites/` and published to
 ziran-lang.org/benchmarks, where each app shows the available native measurements and
 the web build.
+
+## Native scene and event costs
+
+`round-boxes.c` measures CPU time for scene capture alone. Each palette has
+11 opaque colors on 33 bordered 28px discs at 2× scale. On a Ryzen 9 9950X
+with `cc -O2`, the median of 21 fresh palettes fell from 726 to 5 µs, and
+the immediately repeated captures from 9 to 5 µs. `round-boxes.csv` names
+the Git blobs of `src/platform/gpu/scene.c`. Real lists may reuse a single
+color. This fixture excludes presentation and GPU execution.
+
+`bind-events.c` registers seven handlers on a day button with 16 properties.
+It also checks declaration order, colliding names, duplicate keys and a
+frame property that changes a later callback. Run from the Ziran root after
+building `build/libzx.a`.
+
+```sh
+cc -std=gnu11 -O2 -ffunction-sections -fdata-sections -Wl,--gc-sections \
+  -Isrc -Isrc/zx -Izx-runtime/.deps/spec/src tests/benchmarks/gui/bind-events.c \
+  src/zx/ui/properties.c src/zx/ui/ahead.c src/zx/ui/tree.c src/ui/css/values.c \
+  src/ui/css/numeric.c src/ui/css/syntax.c src/zx/frames.c src/zx/context.c \
+  build/libzx.a -lm -o build/bind-events
+build/bind-events
+```
+
+`bind-events.csv` identifies `src/zx/ui/properties.c` by Git blob. Three
+cycles of baseline, candidate, candidate, baseline on logical CPU 0 of the
+same desktop yielded 54 samples per version. Median CPU time per 100,000
+registrations fell from 51.85 to 43.28 ms. This measures event binding only.

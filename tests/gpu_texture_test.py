@@ -26,7 +26,7 @@ def main():
                 wraps.append("glGetIntegerv")
             else:
                 if suite == "scene":
-                    wraps.extend(["glDrawArrays", "glScissor"])
+                    wraps.extend(["glDrawArrays", "glScissor", "glUniform4fv"])
                 else:
                     sources.append("src/platform/gpu/pictures.c")
                 sources.extend([

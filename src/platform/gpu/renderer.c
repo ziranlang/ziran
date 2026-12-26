@@ -49,6 +49,7 @@ typedef struct {
 typedef struct {
   GLuint program;
   GLint size, clips, clip_a, clip_b, clip_c, tile_bounds, tile_mapping, gamma;
+  int whole_texture, clip_count;
 } Program;
 
 typedef struct {
@@ -64,7 +65,7 @@ struct GpuRenderer {
   unsigned last_target;
   int output_w, output_h, limit, texture_limit;
   Program general, simple;
-  const Program *current;
+  Program *current;
   GLuint vao, buffer;
   Texture *textures;
   size_t texture_count;
@@ -235,7 +236,7 @@ static GLuint shader(GpuRenderer *r, GLenum kind, const char *source) {
   return s;
 }
 
-static void use(GpuRenderer *r, const Program *p) {
+static void use(GpuRenderer *r, Program *p) {
   if (r->current != p) {
     glUseProgram(p->program);
     r->current = p;
@@ -389,9 +390,12 @@ static void set_clips(GpuRenderer *r, const GpuBatch *b, const Clipping *settled
     return;
   }
   use(r, &r->general);
-  const Program *g = &r->general;
+  Program *g = &r->general;
   float a[GPU_MAX_CLIPS * 4], c[GPU_MAX_CLIPS * 4], d[GPU_MAX_CLIPS * 4];
-  glUniform1i(g->clips, settled->count);
+  if (g->clip_count != settled->count) {
+    glUniform1i(g->clips, settled->count);
+    g->clip_count = settled->count;
+  }
   for (int i = 0; i < settled->count; i++) {
     const GpuClip *p = &b->clips[settled->keep[i]];
     memcpy(a + i * 4, p->inverse, 4 * sizeof(float));
@@ -831,11 +835,17 @@ static void draw_tile(GpuRenderer *r, GLuint id, const Tile *tile, int first,
                       int count) {
   static const Tile whole = {.bounds = {-FLT_MAX, -FLT_MAX, FLT_MAX, FLT_MAX},
                              .mapping = {1, 1, 0, 0}};
-  if (!tile) {
-    tile = &whole;
+  /* Uniforms belong to the linked program. A strip of different images can
+   * keep one UV mapping until a tiled image needs a subrectangle. */
+  Program *p = r->current;
+  if (tile || !p->whole_texture) {
+    p->whole_texture = !tile;
+    if (!tile) {
+      tile = &whole;
+    }
+    glUniform4fv(p->tile_bounds, 1, tile->bounds);
+    glUniform4fv(p->tile_mapping, 1, tile->mapping);
   }
-  glUniform4fv(r->current->tile_bounds, 1, tile->bounds);
-  glUniform4fv(r->current->tile_mapping, 1, tile->mapping);
   glBindTexture(GL_TEXTURE_2D, id);
   glDrawArrays(GL_TRIANGLES, first, count);
 }
@@ -843,7 +853,7 @@ static void draw_tile(GpuRenderer *r, GLuint id, const Tile *tile, int first,
 static void draw_texture(GpuRenderer *r, const GpuScene *s, const GpuBatch *b,
                          const Texture *t) {
   if (t->count == 1) {
-    draw_tile(r, t->tiles[0].id, &t->tiles[0], b->first, b->count);
+    draw_tile(r, t->tiles[0].id, NULL, b->first, b->count);
     return;
   }
   /* Batches mix overlapping textured and solid quads. Preserve paint order,

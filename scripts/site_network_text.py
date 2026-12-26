@@ -127,7 +127,7 @@ if __name__ == '__main__':
     import site_coverage
     from site_assets import version_assets, SITE
     site_coverage.render(refresh_all=False)
-    pages = [SITE / 'coverage.html', *(SITE / 'coverage' / (name + '.html') for name in ('linux', 'android', *INFO, *site_coverage.site_numerics.INFO))]
+    pages = [SITE / 'coverage.html', *(SITE / 'coverage' / (name + '.html') for name in ('linux', 'android', *INFO, *site_coverage.site_numerics.INFO, *site_coverage.site_dates.INFO))]
     version_assets(pages)
     subprocess.run(['node_modules/.bin/prettier', '--write', *pages], cwd=ROOT, check=True)
     errors = publication_problems(SITE)

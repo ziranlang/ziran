@@ -82,13 +82,15 @@ COMPILER_SRCS := $(addprefix src/compiler/,$(file <$(COMPILER_LIST))) src/zx/exe
 HTML_DOCUMENT_SRCS := src/ui/html/attributes.c src/ui/html/reflection.c src/ui/html/document.c src/ui/html/storage.c src/ui/html/tokenizer.c src/ui/html/references.c
 COMPILER_SRCS += $(HTML_DOCUMENT_SRCS)
 HTML_DOCUMENT_HEADERS := src/ui/html/foreign.h src/ui/html/reflected_strings.h src/ui/html/document.h src/ui/html/internal.h src/ui/html/named-references.inc
+# The SDK wrappers include Text sources directly. Track them without compiling them twice.
+HTML_DOCUMENT_DEPS := $(patsubst src/ui/html/%,modules/text/html/%,$(filter-out src/ui/html/attributes.c,$(HTML_DOCUMENT_SRCS)) $(HTML_DOCUMENT_HEADERS))
 HOST_COMMON := src/platform/files.c src/platform/streams.c
 HOST_POSIX := src/platform/posix/environment.c src/platform/posix/files.c src/platform/posix/process.c
 HOST_WINDOWS := src/platform/windows/environment.c src/platform/windows/files.c src/platform/windows/process.c src/platform/windows/host.c
 HOST_HEADERS := src/platform/environment.h src/platform/files.h src/platform/streams.h src/platform/process.h
 COMPILER_SRCS += $(HOST_COMMON) $(HOST_POSIX) $(ZX_JSON_HOST)
 COMPILER_GLOBS := src/compiler/*/*.h src/compiler/*/*/*.h src/compiler/frontends/c99/include/*.h modules/javascript/regexp_*.h
-COMPILER_FIXED_HEADERS := $(COMPILER_LIST) src/compiler/codegen/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) src/compiler/frontends/typescript/library.inc src/elements.h src/zx/run_config.h
+COMPILER_FIXED_HEADERS := $(COMPILER_LIST) src/compiler/codegen/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) $(HTML_DOCUMENT_DEPS) src/compiler/frontends/typescript/library.inc src/elements.h src/zx/run_config.h
 COMPILER_HEADERS := $(wildcard $(COMPILER_GLOBS)) $(COMPILER_FIXED_HEADERS)
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
 # Frontend packages publish their host units as archives rebuilt from these
@@ -165,7 +167,7 @@ ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host
 
 # The DOM host shares these display-independent parsers with the UI runner.
 ZX_DOM_CSS := src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c $(CSS_MOTION_SRCS) $(CSS_NUMERIC_SRCS)
-CLI_RUNNER_INPUTS := $(ZX_RUN_SRCS) $(RUNNER_FIXED_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
+CLI_RUNNER_INPUTS := $(ZX_RUN_SRCS) $(RUNNER_FIXED_HEADERS) $(HTML_DOCUMENT_DEPS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
 # Explicit native-loop mode reuses the optional guest compiler. Portable hosts
 # do not build, link or load LLVM. llvm-config is needed only for this target.
 LLVM_CONFIG ?= llvm-config-19
@@ -186,7 +188,7 @@ PARTIAL = $(@D)/.$$$$-$(@F)
 STEADY = sh tools/build-steady.sh "$(PARTIAL)" $^ --
 PUBLISH = { test -s "$(PARTIAL)" || { echo "$@: the build wrote no data" >&2; exit 1; }; } && mv -f "$(PARTIAL)" "$@"
 
-$(BUILD_DIR)/zx-html.so: $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(HTML_DOCUMENT_HEADERS) $(wildcard src/ui/html/dom*.h src/ui/css/*.h) $(ZX_HEADERS) Makefile
+$(BUILD_DIR)/zx-html.so: $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(HTML_DOCUMENT_HEADERS) $(HTML_DOCUMENT_DEPS) $(wildcard src/ui/html/dom*.h src/ui/css/*.h) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
 	$(STEADY) $(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread -fPIC -shared $(shell pkg-config --cflags libxml-2.0) \
 	  -o "$(PARTIAL)" $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(shell pkg-config --libs libxml-2.0) -lm -pthread && $(PUBLISH)

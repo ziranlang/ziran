@@ -38,6 +38,17 @@ class GraphicalSources(unittest.TestCase):
         for name in ('zx-html.so', 'ziran-compile', 'ziran-run', 'libzx.a'):
             self.assertNotIn(FRAGMENT, targets['build/' + name], name)
 
+        # These wrappers compile the Text module in place. Editing a nested
+        # include must invalidate both checkout checks and the loaded provider.
+        included = {str(path.relative_to(ROOT)) for path in (ROOT / 'modules/text/html').iterdir()
+                    if path.suffix in ('.c', '.h', '.inc')}
+        self.assertIn('modules/text/html/reflection.c', included)
+        for name in ('zx-html.so', 'ziran-compile', 'ziran-compile.exe', 'ziran-run'):
+            self.assertFalse(included.difference(targets['build/' + name]), name)
+        sets = expand('include Makefile\n', LISTS)
+        for name in ('COMPILER_SRCS', 'ZX_RUN_SRCS', 'ZX_HTML_SRCS'):
+            self.assertFalse(included.intersection(sets[name]), name)
+
     def test_consumers(self):
         graphical = expand(f'include {FRAGMENT}\n', ['UI_GRAPHICAL_SRCS'])['UI_GRAPHICAL_SRCS']
         expected = subprocess.check_output(['git', 'ls-files', 'src/ui/*.c'], cwd=ROOT,

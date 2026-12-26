@@ -11,7 +11,7 @@
   flex-wrap: wrap;
 }
 .examples-title {
-  margin: 1.5rem 0 1rem;
+  margin: clamp(1.5rem, 4vw, 3.5rem) 0 1.5rem;
 }
 .examples-title a,
 .example-actions a,
@@ -27,10 +27,7 @@
 .example-links a:hover {
   text-decoration: underline;
 }
-.example-controls [role="group"] {
-  gap: 0.35rem;
-  justify-content: flex-start;
-}
+
 .example-controls input,
 .example-controls button,
 .example-actions button,
@@ -48,10 +45,10 @@
 .example-controls input {
   width: min(100%, 19rem);
 }
-main button {
+:is(.example-controls, .example-actions, #empty) button {
   cursor: pointer;
 }
-main button:hover {
+:is(.example-controls, .example-actions, #empty) button:hover {
   border-color: var(--accent);
 }
 .example-controls [aria-pressed="true"] {
@@ -61,9 +58,9 @@ main button:hover {
 }
 .examples-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 345px), 1fr));
   gap: 1.15rem;
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
 }
 .examples-grid article {
   border-radius: 1.1rem;
@@ -83,11 +80,13 @@ main button:hover {
     sans-serif;
 }
 .examples-grid small {
-  font-size: 0.78rem;
-  font-weight: 600;
+  font: 700 0.73rem/1.4 monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 .preview {
-  height: 320px;
+  height: clamp(18rem, 35vw, 21rem);
   display: grid;
   align-items: safe center;
   overflow: auto;
@@ -117,54 +116,95 @@ main button:hover {
   padding-block: 0.55rem;
 }
 .example-actions button {
-  font-weight: 500;
+  font-weight: 650;
   font-size: 0.82rem;
-  padding: 0.4rem 0.7rem;
+  padding: 0.55rem 0.9rem;
 }
 .example-links {
   justify-content: flex-start;
   gap: 1.3rem;
   margin: 2rem 0;
 }
-@media (max-width: 600px) {
-  .example-controls input {
-    width: 100%;
-  }
-  .example-controls button {
-    font-size: 0.78rem;
-    padding: 0.6rem 0.71rem;
-  }
-  .examples-title {
-    margin-top: 0;
-  }
-  .examples-title h1 {
-    font-size: 1.9rem;
-  }
-}
 .examples-title h1,
 .live-title {
   font:
-    550 clamp(2.75rem, 5.5vw, 5rem)/1.05 Newsreader,
+    550 clamp(2.75rem, 6vw, 5rem)/1.05 Newsreader,
     Georgia,
     serif;
   letter-spacing: -0.055em;
   margin: 0;
 }
-.examples-title {
-  margin-block: 2.6rem 1.5rem;
-}
 .examples-title a {
-  padding: 0.65rem 1rem;
-  border: 1px solid var(--line);
+  padding: 0.7rem 1.2rem;
+  border: 1px solid var(--muted);
   border-radius: 99px;
+  background: var(--panel);
+}
+.examples-title a:hover {
+  background: var(--site-soft);
+  text-decoration: none;
+}
+.live-title {
+  font-size: clamp(2.1rem, 4vw, 3.25rem);
+  letter-spacing: -0.045em;
+  margin-block: clamp(3rem, 6vw, 5rem) 1.5rem;
 }
 .example-controls {
-  background: var(--site-soft);
-  padding: 1rem;
-  border-radius: 18px;
-  margin: 1.5rem 0;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
 }
-.examples-grid article {
-  border-radius: 18px;
-  overflow: hidden;
+.example-controls [role="group"] {
+  background: var(--site-soft);
+  padding: 0.3rem;
+  border-radius: 2rem;
+}
+.example-controls button[aria-pressed="false"] {
+  background: transparent;
+  border-color: transparent;
+}
+.example-controls button[aria-pressed="false"]:hover {
+  background: var(--panel);
+}
+.example-controls input {
+  border-color: var(--muted);
+  min-height: 2.8rem;
+}
+.example-controls input::placeholder {
+  color: var(--muted);
+}
+.examples-grid article:focus-within {
+  border-color: var(--accent);
+}
+.example-actions a {
+  padding-block: 0.65rem;
+}
+#empty {
+  padding: 2rem 1rem;
+  border-radius: 1rem;
+  background: var(--site-soft);
+  text-align: center;
+}
+@media (max-width: 820px) {
+  .example-controls input {
+    width: 100%;
+  }
+  .example-controls [role="group"] {
+    width: 100%;
+    border-radius: 1.25rem;
+  }
+  .example-controls button {
+    flex: 1 0 auto;
+    min-height: 2.75rem;
+    padding-inline: 0.65rem;
+  }
+}
+@media (max-width: 440px) {
+  .example-controls [role="group"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .examples-title a {
+    padding-inline: 0.85rem;
+    font-size: 0.82rem;
+  }
 }

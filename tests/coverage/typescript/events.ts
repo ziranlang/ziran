@@ -102,10 +102,41 @@ export function eventValues(p: Probes) {
     );
     for (const field of Object.keys(options)) {
       example(`${name}.${field}`, `const event=${create};print(event.${field});`);
+      if (!(field in modifiers)) {
+        example(
+          `${name}Init.${field}`,
+          `const init:${name}Init={${field}:${JSON.stringify(Reflect.get(options, field))}};
+          const e=new ${name}("test",init);print(init.${field},e.${field});`
+        );
+      }
     }
+  }
+  for (const field of ["bubbles", "cancelable", "composed"]) {
+    example(
+      `EventInit.${field}`,
+      `const init:EventInit={${field}:true};print(new Event("test",init).${field},new Event("test").${field});`
+    );
+  }
+  for (const key of "AltGraph CapsLock Fn FnLock Hyper NumLock ScrollLock Super Symbol SymbolLock".split(
+    " "
+  )) {
+    example(
+      `EventModifierInit.modifier${key}`,
+      `const init:EventModifierInit={modifier${key}:true};print(new KeyboardEvent("keydown",init).getModifierState("${key}"),new KeyboardEvent("keydown").getModifierState("${key}"));`
+    );
+  }
+  for (const field of Object.keys(modifiers)) {
+    example(
+      `EventModifierInit.${field}`,
+      `const init:EventModifierInit={${field}:true};print(new MouseEvent("click",init).${field},new MouseEvent("click").${field});`
+    );
   }
   const form =
     'const form=new FormData();form.append("name","value");const event=new FormDataEvent("formdata",{formData:form});';
+  example(
+    "FormDataEventInit.formData",
+    'const form=new FormData();const init:FormDataEventInit={formData:form};print(new FormDataEvent("formdata",init).formData===form);'
+  );
   example("FormDataEvent", form + "print(event.type,event instanceof FormDataEvent);");
   example(
     "FormDataEvent.prototype",

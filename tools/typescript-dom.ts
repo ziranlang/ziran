@@ -95,6 +95,13 @@ function record(name: string, fields: string[]) {
 }
 
 record(eventMap.name.text, entries);
+const initializers = new Set([...events.keys()].map((name) => `${name}Init`));
+initializers.add("EventModifierInit");
+const touch = statements.find(
+  (n): n is ts.InterfaceDeclaration =>
+    ts.isInterfaceDeclaration(n) && n.name.text === "Touch"
+)!;
+events.set("Touch", checker.getTypeAtLocation(touch));
 for (const [name, event] of events) {
   record(
     name,
@@ -137,7 +144,9 @@ for (const node of statements) {
     ) {
       return false;
     }
-    const value = render(checker.getTypeFromTypeNode(field.type));
+    const value =
+      render(checker.getTypeFromTypeNode(field.type)) ??
+      (initializers.has(node.name.text) ? field.type.getText() : undefined);
     if (!value) {
       return false;
     }

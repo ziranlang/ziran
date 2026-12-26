@@ -2,7 +2,10 @@
 #include "text.h"
 #include "zx/ui/internal.h"
 #include <fontconfig/fontconfig.h>
-#include <hb-ft.h>
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include FT_TRUETYPE_TABLES_H
+#include <limits.h>
 #include <pango/pangocairo.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,6 +20,39 @@ typedef struct SiteFont {
   const unsigned char *bytes;
   char family[BUNDLE_FONTNAME];
 } SiteFont;
+
+/* Fontconfig indexes WOFF directly, but Pango maps an SFNT. Read FreeType's
+ * decoded stream in bounded chunks using the API available on older desktops. */
+static int write_site_font(FILE *file, const CssResource *resource) {
+  if (strcmp(resource->mime, "font/woff2") && strcmp(resource->mime, "font/woff")) {
+    return fwrite(resource->bytes, 1, resource->length, file) == resource->length;
+  }
+  FT_Library library;
+  if (resource->length > LONG_MAX || FT_Init_FreeType(&library)) {
+    return 0;
+  }
+  FT_Face face = NULL;
+  FT_ULong length = 0;
+  int ok = !FT_New_Memory_Face(library, resource->bytes, (FT_Long)resource->length, 0,
+                               &face) &&
+           !FT_Load_Sfnt_Table(face, 0, 0, NULL, &length) && length &&
+           length <= LONG_MAX;
+  for (FT_ULong offset = 0; ok && offset < length;) {
+    unsigned char bytes[16384];
+    FT_ULong count = length - offset;
+    if (count > sizeof bytes) {
+      count = sizeof bytes;
+    }
+    ok = !FT_Load_Sfnt_Table(face, 0, (FT_Long)offset, bytes, &count) && count &&
+         fwrite(bytes, 1, count, file) == count;
+    offset += count;
+  }
+  if (face) {
+    FT_Done_Face(face);
+  }
+  FT_Done_FreeType(library);
+  return ok;
+}
 
 static void site_font(const char *family, const CssResource *resource) {
   static FcConfig *previous;
@@ -51,33 +87,14 @@ static void site_font(const char *family, const CssResource *resource) {
     FcConfigDestroy(config);
   }
   FILE *file = tmpfile();
-  if (!file || fwrite(resource->bytes, 1, resource->length, file) != resource->length ||
-      fflush(file)) {
+  if (!file || !write_site_font(file, resource) || fflush(file)) {
+    if (file) {
+      fclose(file);
+    }
     zx_error("cannot load packaged font %s", resource->path);
   }
   char path[64];
   snprintf(path, sizeof path, "/proc/self/fd/%d", fileno(file));
-  if (!strcmp(resource->mime, "font/woff2") || !strcmp(resource->mime, "font/woff")) {
-    /* Fontconfig can index WOFF directly but Pango maps the font as SFNT.
-     * Ask FreeType for the unpacked tables through HarfBuzz. */
-    hb_face_t *face = hb_ft_face_create_from_file_or_fail(path, 0);
-    if (!face) {
-      zx_error("cannot open packaged font %s", resource->path);
-    }
-    hb_blob_t *blob = hb_face_reference_blob(face);
-    unsigned length = 0;
-    const char *data = hb_blob_get_data(blob, &length);
-    FILE *decoded = tmpfile();
-    if (!length || !decoded || fwrite(data, 1, length, decoded) != length ||
-        fflush(decoded)) {
-      zx_error("cannot unpack packaged font %s", resource->path);
-    }
-    hb_blob_destroy(blob);
-    hb_face_destroy(face);
-    fclose(file);
-    file = decoded;
-    snprintf(path, sizeof path, "/proc/self/fd/%d", fileno(file));
-  }
   FcConfig *config = FcConfigGetCurrent();
   FcFontSet *set = FcConfigGetFonts(config, FcSetApplication);
   int start = set ? set->nfont : 0;

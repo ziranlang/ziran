@@ -1111,3 +1111,249 @@ drawing(app)
 menus(app)
 app.destroy()
 exports()
+
+
+def wm_methods():
+    # Call the unbound window methods and the wm_ aliases independently.
+    root = tk.Tk()
+    root.geometry('280x180+10+10')
+    root.update()
+    frame = tk.Frame(root)
+    icon = tk.PhotoImage(master=root, width=2, height=2)
+    for prefix in ('', 'wm_'):
+        def wm(name, *args):
+            return getattr(tk.Wm, prefix + name)(root, *args)
+
+        def record(name, value):
+            print('Wm.' + prefix + name, value)
+
+        wm('title', 'Unbound ' + prefix)
+        wm('minsize', 70, 60)
+        wm('maxsize', 510, 430)
+        wm('aspect', 2, 3, 3, 2)
+        wm('client', 'localhost')
+        wm('command', 'probe')
+        wm('iconname', 'sample')
+        wm('iconposition', 12, 24)
+        wm('grid', 8, 9, 2, 3)
+        wm('positionfrom', 'user')
+        wm('sizefrom', 'program')
+        wm('resizable', False, True)
+        wm('protocol', 'WM_DELETE_WINDOW', 'bell')
+        wm('colormapwindows', root)
+        record('colormapwindows', len(wm('colormapwindows')))
+        record('protocol', wm('protocol', 'WM_DELETE_WINDOW'))
+        record('frame', str(wm('frame')).startswith('0x'))
+        record('attributes', wm('attributes', '-topmost'))
+        record('iconphoto', wm('iconphoto', False, icon))
+        wm('manage', frame)
+        record('manage', frame.winfo_manager())
+        wm('forget', frame)
+        record('forget', frame.winfo_manager())
+        for name in ('withdraw', 'iconify', 'deiconify'):
+            wm(name)
+            record(name, root.state())
+        for name in ('aspect', 'client', 'command', 'focusmodel', 'geometry', 'grid',
+                     'group', 'iconbitmap', 'iconmask', 'iconname', 'iconposition',
+                     'iconwindow', 'maxsize', 'minsize', 'overrideredirect', 'positionfrom',
+                     'resizable', 'sizefrom', 'state', 'title', 'transient'):
+            record(name, wm(name))
+    frame.destroy()
+    root.destroy()
+
+
+wm_methods()
+
+
+def event_codes():
+    # The numeric strings are the codes used by Tcl's event substitutions.
+    for name in ('KeyPress', 'KeyRelease', 'ButtonPress', 'ButtonRelease', 'Motion',
+                 'Enter', 'Leave', 'FocusIn', 'FocusOut', 'Keymap', 'Expose',
+                 'GraphicsExpose', 'NoExpose', 'Visibility', 'Create', 'Destroy',
+                 'Unmap', 'Map', 'MapRequest', 'Reparent', 'Configure', 'ConfigureRequest',
+                 'Gravity', 'ResizeRequest', 'Circulate', 'CirculateRequest', 'Property',
+                 'SelectionClear', 'SelectionRequest', 'Selection', 'Colormap',
+                 'ClientMessage', 'Mapping', 'VirtualEvent', 'Activate', 'Deactivate',
+                 'MouseWheel'):
+        print('EventType.' + name, int(getattr(tk.EventType, name)))
+
+
+event_codes()
+
+
+def misc_methods():
+    # Invoke the unbound mixin on a real frame. A Tcl command registered by
+    # Misc belongs to that frame, even though Misc.destroy leaves its window.
+    root = tk.Tk()
+    root.geometry('300x190+18+22')
+    frame = tk.Frame(root, width=130, height=95)
+    frame.pack()
+
+    def call(method, *args):
+        return getattr(tk.Misc, method)(frame, *args)
+
+    def record(method, value):
+        print('Misc.' + method, value)
+
+    call('update')
+    record('update', frame.winfo_ismapped())
+    for name in ('cells', 'class', 'colormapfull', 'depth', 'exists', 'geometry', 'height',
+                 'ismapped', 'manager', 'name', 'parent', 'pointerx', 'pointery', 'pointerxy',
+                 'reqheight', 'reqwidth', 'rootx', 'rooty', 'screencells', 'screendepth',
+                 'screenheight', 'screenmmheight', 'screenmmwidth', 'screenvisual', 'screenwidth',
+                 'viewable', 'visual', 'visualid', 'vrootheight', 'vrootwidth', 'vrootx',
+                 'vrooty', 'width', 'x', 'y'):
+        record('winfo_' + name, call('winfo_' + name))
+    for name in ('children', 'interps', 'visualsavailable'):
+        record('winfo_' + name, len(call('winfo_' + name)))
+    record('winfo_screen', call('winfo_screen').startswith(':'))
+    record('winfo_server', bool(call('winfo_server')))
+    record('winfo_containing', call('winfo_containing', frame.winfo_rootx(), frame.winfo_rooty()) == frame)
+    record('winfo_toplevel', call('winfo_toplevel') == root)
+    record('winfo_id', call('winfo_id') > 0)
+    record('winfo_pathname', call('winfo_pathname', frame.winfo_id()))
+    record('winfo_atom', call('winfo_atom', 'STRING') > 0)
+    record('winfo_atomname', call('winfo_atomname', frame.winfo_atom('STRING')))
+    record('winfo_pixels', call('winfo_pixels', '2c'))
+    record('winfo_fpixels', round(call('winfo_fpixels', '2c') * 100))
+    record('winfo_rgb', call('winfo_rgb', '#397abc'))
+    record('nametowidget', call('nametowidget', str(frame)) == frame)
+    record('getint', call('getint', '23'))
+    record('getdouble', call('getdouble', '2.75'))
+    record('getboolean', call('getboolean', 'off'))
+    call('setvar', 'mixVar', 'snow 雪')
+    record('setvar', root.getvar('mixVar'))
+    record('getvar', call('getvar', 'mixVar'))
+    record('image_names', '::tk::icons::error' in call('image_names'))
+    record('image_types', 'photo' in call('image_types'))
+    record('info_patchlevel', str(call('info_patchlevel')))
+    for name, color in [('configure', 'ivory'), ('config', 'silver')]:
+        call(name, {'background': color})
+        record(name, frame.cget('background'))
+    record('cget', call('cget', 'background'))
+    record('keys', 'background' in call('keys'))
+    call('option_add', '*tkProbe', 'blue')
+    record('option_add', frame.option_get('tkProbe', 'TkProbe'))
+    record('option_get', call('option_get', 'tkProbe', 'TkProbe'))
+    call('option_clear')
+    record('option_clear', frame.option_get('tkProbe', 'TkProbe'))
+    call('option_readfile', root.tk.call('file', 'join', root.tk.call('set', 'env(HOME)'), 'options'))
+    record('option_readfile', frame.option_get('tkProbe', 'TkProbe'))
+    call('clipboard_clear')
+    call('clipboard_append', 'foo')
+    record('clipboard_append', frame.clipboard_get())
+    record('clipboard_get', call('clipboard_get'))
+    call('clipboard_clear')
+    frame.clipboard_append('bar')
+    record('clipboard_clear', frame.clipboard_get())
+    call('selection_handle', lambda offset, size: 'mine')
+    call('selection_own')
+    record('selection_handle', frame.selection_get())
+    record('selection_own', frame.selection_own_get() == frame)
+    record('selection_get', call('selection_get'))
+    record('selection_own_get', call('selection_own_get') == frame)
+    call('selection_clear')
+    record('selection_clear', frame.selection_own_get() is None)
+    record('send', str(call('send', root.tk.call('tk', 'appname'), 'expr', '7 + 11')))
+    for name in ('bell', 'lower', 'lift', 'tkraise', 'tk_focusFollowsMouse', 'tk_strictMotif'):
+        record(name, call(name))
+    for name in ('focus_force', 'focus_set', 'focus'):
+        call(name)
+        record(name, frame.focus_get() == frame)
+    for name in ('focus_get', 'focus_displayof', 'focus_lastfor'):
+        record(name, call(name) == frame)
+    for name in ('tk_focusNext', 'tk_focusPrev'):
+        record(name, str(call(name)))
+    call('grab_set')
+    record('grab_set', frame.grab_status())
+    record('grab_current', call('grab_current') == frame)
+    record('grab_status', call('grab_status'))
+    call('grab_release')
+    record('grab_release', frame.grab_current() is None)
+    call('grab_set_global')
+    record('grab_set_global', frame.grab_status())
+    frame.grab_release()
+    for prefix in ('busy', 'tk_busy'):
+        call(prefix)
+        record(prefix, frame.busy_status())
+        record(prefix + '_current', frame in call(prefix + '_current'))
+        for method, cursor in [('_config', 'arrow'), ('_configure', 'cross')]:
+            getattr(tk.Misc, prefix + method)(frame, cursor=cursor)
+            record(prefix + method, frame.busy_cget('cursor'))
+        record(prefix + '_cget', call(prefix + '_cget', 'cursor'))
+        call(prefix + '_forget')
+        record(prefix + '_forget', frame.busy_status())
+        call(prefix + '_hold')
+        record(prefix + '_hold', frame.busy_status())
+        record(prefix + '_status', call(prefix + '_status'))
+        frame.busy_forget()
+    call('tk_bisque')
+    record('tk_bisque', root.cget('background'))
+    call('tk_setPalette', '#eeeeee')
+    record('tk_setPalette', root.cget('background'))
+    for method in ('grid_anchor', 'anchor'):
+        call(method, 'se' if method == 'anchor' else 'nw')
+        record(method, frame.tk.call('grid', 'anchor', frame))
+    for method in ('columnconfigure', 'grid_columnconfigure', 'rowconfigure', 'grid_rowconfigure'):
+        getattr(tk.Misc, method)(frame, 1, weight=5)
+        record(method, call(method, 1, 'weight'))
+    for method in ('grid_bbox', 'bbox', 'grid_size', 'size', 'grid_propagate', 'pack_propagate',
+                   'propagate', 'grid_slaves', 'pack_slaves', 'place_slaves', 'slaves'):
+        record(method, call(method))
+    record('grid_location', call('grid_location', 3, 7))
+    events = []
+    call('event_add', '<<Mix>>', '<F7>')
+    record('event_add', len(frame.event_info('<<Mix>>')))
+    record('event_info', call('event_info', '<<Mix>>'))
+    call('event_delete', '<<Mix>>', '<F7>')
+    record('event_delete', len(frame.event_info('<<Mix>>')))
+    record('bindtags', str(frame) in call('bindtags'))
+    token = call('bind', '<<Mix>>', lambda event: events.append(event.widget == frame))
+    record('bind', bool(frame.bind('<<Mix>>')))
+    call('event_generate', '<<Mix>>')
+    record('event_generate', events)
+    call('unbind', '<<Mix>>', token)
+    record('unbind', bool(frame.bind('<<Mix>>')))
+    call('bind_all', '<<Mix>>', lambda event: events.append('all'))
+    record('bind_all', bool(frame.bind_all('<<Mix>>')))
+    call('unbind_all', '<<Mix>>')
+    record('unbind_all', bool(frame.bind_all('<<Mix>>')))
+    call('bind_class', 'Mix', '<<Mix>>', lambda event: events.append('class'))
+    record('bind_class', bool(frame.bind_class('Mix', '<<Mix>>')))
+    call('unbind_class', 'Mix', '<<Mix>>')
+    record('unbind_class', bool(frame.bind_class('Mix', '<<Mix>>')))
+    command = call('register', lambda x: x + '!')
+    record('register', frame.tk.call(command, 'sample'))
+    call('deletecommand', command)
+    record('deletecommand', bool(frame.tk.call('info', 'commands', command)))
+    timer = call('after', 60000, lambda: events.append('expired'))
+    record('after', timer in frame.after_info())
+    record('after_info', call('after_info', timer)[1])
+    call('after_cancel', timer)
+    record('after_cancel', timer not in frame.after_info())
+    call('after_idle', lambda: events.append('idle'))
+    call('update_idletasks')
+    record('after_idle', events[-1])
+    record('update_idletasks', len(events))
+    var = tk.StringVar(root, 'start')
+    for method in ('waitvar', 'wait_variable'):
+        frame.after(1, lambda: var.set(method))
+        call(method, var)
+        record(method, var.get())
+    dialog = tk.Toplevel(root)
+    call('wait_visibility', dialog)
+    record('wait_visibility', dialog.winfo_viewable())
+    frame.after(1, dialog.destroy)
+    call('wait_window', dialog)
+    record('wait_window', dialog.winfo_exists())
+    frame.after_idle(lambda: call('quit'))
+    call('mainloop')
+    record('quit', frame.winfo_exists())
+    record('mainloop', len(frame.after_info()))
+    command = frame.register(lambda: 'ok')
+    call('destroy')
+    record('destroy', (frame.winfo_exists(), bool(frame.tk.call('info', 'commands', command))))
+    root.destroy()
+
+
+misc_methods()

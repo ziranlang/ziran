@@ -123,6 +123,9 @@ Event.length + '' + MouseEvent.length + Event.name + PromiseRejectionEvent.lengt
 Object.getPrototypeOf(MouseEvent) === UIEvent && Object.getPrototypeOf(MouseEvent.prototype) === UIEvent.prototype => true
 Object.keys(new EventTarget()).length + '' + new EventTarget() => 0[object EventTarget]
 class T extends EventTarget { constructor() { super(); this.a = 1; } onplay() { this.a = 2; } }; const t = new T(); t.dispatchEvent(new Event('play')); t.a + Object.keys(t).join() => 1a
+const log = []; b.onwebkitanimationend = e => log.push(e.type); b.addEventListener('webkitanimationend', () => log.push('listener')); b.dispatchEvent(new Event('webkitanimationend')); b.dispatchEvent(new Event('webkitAnimationEnd')); b.onwebkitanimationend = null; b.dispatchEvent(new Event('webkitAnimationEnd')); log.join() => listener,webkitAnimationEnd
+let n = 0; window.onwebkittransitionend = () => n++; window.dispatchEvent(new Event('webkitTransitionEnd')); window.onwebkittransitionend = null; n => 1
+let n = 0; b.ontouchstart = () => n++; b.onpointerrawupdate = () => n++; b.addEventListener('touchstart', () => n++); b.dispatchEvent(new Event('touchstart')); b.dispatchEvent(new Event('pointerrawupdate')); [n, window.navigator.maxTouchPoints, window.isSecureContext].join() => 1,0,false
 let n = 0; window.onfoo = () => n++; window.dispatchEvent(new Event('foo')); n => 0
 let n = 0; window.onresize = () => n++; window.dispatchEvent(new Event('resize')); window.onresize = null; n => 1
 const l = []; q.type = 'checkbox'; q.onchange = () => l.push('c'); q.oninput = () => l.push('i'); q.addEventListener('click', e => l.push(q.checked)); q.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); l.push(q.checked); q.dispatchEvent(new Event('click')); l.push(q.checked); l.join() => true,i,c,true,true,true

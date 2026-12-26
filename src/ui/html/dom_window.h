@@ -45,8 +45,8 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       watch_viewport(r, doc, zx_void());
     }
     write_expando(r, fn, args[1], value, args[0]);
-    place_handler(r, doc->window_listeners, zx_utf8(r, name + 2), value.type != ZX_NULL,
-                  0);
+    place_handler(r, doc->window_listeners, zx_utf8(r, handler_type(name)),
+                  value.type != ZX_NULL, 0);
     return zx_void();
   }
   if (!strcmp(name, "event") && !zx_has(r, fields, args[1])) {
@@ -202,7 +202,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
     put(r, bar, "visible", zx_boolean(0));
     put(r, fields, bars[i], bar);
   }
-  put(r, fields, "isSecureContext", zx_boolean(0));
+  put(r, fields, "isSecureContext", zx_boolean(DOM_SECURE_CONTEXT));
   put(r, fields, "crossOriginIsolated", zx_boolean(0));
   put(r, fields, "getSelection", zx_native_closure(r, window_selection, &doc->self, 1));
   put(r, fields, "getComputedStyle", zx_native_closure(r, computed_style, NULL, 0));

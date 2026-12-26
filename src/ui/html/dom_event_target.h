@@ -108,7 +108,8 @@ static int window_has_handler(const char *name) {
   static const HtmlNode body = {.type = HTML_ELEMENT, .name = "body"};
   HtmlAttribute attr = {.name = name};
   return !strncmp(name, "on", 2) &&
-         html_event_handler(&body, &attr).target != HTML_NO_HANDLER;
+         html_event_handler(&body, &attr).target != HTML_NO_HANDLER &&
+         handler_exposed(name);
 }
 
 static ZxValue handler_value(ZxValue value) {
@@ -142,7 +143,8 @@ static void set_handler(ZxRuntime *r, Node *node, const char *name, ZxValue valu
     watch_viewport(r, site.node, zx_void());
   }
   zx_set(r, site.store, zx_utf8(r, name), value);
-  place_handler(r, site.registry, zx_utf8(r, name + 2), value.type != ZX_NULL, 0);
+  place_handler(r, site.registry, zx_utf8(r, handler_type(name)), value.type != ZX_NULL,
+                0);
 }
 
 static int runs_scripts(Node *doc) {
@@ -193,8 +195,8 @@ static void handler_attribute(ZxRuntime *r, Node *node, const char *name) {
   if (target.type == ZX_USERDATA) {
     EventSite site = event_site(r, target);
     zx_object_delete(r, site.store, zx_utf8(r, name));
-    place_handler(r, site.registry, zx_utf8(r, name + 2), attribute(node, name) != NULL,
-                  0);
+    place_handler(r, site.registry, zx_utf8(r, handler_type(name)),
+                  attribute(node, name) != NULL, 0);
   }
 }
 
@@ -380,7 +382,21 @@ static void run_listeners(ZxRuntime *r, ZxValue target, ZxValue event, ZxValue s
   char name[64];
   member_name(key, name);
   int window = site.page && !zx_userdata_data(target, &node_class);
-  Node *element = site.page ? handler_element(&site, window, name) : NULL;
+  if (site.page && !strncmp(name, "onwebkit", 8)) {
+    char lower[64];
+    for (size_t i = 0; i <= strlen(name); i++) {
+      lower[i] = (char)html_ascii_lower((unsigned char)name[i]);
+    }
+    if (!strcmp(handler_type(lower), name + 2)) {
+      strcpy(name, lower);
+      key = zx_utf8(r, name);
+    } else {
+      /* A lowercase event still reaches addEventListener, never the mixed-case
+         attribute handler, including one parsed before the first dispatch. */
+      name[0] = 0;
+    }
+  }
+  Node *element = site.page && *name ? handler_element(&site, window, name) : NULL;
   if (element && !zx_has(r, site.store, key)) {
     place_handler(r, site.registry, type, 1, 1);
   }

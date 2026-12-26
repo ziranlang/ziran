@@ -64,7 +64,8 @@ struct GpuRenderer {
   uint64_t uploaded_id, drawn_id;
   unsigned last_target;
   int output_w, output_h, limit, texture_limit;
-  Program general, simple;
+  Program general, simple, fill;
+  GLint fill_scale;
   Program *current;
   GLuint vao, buffer;
   Texture *textures;
@@ -180,6 +181,19 @@ static const char *fragment_source =
     "vec4 c=tint;" TEXT_COLOR "if(shape.z>1.5)c*=" TILE_SAMPLE ".r;else "
     "if(shape.z>.5)c*=" TILE_SAMPLE ";" TILE_CLIP
     "outputColor=c*cover;" TEXT_COVER("*cover") "}";
+
+/* With translation and uniform output scale, every unit normal projects to
+ * the same pixel width. Whole color images also need no tile mask or remap. */
+static const char *fill_source =
+    "precision highp float;\n"
+    "in vec2 p;in vec2 tex;in vec4 tint;in vec4 bounds;in vec4 shape;"
+    "uniform sampler2D image;uniform float scale;" OUTPUTS
+    "void main(){vec2 halfSize=bounds.zw*.5;"
+    "vec2 q=abs(p-bounds.xy-halfSize)-halfSize+shape.x;"
+    "float d=length(max(q,0.))+min(max(q.x,q.y),0.)-shape.x;"
+    "vec4 c=tint;if(shape.z>.5)c*=texture(image,tex);"
+    "outputColor=c*clamp(.5-d*scale,0.,1.);\n"
+    "#ifdef TEXT_KINDS\noutputCover=outputColor.aaaa;\n#endif\n}";
 
 static const char *simple_source =
     "precision highp float;\n"
@@ -506,11 +520,13 @@ GpuRenderer *gpu_renderer_create(const GpuRenderHost *host, char *error, size_t 
   }
   GLuint vs = shader(r, GL_VERTEX_SHADER, vertex_source);
   int built = vs && build(r, &r->general, vs, fragment_source) &&
-              build(r, &r->simple, vs, simple_source);
+              build(r, &r->simple, vs, simple_source) &&
+              build(r, &r->fill, vs, fill_source);
   glDeleteShader(vs);
   if (!built) {
     goto failed;
   }
+  r->fill_scale = glGetUniformLocation(r->fill.program, "scale");
   GLint texture_limit = 0, renderbuffer_limit = 0;
   glGetIntegerv(GL_MAX_TEXTURE_SIZE, &texture_limit);
   glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &renderbuffer_limit);
@@ -714,6 +730,7 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   glDeleteVertexArrays(1, &r->vao);
   glDeleteProgram(r->general.program);
   glDeleteProgram(r->simple.program);
+  glDeleteProgram(r->fill.program);
   free(r->previous);
   free(r->keys);
   free(r->match);
@@ -1107,6 +1124,7 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
   glClearColor(s->background[0], s->background[1], s->background[2], s->background[3]);
   glClear(GL_COLOR_BUFFER_BIT);
   int depth = 0;
+  int fill_ready = 0;
   GLuint current = fbo;
   for (size_t i = 0; i < s->batch_count; i++) {
     const GpuBatch *b = &s->batches[i];
@@ -1182,11 +1200,25 @@ static int draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
     if (settled.cut && !cut(r, &settled, h)) {
       continue;
     }
-    set_clips(r, b, &settled);
-    if (b->kind == GPU_DRAW && b->texture >= 0) {
-      draw_texture(r, s, b, &r->textures[b->texture]);
+    const Texture *texture =
+        b->kind == GPU_DRAW && b->texture >= 0 ? &r->textures[b->texture] : NULL;
+    if (!settled.plain && !settled.count && b->translated_fill && sx == sy &&
+        (!texture || texture->count == 1)) {
+      use(r, &r->fill);
+      if (!fill_ready) {
+        glUniform2f(r->fill.size, span[0], span[1]);
+        glUniform1f(r->fill_scale, fminf(sx, 1000));
+        fill_ready = 1;
+      }
+      glBindTexture(GL_TEXTURE_2D, texture ? texture->tiles[0].id : 0);
+      glDrawArrays(GL_TRIANGLES, b->first, b->count);
     } else {
-      draw_tile(r, tex, NULL, b->first, b->count);
+      set_clips(r, b, &settled);
+      if (texture) {
+        draw_texture(r, s, b, texture);
+      } else {
+        draw_tile(r, tex, NULL, b->first, b->count);
+      }
     }
     if (settled.cut) {
       clip_to_damage(r);

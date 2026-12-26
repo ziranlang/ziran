@@ -19,7 +19,8 @@ enum { GPU_DRAW, GPU_GROUP_BEGIN, GPU_GROUP_END, GPU_THREE };
 
 typedef struct {
   int kind, texture, first, count, clip_count, end;
-  int dirty;  /* refresh keys and geometry before drawing */
+  int dirty;           /* refresh keys and geometry before drawing */
+  int translated_fill; /* solid or color texture with only a translation */
   int simple; /* upright quads without corners or borders, whatever clips them */
   GpuClip clips[GPU_MAX_CLIPS];
   float bounds[4], extent[4];

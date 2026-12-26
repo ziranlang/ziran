@@ -2000,6 +2000,7 @@ static void finish(GpuScene *s) {
                                    : 0;
     const GpuTexture *t = g->texture >= 0 ? &s->textures[g->texture] : NULL;
     uint64_t texture = t ? (t->id ? t->id : t->hash) : 0;
+    g->translated_fill = g->kind == GPU_DRAW;
     g->simple = g->kind == GPU_DRAW || g->kind == GPU_GROUP_END;
     for (int v = g->first; v < g->first + g->count; v += 6) {
       GpuQuad *q = &s->quads[v / 6];
@@ -2022,6 +2023,12 @@ static void finish(GpuScene *s) {
         g->extent[k] = fminf(g->extent[k], q->bounds[k]);
         g->extent[k + 2] = fmaxf(g->extent[k + 2], q->bounds[k + 2]);
       }
+      g->translated_fill &=
+          x->params[1] == 0 && x->params[2] <= 1 && x->params[3] == 0 &&
+          x[0].position[1] == x[1].position[1] &&
+          x[0].position[0] == x[2].position[0] &&
+          x[1].position[0] - x[0].position[0] == x[1].local[0] - x[0].local[0] &&
+          x[2].position[1] - x[0].position[1] == x[2].local[1] - x[0].local[1];
       g->simple &= x->params[0] == 0 && x->params[1] == 0 &&
                    x[0].position[1] == x[1].position[1] &&
                    x[0].position[0] == x[2].position[0];

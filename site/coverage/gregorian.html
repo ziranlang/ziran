@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="CPython 3.13.5 · cases" />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/gregorian" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>Gregorian calendar coverage · Ziran</title>
+    <script src="../assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=73d62c610646" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="../ui.html">UI gallery</a>
+              <a href="../showcase.html">Showcase</a>
+              <a href="../coverage.html" aria-current="page">Coverage</a>
+              <a href="../zx.html">Specification</a>
+            </div>
+          </details>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/yaml">YAML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section>
+        <div class="suite-overview">
+          <div>
+            <h1>Gregorian calendar</h1>
+            <p><strong>140 / 140 passed</strong> · 0 failing · 0 untested</p>
+            <p>
+              Proleptic Gregorian day numbers and February lengths from year 1 to 9999,
+              including century exceptions and invalid dates. Counts cover only these ZX
+              behavior cases on Linux.
+            </p>
+            <nav class="report-links">
+              <a href="/coverage#time">Dates &amp; time</a>
+              <a href="https://docs.python.org/3.13/library/calendar.html"
+                >CPython 3.13.5 · cases</a
+              ><a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/dates"
+                >Test evidence</a
+              >
+            </nav>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="gregorian-diagram-title"
+          >
+            <title id="gregorian-diagram-title">
+              Gregorian calendar · 140 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+        </div>
+        <h2 id="gregorian-pass">Passed · 140</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Case</th>
+                <th scope="col">ZX operation</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">February 1</th>
+                <td data-label="ZX operation">t.zx_time_last_day(1,2)</td>
+                <td data-label="Result">Expected 28 · observed 28</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 0001-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(10101)</td>
+                <td data-label="Result">Expected -719162 · observed -719162</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -719162</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-719162)</td>
+                <td data-label="Result">Expected 10101 · observed 10101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 0001-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(10228)</td>
+                <td data-label="Result">Expected -719104 · observed -719104</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -719104</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-719104)</td>
+                <td data-label="Result">Expected 10228 · observed 10228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 0001-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(10301)</td>
+                <td data-label="Result">Expected -719103 · observed -719103</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -719103</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-719103)</td>
+                <td data-label="Result">Expected 10301 · observed 10301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 0001-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(11231)</td>
+                <td data-label="Result">Expected -718798 · observed -718798</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -718798</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-718798)</td>
+                <td data-label="Result">Expected 11231 · observed 11231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 400</th>
+                <td data-label="ZX operation">t.zx_time_last_day(400,2)</td>
+                <td data-label="Result">Expected 29 · observed 29</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 0400-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(4000101)</td>
+                <td data-label="Result">Expected -573431 · observed -573431</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -573431</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-573431)</td>
+                <td data-label="Result">Expected 4000101 · observed 4000101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 0400-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(4000228)</td>
+                <td data-label="Result">Expected -573373 · observed -573373</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -573373</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-573373)</td>
+                <td data-label="Result">Expected 4000228 · observed 4000228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 0400-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(4000301)</td>
+                <td data-label="Result">Expected -573371 · observed -573371</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -573371</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-573371)</td>
+                <td data-label="Result">Expected 4000301 · observed 4000301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 0400-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(4001231)</td>
+                <td data-label="Result">Expected -573066 · observed -573066</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -573066</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-573066)</td>
+                <td data-label="Result">Expected 4001231 · observed 4001231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 1582</th>
+                <td data-label="ZX operation">t.zx_time_last_day(1582,2)</td>
+                <td data-label="Result">Expected 28 · observed 28</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1582-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(15820101)</td>
+                <td data-label="Result">Expected -141714 · observed -141714</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -141714</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-141714)</td>
+                <td data-label="Result">Expected 15820101 · observed 15820101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1582-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(15820228)</td>
+                <td data-label="Result">Expected -141656 · observed -141656</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -141656</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-141656)</td>
+                <td data-label="Result">Expected 15820228 · observed 15820228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1582-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(15820301)</td>
+                <td data-label="Result">Expected -141655 · observed -141655</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -141655</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-141655)</td>
+                <td data-label="Result">Expected 15820301 · observed 15820301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1582-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(15821231)</td>
+                <td data-label="Result">Expected -141350 · observed -141350</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -141350</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-141350)</td>
+                <td data-label="Result">Expected 15821231 · observed 15821231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 1899</th>
+                <td data-label="ZX operation">t.zx_time_last_day(1899,2)</td>
+                <td data-label="Result">Expected 28 · observed 28</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1899-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(18990101)</td>
+                <td data-label="Result">Expected -25932 · observed -25932</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -25932</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-25932)</td>
+                <td data-label="Result">Expected 18990101 · observed 18990101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1899-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(18990228)</td>
+                <td data-label="Result">Expected -25874 · observed -25874</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -25874</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-25874)</td>
+                <td data-label="Result">Expected 18990228 · observed 18990228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1899-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(18990301)</td>
+                <td data-label="Result">Expected -25873 · observed -25873</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -25873</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-25873)</td>
+                <td data-label="Result">Expected 18990301 · observed 18990301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1899-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(18991231)</td>
+                <td data-label="Result">Expected -25568 · observed -25568</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -25568</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-25568)</td>
+                <td data-label="Result">Expected 18991231 · observed 18991231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 1900</th>
+                <td data-label="ZX operation">t.zx_time_last_day(1900,2)</td>
+                <td data-label="Result">Expected 28 · observed 28</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1900-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19000101)</td>
+                <td data-label="Result">Expected -25567 · observed -25567</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -25567</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-25567)</td>
+                <td data-label="Result">Expected 19000101 · observed 19000101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1900-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19000228)</td>
+                <td data-label="Result">Expected -25509 · observed -25509</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -25509</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-25509)</td>
+                <td data-label="Result">Expected 19000228 · observed 19000228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1900-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19000301)</td>
+                <td data-label="Result">Expected -25508 · observed -25508</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -25508</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-25508)</td>
+                <td data-label="Result">Expected 19000301 · observed 19000301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1900-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19001231)</td>
+                <td data-label="Result">Expected -25203 · observed -25203</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -25203</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-25203)</td>
+                <td data-label="Result">Expected 19001231 · observed 19001231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 1969</th>
+                <td data-label="ZX operation">t.zx_time_last_day(1969,2)</td>
+                <td data-label="Result">Expected 28 · observed 28</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1969-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19690101)</td>
+                <td data-label="Result">Expected -365 · observed -365</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -365</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-365)</td>
+                <td data-label="Result">Expected 19690101 · observed 19690101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1969-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19690228)</td>
+                <td data-label="Result">Expected -307 · observed -307</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -307</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-307)</td>
+                <td data-label="Result">Expected 19690228 · observed 19690228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1969-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19690301)</td>
+                <td data-label="Result">Expected -306 · observed -306</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -306</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-306)</td>
+                <td data-label="Result">Expected 19690301 · observed 19690301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1969-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19691231)</td>
+                <td data-label="Result">Expected -1 · observed -1</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day -1</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-1)</td>
+                <td data-label="Result">Expected 19691231 · observed 19691231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 1970</th>
+                <td data-label="ZX operation">t.zx_time_last_day(1970,2)</td>
+                <td data-label="Result">Expected 28 · observed 28</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1970-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19700101)</td>
+                <td data-label="Result">Expected 0 · observed 0</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 0</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(0)</td>
+                <td data-label="Result">Expected 19700101 · observed 19700101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1970-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19700228)</td>
+                <td data-label="Result">Expected 58 · observed 58</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 58</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(58)</td>
+                <td data-label="Result">Expected 19700228 · observed 19700228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1970-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19700301)</td>
+                <td data-label="Result">Expected 59 · observed 59</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 59</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(59)</td>
+                <td data-label="Result">Expected 19700301 · observed 19700301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1970-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19701231)</td>
+                <td data-label="Result">Expected 364 · observed 364</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 364</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(364)</td>
+                <td data-label="Result">Expected 19701231 · observed 19701231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 1999</th>
+                <td data-label="ZX operation">t.zx_time_last_day(1999,2)</td>
+                <td data-label="Result">Expected 28 · observed 28</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1999-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19990101)</td>
+                <td data-label="Result">Expected 10592 · observed 10592</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 10592</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(10592)</td>
+                <td data-label="Result">Expected 19990101 · observed 19990101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1999-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19990228)</td>
+                <td data-label="Result">Expected 10650 · observed 10650</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 10650</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(10650)</td>
+                <td data-label="Result">Expected 19990228 · observed 19990228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1999-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19990301)</td>
+                <td data-label="Result">Expected 10651 · observed 10651</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 10651</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(10651)</td>
+                <td data-label="Result">Expected 19990301 · observed 19990301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 1999-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(19991231)</td>
+                <td data-label="Result">Expected 10956 · observed 10956</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 10956</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(10956)</td>
+                <td data-label="Result">Expected 19991231 · observed 19991231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 2000</th>
+                <td data-label="ZX operation">t.zx_time_last_day(2000,2)</td>
+                <td data-label="Result">Expected 29 · observed 29</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2000-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20000101)</td>
+                <td data-label="Result">Expected 10957 · observed 10957</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 10957</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(10957)</td>
+                <td data-label="Result">Expected 20000101 · observed 20000101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2000-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20000228)</td>
+                <td data-label="Result">Expected 11015 · observed 11015</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 11015</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(11015)</td>
+                <td data-label="Result">Expected 20000228 · observed 20000228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2000-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20000301)</td>
+                <td data-label="Result">Expected 11017 · observed 11017</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 11017</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(11017)</td>
+                <td data-label="Result">Expected 20000301 · observed 20000301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2000-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20001231)</td>
+                <td data-label="Result">Expected 11322 · observed 11322</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 11322</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(11322)</td>
+                <td data-label="Result">Expected 20001231 · observed 20001231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 2020</th>
+                <td data-label="ZX operation">t.zx_time_last_day(2020,2)</td>
+                <td data-label="Result">Expected 29 · observed 29</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2020-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20200101)</td>
+                <td data-label="Result">Expected 18262 · observed 18262</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 18262</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(18262)</td>
+                <td data-label="Result">Expected 20200101 · observed 20200101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2020-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20200228)</td>
+                <td data-label="Result">Expected 18320 · observed 18320</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 18320</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(18320)</td>
+                <td data-label="Result">Expected 20200228 · observed 20200228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2020-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20200301)</td>
+                <td data-label="Result">Expected 18322 · observed 18322</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 18322</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(18322)</td>
+                <td data-label="Result">Expected 20200301 · observed 20200301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2020-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20201231)</td>
+                <td data-label="Result">Expected 18627 · observed 18627</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 18627</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(18627)</td>
+                <td data-label="Result">Expected 20201231 · observed 20201231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 2021</th>
+                <td data-label="ZX operation">t.zx_time_last_day(2021,2)</td>
+                <td data-label="Result">Expected 28 · observed 28</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2021-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20210101)</td>
+                <td data-label="Result">Expected 18628 · observed 18628</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 18628</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(18628)</td>
+                <td data-label="Result">Expected 20210101 · observed 20210101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2021-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20210228)</td>
+                <td data-label="Result">Expected 18686 · observed 18686</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 18686</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(18686)</td>
+                <td data-label="Result">Expected 20210228 · observed 20210228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2021-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20210301)</td>
+                <td data-label="Result">Expected 18687 · observed 18687</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 18687</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(18687)</td>
+                <td data-label="Result">Expected 20210301 · observed 20210301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2021-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20211231)</td>
+                <td data-label="Result">Expected 18992 · observed 18992</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 18992</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(18992)</td>
+                <td data-label="Result">Expected 20211231 · observed 20211231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 2038</th>
+                <td data-label="ZX operation">t.zx_time_last_day(2038,2)</td>
+                <td data-label="Result">Expected 28 · observed 28</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2038-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20380101)</td>
+                <td data-label="Result">Expected 24837 · observed 24837</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 24837</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(24837)</td>
+                <td data-label="Result">Expected 20380101 · observed 20380101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2038-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20380228)</td>
+                <td data-label="Result">Expected 24895 · observed 24895</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 24895</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(24895)</td>
+                <td data-label="Result">Expected 20380228 · observed 20380228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2038-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20380301)</td>
+                <td data-label="Result">Expected 24896 · observed 24896</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 24896</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(24896)</td>
+                <td data-label="Result">Expected 20380301 · observed 20380301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2038-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(20381231)</td>
+                <td data-label="Result">Expected 25201 · observed 25201</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 25201</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(25201)</td>
+                <td data-label="Result">Expected 20381231 · observed 20381231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 2100</th>
+                <td data-label="ZX operation">t.zx_time_last_day(2100,2)</td>
+                <td data-label="Result">Expected 28 · observed 28</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2100-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(21000101)</td>
+                <td data-label="Result">Expected 47482 · observed 47482</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 47482</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(47482)</td>
+                <td data-label="Result">Expected 21000101 · observed 21000101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2100-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(21000228)</td>
+                <td data-label="Result">Expected 47540 · observed 47540</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 47540</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(47540)</td>
+                <td data-label="Result">Expected 21000228 · observed 21000228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2100-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(21000301)</td>
+                <td data-label="Result">Expected 47541 · observed 47541</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 47541</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(47541)</td>
+                <td data-label="Result">Expected 21000301 · observed 21000301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2100-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(21001231)</td>
+                <td data-label="Result">Expected 47846 · observed 47846</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 47846</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(47846)</td>
+                <td data-label="Result">Expected 21001231 · observed 21001231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 2400</th>
+                <td data-label="ZX operation">t.zx_time_last_day(2400,2)</td>
+                <td data-label="Result">Expected 29 · observed 29</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2400-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(24000101)</td>
+                <td data-label="Result">Expected 157054 · observed 157054</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 157054</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(157054)</td>
+                <td data-label="Result">Expected 24000101 · observed 24000101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2400-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(24000228)</td>
+                <td data-label="Result">Expected 157112 · observed 157112</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 157112</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(157112)</td>
+                <td data-label="Result">Expected 24000228 · observed 24000228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2400-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(24000301)</td>
+                <td data-label="Result">Expected 157114 · observed 157114</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 157114</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(157114)</td>
+                <td data-label="Result">Expected 24000301 · observed 24000301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 2400-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(24001231)</td>
+                <td data-label="Result">Expected 157419 · observed 157419</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 157419</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(157419)</td>
+                <td data-label="Result">Expected 24001231 · observed 24001231</td>
+              </tr>
+              <tr>
+                <th scope="row">February 9999</th>
+                <td data-label="ZX operation">t.zx_time_last_day(9999,2)</td>
+                <td data-label="Result">Expected 28 · observed 28</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 9999-01-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(99990101)</td>
+                <td data-label="Result">Expected 2932532 · observed 2932532</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 2932532</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(2932532)</td>
+                <td data-label="Result">Expected 99990101 · observed 99990101</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 9999-02-28</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(99990228)</td>
+                <td data-label="Result">Expected 2932590 · observed 2932590</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 2932590</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(2932590)</td>
+                <td data-label="Result">Expected 99990228 · observed 99990228</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 9999-03-01</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(99990301)</td>
+                <td data-label="Result">Expected 2932591 · observed 2932591</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 2932591</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(2932591)</td>
+                <td data-label="Result">Expected 99990301 · observed 99990301</td>
+              </tr>
+              <tr>
+                <th scope="row">Days from epoch 9999-12-31</th>
+                <td data-label="ZX operation">t.zx_time_day_ordinal(99991231)</td>
+                <td data-label="Result">Expected 2932896 · observed 2932896</td>
+              </tr>
+              <tr>
+                <th scope="row">Date from day 2932896</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(2932896)</td>
+                <td data-label="Result">Expected 99991231 · observed 99991231</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 0</th>
+                <td data-label="ZX operation">civil.addDays(0, 0)</td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 19000229</th>
+                <td data-label="ZX operation">civil.addDays(19000229, 0)</td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 20241301</th>
+                <td data-label="ZX operation">civil.addDays(20241301, 0)</td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 20240431</th>
+                <td data-label="ZX operation">civil.addDays(20240431, 0)</td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 100000101</th>
+                <td data-label="ZX operation">civil.addDays(100000101, 0)</td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

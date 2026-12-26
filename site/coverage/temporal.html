@@ -1,0 +1,2368 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="TypeScript 7.0.2 · Node 26.15.0 · APIs" />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/temporal" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>Temporal coverage · Ziran</title>
+    <script src="../assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=73d62c610646" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="../ui.html">UI gallery</a>
+              <a href="../showcase.html">Showcase</a>
+              <a href="../coverage.html" aria-current="page">Coverage</a>
+              <a href="../zx.html">Specification</a>
+            </div>
+          </details>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/yaml">YAML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section>
+        <div class="suite-overview">
+          <div>
+            <h1>Temporal</h1>
+            <p><strong>296 / 296 passed</strong> · 0 failing · 0 untested</p>
+            <p>
+              Plain and zoned dates, times, durations, instants and option types. Type
+              checks verify accepted and rejected programs. Only rows marked ZX runtime
+              execute the API.
+            </p>
+            <nav class="report-links">
+              <a href="/coverage#time">Dates &amp; time</a>
+              <a href="https://tc39.es/proposal-temporal/"
+                >TypeScript 7.0.2 · Node 26.15.0 · APIs</a
+              ><a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/dates"
+                >Test evidence</a
+              >
+            </nav>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="temporal-diagram-title"
+          >
+            <title id="temporal-diagram-title">
+              Temporal · 296 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+        </div>
+        <h2 id="temporal-pass">Passed · 296</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Check</th>
+                <th scope="col">Case IDs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Temporal</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">run-Temporal</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DateLikeObject.calendar</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DateLikeObject.calendar</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DateLikeObject.day</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DateLikeObject.day</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DateLikeObject.era</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DateLikeObject.era</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DateLikeObject.eraYear</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DateLikeObject.eraYear</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DateLikeObject.month</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DateLikeObject.month</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DateLikeObject.monthCode</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DateLikeObject.monthCode</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DateLikeObject.year</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DateLikeObject.year</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DisambiguationOptions.disambiguation</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.DisambiguationOptions.disambiguation
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration, type-Temporal.Duration
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.[Symbol.toStringTag]</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">run-Temporal.Duration.Symbol.toStringTag</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.abs</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.abs, type-Temporal.Duration.abs
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.add</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.add, type-Temporal.Duration.add
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.blank</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.blank, type-Temporal.Duration.blank
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.days</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.days, type-Temporal.Duration.days
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.hours</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.hours, type-Temporal.Duration.hours
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.microseconds</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.microseconds,
+                  type-Temporal.Duration.microseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.milliseconds</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.milliseconds,
+                  type-Temporal.Duration.milliseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.minutes</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.minutes, type-Temporal.Duration.minutes
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.months</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.months, type-Temporal.Duration.months
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.nanoseconds</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.nanoseconds, type-Temporal.Duration.nanoseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.negated</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.negated, type-Temporal.Duration.negated
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.round</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.round, type-Temporal.Duration.round
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.seconds</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.seconds, type-Temporal.Duration.seconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.sign</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.sign, type-Temporal.Duration.sign
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.subtract</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.subtract, type-Temporal.Duration.subtract
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.toJSON</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.toJSON, type-Temporal.Duration.toJSON
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.toLocaleString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  temporal-locale-Duration, run-Temporal.Duration.toLocaleString,
+                  type-Temporal.Duration.toLocaleString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.toString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.toString, type-Temporal.Duration.toString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.total</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.total, type-Temporal.Duration.total
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.valueOf</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.valueOf, type-Temporal.Duration.valueOf
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.weeks</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.weeks, type-Temporal.Duration.weeks
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.with</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.with, type-Temporal.Duration.with
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Duration.years</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Duration.years, type-Temporal.Duration.years
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationConstructor.compare</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.DurationConstructor.compare,
+                  type-Temporal.DurationConstructor.compare
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationConstructor.from</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.DurationConstructor.from,
+                  type-Temporal.DurationConstructor.from
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationConstructor.prototype</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.DurationConstructor.prototype,
+                  type-Temporal.DurationConstructor.prototype
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationLikeObject.days</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DurationLikeObject.days</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationLikeObject.hours</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DurationLikeObject.hours</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationLikeObject.microseconds</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.DurationLikeObject.microseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationLikeObject.milliseconds</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.DurationLikeObject.milliseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationLikeObject.minutes</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DurationLikeObject.minutes</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationLikeObject.months</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DurationLikeObject.months</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationLikeObject.nanoseconds</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.DurationLikeObject.nanoseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationLikeObject.seconds</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DurationLikeObject.seconds</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationLikeObject.weeks</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DurationLikeObject.weeks</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationLikeObject.years</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DurationLikeObject.years</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationRelativeToOptions.relativeTo</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.DurationRelativeToOptions.relativeTo
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.DurationTotalOptions.unit</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.DurationTotalOptions.unit</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant, type-Temporal.Instant
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.[Symbol.toStringTag]</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">run-Temporal.Instant.Symbol.toStringTag</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.add</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.add, type-Temporal.Instant.add
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.epochMilliseconds</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.epochMilliseconds,
+                  type-Temporal.Instant.epochMilliseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.epochNanoseconds</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.epochNanoseconds,
+                  type-Temporal.Instant.epochNanoseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.equals</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.equals, type-Temporal.Instant.equals
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.round</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.round, type-Temporal.Instant.round
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.since</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.since, type-Temporal.Instant.since
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.subtract</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.subtract, type-Temporal.Instant.subtract
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.toJSON</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.toJSON, type-Temporal.Instant.toJSON
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.toLocaleString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.toLocaleString,
+                  type-Temporal.Instant.toLocaleString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.toString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.toString, type-Temporal.Instant.toString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.toZonedDateTimeISO</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.toZonedDateTimeISO,
+                  type-Temporal.Instant.toZonedDateTimeISO
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.until</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.until, type-Temporal.Instant.until
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Instant.valueOf</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Instant.valueOf, type-Temporal.Instant.valueOf
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.InstantConstructor.compare</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.InstantConstructor.compare,
+                  type-Temporal.InstantConstructor.compare
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.InstantConstructor.from</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.InstantConstructor.from,
+                  type-Temporal.InstantConstructor.from
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.InstantConstructor.fromEpochMilliseconds</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.InstantConstructor.fromEpochMilliseconds,
+                  type-Temporal.InstantConstructor.fromEpochMilliseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.InstantConstructor.fromEpochNanoseconds</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.InstantConstructor.fromEpochNanoseconds,
+                  type-Temporal.InstantConstructor.fromEpochNanoseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.InstantConstructor.prototype</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.InstantConstructor.prototype,
+                  type-Temporal.InstantConstructor.prototype
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.InstantToStringOptions.timeZone</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.InstantToStringOptions.timeZone
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Now</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">run-Temporal.Now</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Now.instant</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Now.instant, type-Temporal.Now.instant
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Now.plainDateISO</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Now.plainDateISO, type-Temporal.Now.plainDateISO
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Now.plainDateTimeISO</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Now.plainDateTimeISO, type-Temporal.Now.plainDateTimeISO
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Now.plainTimeISO</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Now.plainTimeISO, type-Temporal.Now.plainTimeISO
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Now.timeZoneId</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Now.timeZoneId, type-Temporal.Now.timeZoneId
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.Now.zonedDateTimeISO</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.Now.zonedDateTimeISO, type-Temporal.Now.zonedDateTimeISO
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.OverflowOptions.overflow</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.OverflowOptions.overflow</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate, type-Temporal.PlainDate
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.[Symbol.toStringTag]</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">run-Temporal.PlainDate.Symbol.toStringTag</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.add</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.add, type-Temporal.PlainDate.add
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.calendarId</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.calendarId, type-Temporal.PlainDate.calendarId
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.day</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.day, type-Temporal.PlainDate.day
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.dayOfWeek</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.dayOfWeek, type-Temporal.PlainDate.dayOfWeek
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.dayOfYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.dayOfYear, type-Temporal.PlainDate.dayOfYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.daysInMonth</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.daysInMonth,
+                  type-Temporal.PlainDate.daysInMonth
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.daysInWeek</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.daysInWeek, type-Temporal.PlainDate.daysInWeek
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.daysInYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.daysInYear, type-Temporal.PlainDate.daysInYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.equals</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.equals, type-Temporal.PlainDate.equals
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.era</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.era, type-Temporal.PlainDate.era
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.eraYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.eraYear, type-Temporal.PlainDate.eraYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.inLeapYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.inLeapYear, type-Temporal.PlainDate.inLeapYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.month</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.month, type-Temporal.PlainDate.month
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.monthCode</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.monthCode, type-Temporal.PlainDate.monthCode
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.monthsInYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.monthsInYear,
+                  type-Temporal.PlainDate.monthsInYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.since</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.since, type-Temporal.PlainDate.since
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.subtract</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.subtract, type-Temporal.PlainDate.subtract
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.toJSON</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.toJSON, type-Temporal.PlainDate.toJSON
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.toLocaleString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.toLocaleString,
+                  type-Temporal.PlainDate.toLocaleString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.toPlainDateTime</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.toPlainDateTime,
+                  type-Temporal.PlainDate.toPlainDateTime
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.toPlainMonthDay</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.toPlainMonthDay,
+                  type-Temporal.PlainDate.toPlainMonthDay
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.toPlainYearMonth</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.toPlainYearMonth,
+                  type-Temporal.PlainDate.toPlainYearMonth
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.toString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.toString, type-Temporal.PlainDate.toString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.toZonedDateTime</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.toZonedDateTime,
+                  type-Temporal.PlainDate.toZonedDateTime
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.until</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.until, type-Temporal.PlainDate.until
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.valueOf</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.valueOf, type-Temporal.PlainDate.valueOf
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.weekOfYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.weekOfYear, type-Temporal.PlainDate.weekOfYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.with</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.with, type-Temporal.PlainDate.with
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.withCalendar</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.withCalendar,
+                  type-Temporal.PlainDate.withCalendar
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.year</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.year, type-Temporal.PlainDate.year
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDate.yearOfWeek</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDate.yearOfWeek, type-Temporal.PlainDate.yearOfWeek
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateConstructor.compare</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateConstructor.compare,
+                  type-Temporal.PlainDateConstructor.compare
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateConstructor.from</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateConstructor.from,
+                  type-Temporal.PlainDateConstructor.from
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateConstructor.prototype</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateConstructor.prototype,
+                  type-Temporal.PlainDateConstructor.prototype
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime, type-Temporal.PlainDateTime
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.[Symbol.toStringTag]</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.Symbol.toStringTag
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.add</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.add, type-Temporal.PlainDateTime.add
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.calendarId</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.calendarId,
+                  type-Temporal.PlainDateTime.calendarId
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.day</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.day, type-Temporal.PlainDateTime.day
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.dayOfWeek</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.dayOfWeek,
+                  type-Temporal.PlainDateTime.dayOfWeek
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.dayOfYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.dayOfYear,
+                  type-Temporal.PlainDateTime.dayOfYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.daysInMonth</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.daysInMonth,
+                  type-Temporal.PlainDateTime.daysInMonth
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.daysInWeek</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.daysInWeek,
+                  type-Temporal.PlainDateTime.daysInWeek
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.daysInYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.daysInYear,
+                  type-Temporal.PlainDateTime.daysInYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.equals</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.equals, type-Temporal.PlainDateTime.equals
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.era</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.era, type-Temporal.PlainDateTime.era
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.eraYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.eraYear,
+                  type-Temporal.PlainDateTime.eraYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.hour</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.hour, type-Temporal.PlainDateTime.hour
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.inLeapYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.inLeapYear,
+                  type-Temporal.PlainDateTime.inLeapYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.microsecond</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.microsecond,
+                  type-Temporal.PlainDateTime.microsecond
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.millisecond</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.millisecond,
+                  type-Temporal.PlainDateTime.millisecond
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.minute</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.minute, type-Temporal.PlainDateTime.minute
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.month</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.month, type-Temporal.PlainDateTime.month
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.monthCode</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.monthCode,
+                  type-Temporal.PlainDateTime.monthCode
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.monthsInYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.monthsInYear,
+                  type-Temporal.PlainDateTime.monthsInYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.nanosecond</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.nanosecond,
+                  type-Temporal.PlainDateTime.nanosecond
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.round</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.round, type-Temporal.PlainDateTime.round
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.second</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.second, type-Temporal.PlainDateTime.second
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.since</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.since, type-Temporal.PlainDateTime.since
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.subtract</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.subtract,
+                  type-Temporal.PlainDateTime.subtract
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.toJSON</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.toJSON, type-Temporal.PlainDateTime.toJSON
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.toLocaleString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  temporal-locale-PlainDateTime,
+                  run-Temporal.PlainDateTime.toLocaleString,
+                  type-Temporal.PlainDateTime.toLocaleString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.toPlainDate</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.toPlainDate,
+                  type-Temporal.PlainDateTime.toPlainDate
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.toPlainTime</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.toPlainTime,
+                  type-Temporal.PlainDateTime.toPlainTime
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.toString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.toString,
+                  type-Temporal.PlainDateTime.toString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.toZonedDateTime</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.toZonedDateTime,
+                  type-Temporal.PlainDateTime.toZonedDateTime
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.until</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.until, type-Temporal.PlainDateTime.until
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.valueOf</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.valueOf,
+                  type-Temporal.PlainDateTime.valueOf
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.weekOfYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.weekOfYear,
+                  type-Temporal.PlainDateTime.weekOfYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.with</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.with, type-Temporal.PlainDateTime.with
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.withCalendar</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.withCalendar,
+                  type-Temporal.PlainDateTime.withCalendar
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.withPlainTime</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.withPlainTime,
+                  type-Temporal.PlainDateTime.withPlainTime
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.year</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.year, type-Temporal.PlainDateTime.year
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTime.yearOfWeek</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTime.yearOfWeek,
+                  type-Temporal.PlainDateTime.yearOfWeek
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTimeConstructor.compare</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTimeConstructor.compare,
+                  type-Temporal.PlainDateTimeConstructor.compare
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTimeConstructor.from</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTimeConstructor.from,
+                  type-Temporal.PlainDateTimeConstructor.from
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateTimeConstructor.prototype</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainDateTimeConstructor.prototype,
+                  type-Temporal.PlainDateTimeConstructor.prototype
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateToStringOptions.calendarName</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.PlainDateToStringOptions.calendarName
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateToZonedDateTimeOptions.plainTime</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.PlainDateToZonedDateTimeOptions.plainTime
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainDateToZonedDateTimeOptions.timeZone</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.PlainDateToZonedDateTimeOptions.timeZone
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDay</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDay, type-Temporal.PlainMonthDay
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDay.[Symbol.toStringTag]</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDay.Symbol.toStringTag
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDay.calendarId</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDay.calendarId,
+                  type-Temporal.PlainMonthDay.calendarId
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDay.day</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDay.day, type-Temporal.PlainMonthDay.day
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDay.equals</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDay.equals, type-Temporal.PlainMonthDay.equals
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDay.monthCode</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDay.monthCode,
+                  type-Temporal.PlainMonthDay.monthCode
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDay.toJSON</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDay.toJSON, type-Temporal.PlainMonthDay.toJSON
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDay.toLocaleString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDay.toLocaleString,
+                  type-Temporal.PlainMonthDay.toLocaleString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDay.toPlainDate</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDay.toPlainDate,
+                  type-Temporal.PlainMonthDay.toPlainDate
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDay.toString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDay.toString,
+                  type-Temporal.PlainMonthDay.toString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDay.valueOf</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDay.valueOf,
+                  type-Temporal.PlainMonthDay.valueOf
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDay.with</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDay.with, type-Temporal.PlainMonthDay.with
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDayConstructor.from</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDayConstructor.from,
+                  type-Temporal.PlainMonthDayConstructor.from
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDayConstructor.prototype</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainMonthDayConstructor.prototype,
+                  type-Temporal.PlainMonthDayConstructor.prototype
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDayToPlainDateOptions.era</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.PlainMonthDayToPlainDateOptions.era
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDayToPlainDateOptions.eraYear</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.PlainMonthDayToPlainDateOptions.eraYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainMonthDayToPlainDateOptions.year</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.PlainMonthDayToPlainDateOptions.year
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime, type-Temporal.PlainTime
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.[Symbol.toStringTag]</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">run-Temporal.PlainTime.Symbol.toStringTag</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.add</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.add, type-Temporal.PlainTime.add
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.equals</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.equals, type-Temporal.PlainTime.equals
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.hour</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.hour, type-Temporal.PlainTime.hour
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.microsecond</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.microsecond,
+                  type-Temporal.PlainTime.microsecond
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.millisecond</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.millisecond,
+                  type-Temporal.PlainTime.millisecond
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.minute</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.minute, type-Temporal.PlainTime.minute
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.nanosecond</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.nanosecond, type-Temporal.PlainTime.nanosecond
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.round</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.round, type-Temporal.PlainTime.round
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.second</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.second, type-Temporal.PlainTime.second
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.since</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.since, type-Temporal.PlainTime.since
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.subtract</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.subtract, type-Temporal.PlainTime.subtract
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.toJSON</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.toJSON, type-Temporal.PlainTime.toJSON
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.toLocaleString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.toLocaleString,
+                  type-Temporal.PlainTime.toLocaleString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.toString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.toString, type-Temporal.PlainTime.toString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.until</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.until, type-Temporal.PlainTime.until
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.valueOf</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.valueOf, type-Temporal.PlainTime.valueOf
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTime.with</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTime.with, type-Temporal.PlainTime.with
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTimeConstructor.compare</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTimeConstructor.compare,
+                  type-Temporal.PlainTimeConstructor.compare
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTimeConstructor.from</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTimeConstructor.from,
+                  type-Temporal.PlainTimeConstructor.from
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainTimeConstructor.prototype</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainTimeConstructor.prototype,
+                  type-Temporal.PlainTimeConstructor.prototype
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth, type-Temporal.PlainYearMonth
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.[Symbol.toStringTag]</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.Symbol.toStringTag
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.add</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.add, type-Temporal.PlainYearMonth.add
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.calendarId</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.calendarId,
+                  type-Temporal.PlainYearMonth.calendarId
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.daysInMonth</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.daysInMonth,
+                  type-Temporal.PlainYearMonth.daysInMonth
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.daysInYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.daysInYear,
+                  type-Temporal.PlainYearMonth.daysInYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.equals</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.equals,
+                  type-Temporal.PlainYearMonth.equals
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.era</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.era, type-Temporal.PlainYearMonth.era
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.eraYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.eraYear,
+                  type-Temporal.PlainYearMonth.eraYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.inLeapYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.inLeapYear,
+                  type-Temporal.PlainYearMonth.inLeapYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.month</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.month, type-Temporal.PlainYearMonth.month
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.monthCode</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.monthCode,
+                  type-Temporal.PlainYearMonth.monthCode
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.monthsInYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.monthsInYear,
+                  type-Temporal.PlainYearMonth.monthsInYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.since</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.since, type-Temporal.PlainYearMonth.since
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.subtract</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.subtract,
+                  type-Temporal.PlainYearMonth.subtract
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.toJSON</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.toJSON,
+                  type-Temporal.PlainYearMonth.toJSON
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.toLocaleString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.toLocaleString,
+                  type-Temporal.PlainYearMonth.toLocaleString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.toPlainDate</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.toPlainDate,
+                  type-Temporal.PlainYearMonth.toPlainDate
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.toString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.toString,
+                  type-Temporal.PlainYearMonth.toString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.until</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.until, type-Temporal.PlainYearMonth.until
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.valueOf</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.valueOf,
+                  type-Temporal.PlainYearMonth.valueOf
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.with</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.with, type-Temporal.PlainYearMonth.with
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonth.year</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonth.year, type-Temporal.PlainYearMonth.year
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonthConstructor.compare</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonthConstructor.compare,
+                  type-Temporal.PlainYearMonthConstructor.compare
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonthConstructor.from</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonthConstructor.from,
+                  type-Temporal.PlainYearMonthConstructor.from
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonthConstructor.prototype</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.PlainYearMonthConstructor.prototype,
+                  type-Temporal.PlainYearMonthConstructor.prototype
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.PlainYearMonthToPlainDateOptions.day</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.PlainYearMonthToPlainDateOptions.day
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.RoundingOptions.roundingIncrement</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.RoundingOptions.roundingIncrement
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.RoundingOptions.roundingMode</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.RoundingOptions.roundingMode
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.RoundingOptions.smallestUnit</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.RoundingOptions.smallestUnit
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.RoundingOptionsWithLargestUnit.largestUnit</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.RoundingOptionsWithLargestUnit.largestUnit
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.TimeLikeObject.hour</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.TimeLikeObject.hour</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.TimeLikeObject.microsecond</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.TimeLikeObject.microsecond</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.TimeLikeObject.millisecond</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.TimeLikeObject.millisecond</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.TimeLikeObject.minute</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.TimeLikeObject.minute</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.TimeLikeObject.nanosecond</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.TimeLikeObject.nanosecond</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.TimeLikeObject.second</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">field-Temporal.TimeLikeObject.second</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Temporal.ToStringRoundingOptionsWithFractionalSeconds.fractionalSecondDigits
+                </th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.ToStringRoundingOptionsWithFractionalSeconds.fractionalSecondDigits
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.TransitionOptions.direction</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.TransitionOptions.direction
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime, type-Temporal.ZonedDateTime
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.[Symbol.toStringTag]</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.Symbol.toStringTag
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.add</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.add, type-Temporal.ZonedDateTime.add
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.calendarId</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.calendarId,
+                  type-Temporal.ZonedDateTime.calendarId
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.day</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.day, type-Temporal.ZonedDateTime.day
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.dayOfWeek</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.dayOfWeek,
+                  type-Temporal.ZonedDateTime.dayOfWeek
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.dayOfYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.dayOfYear,
+                  type-Temporal.ZonedDateTime.dayOfYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.daysInMonth</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.daysInMonth,
+                  type-Temporal.ZonedDateTime.daysInMonth
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.daysInWeek</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.daysInWeek,
+                  type-Temporal.ZonedDateTime.daysInWeek
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.daysInYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.daysInYear,
+                  type-Temporal.ZonedDateTime.daysInYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.epochMilliseconds</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.epochMilliseconds,
+                  type-Temporal.ZonedDateTime.epochMilliseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.epochNanoseconds</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.epochNanoseconds,
+                  type-Temporal.ZonedDateTime.epochNanoseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.equals</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.equals, type-Temporal.ZonedDateTime.equals
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.era</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.era, type-Temporal.ZonedDateTime.era
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.eraYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.eraYear,
+                  type-Temporal.ZonedDateTime.eraYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.getTimeZoneTransition</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.getTimeZoneTransition,
+                  type-Temporal.ZonedDateTime.getTimeZoneTransition
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.hour</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.hour, type-Temporal.ZonedDateTime.hour
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.hoursInDay</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.hoursInDay,
+                  type-Temporal.ZonedDateTime.hoursInDay
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.inLeapYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.inLeapYear,
+                  type-Temporal.ZonedDateTime.inLeapYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.microsecond</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.microsecond,
+                  type-Temporal.ZonedDateTime.microsecond
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.millisecond</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.millisecond,
+                  type-Temporal.ZonedDateTime.millisecond
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.minute</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.minute, type-Temporal.ZonedDateTime.minute
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.month</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.month, type-Temporal.ZonedDateTime.month
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.monthCode</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.monthCode,
+                  type-Temporal.ZonedDateTime.monthCode
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.monthsInYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.monthsInYear,
+                  type-Temporal.ZonedDateTime.monthsInYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.nanosecond</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.nanosecond,
+                  type-Temporal.ZonedDateTime.nanosecond
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.offset</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.offset, type-Temporal.ZonedDateTime.offset
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.offsetNanoseconds</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.offsetNanoseconds,
+                  type-Temporal.ZonedDateTime.offsetNanoseconds
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.round</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.round, type-Temporal.ZonedDateTime.round
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.second</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.second, type-Temporal.ZonedDateTime.second
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.since</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.since, type-Temporal.ZonedDateTime.since
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.startOfDay</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.startOfDay,
+                  type-Temporal.ZonedDateTime.startOfDay
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.subtract</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.subtract,
+                  type-Temporal.ZonedDateTime.subtract
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.timeZoneId</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.timeZoneId,
+                  type-Temporal.ZonedDateTime.timeZoneId
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.toInstant</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.toInstant,
+                  type-Temporal.ZonedDateTime.toInstant
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.toJSON</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.toJSON, type-Temporal.ZonedDateTime.toJSON
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.toLocaleString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  temporal-locale-ZonedDateTime,
+                  run-Temporal.ZonedDateTime.toLocaleString,
+                  type-Temporal.ZonedDateTime.toLocaleString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.toPlainDate</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.toPlainDate,
+                  type-Temporal.ZonedDateTime.toPlainDate
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.toPlainDateTime</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.toPlainDateTime,
+                  type-Temporal.ZonedDateTime.toPlainDateTime
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.toPlainTime</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.toPlainTime,
+                  type-Temporal.ZonedDateTime.toPlainTime
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.toString</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.toString,
+                  type-Temporal.ZonedDateTime.toString
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.until</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.until, type-Temporal.ZonedDateTime.until
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.valueOf</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.valueOf,
+                  type-Temporal.ZonedDateTime.valueOf
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.weekOfYear</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.weekOfYear,
+                  type-Temporal.ZonedDateTime.weekOfYear
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.with</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.with, type-Temporal.ZonedDateTime.with
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.withCalendar</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.withCalendar,
+                  type-Temporal.ZonedDateTime.withCalendar
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.withPlainTime</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.withPlainTime,
+                  type-Temporal.ZonedDateTime.withPlainTime
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.withTimeZone</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.withTimeZone,
+                  type-Temporal.ZonedDateTime.withTimeZone
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.year</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.year, type-Temporal.ZonedDateTime.year
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTime.yearOfWeek</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTime.yearOfWeek,
+                  type-Temporal.ZonedDateTime.yearOfWeek
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTimeConstructor.compare</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTimeConstructor.compare,
+                  type-Temporal.ZonedDateTimeConstructor.compare
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTimeConstructor.from</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTimeConstructor.from,
+                  type-Temporal.ZonedDateTimeConstructor.from
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTimeConstructor.prototype</th>
+                <td data-label="Check">Type check + ZX runtime</td>
+                <td data-label="Case IDs">
+                  run-Temporal.ZonedDateTimeConstructor.prototype,
+                  type-Temporal.ZonedDateTimeConstructor.prototype
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTimeFromOptions.offset</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.ZonedDateTimeFromOptions.offset
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTimeLikeObject.offset</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.ZonedDateTimeLikeObject.offset
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTimeLikeObject.timeZone</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.ZonedDateTimeLikeObject.timeZone
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTimeToStringOptions.offset</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.ZonedDateTimeToStringOptions.offset
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Temporal.ZonedDateTimeToStringOptions.timeZoneName</th>
+                <td data-label="Check">Type check</td>
+                <td data-label="Case IDs">
+                  field-Temporal.ZonedDateTimeToStringOptions.timeZoneName
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

@@ -23,6 +23,7 @@ from coverage_provenance import HISTORICAL_COMPILER, original_input, published_i
 import site_behavior
 import site_network_text
 import site_numerics
+import site_dates
 import site_linux
 import site_android
 import site_compatibility
@@ -180,7 +181,7 @@ GROUPS = {
     'text': ('Text', ('re', 'marked', 'commonmark', 'gfm', *site_network_text.GROUPS['text'])),
     'documents': ('Documents', DOCUMENT_FORMATS),
     'numbers': ('Numbers & math', ('numpy', 'random', *site_numerics.INFO)),
-    'time': ('Dates & time', ('datetime',)),
+    'time': ('Dates & time', ('datetime', *site_dates.INFO)),
     'formats': ('Data formats', ('json', 'xml', 'yaml', 'csv', 'tsv', 'struct', *SPREADSHEET_FORMATS)),
     'compression': ('Compression', tuple(COMPRESSION)),
     'networking': ('Networking', ('requests', 'ip', 'tcpip', *site_network_text.GROUPS['networking'])),
@@ -220,6 +221,7 @@ REFERENCE_TAGS = {
 REFERENCE_TAGS.update({key: value[2] for key, value in COMPRESSION.items()})
 REFERENCE_TAGS.update({key: value[1] for key, value in site_network_text.INFO.items()})
 REFERENCE_TAGS.update({key: value[1] for key, value in site_numerics.INFO.items()})
+REFERENCE_TAGS.update({key: value[1] for key, value in site_dates.INFO.items()})
 
 
 def reference_tag_anchor(name, href, version):
@@ -383,6 +385,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         catalog[key] = catalog_export_card(key, label, report, read_snapshot('react')['react'])
     site_network_text.publish(catalog, catalog_card, reference_tag_anchor, write_page, coverage_ring)
     site_numerics.publish(catalog, catalog_card, reference_tag_anchor, write_page, coverage_ring)
+    site_dates.publish(catalog, catalog_card, reference_tag_anchor, write_page, coverage_ring)
     order = [key for _, names in GROUPS.values() for key in names]
     if set(order) != catalog.keys() or len(order) != len(catalog):
         raise ValueError('Each compatibility card needs one category')
@@ -405,7 +408,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         text = re.sub(r'  <url><loc>https://ziran-lang.org/coverage/[^<]+</loc></url>\n', '', sitemap.read_text())
         marker = '  <url><loc>https://ziran-lang.org/coverage</loc></url>\n'
         entries = ''.join(f'  <url><loc>https://ziran-lang.org/coverage/{name}</loc></url>\n'
-                          for name in sorted(REPORTS.keys() | site_network_text.INFO.keys() | site_numerics.INFO.keys()))
+                          for name in sorted(REPORTS.keys() | site_network_text.INFO.keys() | site_numerics.INFO.keys() | site_dates.INFO.keys()))
         text = text.replace(marker, marker + entries)
         text = re.sub(r'  <url><loc>https://ziran-lang.org/examples/[^<]+</loc></url>\n', '', text)
         marker = '  <url><loc>https://ziran-lang.org/examples</loc></url>\n'
@@ -1425,7 +1428,7 @@ def catalog_suite_card(name, suite):
     url, version = suite_reference_target(name, suite)
     tag_anchor = reference_tag_anchor(name, url, f'{label} {version}')
     counts = catalog_counts(name, suite)
-    scope = SUITES[name][1]
+    scope = version if name == 'datetime' else SUITES[name][1]
     if name == 'lua':
         manual, _, jit = lua_references(suite)
         scope = f'{manual} + {jit}'

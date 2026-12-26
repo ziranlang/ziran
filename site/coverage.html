@@ -406,9 +406,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>72</strong><span>entries</span></div>
+            <div><strong>90</strong><span>entries</span></div>
             <div><strong>11</strong><span>categories</span></div>
-            <div><strong>51</strong><span>references</span></div>
+            <div><strong>60</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -436,26 +436,33 @@
               <option>CSS</option>
               <option>CUI</option>
               <option>CommonMark</option>
+              <option>Day.js</option>
               <option>Direct2D</option>
               <option>ECMA-262</option>
               <option>ECMA-376</option>
+              <option>ECMA-402</option>
+              <option>ECMAScript</option>
               <option>GFM</option>
               <option>Gnumeric</option>
               <option>HTML</option>
               <option>IANA TSV</option>
               <option>IEEE 754</option>
               <option>IETF</option>
+              <option>ISO</option>
               <option>Java SE</option>
               <option>LAPACK</option>
               <option>LZ4 1.10.0</option>
               <option>Linux</option>
               <option>Lua</option>
+              <option>Luxon</option>
               <option>LÖVE</option>
               <option>MUI</option>
               <option>Marked</option>
               <option>NumPy</option>
               <option>ODF</option>
               <option>PDF</option>
+              <option>POSIX</option>
+              <option>Pendulum</option>
               <option>PyYAML</option>
               <option>Python</option>
               <option>RFC 1950</option>
@@ -474,6 +481,8 @@
               <option>Windows</option>
               <option>XML 1.0</option>
               <option>Ziran</option>
+              <option>date-fns</option>
+              <option>dateutil</option>
               <option>libGDX</option>
               <option>raygui</option>
               <option>raylib</option>
@@ -482,7 +491,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >72 entries</output
+            >90 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -2325,7 +2334,7 @@
         </section>
         <section class="catalog-group" id="time">
           <h2 class="coverage-category">
-            Dates &amp; time<span aria-label="1 entries">1</span>
+            Dates &amp; time<span aria-label="19 entries">19</span>
           </h2>
           <div class="catalog-grid">
             <article
@@ -2333,7 +2342,7 @@
               class="standard-card catalog-card"
               data-category="Dates &amp; time"
               data-tags="Python"
-              data-search="datetime datetime dates &amp; time python datetime"
+              data-search="datetime datetime dates &amp; time python cpython 3.13.5"
             >
               <div class="card-heading">
                 <h3 id="datetime-card-title">datetime</h3>
@@ -2356,7 +2365,7 @@
                 aria-labelledby="datetime-diagram-title"
               >
                 <title id="datetime-diagram-title">
-                  datetime · 99 passed, 0 failing, 4 untested
+                  datetime · 103 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -2364,7 +2373,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="265.72384 276.46015"
+                  stroke-dasharray="276.46015 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -2373,10 +2382,10 @@
                   cy="60"
                   r="44"
                   stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-265.72384"
+                  stroke-dashoffset="-276.46015"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">96.1%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -2385,7 +2394,7 @@
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
                     ><a href="/coverage/datetime?state=pass#datetime-features"
-                      >99</a
+                      >103</a
                     ></strong
                   >
                 </li>
@@ -2396,14 +2405,12 @@
                 </li>
                 <li>
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                    ><a href="/coverage/datetime?state=untested#datetime-features"
-                      >4</a
-                    ></strong
+                    >0</strong
                   >
                 </li>
               </ul>
               <div class="card-actions">
-                <small>datetime</small
+                <small>CPython 3.13.5</small
                 ><a
                   class="card-details"
                   href="/coverage/datetime"
@@ -2414,6 +2421,1515 @@
                   href="/core?consumer=python-datetime"
                   title="Runnable examples in six languages"
                   aria-label="datetime examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="calendar-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Python"
+              data-search="calendar python cpython 3.13.5 · apis dates &amp; time calendar"
+            >
+              <div class="card-heading">
+                <h3 id="calendar-card-title">calendar</h3>
+                <a
+                  class="card-tag"
+                  href="https://docs.python.org/3.13/library/calendar.html"
+                  title="reference: Python · CPython 3.13.5 · APIs"
+                  aria-label="reference: Python · CPython 3.13.5 · APIs"
+                  ><span class="tag-prefix">reference:</span> Python<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="calendar-diagram-title"
+              >
+                <title id="calendar-diagram-title">
+                  calendar · 27 passed, 0 failing, 190 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="34.39827 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-34.39827"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">12.4%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="calendar">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/calendar#calendar-pass">27</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/calendar#calendar-untested">190</a></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>CPython 3.13.5 · APIs</small
+                ><a
+                  class="card-link"
+                  href="/coverage/calendar"
+                  aria-label="calendar details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="python-time-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Python"
+              data-search="time python cpython 3.13.5 · apis dates &amp; time python-time"
+            >
+              <div class="card-heading">
+                <h3 id="python-time-card-title">time</h3>
+                <a
+                  class="card-tag"
+                  href="https://docs.python.org/3.13/library/time.html"
+                  title="reference: Python · CPython 3.13.5 · APIs"
+                  aria-label="reference: Python · CPython 3.13.5 · APIs"
+                  ><span class="tag-prefix">reference:</span> Python<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="python-time-diagram-title"
+              >
+                <title id="python-time-diagram-title">
+                  time · 36 passed, 0 failing, 18 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="184.30677 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-184.30677"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">66.7%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="time">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/python-time#python-time-pass">36</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/python-time#python-time-untested">18</a></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>CPython 3.13.5 · APIs</small
+                ><a
+                  class="card-link"
+                  href="/coverage/python-time"
+                  aria-label="time details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="zoneinfo-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Python"
+              data-search="zoneinfo python cpython 3.13.5 · iana 2026f · cases dates &amp; time zoneinfo"
+            >
+              <div class="card-heading">
+                <h3 id="zoneinfo-card-title">zoneinfo</h3>
+                <a
+                  class="card-tag"
+                  href="https://docs.python.org/3.13/library/zoneinfo.html"
+                  title="reference: Python · CPython 3.13.5 · IANA 2026f · cases"
+                  aria-label="reference: Python · CPython 3.13.5 · IANA 2026f · cases"
+                  ><span class="tag-prefix">reference:</span> Python<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="zoneinfo-diagram-title"
+              >
+                <title id="zoneinfo-diagram-title">
+                  zoneinfo · 18 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="zoneinfo">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/zoneinfo#zoneinfo-pass">18</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>CPython 3.13.5 · IANA 2026f · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/zoneinfo"
+                  aria-label="zoneinfo details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="zoneinfo examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="js-date-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="ECMAScript"
+              data-search="date ecmascript typescript 7.0.2 · node 26.15.0 · apis dates &amp; time js-date"
+            >
+              <div class="card-heading">
+                <h3 id="js-date-card-title">Date</h3>
+                <a
+                  class="card-tag"
+                  href="https://tc39.es/ecma262/multipage/numbers-and-dates.html#sec-date-objects"
+                  title="reference: ECMAScript · TypeScript 7.0.2 · Node 26.15.0 · APIs"
+                  aria-label="reference: ECMAScript · TypeScript 7.0.2 · Node 26.15.0 · APIs"
+                  ><span class="tag-prefix">reference:</span> ECMAScript<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="js-date-diagram-title"
+              >
+                <title id="js-date-diagram-title">
+                  Date · 51 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Date">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/js-date#js-date-pass">51</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>TypeScript 7.0.2 · Node 26.15.0 · APIs</small
+                ><a class="card-link" href="/coverage/js-date" aria-label="Date details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="intl-datetime-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="ECMA-402"
+              data-search="intl.datetimeformat ecma-402 typescript 7.0.2 · node 26.15.0 · apis dates &amp; time intl-datetime"
+            >
+              <div class="card-heading">
+                <h3 id="intl-datetime-card-title">Intl.DateTimeFormat</h3>
+                <a
+                  class="card-tag"
+                  href="https://tc39.es/ecma402/#datetimeformat-objects"
+                  title="reference: ECMA-402 · TypeScript 7.0.2 · Node 26.15.0 · APIs"
+                  aria-label="reference: ECMA-402 · TypeScript 7.0.2 · Node 26.15.0 · APIs"
+                  ><span class="tag-prefix">reference:</span> ECMA-402<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="intl-datetime-diagram-title"
+              >
+                <title id="intl-datetime-diagram-title">
+                  Intl.DateTimeFormat · 64 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Intl.DateTimeFormat">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/intl-datetime#intl-datetime-pass">64</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>TypeScript 7.0.2 · Node 26.15.0 · APIs</small
+                ><a
+                  class="card-link"
+                  href="/coverage/intl-datetime"
+                  aria-label="Intl.DateTimeFormat details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="temporal-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="ECMAScript"
+              data-search="temporal ecmascript typescript 7.0.2 · node 26.15.0 · apis dates &amp; time temporal"
+            >
+              <div class="card-heading">
+                <h3 id="temporal-card-title">Temporal</h3>
+                <a
+                  class="card-tag"
+                  href="https://tc39.es/proposal-temporal/"
+                  title="reference: ECMAScript · TypeScript 7.0.2 · Node 26.15.0 · APIs"
+                  aria-label="reference: ECMAScript · TypeScript 7.0.2 · Node 26.15.0 · APIs"
+                  ><span class="tag-prefix">reference:</span> ECMAScript<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="temporal-diagram-title"
+              >
+                <title id="temporal-diagram-title">
+                  Temporal · 296 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Temporal">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/temporal#temporal-pass">296</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>TypeScript 7.0.2 · Node 26.15.0 · APIs</small
+                ><a
+                  class="card-link"
+                  href="/coverage/temporal"
+                  aria-label="Temporal details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="lua-time-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Lua"
+              data-search="lua date and time lua lua 5.1.5 · apis dates &amp; time lua-time"
+            >
+              <div class="card-heading">
+                <h3 id="lua-time-card-title">Lua date and time</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.lua.org/manual/5.1/manual.html#5.8"
+                  title="reference: Lua · Lua 5.1.5 · APIs"
+                  aria-label="reference: Lua · Lua 5.1.5 · APIs"
+                  ><span class="tag-prefix">reference:</span> Lua<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="lua-time-diagram-title"
+              >
+                <title id="lua-time-diagram-title">
+                  Lua date and time · 4 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Lua date and time">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/lua-time#lua-time-pass">4</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Lua 5.1.5 · APIs</small
+                ><a
+                  class="card-link"
+                  href="/coverage/lua-time"
+                  aria-label="Lua date and time details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="iso8601-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="ISO"
+              data-search="iso 8601 iso iso 8601-1:2019 · cases dates &amp; time iso8601"
+            >
+              <div class="card-heading">
+                <h3 id="iso8601-card-title">ISO 8601</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.iso.org/standard/70907.html"
+                  title="reference: ISO · ISO 8601-1:2019 · cases"
+                  aria-label="reference: ISO · ISO 8601-1:2019 · cases"
+                  ><span class="tag-prefix">reference:</span> ISO<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="iso8601-diagram-title"
+              >
+                <title id="iso8601-diagram-title">
+                  ISO 8601 · 80 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="ISO 8601">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/iso8601#iso8601-pass">80</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>ISO 8601-1:2019 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/iso8601"
+                  aria-label="ISO 8601 details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="ISO 8601 examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="rfc3339-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="IETF"
+              data-search="rfc 3339 ietf rfc 3339 §5.6 · cases dates &amp; time rfc3339"
+            >
+              <div class="card-heading">
+                <h3 id="rfc3339-card-title">RFC 3339</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.rfc-editor.org/rfc/rfc3339#section-5.6"
+                  title="reference: IETF · RFC 3339 §5.6 · cases"
+                  aria-label="reference: IETF · RFC 3339 §5.6 · cases"
+                  ><span class="tag-prefix">reference:</span> IETF<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="rfc3339-diagram-title"
+              >
+                <title id="rfc3339-diagram-title">
+                  RFC 3339 · 14 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="RFC 3339">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/rfc3339#rfc3339-pass">14</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>RFC 3339 §5.6 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/rfc3339"
+                  aria-label="RFC 3339 details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="RFC 3339 examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="gregorian-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Python"
+              data-search="gregorian calendar python cpython 3.13.5 · cases dates &amp; time gregorian"
+            >
+              <div class="card-heading">
+                <h3 id="gregorian-card-title">Gregorian calendar</h3>
+                <a
+                  class="card-tag"
+                  href="https://docs.python.org/3.13/library/calendar.html"
+                  title="reference: Python · CPython 3.13.5 · cases"
+                  aria-label="reference: Python · CPython 3.13.5 · cases"
+                  ><span class="tag-prefix">reference:</span> Python<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="gregorian-diagram-title"
+              >
+                <title id="gregorian-diagram-title">
+                  Gregorian calendar · 140 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Gregorian calendar">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/gregorian#gregorian-pass">140</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>CPython 3.13.5 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/gregorian"
+                  aria-label="Gregorian calendar details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="Gregorian calendar examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="intervals-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Ziran"
+              data-search="durations and intervals ziran ziran/time b71312d · cases dates &amp; time intervals"
+            >
+              <div class="card-heading">
+                <h3 id="intervals-card-title">Durations and intervals</h3>
+                <a
+                  class="card-tag"
+                  href="https://git.waozi.xyz/ziran/time/src/commit/b71312dca9a43097de9f40f417305b73a8794a43/README.md"
+                  title="reference: Ziran · ziran/time b71312d · cases"
+                  aria-label="reference: Ziran · ziran/time b71312d · cases"
+                  ><span class="tag-prefix">reference:</span> Ziran<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="intervals-diagram-title"
+              >
+                <title id="intervals-diagram-title">
+                  Durations and intervals · 14 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Durations and intervals">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/intervals#intervals-pass">14</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>ziran/time b71312d · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/intervals"
+                  aria-label="Durations and intervals details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="Durations and intervals examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="monotonic-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="POSIX"
+              data-search="monotonic clock posix posix.1-2024 · cases dates &amp; time monotonic"
+            >
+              <div class="card-heading">
+                <h3 id="monotonic-card-title">Monotonic clock</h3>
+                <a
+                  class="card-tag"
+                  href="https://pubs.opengroup.org/onlinepubs/9799919799/functions/clock_gettime.html"
+                  title="reference: POSIX · POSIX.1-2024 · cases"
+                  aria-label="reference: POSIX · POSIX.1-2024 · cases"
+                  ><span class="tag-prefix">reference:</span> POSIX<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="monotonic-diagram-title"
+              >
+                <title id="monotonic-diagram-title">
+                  Monotonic clock · 1 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Monotonic clock">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/monotonic#monotonic-pass">1</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>POSIX.1-2024 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/monotonic"
+                  aria-label="Monotonic clock details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="Monotonic clock examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="date-fns-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="date-fns"
+              data-search="date-fns date-fns date-fns 4.1.0 · cases dates &amp; time date-fns"
+            >
+              <div class="card-heading">
+                <h3 id="date-fns-card-title">date-fns</h3>
+                <a
+                  class="card-tag"
+                  href="https://github.com/date-fns/date-fns/tree/v4.1.0"
+                  title="reference: date-fns · date-fns 4.1.0 · cases"
+                  aria-label="reference: date-fns · date-fns 4.1.0 · cases"
+                  ><span class="tag-prefix">reference:</span> date-fns<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="date-fns-diagram-title"
+              >
+                <title id="date-fns-diagram-title">
+                  date-fns · 10 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="date-fns">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/date-fns#date-fns-pass">10</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>date-fns 4.1.0 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/date-fns"
+                  aria-label="date-fns details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="date-fns examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="dayjs-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Day.js"
+              data-search="day.js day.js day.js 1.11.13 · cases dates &amp; time dayjs"
+            >
+              <div class="card-heading">
+                <h3 id="dayjs-card-title">Day.js</h3>
+                <a
+                  class="card-tag"
+                  href="https://github.com/iamkun/dayjs/tree/v1.11.13"
+                  title="reference: Day.js · Day.js 1.11.13 · cases"
+                  aria-label="reference: Day.js · Day.js 1.11.13 · cases"
+                  ><span class="tag-prefix">reference:</span> Day.js<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="dayjs-diagram-title"
+              >
+                <title id="dayjs-diagram-title">
+                  Day.js · 10 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Day.js">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/dayjs#dayjs-pass">10</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Day.js 1.11.13 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/dayjs"
+                  aria-label="Day.js details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="Day.js examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="luxon-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Luxon"
+              data-search="luxon luxon luxon 3.6.1 · cases dates &amp; time luxon"
+            >
+              <div class="card-heading">
+                <h3 id="luxon-card-title">Luxon</h3>
+                <a
+                  class="card-tag"
+                  href="https://github.com/moment/luxon/tree/3.6.1"
+                  title="reference: Luxon · Luxon 3.6.1 · cases"
+                  aria-label="reference: Luxon · Luxon 3.6.1 · cases"
+                  ><span class="tag-prefix">reference:</span> Luxon<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="luxon-diagram-title"
+              >
+                <title id="luxon-diagram-title">
+                  Luxon · 10 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Luxon">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/luxon#luxon-pass">10</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Luxon 3.6.1 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/luxon"
+                  aria-label="Luxon details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="Luxon examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="dateutil-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="dateutil"
+              data-search="python-dateutil dateutil python-dateutil 2.9.0 · cases dates &amp; time dateutil"
+            >
+              <div class="card-heading">
+                <h3 id="dateutil-card-title">python-dateutil</h3>
+                <a
+                  class="card-tag"
+                  href="https://dateutil.readthedocs.io/en/stable/relativedelta.html"
+                  title="reference: dateutil · python-dateutil 2.9.0 · cases"
+                  aria-label="reference: dateutil · python-dateutil 2.9.0 · cases"
+                  ><span class="tag-prefix">reference:</span> dateutil<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="dateutil-diagram-title"
+              >
+                <title id="dateutil-diagram-title">
+                  python-dateutil · 10 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="python-dateutil">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/dateutil#dateutil-pass">10</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>python-dateutil 2.9.0 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/dateutil"
+                  aria-label="python-dateutil details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="python-dateutil examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="pendulum-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Pendulum"
+              data-search="pendulum pendulum pendulum 3.1.0 · cases dates &amp; time pendulum"
+            >
+              <div class="card-heading">
+                <h3 id="pendulum-card-title">Pendulum</h3>
+                <a
+                  class="card-tag"
+                  href="https://github.com/python-pendulum/pendulum/tree/3.1.0"
+                  title="reference: Pendulum · Pendulum 3.1.0 · cases"
+                  aria-label="reference: Pendulum · Pendulum 3.1.0 · cases"
+                  ><span class="tag-prefix">reference:</span> Pendulum<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="pendulum-diagram-title"
+              >
+                <title id="pendulum-diagram-title">
+                  Pendulum · 10 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Pendulum">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/pendulum#pendulum-pass">10</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Pendulum 3.1.0 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/pendulum"
+                  aria-label="Pendulum details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="Pendulum examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="rfc5545-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="IETF"
+              data-search="icalendar recurrence ietf rfc 5545 §3.3.10 · cases dates &amp; time rfc5545"
+            >
+              <div class="card-heading">
+                <h3 id="rfc5545-card-title">iCalendar recurrence</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.rfc-editor.org/rfc/rfc5545#section-3.3.10"
+                  title="reference: IETF · RFC 5545 §3.3.10 · cases"
+                  aria-label="reference: IETF · RFC 5545 §3.3.10 · cases"
+                  ><span class="tag-prefix">reference:</span> IETF<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="rfc5545-diagram-title"
+              >
+                <title id="rfc5545-diagram-title">
+                  iCalendar recurrence · 40 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="iCalendar recurrence">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/rfc5545#rfc5545-pass">40</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>RFC 5545 §3.3.10 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/rfc5545"
+                  aria-label="iCalendar recurrence details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="iCalendar recurrence examples in six languages"
                   >Examples</a
                 >
               </div>

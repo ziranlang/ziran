@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="CPython 3.13.5 · APIs" />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/python-time" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>time coverage · Ziran</title>
+    <script src="../assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=73d62c610646" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="../ui.html">UI gallery</a>
+              <a href="../showcase.html">Showcase</a>
+              <a href="../coverage.html" aria-current="page">Coverage</a>
+              <a href="../zx.html">Specification</a>
+            </div>
+          </details>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/yaml">YAML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section>
+        <div class="suite-overview">
+          <div>
+            <h1>time</h1>
+            <p><strong>36 / 54 passed</strong> · 0 failing · 18 untested</p>
+            <p>
+              UTC conversion, clock readings, struct_time fields, parsing and
+              formatting.
+            </p>
+            <nav class="report-links">
+              <a href="/coverage#time">Dates &amp; time</a>
+              <a href="https://docs.python.org/3.13/library/time.html"
+                >CPython 3.13.5 · APIs</a
+              ><a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/dates"
+                >Test evidence</a
+              >
+            </nav>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="python-time-diagram-title"
+          >
+            <title id="python-time-diagram-title">
+              time · 36 passed, 0 failing, 18 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="184.30677 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-184.30677"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">66.7%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+        </div>
+        <h2 id="python-time-pass">Passed · 36</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Check</th>
+                <th scope="col">Case IDs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">time.altzone</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.asctime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clock_utc, clock_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">time.ctime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clock_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">time.daylight</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.gmtime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">civil_boundaries, clock_utc</td>
+              </tr>
+              <tr>
+                <th scope="row">time.localtime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.mktime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.monotonic</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.monotonic_ns</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.perf_counter</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.perf_counter_ns</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.process_time</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.process_time_ns</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.sleep</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clocks</td>
+              </tr>
+              <tr>
+                <th scope="row">time.strftime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">
+                  civil_boundaries, clock_utc, clock_calendar, clock_format
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">time.strptime</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clock_calendar, clock_parse</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clock_fields</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.count</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">sequence</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.index</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">sequence</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.n_fields</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clock_struct</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.n_sequence_fields</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clock_struct</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.n_unnamed_fields</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clock_struct</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.tm_gmtoff</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clock_utc</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.tm_hour</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">civil_boundaries</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.tm_isdst</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">civil_boundaries</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.tm_mday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">civil_boundaries</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.tm_min</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">civil_boundaries</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.tm_mon</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">civil_boundaries</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.tm_sec</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">civil_boundaries</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.tm_wday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">civil_boundaries</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.tm_yday</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">civil_boundaries</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.tm_year</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">civil_boundaries</td>
+              </tr>
+              <tr>
+                <th scope="row">time.struct_time.tm_zone</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clock_utc</td>
+              </tr>
+              <tr>
+                <th scope="row">time.time</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clock_utc</td>
+              </tr>
+              <tr>
+                <th scope="row">time.time_ns</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clock_utc</td>
+              </tr>
+              <tr>
+                <th scope="row">time.timezone</th>
+                <td data-label="Check">ZX runtime</td>
+                <td data-label="Case IDs">clocks</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="python-time-untested">Untested · 18</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Check</th>
+                <th scope="col">Case IDs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">time.CLOCK_BOOTTIME</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.CLOCK_MONOTONIC</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.CLOCK_MONOTONIC_RAW</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.CLOCK_PROCESS_CPUTIME_ID</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.CLOCK_REALTIME</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.CLOCK_TAI</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.CLOCK_THREAD_CPUTIME_ID</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.clock_getres</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.clock_gettime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.clock_gettime_ns</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.clock_settime</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.clock_settime_ns</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.get_clock_info</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.pthread_getcpuclockid</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.thread_time</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.thread_time_ns</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.tzname</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+              <tr>
+                <th scope="row">time.tzset</th>
+                <td data-label="Check">No recorded case</td>
+                <td data-label="Case IDs"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

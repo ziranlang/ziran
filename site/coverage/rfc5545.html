@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="RFC 5545 §3.3.10 · cases" />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/rfc5545" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>iCalendar recurrence coverage · Ziran</title>
+    <script src="../assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=73d62c610646" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="../ui.html">UI gallery</a>
+              <a href="../showcase.html">Showcase</a>
+              <a href="../coverage.html" aria-current="page">Coverage</a>
+              <a href="../zx.html">Specification</a>
+            </div>
+          </details>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/yaml">YAML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section>
+        <div class="suite-overview">
+          <div>
+            <h1>iCalendar recurrence</h1>
+            <p><strong>40 / 40 passed</strong> · 0 failing · 0 untested</p>
+            <p>
+              Date-only daily, weekly, monthly and yearly occurrences compared with
+              python-dateutil 2.9.0. Invalid dates are skipped. The input is a
+              frequency, interval and index, without RRULE text or BY clauses. Counts
+              cover only these ZX behavior cases on Linux.
+            </p>
+            <nav class="report-links">
+              <a href="/coverage#time">Dates &amp; time</a>
+              <a href="https://www.rfc-editor.org/rfc/rfc5545#section-3.3.10"
+                >RFC 5545 §3.3.10 · cases</a
+              ><a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/dates"
+                >Test evidence</a
+              >
+            </nav>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="rfc5545-diagram-title"
+          >
+            <title id="rfc5545-diagram-title">
+              iCalendar recurrence · 40 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+        </div>
+        <h2 id="rfc5545-pass">Passed · 40</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Case</th>
+                <th scope="col">ZX operation</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">DAILY from 20240227 every 2, occurrence 1</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240227, &quot;DAILY&quot;, 2, 0)
+                </td>
+                <td data-label="Result">Expected 20240227 · observed 20240227</td>
+              </tr>
+              <tr>
+                <th scope="row">DAILY from 20240227 every 2, occurrence 2</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240227, &quot;DAILY&quot;, 2, 1)
+                </td>
+                <td data-label="Result">Expected 20240229 · observed 20240229</td>
+              </tr>
+              <tr>
+                <th scope="row">DAILY from 20240227 every 2, occurrence 3</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240227, &quot;DAILY&quot;, 2, 2)
+                </td>
+                <td data-label="Result">Expected 20240302 · observed 20240302</td>
+              </tr>
+              <tr>
+                <th scope="row">DAILY from 20240227 every 2, occurrence 4</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240227, &quot;DAILY&quot;, 2, 3)
+                </td>
+                <td data-label="Result">Expected 20240304 · observed 20240304</td>
+              </tr>
+              <tr>
+                <th scope="row">DAILY from 20240227 every 2, occurrence 5</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240227, &quot;DAILY&quot;, 2, 4)
+                </td>
+                <td data-label="Result">Expected 20240306 · observed 20240306</td>
+              </tr>
+              <tr>
+                <th scope="row">DAILY from 20240227 every 2, occurrence 6</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240227, &quot;DAILY&quot;, 2, 5)
+                </td>
+                <td data-label="Result">Expected 20240308 · observed 20240308</td>
+              </tr>
+              <tr>
+                <th scope="row">DAILY from 20240227 every 2, occurrence 7</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240227, &quot;DAILY&quot;, 2, 6)
+                </td>
+                <td data-label="Result">Expected 20240310 · observed 20240310</td>
+              </tr>
+              <tr>
+                <th scope="row">DAILY from 20240227 every 2, occurrence 8</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240227, &quot;DAILY&quot;, 2, 7)
+                </td>
+                <td data-label="Result">Expected 20240312 · observed 20240312</td>
+              </tr>
+              <tr>
+                <th scope="row">WEEKLY from 20231228 every 3, occurrence 1</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20231228, &quot;WEEKLY&quot;, 3, 0)
+                </td>
+                <td data-label="Result">Expected 20231228 · observed 20231228</td>
+              </tr>
+              <tr>
+                <th scope="row">WEEKLY from 20231228 every 3, occurrence 2</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20231228, &quot;WEEKLY&quot;, 3, 1)
+                </td>
+                <td data-label="Result">Expected 20240118 · observed 20240118</td>
+              </tr>
+              <tr>
+                <th scope="row">WEEKLY from 20231228 every 3, occurrence 3</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20231228, &quot;WEEKLY&quot;, 3, 2)
+                </td>
+                <td data-label="Result">Expected 20240208 · observed 20240208</td>
+              </tr>
+              <tr>
+                <th scope="row">WEEKLY from 20231228 every 3, occurrence 4</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20231228, &quot;WEEKLY&quot;, 3, 3)
+                </td>
+                <td data-label="Result">Expected 20240229 · observed 20240229</td>
+              </tr>
+              <tr>
+                <th scope="row">WEEKLY from 20231228 every 3, occurrence 5</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20231228, &quot;WEEKLY&quot;, 3, 4)
+                </td>
+                <td data-label="Result">Expected 20240321 · observed 20240321</td>
+              </tr>
+              <tr>
+                <th scope="row">WEEKLY from 20231228 every 3, occurrence 6</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20231228, &quot;WEEKLY&quot;, 3, 5)
+                </td>
+                <td data-label="Result">Expected 20240411 · observed 20240411</td>
+              </tr>
+              <tr>
+                <th scope="row">WEEKLY from 20231228 every 3, occurrence 7</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20231228, &quot;WEEKLY&quot;, 3, 6)
+                </td>
+                <td data-label="Result">Expected 20240502 · observed 20240502</td>
+              </tr>
+              <tr>
+                <th scope="row">WEEKLY from 20231228 every 3, occurrence 8</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20231228, &quot;WEEKLY&quot;, 3, 7)
+                </td>
+                <td data-label="Result">Expected 20240523 · observed 20240523</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20240131 every 1, occurrence 1</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240131, &quot;MONTHLY&quot;, 1, 0)
+                </td>
+                <td data-label="Result">Expected 20240131 · observed 20240131</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20240131 every 1, occurrence 2</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240131, &quot;MONTHLY&quot;, 1, 1)
+                </td>
+                <td data-label="Result">Expected 20240331 · observed 20240331</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20240131 every 1, occurrence 3</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240131, &quot;MONTHLY&quot;, 1, 2)
+                </td>
+                <td data-label="Result">Expected 20240531 · observed 20240531</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20240131 every 1, occurrence 4</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240131, &quot;MONTHLY&quot;, 1, 3)
+                </td>
+                <td data-label="Result">Expected 20240731 · observed 20240731</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20240131 every 1, occurrence 5</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240131, &quot;MONTHLY&quot;, 1, 4)
+                </td>
+                <td data-label="Result">Expected 20240831 · observed 20240831</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20240131 every 1, occurrence 6</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240131, &quot;MONTHLY&quot;, 1, 5)
+                </td>
+                <td data-label="Result">Expected 20241031 · observed 20241031</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20240131 every 1, occurrence 7</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240131, &quot;MONTHLY&quot;, 1, 6)
+                </td>
+                <td data-label="Result">Expected 20241231 · observed 20241231</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20240131 every 1, occurrence 8</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20240131, &quot;MONTHLY&quot;, 1, 7)
+                </td>
+                <td data-label="Result">Expected 20250131 · observed 20250131</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20230130 every 2, occurrence 1</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20230130, &quot;MONTHLY&quot;, 2, 0)
+                </td>
+                <td data-label="Result">Expected 20230130 · observed 20230130</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20230130 every 2, occurrence 2</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20230130, &quot;MONTHLY&quot;, 2, 1)
+                </td>
+                <td data-label="Result">Expected 20230330 · observed 20230330</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20230130 every 2, occurrence 3</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20230130, &quot;MONTHLY&quot;, 2, 2)
+                </td>
+                <td data-label="Result">Expected 20230530 · observed 20230530</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20230130 every 2, occurrence 4</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20230130, &quot;MONTHLY&quot;, 2, 3)
+                </td>
+                <td data-label="Result">Expected 20230730 · observed 20230730</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20230130 every 2, occurrence 5</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20230130, &quot;MONTHLY&quot;, 2, 4)
+                </td>
+                <td data-label="Result">Expected 20230930 · observed 20230930</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20230130 every 2, occurrence 6</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20230130, &quot;MONTHLY&quot;, 2, 5)
+                </td>
+                <td data-label="Result">Expected 20231130 · observed 20231130</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20230130 every 2, occurrence 7</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20230130, &quot;MONTHLY&quot;, 2, 6)
+                </td>
+                <td data-label="Result">Expected 20240130 · observed 20240130</td>
+              </tr>
+              <tr>
+                <th scope="row">MONTHLY from 20230130 every 2, occurrence 8</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20230130, &quot;MONTHLY&quot;, 2, 7)
+                </td>
+                <td data-label="Result">Expected 20240330 · observed 20240330</td>
+              </tr>
+              <tr>
+                <th scope="row">YEARLY from 20960229 every 1, occurrence 1</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20960229, &quot;YEARLY&quot;, 1, 0)
+                </td>
+                <td data-label="Result">Expected 20960229 · observed 20960229</td>
+              </tr>
+              <tr>
+                <th scope="row">YEARLY from 20960229 every 1, occurrence 2</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20960229, &quot;YEARLY&quot;, 1, 1)
+                </td>
+                <td data-label="Result">Expected 21040229 · observed 21040229</td>
+              </tr>
+              <tr>
+                <th scope="row">YEARLY from 20960229 every 1, occurrence 3</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20960229, &quot;YEARLY&quot;, 1, 2)
+                </td>
+                <td data-label="Result">Expected 21080229 · observed 21080229</td>
+              </tr>
+              <tr>
+                <th scope="row">YEARLY from 20960229 every 1, occurrence 4</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20960229, &quot;YEARLY&quot;, 1, 3)
+                </td>
+                <td data-label="Result">Expected 21120229 · observed 21120229</td>
+              </tr>
+              <tr>
+                <th scope="row">YEARLY from 20960229 every 1, occurrence 5</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20960229, &quot;YEARLY&quot;, 1, 4)
+                </td>
+                <td data-label="Result">Expected 21160229 · observed 21160229</td>
+              </tr>
+              <tr>
+                <th scope="row">YEARLY from 20960229 every 1, occurrence 6</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20960229, &quot;YEARLY&quot;, 1, 5)
+                </td>
+                <td data-label="Result">Expected 21200229 · observed 21200229</td>
+              </tr>
+              <tr>
+                <th scope="row">YEARLY from 20960229 every 1, occurrence 7</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20960229, &quot;YEARLY&quot;, 1, 6)
+                </td>
+                <td data-label="Result">Expected 21240229 · observed 21240229</td>
+              </tr>
+              <tr>
+                <th scope="row">YEARLY from 20960229 every 1, occurrence 8</th>
+                <td data-label="ZX operation">
+                  civil.occurrence(20960229, &quot;YEARLY&quot;, 1, 7)
+                </td>
+                <td data-label="Result">Expected 21280229 · observed 21280229</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

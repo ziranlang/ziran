@@ -81,6 +81,7 @@ static uint64_t image_ids, scene_ids;
 
 enum {
   GLYPH_SLOTS = 256,
+  IMAGE_BUCKETS = 256,
   SCENE_POOL = 4,
   SCENE_POOL_VERTICES = 65536,
   SCENE_POOL_BATCHES = 4096,
@@ -103,6 +104,7 @@ struct GpuBuilder {
   Atlas atlas[2], glyphs;
   Placement *placed;
   unsigned glyph_slot[GLYPH_SLOTS];
+  int image_bucket[IMAGE_BUCKETS];
   size_t placed_count, placed_capacity;
   State pushed[4];
   int push_count;
@@ -405,8 +407,31 @@ static int texture_add(GpuBuilder *b, unsigned char *pixels, int w, int h, int m
     fail(b, "texture allocation failed");
     return -1;
   }
-  s->textures[s->texture_count] = (GpuTexture){pixels, w, h, mask, 0, 0, NULL};
+  s->textures[s->texture_count] =
+      (GpuTexture){.pixels = pixels, .width = w, .height = h, .mask = mask};
   return (int)s->texture_count++;
+}
+
+/* Keep one reference per image in paint order. Use indices so that growing
+ * the texture array cannot invalidate a bucket during a long capture. */
+static int image_texture(GpuBuilder *b, GpuImage *image) {
+  GpuScene *s = b->scene;
+  int *head = &b->image_bucket[image->id % IMAGE_BUCKETS];
+  for (int i = *head; i; i = s->textures[i - 1].next) {
+    if (s->textures[i - 1].image == image) {
+      return i - 1;
+    }
+  }
+  int id = texture_add(b, NULL, image->width, image->height, image->mask);
+  if (id >= 0) {
+    gpu_image_retain(image);
+    GpuTexture *t = &s->textures[id];
+    t->image = image;
+    t->id = image->id;
+    t->next = *head;
+    *head = id + 1;
+  }
+  return id;
 }
 
 static int pixels_ok(const GpuPixels *p) {
@@ -617,7 +642,10 @@ static void glyph_page_close(GpuBuilder *b) {
     fail(b, "glyph page composition failed");
   } else {
     GpuTexture *t = &s->textures[a->page];
-    *t = (GpuTexture){NULL, GPU_ATLAS_EDGE, height, page->mask, 0, page->id, page};
+    t->height = height;
+    t->mask = page->mask;
+    t->id = page->id;
+    t->image = page;
     fix_uv(s, a->page, height);
   }
   a->page = -1;
@@ -727,22 +755,11 @@ int gpu_builder_texture_uv(GpuBuilder *b, const GpuPixels *p, float x, float y, 
   if (!image) {
     return fail(b, "texture allocation failed");
   }
-  GpuScene *s = b->scene;
-  int id = (int)s->texture_count;
-  while (id-- > 0 && s->textures[id].image != image) {
-  }
-  if (id < 0) {
-    if (!grow((void **)&s->textures, &s->texture_capacity, s->texture_count + 1,
-              sizeof(GpuTexture))) {
-      gpu_image_release(image);
-      return fail(b, "texture allocation failed");
-    }
-    gpu_image_retain(image);
-    id = (int)s->texture_count++;
-    s->textures[id] = (GpuTexture){NULL, image->width, image->height, image->mask,
-                                   0,    image->id,    image};
-  }
+  int id = image_texture(b, image);
   gpu_image_release(image);
+  if (id < 0) {
+    return 0;
+  }
   b->source = hash;
   return quad(b, id, x, y, w, h, r, 0, p->mask ? 2 : 1, c, uv);
 }
@@ -987,24 +1004,14 @@ int gpu_builder_image(GpuBuilder *b, GpuImage *image, float x, float y, float w,
       return 1; /* the source part lies in the empty border */
     }
   }
-  GpuScene *s = b->scene;
-  int id = (int)s->texture_count;
-  while (id-- > 0 && s->textures[id].image != image) {
-  }
+  int id = image_texture(b, image);
   if (id < 0) {
-    if (!grow((void **)&s->textures, &s->texture_capacity, s->texture_count + 1,
-              sizeof(GpuTexture))) {
-      return fail(b, "texture allocation failed");
-    }
-    gpu_image_retain(image);
-    id = (int)s->texture_count++;
-    s->textures[id] = (GpuTexture){NULL, image->width, image->height, image->mask,
-                                   0,    image->id,    image};
+    return 0;
   }
   float c[4], uv[4] = {u0, v0, u1, v1};
   rgba(tint, c);
   b->source = image->id;
-  size_t first = s->vertex_count;
+  size_t first = b->scene->vertex_count;
   return quad(b, id, x, y, w, h, r, 0, image->mask + 1, c, uv) &&
          fade_vertices(b, first, b->fade[0], b->fade[1], b->fade[2], 0);
 }
@@ -2856,6 +2863,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   b.failed = 0;
   b.atlas[0].page = b.atlas[1].page = b.glyphs.page = -1;
   memset(b.glyph_slot, 0, sizeof b.glyph_slot);
+  memset(b.image_bucket, 0, sizeof b.image_bucket);
   b.placed = s->placed;
   b.placed_count = 0;
   b.placed_capacity = s->placed_capacity;

@@ -537,6 +537,50 @@ static void sliding_images_test(void) {
   }
 }
 
+static int grid_image(void *user, GpuBuilder *b, const AppImage *im) {
+  GpuImage **images = user;
+  return gpu_builder_image(b, images[im->resource], im->x, im->y, im->w, im->h, 0,
+                           0xffffffff, 0, 0, 1, 1);
+}
+
+/* Draw each image twice, with more images than texture buckets. The second
+ * pass must reuse every texture, even across collisions and scene recycling. */
+static void grid_texture_test(int count, int passes) {
+  char error[128];
+  App *a = calloc(1, sizeof *a);
+  GpuImage **images = calloc(count, sizeof *images);
+  assert(a && images && 2 * count <= MAX_IMAGE && 2 * count <= MAX_PAINT);
+  a->w = 128;
+  a->h = 16 * ((2 * count + 7) / 8);
+  for (int i = 0; i < count; i++) {
+    images[i] = plain(i % 256, i / 256, 0);
+  }
+  for (int i = 0; i < 2 * count; i++) {
+    a->image[a->nimage++] = (AppImage){.bytes = encoded,
+                                       .resource = i % count,
+                                       .x = 16 * (i % 8),
+                                       .y = 16 * (i / 8),
+                                       .w = 16,
+                                       .h = 16};
+    a->paint[a->npaint++] = (AppPaint){.kind = PaintImage, .index = i};
+  }
+  GpuCapture capture = {.user = images, .image = grid_image};
+  for (int pass = 0; pass < passes; pass++) {
+    GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+    assert(s && s->texture_count == (size_t)count && s->batch_count == 2u * count);
+    for (int i = 0; i < 2 * count; i++) {
+      assert(s->textures[s->batches[i].texture].image == images[i % count]);
+    }
+    gpu_scene_destroy(s);
+  }
+  for (int i = 0; i < count; i++) {
+    assert(images[i]->references == 1);
+    gpu_image_release(images[i]);
+  }
+  free(images);
+  free(a);
+}
+
 /* Eleven viewports of already resident images. The outer rows have no
  * intersection with the target, even before applying the scrolling clip. */
 static void sliding_grid_test(void) {
@@ -3058,6 +3102,7 @@ int main(void) {
   gpu_renderer_destroy(renderer);
   sliding_images_test();
   sliding_grid_test();
+  grid_texture_test(513, 2);
   renewable_test();
   distance_test();
   damage_test();

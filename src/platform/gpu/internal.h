@@ -56,6 +56,7 @@ typedef struct {
   int width, height, mask;
   uint64_t hash, id;
   GpuImage *image;
+  int next; /* next texture in the capture bucket, one-based */
 } GpuTexture;
 
 /* The commands of one moving transform group. */

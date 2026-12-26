@@ -10,7 +10,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-FROZEN = {'c', 'java', 'javascript', 'python', 'typescript'}
+FROZEN = {'c', 'java', 'kotlin', 'javascript', 'python', 'typescript'}
 FRONTENDS = FROZEN | {'lua'}
 OUTCOMES = (('pass', 'passed'), ('fail', 'failed'), ('reject', 'rejected'),
             ('unresolved', 'unresolved'))
@@ -175,7 +175,7 @@ def validate_scores(suite):
         if name in {'javascript', 'typescript'} and row['id'].startswith('console/') and (
                 row['feature'] == 'library/console' or row['feature'].startswith('library/console.')):
             required = {'zx'}
-        if name in {'java', 'python'}:
+        if name in {'java', 'kotlin', 'python'}:
             required.add('compile')
         if name == 'python' and 'portable' not in targets:
             # GUI cases run only on ZX and native. Programs that need the Wasm

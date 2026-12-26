@@ -259,3 +259,87 @@ both render nodes. Hardware inventory identifies AMD1002:67df and1002:13c0, with
 no NVIDIA device/nvcc/nvidia-smi. No GPU timings or CUDA speedup are claimed and
 no alternate provider, permission change or driver install was used. The native
 probe builds; hardware execution did not pass in the managed environment.
+
+## Encoder comparison on 26 December 2026
+
+Practice and Python compiled faster in this capture. The other four cases
+had higher median wall times. The scalar control already accounts for most
+of the improvement. SSE2 reduced the measured type-flow phase in all six
+cases, but its incremental effect on total build time varied.
+
+| Source | Full sweeps, ms | Active rounds, scalar, ms | Active rounds, SSE2, ms | Full → SSE2 |
+| --- | ---: | ---: | ---: | ---: |
+| Practice | 1129.859 | 894.662 | 885.469 | −21.6% |
+| Python | 185.037 | 143.421 | 144.427 | −21.9% |
+| Lua | 46.186 | 44.436 | 47.299 | +2.4% |
+| React | 61.390 | 69.115 | 65.161 | +6.1% |
+| Material Gallery | 68.352 | 72.074 | 69.380 | +1.5% |
+| MUI | 30.802 | 31.054 | 31.968 | +3.8% |
+
+Each cell is the median of seven unprofiled fresh Linux processes on a
+shared host, rotating and reversing arm order. Three separate profiles per
+arm give inclusive phase times. Practice counter analysis went from 203.242
+to 47.577 ms and Python from 47.308 to 7.303 ms. Scalar to SSE2 type-flow
+medians were 23.294 to 17.881 ms and 6.968 to 3.001 ms respectively. Nested
+phase times overlap. The small sample and concurrent work limit claims about
+small differences. These measurements cover direct source-to-ZX compilation,
+including module bodies. They exclude the shell launcher, compiler rebuild,
+package installation, image inspection, native host linking and app launch.
+
+`encode-measure.py` uses `build/ziran-compile build ENTRY --target zx -o OUTPUT`
+with fresh XDG and output directories, warm OS pages and no earlier compiler
+output. Large apps install locked dependencies before each timing, with
+prepared external C includes available as in `measure-cold.py`. Python and
+Lua use the original inputs in `languages-final.json`. Every accepted image
+passed inspection and had identical size and SHA-256 across all 30 builds
+of its case. Source hashes bracket each group. The binary is checked before
+and after every build. Profiled trials additionally compare module hashes,
+including adjacent module headers. These lists describe observed inputs and
+selected source trees, not a trace of every file read by the operating system.
+
+- `encode-rows.jsonl` stores wall nanoseconds, user and system seconds, peak
+  RSS in KiB and image identities. `encode-profiles.jsonl.gz` contains full
+  reports keyed by case, attempt, trial, arm and profiling flag. Temporary
+  paths use `$SCRATCH` and `$TRIAL`. `encode-manifest.json` records the
+  diagnostic binary, source hashes, app revisions and accepted attempts.
+- `encode-control.patch` is the exact temporary patch for this recapture
+  against compiler `b5b69a0d79bea898412c06f9fcd861c9cb8a3cba`. Apply it in
+  `src/compiler` during an exclusive rebuild window. Build once with
+  `make -j1 build/ziran-compile` from the SDK root. Run `encode-measure.py`
+  with the recorded output files moved aside. Reverse only that patch and
+  rebuild immediately after collection, including on failure. The harness
+  opens the row and profile files exclusively. Keep the original evidence.
+- Control marker 1 enables full sweeps and scalar joins, emulating the
+  pre-`8c75be2` work within the new solver. It retains active bookkeeping
+  and the fixed entry treatment. Marker 2 enables changed-block rounds,
+  first-edge `memcpy` and scalar joins. Marker 3 keeps those changes and uses
+  SSE2 for subsequent joins. The first contrast combines two changes. The
+  second isolates the vector merge. Only the diagnostic build has switches.
+- Run `python3 encode-review.py` in this directory to check the rows, profile
+  accounting and arm markers, then print time and memory medians. Run
+  `python3 encode-differential.py` on x86-64 Linux against production sources.
+  It streams the original solver from compiler `22dd0fa` and uses the same
+  transfer functions for both solvers. Both scalar and SSE2 tests passed
+  65,536 state pairs and 12,000 generated graphs each. The graphs compare
+  per-instruction proofs. The application runs compare the complete image.
+
+### Exclusions and provenance
+
+No Breeze speedup is claimed. The first attempt stopped on a changed image
+while React sources were changing. `encode-rejected-rows.jsonl` and
+`encode-rejected-profiles.jsonl.gz` retain the preceding 22 rows and 21
+profiles from that attempt, all excluded. The mismatching build stopped
+before its row was saved. The grouped run stopped during Breeze after two
+profiles when another rebuild changed the compiler hash from `b969fb76` to
+`a07d6ad7`. Those two rows remain in the main files and are excluded. The
+six earlier completed cases passed their checks before that replacement.
+The frozen Lua frontend source hash begins `c55f4c96`. The subsequent local
+edit began `bd0e9b72`. Production was rebuilt without the diagnostic patch
+with SHA-256 `9f3305b6752e7a5604e773a03aea45c6a1ca149a8dc9d7ca0866d3352ebc5780`.
+
+`encode-historical.json` contains receipt-only observations from the earlier
+experiment. Its temporary control, raw trials and complete profiles were not
+retained. The original medians and hashes are separate from this recapture.
+No raw samples were inferred. The 74 input keys include three example paths
+recorded both as relative and absolute names. The anomalous 1715.88 ms Python
+wall median belongs to a different binary and is excluded from comparisons.

@@ -1,0 +1,577 @@
+{
+  "note": "Receipt-only medians. Original per-process rows and complete profiles unavailable.",
+  "receipts": {
+    "hashes": "b3b091a6b2f6b8eceda3d18e07ee67d034d9",
+    "paired_profile": "0c791a68d0507720550acdd0168489b68382",
+    "quiet_except_mui": "5082dd994b94fea1dbf2d6b6852780913953",
+    "quiet_mui": "9d0757a8f1e5e42fcf19543712e06da768cf",
+    "instrumented_languages": "5abe8e9244807774f569d34137a0313b0a61",
+    "instrumented_apps": "6df98f79ae11165b2223ea466a03701fa5fc",
+    "initial": "63296da2657e08841a668210dfd874613912",
+    "final": "a00fe0481a8bb293ca1bed040b1e45804204"
+  },
+  "compiler_source_sha256": {
+    "22dd0faa5830ba7fad898deff71ebd713dc6a0b9": {
+      "codegen/value_flow.h": "002fceb6c616b50409d451ed13c7b6b390e2690708728570f4e5fcf49f79b9aa",
+      "codegen/zx01.c": "f8f9b76268108585bc8f27bf22a1c24bf770f44aa8ada50075ffdcdb993b26d1"
+    },
+    "8c75be2fa89b08a9051602ed0443287b209935c1": {
+      "codegen/value_flow.h": "4623c63e2c4f94c8694f6051032c8d06b8b0d72a8b1983da17aee542fedd7869",
+      "codegen/zx01.c": "a881b74ab76c1f3238ec2b5e3ca076c8e8a6ecc676283f19ce4e21f156aa9b7e"
+    }
+  },
+  "paired_compiler_sha256": "7c4f3215fa9a7312ad50fa6a00e8127425a02f8d9a55055912ce66ccec5f4194",
+  "final_compiler_sha256": "17316ef3486fc1a7abda6111629bc5e50d38a1de7545ec0d97e0e6053ff77a1b",
+  "arms": [
+    "full sweeps and scalar joins",
+    "active rounds and SSE2 joins"
+  ],
+  "quiet_n_per_arm": 15,
+  "profile_n_per_arm": 9,
+  "cases": {
+    "py": {
+      "image_sha256": "a8c860bb87192f421c7cbe65e78064f6fbdd30d120bf334fe5761e3482fabe71",
+      "profile_ms": {
+        "wall": [
+          237.573,
+          214.521
+        ],
+        "encode": [
+          96.917,
+          52.711
+        ],
+        "encode.counter": [
+          54.302,
+          14.663
+        ],
+        "encode.typed": [
+          10.105,
+          4.171
+        ]
+      },
+      "quiet_wall_ms": [
+        153.935,
+        115.017
+      ]
+    },
+    "mui": {
+      "image_sha256": "f6a8114ff5458166158f0b4d274529e19453b00cbb1413baa27e2063c049b7bd",
+      "profile_ms": {
+        "wall": [
+          48.815,
+          53.255
+        ],
+        "encode": [
+          6.346,
+          6.152
+        ],
+        "encode.counter": [
+          0.124,
+          0.13
+        ],
+        "encode.typed": [
+          0.707,
+          0.502
+        ]
+      },
+      "quiet_wall_ms": [
+        29.324,
+        30.353
+      ]
+    },
+    "react": {
+      "image_sha256": "56cd8dc7389c8265f5a5cc83ff8558d305bb89e5d52d6c9e8606634641e6c88e",
+      "profile_ms": {
+        "wall": [
+          144.617,
+          129.03
+        ],
+        "encode": [
+          6.451,
+          6.089
+        ],
+        "encode.counter": [
+          0.119,
+          0.11
+        ],
+        "encode.typed": [
+          0.623,
+          0.448
+        ]
+      },
+      "quiet_wall_ms": [
+        55.14,
+        56.816
+      ]
+    },
+    "lua": {
+      "image_sha256": "1a39133ff9a9069ad6178df431c33512378ff2d16ae6c4c5f1887d7810d7a63b",
+      "profile_ms": {
+        "wall": [
+          112.23,
+          116.792
+        ],
+        "encode": [
+          11.487,
+          11.119
+        ],
+        "encode.counter": [
+          0.165,
+          0.179
+        ],
+        "encode.typed": [
+          2.131,
+          1.382
+        ]
+      },
+      "quiet_wall_ms": [
+        42.085,
+        40.474
+      ]
+    },
+    "material-gallery": {
+      "image_sha256": "6462f2073b17fd1a7495577c22c322c318813ddccf569d71ffc8c7030807c423",
+      "profile_ms": {
+        "wall": [
+          120.855,
+          129.775
+        ],
+        "encode": [
+          9.678,
+          9.506
+        ],
+        "encode.counter": [
+          0.19,
+          0.187
+        ],
+        "encode.typed": [
+          0.962,
+          0.706
+        ]
+      },
+      "quiet_wall_ms": [
+        66.515,
+        65.251
+      ]
+    }
+  },
+  "combined_input_sha256": {
+    "$SCRATCH/lua/main.lua": "ee287eb566759956bdaf72f815c6ddc9642ef3081124f5f4cbe3358409f984b9",
+    "$SCRATCH/py/main.py": "e89ef8e1ae81762630281d4a56d06f429501c424e687f11c4e15d41b1990b4fa",
+    "$ROOT/examples/material-gallery/main.tsx": "507627112af2c68182cde51435cd66ae493aa95b77a31376f570302542d43a0a",
+    "$ROOT/examples/material-gallery/showcase.tsx": "862bddd92d00abb681ed8c9e342daa546a291521eacf08a30078f8d57823a773",
+    "$ROOT/examples/mui/main.tsx": "e77ee721f88f0fa064bad0ba58b538efad13269c0e6355d57fdbd6888b7dd176",
+    "$ROOT/examples/react/main.tsx": "a3a4e8f7d179dec5bfd5d234cd03b7b37d8c2f4c4dfa051493cf84935317bce4",
+    "$ROOT/modules/javascript/object.c": "95032d72e4f2b9e6df4cff3356287ac90802f4812bf405de9d709f45e725d951",
+    "$ROOT/modules/javascript/operands.c": "843f78703c6521f3c0c96624c83ca13f098bb5ddcf1f4c19245f2c02275ae594",
+    "$ROOT/modules/javascript/operators.c": "adbe81dc3f26706b7ec68fcf8e9959a236a325a827ad49afbc859103417badf4",
+    "$ROOT/modules/javascript/parents.c": "66dc34c039b82bb1928be738e2d88ee1f6ff47ad6ea69d9bb9ff9d34a7490224",
+    "$ROOT/modules/javascript/reflect.c": "fef1a6d565c1c573fba69b91141197caaec893bb50d34c74b03373f90354198f",
+    "$ROOT/modules/javascript/regexp-pattern.c": "d8b83565a20720977c665039f969a88bc1a3d2016f26073fc969aa8b8c302857",
+    "$ROOT/modules/javascript/regexp.c": "e0523d6e52d3d0967ab7aac84326472583cea2135ab3624f2b26a59c4637f82b",
+    "$ROOT/modules/javascript/string-number.c": "4324a785301bb95f25cdbf8f057d3374ae78d0ef05ea405ebbd9c68340c041d0",
+    "$ROOT/modules/lua/base.c": "b451f1a926b66d953b2290a204c8a972eaf82d703b73b6f449138173693077c9",
+    "$ROOT/modules/lua/location.c": "595060d34926873d9ccb8b837cc750ed5b4dc23745e7acbb3dbf290966a4cadf",
+    "$ROOT/modules/lua/lua.c": "7579294126e5880dd36507b0e1ac9db4384b1bd0ca0898708840cd348aa2639a",
+    "$ROOT/modules/lua/number_format.c": "da26645fb378bcbf60eb97196099fa249ece4da023ea1b81ae6ff2b0ffdb0d6a",
+    "$ROOT/modules/lua/number_parse.c": "65f8934672bc3e5c858cffcf391f76f916fd1239be2d312e79c594493862a8a8",
+    "$ROOT/modules/lua/state.c": "c78d1c5f92978427e262c9df01d07276d830ed3a16a815e923859522dd00f1ba",
+    "$ROOT/modules/lua/text.c": "4d09ed7ef5151cec81b0093a346f5eebfd780eb13d3021f1e36ab1c055ec2966",
+    "$ROOT/modules/mui/accordion.tsx": "61ecc34cc7e0b04228c779ca099a5e7b79a7b39127ddbe06a0574f645cd6690a",
+    "$ROOT/modules/mui/checkbox.tsx": "1c131040b07bf5d728022f3359d3564b06de15ed5640da2a2b9642ede854ed70",
+    "$ROOT/modules/mui/circular-progress.tsx": "a2c929c8b8176179fa5560b6b5f7dd9cbabf4956ed1199d480ae741cdeadd479",
+    "$ROOT/modules/mui/colors.c": "3bd6ec4384bd32e1fee9c90a13bfe8eadff23f550c38d4dfe03fc4f5d4b65a1c",
+    "$ROOT/modules/mui/controls.c": "cede610c9d1ad1e725196b695c75fcdf2f6c99e9dd1c99089167d1bdabdbfe88",
+    "$ROOT/modules/mui/forms.c": "7c0c2ef1cb2894b66d3d7801a47452c8ff563af25f147ad6ba49c397816c8827",
+    "$ROOT/modules/mui/linear-progress.tsx": "dd8a0ca69e403e20d11340190a9c28e738a67be3b349db96eb774e4c6efb2e9f",
+    "$ROOT/modules/mui/material-autocomplete.c": "8b1d2f1ce845c571091a24e5eb2165f426cbeb6f575ab64b0a499e502c78dab6",
+    "$ROOT/modules/mui/material-controls.c": "6bd6afcdfb77ae97f11e5c85cc19923c0352c1137d1db5f723ebd3c5d4fa39aa",
+    "$ROOT/modules/mui/material-dial.c": "80fe4c492665e0d212b7f6f6c402c0dafb167f5d852460fb072de06545aaeffd",
+    "$ROOT/modules/mui/material-feedback.c": "cdd1f152bb062ca3f8f38bd9d871817f047386906f840a27010e0480a2d6b9a4",
+    "$ROOT/modules/mui/material-forms.c": "62c1e2d97a90a8f5df64013cfa3ca6837c607c3d4373a751956b7c43abc3c5a7",
+    "$ROOT/modules/mui/material-layout.c": "0e96252ef5f359f9f6a069f1bb593ab10a8018dd2a79378ef7915991683fbbef",
+    "$ROOT/modules/mui/material-navigation.c": "fe18798acd219cd5e1236968c834bf0ed6f1959629eeb0ede39f1feca62010d3",
+    "$ROOT/modules/mui/material-overlays.c": "92aa3f1599723b9deee72830a7cd4fdf794354536a9298535f1f345cf2665328",
+    "$ROOT/modules/mui/material-steps.c": "7f2b0c1c4072c03e113091a10c193df6aa904d8e7a897ae44dc982366aa21f42",
+    "$ROOT/modules/mui/material-styles.c": "c60a3d2676c462b79c7646341a6c4a2aef5427a416c44bffbceae0944ba5c103",
+    "$ROOT/modules/mui/material-surfaces.c": "1ed22b1ab5668b45fd517091cc3133e781b4eae8c7f1d2dae7e0246ea9473dcf",
+    "$ROOT/modules/mui/material-table.c": "ebebc9405214a290a2fb66ed828a8055dcf00b55a7050b5a0240cb22f9411114",
+    "$ROOT/modules/mui/material.c": "0b771ced4e7c7ab50615514ef35b18ec0af43d54533abaa53a700cb8a119531a",
+    "$ROOT/modules/mui/material.ts": "6f59c127f0cd30857f053169e7eb2cab6297cff2504c408d9eceb57ae528df08",
+    "$ROOT/modules/mui/menu.c": "4107e5297e6bac956cb29ff85d959d3d599afba1cbb26225ef60dc78d2f2cab2",
+    "$ROOT/modules/mui/menu.tsx": "17f3bb5b70072e2e2ec7bdf032ff9412dddfc5d6e7a7d49b35e349152a3152ab",
+    "$ROOT/modules/mui/progress-ui.c": "5203fa7554ebe79c62f0b0b6f2cd383d892eca46468298abff4d104adc1563eb",
+    "$ROOT/modules/mui/progress.c": "8c1a104f4d6ad705e2b6ff63ba30d3b4448e96592efdb572746f8fe0c8e8ace4",
+    "$ROOT/modules/mui/radio-group.tsx": "899d38d3cdc0a717c75d12db130c0241553f4fbf5a0f6caeba5ca692558326e7",
+    "$ROOT/modules/mui/slider.tsx": "69d1e8c8abb9c6692b54e06b386c0768dea4f42c4ee7c0bbb46c7327a37d288c",
+    "$ROOT/modules/mui/switch.tsx": "ecaa59885e4b02826c54ffaab597323ebcc1c2313308a1cdde2175d66658a915",
+    "$ROOT/modules/mui/tabs.c": "b824ff40134555387183eecc8b760419c9cf14faae4ec73483cfede1a8f2fc19",
+    "$ROOT/modules/mui/tabs.tsx": "57715f4cc463668ebc8883d31b06664e033f96882106171fcca697a9ed5a7efd",
+    "$ROOT/modules/mui/theme.c": "9a820759861cef4fd799279a2fe6277ec9a8d7dff32b936f8fb615ababdce3c3",
+    "$ROOT/modules/mui/theme.ts": "67cca07f862f313043273fb61961175445fbc8c592ad7253afee892fc3838e3f",
+    "$ROOT/modules/python/dictionary.c": "02cb93745aadb2de0f4dcb5f59149a5a134b7a7cfa6f9835e1af6dad6f6ade73",
+    "$ROOT/modules/python/exception_registry.c": "35f6653cfb2b225b6622c3b7fd42608e0be82b6178b0423b575022b1c0dbe7fe",
+    "$ROOT/modules/python/floats.c": "473135ac79c8a3392a3c12a73b641174f9c63adc0861ebfc06eeea2cbd7e1468",
+    "$ROOT/modules/python/printable.c": "4f2bf96da80d2762cdff892460517846ab6168a7a4782d16f78ba45df9b50f4b",
+    "$ROOT/modules/python/string_methods.c": "1b2a14d6692fc4103959313f6dfa5d821deb5c2688c83477c7edc40a2a519247",
+    "$ROOT/modules/python/strings.c": "b1cbe4173ab219288752dadc9e62bd3b3eff4eff04a4eebf958fd217c6e64f04",
+    "$ROOT/modules/python/system.c": "092a2dcebce0cd2c251e8dec7eff9d13d4148c2a59159bcc7f3abca5783d30e5",
+    "$ROOT/modules/react/binds.c": "8e88c38844b77c35a525cbe18e981ad01ecc95cf6a9905ae6126ce54379ad080",
+    "$ROOT/modules/react/index.c": "c639ac8c45fc76b6b797737e942471ab522d2ff31229bce2f8191e2baa813d5f",
+    "$ROOT/modules/react/internals.c": "de3cedaf183b643ff31dd72062151434d6f5e7f5c6ca2591846d94a3aea4b11a",
+    "$ROOT/modules/react/namespace.c": "ea40da87f01bdc1808ef3e4f6dcb7ee8700008f071cc7d45bd163f6a25d14ad0",
+    "$ROOT/modules/react/react.c": "97f345159d85186c59f25c9acb6139beac6939b5aa30df36c2c8ca7ef816037e",
+    "$ROOT/modules/react/values.c": "b151eb7caddeaeca8c35c00ef8c48a372cb832131d0ec208e1d42bafaef27f24",
+    "$ROOT/modules/ui/animation.ts": "b508e0777eedbc77fb7b50de4ce4c0a28960b3c6747f9e15bc50537208e79caf",
+    "$ROOT/modules/ui/dialog.tsx": "cff0ec4413042b7a12583ee1af425f5fa3f170a5a4f74c874de3f3a754d2800a",
+    "$ROOT/modules/ui/motion.c": "3bbff8f18f59d6ec2e46b08221a67d6c6db97827213d2fe53ee64aba6e7f8712",
+    "$ROOT/modules/ui/popover.tsx": "51446532e607555ae1a7901c1fe3aff790cafc4cf6922561bd31a8a356a649cd",
+    "$ROOT/modules/ui/surfaces.c": "d1bf3aefc092e37c15ba451a9756965e009f9969368d023b213700e5d37787de",
+    "examples/material-gallery/main.tsx": "507627112af2c68182cde51435cd66ae493aa95b77a31376f570302542d43a0a",
+    "examples/mui/main.tsx": "e77ee721f88f0fa064bad0ba58b538efad13269c0e6355d57fdbd6888b7dd176",
+    "examples/react/main.tsx": "a3a4e8f7d179dec5bfd5d234cd03b7b37d8c2f4c4dfa051493cf84935317bce4"
+  },
+  "separate_captures": [
+    {
+      "compiler_sha256": "db23edc4cbfcd47aa4d0e2cb4e80026381b21fd22592ae81b006c604b5129ab7",
+      "profiled_n": 7,
+      "medians_ms": {
+        "py": {
+          "image_sha256_prefix": "a8c860bb87",
+          "wall": 1715.88,
+          "encode": 66.958,
+          "encode.prune": 0.161,
+          "encode.bind": 0.086,
+          "encode.lower": 54.272,
+          "encode.promote": 0.504,
+          "encode.analysis": 44.447,
+          "encode.counter": 35.55,
+          "encode.typed": 6.452,
+          "encode.words": 0.117,
+          "encode.constants": 0.485,
+          "encode.emit": 6.608,
+          "encode.clean": 5.686
+        },
+        "lua": {
+          "image_sha256_prefix": "1a39133ff9",
+          "wall": 121.613,
+          "encode": 9.584,
+          "encode.prune": 0.065,
+          "encode.bind": 0.034,
+          "encode.lower": 5.198,
+          "encode.promote": 0.087,
+          "encode.analysis": 2.527,
+          "encode.counter": 0.172,
+          "encode.typed": 1.621,
+          "encode.words": 0.013,
+          "encode.constants": 0.228,
+          "encode.emit": 2.113,
+          "encode.clean": 1.883
+        }
+      }
+    },
+    {
+      "compiler_sha256": "db23edc4cbfcd47aa4d0e2cb4e80026381b21fd22592ae81b006c604b5129ab7",
+      "profiled_n": 7,
+      "medians_ms": {
+        "react": {
+          "image_sha256_prefix": "56cd8dc738",
+          "wall": 78.896,
+          "encode": 5.165,
+          "encode.prune": 0.031,
+          "encode.bind": 0.019,
+          "encode.lower": 2.33,
+          "encode.promote": 0.08,
+          "encode.analysis": 1.073,
+          "encode.counter": 0.111,
+          "encode.typed": 0.481,
+          "encode.words": 0.009,
+          "encode.constants": 0.094,
+          "encode.emit": 1.226,
+          "encode.clean": 1.051
+        },
+        "material-gallery": {
+          "image_sha256_prefix": "6462f2073b",
+          "wall": 117.144,
+          "encode": 8.951,
+          "encode.prune": 0.053,
+          "encode.bind": 0.03,
+          "encode.lower": 4.262,
+          "encode.promote": 0.139,
+          "encode.analysis": 1.973,
+          "encode.counter": 0.196,
+          "encode.typed": 0.905,
+          "encode.words": 0.016,
+          "encode.constants": 0.164,
+          "encode.emit": 2.078,
+          "encode.clean": 1.789
+        },
+        "mui": {
+          "image_sha256_prefix": "f6a8114ff5",
+          "wall": 36.701,
+          "encode": 6.458,
+          "encode.prune": 0.04,
+          "encode.bind": 0.028,
+          "encode.lower": 2.93,
+          "encode.promote": 0.076,
+          "encode.analysis": 1.374,
+          "encode.counter": 0.133,
+          "encode.typed": 0.683,
+          "encode.words": 0.012,
+          "encode.constants": 0.116,
+          "encode.emit": 1.456,
+          "encode.clean": 1.231
+        }
+      }
+    },
+    {
+      "compiler_sha256": "5c0b7370eb2f3497f2f94749d3b6a163c67bf4d4d69b539f74a301f82fc68cb3",
+      "profiled_n": 7,
+      "medians_ms": {
+        "c": {
+          "image_sha256_prefix": "aecf672a59",
+          "wall": 13.573,
+          "encode": 0.2
+        },
+        "java": {
+          "image_sha256_prefix": "3006366a67",
+          "wall": 12.972,
+          "encode": 0.713
+        },
+        "js": {
+          "image_sha256_prefix": "80b202bff0",
+          "wall": 12.974,
+          "encode": 0.177
+        },
+        "lua": {
+          "image_sha256_prefix": "1a39133ff9",
+          "wall": 49.456,
+          "encode": 8.499
+        },
+        "py": {
+          "image_sha256_prefix": "a8c860bb87",
+          "wall": 156.539,
+          "encode": 68.347
+        },
+        "ts": {
+          "image_sha256_prefix": "a875a83c04",
+          "wall": 12.177,
+          "encode": 0.17
+        },
+        "jsx": {
+          "image_sha256_prefix": "1c69b4f05c",
+          "wall": 12.55,
+          "encode": 0.079
+        },
+        "tsx": {
+          "image_sha256_prefix": "1c69b4f05c",
+          "wall": 13.779,
+          "encode": 0.095
+        },
+        "html": {
+          "image_sha256_prefix": "ea22d32c37",
+          "wall": 15.662,
+          "encode": 2.35
+        }
+      }
+    },
+    {
+      "compiler_sha256": "17316ef3486fc1a7abda6111629bc5e50d38a1de7545ec0d97e0e6053ff77a1b",
+      "profiled_n": 2,
+      "medians_ms": {
+        "c": {
+          "image_sha256_prefix": "aecf672a59",
+          "wall": 15.858,
+          "encode": 0.276,
+          "encode.prune": 0.002,
+          "encode.bind": 0.001,
+          "encode.lower": 0.118,
+          "encode.promote": 0.001,
+          "encode.analysis": 0.052,
+          "encode.counter": 0.006,
+          "encode.typed": 0.015,
+          "encode.words": 0.002,
+          "encode.constants": 0.006,
+          "encode.emit": 0.064,
+          "encode.clean": 0.051
+        },
+        "java": {
+          "image_sha256_prefix": "3006366a67",
+          "wall": 21.886,
+          "encode": 1.047,
+          "encode.prune": 0.009,
+          "encode.bind": 0.005,
+          "encode.lower": 0.475,
+          "encode.promote": 0.024,
+          "encode.analysis": 0.194,
+          "encode.counter": 0.03,
+          "encode.typed": 0.069,
+          "encode.words": 0.003,
+          "encode.constants": 0.026,
+          "encode.emit": 0.244,
+          "encode.clean": 0.208
+        },
+        "js": {
+          "image_sha256_prefix": "80b202bff0",
+          "wall": 18.677,
+          "encode": 0.299,
+          "encode.prune": 0.003,
+          "encode.bind": 0.001,
+          "encode.lower": 0.13,
+          "encode.promote": 0.005,
+          "encode.analysis": 0.05,
+          "encode.counter": 0.007,
+          "encode.typed": 0.013,
+          "encode.words": 0.002,
+          "encode.constants": 0.01,
+          "encode.emit": 0.064,
+          "encode.clean": 0.051
+        },
+        "lua": {
+          "image_sha256_prefix": "1a39133ff9",
+          "wall": 64.129,
+          "encode": 9.112,
+          "encode.prune": 0.073,
+          "encode.bind": 0.034,
+          "encode.lower": 4.528,
+          "encode.promote": 0.125,
+          "encode.analysis": 1.978,
+          "encode.counter": 0.165,
+          "encode.typed": 1.054,
+          "encode.words": 0.012,
+          "encode.constants": 0.216,
+          "encode.emit": 2.131,
+          "encode.clean": 1.903
+        },
+        "py": {
+          "image_sha256_prefix": "a8c860bb87",
+          "wall": 181.156,
+          "encode": 47.734,
+          "encode.prune": 0.176,
+          "encode.bind": 0.095,
+          "encode.lower": 29.854,
+          "encode.promote": 0.748,
+          "encode.analysis": 16.918,
+          "encode.counter": 9.796,
+          "encode.typed": 3.812,
+          "encode.words": 0.126,
+          "encode.constants": 0.508,
+          "encode.emit": 7.45,
+          "encode.clean": 6.393
+        },
+        "ts": {
+          "image_sha256_prefix": "a875a83c04",
+          "wall": 27.776,
+          "encode": 0.265,
+          "encode.prune": 0.005,
+          "encode.bind": 0.002,
+          "encode.lower": 0.119,
+          "encode.promote": 0.004,
+          "encode.analysis": 0.047,
+          "encode.counter": 0.006,
+          "encode.typed": 0.012,
+          "encode.words": 0.002,
+          "encode.constants": 0.004,
+          "encode.emit": 0.049,
+          "encode.clean": 0.038
+        },
+        "jsx": {
+          "image_sha256_prefix": "1c69b4f05c",
+          "wall": 18.844,
+          "encode": 0.124,
+          "encode.prune": 0.003,
+          "encode.bind": 0.001,
+          "encode.lower": 0.032,
+          "encode.promote": 0.0,
+          "encode.analysis": 0.01,
+          "encode.counter": 0.002,
+          "encode.typed": 0.001,
+          "encode.words": 0.001,
+          "encode.constants": 0.0,
+          "encode.emit": 0.022,
+          "encode.clean": 0.018
+        },
+        "tsx": {
+          "image_sha256_prefix": "1c69b4f05c",
+          "wall": 15.065,
+          "encode": 0.118,
+          "encode.prune": 0.002,
+          "encode.bind": 0.001,
+          "encode.lower": 0.039,
+          "encode.promote": 0.0,
+          "encode.analysis": 0.012,
+          "encode.counter": 0.002,
+          "encode.typed": 0.001,
+          "encode.words": 0.001,
+          "encode.constants": 0.0,
+          "encode.emit": 0.018,
+          "encode.clean": 0.015
+        },
+        "html": {
+          "image_sha256_prefix": "ea22d32c37",
+          "wall": 20.384,
+          "encode": 2.903,
+          "encode.prune": 0.021,
+          "encode.bind": 0.01,
+          "encode.lower": 1.288,
+          "encode.promote": 0.035,
+          "encode.analysis": 0.557,
+          "encode.counter": 0.068,
+          "encode.typed": 0.254,
+          "encode.words": 0.006,
+          "encode.constants": 0.067,
+          "encode.emit": 0.716,
+          "encode.clean": 0.639
+        },
+        "react": {
+          "image_sha256_prefix": "56cd8dc738",
+          "wall": 83.759,
+          "encode": 5.451,
+          "encode.prune": 0.036,
+          "encode.bind": 0.019,
+          "encode.lower": 2.349,
+          "encode.promote": 0.089,
+          "encode.analysis": 1.03,
+          "encode.counter": 0.116,
+          "encode.typed": 0.397,
+          "encode.words": 0.009,
+          "encode.constants": 0.093,
+          "encode.emit": 1.259,
+          "encode.clean": 1.079
+        },
+        "material-gallery": {
+          "image_sha256_prefix": "6462f2073b",
+          "wall": 84.496,
+          "encode": 9.496,
+          "encode.prune": 0.059,
+          "encode.bind": 0.038,
+          "encode.lower": 4.287,
+          "encode.promote": 0.172,
+          "encode.analysis": 1.857,
+          "encode.counter": 0.204,
+          "encode.typed": 0.75,
+          "encode.words": 0.017,
+          "encode.constants": 0.17,
+          "encode.emit": 2.234,
+          "encode.clean": 1.923
+        },
+        "mui": {
+          "image_sha256_prefix": "f6a8114ff5",
+          "wall": 42.624,
+          "encode": 5.862,
+          "encode.prune": 0.041,
+          "encode.bind": 0.022,
+          "encode.lower": 2.624,
+          "encode.promote": 0.08,
+          "encode.analysis": 1.149,
+          "encode.counter": 0.13,
+          "encode.typed": 0.452,
+          "encode.words": 0.012,
+          "encode.constants": 0.116,
+          "encode.emit": 1.42,
+          "encode.clean": 1.216
+        }
+      }
+    }
+  ]
+}

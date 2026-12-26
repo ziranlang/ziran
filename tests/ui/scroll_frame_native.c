@@ -725,6 +725,36 @@ static void wheel_checks(void) {
   assert(zx_ui_wheel_show() == ZX_UI_UNCHANGED);
 }
 
+static int fired;
+
+static int input_after_first(void) {
+  return fired == 1;
+}
+
+static double due_timer(ZxRuntime *r, int run) {
+  (void)r;
+  if (fired == 3) {
+    return -1;
+  }
+  fired += run;
+  return 0;
+}
+
+static void timer_input_checks(void) {
+  double (*timers)(ZxRuntime *, int) = zx_ui_timers;
+  int (*waiting)(void) = zx_ui_input_waiting;
+  zx_ui_timers = due_timer;
+  zx_ui_input_waiting = input_after_first;
+  zx_ui_frame(816);
+  assert(fired == 1);
+  assert(zx_ui_frame_deadline_delay() == 0);
+  zx_ui_input_waiting = NULL;
+  zx_ui_frame(832);
+  assert(fired == 3);
+  zx_ui_input_waiting = waiting;
+  zx_ui_timers = timers;
+}
+
 int main(int argc, char **argv) {
   const char *mode = argc == 3 ? argv[2] : "";
   assert(argc == 2 || !strcmp(mode, "dialog") || !strcmp(mode, "field") ||
@@ -816,6 +846,7 @@ int main(int argc, char **argv) {
   assert(zx_ui_update_count() == updates);
   assert(zx_ui_frame(800) == ZX_UI_CHANGED);
   assert(zx_ui_update_count() > updates);
+  timer_input_checks();
   zx_ui_close();
   zx_dispose(&runtime);
   free(bytes);

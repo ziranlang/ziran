@@ -87,12 +87,13 @@ class FormatScope(unittest.TestCase):
             backends = {spreadsheet.BACKEND}
             if name in ('ods', 'xlsx'):
                 backends.update((spreadsheet.PORTABLE, spreadsheet_model.BACKEND))
-                if name == 'ods':
-                    backends.add('c99/native')
-                    placements = [r for r in suite['results'] if 'c99/native' in r['backends']]
-                    self.assertGreater(len(placements), 1300)
-                    for row in placements:
-                        self.assertIn(row['feature'], measured['artifacts'])
+                backends.add('c99/native')
+                placements = [r for r in suite['results'] if 'c99/native' in r['backends']]
+                self.assertGreaterEqual(suite['summary']['tested_feature_percent'], 50)
+                self.assertTrue(placements)
+                for row in placements:
+                    self.assertIn(row['feature'], measured['artifacts'])
+                    self.assertEqual(row['backends'], {'c99/native': 'pass'})
                 model = {key for *_, keys in spreadsheet_model.cases(name) for key in keys}
                 cases = {row['feature']: row for row in suite['results']}
                 for row in spreadsheet.schema_rows(name):

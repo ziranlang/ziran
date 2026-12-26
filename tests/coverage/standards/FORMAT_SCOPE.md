@@ -86,6 +86,17 @@ three packages per field. Relax NG independently checks the valid placement,
 the same field under another parent and an unrelated field under the original
 parent. The reader must identify both misplaced fields and their parents.
 
+The [XLSX part reader](../../../src/documents/xlsx_structure.c) checks parent
+and namespace membership for SpreadsheetML and drawing fields in ZIP entries.
+Run `python3 tests/coverage/standards/spreadsheet_xsd.py "$cache"` with the
+pinned `ecma1.zip` and `ecma4.zip` to regenerate the C table and compressed
+examples. During refresh, libxml2 XMLSchema must accept the original part and
+reject both the field under `themeManager` and a foreign namespace replacement.
+Each test requires the C reader to return both exact diagnostics. As with ODS,
+the digest combines SHA-256 hashes of the three inputs in order. The isolated
+parts do not exercise workbook relationships, cell display or drawing layout.
+The normal portable import checks above still open complete workbooks.
+
 Export starts from a new document. A [separate reader](spreadsheet.py) inspects
 typed XML values, cell positions, style references and package entries without
 reopening the output through the writer. Measurements pin the SDK client,

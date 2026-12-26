@@ -37,6 +37,9 @@ def inputs(name):
         paths.extend([Path(odf_readers.__file__), Path(odf_structure.__file__),
                       odf_structure.HEADER, odf_structure.SCHEMA, ROOT / 'src/documents/odf.h',
                       *(ROOT / path for path in odf_readers.SOURCES)])
+    if name == 'xlsx':
+        import spreadsheet_structure
+        paths.extend(spreadsheet_structure.inputs())
     for module in ('spreadsheet', 'formula', 'zip', 'csv', 'process'):
         directory = ROOT / 'modules' / module
         paths.extend(p for folder in (directory, directory / 'functions') if folder.is_dir()
@@ -249,17 +252,20 @@ def execute(name, rows, scratch, tools):
             results.append(dict(id=key, feature=key, status=state, backends={PORTABLE: state},
                                 detail=f'{old!r} → {new!r}\n{field}: expected {wanted!r}\nObserved {values!r}'))
         spreadsheet_model.execute(name, scratch, results, before)
+        start = len(results)
         if name == 'ods':
             import odf_readers
-            start = len(results)
             odf_readers.structure_results(odf_readers.build(scratch), name, results, before)
-            inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
-            features = {row['id']: row for row in inventory['features']}
-            for result in results[start:]:
-                key = result['feature']
-                rows.append(features[key])
-                before[key] = before.pop(result['id'])
-                result['id'] = key
+        else:
+            import spreadsheet_structure
+            spreadsheet_structure.execute(scratch, results, before)
+        inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
+        features = {row['id']: row for row in inventory['features']}
+        for result in results[start:]:
+            key = result['feature']
+            rows.append(features[key])
+            before[key] = before.pop(result['id'])
+            result['id'] = key
     return results, before
 
 

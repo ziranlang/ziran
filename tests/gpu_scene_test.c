@@ -1840,6 +1840,54 @@ static void list_test(GpuRenderer *renderer) {
   gpu_scene_destroy(s);
 }
 
+/* A resting list needs no new app scene or GPU polling while its thumb waits.
+ * The render thread fades it at the display cadence, even with no app frames. */
+static void scrollbar_fade_test(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  a->bg = 0x0000ff;
+  AppAhead ahead = {.time = 100};
+  a->ahead = &ahead;
+  a->bar[a->nbar++] = (AppScrollbar){.x = 80,
+                                     .y = 24,
+                                     .w = 4,
+                                     .h = 12,
+                                     .clip = {0, 0, 128, 128},
+                                     .color = 0xff0000,
+                                     .fade_from = 500,
+                                     .fade_to = 750};
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, NULL, error, sizeof error);
+  assert(s && gpu_scene_moves_until(s, NULL) == 750);
+  GpuPace p = {.interval = 16};
+  assert(gpu_pace_scene(&p, s, NULL));
+  gpu_renderer_viewport(renderer, 0, 0);
+  assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
+  pixel(82, 30, 255, 0, 0);
+  assert(!gpu_scene_move(s, 500, NULL));
+  int frames = 0;
+  for (double due; (due = gpu_pace_next(&p, s, NULL));) {
+    assert(due > 500 && due < 790);
+    assert(gpu_pace_due(&p, s, due, NULL));
+    assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+    assert(++frames <= 16);
+    if (frames == 8) {
+      pixel(82, 30, 124, 0, 131);
+    }
+  }
+  assert(frames == 16);
+  pixel(82, 30, 0, 0, 255);
+  gpu_scene_destroy(s);
+  /* A fresh capture halfway through the same fade must agree. */
+  ahead.time = 625;
+  s = gpu_scene_capture(a, NULL, error, sizeof error);
+  assert(s && gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  pixel(82, 30, 128, 0, 128);
+  gpu_scene_destroy(s);
+  free(a);
+}
+
 /* One picture for each display frame, never backwards, and quiet at the end. */
 static void pace_test(void) {
   GpuPace p = {.interval = 16};
@@ -2486,6 +2534,7 @@ int main(void) {
     reversal_test(renderer);
   }
   stretch_test(renderer);
+  scrollbar_fade_test(renderer);
   pace_test();
   queue_test();
   gpu_renderer_destroy(renderer);

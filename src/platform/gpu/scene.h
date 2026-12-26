@@ -64,6 +64,8 @@ void gpu_hold_add(GpuHold *, int owner, double time);
 /* The moment SCENE shows, and when its last moving view comes to rest, or 0. */
 double gpu_scene_time(const GpuScene *);
 double gpu_scene_moves_until(const GpuScene *, const GpuHold *);
+/* Earliest time after which a frame may change, or infinity at rest. */
+double gpu_scene_next_change(const GpuScene *, const GpuHold *, double shown);
 /* Put the moving views where they belong at TIME. Returns whether that changed the
  * picture. Only for the thread that owns SCENE. */
 int gpu_scene_move(GpuScene *, double time, const GpuHold *);

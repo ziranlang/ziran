@@ -393,7 +393,9 @@ static void bar_checks(void) {
   zx_ui_update();
   assert(scene->nbar >= 6);
   double time = zx_frame_clock() + 3000;
-  assert(zx_ui_frame(time) == ZX_UI_PIXELS && !scene->nbar && zx_ui_bars_delay() < 0);
+  assert(zx_ui_frame(time) == ZX_UI_UNCHANGED);
+  zx_ui_redraw();
+  assert(!scene->nbar);
 
   /* The next times are earlier than that. */
   for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
@@ -411,14 +413,15 @@ static void bar_checks(void) {
   assert((bar->color & 0xffffff) == 0);
 
   unsigned long updates = zx_ui_update_count(), full = bar->color;
-  int delay = zx_ui_bars_delay();
-  assert(delay > 0 && delay <= 400);
   time = list->bar_until;
-  assert(zx_ui_frame(time - 1) == ZX_UI_UNCHANGED && bar->color == full);
-  assert(zx_ui_frame(time + 125) == ZX_UI_PIXELS && bar->color != full);
-  assert(zx_ui_bars_delay() == 0);
-  assert(zx_ui_frame(time + 251) == ZX_UI_PIXELS && !scene->nbar);
-  assert(zx_ui_frame(time + 300) == ZX_UI_UNCHANGED);
+  assert(bar->fade_from == time && bar->fade_to == time + 250);
+  assert(zx_ui_frame(time - 1) == ZX_UI_UNCHANGED);
+  assert(zx_ui_frame(time + 125) == ZX_UI_UNCHANGED);
+  zx_ui_redraw();
+  assert(scene->nbar == 1 && bar->color == full && bar->fade_from == time);
+  assert(zx_ui_frame(time + 251) == ZX_UI_UNCHANGED);
+  zx_ui_redraw();
+  assert(!scene->nbar);
   assert(zx_ui_update_count() == updates);
 
   /* It stays while a finger pulls at the end, where nothing moves. */

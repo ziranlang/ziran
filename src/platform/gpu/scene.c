@@ -912,6 +912,9 @@ void gpu_builder_fade(GpuBuilder *b, double now, double from, double to) {
 
 static int fade_apply(GpuScene *s, GpuFade *f, double time) {
   float opacity = (float)fmin(1, fmax(0, (time - f->from) / (f->to - f->from)));
+  if (f->out) {
+    opacity = 1 - opacity;
+  }
   if (opacity == f->opacity) {
     return 0;
   }
@@ -924,13 +927,15 @@ static int fade_apply(GpuScene *s, GpuFade *f, double time) {
   return 1;
 }
 
-/* The vertices from FIRST on appear as gpu_builder_fade said. */
-static int fades_in(GpuBuilder *b, size_t first) {
+/* All vertices emitted since FIRST share one premultiplied color. */
+static int fade_vertices(GpuBuilder *b, size_t first, double now, double from,
+                         double to, int out) {
   GpuScene *s = b->scene;
   GpuFade f = {.first = (int)first,
                .count = (int)(s->vertex_count - first),
-               .from = b->fade[1],
-               .to = b->fade[2],
+               .from = from,
+               .to = to,
+               .out = out,
                .opacity = 1};
   if (!f.count || !(f.to > f.from)) {
     return 1;
@@ -940,7 +945,7 @@ static int fades_in(GpuBuilder *b, size_t first) {
     return fail(b, "fade allocation failed");
   }
   memcpy(f.color, s->vertices[first].color, sizeof f.color);
-  s->time = fmax(s->time, b->fade[0]); /* it has none while nothing else moves */
+  s->time = fmax(s->time, now); /* it has none while nothing else moves */
   fade_apply(s, &f, s->time);
   s->fades[s->fade_count++] = f;
   return 1;
@@ -995,7 +1000,8 @@ int gpu_builder_image(GpuBuilder *b, GpuImage *image, float x, float y, float w,
   rgba(tint, c);
   b->source = image->id;
   size_t first = s->vertex_count;
-  return quad(b, id, x, y, w, h, r, 0, image->mask + 1, c, uv) && fades_in(b, first);
+  return quad(b, id, x, y, w, h, r, 0, image->mask + 1, c, uv) &&
+         fade_vertices(b, first, b->fade[0], b->fade[1], b->fade[2], 0);
 }
 
 int gpu_builder_align(const GpuBuilder *b, float *x, float *y) {
@@ -2332,7 +2338,7 @@ static double held(const GpuMotion *m, double time, const GpuHold *hold) {
   return time;
 }
 
-double gpu_scene_moves_until(const GpuScene *s, const GpuHold *hold) {
+static double motion_until(const GpuScene *s, const GpuHold *hold) {
   double until = 0;
   for (size_t i = 0; i < s->motion_count; i++) {
     const GpuMotion *m = &s->motions[i];
@@ -2340,6 +2346,25 @@ double gpu_scene_moves_until(const GpuScene *s, const GpuHold *hold) {
         fmax(until, m->follows ? follow_until(&s->follow, hold)
                                : held(m, s->poses[m->pose + m->count - 1].time, hold));
   }
+  return until;
+}
+
+/* Sleep through a scrollbar's hold time unless another view is still moving. */
+double gpu_scene_next_change(const GpuScene *s, const GpuHold *hold, double shown) {
+  if (motion_until(s, hold) > shown) {
+    return shown;
+  }
+  double next = INFINITY;
+  for (size_t i = 0; i < s->fade_count; i++) {
+    if (s->fades[i].to > shown) {
+      next = fmin(next, s->fades[i].from);
+    }
+  }
+  return fmax(shown, next);
+}
+
+double gpu_scene_moves_until(const GpuScene *s, const GpuHold *hold) {
+  double until = motion_until(s, hold);
   for (size_t i = 0; i < s->fade_count; i++) {
     until = fmax(until, s->fades[i].to);
   }
@@ -2644,7 +2669,9 @@ static int bars(GpuBuilder *b, const App *a, int after, const Slide *ending) {
       thumb->follows = b->scene->motions[ending->motion].follows;
       memcpy(thumb->thumb, s->travel, sizeof thumb->thumb);
     }
-    if (!gpu_builder_round_fill(b, s->x, s->y, s->w, s->h, 0, s->color)) {
+    size_t first = b->scene->vertex_count;
+    if (!gpu_builder_round_fill(b, s->x, s->y, s->w, s->h, 0, s->color) ||
+        !fade_vertices(b, first, b->scene->time, s->fade_from, s->fade_to, 1)) {
       return 0;
     }
     if (at >= 0) {

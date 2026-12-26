@@ -343,3 +343,19 @@ retained. The original medians and hashes are separate from this recapture.
 No raw samples were inferred. The 74 input keys include three example paths
 recorded both as relative and absolute names. The anomalous 1715.88 ms Python
 wall median belongs to a different binary and is excluded from comparisons.
+
+## Large-app interrupted-PC diagnostics
+
+`sample-hotspots.py` and `sample-hotspots.c` collect actual Linux/x86-64 CPU interrupted instruction pointers from fresh direct compiler builds. The separate shared helper requests a 1 ms ITIMER_PROF interval; the observed frequency depends on the kernel. The timer writes raw PCs using an async-signal-safe write. It instruments only `ziran-compile build`, excludes dependency installation and inspection, and is never linked into the compiler. Raw PCs, executable load base/extent, per-address symbols and external-library sample counts are retained in `hotspots-large.json`.
+
+The accepted diagnostic used compiler SHA-256 `8aa2e2b18fb54c8569f98300bd40b3dd8b7d599d810c454c730d15430257a9dc`. Entry hashes and the compiler hash remained fixed through both commands, and both images passed inspection. Breeze had 623 samples (130 external to the executable); its largest named functions were `held_types` 39, `analyze` 39 and `scan_kinds` 34. Practice had 248 samples (48 external), led by `scan_kinds` 16, `analyze` 14 and `held_types` 11. These are flat PC counts, including inlining into the reported function, not inclusive call stacks, phase medians or performance scores. The builds used fresh processes/private XDG roots with locked source installation outside the timer; OS caches were retained. Current images differ from older captures because app/dependency/compiler changes occurred, so their diagnostic wall times cannot establish a speedup.
+
+A previous attempt is preserved as `hotspots-large.rejected.json` with `valid=false`: the shared compiler changed from `9f3305b6` to `8aa2e2b1` during the command. Its symbolic classification is unusable because the symbol file changed. It is excluded from conclusions. The accepted record passes sample accounting checks (raw count = named executable PCs + external PCs). A standalone known-hot-loop smoke check placed all 11 actual samples in the loop. The C helper passes strict C99 warnings and repository formatting. No visible-desktop capture or input was used.
+
+To repeat, use a new output destination and keep the canonical compiler binary stable. The tools `addr2line` and `cc` must already be available. The sampler does not capture a complete dependency-source manifest, so it supports diagnostics rather than a paired performance claim.
+
+```sh
+python3 -B tests/benchmarks/platform-runners/compiler-speed-analysis/sample-hotspots.py   build/hotspots-new.json ../waozi/breeze/app.tsx ../waozi/practice/app.tsx --runs 1
+```
+
+Managed command receipts: accepted capture `48ec70964705d7463faadfd5f001a060577d`, rejected capture `8d8b7ca127a3a8b67bd89eb667d342111503`, known-loop smoke `310464e008ac775b09bf50b0113eae2e6590`, strict C/format check `ab83b31fc364a86c8bdfdb7918883b89746d`, final format/Python syntax `b81f13edb944db1aa136edd3ddb099a28f2f`.

@@ -1805,6 +1805,23 @@ static void reversal_test(GpuRenderer *renderer) {
   }
 }
 
+/* Check damage bounds against the actual translated vertices, including
+ * fractional thumb positions and non-axis-aligned contents. */
+static void check_quad_bounds(const GpuScene *s) {
+  for (size_t v = 0; v < s->vertex_count; v += 6) {
+    const float *bounds = s->quads[v / 6].bounds;
+    for (int axis = 0; axis < 2; axis++) {
+      float low = INFINITY, high = -INFINITY;
+      for (int i = 0; i < 6; i++) {
+        float at = s->vertices[v + i].position[axis];
+        low = fminf(low, at);
+        high = fmaxf(high, at);
+      }
+      assert(bounds[axis] == low && bounds[axis + 2] == high);
+    }
+  }
+}
+
 /* The window slides a list on to where the program would draw it: rows come into sight
  * at one end and go at the other, clips inside go along and the frame stays. */
 static void list_test(GpuRenderer *renderer) {
@@ -1815,6 +1832,7 @@ static void list_test(GpuRenderer *renderer) {
   for (int i = 1; i <= 41; i++) {
     double time = 8 * i;
     assert(gpu_scene_move(s, time, NULL) == (i <= 40));
+    check_quad_bounds(s);
     GpuScene *fresh = list_scene(fmin(time, 320), 1, i % 2);
     free(moved);
     free(want);

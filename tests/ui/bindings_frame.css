@@ -11,7 +11,7 @@ main {
 #live > p:nth-child(2) {
   color: var(--tone);
 }
-main:has(#live.active) > aside {
+main:has(.active) > aside {
   color: #ff0000;
   overflow: hidden;
 }

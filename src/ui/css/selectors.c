@@ -491,6 +491,7 @@ static int relative_match(const CssNode *node, const char *args) {
 typedef struct {
   char *args;
   CssFilter anchor;
+  uint16_t required_name;
 } Relation;
 
 static Relation *relations;
@@ -507,8 +508,17 @@ typedef struct {
 static RelationResult relation_results[2048];
 static uint64_t relation_pass;
 static int relation_memo;
+static const CssNames *relation_names;
+static int has_name(const CssNames *names, uint16_t name);
+
+/* Scoped to one tree pass. A missing bit proves absence. A collision or a
+ * complex relative list always gets the ordinary selector walk. */
+void css_relation_names(const CssNames *names) {
+  relation_names = names;
+}
 
 void css_relation_pass(int active) {
+  relation_names = NULL;
   relation_pass++;
   relation_memo = active;
 }
@@ -523,7 +533,12 @@ static int find_relation(const char *args) {
 }
 
 static int relation_value(const CssNode *node, int relation) {
-  const char *args = relations[relation].args;
+  const Relation *condition = &relations[relation];
+  if (relation_names && condition->required_name &&
+      !has_name(relation_names, condition->required_name)) {
+    return 0;
+  }
+  const char *args = condition->args;
   if (!relation_memo || node->pseudo_element) {
     return relative_match(node, args);
   }
@@ -1855,7 +1870,11 @@ static void add_relation(const char *compound, size_t length, const char *args) 
     exit(1);
   }
   strcpy(copy, args);
-  relations[nrelations++] = (Relation){copy, anchor};
+  uint16_t names[ANCESTOR_NAMES] = {0};
+  if (!strpbrk(args, " \t\r\n\f>+~,|\\:")) {
+    compound_names(args, names, 0);
+  }
+  relations[nrelations++] = (Relation){copy, anchor, names[0]};
 }
 
 static void observe_relations(const char *selector) {

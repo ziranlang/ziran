@@ -116,6 +116,7 @@ uint64_t css_selector_path_tags(const CssSelector *selector);
 uint64_t css_node_path_tags(const CssNode *node);
 /* :has() results at one element, 64 loaded conditions to a word. */
 void css_relation_pass(int active);
+void css_relation_names(const CssNames *names);
 int css_relation_words(void);
 uint64_t css_relation_word(const CssNode *node, int word);
 int css_text_is_empty(const char *);

@@ -152,6 +152,16 @@ static int paged_tree, style_count, next_root;
  * A new stylesheet or viewport also invalidates nodes outside a binding. */
 static unsigned long styled_revision;
 static unsigned char structural_candidate[BUNDLE_MAX_NODE];
+static CssNames linked_names;
+static int names_ready;
+
+static void linked_style_pass(void) {
+  css_cache_tree(1);
+  if (names_ready) {
+    css_relation_names(&linked_names);
+  }
+}
+
 static NativeRegion *prior_regions;
 /* Frame entries hold indices only. Their handlers stay in prior_events. */
 static ZxUiFrames prior_frames;
@@ -727,7 +737,7 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
   static unsigned char inherited[BUNDLE_MAX_NODE], selectors[BUNDLE_MAX_NODE];
   memset(inherited, 0, (size_t)zx_ui.bundle->nnode);
   memset(selectors, 0, (size_t)zx_ui.bundle->nnode);
-  css_cache_tree(1);
+  linked_style_pass();
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
     int parent = (int)interaction[i].parent - 1;
     int ancestor_changed = parent >= 0 && selectors[parent];
@@ -1847,6 +1857,11 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     node->placeholder_style = ++zx_ui.bundle->nstyle;
   }
   node->dialog_open = node->tag == UI_TAG_dialog;
+  /* A binding can introduce a class before the final linked pass. Keep a
+   * superset until that pass rebuilds the index, including on rollback. */
+  if (building_bindings && names_ready) {
+    css_names_add(&retained[id].css, &linked_names);
+  }
   build_style(id, node);
   zx_ui.bundle->style[node->style_id] = retained[id].base;
   if (node->tag == UI_TAG_img) {
@@ -2794,7 +2809,6 @@ static void sibling_info(const Bundle *b, const uint16_t *kids, int count) {
 
 /* The names in this document and in the one before, whose rows it may keep. */
 static CssNames document_names(const Bundle *b) {
-  static CssNames previous;
   CssNames now = {0}, both;
   css_names_add(&html_css, &now);
   css_names_add(&body_css, &now);
@@ -2802,9 +2816,10 @@ static CssNames document_names(const Bundle *b) {
     css_names_add(&retained[i].css, &now);
   }
   for (size_t i = 0; i < sizeof now.bits / sizeof *now.bits; i++) {
-    both.bits[i] = now.bits[i] | previous.bits[i];
+    both.bits[i] = now.bits[i] | linked_names.bits[i];
   }
-  previous = now;
+  linked_names = now;
+  names_ready = 1;
   return both;
 }
 
@@ -2851,6 +2866,7 @@ static void finish_tree_styles(Bundle *b, int restyle_all, int reuse_candidates,
       }
     }
   }
+  css_relation_names(&linked_names);
   if (root_affected) {
     compute_document_styles(1);
   }
@@ -2913,7 +2929,7 @@ static void settle_directions(Bundle *b, int first, int end) {
     return;
   }
   static unsigned char affected[BUNDLE_MAX_NODE];
-  css_cache_tree(1);
+  linked_style_pass();
   for (int i = 0; i < b->nnode; i++) {
     const int parent = b->node[i].parent;
     CssNode *css = &retained[i].css;
@@ -2935,7 +2951,7 @@ static void settle_directions(Bundle *b, int first, int end) {
  * rules match outside the rebuilt nodes. Only those nodes, styled before their
  * siblings and children were linked, need the structural pass. */
 static void finish_binding_styles(Bundle *b, int first, int end) {
-  css_cache_tree(1);
+  linked_style_pass();
   for (int i = first; i < end; i++) {
     if (!structural_candidate[i]) {
       continue;
@@ -3091,7 +3107,7 @@ static int refresh_binding(int index, BindingBatch *batch) {
   b->nstyle = original->style_id;
   building_bindings = 1;
   zx_ui_evaluations_open();
-  css_cache_tree(1);
+  linked_style_pass();
   build_place = mount.place;
   build(roots[2].heap->items[index], &parent, 0, css_parent);
   css_cache_tree(0);
@@ -3447,6 +3463,7 @@ void zx_ui_tree_refresh(void) {
   region_tokens = zx_void();
   binding_values = zx_array(zx_ui.runtime, NULL, 0);
   binding_roots(0);
+  names_ready = 0;
   css_cache_tree(1);
   building_tree = 1;
   build_place = (BuildPlace){0};

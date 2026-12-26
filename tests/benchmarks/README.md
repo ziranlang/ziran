@@ -11,7 +11,7 @@ index without rewriting it.
 
 Use the canonical SDK checkout, a fresh absolute output directory `$out` and
 one timed suite at a time. Set `b=tests/benchmarks`, `MAKEFLAGS=-j1`, `JOBS=1`,
-`ZIRAN_COMPILER_JOBS=1` and `EMCC_CORES=1`. Start GUI jobs with `DISPLAY`,
+`ZIRAN_BUILD_JOBS=1` and `EMCC_CORES=1`. Start GUI jobs with `DISPLAY`,
 `WAYLAND_DISPLAY`, `XAUTHORITY` and `DBUS_SESSION_BUS_ADDRESS` unset and
 `HARMONY_DESKTOP_RECOVERY=0`. Use a short private `TMPDIR` for Chromium sockets.
 The runners below use private displays. The Material command starts its own

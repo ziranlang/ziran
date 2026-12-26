@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Go 1.27.4 · cases" />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/go-time" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>Go time coverage · Ziran</title>
+    <script src="../assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=bed2cb050e1c" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="../ui.html">UI gallery</a>
+              <a href="../showcase.html">Showcase</a>
+              <a href="../coverage.html" aria-current="page">Coverage</a>
+              <a href="../zx.html">Specification</a>
+            </div>
+          </details>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/yaml">YAML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/kotlin">Kotlin</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section>
+        <div class="suite-overview">
+          <div>
+            <h1>Go time</h1>
+            <p><strong>51 / 51 passed</strong> · 0 failing · 0 untested</p>
+            <p>
+              UTC date, day of year and ISO week for 17 Unix timestamps, including
+              negative values and the signed 32-bit boundary. Counts cover only these ZX
+              behavior cases on Linux.
+            </p>
+            <nav class="report-links">
+              <a href="/coverage#time">Dates &amp; time</a>
+              <a href="https://pkg.go.dev/time@go1.27.4">Go 1.27.4 · cases</a
+              ><a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/dates"
+                >Test evidence</a
+              >
+            </nav>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="go-time-diagram-title"
+          >
+            <title id="go-time-diagram-title">
+              Go time · 51 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+        </div>
+        <h2 id="go-time-pass">Passed · 51</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Case</th>
+                <th scope="col">ZX operation</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">-12219292800 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-141427)</td>
+                <td data-label="Result">Expected 15821015 · observed 15821015</td>
+              </tr>
+              <tr>
+                <th scope="row">-12219292800 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(-141427))
+                </td>
+                <td data-label="Result">Expected 288 · observed 288</td>
+              </tr>
+              <tr>
+                <th scope="row">-12219292800 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(-141427))
+                </td>
+                <td data-label="Result">Expected 1582415 · observed 1582415</td>
+              </tr>
+              <tr>
+                <th scope="row">-2203977600 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-25509)</td>
+                <td data-label="Result">Expected 19000228 · observed 19000228</td>
+              </tr>
+              <tr>
+                <th scope="row">-2203977600 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(-25509))
+                </td>
+                <td data-label="Result">Expected 59 · observed 59</td>
+              </tr>
+              <tr>
+                <th scope="row">-2203977600 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(-25509))
+                </td>
+                <td data-label="Result">Expected 1900093 · observed 1900093</td>
+              </tr>
+              <tr>
+                <th scope="row">-2147483649 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-24856)</td>
+                <td data-label="Result">Expected 19011213 · observed 19011213</td>
+              </tr>
+              <tr>
+                <th scope="row">-2147483649 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(-24856))
+                </td>
+                <td data-label="Result">Expected 347 · observed 347</td>
+              </tr>
+              <tr>
+                <th scope="row">-2147483649 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(-24856))
+                </td>
+                <td data-label="Result">Expected 1901505 · observed 1901505</td>
+              </tr>
+              <tr>
+                <th scope="row">-2147483648 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-24856)</td>
+                <td data-label="Result">Expected 19011213 · observed 19011213</td>
+              </tr>
+              <tr>
+                <th scope="row">-2147483648 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(-24856))
+                </td>
+                <td data-label="Result">Expected 347 · observed 347</td>
+              </tr>
+              <tr>
+                <th scope="row">-2147483648 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(-24856))
+                </td>
+                <td data-label="Result">Expected 1901505 · observed 1901505</td>
+              </tr>
+              <tr>
+                <th scope="row">-86401 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-2)</td>
+                <td data-label="Result">Expected 19691230 · observed 19691230</td>
+              </tr>
+              <tr>
+                <th scope="row">-86401 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(-2))
+                </td>
+                <td data-label="Result">Expected 364 · observed 364</td>
+              </tr>
+              <tr>
+                <th scope="row">-86401 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(-2))
+                </td>
+                <td data-label="Result">Expected 1970012 · observed 1970012</td>
+              </tr>
+              <tr>
+                <th scope="row">-1 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(-1)</td>
+                <td data-label="Result">Expected 19691231 · observed 19691231</td>
+              </tr>
+              <tr>
+                <th scope="row">-1 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(-1))
+                </td>
+                <td data-label="Result">Expected 365 · observed 365</td>
+              </tr>
+              <tr>
+                <th scope="row">-1 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(-1))
+                </td>
+                <td data-label="Result">Expected 1970013 · observed 1970013</td>
+              </tr>
+              <tr>
+                <th scope="row">0 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(0)</td>
+                <td data-label="Result">Expected 19700101 · observed 19700101</td>
+              </tr>
+              <tr>
+                <th scope="row">0 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(0))
+                </td>
+                <td data-label="Result">Expected 1 · observed 1</td>
+              </tr>
+              <tr>
+                <th scope="row">0 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(0))
+                </td>
+                <td data-label="Result">Expected 1970014 · observed 1970014</td>
+              </tr>
+              <tr>
+                <th scope="row">1 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(0)</td>
+                <td data-label="Result">Expected 19700101 · observed 19700101</td>
+              </tr>
+              <tr>
+                <th scope="row">1 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(0))
+                </td>
+                <td data-label="Result">Expected 1 · observed 1</td>
+              </tr>
+              <tr>
+                <th scope="row">1 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(0))
+                </td>
+                <td data-label="Result">Expected 1970014 · observed 1970014</td>
+              </tr>
+              <tr>
+                <th scope="row">951782400 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(11016)</td>
+                <td data-label="Result">Expected 20000229 · observed 20000229</td>
+              </tr>
+              <tr>
+                <th scope="row">951782400 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(11016))
+                </td>
+                <td data-label="Result">Expected 60 · observed 60</td>
+              </tr>
+              <tr>
+                <th scope="row">951782400 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(11016))
+                </td>
+                <td data-label="Result">Expected 2000092 · observed 2000092</td>
+              </tr>
+              <tr>
+                <th scope="row">1609459200 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(18628)</td>
+                <td data-label="Result">Expected 20210101 · observed 20210101</td>
+              </tr>
+              <tr>
+                <th scope="row">1609459200 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(18628))
+                </td>
+                <td data-label="Result">Expected 1 · observed 1</td>
+              </tr>
+              <tr>
+                <th scope="row">1609459200 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(18628))
+                </td>
+                <td data-label="Result">Expected 2020535 · observed 2020535</td>
+              </tr>
+              <tr>
+                <th scope="row">1709164800 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(19782)</td>
+                <td data-label="Result">Expected 20240229 · observed 20240229</td>
+              </tr>
+              <tr>
+                <th scope="row">1709164800 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(19782))
+                </td>
+                <td data-label="Result">Expected 60 · observed 60</td>
+              </tr>
+              <tr>
+                <th scope="row">1709164800 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(19782))
+                </td>
+                <td data-label="Result">Expected 2024094 · observed 2024094</td>
+              </tr>
+              <tr>
+                <th scope="row">2147483647 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(24855)</td>
+                <td data-label="Result">Expected 20380119 · observed 20380119</td>
+              </tr>
+              <tr>
+                <th scope="row">2147483647 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(24855))
+                </td>
+                <td data-label="Result">Expected 19 · observed 19</td>
+              </tr>
+              <tr>
+                <th scope="row">2147483647 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(24855))
+                </td>
+                <td data-label="Result">Expected 2038032 · observed 2038032</td>
+              </tr>
+              <tr>
+                <th scope="row">2147483648 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(24855)</td>
+                <td data-label="Result">Expected 20380119 · observed 20380119</td>
+              </tr>
+              <tr>
+                <th scope="row">2147483648 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(24855))
+                </td>
+                <td data-label="Result">Expected 19 · observed 19</td>
+              </tr>
+              <tr>
+                <th scope="row">2147483648 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(24855))
+                </td>
+                <td data-label="Result">Expected 2038032 · observed 2038032</td>
+              </tr>
+              <tr>
+                <th scope="row">2147483649 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(24855)</td>
+                <td data-label="Result">Expected 20380119 · observed 20380119</td>
+              </tr>
+              <tr>
+                <th scope="row">2147483649 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(24855))
+                </td>
+                <td data-label="Result">Expected 19 · observed 19</td>
+              </tr>
+              <tr>
+                <th scope="row">2147483649 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(24855))
+                </td>
+                <td data-label="Result">Expected 2038032 · observed 2038032</td>
+              </tr>
+              <tr>
+                <th scope="row">4107542400 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(47541)</td>
+                <td data-label="Result">Expected 21000301 · observed 21000301</td>
+              </tr>
+              <tr>
+                <th scope="row">4107542400 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(47541))
+                </td>
+                <td data-label="Result">Expected 60 · observed 60</td>
+              </tr>
+              <tr>
+                <th scope="row">4107542400 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(47541))
+                </td>
+                <td data-label="Result">Expected 2100091 · observed 2100091</td>
+              </tr>
+              <tr>
+                <th scope="row">4294967296 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(49710)</td>
+                <td data-label="Result">Expected 21060207 · observed 21060207</td>
+              </tr>
+              <tr>
+                <th scope="row">4294967296 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(49710))
+                </td>
+                <td data-label="Result">Expected 38 · observed 38</td>
+              </tr>
+              <tr>
+                <th scope="row">4294967296 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(49710))
+                </td>
+                <td data-label="Result">Expected 2106057 · observed 2106057</td>
+              </tr>
+              <tr>
+                <th scope="row">253402300799 UTC date</th>
+                <td data-label="ZX operation">t.zx_time_calendar_date(2932896)</td>
+                <td data-label="Result">Expected 99991231 · observed 99991231</td>
+              </tr>
+              <tr>
+                <th scope="row">253402300799 day of year</th>
+                <td data-label="ZX operation">
+                  civil.dayOfYear(t.zx_time_calendar_date(2932896))
+                </td>
+                <td data-label="Result">Expected 365 · observed 365</td>
+              </tr>
+              <tr>
+                <th scope="row">253402300799 ISO week</th>
+                <td data-label="ZX operation">
+                  civil.isoWeekDate(t.zx_time_calendar_date(2932896))
+                </td>
+                <td data-label="Result">Expected 9999525 · observed 9999525</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

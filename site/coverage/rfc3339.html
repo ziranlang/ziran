@@ -158,11 +158,12 @@
         <div class="suite-overview">
           <div>
             <h1>RFC 3339</h1>
-            <p><strong>14 / 14 passed</strong> · 0 failing · 0 untested</p>
+            <p><strong>46 / 46 passed</strong> · 0 failing · 0 untested</p>
             <p>
-              Numeric offsets, UTC, fractions and malformed timestamps. Fractions
-              truncate to milliseconds. Leap seconds are outside this profile. Counts
-              cover only these ZX behavior cases on Linux.
+              Numeric offsets, UTC, fractions and malformed timestamps. Text
+              normalization retains decimal digits and checks leap seconds against all
+              27 positive adjustments in IANA 2026f. Numeric results use milliseconds.
+              Counts cover only these ZX behavior cases on Linux.
             </p>
             <nav class="report-links">
               <a href="/coverage#time">Dates &amp; time</a>
@@ -181,7 +182,7 @@
             aria-labelledby="rfc3339-diagram-title"
           >
             <title id="rfc3339-diagram-title">
-              RFC 3339 · 14 passed, 0 failing, 0 untested
+              RFC 3339 · 46 passed, 0 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -205,7 +206,7 @@
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
-        <h2 id="rfc3339-pass">Passed · 14</h2>
+        <h2 id="rfc3339-pass">Passed · 46</h2>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -319,6 +320,324 @@
                   t.zx_time_parse_rfc3339(&quot;2024-01-01T00:00:00Z!&quot;)
                 </td>
                 <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">1972-06-30T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1972-06-30T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1972-06-30T23:59:60.123456789Z&quot; · observed
+                  &quot;1972-06-30T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1972-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1972-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1972-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1972-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1973-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1973-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1973-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1973-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1974-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1974-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1974-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1974-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1975-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1975-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1975-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1975-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1976-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1976-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1976-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1976-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1977-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1977-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1977-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1977-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1978-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1978-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1978-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1978-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1979-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1979-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1979-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1979-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1981-06-30T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1981-06-30T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1981-06-30T23:59:60.123456789Z&quot; · observed
+                  &quot;1981-06-30T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1982-06-30T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1982-06-30T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1982-06-30T23:59:60.123456789Z&quot; · observed
+                  &quot;1982-06-30T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1983-06-30T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1983-06-30T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1983-06-30T23:59:60.123456789Z&quot; · observed
+                  &quot;1983-06-30T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1985-06-30T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1985-06-30T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1985-06-30T23:59:60.123456789Z&quot; · observed
+                  &quot;1985-06-30T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1987-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1987-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1987-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1987-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1989-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1989-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1989-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1989-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1990-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1990-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1990-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1990-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1992-06-30T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1992-06-30T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1992-06-30T23:59:60.123456789Z&quot; · observed
+                  &quot;1992-06-30T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1993-06-30T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1993-06-30T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1993-06-30T23:59:60.123456789Z&quot; · observed
+                  &quot;1993-06-30T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1994-06-30T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1994-06-30T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1994-06-30T23:59:60.123456789Z&quot; · observed
+                  &quot;1994-06-30T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1995-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1995-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1995-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1995-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1997-06-30T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1997-06-30T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1997-06-30T23:59:60.123456789Z&quot; · observed
+                  &quot;1997-06-30T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1998-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1998-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1998-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;1998-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2005-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;2005-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;2005-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;2005-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2008-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;2008-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;2008-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;2008-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2012-06-30T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;2012-06-30T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;2012-06-30T23:59:60.123456789Z&quot; · observed
+                  &quot;2012-06-30T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2015-06-30T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;2015-06-30T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;2015-06-30T23:59:60.123456789Z&quot; · observed
+                  &quot;2015-06-30T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2016-12-31T23:59:60.123456789Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;2016-12-31T23:59:60.123456789Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;2016-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;2016-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2017-01-01T05:44:60.123456789+05:45</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;2017-01-01T05:44:60.123456789+05:45&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;2016-12-31T23:59:60.123456789Z&quot; · observed
+                  &quot;2016-12-31T23:59:60.123456789Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1990-12-31T15:59:60-08:00</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1990-12-31T15:59:60-08:00&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1990-12-31T23:59:60Z&quot; · observed
+                  &quot;1990-12-31T23:59:60Z&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2016-12-31T23:59:60+01:00</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;2016-12-31T23:59:60+01:00&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;&quot; · observed &quot;&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2024-12-31T23:59:60Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;2024-12-31T23:59:60Z&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;&quot; · observed &quot;&quot;
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1970-01-01T00:00:00.0000000000001+00:01</th>
+                <td data-label="ZX operation">
+                  t.zx_time_normalize_rfc3339(&quot;1970-01-01T00:00:00.0000000000001+00:01&quot;)
+                </td>
+                <td data-label="Result">
+                  Expected &quot;1969-12-31T23:59:00.0000000000001Z&quot; · observed
+                  &quot;1969-12-31T23:59:00.0000000000001Z&quot;
+                </td>
               </tr>
             </tbody>
           </table>

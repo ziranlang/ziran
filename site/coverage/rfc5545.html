@@ -158,12 +158,12 @@
         <div class="suite-overview">
           <div>
             <h1>iCalendar recurrence</h1>
-            <p><strong>40 / 40 passed</strong> · 0 failing · 0 untested</p>
+            <p><strong>95 / 95 passed</strong> · 0 failing · 0 untested</p>
             <p>
               Date-only daily, weekly, monthly and yearly occurrences compared with
-              python-dateutil 2.9.0. Invalid dates are skipped. The input is a
-              frequency, interval and index, without RRULE text or BY clauses. Counts
-              cover only these ZX behavior cases on Linux.
+              python-dateutil 2.9.0. Invalid dates are skipped. Additional RRULE cases
+              cover date and time frequencies, BY filters, limits and invalid rules.
+              Counts cover only these ZX behavior cases on Linux.
             </p>
             <nav class="report-links">
               <a href="/coverage#time">Dates &amp; time</a>
@@ -182,7 +182,7 @@
             aria-labelledby="rfc5545-diagram-title"
           >
             <title id="rfc5545-diagram-title">
-              iCalendar recurrence · 40 passed, 0 failing, 0 untested
+              iCalendar recurrence · 95 passed, 0 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -206,7 +206,7 @@
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
-        <h2 id="rfc5545-pass">Passed · 40</h2>
+        <h2 id="rfc5545-pass">Passed · 95</h2>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -496,6 +496,642 @@
                   civil.occurrence(20960229, &quot;YEARLY&quot;, 1, 7)
                 </td>
                 <td data-label="Result">Expected 21280229 · observed 21280229</td>
+              </tr>
+              <tr>
+                <th scope="row">Daily count · RRULE:FREQ=DAILY;COUNT=4</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;RRULE:FREQ=DAILY;COUNT=4&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T091527,20240201T091527,20240202T091527,20240203T091527] ·
+                  observed
+                  [20240131T091527,20240201T091527,20240202T091527,20240203T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Monthly gaps · FREQ=MONTHLY;COUNT=8</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=MONTHLY;COUNT=8&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T091527,20240331T091527,20240531T091527,20240731T091527,20240831T091527,20241031T091527,20241231T091527,20250131T091527]
+                  · observed
+                  [20240131T091527,20240331T091527,20240531T091527,20240731T091527,20240831T091527,20241031T091527,20241231T091527,20250131T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Leap anniversaries · FREQ=YEARLY;COUNT=5</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20200229&quot;, &quot;FREQ=YEARLY;COUNT=5&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected [20200229,20240229,20280229,20320229,20360229] · observed
+                  [20200229,20240229,20280229,20320229,20360229]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Date cutoff · FREQ=DAILY;UNTIL=20240229</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240226&quot;,
+                  &quot;FREQ=DAILY;UNTIL=20240229&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected [20240226,20240227,20240228,20240229] · observed
+                  [20240226,20240227,20240228,20240229]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">UTC cutoff · FREQ=HOURLY;UNTIL=20240131T121527Z</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527Z&quot;,
+                  &quot;FREQ=HOURLY;UNTIL=20240131T121527Z&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T091527Z,20240131T101527Z,20240131T111527Z,20240131T121527Z]
+                  · observed
+                  [20240131T091527Z,20240131T101527Z,20240131T111527Z,20240131T121527Z]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Weekly default · FREQ=WEEKLY;INTERVAL=3</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=WEEKLY;INTERVAL=3&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T091527,20240221T091527,20240313T091527,20240403T091527,20240424T091527,20240515T091527,20240605T091527,20240626T091527,20240717T091527,20240807T091527,20240828T091527,20240918T091527]
+                  · observed
+                  [20240131T091527,20240221T091527,20240313T091527,20240403T091527,20240424T091527,20240515T091527,20240605T091527,20240626T091527,20240717T091527,20240807T091527,20240828T091527,20240918T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Week from Monday · FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,WE;WKST=MO
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,WE;WKST=MO&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T091527,20240204T091527,20240214T091527,20240218T091527,20240228T091527,20240303T091527,20240313T091527,20240317T091527,20240327T091527,20240331T091527,20240410T091527,20240414T091527]
+                  · observed
+                  [20240131T091527,20240204T091527,20240214T091527,20240218T091527,20240228T091527,20240303T091527,20240313T091527,20240317T091527,20240327T091527,20240331T091527,20240410T091527,20240414T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Week from Sunday · FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,WE;WKST=SU
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,WE;WKST=SU&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T091527,20240211T091527,20240214T091527,20240225T091527,20240228T091527,20240310T091527,20240313T091527,20240324T091527,20240327T091527,20240407T091527,20240410T091527,20240421T091527]
+                  · observed
+                  [20240131T091527,20240211T091527,20240214T091527,20240225T091527,20240228T091527,20240310T091527,20240313T091527,20240324T091527,20240327T091527,20240407T091527,20240410T091527,20240421T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Last weekday · FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T091527,20240229T091527,20240329T091527,20240430T091527,20240531T091527,20240628T091527,20240731T091527,20240830T091527,20240930T091527,20241031T091527,20241129T091527,20241231T091527]
+                  · observed
+                  [20240131T091527,20240229T091527,20240329T091527,20240430T091527,20240531T091527,20240628T091527,20240731T091527,20240830T091527,20240930T091527,20241031T091527,20241129T091527,20241231T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Ordinal weekdays · FREQ=MONTHLY;BYDAY=1TU,-2FR</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=MONTHLY;BYDAY=1TU,-2FR&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240206T091527,20240216T091527,20240305T091527,20240322T091527,20240402T091527,20240419T091527,20240507T091527,20240524T091527,20240604T091527,20240621T091527,20240702T091527,20240719T091527]
+                  · observed
+                  [20240206T091527,20240216T091527,20240305T091527,20240322T091527,20240402T091527,20240419T091527,20240507T091527,20240524T091527,20240604T091527,20240621T091527,20240702T091527,20240719T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Year ordinals · FREQ=YEARLY;BYDAY=-1SU,+2MO</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=YEARLY;BYDAY=-1SU,+2MO&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20241229T091527,20250113T091527,20251228T091527,20260112T091527,20261227T091527,20270111T091527,20271226T091527,20280110T091527,20281231T091527,20290108T091527,20291230T091527,20300114T091527]
+                  · observed
+                  [20241229T091527,20250113T091527,20251228T091527,20260112T091527,20261227T091527,20270111T091527,20271226T091527,20280110T091527,20281231T091527,20290108T091527,20291230T091527,20300114T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Month ordinals · FREQ=YEARLY;BYMONTH=3,11;BYDAY=2SU</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=YEARLY;BYMONTH=3,11;BYDAY=2SU&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240310T091527,20241110T091527,20250309T091527,20251109T091527,20260308T091527,20261108T091527,20270314T091527,20271114T091527,20280312T091527,20281112T091527,20290311T091527,20291111T091527]
+                  · observed
+                  [20240310T091527,20241110T091527,20250309T091527,20251109T091527,20260308T091527,20261108T091527,20270314T091527,20271114T091527,20280312T091527,20281112T091527,20290311T091527,20291111T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Year days · FREQ=YEARLY;BYYEARDAY=1,-1,60,366</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=YEARLY;BYYEARDAY=1,-1,60,366&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240229T091527,20241231T091527,20250101T091527,20250301T091527,20251231T091527,20260101T091527,20260301T091527,20261231T091527,20270101T091527,20270301T091527,20271231T091527,20280101T091527]
+                  · observed
+                  [20240229T091527,20241231T091527,20250101T091527,20250301T091527,20251231T091527,20260101T091527,20260301T091527,20261231T091527,20270101T091527,20270301T091527,20271231T091527,20280101T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Month days · FREQ=MONTHLY;BYMONTHDAY=1,-1,31</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=MONTHLY;BYMONTHDAY=1,-1,31&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T091527,20240201T091527,20240229T091527,20240301T091527,20240331T091527,20240401T091527,20240430T091527,20240501T091527,20240531T091527,20240601T091527,20240630T091527,20240701T091527]
+                  · observed
+                  [20240131T091527,20240201T091527,20240229T091527,20240301T091527,20240331T091527,20240401T091527,20240430T091527,20240501T091527,20240531T091527,20240601T091527,20240630T091527,20240701T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Weeks across years · FREQ=YEARLY;BYWEEKNO=1,-1;BYDAY=MO,SU
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=YEARLY;BYWEEKNO=1,-1;BYDAY=MO,SU&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20241223T091527,20241229T091527,20241230T091527,20250105T091527,20251222T091527,20251228T091527,20251229T091527,20260104T091527,20261228T091527,20270103T091527,20270104T091527,20270110T091527]
+                  · observed
+                  [20241223T091527,20241229T091527,20241230T091527,20250105T091527,20251222T091527,20251228T091527,20251229T091527,20260104T091527,20261228T091527,20270103T091527,20270104T091527,20270110T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Sunday weeks · FREQ=YEARLY;BYWEEKNO=2,-2;WKST=SU;BYDAY=WE
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=YEARLY;BYWEEKNO=2,-2;WKST=SU;BYDAY=WE&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20241218T091527,20250108T091527,20251224T091527,20260114T091527,20261223T091527,20270113T091527,20271222T091527,20280112T091527,20281220T091527,20290110T091527,20291219T091527,20300109T091527]
+                  · observed
+                  [20241218T091527,20250108T091527,20251224T091527,20260114T091527,20261223T091527,20270113T091527,20271222T091527,20280112T091527,20281220T091527,20290110T091527,20291219T091527,20300109T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Friday 13th · FREQ=MONTHLY;BYMONTHDAY=13;BYDAY=FR</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=MONTHLY;BYMONTHDAY=13;BYDAY=FR&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240913T091527,20241213T091527,20250613T091527,20260213T091527,20260313T091527,20261113T091527,20270813T091527,20281013T091527,20290413T091527,20290713T091527,20300913T091527,20301213T091527]
+                  · observed
+                  [20240913T091527,20241213T091527,20250613T091527,20260213T091527,20260313T091527,20261113T091527,20270813T091527,20281013T091527,20290413T091527,20290713T091527,20300913T091527,20301213T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Time product · FREQ=DAILY;BYHOUR=19,9;BYMINUTE=15,45;BYSECOND=0,30
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;BYHOUR=19,9;BYMINUTE=15,45;BYSECOND=0,30&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T091530,20240131T094500,20240131T094530,20240131T191500,20240131T191530,20240131T194500,20240131T194530,20240201T091500,20240201T091530,20240201T094500,20240201T094530,20240201T191500]
+                  · observed
+                  [20240131T091530,20240131T094500,20240131T094530,20240131T191500,20240131T191530,20240131T194500,20240131T194530,20240201T091500,20240201T091530,20240201T094500,20240201T094530,20240201T191500]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Time positions · FREQ=DAILY;BYHOUR=6,9,18;BYSETPOS=-1,1,3
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;BYHOUR=6,9,18;BYSETPOS=-1,1,3&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T181527,20240201T061527,20240201T181527,20240202T061527,20240202T181527,20240203T061527,20240203T181527,20240204T061527,20240204T181527,20240205T061527,20240205T181527,20240206T061527]
+                  · observed
+                  [20240131T181527,20240201T061527,20240201T181527,20240202T061527,20240202T181527,20240203T061527,20240203T181527,20240204T061527,20240204T181527,20240205T061527,20240205T181527,20240206T061527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Hourly phase · FREQ=HOURLY;INTERVAL=5;BYHOUR=9,14;BYMINUTE=5,55
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=HOURLY;INTERVAL=5;BYHOUR=9,14;BYMINUTE=5,55&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T095527,20240131T140527,20240131T145527,20240205T090527,20240205T095527,20240205T140527,20240205T145527,20240210T090527,20240210T095527,20240210T140527,20240210T145527,20240215T090527]
+                  · observed
+                  [20240131T095527,20240131T140527,20240131T145527,20240205T090527,20240205T095527,20240205T140527,20240205T145527,20240210T090527,20240210T095527,20240210T140527,20240210T145527,20240215T090527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Minute phase · FREQ=MINUTELY;INTERVAL=17;BYSECOND=5,55;BYMINUTE=15,32
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=MINUTELY;INTERVAL=17;BYSECOND=5,55;BYMINUTE=15,32&quot;,
+                  12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T091555,20240131T093205,20240131T093255,20240201T021505,20240201T021555,20240201T023205,20240201T023255,20240201T191505,20240201T191555,20240201T193205,20240201T193255,20240202T121505]
+                  · observed
+                  [20240131T091555,20240131T093205,20240131T093255,20240201T021505,20240201T021555,20240201T023205,20240201T023255,20240201T191505,20240201T191555,20240201T193205,20240201T193255,20240202T121505]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Second phase · FREQ=SECONDLY;INTERVAL=7;BYSECOND=0,7,14
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=SECONDLY;INTERVAL=7;BYSECOND=0,7,14&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T092000,20240131T092007,20240131T092014,20240131T092700,20240131T092707,20240131T092714,20240131T093400,20240131T093407,20240131T093414,20240131T094100,20240131T094107,20240131T094114]
+                  · observed
+                  [20240131T092000,20240131T092007,20240131T092014,20240131T092700,20240131T092707,20240131T092714,20240131T093400,20240131T093407,20240131T093414,20240131T094100,20240131T094107,20240131T094114]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Midnight · FREQ=SECONDLY;COUNT=5</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20231231T235958&quot;,
+                  &quot;FREQ=SECONDLY;COUNT=5&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20231231T235958,20231231T235959,20240101T000000,20240101T000001,20240101T000002]
+                  · observed
+                  [20231231T235958,20231231T235959,20240101T000000,20240101T000001,20240101T000002]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Case and order · count=3;freq=daily;byday=fr</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;count=3;freq=daily;byday=fr&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected [20240202T091527,20240209T091527,20240216T091527] · observed
+                  [20240202T091527,20240209T091527,20240216T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">End of calendar · FREQ=DAILY;COUNT=4</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;99991230T235958&quot;,
+                  &quot;FREQ=DAILY;COUNT=4&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected [99991230T235958,99991231T235958] · observed
+                  [99991230T235958,99991231T235958]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  First week · FREQ=WEEKLY;WKST=SU;BYDAY=MO,SA;COUNT=3
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;00010101&quot;,
+                  &quot;FREQ=WEEKLY;WKST=SU;BYDAY=MO,SA;COUNT=3&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected [00010101,00010106,00010108] · observed
+                  [00010101,00010106,00010108]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Before epoch · FREQ=MONTHLY;COUNT=4</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;18991231&quot;, &quot;FREQ=MONTHLY;COUNT=4&quot;,
+                  12)
+                </td>
+                <td data-label="Result">
+                  Expected [18991231,19000131,19000331,19000531] · observed
+                  [18991231,19000131,19000331,19000531]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Non-leap century · FREQ=YEARLY;COUNT=3</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20960229&quot;, &quot;FREQ=YEARLY;COUNT=3&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected [20960229,21040229,21080229] · observed
+                  [20960229,21040229,21080229]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Capped count · FREQ=DAILY;COUNT=25</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;COUNT=25&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T091527,20240201T091527,20240202T091527,20240203T091527,20240204T091527,20240205T091527,20240206T091527,20240207T091527,20240208T091527,20240209T091527,20240210T091527,20240211T091527]
+                  · observed
+                  [20240131T091527,20240201T091527,20240202T091527,20240203T091527,20240204T091527,20240205T091527,20240206T091527,20240207T091527,20240208T091527,20240209T091527,20240210T091527,20240211T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Partial first period · FREQ=MONTHLY;BYDAY=MO;BYSETPOS=1;COUNT=2
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=MONTHLY;BYDAY=MO;BYSETPOS=1;COUNT=2&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected [20240205T091527,20240304T091527] · observed
+                  [20240205T091527,20240304T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Full final period ·
+                  FREQ=MONTHLY;BYDAY=MO;BYSETPOS=-1;UNTIL=20240318T091527
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=MONTHLY;BYDAY=MO;BYSETPOS=-1;UNTIL=20240318T091527&quot;,
+                  12)
+                </td>
+                <td data-label="Result">
+                  Expected [20240226T091527] · observed [20240226T091527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Large product ·
+                  FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=0,1,2,3;BYSETPOS=1,-1
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=0,1,2,3;BYSETPOS=1,-1&quot;,
+                  12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20241231T031527,20250101T001527,20251231T031527,20260101T001527,20261231T031527,20270101T001527,20271231T031527,20280103T001527,20281229T031527,20290101T001527,20291231T031527,20300101T001527]
+                  · observed
+                  [20241231T031527,20250101T001527,20251231T031527,20260101T001527,20261231T031527,20270101T001527,20271231T031527,20280103T001527,20281229T031527,20290101T001527,20291231T031527,20300101T001527]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Repeated values · FREQ=DAILY;BYSECOND=30,30,10;COUNT=3
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;BYSECOND=30,30,10;COUNT=3&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected [20240131T091530,20240201T091510,20240201T091530] · observed
+                  [20240131T091530,20240201T091510,20240201T091530]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Minute positions · FREQ=MINUTELY;BYSECOND=11,22,33;BYSETPOS=-2
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=MINUTELY;BYSECOND=11,22,33;BYSETPOS=-2&quot;, 12)
+                </td>
+                <td data-label="Result">
+                  Expected
+                  [20240131T091622,20240131T091722,20240131T091822,20240131T091922,20240131T092022,20240131T092122,20240131T092222,20240131T092322,20240131T092422,20240131T092522,20240131T092622,20240131T092722]
+                  · observed
+                  [20240131T091622,20240131T091722,20240131T091822,20240131T091922,20240131T092022,20240131T092122,20240131T092222,20240131T092322,20240131T092422,20240131T092522,20240131T092622,20240131T092722]
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Empty interval ·
+                  FREQ=MONTHLY;BYMONTH=2;BYMONTHDAY=31;UNTIL=20251231T000000
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=MONTHLY;BYMONTH=2;BYMONTHDAY=31;UNTIL=20251231T000000&quot;,
+                  12)
+                </td>
+                <td data-label="Result">Expected [] · observed []</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · COUNT=4</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;, &quot;COUNT=4&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=BAD</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;, &quot;FREQ=BAD&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=DAILY;COUNT=0</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;COUNT=0&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=DAILY;INTERVAL=0</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;INTERVAL=0&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Reject invalid rule · FREQ=DAILY;COUNT=1;UNTIL=20250101T000000
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;COUNT=1;UNTIL=20250101T000000&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=DAILY;BYDAY=2MO</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;BYDAY=2MO&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=MONTHLY;BYMONTHDAY=0</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=MONTHLY;BYMONTHDAY=0&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=DAILY;BYHOUR=24</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;BYHOUR=24&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=DAILY;BYMINUTE=60</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;BYMINUTE=60&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=DAILY;BYSECOND=61</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;BYSECOND=61&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=DAILY;BYSETPOS=1</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;BYSETPOS=1&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=DAILY;BYMONTH=1,</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;BYMONTH=1,&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=DAILY;FREQ=MONTHLY</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;FREQ=MONTHLY&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=WEEKLY;BYMONTHDAY=5</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=WEEKLY;BYMONTHDAY=5&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=DAILY;WKST=XY</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;WKST=XY&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Reject invalid rule · FREQ=YEARLY;BYWEEKNO=1;BYDAY=1MO
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=YEARLY;BYWEEKNO=1;BYDAY=1MO&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject invalid rule · FREQ=DAILY;COUNT=2147483648</th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=DAILY;COUNT=2147483648&quot;, 12)
+                </td>
+                <td data-label="Result">Expected invalid · observed invalid</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Unreachable selection · FREQ=SECONDLY;INTERVAL=2;BYSECOND=0
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=SECONDLY;INTERVAL=2;BYSECOND=0&quot;, 12)
+                </td>
+                <td data-label="Result">Expected [] · observed []</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Unreachable selection · FREQ=HOURLY;INTERVAL=24;BYHOUR=10
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=HOURLY;INTERVAL=24;BYHOUR=10&quot;, 12)
+                </td>
+                <td data-label="Result">Expected [] · observed []</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  Unreachable selection · FREQ=SECONDLY;BYSECOND=10;BYSETPOS=2
+                </th>
+                <td data-label="ZX operation">
+                  expandRRule(&quot;20240131T091527&quot;,
+                  &quot;FREQ=SECONDLY;BYSECOND=10;BYSETPOS=2&quot;, 12)
+                </td>
+                <td data-label="Result">Expected [] · observed []</td>
               </tr>
             </tbody>
           </table>

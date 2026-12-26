@@ -12,6 +12,9 @@ import sys
 import tempfile
 from zoneinfo import ZoneInfo, TZPATH
 
+from comparisons import ORACLES, references, precise
+
+import recurrences
 import dateutil
 from dateutil import rrule
 from dateutil.relativedelta import relativedelta
@@ -58,15 +61,43 @@ def civil():
         ("1999-12-31", "days", 1),
         ("1969-12-31", "days", 1),
     ]
+    shifts += [(iso, unit, 0) for iso, _, _ in shifts for unit in ("start", "end")]
     js = json.loads(
-        command("node", HERE / "references.cjs", sys.argv[1], stdin=json.dumps(shifts))[0]
+        command("node", HERE / "references.cjs", sys.argv[1], stdin=json.dumps(shifts))[
+            0
+        ]
     )
     for (iso, unit, n), refs in zip(shifts, js, strict=True):
         d = dt.date.fromisoformat(iso)
+        if unit in ("start", "end"):
+            last = unit == "end"
+            refs["dateutil"] = (d + relativedelta(day=31 if last else 1)).strftime(
+                "%Y%m%d"
+            )
+            pd = pendulum.date(d.year, d.month, d.day)
+            refs["pendulum"] = (
+                pd.end_of("month") if last else pd.start_of("month")
+            ).format("YYYYMMDD")
+            day = f"t.zx_time_last_day({d.year},{d.month})" if last else "1"
+            for key, value in refs.items():
+                case(
+                    key,
+                    f"{iso} month {unit}",
+                    f"civil.addDays({d:%Y%m%d}, {day} - {d.day})",
+                    value,
+                )
+            continue
         refs["dateutil"] = (d + relativedelta(**{unit: n})).strftime("%Y%m%d")
-        refs["pendulum"] = pendulum.date(d.year, d.month, d.day).add(**{unit: n}).format("YYYYMMDD")
+        refs["pendulum"] = (
+            pendulum.date(d.year, d.month, d.day).add(**{unit: n}).format("YYYYMMDD")
+        )
         for key, value in refs.items():
-            case(key, f"{iso} {n:+} {unit}", f"civil.add{unit.title()}({d:%Y%m%d}, {n})", value)
+            case(
+                key,
+                f"{iso} {n:+} {unit}",
+                f"civil.add{unit.title()}({d:%Y%m%d}, {n})",
+                value,
+            )
     for year in (
         1,
         400,
@@ -102,7 +133,10 @@ def civil():
                 y * 1000 + w * 10 + dow,
             )
             case(
-                "gregorian", "Days from epoch " + str(d), f"t.zx_time_day_ordinal({code})", ordinal
+                "gregorian",
+                "Days from epoch " + str(d),
+                f"t.zx_time_day_ordinal({code})",
+                ordinal,
             )
             case(
                 "gregorian",
@@ -186,7 +220,9 @@ def stamps():
         "2038-01-19T03:14:08Z",
         "2025-12-31T23:59:59.123456789+14:00",
     ]:
-        value = (dt.datetime.fromisoformat(stamp.upper()) - epoch) // dt.timedelta(milliseconds=1)
+        value = (dt.datetime.fromisoformat(stamp.upper()) - epoch) // dt.timedelta(
+            milliseconds=1
+        )
         case("rfc3339", stamp, f't.zx_time_parse_rfc3339("{stamp}")', value)
     for stamp in [
         "",
@@ -198,12 +234,21 @@ def stamps():
         "2024-01-01T24:00:00Z",
         "2024-01-01T00:00:00Z!",
     ]:
-        case("rfc3339", "Reject " + repr(stamp), f't.zx_time_parse_rfc3339("{stamp}")', "NaN")
+        case(
+            "rfc3339",
+            "Reject " + repr(stamp),
+            f't.zx_time_parse_rfc3339("{stamp}")',
+            "NaN",
+        )
 
 
 def zones():
     for name, walls in {
-        "America/New_York": ["2024-03-10T02:30", "2024-11-03T01:30", "2024-07-01T12:00"],
+        "America/New_York": [
+            "2024-03-10T02:30",
+            "2024-11-03T01:30",
+            "2024-07-01T12:00",
+        ],
         "Australia/Lord_Howe": ["2024-04-07T01:45", "2024-10-06T02:15"],
         "Asia/Kathmandu": ["2024-02-29T06:00"],
         "Pacific/Apia": ["2011-12-30T12:00"],
@@ -214,7 +259,10 @@ def zones():
             local = dt.datetime.fromisoformat(wall)
             for fold in (0, 1):
                 instant = local.replace(tzinfo=zone, fold=fold).timestamp()
-                valid = dt.datetime.fromtimestamp(instant, zone).replace(tzinfo=None) == local
+                valid = (
+                    dt.datetime.fromtimestamp(instant, zone).replace(tzinfo=None)
+                    == local
+                )
                 case(
                     "zoneinfo",
                     f"{name} {wall} fold {fold}",
@@ -224,7 +272,7 @@ def zones():
                 )
 
 
-def measure():
+def measure(versions):
     results = {}
     for zone, rows in ROWS.items():
         expressions = list(dict.fromkeys(row[2] for row in rows))
@@ -240,13 +288,22 @@ def measure():
                     + "}\n"
                 )
                 calls.append(f"part{i}();")
-            entry.write_text(source + "export function main() {" + "".join(calls) + "}\n")
+            entry.write_text(
+                source + "export function main() {" + "".join(calls) + "}\n"
+            )
             output = command("./ziran", "run", entry, zone=zone)
         actual = dict(zip(expressions, output, strict=True))
         for key, label, expr, expected in rows:
+            observed = actual[expr]
+            if expr.startswith("t.zx_time_normalize_"):
+                expected, observed = json.dumps(expected), json.dumps(observed)
             results.setdefault(key, []).append(
-                dict(label=label, expression=expr, expected=expected, actual=actual[expr])
+                dict(label=label, expression=expr, expected=expected, actual=observed)
             )
+    recurrences.main()
+    for row in json.loads((HERE / "recurrence-results.json").read_text()):
+        row["label"] += " · " + row["expression"].split('"')[3]
+        results["rfc5545"].append(row)
     clock = "modules/time/tests/clock.ts"
     (marker,) = command("./ziran", "run", clock)
     results["monotonic"] = [
@@ -259,6 +316,10 @@ def measure():
     ]
     sources = [
         HERE / "run.py",
+        HERE / "comparisons.py",
+        HERE / "recurrences.py",
+        MODULE / "recurrence.c",
+        *sorted(p for p in ORACLES.iterdir() if p.is_file()),
         HERE / "references.cjs",
         ROOT / clock,
         *(
@@ -266,6 +327,7 @@ def measure():
             for name in (
                 "civil.c",
                 "time.c",
+                "timestamps.h",
                 "gregorian.h",
                 "zone.h",
                 "clock.c",
@@ -274,15 +336,21 @@ def measure():
             )
         ),
     ]
-    inputs = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
+    inputs = {
+        str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in sources
+    }
     report = dict(
         tzdata=TZDATA,
         python=platform.python_version(),
         node=command("node", "--version")[0],
         inputs=inputs,
+        engines=versions,
         results=results,
     )
-    (HERE / "results.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+    (HERE / "results.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+    )
     errors = 0
     for key, rows in results.items():
         failed = [r for r in rows if r["actual"] != r["expected"]]
@@ -293,7 +361,11 @@ def measure():
 
 
 if __name__ == "__main__":
-    if (platform.python_version(), dateutil.__version__.split("+")[0], version("pendulum")) != (
+    if (
+        platform.python_version(),
+        dateutil.__version__.split("+")[0],
+        version("pendulum"),
+    ) != (
         "3.13.5",
         "2.9.0",
         "3.1.0",
@@ -304,4 +376,5 @@ if __name__ == "__main__":
     civil()
     stamps()
     zones()
-    measure()
+    precise(case)
+    measure(references(command, case))

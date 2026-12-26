@@ -1,0 +1,12 @@
+[package]
+name = "calendar-reference"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "calendar-reference"
+path = "chrono.rs"
+
+[dependencies]
+chrono = { version = "=0.4.42", default-features = false, features = ["std"] }

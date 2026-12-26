@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="CPython 3.13.5 · cases" />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/unix-time" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>Unix time and 2038 coverage · Ziran</title>
+    <script src="../assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=bed2cb050e1c" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=7db1172ab6d8"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="../ui.html">UI gallery</a>
+              <a href="../showcase.html">Showcase</a>
+              <a href="../coverage.html" aria-current="page">Coverage</a>
+              <a href="../zx.html">Specification</a>
+            </div>
+          </details>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/yaml">YAML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/kotlin">Kotlin</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section>
+        <div class="suite-overview">
+          <div>
+            <h1>Unix time and 2038</h1>
+            <p><strong>34 / 34 passed</strong> · 0 failing · 0 untested</p>
+            <p>
+              UTC text to Unix milliseconds and back across the epoch and signed and
+              unsigned 32-bit boundaries. Counts cover only these ZX behavior cases on
+              Linux.
+            </p>
+            <nav class="report-links">
+              <a href="/coverage#time">Dates &amp; time</a>
+              <a href="https://docs.python.org/3.13/library/datetime.html"
+                >CPython 3.13.5 · cases</a
+              ><a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/dates"
+                >Test evidence</a
+              >
+            </nav>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="unix-time-diagram-title"
+          >
+            <title id="unix-time-diagram-title">
+              Unix time and 2038 · 34 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+        </div>
+        <h2 id="unix-time-pass">Passed · 34</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Case</th>
+                <th scope="col">ZX operation</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">1582-10-15T00:00:00Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;1582-10-15T00:00:00Z&quot;) / 1000
+                </td>
+                <td data-label="Result">
+                  Expected -12219292800 · observed -12219292800
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at -12219292800</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(-12219292800000)</td>
+                <td data-label="Result">
+                  Expected 1582-10-15T00:00:00Z · observed 1582-10-15T00:00:00Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1900-02-28T00:00:00Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;1900-02-28T00:00:00Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected -2203977600 · observed -2203977600</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at -2203977600</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(-2203977600000)</td>
+                <td data-label="Result">
+                  Expected 1900-02-28T00:00:00Z · observed 1900-02-28T00:00:00Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1901-12-13T20:45:51Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;1901-12-13T20:45:51Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected -2147483649 · observed -2147483649</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at -2147483649</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(-2147483649000)</td>
+                <td data-label="Result">
+                  Expected 1901-12-13T20:45:51Z · observed 1901-12-13T20:45:51Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1901-12-13T20:45:52Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;1901-12-13T20:45:52Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected -2147483648 · observed -2147483648</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at -2147483648</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(-2147483648000)</td>
+                <td data-label="Result">
+                  Expected 1901-12-13T20:45:52Z · observed 1901-12-13T20:45:52Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1969-12-30T23:59:59Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;1969-12-30T23:59:59Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected -86401 · observed -86401</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at -86401</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(-86401000)</td>
+                <td data-label="Result">
+                  Expected 1969-12-30T23:59:59Z · observed 1969-12-30T23:59:59Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1969-12-31T23:59:59Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;1969-12-31T23:59:59Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected -1 · observed -1</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at -1</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(-1000)</td>
+                <td data-label="Result">
+                  Expected 1969-12-31T23:59:59Z · observed 1969-12-31T23:59:59Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1970-01-01T00:00:00Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;1970-01-01T00:00:00Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected 0 · observed 0</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at 0</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(0)</td>
+                <td data-label="Result">
+                  Expected 1970-01-01T00:00:00Z · observed 1970-01-01T00:00:00Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">1970-01-01T00:00:01Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;1970-01-01T00:00:01Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected 1 · observed 1</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at 1</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(1000)</td>
+                <td data-label="Result">
+                  Expected 1970-01-01T00:00:01Z · observed 1970-01-01T00:00:01Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2000-02-29T00:00:00Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;2000-02-29T00:00:00Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected 951782400 · observed 951782400</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at 951782400</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(951782400000)</td>
+                <td data-label="Result">
+                  Expected 2000-02-29T00:00:00Z · observed 2000-02-29T00:00:00Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2021-01-01T00:00:00Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;2021-01-01T00:00:00Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected 1609459200 · observed 1609459200</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at 1609459200</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(1609459200000)</td>
+                <td data-label="Result">
+                  Expected 2021-01-01T00:00:00Z · observed 2021-01-01T00:00:00Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2024-02-29T00:00:00Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;2024-02-29T00:00:00Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected 1709164800 · observed 1709164800</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at 1709164800</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(1709164800000)</td>
+                <td data-label="Result">
+                  Expected 2024-02-29T00:00:00Z · observed 2024-02-29T00:00:00Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2038-01-19T03:14:07Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;2038-01-19T03:14:07Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected 2147483647 · observed 2147483647</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at 2147483647</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(2147483647000)</td>
+                <td data-label="Result">
+                  Expected 2038-01-19T03:14:07Z · observed 2038-01-19T03:14:07Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2038-01-19T03:14:08Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;2038-01-19T03:14:08Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected 2147483648 · observed 2147483648</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at 2147483648</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(2147483648000)</td>
+                <td data-label="Result">
+                  Expected 2038-01-19T03:14:08Z · observed 2038-01-19T03:14:08Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2038-01-19T03:14:09Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;2038-01-19T03:14:09Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected 2147483649 · observed 2147483649</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at 2147483649</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(2147483649000)</td>
+                <td data-label="Result">
+                  Expected 2038-01-19T03:14:09Z · observed 2038-01-19T03:14:09Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2100-03-01T00:00:00Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;2100-03-01T00:00:00Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected 4107542400 · observed 4107542400</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at 4107542400</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(4107542400000)</td>
+                <td data-label="Result">
+                  Expected 2100-03-01T00:00:00Z · observed 2100-03-01T00:00:00Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">2106-02-07T06:28:16Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;2106-02-07T06:28:16Z&quot;) / 1000
+                </td>
+                <td data-label="Result">Expected 4294967296 · observed 4294967296</td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at 4294967296</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(4294967296000)</td>
+                <td data-label="Result">
+                  Expected 2106-02-07T06:28:16Z · observed 2106-02-07T06:28:16Z
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">9999-12-31T23:59:59Z</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_rfc3339(&quot;9999-12-31T23:59:59Z&quot;) / 1000
+                </td>
+                <td data-label="Result">
+                  Expected 253402300799 · observed 253402300799
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">UTC at 253402300799</th>
+                <td data-label="ZX operation">t.zx_time_format_utc(253402300799000)</td>
+                <td data-label="Result">
+                  Expected 9999-12-31T23:59:59Z · observed 9999-12-31T23:59:59Z
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

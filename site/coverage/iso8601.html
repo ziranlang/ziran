@@ -158,11 +158,12 @@
         <div class="suite-overview">
           <div>
             <h1>ISO 8601</h1>
-            <p><strong>80 / 80 passed</strong> · 0 failing · 0 untested</p>
+            <p><strong>125 / 125 passed</strong> · 0 failing · 0 untested</p>
             <p>
-              ISO week dates and UTC timestamp parsing and formatting at millisecond
-              precision. Includes year boundaries and the 2038 transition. Counts cover
-              only these ZX behavior cases on Linux.
+              Basic and extended ordinal and week dates, calendar dates and UTC
+              timestamp parsing and formatting at millisecond precision. Includes year
+              boundaries and the 2038 transition. Counts cover only these ZX behavior
+              cases on Linux.
             </p>
             <nav class="report-links">
               <a href="/coverage#time">Dates &amp; time</a>
@@ -181,7 +182,7 @@
             aria-labelledby="iso8601-diagram-title"
           >
             <title id="iso8601-diagram-title">
-              ISO 8601 · 80 passed, 0 failing, 0 untested
+              ISO 8601 · 125 passed, 0 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -205,7 +206,7 @@
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
-        <h2 id="iso8601-pass">Passed · 80</h2>
+        <h2 id="iso8601-pass">Passed · 125</h2>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -665,6 +666,321 @@
                 <td data-label="Result">
                   Expected 253402300799999 · observed 253402300799999
                 </td>
+              </tr>
+              <tr>
+                <th scope="row">15821015</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;15821015&quot;)
+                </td>
+                <td data-label="Result">Expected 15821015 · observed 15821015</td>
+              </tr>
+              <tr>
+                <th scope="row">1582-10-15</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;1582-10-15&quot;)
+                </td>
+                <td data-label="Result">Expected 15821015 · observed 15821015</td>
+              </tr>
+              <tr>
+                <th scope="row">1582288</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;1582288&quot;)
+                </td>
+                <td data-label="Result">Expected 15821015 · observed 15821015</td>
+              </tr>
+              <tr>
+                <th scope="row">1582-288</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;1582-288&quot;)
+                </td>
+                <td data-label="Result">Expected 15821015 · observed 15821015</td>
+              </tr>
+              <tr>
+                <th scope="row">1582W415</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;1582W415&quot;)
+                </td>
+                <td data-label="Result">Expected 15821015 · observed 15821015</td>
+              </tr>
+              <tr>
+                <th scope="row">1582-W41-5</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;1582-W41-5&quot;)
+                </td>
+                <td data-label="Result">Expected 15821015 · observed 15821015</td>
+              </tr>
+              <tr>
+                <th scope="row">19000301</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;19000301&quot;)
+                </td>
+                <td data-label="Result">Expected 19000301 · observed 19000301</td>
+              </tr>
+              <tr>
+                <th scope="row">1900-03-01</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;1900-03-01&quot;)
+                </td>
+                <td data-label="Result">Expected 19000301 · observed 19000301</td>
+              </tr>
+              <tr>
+                <th scope="row">1900060</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;1900060&quot;)
+                </td>
+                <td data-label="Result">Expected 19000301 · observed 19000301</td>
+              </tr>
+              <tr>
+                <th scope="row">1900-060</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;1900-060&quot;)
+                </td>
+                <td data-label="Result">Expected 19000301 · observed 19000301</td>
+              </tr>
+              <tr>
+                <th scope="row">1900W094</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;1900W094&quot;)
+                </td>
+                <td data-label="Result">Expected 19000301 · observed 19000301</td>
+              </tr>
+              <tr>
+                <th scope="row">1900-W09-4</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;1900-W09-4&quot;)
+                </td>
+                <td data-label="Result">Expected 19000301 · observed 19000301</td>
+              </tr>
+              <tr>
+                <th scope="row">20000229</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;20000229&quot;)
+                </td>
+                <td data-label="Result">Expected 20000229 · observed 20000229</td>
+              </tr>
+              <tr>
+                <th scope="row">2000-02-29</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2000-02-29&quot;)
+                </td>
+                <td data-label="Result">Expected 20000229 · observed 20000229</td>
+              </tr>
+              <tr>
+                <th scope="row">2000060</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2000060&quot;)
+                </td>
+                <td data-label="Result">Expected 20000229 · observed 20000229</td>
+              </tr>
+              <tr>
+                <th scope="row">2000-060</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2000-060&quot;)
+                </td>
+                <td data-label="Result">Expected 20000229 · observed 20000229</td>
+              </tr>
+              <tr>
+                <th scope="row">2000W092</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2000W092&quot;)
+                </td>
+                <td data-label="Result">Expected 20000229 · observed 20000229</td>
+              </tr>
+              <tr>
+                <th scope="row">2000-W09-2</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2000-W09-2&quot;)
+                </td>
+                <td data-label="Result">Expected 20000229 · observed 20000229</td>
+              </tr>
+              <tr>
+                <th scope="row">20210103</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;20210103&quot;)
+                </td>
+                <td data-label="Result">Expected 20210103 · observed 20210103</td>
+              </tr>
+              <tr>
+                <th scope="row">2021-01-03</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2021-01-03&quot;)
+                </td>
+                <td data-label="Result">Expected 20210103 · observed 20210103</td>
+              </tr>
+              <tr>
+                <th scope="row">2021003</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2021003&quot;)
+                </td>
+                <td data-label="Result">Expected 20210103 · observed 20210103</td>
+              </tr>
+              <tr>
+                <th scope="row">2021-003</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2021-003&quot;)
+                </td>
+                <td data-label="Result">Expected 20210103 · observed 20210103</td>
+              </tr>
+              <tr>
+                <th scope="row">2020W537</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2020W537&quot;)
+                </td>
+                <td data-label="Result">Expected 20210103 · observed 20210103</td>
+              </tr>
+              <tr>
+                <th scope="row">2020-W53-7</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2020-W53-7&quot;)
+                </td>
+                <td data-label="Result">Expected 20210103 · observed 20210103</td>
+              </tr>
+              <tr>
+                <th scope="row">20241230</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;20241230&quot;)
+                </td>
+                <td data-label="Result">Expected 20241230 · observed 20241230</td>
+              </tr>
+              <tr>
+                <th scope="row">2024-12-30</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2024-12-30&quot;)
+                </td>
+                <td data-label="Result">Expected 20241230 · observed 20241230</td>
+              </tr>
+              <tr>
+                <th scope="row">2024365</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2024365&quot;)
+                </td>
+                <td data-label="Result">Expected 20241230 · observed 20241230</td>
+              </tr>
+              <tr>
+                <th scope="row">2024-365</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2024-365&quot;)
+                </td>
+                <td data-label="Result">Expected 20241230 · observed 20241230</td>
+              </tr>
+              <tr>
+                <th scope="row">2025W011</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2025W011&quot;)
+                </td>
+                <td data-label="Result">Expected 20241230 · observed 20241230</td>
+              </tr>
+              <tr>
+                <th scope="row">2025-W01-1</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2025-W01-1&quot;)
+                </td>
+                <td data-label="Result">Expected 20241230 · observed 20241230</td>
+              </tr>
+              <tr>
+                <th scope="row">99991231</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;99991231&quot;)
+                </td>
+                <td data-label="Result">Expected 99991231 · observed 99991231</td>
+              </tr>
+              <tr>
+                <th scope="row">9999-12-31</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;9999-12-31&quot;)
+                </td>
+                <td data-label="Result">Expected 99991231 · observed 99991231</td>
+              </tr>
+              <tr>
+                <th scope="row">9999365</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;9999365&quot;)
+                </td>
+                <td data-label="Result">Expected 99991231 · observed 99991231</td>
+              </tr>
+              <tr>
+                <th scope="row">9999-365</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;9999-365&quot;)
+                </td>
+                <td data-label="Result">Expected 99991231 · observed 99991231</td>
+              </tr>
+              <tr>
+                <th scope="row">9999W525</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;9999W525&quot;)
+                </td>
+                <td data-label="Result">Expected 99991231 · observed 99991231</td>
+              </tr>
+              <tr>
+                <th scope="row">9999-W52-5</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;9999-W52-5&quot;)
+                </td>
+                <td data-label="Result">Expected 99991231 · observed 99991231</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 2021-W53-1</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2021-W53-1&quot;)
+                </td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 2024-W00-1</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2024-W00-1&quot;)
+                </td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 2024-W12-0</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2024-W12-0&quot;)
+                </td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 1900-366</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;1900-366&quot;)
+                </td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 2024-000</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2024-000&quot;)
+                </td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 2023-02-29</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2023-02-29&quot;)
+                </td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 20240012</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;20240012&quot;)
+                </td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 2024-W012</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;2024-W012&quot;)
+                </td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
+              </tr>
+              <tr>
+                <th scope="row">Reject 9999-W52-7</th>
+                <td data-label="ZX operation">
+                  t.zx_time_parse_iso_date(&quot;9999-W52-7&quot;)
+                </td>
+                <td data-label="Result">Expected NaN · observed NaN</td>
               </tr>
             </tbody>
           </table>

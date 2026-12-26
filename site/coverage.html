@@ -406,9 +406,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>91</strong><span>entries</span></div>
+            <div><strong>99</strong><span>entries</span></div>
             <div><strong>11</strong><span>categories</span></div>
-            <div><strong>61</strong><span>references</span></div>
+            <div><strong>65</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -444,11 +444,14 @@
               <option>ECMAScript</option>
               <option>GFM</option>
               <option>Gnumeric</option>
+              <option>Go</option>
               <option>HTML</option>
               <option>IANA TSV</option>
+              <option>ICU</option>
               <option>IEEE 754</option>
               <option>IETF</option>
               <option>ISO</option>
+              <option>Java</option>
               <option>Java SE</option>
               <option>Kotlin 2.2</option>
               <option>LAPACK</option>
@@ -475,6 +478,7 @@
               <option>React</option>
               <option>React DOM</option>
               <option>React Native</option>
+              <option>Rust</option>
               <option>Tcl/Tk</option>
               <option>Test262</option>
               <option>TypeScript</option>
@@ -492,7 +496,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >91 entries</output
+            >99 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -2335,7 +2339,7 @@
         </section>
         <section class="catalog-group" id="time">
           <h2 class="coverage-category">
-            Dates &amp; time<span aria-label="19 entries">19</span>
+            Dates &amp; time<span aria-label="27 entries">27</span>
           </h2>
           <div class="catalog-grid">
             <article
@@ -2422,6 +2426,694 @@
                   href="/core?consumer=python-datetime"
                   title="Runnable examples in six languages"
                   aria-label="datetime examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="c-time-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="C99"
+              data-search="c time.h c99 c99 tc3 §7.23 · glibc 2.41 · cases dates &amp; time c-time"
+            >
+              <div class="card-heading">
+                <h3 id="c-time-card-title">C time.h</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf"
+                  title="reference: C99 · C99 TC3 §7.23 · glibc 2.41 · cases"
+                  aria-label="reference: C99 · C99 TC3 §7.23 · glibc 2.41 · cases"
+                  ><span class="tag-prefix">reference:</span> C99<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="c-time-diagram-title"
+              >
+                <title id="c-time-diagram-title">
+                  C time.h · 51 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="C time.h">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/c-time#c-time-pass">51</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>C99 TC3 §7.23 · glibc 2.41 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/c-time"
+                  aria-label="C time.h details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="C time.h examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="java-time-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Java"
+              data-search="java.time java java 21.0.13.1 · cases dates &amp; time java-time"
+            >
+              <div class="card-heading">
+                <h3 id="java-time-card-title">java.time</h3>
+                <a
+                  class="card-tag"
+                  href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/package-summary.html"
+                  title="reference: Java · Java 21.0.13.1 · cases"
+                  aria-label="reference: Java · Java 21.0.13.1 · cases"
+                  ><span class="tag-prefix">reference:</span> Java<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="java-time-diagram-title"
+              >
+                <title id="java-time-diagram-title">
+                  java.time · 51 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="java.time">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/java-time#java-time-pass">51</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Java 21.0.13.1 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/java-time"
+                  aria-label="java.time details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="java.time examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="go-time-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Go"
+              data-search="go time go go 1.27.4 · cases dates &amp; time go-time"
+            >
+              <div class="card-heading">
+                <h3 id="go-time-card-title">Go time</h3>
+                <a
+                  class="card-tag"
+                  href="https://pkg.go.dev/time@go1.27.4"
+                  title="reference: Go · Go 1.27.4 · cases"
+                  aria-label="reference: Go · Go 1.27.4 · cases"
+                  ><span class="tag-prefix">reference:</span> Go<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="go-time-diagram-title"
+              >
+                <title id="go-time-diagram-title">
+                  Go time · 51 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Go time">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/go-time#go-time-pass">51</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Go 1.27.4 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/go-time"
+                  aria-label="Go time details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="Go time examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="chrono-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Rust"
+              data-search="chrono rust chrono 0.4.42 · cases dates &amp; time chrono"
+            >
+              <div class="card-heading">
+                <h3 id="chrono-card-title">Chrono</h3>
+                <a
+                  class="card-tag"
+                  href="https://docs.rs/chrono/0.4.42/chrono/"
+                  title="reference: Rust · Chrono 0.4.42 · cases"
+                  aria-label="reference: Rust · Chrono 0.4.42 · cases"
+                  ><span class="tag-prefix">reference:</span> Rust<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="chrono-diagram-title"
+              >
+                <title id="chrono-diagram-title">
+                  Chrono · 51 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Chrono">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/chrono#chrono-pass">51</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Chrono 0.4.42 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/chrono"
+                  aria-label="Chrono details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="Chrono examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="julian-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="ICU"
+              data-search="julian calendar icu icu 76.1 · cases dates &amp; time julian"
+            >
+              <div class="card-heading">
+                <h3 id="julian-card-title">Julian calendar</h3>
+                <a
+                  class="card-tag"
+                  href="https://unicode-org.github.io/icu/userguide/datetime/calendar/"
+                  title="reference: ICU · ICU 76.1 · cases"
+                  aria-label="reference: ICU · ICU 76.1 · cases"
+                  ><span class="tag-prefix">reference:</span> ICU<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="julian-diagram-title"
+              >
+                <title id="julian-diagram-title">
+                  Julian calendar · 34 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Julian calendar">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/julian#julian-pass">34</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>ICU 76.1 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/julian"
+                  aria-label="Julian calendar details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="Julian calendar examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="icu-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Unicode"
+              data-search="thai buddhist calendar unicode icu 76.1 · cldr 46.0 · cases dates &amp; time icu"
+            >
+              <div class="card-heading">
+                <h3 id="icu-card-title">Thai Buddhist calendar</h3>
+                <a
+                  class="card-tag"
+                  href="https://unicode-org.github.io/icu/userguide/datetime/calendar/"
+                  title="reference: Unicode · ICU 76.1 · CLDR 46.0 · cases"
+                  aria-label="reference: Unicode · ICU 76.1 · CLDR 46.0 · cases"
+                  ><span class="tag-prefix">reference:</span> Unicode<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="icu-diagram-title"
+              >
+                <title id="icu-diagram-title">
+                  Thai Buddhist calendar · 17 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Thai Buddhist calendar">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/icu#icu-pass">17</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>ICU 76.1 · CLDR 46.0 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/icu"
+                  aria-label="Thai Buddhist calendar details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="Thai Buddhist calendar examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="unix-time-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="Python"
+              data-search="unix time and 2038 python cpython 3.13.5 · cases dates &amp; time unix-time"
+            >
+              <div class="card-heading">
+                <h3 id="unix-time-card-title">Unix time and 2038</h3>
+                <a
+                  class="card-tag"
+                  href="https://docs.python.org/3.13/library/datetime.html"
+                  title="reference: Python · CPython 3.13.5 · cases"
+                  aria-label="reference: Python · CPython 3.13.5 · cases"
+                  ><span class="tag-prefix">reference:</span> Python<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="unix-time-diagram-title"
+              >
+                <title id="unix-time-diagram-title">
+                  Unix time and 2038 · 34 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Unix time and 2038">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/unix-time#unix-time-pass">34</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>CPython 3.13.5 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/unix-time"
+                  aria-label="Unix time and 2038 details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="Unix time and 2038 examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="rfc9557-card"
+              class="standard-card catalog-card"
+              data-category="Dates &amp; time"
+              data-tags="IETF"
+              data-search="annotated timestamps ietf rfc 9557 · cases dates &amp; time rfc9557"
+            >
+              <div class="card-heading">
+                <h3 id="rfc9557-card-title">Annotated timestamps</h3>
+                <a
+                  class="card-tag"
+                  href="https://www.rfc-editor.org/rfc/rfc9557"
+                  title="reference: IETF · RFC 9557 · cases"
+                  aria-label="reference: IETF · RFC 9557 · cases"
+                  ><span class="tag-prefix">reference:</span> IETF<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="rfc9557-diagram-title"
+              >
+                <title id="rfc9557-diagram-title">
+                  Annotated timestamps · 23 passed, 0 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Annotated timestamps">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/rfc9557#rfc9557-pass">23</a></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>RFC 9557 · cases</small
+                ><a
+                  class="card-details"
+                  href="/coverage/rfc9557"
+                  aria-label="Annotated timestamps details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="/core/time"
+                  title="Runnable examples in six languages"
+                  aria-label="Annotated timestamps examples in six languages"
                   >Examples</a
                 >
               </div>
@@ -3017,7 +3709,7 @@
                 aria-labelledby="iso8601-diagram-title"
               >
                 <title id="iso8601-diagram-title">
-                  ISO 8601 · 80 passed, 0 failing, 0 untested
+                  ISO 8601 · 125 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -3045,7 +3737,7 @@
               <ul class="chart-key" aria-label="ISO 8601">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/iso8601#iso8601-pass">80</a></strong
+                    ><a href="/coverage/iso8601#iso8601-pass">125</a></strong
                   >
                 </li>
                 <li>
@@ -3103,7 +3795,7 @@
                 aria-labelledby="rfc3339-diagram-title"
               >
                 <title id="rfc3339-diagram-title">
-                  RFC 3339 · 14 passed, 0 failing, 0 untested
+                  RFC 3339 · 46 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -3131,7 +3823,7 @@
               <ul class="chart-key" aria-label="RFC 3339">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/rfc3339#rfc3339-pass">14</a></strong
+                    ><a href="/coverage/rfc3339#rfc3339-pass">46</a></strong
                   >
                 </li>
                 <li>
@@ -3252,15 +3944,15 @@
               class="standard-card catalog-card"
               data-category="Dates &amp; time"
               data-tags="Ziran"
-              data-search="durations and intervals ziran ziran/time c8a4dc6 · cases dates &amp; time intervals"
+              data-search="durations and intervals ziran ziran/time 5983022 · cases dates &amp; time intervals"
             >
               <div class="card-heading">
                 <h3 id="intervals-card-title">Durations and intervals</h3>
                 <a
                   class="card-tag"
-                  href="https://git.waozi.xyz/ziran/time/src/commit/c8a4dc694c98b1078d6ed5c6e5372a46fb21beac/README.md"
-                  title="reference: Ziran · ziran/time c8a4dc6 · cases"
-                  aria-label="reference: Ziran · ziran/time c8a4dc6 · cases"
+                  href="https://git.waozi.xyz/ziran/time/src/commit/5983022360b7a564bc539d33aac85aea2ab2fc7c/README.md"
+                  title="reference: Ziran · ziran/time 5983022 · cases"
+                  aria-label="reference: Ziran · ziran/time 5983022 · cases"
                   ><span class="tag-prefix">reference:</span> Ziran<span
                     class="tag-arrow"
                     aria-hidden="true"
@@ -3318,7 +4010,7 @@
                 </li>
               </ul>
               <div class="card-actions">
-                <small>ziran/time c8a4dc6 · cases</small
+                <small>ziran/time 5983022 · cases</small
                 ><a
                   class="card-details"
                   href="/coverage/intervals"
@@ -3447,7 +4139,7 @@
                 aria-labelledby="date-fns-diagram-title"
               >
                 <title id="date-fns-diagram-title">
-                  date-fns · 10 passed, 0 failing, 0 untested
+                  date-fns · 30 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -3475,7 +4167,7 @@
               <ul class="chart-key" aria-label="date-fns">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/date-fns#date-fns-pass">10</a></strong
+                    ><a href="/coverage/date-fns#date-fns-pass">30</a></strong
                   >
                 </li>
                 <li>
@@ -3533,7 +4225,7 @@
                 aria-labelledby="dayjs-diagram-title"
               >
                 <title id="dayjs-diagram-title">
-                  Day.js · 10 passed, 0 failing, 0 untested
+                  Day.js · 30 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -3561,7 +4253,7 @@
               <ul class="chart-key" aria-label="Day.js">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/dayjs#dayjs-pass">10</a></strong
+                    ><a href="/coverage/dayjs#dayjs-pass">30</a></strong
                   >
                 </li>
                 <li>
@@ -3619,7 +4311,7 @@
                 aria-labelledby="luxon-diagram-title"
               >
                 <title id="luxon-diagram-title">
-                  Luxon · 10 passed, 0 failing, 0 untested
+                  Luxon · 30 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -3647,7 +4339,7 @@
               <ul class="chart-key" aria-label="Luxon">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/luxon#luxon-pass">10</a></strong
+                    ><a href="/coverage/luxon#luxon-pass">30</a></strong
                   >
                 </li>
                 <li>
@@ -3705,7 +4397,7 @@
                 aria-labelledby="dateutil-diagram-title"
               >
                 <title id="dateutil-diagram-title">
-                  python-dateutil · 10 passed, 0 failing, 0 untested
+                  python-dateutil · 30 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -3733,7 +4425,7 @@
               <ul class="chart-key" aria-label="python-dateutil">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/dateutil#dateutil-pass">10</a></strong
+                    ><a href="/coverage/dateutil#dateutil-pass">30</a></strong
                   >
                 </li>
                 <li>
@@ -3791,7 +4483,7 @@
                 aria-labelledby="pendulum-diagram-title"
               >
                 <title id="pendulum-diagram-title">
-                  Pendulum · 10 passed, 0 failing, 0 untested
+                  Pendulum · 30 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -3819,7 +4511,7 @@
               <ul class="chart-key" aria-label="Pendulum">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/pendulum#pendulum-pass">10</a></strong
+                    ><a href="/coverage/pendulum#pendulum-pass">30</a></strong
                   >
                 </li>
                 <li>
@@ -3877,7 +4569,7 @@
                 aria-labelledby="rfc5545-diagram-title"
               >
                 <title id="rfc5545-diagram-title">
-                  iCalendar recurrence · 40 passed, 0 failing, 0 untested
+                  iCalendar recurrence · 95 passed, 0 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -3905,7 +4597,7 @@
               <ul class="chart-key" aria-label="iCalendar recurrence">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/rfc5545#rfc5545-pass">40</a></strong
+                    ><a href="/coverage/rfc5545#rfc5545-pass">95</a></strong
                   >
                 </li>
                 <li>

@@ -3,16 +3,32 @@
   "python": "3.13.5",
   "node": "v22.24.0",
   "inputs": {
-    "tests/coverage/dates/run.py": "89045b42d71557cbe6c8b46fbfd3911b72e400ea0aaf92325751dc89cef396b3",
-    "tests/coverage/dates/references.cjs": "1ddf237bb5a6a59e6cf76f11589fa44af36e5e94b45992817b352d94394c8843",
+    "tests/coverage/dates/run.py": "ddfb57337c257dc6fe14eded74b7224acdac193bf2e1a54d85ddb894070f8ca8",
+    "tests/coverage/dates/comparisons.py": "4b47564904480592230efcf41f8906d64ce8368191e4e9e18a1a6434026865a4",
+    "tests/coverage/dates/recurrences.py": "0fece5505470ef3cee586afe34cd76abe23e21716dbe6f9e82916f29834b74f7",
+    "modules/time/recurrence.c": "c42366b7a7df076c0a386a6f9a23bab724ae24399a0950a49111d83044928f36",
+    "tests/coverage/dates/oracles/Cargo.lock": "2928ca0e015049a15ee9a9ad5cc7c938598626c5f9d8e2e2aa35ef0cb59f1ee3",
+    "tests/coverage/dates/oracles/Cargo.toml": "0ce1fee5ac7163b2cae88211c2d7725c207476f4756c20fce88ec683089fd21c",
+    "tests/coverage/dates/oracles/Dates.java": "390270d8609277756e78663ce6af23198343953d077faf65c2569156627c0e55",
+    "tests/coverage/dates/oracles/chrono.rs": "b59d4dc23940ac8e46e6510ca254c54301452978449e68f284c3b37d788ee905",
+    "tests/coverage/dates/oracles/dates.c": "25aeccf8b74851174bde9f792d5a6a0131b7de2d053d3f1c64bd7b079582f523",
+    "tests/coverage/dates/oracles/dates.go": "424d406e4d05d9bd65478d1358c1e09a935a1980e20e1fa06e29adfca2b55efb",
+    "tests/coverage/dates/oracles/icu.c": "1a0f0932f8b72a3f10969d92fb6dd5858087c0f6d912ea8e853c5014f64cf167",
+    "tests/coverage/dates/references.cjs": "ed7391b7c966305b7a26c838d2859330ae1cc5c6fec1dd5803363034b813a35c",
     "modules/time/tests/clock.ts": "dcccac84b7f70216c6da917ccb9ecfeeb589063808e36533964ce52e805ccbc0",
-    "modules/time/civil.c": "b12e5fbabdfcd11526d65605aafad9845f4c586db2962e0cb5a54f4dfa2750b0",
-    "modules/time/time.c": "49c801a8913dc286a9e0c28e2f28032112b42e1a5af33cc1316a6860f14521eb",
+    "modules/time/civil.c": "28a1b148817285f5dbc0bdae9d1e74f11e246b1ebb9f77e0908f3ab0b26bd903",
+    "modules/time/time.c": "401af91610d78c931bb690c4b4d0cc04c705136e782defd4b0b001ad7b911598",
+    "modules/time/timestamps.h": "a9ebd44561d4d411f0f24d0bd318c978d4299516f687eb2ab5f385108676a58e",
     "modules/time/gregorian.h": "ca9069ad3cfdd1a4cd058df9a35392fbada923d82bfce4581ccc2cb4f7c2d93b",
     "modules/time/zone.h": "8f0485e7499838af709316ac54acce4098a73c228ee0b2670885ba46c6cfc478",
     "modules/time/clock.c": "ff52d8e6226273c64a2d39958a65d8246b4849c87cf8e4a13dc9349a5905658f",
     "modules/time/clock-host.c": "18c9467ab0cf1d8850b80b743cfa20be71bc155572338d32d7a8727326df701b",
     "modules/time/clock-host.h": "6bc94a1f20251925f97508cc7a80399da6cda265d718a68dbc249b2c1b4ec3c8"
+  },
+  "engines": {
+    "go-time": "go1.27.4",
+    "java-time": "21.0.13.1",
+    "c-time": "glibc 2.41"
   },
   "results": {
     "date-fns": [
@@ -75,6 +91,126 @@
         "expression": "civil.addDays(19691231, 1)",
         "expected": "19700101",
         "actual": "19700101"
+      },
+      {
+        "label": "2024-01-31 month start",
+        "expression": "civil.addDays(20240131, 1 - 31)",
+        "expected": "20240101",
+        "actual": "20240101"
+      },
+      {
+        "label": "2024-01-31 month end",
+        "expression": "civil.addDays(20240131, t.zx_time_last_day(2024,1) - 31)",
+        "expected": "20240131",
+        "actual": "20240131"
+      },
+      {
+        "label": "2023-01-31 month start",
+        "expression": "civil.addDays(20230131, 1 - 31)",
+        "expected": "20230101",
+        "actual": "20230101"
+      },
+      {
+        "label": "2023-01-31 month end",
+        "expression": "civil.addDays(20230131, t.zx_time_last_day(2023,1) - 31)",
+        "expected": "20230131",
+        "actual": "20230131"
+      },
+      {
+        "label": "2024-02-29 month start",
+        "expression": "civil.addDays(20240229, 1 - 29)",
+        "expected": "20240201",
+        "actual": "20240201"
+      },
+      {
+        "label": "2024-02-29 month end",
+        "expression": "civil.addDays(20240229, t.zx_time_last_day(2024,2) - 29)",
+        "expected": "20240229",
+        "actual": "20240229"
+      },
+      {
+        "label": "2024-03-31 month start",
+        "expression": "civil.addDays(20240331, 1 - 31)",
+        "expected": "20240301",
+        "actual": "20240301"
+      },
+      {
+        "label": "2024-03-31 month end",
+        "expression": "civil.addDays(20240331, t.zx_time_last_day(2024,3) - 31)",
+        "expected": "20240331",
+        "actual": "20240331"
+      },
+      {
+        "label": "2024-11-30 month start",
+        "expression": "civil.addDays(20241130, 1 - 30)",
+        "expected": "20241101",
+        "actual": "20241101"
+      },
+      {
+        "label": "2024-11-30 month end",
+        "expression": "civil.addDays(20241130, t.zx_time_last_day(2024,11) - 30)",
+        "expected": "20241130",
+        "actual": "20241130"
+      },
+      {
+        "label": "2000-03-01 month start",
+        "expression": "civil.addDays(20000301, 1 - 1)",
+        "expected": "20000301",
+        "actual": "20000301"
+      },
+      {
+        "label": "2000-03-01 month end",
+        "expression": "civil.addDays(20000301, t.zx_time_last_day(2000,3) - 1)",
+        "expected": "20000331",
+        "actual": "20000331"
+      },
+      {
+        "label": "1900-02-28 month start",
+        "expression": "civil.addDays(19000228, 1 - 28)",
+        "expected": "19000201",
+        "actual": "19000201"
+      },
+      {
+        "label": "1900-02-28 month end",
+        "expression": "civil.addDays(19000228, t.zx_time_last_day(1900,2) - 28)",
+        "expected": "19000228",
+        "actual": "19000228"
+      },
+      {
+        "label": "2100-02-28 month start",
+        "expression": "civil.addDays(21000228, 1 - 28)",
+        "expected": "21000201",
+        "actual": "21000201"
+      },
+      {
+        "label": "2100-02-28 month end",
+        "expression": "civil.addDays(21000228, t.zx_time_last_day(2100,2) - 28)",
+        "expected": "21000228",
+        "actual": "21000228"
+      },
+      {
+        "label": "1999-12-31 month start",
+        "expression": "civil.addDays(19991231, 1 - 31)",
+        "expected": "19991201",
+        "actual": "19991201"
+      },
+      {
+        "label": "1999-12-31 month end",
+        "expression": "civil.addDays(19991231, t.zx_time_last_day(1999,12) - 31)",
+        "expected": "19991231",
+        "actual": "19991231"
+      },
+      {
+        "label": "1969-12-31 month start",
+        "expression": "civil.addDays(19691231, 1 - 31)",
+        "expected": "19691201",
+        "actual": "19691201"
+      },
+      {
+        "label": "1969-12-31 month end",
+        "expression": "civil.addDays(19691231, t.zx_time_last_day(1969,12) - 31)",
+        "expected": "19691231",
+        "actual": "19691231"
       }
     ],
     "dayjs": [
@@ -137,6 +273,126 @@
         "expression": "civil.addDays(19691231, 1)",
         "expected": "19700101",
         "actual": "19700101"
+      },
+      {
+        "label": "2024-01-31 month start",
+        "expression": "civil.addDays(20240131, 1 - 31)",
+        "expected": "20240101",
+        "actual": "20240101"
+      },
+      {
+        "label": "2024-01-31 month end",
+        "expression": "civil.addDays(20240131, t.zx_time_last_day(2024,1) - 31)",
+        "expected": "20240131",
+        "actual": "20240131"
+      },
+      {
+        "label": "2023-01-31 month start",
+        "expression": "civil.addDays(20230131, 1 - 31)",
+        "expected": "20230101",
+        "actual": "20230101"
+      },
+      {
+        "label": "2023-01-31 month end",
+        "expression": "civil.addDays(20230131, t.zx_time_last_day(2023,1) - 31)",
+        "expected": "20230131",
+        "actual": "20230131"
+      },
+      {
+        "label": "2024-02-29 month start",
+        "expression": "civil.addDays(20240229, 1 - 29)",
+        "expected": "20240201",
+        "actual": "20240201"
+      },
+      {
+        "label": "2024-02-29 month end",
+        "expression": "civil.addDays(20240229, t.zx_time_last_day(2024,2) - 29)",
+        "expected": "20240229",
+        "actual": "20240229"
+      },
+      {
+        "label": "2024-03-31 month start",
+        "expression": "civil.addDays(20240331, 1 - 31)",
+        "expected": "20240301",
+        "actual": "20240301"
+      },
+      {
+        "label": "2024-03-31 month end",
+        "expression": "civil.addDays(20240331, t.zx_time_last_day(2024,3) - 31)",
+        "expected": "20240331",
+        "actual": "20240331"
+      },
+      {
+        "label": "2024-11-30 month start",
+        "expression": "civil.addDays(20241130, 1 - 30)",
+        "expected": "20241101",
+        "actual": "20241101"
+      },
+      {
+        "label": "2024-11-30 month end",
+        "expression": "civil.addDays(20241130, t.zx_time_last_day(2024,11) - 30)",
+        "expected": "20241130",
+        "actual": "20241130"
+      },
+      {
+        "label": "2000-03-01 month start",
+        "expression": "civil.addDays(20000301, 1 - 1)",
+        "expected": "20000301",
+        "actual": "20000301"
+      },
+      {
+        "label": "2000-03-01 month end",
+        "expression": "civil.addDays(20000301, t.zx_time_last_day(2000,3) - 1)",
+        "expected": "20000331",
+        "actual": "20000331"
+      },
+      {
+        "label": "1900-02-28 month start",
+        "expression": "civil.addDays(19000228, 1 - 28)",
+        "expected": "19000201",
+        "actual": "19000201"
+      },
+      {
+        "label": "1900-02-28 month end",
+        "expression": "civil.addDays(19000228, t.zx_time_last_day(1900,2) - 28)",
+        "expected": "19000228",
+        "actual": "19000228"
+      },
+      {
+        "label": "2100-02-28 month start",
+        "expression": "civil.addDays(21000228, 1 - 28)",
+        "expected": "21000201",
+        "actual": "21000201"
+      },
+      {
+        "label": "2100-02-28 month end",
+        "expression": "civil.addDays(21000228, t.zx_time_last_day(2100,2) - 28)",
+        "expected": "21000228",
+        "actual": "21000228"
+      },
+      {
+        "label": "1999-12-31 month start",
+        "expression": "civil.addDays(19991231, 1 - 31)",
+        "expected": "19991201",
+        "actual": "19991201"
+      },
+      {
+        "label": "1999-12-31 month end",
+        "expression": "civil.addDays(19991231, t.zx_time_last_day(1999,12) - 31)",
+        "expected": "19991231",
+        "actual": "19991231"
+      },
+      {
+        "label": "1969-12-31 month start",
+        "expression": "civil.addDays(19691231, 1 - 31)",
+        "expected": "19691201",
+        "actual": "19691201"
+      },
+      {
+        "label": "1969-12-31 month end",
+        "expression": "civil.addDays(19691231, t.zx_time_last_day(1969,12) - 31)",
+        "expected": "19691231",
+        "actual": "19691231"
       }
     ],
     "luxon": [
@@ -199,6 +455,126 @@
         "expression": "civil.addDays(19691231, 1)",
         "expected": "19700101",
         "actual": "19700101"
+      },
+      {
+        "label": "2024-01-31 month start",
+        "expression": "civil.addDays(20240131, 1 - 31)",
+        "expected": "20240101",
+        "actual": "20240101"
+      },
+      {
+        "label": "2024-01-31 month end",
+        "expression": "civil.addDays(20240131, t.zx_time_last_day(2024,1) - 31)",
+        "expected": "20240131",
+        "actual": "20240131"
+      },
+      {
+        "label": "2023-01-31 month start",
+        "expression": "civil.addDays(20230131, 1 - 31)",
+        "expected": "20230101",
+        "actual": "20230101"
+      },
+      {
+        "label": "2023-01-31 month end",
+        "expression": "civil.addDays(20230131, t.zx_time_last_day(2023,1) - 31)",
+        "expected": "20230131",
+        "actual": "20230131"
+      },
+      {
+        "label": "2024-02-29 month start",
+        "expression": "civil.addDays(20240229, 1 - 29)",
+        "expected": "20240201",
+        "actual": "20240201"
+      },
+      {
+        "label": "2024-02-29 month end",
+        "expression": "civil.addDays(20240229, t.zx_time_last_day(2024,2) - 29)",
+        "expected": "20240229",
+        "actual": "20240229"
+      },
+      {
+        "label": "2024-03-31 month start",
+        "expression": "civil.addDays(20240331, 1 - 31)",
+        "expected": "20240301",
+        "actual": "20240301"
+      },
+      {
+        "label": "2024-03-31 month end",
+        "expression": "civil.addDays(20240331, t.zx_time_last_day(2024,3) - 31)",
+        "expected": "20240331",
+        "actual": "20240331"
+      },
+      {
+        "label": "2024-11-30 month start",
+        "expression": "civil.addDays(20241130, 1 - 30)",
+        "expected": "20241101",
+        "actual": "20241101"
+      },
+      {
+        "label": "2024-11-30 month end",
+        "expression": "civil.addDays(20241130, t.zx_time_last_day(2024,11) - 30)",
+        "expected": "20241130",
+        "actual": "20241130"
+      },
+      {
+        "label": "2000-03-01 month start",
+        "expression": "civil.addDays(20000301, 1 - 1)",
+        "expected": "20000301",
+        "actual": "20000301"
+      },
+      {
+        "label": "2000-03-01 month end",
+        "expression": "civil.addDays(20000301, t.zx_time_last_day(2000,3) - 1)",
+        "expected": "20000331",
+        "actual": "20000331"
+      },
+      {
+        "label": "1900-02-28 month start",
+        "expression": "civil.addDays(19000228, 1 - 28)",
+        "expected": "19000201",
+        "actual": "19000201"
+      },
+      {
+        "label": "1900-02-28 month end",
+        "expression": "civil.addDays(19000228, t.zx_time_last_day(1900,2) - 28)",
+        "expected": "19000228",
+        "actual": "19000228"
+      },
+      {
+        "label": "2100-02-28 month start",
+        "expression": "civil.addDays(21000228, 1 - 28)",
+        "expected": "21000201",
+        "actual": "21000201"
+      },
+      {
+        "label": "2100-02-28 month end",
+        "expression": "civil.addDays(21000228, t.zx_time_last_day(2100,2) - 28)",
+        "expected": "21000228",
+        "actual": "21000228"
+      },
+      {
+        "label": "1999-12-31 month start",
+        "expression": "civil.addDays(19991231, 1 - 31)",
+        "expected": "19991201",
+        "actual": "19991201"
+      },
+      {
+        "label": "1999-12-31 month end",
+        "expression": "civil.addDays(19991231, t.zx_time_last_day(1999,12) - 31)",
+        "expected": "19991231",
+        "actual": "19991231"
+      },
+      {
+        "label": "1969-12-31 month start",
+        "expression": "civil.addDays(19691231, 1 - 31)",
+        "expected": "19691201",
+        "actual": "19691201"
+      },
+      {
+        "label": "1969-12-31 month end",
+        "expression": "civil.addDays(19691231, t.zx_time_last_day(1969,12) - 31)",
+        "expected": "19691231",
+        "actual": "19691231"
       }
     ],
     "dateutil": [
@@ -261,6 +637,126 @@
         "expression": "civil.addDays(19691231, 1)",
         "expected": "19700101",
         "actual": "19700101"
+      },
+      {
+        "label": "2024-01-31 month start",
+        "expression": "civil.addDays(20240131, 1 - 31)",
+        "expected": "20240101",
+        "actual": "20240101"
+      },
+      {
+        "label": "2024-01-31 month end",
+        "expression": "civil.addDays(20240131, t.zx_time_last_day(2024,1) - 31)",
+        "expected": "20240131",
+        "actual": "20240131"
+      },
+      {
+        "label": "2023-01-31 month start",
+        "expression": "civil.addDays(20230131, 1 - 31)",
+        "expected": "20230101",
+        "actual": "20230101"
+      },
+      {
+        "label": "2023-01-31 month end",
+        "expression": "civil.addDays(20230131, t.zx_time_last_day(2023,1) - 31)",
+        "expected": "20230131",
+        "actual": "20230131"
+      },
+      {
+        "label": "2024-02-29 month start",
+        "expression": "civil.addDays(20240229, 1 - 29)",
+        "expected": "20240201",
+        "actual": "20240201"
+      },
+      {
+        "label": "2024-02-29 month end",
+        "expression": "civil.addDays(20240229, t.zx_time_last_day(2024,2) - 29)",
+        "expected": "20240229",
+        "actual": "20240229"
+      },
+      {
+        "label": "2024-03-31 month start",
+        "expression": "civil.addDays(20240331, 1 - 31)",
+        "expected": "20240301",
+        "actual": "20240301"
+      },
+      {
+        "label": "2024-03-31 month end",
+        "expression": "civil.addDays(20240331, t.zx_time_last_day(2024,3) - 31)",
+        "expected": "20240331",
+        "actual": "20240331"
+      },
+      {
+        "label": "2024-11-30 month start",
+        "expression": "civil.addDays(20241130, 1 - 30)",
+        "expected": "20241101",
+        "actual": "20241101"
+      },
+      {
+        "label": "2024-11-30 month end",
+        "expression": "civil.addDays(20241130, t.zx_time_last_day(2024,11) - 30)",
+        "expected": "20241130",
+        "actual": "20241130"
+      },
+      {
+        "label": "2000-03-01 month start",
+        "expression": "civil.addDays(20000301, 1 - 1)",
+        "expected": "20000301",
+        "actual": "20000301"
+      },
+      {
+        "label": "2000-03-01 month end",
+        "expression": "civil.addDays(20000301, t.zx_time_last_day(2000,3) - 1)",
+        "expected": "20000331",
+        "actual": "20000331"
+      },
+      {
+        "label": "1900-02-28 month start",
+        "expression": "civil.addDays(19000228, 1 - 28)",
+        "expected": "19000201",
+        "actual": "19000201"
+      },
+      {
+        "label": "1900-02-28 month end",
+        "expression": "civil.addDays(19000228, t.zx_time_last_day(1900,2) - 28)",
+        "expected": "19000228",
+        "actual": "19000228"
+      },
+      {
+        "label": "2100-02-28 month start",
+        "expression": "civil.addDays(21000228, 1 - 28)",
+        "expected": "21000201",
+        "actual": "21000201"
+      },
+      {
+        "label": "2100-02-28 month end",
+        "expression": "civil.addDays(21000228, t.zx_time_last_day(2100,2) - 28)",
+        "expected": "21000228",
+        "actual": "21000228"
+      },
+      {
+        "label": "1999-12-31 month start",
+        "expression": "civil.addDays(19991231, 1 - 31)",
+        "expected": "19991201",
+        "actual": "19991201"
+      },
+      {
+        "label": "1999-12-31 month end",
+        "expression": "civil.addDays(19991231, t.zx_time_last_day(1999,12) - 31)",
+        "expected": "19991231",
+        "actual": "19991231"
+      },
+      {
+        "label": "1969-12-31 month start",
+        "expression": "civil.addDays(19691231, 1 - 31)",
+        "expected": "19691201",
+        "actual": "19691201"
+      },
+      {
+        "label": "1969-12-31 month end",
+        "expression": "civil.addDays(19691231, t.zx_time_last_day(1969,12) - 31)",
+        "expected": "19691231",
+        "actual": "19691231"
       }
     ],
     "pendulum": [
@@ -323,6 +819,126 @@
         "expression": "civil.addDays(19691231, 1)",
         "expected": "19700101",
         "actual": "19700101"
+      },
+      {
+        "label": "2024-01-31 month start",
+        "expression": "civil.addDays(20240131, 1 - 31)",
+        "expected": "20240101",
+        "actual": "20240101"
+      },
+      {
+        "label": "2024-01-31 month end",
+        "expression": "civil.addDays(20240131, t.zx_time_last_day(2024,1) - 31)",
+        "expected": "20240131",
+        "actual": "20240131"
+      },
+      {
+        "label": "2023-01-31 month start",
+        "expression": "civil.addDays(20230131, 1 - 31)",
+        "expected": "20230101",
+        "actual": "20230101"
+      },
+      {
+        "label": "2023-01-31 month end",
+        "expression": "civil.addDays(20230131, t.zx_time_last_day(2023,1) - 31)",
+        "expected": "20230131",
+        "actual": "20230131"
+      },
+      {
+        "label": "2024-02-29 month start",
+        "expression": "civil.addDays(20240229, 1 - 29)",
+        "expected": "20240201",
+        "actual": "20240201"
+      },
+      {
+        "label": "2024-02-29 month end",
+        "expression": "civil.addDays(20240229, t.zx_time_last_day(2024,2) - 29)",
+        "expected": "20240229",
+        "actual": "20240229"
+      },
+      {
+        "label": "2024-03-31 month start",
+        "expression": "civil.addDays(20240331, 1 - 31)",
+        "expected": "20240301",
+        "actual": "20240301"
+      },
+      {
+        "label": "2024-03-31 month end",
+        "expression": "civil.addDays(20240331, t.zx_time_last_day(2024,3) - 31)",
+        "expected": "20240331",
+        "actual": "20240331"
+      },
+      {
+        "label": "2024-11-30 month start",
+        "expression": "civil.addDays(20241130, 1 - 30)",
+        "expected": "20241101",
+        "actual": "20241101"
+      },
+      {
+        "label": "2024-11-30 month end",
+        "expression": "civil.addDays(20241130, t.zx_time_last_day(2024,11) - 30)",
+        "expected": "20241130",
+        "actual": "20241130"
+      },
+      {
+        "label": "2000-03-01 month start",
+        "expression": "civil.addDays(20000301, 1 - 1)",
+        "expected": "20000301",
+        "actual": "20000301"
+      },
+      {
+        "label": "2000-03-01 month end",
+        "expression": "civil.addDays(20000301, t.zx_time_last_day(2000,3) - 1)",
+        "expected": "20000331",
+        "actual": "20000331"
+      },
+      {
+        "label": "1900-02-28 month start",
+        "expression": "civil.addDays(19000228, 1 - 28)",
+        "expected": "19000201",
+        "actual": "19000201"
+      },
+      {
+        "label": "1900-02-28 month end",
+        "expression": "civil.addDays(19000228, t.zx_time_last_day(1900,2) - 28)",
+        "expected": "19000228",
+        "actual": "19000228"
+      },
+      {
+        "label": "2100-02-28 month start",
+        "expression": "civil.addDays(21000228, 1 - 28)",
+        "expected": "21000201",
+        "actual": "21000201"
+      },
+      {
+        "label": "2100-02-28 month end",
+        "expression": "civil.addDays(21000228, t.zx_time_last_day(2100,2) - 28)",
+        "expected": "21000228",
+        "actual": "21000228"
+      },
+      {
+        "label": "1999-12-31 month start",
+        "expression": "civil.addDays(19991231, 1 - 31)",
+        "expected": "19991201",
+        "actual": "19991201"
+      },
+      {
+        "label": "1999-12-31 month end",
+        "expression": "civil.addDays(19991231, t.zx_time_last_day(1999,12) - 31)",
+        "expected": "19991231",
+        "actual": "19991231"
+      },
+      {
+        "label": "1969-12-31 month start",
+        "expression": "civil.addDays(19691231, 1 - 31)",
+        "expected": "19691201",
+        "actual": "19691201"
+      },
+      {
+        "label": "1969-12-31 month end",
+        "expression": "civil.addDays(19691231, t.zx_time_last_day(1969,12) - 31)",
+        "expected": "19691231",
+        "actual": "19691231"
       }
     ],
     "gregorian": [
@@ -1647,6 +2263,276 @@
         "expression": "t.zx_time_parse_utc(\"9999-12-31T23:59:59.999Z\")",
         "expected": "253402300799999",
         "actual": "253402300799999"
+      },
+      {
+        "label": "15821015",
+        "expression": "t.zx_time_parse_iso_date(\"15821015\")",
+        "expected": "15821015",
+        "actual": "15821015"
+      },
+      {
+        "label": "1582-10-15",
+        "expression": "t.zx_time_parse_iso_date(\"1582-10-15\")",
+        "expected": "15821015",
+        "actual": "15821015"
+      },
+      {
+        "label": "1582288",
+        "expression": "t.zx_time_parse_iso_date(\"1582288\")",
+        "expected": "15821015",
+        "actual": "15821015"
+      },
+      {
+        "label": "1582-288",
+        "expression": "t.zx_time_parse_iso_date(\"1582-288\")",
+        "expected": "15821015",
+        "actual": "15821015"
+      },
+      {
+        "label": "1582W415",
+        "expression": "t.zx_time_parse_iso_date(\"1582W415\")",
+        "expected": "15821015",
+        "actual": "15821015"
+      },
+      {
+        "label": "1582-W41-5",
+        "expression": "t.zx_time_parse_iso_date(\"1582-W41-5\")",
+        "expected": "15821015",
+        "actual": "15821015"
+      },
+      {
+        "label": "19000301",
+        "expression": "t.zx_time_parse_iso_date(\"19000301\")",
+        "expected": "19000301",
+        "actual": "19000301"
+      },
+      {
+        "label": "1900-03-01",
+        "expression": "t.zx_time_parse_iso_date(\"1900-03-01\")",
+        "expected": "19000301",
+        "actual": "19000301"
+      },
+      {
+        "label": "1900060",
+        "expression": "t.zx_time_parse_iso_date(\"1900060\")",
+        "expected": "19000301",
+        "actual": "19000301"
+      },
+      {
+        "label": "1900-060",
+        "expression": "t.zx_time_parse_iso_date(\"1900-060\")",
+        "expected": "19000301",
+        "actual": "19000301"
+      },
+      {
+        "label": "1900W094",
+        "expression": "t.zx_time_parse_iso_date(\"1900W094\")",
+        "expected": "19000301",
+        "actual": "19000301"
+      },
+      {
+        "label": "1900-W09-4",
+        "expression": "t.zx_time_parse_iso_date(\"1900-W09-4\")",
+        "expected": "19000301",
+        "actual": "19000301"
+      },
+      {
+        "label": "20000229",
+        "expression": "t.zx_time_parse_iso_date(\"20000229\")",
+        "expected": "20000229",
+        "actual": "20000229"
+      },
+      {
+        "label": "2000-02-29",
+        "expression": "t.zx_time_parse_iso_date(\"2000-02-29\")",
+        "expected": "20000229",
+        "actual": "20000229"
+      },
+      {
+        "label": "2000060",
+        "expression": "t.zx_time_parse_iso_date(\"2000060\")",
+        "expected": "20000229",
+        "actual": "20000229"
+      },
+      {
+        "label": "2000-060",
+        "expression": "t.zx_time_parse_iso_date(\"2000-060\")",
+        "expected": "20000229",
+        "actual": "20000229"
+      },
+      {
+        "label": "2000W092",
+        "expression": "t.zx_time_parse_iso_date(\"2000W092\")",
+        "expected": "20000229",
+        "actual": "20000229"
+      },
+      {
+        "label": "2000-W09-2",
+        "expression": "t.zx_time_parse_iso_date(\"2000-W09-2\")",
+        "expected": "20000229",
+        "actual": "20000229"
+      },
+      {
+        "label": "20210103",
+        "expression": "t.zx_time_parse_iso_date(\"20210103\")",
+        "expected": "20210103",
+        "actual": "20210103"
+      },
+      {
+        "label": "2021-01-03",
+        "expression": "t.zx_time_parse_iso_date(\"2021-01-03\")",
+        "expected": "20210103",
+        "actual": "20210103"
+      },
+      {
+        "label": "2021003",
+        "expression": "t.zx_time_parse_iso_date(\"2021003\")",
+        "expected": "20210103",
+        "actual": "20210103"
+      },
+      {
+        "label": "2021-003",
+        "expression": "t.zx_time_parse_iso_date(\"2021-003\")",
+        "expected": "20210103",
+        "actual": "20210103"
+      },
+      {
+        "label": "2020W537",
+        "expression": "t.zx_time_parse_iso_date(\"2020W537\")",
+        "expected": "20210103",
+        "actual": "20210103"
+      },
+      {
+        "label": "2020-W53-7",
+        "expression": "t.zx_time_parse_iso_date(\"2020-W53-7\")",
+        "expected": "20210103",
+        "actual": "20210103"
+      },
+      {
+        "label": "20241230",
+        "expression": "t.zx_time_parse_iso_date(\"20241230\")",
+        "expected": "20241230",
+        "actual": "20241230"
+      },
+      {
+        "label": "2024-12-30",
+        "expression": "t.zx_time_parse_iso_date(\"2024-12-30\")",
+        "expected": "20241230",
+        "actual": "20241230"
+      },
+      {
+        "label": "2024365",
+        "expression": "t.zx_time_parse_iso_date(\"2024365\")",
+        "expected": "20241230",
+        "actual": "20241230"
+      },
+      {
+        "label": "2024-365",
+        "expression": "t.zx_time_parse_iso_date(\"2024-365\")",
+        "expected": "20241230",
+        "actual": "20241230"
+      },
+      {
+        "label": "2025W011",
+        "expression": "t.zx_time_parse_iso_date(\"2025W011\")",
+        "expected": "20241230",
+        "actual": "20241230"
+      },
+      {
+        "label": "2025-W01-1",
+        "expression": "t.zx_time_parse_iso_date(\"2025-W01-1\")",
+        "expected": "20241230",
+        "actual": "20241230"
+      },
+      {
+        "label": "99991231",
+        "expression": "t.zx_time_parse_iso_date(\"99991231\")",
+        "expected": "99991231",
+        "actual": "99991231"
+      },
+      {
+        "label": "9999-12-31",
+        "expression": "t.zx_time_parse_iso_date(\"9999-12-31\")",
+        "expected": "99991231",
+        "actual": "99991231"
+      },
+      {
+        "label": "9999365",
+        "expression": "t.zx_time_parse_iso_date(\"9999365\")",
+        "expected": "99991231",
+        "actual": "99991231"
+      },
+      {
+        "label": "9999-365",
+        "expression": "t.zx_time_parse_iso_date(\"9999-365\")",
+        "expected": "99991231",
+        "actual": "99991231"
+      },
+      {
+        "label": "9999W525",
+        "expression": "t.zx_time_parse_iso_date(\"9999W525\")",
+        "expected": "99991231",
+        "actual": "99991231"
+      },
+      {
+        "label": "9999-W52-5",
+        "expression": "t.zx_time_parse_iso_date(\"9999-W52-5\")",
+        "expected": "99991231",
+        "actual": "99991231"
+      },
+      {
+        "label": "Reject 2021-W53-1",
+        "expression": "t.zx_time_parse_iso_date(\"2021-W53-1\")",
+        "expected": "NaN",
+        "actual": "NaN"
+      },
+      {
+        "label": "Reject 2024-W00-1",
+        "expression": "t.zx_time_parse_iso_date(\"2024-W00-1\")",
+        "expected": "NaN",
+        "actual": "NaN"
+      },
+      {
+        "label": "Reject 2024-W12-0",
+        "expression": "t.zx_time_parse_iso_date(\"2024-W12-0\")",
+        "expected": "NaN",
+        "actual": "NaN"
+      },
+      {
+        "label": "Reject 1900-366",
+        "expression": "t.zx_time_parse_iso_date(\"1900-366\")",
+        "expected": "NaN",
+        "actual": "NaN"
+      },
+      {
+        "label": "Reject 2024-000",
+        "expression": "t.zx_time_parse_iso_date(\"2024-000\")",
+        "expected": "NaN",
+        "actual": "NaN"
+      },
+      {
+        "label": "Reject 2023-02-29",
+        "expression": "t.zx_time_parse_iso_date(\"2023-02-29\")",
+        "expected": "NaN",
+        "actual": "NaN"
+      },
+      {
+        "label": "Reject 20240012",
+        "expression": "t.zx_time_parse_iso_date(\"20240012\")",
+        "expected": "NaN",
+        "actual": "NaN"
+      },
+      {
+        "label": "Reject 2024-W012",
+        "expression": "t.zx_time_parse_iso_date(\"2024-W012\")",
+        "expected": "NaN",
+        "actual": "NaN"
+      },
+      {
+        "label": "Reject 9999-W52-7",
+        "expression": "t.zx_time_parse_iso_date(\"9999-W52-7\")",
+        "expected": "NaN",
+        "actual": "NaN"
       }
     ],
     "rfc5545": [
@@ -1889,6 +2775,336 @@
         "expression": "civil.occurrence(20960229, \"YEARLY\", 1, 7)",
         "expected": "21280229",
         "actual": "21280229"
+      },
+      {
+        "label": "Daily count · RRULE:FREQ=DAILY;COUNT=4",
+        "expression": "expandRRule(\"20240131T091527\", \"RRULE:FREQ=DAILY;COUNT=4\", 12)",
+        "expected": "[20240131T091527,20240201T091527,20240202T091527,20240203T091527]",
+        "actual": "[20240131T091527,20240201T091527,20240202T091527,20240203T091527]"
+      },
+      {
+        "label": "Monthly gaps · FREQ=MONTHLY;COUNT=8",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=MONTHLY;COUNT=8\", 12)",
+        "expected": "[20240131T091527,20240331T091527,20240531T091527,20240731T091527,20240831T091527,20241031T091527,20241231T091527,20250131T091527]",
+        "actual": "[20240131T091527,20240331T091527,20240531T091527,20240731T091527,20240831T091527,20241031T091527,20241231T091527,20250131T091527]"
+      },
+      {
+        "label": "Leap anniversaries · FREQ=YEARLY;COUNT=5",
+        "expression": "expandRRule(\"20200229\", \"FREQ=YEARLY;COUNT=5\", 12)",
+        "expected": "[20200229,20240229,20280229,20320229,20360229]",
+        "actual": "[20200229,20240229,20280229,20320229,20360229]"
+      },
+      {
+        "label": "Date cutoff · FREQ=DAILY;UNTIL=20240229",
+        "expression": "expandRRule(\"20240226\", \"FREQ=DAILY;UNTIL=20240229\", 12)",
+        "expected": "[20240226,20240227,20240228,20240229]",
+        "actual": "[20240226,20240227,20240228,20240229]"
+      },
+      {
+        "label": "UTC cutoff · FREQ=HOURLY;UNTIL=20240131T121527Z",
+        "expression": "expandRRule(\"20240131T091527Z\", \"FREQ=HOURLY;UNTIL=20240131T121527Z\", 12)",
+        "expected": "[20240131T091527Z,20240131T101527Z,20240131T111527Z,20240131T121527Z]",
+        "actual": "[20240131T091527Z,20240131T101527Z,20240131T111527Z,20240131T121527Z]"
+      },
+      {
+        "label": "Weekly default · FREQ=WEEKLY;INTERVAL=3",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=WEEKLY;INTERVAL=3\", 12)",
+        "expected": "[20240131T091527,20240221T091527,20240313T091527,20240403T091527,20240424T091527,20240515T091527,20240605T091527,20240626T091527,20240717T091527,20240807T091527,20240828T091527,20240918T091527]",
+        "actual": "[20240131T091527,20240221T091527,20240313T091527,20240403T091527,20240424T091527,20240515T091527,20240605T091527,20240626T091527,20240717T091527,20240807T091527,20240828T091527,20240918T091527]"
+      },
+      {
+        "label": "Week from Monday · FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,WE;WKST=MO",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,WE;WKST=MO\", 12)",
+        "expected": "[20240131T091527,20240204T091527,20240214T091527,20240218T091527,20240228T091527,20240303T091527,20240313T091527,20240317T091527,20240327T091527,20240331T091527,20240410T091527,20240414T091527]",
+        "actual": "[20240131T091527,20240204T091527,20240214T091527,20240218T091527,20240228T091527,20240303T091527,20240313T091527,20240317T091527,20240327T091527,20240331T091527,20240410T091527,20240414T091527]"
+      },
+      {
+        "label": "Week from Sunday · FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,WE;WKST=SU",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,WE;WKST=SU\", 12)",
+        "expected": "[20240131T091527,20240211T091527,20240214T091527,20240225T091527,20240228T091527,20240310T091527,20240313T091527,20240324T091527,20240327T091527,20240407T091527,20240410T091527,20240421T091527]",
+        "actual": "[20240131T091527,20240211T091527,20240214T091527,20240225T091527,20240228T091527,20240310T091527,20240313T091527,20240324T091527,20240327T091527,20240407T091527,20240410T091527,20240421T091527]"
+      },
+      {
+        "label": "Last weekday · FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1\", 12)",
+        "expected": "[20240131T091527,20240229T091527,20240329T091527,20240430T091527,20240531T091527,20240628T091527,20240731T091527,20240830T091527,20240930T091527,20241031T091527,20241129T091527,20241231T091527]",
+        "actual": "[20240131T091527,20240229T091527,20240329T091527,20240430T091527,20240531T091527,20240628T091527,20240731T091527,20240830T091527,20240930T091527,20241031T091527,20241129T091527,20241231T091527]"
+      },
+      {
+        "label": "Ordinal weekdays · FREQ=MONTHLY;BYDAY=1TU,-2FR",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=MONTHLY;BYDAY=1TU,-2FR\", 12)",
+        "expected": "[20240206T091527,20240216T091527,20240305T091527,20240322T091527,20240402T091527,20240419T091527,20240507T091527,20240524T091527,20240604T091527,20240621T091527,20240702T091527,20240719T091527]",
+        "actual": "[20240206T091527,20240216T091527,20240305T091527,20240322T091527,20240402T091527,20240419T091527,20240507T091527,20240524T091527,20240604T091527,20240621T091527,20240702T091527,20240719T091527]"
+      },
+      {
+        "label": "Year ordinals · FREQ=YEARLY;BYDAY=-1SU,+2MO",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=YEARLY;BYDAY=-1SU,+2MO\", 12)",
+        "expected": "[20241229T091527,20250113T091527,20251228T091527,20260112T091527,20261227T091527,20270111T091527,20271226T091527,20280110T091527,20281231T091527,20290108T091527,20291230T091527,20300114T091527]",
+        "actual": "[20241229T091527,20250113T091527,20251228T091527,20260112T091527,20261227T091527,20270111T091527,20271226T091527,20280110T091527,20281231T091527,20290108T091527,20291230T091527,20300114T091527]"
+      },
+      {
+        "label": "Month ordinals · FREQ=YEARLY;BYMONTH=3,11;BYDAY=2SU",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=YEARLY;BYMONTH=3,11;BYDAY=2SU\", 12)",
+        "expected": "[20240310T091527,20241110T091527,20250309T091527,20251109T091527,20260308T091527,20261108T091527,20270314T091527,20271114T091527,20280312T091527,20281112T091527,20290311T091527,20291111T091527]",
+        "actual": "[20240310T091527,20241110T091527,20250309T091527,20251109T091527,20260308T091527,20261108T091527,20270314T091527,20271114T091527,20280312T091527,20281112T091527,20290311T091527,20291111T091527]"
+      },
+      {
+        "label": "Year days · FREQ=YEARLY;BYYEARDAY=1,-1,60,366",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=YEARLY;BYYEARDAY=1,-1,60,366\", 12)",
+        "expected": "[20240229T091527,20241231T091527,20250101T091527,20250301T091527,20251231T091527,20260101T091527,20260301T091527,20261231T091527,20270101T091527,20270301T091527,20271231T091527,20280101T091527]",
+        "actual": "[20240229T091527,20241231T091527,20250101T091527,20250301T091527,20251231T091527,20260101T091527,20260301T091527,20261231T091527,20270101T091527,20270301T091527,20271231T091527,20280101T091527]"
+      },
+      {
+        "label": "Month days · FREQ=MONTHLY;BYMONTHDAY=1,-1,31",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=MONTHLY;BYMONTHDAY=1,-1,31\", 12)",
+        "expected": "[20240131T091527,20240201T091527,20240229T091527,20240301T091527,20240331T091527,20240401T091527,20240430T091527,20240501T091527,20240531T091527,20240601T091527,20240630T091527,20240701T091527]",
+        "actual": "[20240131T091527,20240201T091527,20240229T091527,20240301T091527,20240331T091527,20240401T091527,20240430T091527,20240501T091527,20240531T091527,20240601T091527,20240630T091527,20240701T091527]"
+      },
+      {
+        "label": "Weeks across years · FREQ=YEARLY;BYWEEKNO=1,-1;BYDAY=MO,SU",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=YEARLY;BYWEEKNO=1,-1;BYDAY=MO,SU\", 12)",
+        "expected": "[20241223T091527,20241229T091527,20241230T091527,20250105T091527,20251222T091527,20251228T091527,20251229T091527,20260104T091527,20261228T091527,20270103T091527,20270104T091527,20270110T091527]",
+        "actual": "[20241223T091527,20241229T091527,20241230T091527,20250105T091527,20251222T091527,20251228T091527,20251229T091527,20260104T091527,20261228T091527,20270103T091527,20270104T091527,20270110T091527]"
+      },
+      {
+        "label": "Sunday weeks · FREQ=YEARLY;BYWEEKNO=2,-2;WKST=SU;BYDAY=WE",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=YEARLY;BYWEEKNO=2,-2;WKST=SU;BYDAY=WE\", 12)",
+        "expected": "[20241218T091527,20250108T091527,20251224T091527,20260114T091527,20261223T091527,20270113T091527,20271222T091527,20280112T091527,20281220T091527,20290110T091527,20291219T091527,20300109T091527]",
+        "actual": "[20241218T091527,20250108T091527,20251224T091527,20260114T091527,20261223T091527,20270113T091527,20271222T091527,20280112T091527,20281220T091527,20290110T091527,20291219T091527,20300109T091527]"
+      },
+      {
+        "label": "Friday 13th · FREQ=MONTHLY;BYMONTHDAY=13;BYDAY=FR",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=MONTHLY;BYMONTHDAY=13;BYDAY=FR\", 12)",
+        "expected": "[20240913T091527,20241213T091527,20250613T091527,20260213T091527,20260313T091527,20261113T091527,20270813T091527,20281013T091527,20290413T091527,20290713T091527,20300913T091527,20301213T091527]",
+        "actual": "[20240913T091527,20241213T091527,20250613T091527,20260213T091527,20260313T091527,20261113T091527,20270813T091527,20281013T091527,20290413T091527,20290713T091527,20300913T091527,20301213T091527]"
+      },
+      {
+        "label": "Time product · FREQ=DAILY;BYHOUR=19,9;BYMINUTE=15,45;BYSECOND=0,30",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;BYHOUR=19,9;BYMINUTE=15,45;BYSECOND=0,30\", 12)",
+        "expected": "[20240131T091530,20240131T094500,20240131T094530,20240131T191500,20240131T191530,20240131T194500,20240131T194530,20240201T091500,20240201T091530,20240201T094500,20240201T094530,20240201T191500]",
+        "actual": "[20240131T091530,20240131T094500,20240131T094530,20240131T191500,20240131T191530,20240131T194500,20240131T194530,20240201T091500,20240201T091530,20240201T094500,20240201T094530,20240201T191500]"
+      },
+      {
+        "label": "Time positions · FREQ=DAILY;BYHOUR=6,9,18;BYSETPOS=-1,1,3",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;BYHOUR=6,9,18;BYSETPOS=-1,1,3\", 12)",
+        "expected": "[20240131T181527,20240201T061527,20240201T181527,20240202T061527,20240202T181527,20240203T061527,20240203T181527,20240204T061527,20240204T181527,20240205T061527,20240205T181527,20240206T061527]",
+        "actual": "[20240131T181527,20240201T061527,20240201T181527,20240202T061527,20240202T181527,20240203T061527,20240203T181527,20240204T061527,20240204T181527,20240205T061527,20240205T181527,20240206T061527]"
+      },
+      {
+        "label": "Hourly phase · FREQ=HOURLY;INTERVAL=5;BYHOUR=9,14;BYMINUTE=5,55",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=HOURLY;INTERVAL=5;BYHOUR=9,14;BYMINUTE=5,55\", 12)",
+        "expected": "[20240131T095527,20240131T140527,20240131T145527,20240205T090527,20240205T095527,20240205T140527,20240205T145527,20240210T090527,20240210T095527,20240210T140527,20240210T145527,20240215T090527]",
+        "actual": "[20240131T095527,20240131T140527,20240131T145527,20240205T090527,20240205T095527,20240205T140527,20240205T145527,20240210T090527,20240210T095527,20240210T140527,20240210T145527,20240215T090527]"
+      },
+      {
+        "label": "Minute phase · FREQ=MINUTELY;INTERVAL=17;BYSECOND=5,55;BYMINUTE=15,32",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=MINUTELY;INTERVAL=17;BYSECOND=5,55;BYMINUTE=15,32\", 12)",
+        "expected": "[20240131T091555,20240131T093205,20240131T093255,20240201T021505,20240201T021555,20240201T023205,20240201T023255,20240201T191505,20240201T191555,20240201T193205,20240201T193255,20240202T121505]",
+        "actual": "[20240131T091555,20240131T093205,20240131T093255,20240201T021505,20240201T021555,20240201T023205,20240201T023255,20240201T191505,20240201T191555,20240201T193205,20240201T193255,20240202T121505]"
+      },
+      {
+        "label": "Second phase · FREQ=SECONDLY;INTERVAL=7;BYSECOND=0,7,14",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=SECONDLY;INTERVAL=7;BYSECOND=0,7,14\", 12)",
+        "expected": "[20240131T092000,20240131T092007,20240131T092014,20240131T092700,20240131T092707,20240131T092714,20240131T093400,20240131T093407,20240131T093414,20240131T094100,20240131T094107,20240131T094114]",
+        "actual": "[20240131T092000,20240131T092007,20240131T092014,20240131T092700,20240131T092707,20240131T092714,20240131T093400,20240131T093407,20240131T093414,20240131T094100,20240131T094107,20240131T094114]"
+      },
+      {
+        "label": "Midnight · FREQ=SECONDLY;COUNT=5",
+        "expression": "expandRRule(\"20231231T235958\", \"FREQ=SECONDLY;COUNT=5\", 12)",
+        "expected": "[20231231T235958,20231231T235959,20240101T000000,20240101T000001,20240101T000002]",
+        "actual": "[20231231T235958,20231231T235959,20240101T000000,20240101T000001,20240101T000002]"
+      },
+      {
+        "label": "Case and order · count=3;freq=daily;byday=fr",
+        "expression": "expandRRule(\"20240131T091527\", \"count=3;freq=daily;byday=fr\", 12)",
+        "expected": "[20240202T091527,20240209T091527,20240216T091527]",
+        "actual": "[20240202T091527,20240209T091527,20240216T091527]"
+      },
+      {
+        "label": "End of calendar · FREQ=DAILY;COUNT=4",
+        "expression": "expandRRule(\"99991230T235958\", \"FREQ=DAILY;COUNT=4\", 12)",
+        "expected": "[99991230T235958,99991231T235958]",
+        "actual": "[99991230T235958,99991231T235958]"
+      },
+      {
+        "label": "First week · FREQ=WEEKLY;WKST=SU;BYDAY=MO,SA;COUNT=3",
+        "expression": "expandRRule(\"00010101\", \"FREQ=WEEKLY;WKST=SU;BYDAY=MO,SA;COUNT=3\", 12)",
+        "expected": "[00010101,00010106,00010108]",
+        "actual": "[00010101,00010106,00010108]"
+      },
+      {
+        "label": "Before epoch · FREQ=MONTHLY;COUNT=4",
+        "expression": "expandRRule(\"18991231\", \"FREQ=MONTHLY;COUNT=4\", 12)",
+        "expected": "[18991231,19000131,19000331,19000531]",
+        "actual": "[18991231,19000131,19000331,19000531]"
+      },
+      {
+        "label": "Non-leap century · FREQ=YEARLY;COUNT=3",
+        "expression": "expandRRule(\"20960229\", \"FREQ=YEARLY;COUNT=3\", 12)",
+        "expected": "[20960229,21040229,21080229]",
+        "actual": "[20960229,21040229,21080229]"
+      },
+      {
+        "label": "Capped count · FREQ=DAILY;COUNT=25",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;COUNT=25\", 12)",
+        "expected": "[20240131T091527,20240201T091527,20240202T091527,20240203T091527,20240204T091527,20240205T091527,20240206T091527,20240207T091527,20240208T091527,20240209T091527,20240210T091527,20240211T091527]",
+        "actual": "[20240131T091527,20240201T091527,20240202T091527,20240203T091527,20240204T091527,20240205T091527,20240206T091527,20240207T091527,20240208T091527,20240209T091527,20240210T091527,20240211T091527]"
+      },
+      {
+        "label": "Partial first period · FREQ=MONTHLY;BYDAY=MO;BYSETPOS=1;COUNT=2",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=MONTHLY;BYDAY=MO;BYSETPOS=1;COUNT=2\", 12)",
+        "expected": "[20240205T091527,20240304T091527]",
+        "actual": "[20240205T091527,20240304T091527]"
+      },
+      {
+        "label": "Full final period · FREQ=MONTHLY;BYDAY=MO;BYSETPOS=-1;UNTIL=20240318T091527",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=MONTHLY;BYDAY=MO;BYSETPOS=-1;UNTIL=20240318T091527\", 12)",
+        "expected": "[20240226T091527]",
+        "actual": "[20240226T091527]"
+      },
+      {
+        "label": "Large product · FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=0,1,2,3;BYSETPOS=1,-1",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=0,1,2,3;BYSETPOS=1,-1\", 12)",
+        "expected": "[20241231T031527,20250101T001527,20251231T031527,20260101T001527,20261231T031527,20270101T001527,20271231T031527,20280103T001527,20281229T031527,20290101T001527,20291231T031527,20300101T001527]",
+        "actual": "[20241231T031527,20250101T001527,20251231T031527,20260101T001527,20261231T031527,20270101T001527,20271231T031527,20280103T001527,20281229T031527,20290101T001527,20291231T031527,20300101T001527]"
+      },
+      {
+        "label": "Repeated values · FREQ=DAILY;BYSECOND=30,30,10;COUNT=3",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;BYSECOND=30,30,10;COUNT=3\", 12)",
+        "expected": "[20240131T091530,20240201T091510,20240201T091530]",
+        "actual": "[20240131T091530,20240201T091510,20240201T091530]"
+      },
+      {
+        "label": "Minute positions · FREQ=MINUTELY;BYSECOND=11,22,33;BYSETPOS=-2",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=MINUTELY;BYSECOND=11,22,33;BYSETPOS=-2\", 12)",
+        "expected": "[20240131T091622,20240131T091722,20240131T091822,20240131T091922,20240131T092022,20240131T092122,20240131T092222,20240131T092322,20240131T092422,20240131T092522,20240131T092622,20240131T092722]",
+        "actual": "[20240131T091622,20240131T091722,20240131T091822,20240131T091922,20240131T092022,20240131T092122,20240131T092222,20240131T092322,20240131T092422,20240131T092522,20240131T092622,20240131T092722]"
+      },
+      {
+        "label": "Empty interval · FREQ=MONTHLY;BYMONTH=2;BYMONTHDAY=31;UNTIL=20251231T000000",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=MONTHLY;BYMONTH=2;BYMONTHDAY=31;UNTIL=20251231T000000\", 12)",
+        "expected": "[]",
+        "actual": "[]"
+      },
+      {
+        "label": "Reject invalid rule · COUNT=4",
+        "expression": "expandRRule(\"20240131T091527\", \"COUNT=4\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=BAD",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=BAD\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=DAILY;COUNT=0",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;COUNT=0\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=DAILY;INTERVAL=0",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;INTERVAL=0\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=DAILY;COUNT=1;UNTIL=20250101T000000",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;COUNT=1;UNTIL=20250101T000000\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=DAILY;BYDAY=2MO",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;BYDAY=2MO\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=MONTHLY;BYMONTHDAY=0",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=MONTHLY;BYMONTHDAY=0\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=DAILY;BYHOUR=24",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;BYHOUR=24\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=DAILY;BYMINUTE=60",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;BYMINUTE=60\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=DAILY;BYSECOND=61",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;BYSECOND=61\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=DAILY;BYSETPOS=1",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;BYSETPOS=1\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=DAILY;BYMONTH=1,",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;BYMONTH=1,\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=DAILY;FREQ=MONTHLY",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;FREQ=MONTHLY\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=WEEKLY;BYMONTHDAY=5",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=WEEKLY;BYMONTHDAY=5\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=DAILY;WKST=XY",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;WKST=XY\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=YEARLY;BYWEEKNO=1;BYDAY=1MO",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=YEARLY;BYWEEKNO=1;BYDAY=1MO\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Reject invalid rule · FREQ=DAILY;COUNT=2147483648",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=DAILY;COUNT=2147483648\", 12)",
+        "expected": "invalid",
+        "actual": "invalid"
+      },
+      {
+        "label": "Unreachable selection · FREQ=SECONDLY;INTERVAL=2;BYSECOND=0",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=SECONDLY;INTERVAL=2;BYSECOND=0\", 12)",
+        "expected": "[]",
+        "actual": "[]"
+      },
+      {
+        "label": "Unreachable selection · FREQ=HOURLY;INTERVAL=24;BYHOUR=10",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=HOURLY;INTERVAL=24;BYHOUR=10\", 12)",
+        "expected": "[]",
+        "actual": "[]"
+      },
+      {
+        "label": "Unreachable selection · FREQ=SECONDLY;BYSECOND=10;BYSETPOS=2",
+        "expression": "expandRRule(\"20240131T091527\", \"FREQ=SECONDLY;BYSECOND=10;BYSETPOS=2\", 12)",
+        "expected": "[]",
+        "actual": "[]"
       }
     ],
     "intervals": [
@@ -2061,6 +3277,2086 @@
         "expression": "t.zx_time_parse_rfc3339(\"2024-01-01T00:00:00Z!\")",
         "expected": "NaN",
         "actual": "NaN"
+      },
+      {
+        "label": "1972-06-30T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1972-06-30T23:59:60.123456789Z\")",
+        "expected": "\"1972-06-30T23:59:60.123456789Z\"",
+        "actual": "\"1972-06-30T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1972-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1972-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1972-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1972-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1973-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1973-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1973-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1973-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1974-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1974-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1974-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1974-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1975-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1975-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1975-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1975-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1976-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1976-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1976-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1976-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1977-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1977-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1977-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1977-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1978-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1978-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1978-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1978-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1979-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1979-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1979-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1979-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1981-06-30T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1981-06-30T23:59:60.123456789Z\")",
+        "expected": "\"1981-06-30T23:59:60.123456789Z\"",
+        "actual": "\"1981-06-30T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1982-06-30T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1982-06-30T23:59:60.123456789Z\")",
+        "expected": "\"1982-06-30T23:59:60.123456789Z\"",
+        "actual": "\"1982-06-30T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1983-06-30T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1983-06-30T23:59:60.123456789Z\")",
+        "expected": "\"1983-06-30T23:59:60.123456789Z\"",
+        "actual": "\"1983-06-30T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1985-06-30T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1985-06-30T23:59:60.123456789Z\")",
+        "expected": "\"1985-06-30T23:59:60.123456789Z\"",
+        "actual": "\"1985-06-30T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1987-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1987-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1987-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1987-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1989-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1989-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1989-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1989-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1990-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1990-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1990-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1990-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1992-06-30T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1992-06-30T23:59:60.123456789Z\")",
+        "expected": "\"1992-06-30T23:59:60.123456789Z\"",
+        "actual": "\"1992-06-30T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1993-06-30T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1993-06-30T23:59:60.123456789Z\")",
+        "expected": "\"1993-06-30T23:59:60.123456789Z\"",
+        "actual": "\"1993-06-30T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1994-06-30T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1994-06-30T23:59:60.123456789Z\")",
+        "expected": "\"1994-06-30T23:59:60.123456789Z\"",
+        "actual": "\"1994-06-30T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1995-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1995-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1995-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1995-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1997-06-30T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1997-06-30T23:59:60.123456789Z\")",
+        "expected": "\"1997-06-30T23:59:60.123456789Z\"",
+        "actual": "\"1997-06-30T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1998-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"1998-12-31T23:59:60.123456789Z\")",
+        "expected": "\"1998-12-31T23:59:60.123456789Z\"",
+        "actual": "\"1998-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "2005-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"2005-12-31T23:59:60.123456789Z\")",
+        "expected": "\"2005-12-31T23:59:60.123456789Z\"",
+        "actual": "\"2005-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "2008-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"2008-12-31T23:59:60.123456789Z\")",
+        "expected": "\"2008-12-31T23:59:60.123456789Z\"",
+        "actual": "\"2008-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "2012-06-30T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"2012-06-30T23:59:60.123456789Z\")",
+        "expected": "\"2012-06-30T23:59:60.123456789Z\"",
+        "actual": "\"2012-06-30T23:59:60.123456789Z\""
+      },
+      {
+        "label": "2015-06-30T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"2015-06-30T23:59:60.123456789Z\")",
+        "expected": "\"2015-06-30T23:59:60.123456789Z\"",
+        "actual": "\"2015-06-30T23:59:60.123456789Z\""
+      },
+      {
+        "label": "2016-12-31T23:59:60.123456789Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"2016-12-31T23:59:60.123456789Z\")",
+        "expected": "\"2016-12-31T23:59:60.123456789Z\"",
+        "actual": "\"2016-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "2017-01-01T05:44:60.123456789+05:45",
+        "expression": "t.zx_time_normalize_rfc3339(\"2017-01-01T05:44:60.123456789+05:45\")",
+        "expected": "\"2016-12-31T23:59:60.123456789Z\"",
+        "actual": "\"2016-12-31T23:59:60.123456789Z\""
+      },
+      {
+        "label": "1990-12-31T15:59:60-08:00",
+        "expression": "t.zx_time_normalize_rfc3339(\"1990-12-31T15:59:60-08:00\")",
+        "expected": "\"1990-12-31T23:59:60Z\"",
+        "actual": "\"1990-12-31T23:59:60Z\""
+      },
+      {
+        "label": "2016-12-31T23:59:60+01:00",
+        "expression": "t.zx_time_normalize_rfc3339(\"2016-12-31T23:59:60+01:00\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2024-12-31T23:59:60Z",
+        "expression": "t.zx_time_normalize_rfc3339(\"2024-12-31T23:59:60Z\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "1970-01-01T00:00:00.0000000000001+00:01",
+        "expression": "t.zx_time_normalize_rfc3339(\"1970-01-01T00:00:00.0000000000001+00:01\")",
+        "expected": "\"1969-12-31T23:59:00.0000000000001Z\"",
+        "actual": "\"1969-12-31T23:59:00.0000000000001Z\""
+      }
+    ],
+    "rfc9557": [
+      {
+        "label": "2022-07-08T00:14:07+01:00[Europe/Paris]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[Europe/Paris]\")",
+        "expected": "\"2022-07-07T23:14:07Z\"",
+        "actual": "\"2022-07-07T23:14:07Z\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[UTC]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[UTC]\")",
+        "expected": "\"2022-07-07T23:14:07Z\"",
+        "actual": "\"2022-07-07T23:14:07Z\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[+01:00]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[+01:00]\")",
+        "expected": "\"2022-07-07T23:14:07Z\"",
+        "actual": "\"2022-07-07T23:14:07Z\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[!+01:00]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[!+01:00]\")",
+        "expected": "\"2022-07-07T23:14:07Z\"",
+        "actual": "\"2022-07-07T23:14:07Z\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[u-ca=gregory]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[u-ca=gregory]\")",
+        "expected": "\"2022-07-07T23:14:07Z\"",
+        "actual": "\"2022-07-07T23:14:07Z\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[Asia/Tokyo][!u-ca=iso8601]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[Asia/Tokyo][!u-ca=iso8601]\")",
+        "expected": "\"2022-07-07T23:14:07Z\"",
+        "actual": "\"2022-07-07T23:14:07Z\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[knort=blargel]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[knort=blargel]\")",
+        "expected": "\"2022-07-07T23:14:07Z\"",
+        "actual": "\"2022-07-07T23:14:07Z\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[u-ca=chinese][u-ca=japanese]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[u-ca=chinese][u-ca=japanese]\")",
+        "expected": "\"2022-07-07T23:14:07Z\"",
+        "actual": "\"2022-07-07T23:14:07Z\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[!UTC]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[!UTC]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[!+02:00]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[!+02:00]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[!Europe/Paris]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[!Europe/Paris]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[!knort=blargel]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[!knort=blargel]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[!u-ca=gregory][u-ca=iso8601]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[!u-ca=gregory][u-ca=iso8601]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[u-ca=gregory][!u-ca=iso8601]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[u-ca=gregory][!u-ca=iso8601]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[UTC][Asia/Tokyo]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[UTC][Asia/Tokyo]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[u-ca=iso8601][UTC]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[u-ca=iso8601][UTC]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[a=b-]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[a=b-]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[_test=ok]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[_test=ok]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[../UTC]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[../UTC]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[bad//zone]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[bad//zone]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[UTC",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[UTC\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      },
+      {
+        "label": "2022-07-08T00:14:07+01:00[+25:00]",
+        "expression": "t.zx_time_normalize_ixdtf(\"2022-07-08T00:14:07+01:00[+25:00]\")",
+        "expected": "\"\"",
+        "actual": "\"\""
+      }
+    ],
+    "c-time": [
+      {
+        "label": "-12219292800 UTC date",
+        "expression": "t.zx_time_calendar_date(-141427)",
+        "expected": "15821015",
+        "actual": "15821015"
+      },
+      {
+        "label": "-12219292800 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-141427))",
+        "expected": "288",
+        "actual": "288"
+      },
+      {
+        "label": "-12219292800 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-141427))",
+        "expected": "1582415",
+        "actual": "1582415"
+      },
+      {
+        "label": "-2203977600 UTC date",
+        "expression": "t.zx_time_calendar_date(-25509)",
+        "expected": "19000228",
+        "actual": "19000228"
+      },
+      {
+        "label": "-2203977600 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-25509))",
+        "expected": "59",
+        "actual": "59"
+      },
+      {
+        "label": "-2203977600 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-25509))",
+        "expected": "1900093",
+        "actual": "1900093"
+      },
+      {
+        "label": "-2147483649 UTC date",
+        "expression": "t.zx_time_calendar_date(-24856)",
+        "expected": "19011213",
+        "actual": "19011213"
+      },
+      {
+        "label": "-2147483649 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-24856))",
+        "expected": "347",
+        "actual": "347"
+      },
+      {
+        "label": "-2147483649 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-24856))",
+        "expected": "1901505",
+        "actual": "1901505"
+      },
+      {
+        "label": "-2147483648 UTC date",
+        "expression": "t.zx_time_calendar_date(-24856)",
+        "expected": "19011213",
+        "actual": "19011213"
+      },
+      {
+        "label": "-2147483648 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-24856))",
+        "expected": "347",
+        "actual": "347"
+      },
+      {
+        "label": "-2147483648 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-24856))",
+        "expected": "1901505",
+        "actual": "1901505"
+      },
+      {
+        "label": "-86401 UTC date",
+        "expression": "t.zx_time_calendar_date(-2)",
+        "expected": "19691230",
+        "actual": "19691230"
+      },
+      {
+        "label": "-86401 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-2))",
+        "expected": "364",
+        "actual": "364"
+      },
+      {
+        "label": "-86401 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-2))",
+        "expected": "1970012",
+        "actual": "1970012"
+      },
+      {
+        "label": "-1 UTC date",
+        "expression": "t.zx_time_calendar_date(-1)",
+        "expected": "19691231",
+        "actual": "19691231"
+      },
+      {
+        "label": "-1 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-1))",
+        "expected": "365",
+        "actual": "365"
+      },
+      {
+        "label": "-1 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-1))",
+        "expected": "1970013",
+        "actual": "1970013"
+      },
+      {
+        "label": "0 UTC date",
+        "expression": "t.zx_time_calendar_date(0)",
+        "expected": "19700101",
+        "actual": "19700101"
+      },
+      {
+        "label": "0 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(0))",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "0 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(0))",
+        "expected": "1970014",
+        "actual": "1970014"
+      },
+      {
+        "label": "1 UTC date",
+        "expression": "t.zx_time_calendar_date(0)",
+        "expected": "19700101",
+        "actual": "19700101"
+      },
+      {
+        "label": "1 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(0))",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "1 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(0))",
+        "expected": "1970014",
+        "actual": "1970014"
+      },
+      {
+        "label": "951782400 UTC date",
+        "expression": "t.zx_time_calendar_date(11016)",
+        "expected": "20000229",
+        "actual": "20000229"
+      },
+      {
+        "label": "951782400 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(11016))",
+        "expected": "60",
+        "actual": "60"
+      },
+      {
+        "label": "951782400 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(11016))",
+        "expected": "2000092",
+        "actual": "2000092"
+      },
+      {
+        "label": "1609459200 UTC date",
+        "expression": "t.zx_time_calendar_date(18628)",
+        "expected": "20210101",
+        "actual": "20210101"
+      },
+      {
+        "label": "1609459200 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(18628))",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "1609459200 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(18628))",
+        "expected": "2020535",
+        "actual": "2020535"
+      },
+      {
+        "label": "1709164800 UTC date",
+        "expression": "t.zx_time_calendar_date(19782)",
+        "expected": "20240229",
+        "actual": "20240229"
+      },
+      {
+        "label": "1709164800 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(19782))",
+        "expected": "60",
+        "actual": "60"
+      },
+      {
+        "label": "1709164800 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(19782))",
+        "expected": "2024094",
+        "actual": "2024094"
+      },
+      {
+        "label": "2147483647 UTC date",
+        "expression": "t.zx_time_calendar_date(24855)",
+        "expected": "20380119",
+        "actual": "20380119"
+      },
+      {
+        "label": "2147483647 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(24855))",
+        "expected": "19",
+        "actual": "19"
+      },
+      {
+        "label": "2147483647 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(24855))",
+        "expected": "2038032",
+        "actual": "2038032"
+      },
+      {
+        "label": "2147483648 UTC date",
+        "expression": "t.zx_time_calendar_date(24855)",
+        "expected": "20380119",
+        "actual": "20380119"
+      },
+      {
+        "label": "2147483648 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(24855))",
+        "expected": "19",
+        "actual": "19"
+      },
+      {
+        "label": "2147483648 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(24855))",
+        "expected": "2038032",
+        "actual": "2038032"
+      },
+      {
+        "label": "2147483649 UTC date",
+        "expression": "t.zx_time_calendar_date(24855)",
+        "expected": "20380119",
+        "actual": "20380119"
+      },
+      {
+        "label": "2147483649 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(24855))",
+        "expected": "19",
+        "actual": "19"
+      },
+      {
+        "label": "2147483649 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(24855))",
+        "expected": "2038032",
+        "actual": "2038032"
+      },
+      {
+        "label": "4107542400 UTC date",
+        "expression": "t.zx_time_calendar_date(47541)",
+        "expected": "21000301",
+        "actual": "21000301"
+      },
+      {
+        "label": "4107542400 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(47541))",
+        "expected": "60",
+        "actual": "60"
+      },
+      {
+        "label": "4107542400 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(47541))",
+        "expected": "2100091",
+        "actual": "2100091"
+      },
+      {
+        "label": "4294967296 UTC date",
+        "expression": "t.zx_time_calendar_date(49710)",
+        "expected": "21060207",
+        "actual": "21060207"
+      },
+      {
+        "label": "4294967296 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(49710))",
+        "expected": "38",
+        "actual": "38"
+      },
+      {
+        "label": "4294967296 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(49710))",
+        "expected": "2106057",
+        "actual": "2106057"
+      },
+      {
+        "label": "253402300799 UTC date",
+        "expression": "t.zx_time_calendar_date(2932896)",
+        "expected": "99991231",
+        "actual": "99991231"
+      },
+      {
+        "label": "253402300799 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(2932896))",
+        "expected": "365",
+        "actual": "365"
+      },
+      {
+        "label": "253402300799 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(2932896))",
+        "expected": "9999525",
+        "actual": "9999525"
+      }
+    ],
+    "java-time": [
+      {
+        "label": "-12219292800 UTC date",
+        "expression": "t.zx_time_calendar_date(-141427)",
+        "expected": "15821015",
+        "actual": "15821015"
+      },
+      {
+        "label": "-12219292800 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-141427))",
+        "expected": "288",
+        "actual": "288"
+      },
+      {
+        "label": "-12219292800 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-141427))",
+        "expected": "1582415",
+        "actual": "1582415"
+      },
+      {
+        "label": "-2203977600 UTC date",
+        "expression": "t.zx_time_calendar_date(-25509)",
+        "expected": "19000228",
+        "actual": "19000228"
+      },
+      {
+        "label": "-2203977600 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-25509))",
+        "expected": "59",
+        "actual": "59"
+      },
+      {
+        "label": "-2203977600 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-25509))",
+        "expected": "1900093",
+        "actual": "1900093"
+      },
+      {
+        "label": "-2147483649 UTC date",
+        "expression": "t.zx_time_calendar_date(-24856)",
+        "expected": "19011213",
+        "actual": "19011213"
+      },
+      {
+        "label": "-2147483649 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-24856))",
+        "expected": "347",
+        "actual": "347"
+      },
+      {
+        "label": "-2147483649 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-24856))",
+        "expected": "1901505",
+        "actual": "1901505"
+      },
+      {
+        "label": "-2147483648 UTC date",
+        "expression": "t.zx_time_calendar_date(-24856)",
+        "expected": "19011213",
+        "actual": "19011213"
+      },
+      {
+        "label": "-2147483648 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-24856))",
+        "expected": "347",
+        "actual": "347"
+      },
+      {
+        "label": "-2147483648 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-24856))",
+        "expected": "1901505",
+        "actual": "1901505"
+      },
+      {
+        "label": "-86401 UTC date",
+        "expression": "t.zx_time_calendar_date(-2)",
+        "expected": "19691230",
+        "actual": "19691230"
+      },
+      {
+        "label": "-86401 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-2))",
+        "expected": "364",
+        "actual": "364"
+      },
+      {
+        "label": "-86401 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-2))",
+        "expected": "1970012",
+        "actual": "1970012"
+      },
+      {
+        "label": "-1 UTC date",
+        "expression": "t.zx_time_calendar_date(-1)",
+        "expected": "19691231",
+        "actual": "19691231"
+      },
+      {
+        "label": "-1 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-1))",
+        "expected": "365",
+        "actual": "365"
+      },
+      {
+        "label": "-1 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-1))",
+        "expected": "1970013",
+        "actual": "1970013"
+      },
+      {
+        "label": "0 UTC date",
+        "expression": "t.zx_time_calendar_date(0)",
+        "expected": "19700101",
+        "actual": "19700101"
+      },
+      {
+        "label": "0 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(0))",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "0 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(0))",
+        "expected": "1970014",
+        "actual": "1970014"
+      },
+      {
+        "label": "1 UTC date",
+        "expression": "t.zx_time_calendar_date(0)",
+        "expected": "19700101",
+        "actual": "19700101"
+      },
+      {
+        "label": "1 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(0))",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "1 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(0))",
+        "expected": "1970014",
+        "actual": "1970014"
+      },
+      {
+        "label": "951782400 UTC date",
+        "expression": "t.zx_time_calendar_date(11016)",
+        "expected": "20000229",
+        "actual": "20000229"
+      },
+      {
+        "label": "951782400 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(11016))",
+        "expected": "60",
+        "actual": "60"
+      },
+      {
+        "label": "951782400 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(11016))",
+        "expected": "2000092",
+        "actual": "2000092"
+      },
+      {
+        "label": "1609459200 UTC date",
+        "expression": "t.zx_time_calendar_date(18628)",
+        "expected": "20210101",
+        "actual": "20210101"
+      },
+      {
+        "label": "1609459200 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(18628))",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "1609459200 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(18628))",
+        "expected": "2020535",
+        "actual": "2020535"
+      },
+      {
+        "label": "1709164800 UTC date",
+        "expression": "t.zx_time_calendar_date(19782)",
+        "expected": "20240229",
+        "actual": "20240229"
+      },
+      {
+        "label": "1709164800 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(19782))",
+        "expected": "60",
+        "actual": "60"
+      },
+      {
+        "label": "1709164800 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(19782))",
+        "expected": "2024094",
+        "actual": "2024094"
+      },
+      {
+        "label": "2147483647 UTC date",
+        "expression": "t.zx_time_calendar_date(24855)",
+        "expected": "20380119",
+        "actual": "20380119"
+      },
+      {
+        "label": "2147483647 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(24855))",
+        "expected": "19",
+        "actual": "19"
+      },
+      {
+        "label": "2147483647 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(24855))",
+        "expected": "2038032",
+        "actual": "2038032"
+      },
+      {
+        "label": "2147483648 UTC date",
+        "expression": "t.zx_time_calendar_date(24855)",
+        "expected": "20380119",
+        "actual": "20380119"
+      },
+      {
+        "label": "2147483648 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(24855))",
+        "expected": "19",
+        "actual": "19"
+      },
+      {
+        "label": "2147483648 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(24855))",
+        "expected": "2038032",
+        "actual": "2038032"
+      },
+      {
+        "label": "2147483649 UTC date",
+        "expression": "t.zx_time_calendar_date(24855)",
+        "expected": "20380119",
+        "actual": "20380119"
+      },
+      {
+        "label": "2147483649 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(24855))",
+        "expected": "19",
+        "actual": "19"
+      },
+      {
+        "label": "2147483649 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(24855))",
+        "expected": "2038032",
+        "actual": "2038032"
+      },
+      {
+        "label": "4107542400 UTC date",
+        "expression": "t.zx_time_calendar_date(47541)",
+        "expected": "21000301",
+        "actual": "21000301"
+      },
+      {
+        "label": "4107542400 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(47541))",
+        "expected": "60",
+        "actual": "60"
+      },
+      {
+        "label": "4107542400 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(47541))",
+        "expected": "2100091",
+        "actual": "2100091"
+      },
+      {
+        "label": "4294967296 UTC date",
+        "expression": "t.zx_time_calendar_date(49710)",
+        "expected": "21060207",
+        "actual": "21060207"
+      },
+      {
+        "label": "4294967296 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(49710))",
+        "expected": "38",
+        "actual": "38"
+      },
+      {
+        "label": "4294967296 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(49710))",
+        "expected": "2106057",
+        "actual": "2106057"
+      },
+      {
+        "label": "253402300799 UTC date",
+        "expression": "t.zx_time_calendar_date(2932896)",
+        "expected": "99991231",
+        "actual": "99991231"
+      },
+      {
+        "label": "253402300799 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(2932896))",
+        "expected": "365",
+        "actual": "365"
+      },
+      {
+        "label": "253402300799 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(2932896))",
+        "expected": "9999525",
+        "actual": "9999525"
+      }
+    ],
+    "go-time": [
+      {
+        "label": "-12219292800 UTC date",
+        "expression": "t.zx_time_calendar_date(-141427)",
+        "expected": "15821015",
+        "actual": "15821015"
+      },
+      {
+        "label": "-12219292800 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-141427))",
+        "expected": "288",
+        "actual": "288"
+      },
+      {
+        "label": "-12219292800 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-141427))",
+        "expected": "1582415",
+        "actual": "1582415"
+      },
+      {
+        "label": "-2203977600 UTC date",
+        "expression": "t.zx_time_calendar_date(-25509)",
+        "expected": "19000228",
+        "actual": "19000228"
+      },
+      {
+        "label": "-2203977600 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-25509))",
+        "expected": "59",
+        "actual": "59"
+      },
+      {
+        "label": "-2203977600 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-25509))",
+        "expected": "1900093",
+        "actual": "1900093"
+      },
+      {
+        "label": "-2147483649 UTC date",
+        "expression": "t.zx_time_calendar_date(-24856)",
+        "expected": "19011213",
+        "actual": "19011213"
+      },
+      {
+        "label": "-2147483649 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-24856))",
+        "expected": "347",
+        "actual": "347"
+      },
+      {
+        "label": "-2147483649 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-24856))",
+        "expected": "1901505",
+        "actual": "1901505"
+      },
+      {
+        "label": "-2147483648 UTC date",
+        "expression": "t.zx_time_calendar_date(-24856)",
+        "expected": "19011213",
+        "actual": "19011213"
+      },
+      {
+        "label": "-2147483648 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-24856))",
+        "expected": "347",
+        "actual": "347"
+      },
+      {
+        "label": "-2147483648 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-24856))",
+        "expected": "1901505",
+        "actual": "1901505"
+      },
+      {
+        "label": "-86401 UTC date",
+        "expression": "t.zx_time_calendar_date(-2)",
+        "expected": "19691230",
+        "actual": "19691230"
+      },
+      {
+        "label": "-86401 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-2))",
+        "expected": "364",
+        "actual": "364"
+      },
+      {
+        "label": "-86401 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-2))",
+        "expected": "1970012",
+        "actual": "1970012"
+      },
+      {
+        "label": "-1 UTC date",
+        "expression": "t.zx_time_calendar_date(-1)",
+        "expected": "19691231",
+        "actual": "19691231"
+      },
+      {
+        "label": "-1 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-1))",
+        "expected": "365",
+        "actual": "365"
+      },
+      {
+        "label": "-1 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-1))",
+        "expected": "1970013",
+        "actual": "1970013"
+      },
+      {
+        "label": "0 UTC date",
+        "expression": "t.zx_time_calendar_date(0)",
+        "expected": "19700101",
+        "actual": "19700101"
+      },
+      {
+        "label": "0 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(0))",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "0 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(0))",
+        "expected": "1970014",
+        "actual": "1970014"
+      },
+      {
+        "label": "1 UTC date",
+        "expression": "t.zx_time_calendar_date(0)",
+        "expected": "19700101",
+        "actual": "19700101"
+      },
+      {
+        "label": "1 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(0))",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "1 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(0))",
+        "expected": "1970014",
+        "actual": "1970014"
+      },
+      {
+        "label": "951782400 UTC date",
+        "expression": "t.zx_time_calendar_date(11016)",
+        "expected": "20000229",
+        "actual": "20000229"
+      },
+      {
+        "label": "951782400 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(11016))",
+        "expected": "60",
+        "actual": "60"
+      },
+      {
+        "label": "951782400 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(11016))",
+        "expected": "2000092",
+        "actual": "2000092"
+      },
+      {
+        "label": "1609459200 UTC date",
+        "expression": "t.zx_time_calendar_date(18628)",
+        "expected": "20210101",
+        "actual": "20210101"
+      },
+      {
+        "label": "1609459200 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(18628))",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "1609459200 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(18628))",
+        "expected": "2020535",
+        "actual": "2020535"
+      },
+      {
+        "label": "1709164800 UTC date",
+        "expression": "t.zx_time_calendar_date(19782)",
+        "expected": "20240229",
+        "actual": "20240229"
+      },
+      {
+        "label": "1709164800 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(19782))",
+        "expected": "60",
+        "actual": "60"
+      },
+      {
+        "label": "1709164800 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(19782))",
+        "expected": "2024094",
+        "actual": "2024094"
+      },
+      {
+        "label": "2147483647 UTC date",
+        "expression": "t.zx_time_calendar_date(24855)",
+        "expected": "20380119",
+        "actual": "20380119"
+      },
+      {
+        "label": "2147483647 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(24855))",
+        "expected": "19",
+        "actual": "19"
+      },
+      {
+        "label": "2147483647 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(24855))",
+        "expected": "2038032",
+        "actual": "2038032"
+      },
+      {
+        "label": "2147483648 UTC date",
+        "expression": "t.zx_time_calendar_date(24855)",
+        "expected": "20380119",
+        "actual": "20380119"
+      },
+      {
+        "label": "2147483648 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(24855))",
+        "expected": "19",
+        "actual": "19"
+      },
+      {
+        "label": "2147483648 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(24855))",
+        "expected": "2038032",
+        "actual": "2038032"
+      },
+      {
+        "label": "2147483649 UTC date",
+        "expression": "t.zx_time_calendar_date(24855)",
+        "expected": "20380119",
+        "actual": "20380119"
+      },
+      {
+        "label": "2147483649 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(24855))",
+        "expected": "19",
+        "actual": "19"
+      },
+      {
+        "label": "2147483649 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(24855))",
+        "expected": "2038032",
+        "actual": "2038032"
+      },
+      {
+        "label": "4107542400 UTC date",
+        "expression": "t.zx_time_calendar_date(47541)",
+        "expected": "21000301",
+        "actual": "21000301"
+      },
+      {
+        "label": "4107542400 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(47541))",
+        "expected": "60",
+        "actual": "60"
+      },
+      {
+        "label": "4107542400 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(47541))",
+        "expected": "2100091",
+        "actual": "2100091"
+      },
+      {
+        "label": "4294967296 UTC date",
+        "expression": "t.zx_time_calendar_date(49710)",
+        "expected": "21060207",
+        "actual": "21060207"
+      },
+      {
+        "label": "4294967296 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(49710))",
+        "expected": "38",
+        "actual": "38"
+      },
+      {
+        "label": "4294967296 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(49710))",
+        "expected": "2106057",
+        "actual": "2106057"
+      },
+      {
+        "label": "253402300799 UTC date",
+        "expression": "t.zx_time_calendar_date(2932896)",
+        "expected": "99991231",
+        "actual": "99991231"
+      },
+      {
+        "label": "253402300799 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(2932896))",
+        "expected": "365",
+        "actual": "365"
+      },
+      {
+        "label": "253402300799 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(2932896))",
+        "expected": "9999525",
+        "actual": "9999525"
+      }
+    ],
+    "chrono": [
+      {
+        "label": "-12219292800 UTC date",
+        "expression": "t.zx_time_calendar_date(-141427)",
+        "expected": "15821015",
+        "actual": "15821015"
+      },
+      {
+        "label": "-12219292800 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-141427))",
+        "expected": "288",
+        "actual": "288"
+      },
+      {
+        "label": "-12219292800 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-141427))",
+        "expected": "1582415",
+        "actual": "1582415"
+      },
+      {
+        "label": "-2203977600 UTC date",
+        "expression": "t.zx_time_calendar_date(-25509)",
+        "expected": "19000228",
+        "actual": "19000228"
+      },
+      {
+        "label": "-2203977600 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-25509))",
+        "expected": "59",
+        "actual": "59"
+      },
+      {
+        "label": "-2203977600 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-25509))",
+        "expected": "1900093",
+        "actual": "1900093"
+      },
+      {
+        "label": "-2147483649 UTC date",
+        "expression": "t.zx_time_calendar_date(-24856)",
+        "expected": "19011213",
+        "actual": "19011213"
+      },
+      {
+        "label": "-2147483649 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-24856))",
+        "expected": "347",
+        "actual": "347"
+      },
+      {
+        "label": "-2147483649 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-24856))",
+        "expected": "1901505",
+        "actual": "1901505"
+      },
+      {
+        "label": "-2147483648 UTC date",
+        "expression": "t.zx_time_calendar_date(-24856)",
+        "expected": "19011213",
+        "actual": "19011213"
+      },
+      {
+        "label": "-2147483648 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-24856))",
+        "expected": "347",
+        "actual": "347"
+      },
+      {
+        "label": "-2147483648 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-24856))",
+        "expected": "1901505",
+        "actual": "1901505"
+      },
+      {
+        "label": "-86401 UTC date",
+        "expression": "t.zx_time_calendar_date(-2)",
+        "expected": "19691230",
+        "actual": "19691230"
+      },
+      {
+        "label": "-86401 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-2))",
+        "expected": "364",
+        "actual": "364"
+      },
+      {
+        "label": "-86401 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-2))",
+        "expected": "1970012",
+        "actual": "1970012"
+      },
+      {
+        "label": "-1 UTC date",
+        "expression": "t.zx_time_calendar_date(-1)",
+        "expected": "19691231",
+        "actual": "19691231"
+      },
+      {
+        "label": "-1 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(-1))",
+        "expected": "365",
+        "actual": "365"
+      },
+      {
+        "label": "-1 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(-1))",
+        "expected": "1970013",
+        "actual": "1970013"
+      },
+      {
+        "label": "0 UTC date",
+        "expression": "t.zx_time_calendar_date(0)",
+        "expected": "19700101",
+        "actual": "19700101"
+      },
+      {
+        "label": "0 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(0))",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "0 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(0))",
+        "expected": "1970014",
+        "actual": "1970014"
+      },
+      {
+        "label": "1 UTC date",
+        "expression": "t.zx_time_calendar_date(0)",
+        "expected": "19700101",
+        "actual": "19700101"
+      },
+      {
+        "label": "1 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(0))",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "1 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(0))",
+        "expected": "1970014",
+        "actual": "1970014"
+      },
+      {
+        "label": "951782400 UTC date",
+        "expression": "t.zx_time_calendar_date(11016)",
+        "expected": "20000229",
+        "actual": "20000229"
+      },
+      {
+        "label": "951782400 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(11016))",
+        "expected": "60",
+        "actual": "60"
+      },
+      {
+        "label": "951782400 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(11016))",
+        "expected": "2000092",
+        "actual": "2000092"
+      },
+      {
+        "label": "1609459200 UTC date",
+        "expression": "t.zx_time_calendar_date(18628)",
+        "expected": "20210101",
+        "actual": "20210101"
+      },
+      {
+        "label": "1609459200 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(18628))",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "1609459200 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(18628))",
+        "expected": "2020535",
+        "actual": "2020535"
+      },
+      {
+        "label": "1709164800 UTC date",
+        "expression": "t.zx_time_calendar_date(19782)",
+        "expected": "20240229",
+        "actual": "20240229"
+      },
+      {
+        "label": "1709164800 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(19782))",
+        "expected": "60",
+        "actual": "60"
+      },
+      {
+        "label": "1709164800 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(19782))",
+        "expected": "2024094",
+        "actual": "2024094"
+      },
+      {
+        "label": "2147483647 UTC date",
+        "expression": "t.zx_time_calendar_date(24855)",
+        "expected": "20380119",
+        "actual": "20380119"
+      },
+      {
+        "label": "2147483647 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(24855))",
+        "expected": "19",
+        "actual": "19"
+      },
+      {
+        "label": "2147483647 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(24855))",
+        "expected": "2038032",
+        "actual": "2038032"
+      },
+      {
+        "label": "2147483648 UTC date",
+        "expression": "t.zx_time_calendar_date(24855)",
+        "expected": "20380119",
+        "actual": "20380119"
+      },
+      {
+        "label": "2147483648 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(24855))",
+        "expected": "19",
+        "actual": "19"
+      },
+      {
+        "label": "2147483648 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(24855))",
+        "expected": "2038032",
+        "actual": "2038032"
+      },
+      {
+        "label": "2147483649 UTC date",
+        "expression": "t.zx_time_calendar_date(24855)",
+        "expected": "20380119",
+        "actual": "20380119"
+      },
+      {
+        "label": "2147483649 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(24855))",
+        "expected": "19",
+        "actual": "19"
+      },
+      {
+        "label": "2147483649 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(24855))",
+        "expected": "2038032",
+        "actual": "2038032"
+      },
+      {
+        "label": "4107542400 UTC date",
+        "expression": "t.zx_time_calendar_date(47541)",
+        "expected": "21000301",
+        "actual": "21000301"
+      },
+      {
+        "label": "4107542400 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(47541))",
+        "expected": "60",
+        "actual": "60"
+      },
+      {
+        "label": "4107542400 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(47541))",
+        "expected": "2100091",
+        "actual": "2100091"
+      },
+      {
+        "label": "4294967296 UTC date",
+        "expression": "t.zx_time_calendar_date(49710)",
+        "expected": "21060207",
+        "actual": "21060207"
+      },
+      {
+        "label": "4294967296 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(49710))",
+        "expected": "38",
+        "actual": "38"
+      },
+      {
+        "label": "4294967296 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(49710))",
+        "expected": "2106057",
+        "actual": "2106057"
+      },
+      {
+        "label": "253402300799 UTC date",
+        "expression": "t.zx_time_calendar_date(2932896)",
+        "expected": "99991231",
+        "actual": "99991231"
+      },
+      {
+        "label": "253402300799 day of year",
+        "expression": "civil.dayOfYear(t.zx_time_calendar_date(2932896))",
+        "expected": "365",
+        "actual": "365"
+      },
+      {
+        "label": "253402300799 ISO week",
+        "expression": "civil.isoWeekDate(t.zx_time_calendar_date(2932896))",
+        "expected": "9999525",
+        "actual": "9999525"
+      }
+    ],
+    "julian": [
+      {
+        "label": "-12219292800 UTC Julian calendar",
+        "expression": "civil.julianDate(15821015)",
+        "expected": "15821005",
+        "actual": "15821005"
+      },
+      {
+        "label": "-12219292800 UTC Julian day",
+        "expression": "civil.julianDayNumber(15821015)",
+        "expected": "2299161",
+        "actual": "2299161"
+      },
+      {
+        "label": "-2203977600 UTC Julian calendar",
+        "expression": "civil.julianDate(19000228)",
+        "expected": "19000216",
+        "actual": "19000216"
+      },
+      {
+        "label": "-2203977600 UTC Julian day",
+        "expression": "civil.julianDayNumber(19000228)",
+        "expected": "2415079",
+        "actual": "2415079"
+      },
+      {
+        "label": "-2147483649 UTC Julian calendar",
+        "expression": "civil.julianDate(19011213)",
+        "expected": "19011130",
+        "actual": "19011130"
+      },
+      {
+        "label": "-2147483649 UTC Julian day",
+        "expression": "civil.julianDayNumber(19011213)",
+        "expected": "2415732",
+        "actual": "2415732"
+      },
+      {
+        "label": "-2147483648 UTC Julian calendar",
+        "expression": "civil.julianDate(19011213)",
+        "expected": "19011130",
+        "actual": "19011130"
+      },
+      {
+        "label": "-2147483648 UTC Julian day",
+        "expression": "civil.julianDayNumber(19011213)",
+        "expected": "2415732",
+        "actual": "2415732"
+      },
+      {
+        "label": "-86401 UTC Julian calendar",
+        "expression": "civil.julianDate(19691230)",
+        "expected": "19691217",
+        "actual": "19691217"
+      },
+      {
+        "label": "-86401 UTC Julian day",
+        "expression": "civil.julianDayNumber(19691230)",
+        "expected": "2440586",
+        "actual": "2440586"
+      },
+      {
+        "label": "-1 UTC Julian calendar",
+        "expression": "civil.julianDate(19691231)",
+        "expected": "19691218",
+        "actual": "19691218"
+      },
+      {
+        "label": "-1 UTC Julian day",
+        "expression": "civil.julianDayNumber(19691231)",
+        "expected": "2440587",
+        "actual": "2440587"
+      },
+      {
+        "label": "0 UTC Julian calendar",
+        "expression": "civil.julianDate(19700101)",
+        "expected": "19691219",
+        "actual": "19691219"
+      },
+      {
+        "label": "0 UTC Julian day",
+        "expression": "civil.julianDayNumber(19700101)",
+        "expected": "2440588",
+        "actual": "2440588"
+      },
+      {
+        "label": "1 UTC Julian calendar",
+        "expression": "civil.julianDate(19700101)",
+        "expected": "19691219",
+        "actual": "19691219"
+      },
+      {
+        "label": "1 UTC Julian day",
+        "expression": "civil.julianDayNumber(19700101)",
+        "expected": "2440588",
+        "actual": "2440588"
+      },
+      {
+        "label": "951782400 UTC Julian calendar",
+        "expression": "civil.julianDate(20000229)",
+        "expected": "20000216",
+        "actual": "20000216"
+      },
+      {
+        "label": "951782400 UTC Julian day",
+        "expression": "civil.julianDayNumber(20000229)",
+        "expected": "2451604",
+        "actual": "2451604"
+      },
+      {
+        "label": "1609459200 UTC Julian calendar",
+        "expression": "civil.julianDate(20210101)",
+        "expected": "20201219",
+        "actual": "20201219"
+      },
+      {
+        "label": "1609459200 UTC Julian day",
+        "expression": "civil.julianDayNumber(20210101)",
+        "expected": "2459216",
+        "actual": "2459216"
+      },
+      {
+        "label": "1709164800 UTC Julian calendar",
+        "expression": "civil.julianDate(20240229)",
+        "expected": "20240216",
+        "actual": "20240216"
+      },
+      {
+        "label": "1709164800 UTC Julian day",
+        "expression": "civil.julianDayNumber(20240229)",
+        "expected": "2460370",
+        "actual": "2460370"
+      },
+      {
+        "label": "2147483647 UTC Julian calendar",
+        "expression": "civil.julianDate(20380119)",
+        "expected": "20380106",
+        "actual": "20380106"
+      },
+      {
+        "label": "2147483647 UTC Julian day",
+        "expression": "civil.julianDayNumber(20380119)",
+        "expected": "2465443",
+        "actual": "2465443"
+      },
+      {
+        "label": "2147483648 UTC Julian calendar",
+        "expression": "civil.julianDate(20380119)",
+        "expected": "20380106",
+        "actual": "20380106"
+      },
+      {
+        "label": "2147483648 UTC Julian day",
+        "expression": "civil.julianDayNumber(20380119)",
+        "expected": "2465443",
+        "actual": "2465443"
+      },
+      {
+        "label": "2147483649 UTC Julian calendar",
+        "expression": "civil.julianDate(20380119)",
+        "expected": "20380106",
+        "actual": "20380106"
+      },
+      {
+        "label": "2147483649 UTC Julian day",
+        "expression": "civil.julianDayNumber(20380119)",
+        "expected": "2465443",
+        "actual": "2465443"
+      },
+      {
+        "label": "4107542400 UTC Julian calendar",
+        "expression": "civil.julianDate(21000301)",
+        "expected": "21000216",
+        "actual": "21000216"
+      },
+      {
+        "label": "4107542400 UTC Julian day",
+        "expression": "civil.julianDayNumber(21000301)",
+        "expected": "2488129",
+        "actual": "2488129"
+      },
+      {
+        "label": "4294967296 UTC Julian calendar",
+        "expression": "civil.julianDate(21060207)",
+        "expected": "21060124",
+        "actual": "21060124"
+      },
+      {
+        "label": "4294967296 UTC Julian day",
+        "expression": "civil.julianDayNumber(21060207)",
+        "expected": "2490298",
+        "actual": "2490298"
+      },
+      {
+        "label": "253402300799 UTC Julian calendar",
+        "expression": "civil.julianDate(99991231)",
+        "expected": "99991019",
+        "actual": "99991019"
+      },
+      {
+        "label": "253402300799 UTC Julian day",
+        "expression": "civil.julianDayNumber(99991231)",
+        "expected": "5373484",
+        "actual": "5373484"
+      }
+    ],
+    "icu": [
+      {
+        "label": "-12219292800 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(15821015)",
+        "expected": "21251015",
+        "actual": "21251015"
+      },
+      {
+        "label": "-2203977600 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(19000228)",
+        "expected": "24430228",
+        "actual": "24430228"
+      },
+      {
+        "label": "-2147483649 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(19011213)",
+        "expected": "24441213",
+        "actual": "24441213"
+      },
+      {
+        "label": "-2147483648 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(19011213)",
+        "expected": "24441213",
+        "actual": "24441213"
+      },
+      {
+        "label": "-86401 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(19691230)",
+        "expected": "25121230",
+        "actual": "25121230"
+      },
+      {
+        "label": "-1 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(19691231)",
+        "expected": "25121231",
+        "actual": "25121231"
+      },
+      {
+        "label": "0 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(19700101)",
+        "expected": "25130101",
+        "actual": "25130101"
+      },
+      {
+        "label": "1 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(19700101)",
+        "expected": "25130101",
+        "actual": "25130101"
+      },
+      {
+        "label": "951782400 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(20000229)",
+        "expected": "25430229",
+        "actual": "25430229"
+      },
+      {
+        "label": "1609459200 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(20210101)",
+        "expected": "25640101",
+        "actual": "25640101"
+      },
+      {
+        "label": "1709164800 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(20240229)",
+        "expected": "25670229",
+        "actual": "25670229"
+      },
+      {
+        "label": "2147483647 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(20380119)",
+        "expected": "25810119",
+        "actual": "25810119"
+      },
+      {
+        "label": "2147483648 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(20380119)",
+        "expected": "25810119",
+        "actual": "25810119"
+      },
+      {
+        "label": "2147483649 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(20380119)",
+        "expected": "25810119",
+        "actual": "25810119"
+      },
+      {
+        "label": "4107542400 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(21000301)",
+        "expected": "26430301",
+        "actual": "26430301"
+      },
+      {
+        "label": "4294967296 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(21060207)",
+        "expected": "26490207",
+        "actual": "26490207"
+      },
+      {
+        "label": "253402300799 UTC Buddhist calendar",
+        "expression": "civil.buddhistDate(99991231)",
+        "expected": "105421231",
+        "actual": "105421231"
+      }
+    ],
+    "unix-time": [
+      {
+        "label": "1582-10-15T00:00:00Z",
+        "expression": "t.zx_time_parse_rfc3339(\"1582-10-15T00:00:00Z\") / 1000",
+        "expected": "-12219292800",
+        "actual": "-12219292800"
+      },
+      {
+        "label": "UTC at -12219292800",
+        "expression": "t.zx_time_format_utc(-12219292800000)",
+        "expected": "1582-10-15T00:00:00Z",
+        "actual": "1582-10-15T00:00:00Z"
+      },
+      {
+        "label": "1900-02-28T00:00:00Z",
+        "expression": "t.zx_time_parse_rfc3339(\"1900-02-28T00:00:00Z\") / 1000",
+        "expected": "-2203977600",
+        "actual": "-2203977600"
+      },
+      {
+        "label": "UTC at -2203977600",
+        "expression": "t.zx_time_format_utc(-2203977600000)",
+        "expected": "1900-02-28T00:00:00Z",
+        "actual": "1900-02-28T00:00:00Z"
+      },
+      {
+        "label": "1901-12-13T20:45:51Z",
+        "expression": "t.zx_time_parse_rfc3339(\"1901-12-13T20:45:51Z\") / 1000",
+        "expected": "-2147483649",
+        "actual": "-2147483649"
+      },
+      {
+        "label": "UTC at -2147483649",
+        "expression": "t.zx_time_format_utc(-2147483649000)",
+        "expected": "1901-12-13T20:45:51Z",
+        "actual": "1901-12-13T20:45:51Z"
+      },
+      {
+        "label": "1901-12-13T20:45:52Z",
+        "expression": "t.zx_time_parse_rfc3339(\"1901-12-13T20:45:52Z\") / 1000",
+        "expected": "-2147483648",
+        "actual": "-2147483648"
+      },
+      {
+        "label": "UTC at -2147483648",
+        "expression": "t.zx_time_format_utc(-2147483648000)",
+        "expected": "1901-12-13T20:45:52Z",
+        "actual": "1901-12-13T20:45:52Z"
+      },
+      {
+        "label": "1969-12-30T23:59:59Z",
+        "expression": "t.zx_time_parse_rfc3339(\"1969-12-30T23:59:59Z\") / 1000",
+        "expected": "-86401",
+        "actual": "-86401"
+      },
+      {
+        "label": "UTC at -86401",
+        "expression": "t.zx_time_format_utc(-86401000)",
+        "expected": "1969-12-30T23:59:59Z",
+        "actual": "1969-12-30T23:59:59Z"
+      },
+      {
+        "label": "1969-12-31T23:59:59Z",
+        "expression": "t.zx_time_parse_rfc3339(\"1969-12-31T23:59:59Z\") / 1000",
+        "expected": "-1",
+        "actual": "-1"
+      },
+      {
+        "label": "UTC at -1",
+        "expression": "t.zx_time_format_utc(-1000)",
+        "expected": "1969-12-31T23:59:59Z",
+        "actual": "1969-12-31T23:59:59Z"
+      },
+      {
+        "label": "1970-01-01T00:00:00Z",
+        "expression": "t.zx_time_parse_rfc3339(\"1970-01-01T00:00:00Z\") / 1000",
+        "expected": "0",
+        "actual": "0"
+      },
+      {
+        "label": "UTC at 0",
+        "expression": "t.zx_time_format_utc(0)",
+        "expected": "1970-01-01T00:00:00Z",
+        "actual": "1970-01-01T00:00:00Z"
+      },
+      {
+        "label": "1970-01-01T00:00:01Z",
+        "expression": "t.zx_time_parse_rfc3339(\"1970-01-01T00:00:01Z\") / 1000",
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "label": "UTC at 1",
+        "expression": "t.zx_time_format_utc(1000)",
+        "expected": "1970-01-01T00:00:01Z",
+        "actual": "1970-01-01T00:00:01Z"
+      },
+      {
+        "label": "2000-02-29T00:00:00Z",
+        "expression": "t.zx_time_parse_rfc3339(\"2000-02-29T00:00:00Z\") / 1000",
+        "expected": "951782400",
+        "actual": "951782400"
+      },
+      {
+        "label": "UTC at 951782400",
+        "expression": "t.zx_time_format_utc(951782400000)",
+        "expected": "2000-02-29T00:00:00Z",
+        "actual": "2000-02-29T00:00:00Z"
+      },
+      {
+        "label": "2021-01-01T00:00:00Z",
+        "expression": "t.zx_time_parse_rfc3339(\"2021-01-01T00:00:00Z\") / 1000",
+        "expected": "1609459200",
+        "actual": "1609459200"
+      },
+      {
+        "label": "UTC at 1609459200",
+        "expression": "t.zx_time_format_utc(1609459200000)",
+        "expected": "2021-01-01T00:00:00Z",
+        "actual": "2021-01-01T00:00:00Z"
+      },
+      {
+        "label": "2024-02-29T00:00:00Z",
+        "expression": "t.zx_time_parse_rfc3339(\"2024-02-29T00:00:00Z\") / 1000",
+        "expected": "1709164800",
+        "actual": "1709164800"
+      },
+      {
+        "label": "UTC at 1709164800",
+        "expression": "t.zx_time_format_utc(1709164800000)",
+        "expected": "2024-02-29T00:00:00Z",
+        "actual": "2024-02-29T00:00:00Z"
+      },
+      {
+        "label": "2038-01-19T03:14:07Z",
+        "expression": "t.zx_time_parse_rfc3339(\"2038-01-19T03:14:07Z\") / 1000",
+        "expected": "2147483647",
+        "actual": "2147483647"
+      },
+      {
+        "label": "UTC at 2147483647",
+        "expression": "t.zx_time_format_utc(2147483647000)",
+        "expected": "2038-01-19T03:14:07Z",
+        "actual": "2038-01-19T03:14:07Z"
+      },
+      {
+        "label": "2038-01-19T03:14:08Z",
+        "expression": "t.zx_time_parse_rfc3339(\"2038-01-19T03:14:08Z\") / 1000",
+        "expected": "2147483648",
+        "actual": "2147483648"
+      },
+      {
+        "label": "UTC at 2147483648",
+        "expression": "t.zx_time_format_utc(2147483648000)",
+        "expected": "2038-01-19T03:14:08Z",
+        "actual": "2038-01-19T03:14:08Z"
+      },
+      {
+        "label": "2038-01-19T03:14:09Z",
+        "expression": "t.zx_time_parse_rfc3339(\"2038-01-19T03:14:09Z\") / 1000",
+        "expected": "2147483649",
+        "actual": "2147483649"
+      },
+      {
+        "label": "UTC at 2147483649",
+        "expression": "t.zx_time_format_utc(2147483649000)",
+        "expected": "2038-01-19T03:14:09Z",
+        "actual": "2038-01-19T03:14:09Z"
+      },
+      {
+        "label": "2100-03-01T00:00:00Z",
+        "expression": "t.zx_time_parse_rfc3339(\"2100-03-01T00:00:00Z\") / 1000",
+        "expected": "4107542400",
+        "actual": "4107542400"
+      },
+      {
+        "label": "UTC at 4107542400",
+        "expression": "t.zx_time_format_utc(4107542400000)",
+        "expected": "2100-03-01T00:00:00Z",
+        "actual": "2100-03-01T00:00:00Z"
+      },
+      {
+        "label": "2106-02-07T06:28:16Z",
+        "expression": "t.zx_time_parse_rfc3339(\"2106-02-07T06:28:16Z\") / 1000",
+        "expected": "4294967296",
+        "actual": "4294967296"
+      },
+      {
+        "label": "UTC at 4294967296",
+        "expression": "t.zx_time_format_utc(4294967296000)",
+        "expected": "2106-02-07T06:28:16Z",
+        "actual": "2106-02-07T06:28:16Z"
+      },
+      {
+        "label": "9999-12-31T23:59:59Z",
+        "expression": "t.zx_time_parse_rfc3339(\"9999-12-31T23:59:59Z\") / 1000",
+        "expected": "253402300799",
+        "actual": "253402300799"
+      },
+      {
+        "label": "UTC at 253402300799",
+        "expression": "t.zx_time_format_utc(253402300799000)",
+        "expected": "9999-12-31T23:59:59Z",
+        "actual": "9999-12-31T23:59:59Z"
       }
     ],
     "zoneinfo": [

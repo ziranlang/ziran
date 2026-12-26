@@ -158,12 +158,12 @@
         <div class="suite-overview">
           <div>
             <h1>python-dateutil</h1>
-            <p><strong>10 / 10 passed</strong> · 0 failing · 0 untested</p>
+            <p><strong>30 / 30 passed</strong> · 0 failing · 0 untested</p>
             <p>
-              Ten day and month shifts on Gregorian dates. Each result compares the
-              shared civil module with the upstream library. Package imports and other
-              library APIs are outside this comparison. Counts cover only these ZX
-              behavior cases on Linux.
+              Day and month shifts and month boundaries on Gregorian dates. Each result
+              compares the shared civil module with the upstream library. Package
+              imports and other library APIs are outside this comparison. Counts cover
+              only these ZX behavior cases on Linux.
             </p>
             <nav class="report-links">
               <a href="/coverage#time">Dates &amp; time</a>
@@ -182,7 +182,7 @@
             aria-labelledby="dateutil-diagram-title"
           >
             <title id="dateutil-diagram-title">
-              python-dateutil · 10 passed, 0 failing, 0 untested
+              python-dateutil · 30 passed, 0 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -206,7 +206,7 @@
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
-        <h2 id="dateutil-pass">Passed · 10</h2>
+        <h2 id="dateutil-pass">Passed · 30</h2>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -266,6 +266,126 @@
                 <th scope="row">1969-12-31 +1 days</th>
                 <td data-label="ZX operation">civil.addDays(19691231, 1)</td>
                 <td data-label="Result">Expected 19700101 · observed 19700101</td>
+              </tr>
+              <tr>
+                <th scope="row">2024-01-31 month start</th>
+                <td data-label="ZX operation">civil.addDays(20240131, 1 - 31)</td>
+                <td data-label="Result">Expected 20240101 · observed 20240101</td>
+              </tr>
+              <tr>
+                <th scope="row">2024-01-31 month end</th>
+                <td data-label="ZX operation">
+                  civil.addDays(20240131, t.zx_time_last_day(2024,1) - 31)
+                </td>
+                <td data-label="Result">Expected 20240131 · observed 20240131</td>
+              </tr>
+              <tr>
+                <th scope="row">2023-01-31 month start</th>
+                <td data-label="ZX operation">civil.addDays(20230131, 1 - 31)</td>
+                <td data-label="Result">Expected 20230101 · observed 20230101</td>
+              </tr>
+              <tr>
+                <th scope="row">2023-01-31 month end</th>
+                <td data-label="ZX operation">
+                  civil.addDays(20230131, t.zx_time_last_day(2023,1) - 31)
+                </td>
+                <td data-label="Result">Expected 20230131 · observed 20230131</td>
+              </tr>
+              <tr>
+                <th scope="row">2024-02-29 month start</th>
+                <td data-label="ZX operation">civil.addDays(20240229, 1 - 29)</td>
+                <td data-label="Result">Expected 20240201 · observed 20240201</td>
+              </tr>
+              <tr>
+                <th scope="row">2024-02-29 month end</th>
+                <td data-label="ZX operation">
+                  civil.addDays(20240229, t.zx_time_last_day(2024,2) - 29)
+                </td>
+                <td data-label="Result">Expected 20240229 · observed 20240229</td>
+              </tr>
+              <tr>
+                <th scope="row">2024-03-31 month start</th>
+                <td data-label="ZX operation">civil.addDays(20240331, 1 - 31)</td>
+                <td data-label="Result">Expected 20240301 · observed 20240301</td>
+              </tr>
+              <tr>
+                <th scope="row">2024-03-31 month end</th>
+                <td data-label="ZX operation">
+                  civil.addDays(20240331, t.zx_time_last_day(2024,3) - 31)
+                </td>
+                <td data-label="Result">Expected 20240331 · observed 20240331</td>
+              </tr>
+              <tr>
+                <th scope="row">2024-11-30 month start</th>
+                <td data-label="ZX operation">civil.addDays(20241130, 1 - 30)</td>
+                <td data-label="Result">Expected 20241101 · observed 20241101</td>
+              </tr>
+              <tr>
+                <th scope="row">2024-11-30 month end</th>
+                <td data-label="ZX operation">
+                  civil.addDays(20241130, t.zx_time_last_day(2024,11) - 30)
+                </td>
+                <td data-label="Result">Expected 20241130 · observed 20241130</td>
+              </tr>
+              <tr>
+                <th scope="row">2000-03-01 month start</th>
+                <td data-label="ZX operation">civil.addDays(20000301, 1 - 1)</td>
+                <td data-label="Result">Expected 20000301 · observed 20000301</td>
+              </tr>
+              <tr>
+                <th scope="row">2000-03-01 month end</th>
+                <td data-label="ZX operation">
+                  civil.addDays(20000301, t.zx_time_last_day(2000,3) - 1)
+                </td>
+                <td data-label="Result">Expected 20000331 · observed 20000331</td>
+              </tr>
+              <tr>
+                <th scope="row">1900-02-28 month start</th>
+                <td data-label="ZX operation">civil.addDays(19000228, 1 - 28)</td>
+                <td data-label="Result">Expected 19000201 · observed 19000201</td>
+              </tr>
+              <tr>
+                <th scope="row">1900-02-28 month end</th>
+                <td data-label="ZX operation">
+                  civil.addDays(19000228, t.zx_time_last_day(1900,2) - 28)
+                </td>
+                <td data-label="Result">Expected 19000228 · observed 19000228</td>
+              </tr>
+              <tr>
+                <th scope="row">2100-02-28 month start</th>
+                <td data-label="ZX operation">civil.addDays(21000228, 1 - 28)</td>
+                <td data-label="Result">Expected 21000201 · observed 21000201</td>
+              </tr>
+              <tr>
+                <th scope="row">2100-02-28 month end</th>
+                <td data-label="ZX operation">
+                  civil.addDays(21000228, t.zx_time_last_day(2100,2) - 28)
+                </td>
+                <td data-label="Result">Expected 21000228 · observed 21000228</td>
+              </tr>
+              <tr>
+                <th scope="row">1999-12-31 month start</th>
+                <td data-label="ZX operation">civil.addDays(19991231, 1 - 31)</td>
+                <td data-label="Result">Expected 19991201 · observed 19991201</td>
+              </tr>
+              <tr>
+                <th scope="row">1999-12-31 month end</th>
+                <td data-label="ZX operation">
+                  civil.addDays(19991231, t.zx_time_last_day(1999,12) - 31)
+                </td>
+                <td data-label="Result">Expected 19991231 · observed 19991231</td>
+              </tr>
+              <tr>
+                <th scope="row">1969-12-31 month start</th>
+                <td data-label="ZX operation">civil.addDays(19691231, 1 - 31)</td>
+                <td data-label="Result">Expected 19691201 · observed 19691201</td>
+              </tr>
+              <tr>
+                <th scope="row">1969-12-31 month end</th>
+                <td data-label="ZX operation">
+                  civil.addDays(19691231, t.zx_time_last_day(1969,12) - 31)
+                </td>
+                <td data-label="Result">Expected 19691231 · observed 19691231</td>
               </tr>
             </tbody>
           </table>

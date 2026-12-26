@@ -17,6 +17,14 @@ console.log(
   JSON.stringify(
     rows.map(([iso, unit, amount]) => {
       const date = new Date(iso + "T00:00:00Z");
+      if (unit === "end" || unit === "start") {
+        const method = unit + "Of";
+        return {
+          "date-fns": fns.format(fns[method + "Month"](date), "yyyyMMdd"),
+          dayjs: dayjs(iso)[method]("month").format("YYYYMMDD"),
+          luxon: DateTime.fromISO(iso, { zone: "utc" })[method]("month").toFormat("yyyyMMdd")
+        };
+      }
       const fn = unit === "months" ? fns.addMonths : fns.addDays;
       return {
         "date-fns": fns.format(fn(date, amount), "yyyyMMdd"),

@@ -4,6 +4,10 @@ Run from the SDK root on Linux. The Python comparison uses CPython 3.13.5,
 python-dateutil 2.9.0 and the system IANA database (2026f in the saved run).
 Node 22.24.0 runs the calendar library oracles. The TypeScript comparison
 resolves its own Node 26.15.0 and TypeScript 7.0.2 pins.
+The external comparisons require a C99 compiler with glibc 2.41, ICU 76.1
+with CLDR 46.0 and development headers, Java 21.0.13.1, Go 1.27.4 and
+Cargo with the locked Chrono 0.4.42 dependencies. Each engine reads the
+same 17 epoch values. These are conversion checks, not language bindings.
 
 ```sh
 refs=$(mktemp -d "$TMPDIR/date-oracles.XXXXXXXX")
@@ -19,11 +23,11 @@ PYTHONPATH=scripts python3 -m unittest test_site_dates
 `run.py` compares applications importing the portable C99 time module with
 independent library outputs and fixed boundary expectations. Repeated expressions
 are executed once per host zone. The five library panels compare day and month
-arithmetic only. They do not test importing those packages in Ziran. The timezone
+arithmetic and month boundaries. They do not test importing those packages in Ziran. The timezone
 comparison checks local wall time resolution using the host's IANA data against
-Python zoneinfo. Gaps must have no corresponding instant. Timestamp fractions
-are truncated to milliseconds. The date-only recurrence subset excludes BY rules
-and time-of-day expansion. The clock case checks ordering and progress, never an
+Python zoneinfo. Gaps must have no corresponding instant. Numeric timestamps use milliseconds. Text normalization
+retains fractional digits and leap seconds. Recurrence tests include bounded
+RRULE expansion with BY filters, invalid input and unreachable selections. The clock case checks ordering and progress, never an
 absolute epoch.
 
 Python and TypeScript panels retain every member of the relevant pinned

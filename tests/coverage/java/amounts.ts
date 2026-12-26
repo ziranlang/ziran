@@ -287,3 +287,96 @@ temporal(
   "with(java.time.Month)",
   `${t}MonthDay.of(1,31).with(${t}Month.FEBRUARY).toString()`
 );
+const instant = t + "Instant",
+  stamp = instant + ".ofEpochSecond(-1,-123456789)",
+  epoch = instant + ".EPOCH",
+  field = tp + "ChronoField.";
+for (const key of ["EPOCH", "MIN", "MAX"]) {
+  temporal("Instant", key, `${instant}.${key}.toString()`);
+}
+for (const [sig, expr] of [
+  ["ofEpochMilli(long)", instant + ".ofEpochMilli(-1001)"],
+  ["ofEpochSecond(long)", instant + ".ofEpochSecond(-86400)"],
+  ["ofEpochSecond(long,long)", stamp],
+  [
+    "parse(java.lang.CharSequence)",
+    instant + '.parse("2024-03-01T00:15:30.000012+05:30")'
+  ],
+  [`from(${tp}TemporalAccessor)`, `${instant}.from(${time}.atOffset(${offset}))`],
+  [`adjustInto(${tp}Temporal)`, `${stamp}.adjustInto(${time}.atOffset(${offset}))`],
+  ["atOffset(java.time.ZoneOffset)", `${stamp}.atOffset(${offset})`],
+  [`truncatedTo(${tp}TemporalUnit)`, `${stamp}.truncatedTo(${unit}HOURS)`],
+  [`with(${tp}TemporalAdjuster)`, `${stamp}.with(${epoch})`],
+  [`with(${tp}TemporalField,long)`, `${stamp}.with(${field}INSTANT_SECONDS,86400)`]
+]) {
+  temporal("Instant", sig, expr + ".toString()");
+}
+for (const f of ["toEpochMilli", "getEpochSecond", "getNano", "hashCode", "toString"]) {
+  temporal("Instant", f + "()", `${stamp}.${f}()`);
+}
+for (const f of ["isBefore", "isAfter", "compareTo"]) {
+  temporal("Instant", `${f}(java.time.Instant)`, `${stamp}.${f}(${epoch})`);
+}
+temporal(
+  "Instant",
+  "equals(java.lang.Object)",
+  `${stamp}.equals(${instant}.ofEpochSecond(-2,876543211))`
+);
+for (const f of ["plus", "minus"]) {
+  for (const part of ["Seconds", "Millis", "Nanos"]) {
+    temporal(
+      "Instant",
+      `${f}${part}(long)`,
+      `${stamp}.${f}${part}(1500000123).toString()`
+    );
+  }
+  temporal(
+    "Instant",
+    `${f}(${tp}TemporalAmount)`,
+    `${stamp}.${f}(java.time.Duration.ofMillis(2345)).toString()`
+  );
+  temporal(
+    "Instant",
+    `${f}(long,${tp}TemporalUnit)`,
+    `${stamp}.${f}(47,${unit}HOURS).toString()`
+  );
+}
+temporal("Instant", `get(${tp}TemporalField)`, `${stamp}.get(${field}MICRO_OF_SECOND)`);
+temporal(
+  "Instant",
+  `getLong(${tp}TemporalField)`,
+  `${stamp}.getLong(${field}INSTANT_SECONDS)`
+);
+temporal(
+  "Instant",
+  `isSupported(${tp}TemporalField)`,
+  `${stamp}.isSupported(${field}DAY_OF_YEAR)`
+);
+temporal(
+  "Instant",
+  `isSupported(${tp}TemporalUnit)`,
+  `${stamp}.isSupported(${unit}DAYS)`
+);
+temporal(
+  "Instant",
+  `until(${tp}Temporal,${tp}TemporalUnit)`,
+  `${stamp}.until(${epoch},${unit}MILLIS)`
+);
+for (const type of [
+  "LocalDate",
+  "LocalTime",
+  "LocalDateTime",
+  "OffsetTime",
+  "OffsetDateTime"
+]) {
+  temporal(
+    type,
+    "ofInstant(java.time.Instant,java.time.ZoneId)",
+    `${t}${type}.ofInstant(${stamp},${offset}).toString()`
+  );
+}
+temporal(
+  "OffsetDateTime",
+  "toInstant()",
+  `${time}.atOffset(${offset}).toInstant().toString()`
+);

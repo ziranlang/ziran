@@ -264,3 +264,7 @@ check(
 );
 check(`${decimal}.pow(int,${context})`, "a.pow(3,c).toString()", operands);
 check(rounding + ".valueOf(int)", rounding + ".valueOf(6).name()");
+check(
+  `${decimal}.sqrt(${context})`,
+  `new ${decimal}("2").sqrt(${context}.DECIMAL128).toString()+","+new ${decimal}("1.5625").sqrt(new ${context}(2,${rounding}.HALF_EVEN)).toString()+","+new ${decimal}("4.0000").sqrt(${context}.UNLIMITED).toString()`
+);

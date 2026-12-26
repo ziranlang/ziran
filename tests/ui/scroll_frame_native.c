@@ -545,6 +545,40 @@ static void delayed_glide_check(void) {
   zx_ui_pan_reset();
 }
 
+/* A 720px surface at 1.75px per point rounds to 411 points. A new capture
+ * must not reinterpret the absolute pixel origin of an existing curve. */
+static void glide_density_check(void) {
+  zx_ui_pan_reset();
+  ScrollBox *list = node("list")->scroll;
+  list->y = 5000;
+  zx_ui_update();
+  const Node *n = node("list");
+  int x = n->x + 10, y = n->y + 40;
+  zx_ui_pan_density(1.75f);
+  zx_ui_pointer_down(x, y, "touch");
+  zx_ui_pan_finger(10, x, y);
+  zx_ui_pan(0, 1);
+  double released = zx_ui.scene_time;
+  zx_ui_pan_seen(released);
+  int origin = list->y;
+  zx_ui_pan_end(0, 720, 50, 1.75);
+  zx_ui_pointer_up(x, y, 0);
+  zx_ui_pan_density(720.0f / 411);
+  const AppSlide *slide;
+  assert(zx_ui_pan_ahead(&slide) == 1);
+  Glide expected;
+  ui_glide_start(&expected, released, 1.75f, GLIDE_FRICTION, (int)lround(origin * 1.75),
+                 720, INT_MIN, INT_MAX, 0);
+  double time = slide->pose[1].time;
+  assert(ui_glide_move(&expected, time));
+  int position = (int)lround(expected.place / 1.75);
+  assert(origin - lroundf(slide->pose[1].transform[5]) == position);
+  zx_ui_frame(time);
+  assert(list->y == position);
+  zx_ui_pan_reset();
+  zx_ui_pan_density(1);
+}
+
 static void glide_checks(void) {
   /* android.widget.OverScroller at 160 pixels an inch: 2,000 pixels a second go
    * 647 pixels in 924 ms, 4,000 go 2,156 in 1,540. */
@@ -719,6 +753,7 @@ static void glide_checks(void) {
   bar_checks();
   window_checks();
   delayed_glide_check();
+  glide_density_check();
 }
 
 /* Speed in display pixels a second at which plain contents glide by WAY of them. */

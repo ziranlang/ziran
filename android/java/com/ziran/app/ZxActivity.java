@@ -383,9 +383,9 @@ public class ZxActivity extends ResultActivity {
         return new int[] {words.previous(), end};
     }
     private native void runtimeEditorScroll(int dy);
-    private native void runtimeViewport(int width, int height);
-    private void nativeViewport(int width, int height) {
-        CheckedRuntime.post(() -> runtimeViewport(width, height));
+    private native void runtimeViewport(int width, int height, float density);
+    private void nativeViewport(int width, int height, float density) {
+        CheckedRuntime.post(() -> runtimeViewport(width, height, density));
     }
     private native String[] runtimeInput();
     private native String[] runtimeAutofill();
@@ -1518,8 +1518,8 @@ public class ZxActivity extends ResultActivity {
         scale = getResources().getDisplayMetrics().density;
         offsetX = 0;
         offsetY = 0;
-        nativeViewport(
-            SceneViewport.extent(width, scale), SceneViewport.extent(height, scale));
+        nativeViewport(SceneViewport.extent(width, scale),
+            SceneViewport.extent(height, scale), scale);
     }
     private int inputType(String kind) {
         switch (kind) {
@@ -2485,7 +2485,7 @@ public class ZxActivity extends ResultActivity {
                 // even when this callback races a UI-thread resize delivery.
                 float density = getResources().getDisplayMetrics().density;
                 runtimeViewport(SceneViewport.extent(width, density),
-                    SceneViewport.extent(height, density));
+                    SceneViewport.extent(height, density), density);
                 // Input has already published this scene. Submit it to the
                 // independent GPU worker before callbacks, async work or GC
                 // can delay presentation. A subsequent frame change still

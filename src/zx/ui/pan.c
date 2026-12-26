@@ -56,11 +56,16 @@ typedef struct Move {
   struct Move *next;
   ScrollBox *box;
   int down, goal, started;
+  float density;
   Glide curve;
 } Move;
 
 static Move *moves;
 static float motion_scale = 1;
+/* Each curve keeps the scale that encoded its absolute pixel coordinates.
+ * Changing that scale mid-flight shifts distant rows by the full rounding
+ * error accumulated from the top of the list. */
+static float display_density = 1;
 
 static int lives(const ScrollBox *box) {
   for (const ScrollBox *s = zx_ui.scrolling.first; box && s; s = s->next) {
@@ -160,7 +165,7 @@ int zx_ui_panning(void) {
 }
 
 void zx_ui_pan_density(float density) {
-  pan.density = density;
+  display_density = density > 0 ? density : 1;
 }
 
 void zx_ui_motion_scale(float scale) {
@@ -170,10 +175,6 @@ void zx_ui_motion_scale(float scale) {
 /* PAGE_TIME stays the measure for the speed that handlers are told. */
 static int page_time(void) {
   return (int)(PAGE_TIME * motion_scale);
-}
-
-static float density(void) {
-  return pan.density > 0 ? pan.density : 1;
 }
 
 /* Takes the motions of BOX other than KEPT off the list and tells of their end. */
@@ -220,11 +221,12 @@ void zx_ui_pan_move(ScrollBox *box, int down, int goal) {
 static int start_move(Move *move, double time) {
   ScrollBox *box = move->box;
   const Node *node = node_of(box);
-  int place = (int)lround((move->down ? box->y : box->x) * density());
+  move->density = display_density;
+  int place = (int)lround((move->down ? box->y : box->x) * (double)move->density);
   double goal = move->goal == INT_MAX
                     ? (move->down ? box->max_y + node->h : box->max_x + node->w)
                     : move->goal;
-  int end = (int)fmin(goal * density(), INT_MAX / 2);
+  int end = (int)fmin(goal * move->density, INT_MAX / 2);
   if (end == place) {
     return 0;
   }
@@ -235,7 +237,7 @@ static int start_move(Move *move, double time) {
   }
   move->started = 1;
   ui_glide_turn(&move->curve, time, place, end, page_time());
-  double each = (double)((end - place) / PAGE_TIME) / density();
+  double each = (double)((end - place) / PAGE_TIME) / move->density;
   if (tell_of(box, "glide", move->down ? 0 : each, move->down ? each : 0)) {
     zx_ui_update();
   }
@@ -251,7 +253,7 @@ static int run_moves(double time) {
     int running = 0;
     if (lives(box) && (move->started || start_move(move, time)) && lives(box)) {
       running = ui_glide_move(&move->curve, time);
-      int place = (int)lround(move->curve.place / (double)density());
+      int place = (int)lround(move->curve.place / (double)move->density);
       int shown = zx_ui_scroll_box(box, move->down, place);
       result = shown == ZX_UI_UNCHANGED ? result : shown;
       if (box == pan.box && shown != ZX_UI_UNCHANGED) {
@@ -1074,7 +1076,7 @@ static AppSlide slide_of(const ScrollBox *box, const AppPose *pose, int count) {
 /* From where CURVE is at the moment of the scene. The contents were at LAST in its
  * places, which they follow in the direction of WAY. Returns 0 if they stay. */
 static int slide_on(AppSlide *slide, AppPose *pose, const ScrollBox *box, int down,
-                    Glide curve, int last, int way) {
+                    Glide curve, double scale, int last, int way) {
   if (!box->slides || box->x != box->layout_x || box->y != box->layout_y) {
     return 0;
   }
@@ -1086,7 +1088,6 @@ static int slide_on(AppSlide *slide, AppPose *pose, const ScrollBox *box, int do
   int frames = slide_frames(pose[0].time);
   int direction = way * ui_glide_direction(&curve);
   int axis = down ? 5 : 4;
-  double scale = density();
   for (int i = 1, running = 1; i <= frames && running; i++) {
     pose[i] = pose[0];
     pose[i].time += i * 1000.0 / SLIDE_HZ;
@@ -1129,7 +1130,7 @@ static int slide_held(AppSlide *slide, AppPose *pose) {
   slide->follow = (AppFollow){.gesture = gesture,
                               .down = down,
                               .finger = down ? pan.finger_y : pan.finger_x,
-                              .density = density(),
+                              .density = display_density,
                               .offset = offset(),
                               .least = down ? box->ready_from : 0,
                               .most = down ? box->ready_to : box->max_x,
@@ -1148,13 +1149,13 @@ int zx_ui_pan_ahead(const AppSlide **slides) {
     count += slide_held(slide, pose[0]);
   }
   if (pan.gliding && pan.box && lives(pan.box)) {
-    count +=
-        slide_on(slide, pose[0], pan.box, pan.axis == DOWN, pan.curve, pan.last, way());
+    count += slide_on(slide, pose[0], pan.box, pan.axis == DOWN, pan.curve, pan.density,
+                      pan.last, way());
   }
   for (const Move *move = moves; move && count < AHEAD_SLIDES; move = move->next) {
     if (move->started && lives(move->box) && !(pan.gliding && move->box == pan.box)) {
       count += slide_on(&slide[count], pose[count], move->box, move->down, move->curve,
-                        move->down ? move->box->y : move->box->x, 1);
+                        move->density, move->down ? move->box->y : move->box->x, 1);
     }
   }
   return count;

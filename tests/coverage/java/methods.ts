@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { arrays } from "./arrays.ts";
+import { buffers } from "./buffers.ts";
 import { descriptors } from "./descriptors.ts";
 import type { Case } from "./cases.ts";
 
@@ -388,4 +389,4 @@ for (const [member, expression] of [
   methods.push({ id: `throwable-${api}`, section: "", api, batch: true, expression });
 }
 
-methods.push(...descriptors, ...arrays);
+methods.push(...descriptors, ...arrays, ...buffers);

@@ -42,7 +42,12 @@ typedef struct {
   ScrollBox *first;
 } UiScroll;
 
+static inline int ui_scroll_box_style(const Style *style) {
+  return style->overflow_x >= OVERFLOW_HIDDEN || style->overflow_y >= OVERFLOW_HIDDEN;
+}
+
 void ui_scroll_sync(UiScroll *, Bundle *);
+void ui_scroll_remeasure(UiScroll *);
 void ui_scroll_commit(UiScroll *);
 void ui_scroll_wheel(Bundle *, int index, int *x, int *y);
 ScrollBox *ui_scroll_pan(Bundle *, UiScroll *);

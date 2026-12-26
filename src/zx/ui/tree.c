@@ -2990,7 +2990,7 @@ int zx_ui_transform_frame(int index, ZxValue result) {
 }
 
 typedef struct {
-  int same_names, same_inputs;
+  int same_names, same_inputs, same_scroll;
 } BindingBatch;
 
 static int refresh_binding(int index, BindingBatch *batch) {
@@ -3121,6 +3121,13 @@ static int refresh_binding(int index, BindingBatch *batch) {
       zx_set(zx_ui.runtime, binding_values, zx_number(i),
              roots[3].heap->items[i - index]);
       bindings[i] = old->binding;
+      if (batch) {
+        /* identity() hashes the exact mount bits as well as the verified
+         * tag, key and position. Keep the old membership for comparison. */
+        batch->same_scroll &=
+            !memcmp(&old->node.mount, &b->node[i].mount, sizeof old->node.mount);
+        b->node[i].scroll = old->node.scroll;
+      }
       /* The parents and counts are the same, so the child lists are too. */
       b->node[i].kids = old->node.kids;
       /* Verified identical tags, parents, openers and child counts. The
@@ -3195,8 +3202,12 @@ static int refresh_binding(int index, BindingBatch *batch) {
   return same ? ZX_FRAME_LAYOUT : ZX_FRAME_REBUILD;
 }
 
-static void finish_bindings(void) {
-  ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);
+static void finish_bindings(int same_scroll) {
+  if (same_scroll) {
+    ui_scroll_remeasure(&zx_ui.scrolling);
+  } else {
+    ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);
+  }
   zx_ui_scroll_start();
   zx_ui_scroll_pending(1);
   if (has_select_nodes) {
@@ -3218,20 +3229,32 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
   bindings_storage_advance();
   int mode = refresh_binding(index, NULL);
   if (mode == ZX_FRAME_LAYOUT) {
-    finish_bindings();
+    finish_bindings(0);
   }
   return mode;
 }
 
 /* A release may identify the independent mounts whose producers changed.
  * Reconcile normally if a target disappeared or its structure changed. */
+/* Check membership alongside attachment validation, including siblings
+ * whose overflow may have changed through a structural selector. */
+static int binding_misplaced(BindingBatch *batch, int i) {
+  const Bundle *b = zx_ui.bundle;
+  const Node *node = &b->node[i];
+  if (batch->same_scroll &&
+      (node->scroll != NULL) != ui_scroll_box_style(&b->style[node->style_id])) {
+    batch->same_scroll = 0;
+  }
+  return misplaced(i);
+}
+
 int zx_ui_refresh_targets(ZxValue targets) {
   if (targets.type != ZX_ARRAY || !targets.heap->length || prior_count ||
       !styles_settled || styled_revision != css_revision()) {
     return 0;
   }
   bindings_storage_advance();
-  BindingBatch batch = {1, 1};
+  BindingBatch batch = {1, 1, 1};
   /* Small batches keep their exact mounts. Larger batches use one linear
    * validation pass instead of allocating scratch storage during input. */
   int mounts[16];
@@ -3272,7 +3295,7 @@ int zx_ui_refresh_targets(ZxValue targets) {
   if (!local || automatic_directions || restyle_all || !batch.same_names ||
       (rematched && structural_count > b->nnode / 2)) {
     for (int i = 0; i < b->nnode; i++) {
-      if (misplaced(i)) {
+      if (binding_misplaced(&batch, i)) {
         return 0;
       }
     }
@@ -3283,20 +3306,20 @@ int zx_ui_refresh_targets(ZxValue targets) {
         return 0;
       }
       for (int i = root; i < bindings[root].end_node; i++) {
-        if (misplaced(i)) {
+        if (binding_misplaced(&batch, i)) {
           return 0;
         }
       }
     }
     for (int j = 0; rematched && j < structural_count; j++) {
       int i = structural_order[j], parent = b->node[i].parent;
-      if (misplaced(i) ||
+      if (binding_misplaced(&batch, i) ||
           (parent >= 0 && !structural_candidate[parent] && misplaced(parent))) {
         return 0;
       }
     }
   }
-  finish_bindings();
+  finish_bindings(batch.same_scroll);
   return 1;
 }
 

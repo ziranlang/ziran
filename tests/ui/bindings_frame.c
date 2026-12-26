@@ -8,7 +8,14 @@
 #include <string.h>
 #include <sys/resource.h>
 
-static unsigned encodings;
+static unsigned encodings, scroll_scans;
+void __real_ui_scroll_sync(UiScroll *, Bundle *);
+
+void __wrap_ui_scroll_sync(UiScroll *state, Bundle *bundle) {
+  scroll_scans++;
+  __real_ui_scroll_sync(state, bundle);
+}
+
 size_t __real_zx_encode_utf8(const ZxHeap *, char *);
 
 size_t __wrap_zx_encode_utf8(const ZxHeap *string, char *out) {
@@ -269,7 +276,16 @@ int main(int argc, char **argv) {
       live_styles = 0;
       outside_styles = 0;
       outside_directions = select_passes = 0;
+      ScrollBox *live = node("live")->scroll;
+      assert(live);
+      live->measured = 1;
+      scroll_scans = 0;
       assert(zx_ui_refresh_targets(ids));
+      assert(node("live")->scroll == live && !live->measured);
+      assert((node("sibling")->scroll != NULL) == (tick == 13));
+      if (repeat) {
+        assert(!scroll_scans);
+      }
       assert(!select_passes);
       if (repeat) {
         /* Keep the mounted style and leave unrelated navigation alone. */

@@ -2,6 +2,9 @@ main {
   color: #123456;
   --tone: #234567;
 }
+#live {
+  overflow: hidden;
+}
 #live.active {
   --tone: #765432;
 }
@@ -10,6 +13,7 @@ main {
 }
 main:has(#live.active) > aside {
   color: #ff0000;
+  overflow: hidden;
 }
 #live[data-phase="odd"] button {
   background: #abcdef;

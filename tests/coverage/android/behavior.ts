@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth | --additional] [--benchmark FILE]"
   );
 }
 const limit = args.includes("--limit")
@@ -43,12 +43,30 @@ type Row = {
   kind: string;
   owner?: string;
   field?: string;
-  value?: string | number;
+  value?: string | number | boolean;
   type?: string;
+  shared?: boolean;
   status?: string;
   backends?: Record<string, string>;
   detail?: string;
 };
+
+function assertion(row: Row, owner: string) {
+  const field = `${owner}.${row.field}`;
+  if (row.type === "float" || row.type === "double") {
+    if (row.value === "NaN") {
+      return `${field} != ${field}`;
+    }
+    if (row.value === "Infinity") {
+      return `${field} == 1.0/0.0`;
+    }
+    if (row.value === "-Infinity") {
+      return `${field} == -1.0/0.0`;
+    }
+  }
+  return `${field} == ${JSON.stringify(row.value)}`;
+}
+
 try {
   const inventory = path.join(directory, "inventory.json");
   run("python3", ["tests/coverage/android/constants.py", "--inventory", inventory]);
@@ -67,9 +85,18 @@ try {
     throw Error("Empty Android inventory");
   }
   const candidates = rows
-    .filter((row) => row.type)
+    .filter(
+      (row) =>
+        row.type &&
+        (!args.includes("--additional") ||
+          !row.id.startsWith("android/") ||
+          !["int", "String"].includes(row.type))
+    )
     .sort((a, b) => a.id.localeCompare(b.id))
     .slice(0, limit);
+  if (!candidates.length) {
+    throw Error("No Android probes selected");
+  }
   const { compiler, runner, worker, native, finish } = freeze(
     "java",
     root,
@@ -77,7 +104,16 @@ try {
     run
   );
   const references: string[] = [];
-  const probes: { id: string; sha256: string; fields: string[] }[] = [];
+  const probes: {
+    id: string;
+    sha256: string;
+    fields: string[];
+    bootclasspath?: string;
+  }[] = [];
+  const benchmark = args.includes("--benchmark")
+    ? args[args.indexOf("--benchmark") + 1]
+    : undefined;
+  const timings: Record<string, number[]> = {};
   const classes = path.join(directory, "classes");
   fs.mkdirSync(classes);
   const image = path.join(directory, "main.zx");
@@ -108,14 +144,20 @@ try {
       : [];
     const source = `${imports.map((owner) => `import ${owner};\n`).join("")}public class ${id} {
       public static void main(String[] args) {
-        ${selected.map((row, index) => `System.out.println("${index}:" + (${imports.includes(row.owner!) ? row.owner!.slice(row.owner!.lastIndexOf(".") + 1) : row.owner}.${row.field} == ${JSON.stringify(row.value)}));`).join("\n")}
+        ${selected.map((row, index) => `System.out.println("${index}:" + (${assertion(row, imports.includes(row.owner!) ? row.owner!.slice(row.owner!.lastIndexOf(".") + 1) : row.owner!)}));`).join("\n")}
       }
     }\n`;
     const file = path.join(directory, `${id}.java`);
     fs.writeFileSync(file, source);
     let reference: string;
+    const boot = selected.some((row) => !row.id.startsWith("android/"));
     try {
-      run("javac", ["--release", "21", "-Xlint:none", "-cp", jar, "-d", classes, file]);
+      // A classpath entry cannot override java.base. Use the pinned SDK as
+      // javac's boot class path for fields shared with the Java frontend.
+      const platform = boot
+        ? ["-source", "8", "-target", "8", "-bootclasspath", jar]
+        : ["--release", "21", "-cp", jar];
+      run("javac", [...platform, "-Xlint:none", "-d", classes, file]);
       // Android constant access is inlined by javac. android.jar is deliberately
       // absent from the runtime classpath: executing SDK stubs cannot pass.
       reference = run("java", ["-cp", classes, id]);
@@ -133,18 +175,20 @@ try {
     probes.push({
       id,
       sha256: createHash("sha256").update(source).digest("hex"),
+      ...(boot ? { bootclasspath: pin.sha256 } : {}),
       fields: selected.map((row) => row.id)
     });
     const expected = selected.map((_, index) => `${index}:true\n`);
     const oracle = reference.split(/(?<=\n)/);
     const outputs: Record<string, string[]> = {};
     let compileError = "";
+    let binary = "";
     try {
       run(compiler, ["source", file, "-o", image]);
       for (const [backend, execute] of Object.entries({
         zx: () => run(runner, [image]),
         portable: () => run(process.execPath, [worker, image]),
-        native: () => run(native(image), [])
+        native: () => run((binary = native(image)), [])
       })) {
         try {
           outputs[backend] = execute().split(/(?<=\n)/);
@@ -179,6 +223,27 @@ try {
           `Reference ${JSON.stringify(oracle[index])}; observed ${JSON.stringify(Object.fromEntries(Object.entries(outputs).map(([name, lines]) => [name, lines[index]])))}`;
       }
     });
+    if (benchmark && selected.every((row) => row.status === "pass")) {
+      const executions = Object.entries({
+        reference: () => run("java", ["-cp", classes, id]),
+        zx: () => run(runner, [image]),
+        portable: () => run(process.execPath, [worker, image]),
+        native: () => run(binary, [])
+      });
+      for (let i = 0; i < 9; i++) {
+        for (const [name, execute] of executions) {
+          const start = process.hrtime.bigint();
+          const output = execute();
+          const elapsed = Number(process.hrtime.bigint() - start);
+          if (output !== reference) {
+            throw Error(`Unstable ${name} output for ${id}`);
+          }
+          const samples = (timings[name] ??= Array(9).fill(0));
+          samples[i] += elapsed;
+        }
+        executions.push(executions.shift()!);
+      }
+    }
     console.log(
       `${id}: ${selected.filter((row) => row.status === "pass").length}/${selected.length}`
     );
@@ -243,7 +308,7 @@ try {
     failed,
     untested: rows.length - verified - failed,
     scope:
-      "Public static final int and String ConstantValue field access; classes, constructors, methods and other fields remain untested.",
+      "Public primitive (except long) and String ConstantValue field access; classes, constructors, methods and other fields remain untested.",
     executors: ["zx", "portable", "native"],
     reference: version,
     probes,
@@ -256,6 +321,35 @@ try {
   );
   if (failed) {
     process.exitCode = 1;
+  } else if (benchmark) {
+    if (verified !== candidates.length) {
+      throw Error("Incomplete benchmark coverage");
+    }
+    const median_ns = Object.fromEntries(
+      Object.entries(timings).map(([name, samples]) => [
+        name,
+        [...samples].sort((a, b) => a - b)[4]
+      ])
+    );
+    const result = {
+      pin,
+      host: `${os.platform()} ${os.release()} ${os.arch()}`,
+      reference: version,
+      metric:
+        "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
+      total: rows.length,
+      verified,
+      batches: probes.map(({ id, sha256, fields }) => ({
+        id,
+        sha256,
+        count: fields.length
+      })),
+      artifacts: measurement.artifacts,
+      samples_ns: timings,
+      median_ns
+    };
+    fs.writeFileSync(benchmark, JSON.stringify(result, null, 2) + "\n");
+    console.log(median_ns);
   }
 } finally {
   fs.rmSync(directory, { recursive: true, force: true });

@@ -1,0 +1,151 @@
+{
+  "pin": {
+    "android_version": "17",
+    "api_level": "37.0",
+    "class_files": 6440,
+    "jar_bytes": 43044472,
+    "packages": 299,
+    "platform": "android-37.0",
+    "platform_revision": 2,
+    "reference": {
+      "constructor": 5645,
+      "field": 32797,
+      "method": 54641,
+      "type": 6435
+    },
+    "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "uncounted_classes": 5
+  },
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "reference": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "metric": "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
+  "total": 99518,
+  "verified": 2020,
+  "batches": [
+    {
+      "id": "AndroidBatch0",
+      "sha256": "14ab7040001bc4376674659da966e48bd0215999fd14331c87e6e66c75309e46",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch1",
+      "sha256": "25fc65c223775e63a5e1165efc3dae3ed8b420e0b9762ca3b3c143802023b81f",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch2",
+      "sha256": "ae3b1f34eb97f1c6243ac06a4f5869344b23797e8db9ec0e223c7677a645a9a8",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch3",
+      "sha256": "4402bd6a62b98fc65e2680b26a0e9c07a24d15b1ba722d72621b999f5604e55c",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch4",
+      "sha256": "d6fa798425fa8be4a8127462f2428743036a8a8d6e783a96a217bc25dc74da49",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch5",
+      "sha256": "384630aac2f1005589a372048f45e4855c581d1cecc0332f5e7f754446f5355a",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch6",
+      "sha256": "72f619ef691ca8f91900ac229c875291448d55de5ea2b4b34736678a9f87b970",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch7",
+      "sha256": "5114d86a2e144c8168eb2273af5911cd4a549f380cfe94b3ae7aedacd0e077bb",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch8",
+      "sha256": "feb9cd7b3f235efc0485301773c814e414facca6d1e447a01448d1a0bbeaf21d",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch9",
+      "sha256": "dab9356094ea9667c203c333df1db1cd1d8de45c4ff137658ed1b19667a35e59",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch10",
+      "sha256": "251db59252706360baf2300615cff87badc7eba7c90b0e78a6a75e4c15ab611f",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch11",
+      "sha256": "460c95dc305470953b971b40779c9bc70456b739287423501cff702b2d6dbf58",
+      "count": 160
+    },
+    {
+      "id": "AndroidBatch12",
+      "sha256": "14ba23be1cac585a57654e5ad83aa44596ce9c5b95a558107a6bb098fe7c9041",
+      "count": 100
+    }
+  ],
+  "artifacts": {
+    "compiler": "b41b8618cf77727c776d153a1414655de3eaaf5d57bacee070e84dcff94ae61a",
+    "runner": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
+    "worker": "1b1416ff272288b1522669c5a2b0c31e5500129df4f71347c51a2d02c6544b05",
+    "native_runtime": "9dd6971768c5710344ecf5433d05e9534369a3720b977bf5e2dc12f2225599c8",
+    "native_headers": "a26f3c0ea3c740f3ff1b0c97d4ceaf51c20cdf5cf439a6a6cabde969a1131f00",
+    "reference": "a700410252022fa82960d2aafb8fc3b36b5072e6b8c4a5c21f1549d30ab7132c"
+  },
+  "samples_ns": {
+    "reference": [
+      583733605,
+      590182350,
+      619554982,
+      610755773,
+      562060664,
+      578375170,
+      547975292,
+      472183403,
+      554856514
+    ],
+    "zx": [
+      97471783,
+      54473993,
+      85556818,
+      98737330,
+      88141001,
+      71448919,
+      70316992,
+      90511269,
+      84809335
+    ],
+    "portable": [
+      1012731470,
+      974115920,
+      1073943520,
+      1019193581,
+      1056352863,
+      984258255,
+      1120568096,
+      922802088,
+      932302255
+    ],
+    "native": [
+      72649354,
+      85427309,
+      79594668,
+      60079152,
+      76984943,
+      79128417,
+      70668498,
+      49296092,
+      73128418
+    ]
+  },
+  "median_ns": {
+    "reference": 578375170,
+    "zx": 85556818,
+    "portable": 1012731470,
+    "native": 73128418
+  }
+}

@@ -22,8 +22,10 @@ integrity without exercising APIs or adding passing credit.
   `verified` counts individual constant fields whose Java access expressions
   match javac and execute successfully on ZX, native and portable runtimes.
   All three paths must agree. Inventory decoding adds no passing credit.
-- The C99 Java frontend supports public static final `int` and `String`
-  `ConstantValue` fields in the `android` namespace. Fully qualified names,
+- The C99 Java frontend resolves public static final `ConstantValue` fields
+  for strings and primitive types except `long`. The sorted index joins
+  25,431 SDK constants with the JDK table. The two APIs share 669 fields.
+  Regenerate the index after changing `tests/coverage/java/constants.tsv`. Fully qualified names,
   explicit class imports, package wildcard imports and static imports resolve
   to their pinned values while retaining the declared Java type. Generate
   `src/compiler/frontends/java/android_constants.h` with
@@ -31,7 +33,8 @@ integrity without exercising APIs or adding passing credit.
   This is compile-time constant support, not an Android JVM or framework host.
 - The behavior runner generates comparison programs from the pinned jar and
   compiles them independently with javac against that jar. Each field has its
-  own assertion and backend outcomes. The reference JVM runs without
+  own assertion and backend outcomes. For batches outside `android.*`, javac
+  uses the pinned jar as its boot class path so java.base cannot mask SDK fields. The reference JVM runs without
   `android.jar`, so SDK stub method execution cannot produce passing results.
   Imports and fully qualified access alternate between batches. Reference
   access failures stay untested; Ziran compilation or execution failures fail
@@ -61,6 +64,20 @@ Scanner cross-validation used before trusting these numbers:
 `--refresh-pin` recomputes the hash and reference counts from the installed
 jar after an explicit platform bump in `pin.json`; it refuses to pin a jar
 that fails decode validation.
+
+## Focused SDK measurement and benchmarks
+
+Run `node tests/coverage/android/behavior.ts --additional --report "$TMPDIR/android-additional.json" --benchmark tests/benchmarks/coverage/android-sdk.json`
+to exercise fields beyond the original `android.*` int and string set.
+The focused report retains all 99,518 entries and leaves every other row
+untested. It cannot replace a full measurement. Omit `--additional` to time
+all supported fields. Each batch warms up once and runs nine more times
+with rotating executor order. Every output must match the reference.
+Samples sum process launch through exit including stdout across batches.
+Compilation is excluded. javac may fold constant comparisons, so these are
+whole-program timings, not the cost of a runtime field lookup.
+
+See [NDK math behavior](../compatibility/ndk.md) for native comparisons.
 
 ## Bluetooth and Sleep
 

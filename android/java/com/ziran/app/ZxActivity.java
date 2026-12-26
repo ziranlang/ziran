@@ -3071,6 +3071,12 @@ public class ZxActivity extends ResultActivity {
         private final int slowestFling =
             android.view.ViewConfiguration.get(ZxActivity.this)
                 .getScaledMinimumFlingVelocity();
+        private final int fastestFling =
+            android.view.ViewConfiguration.get(ZxActivity.this)
+                .getScaledMaximumFlingVelocity();
+        // A fast swipe may deliver only a press and lift. In that case Android
+        // can have no move samples from which to measure release speed.
+        private boolean onlyPress;
         // How fast the finger moves when it lifts, in display pixels a second.
         private float[] speed(MotionEvent event, int action) {
             float[] speed = new float[2];
@@ -3078,16 +3084,29 @@ public class ZxActivity extends ResultActivity {
                 if (velocity != null)
                     velocity.recycle();
                 velocity = VelocityTracker.obtain();
+                onlyPress = true;
+            } else if (action != MotionEvent.ACTION_UP) {
+                onlyPress = false;
             }
             if (velocity == null)
                 return speed;
             velocity.addMovement(event);
             if (action == MotionEvent.ACTION_UP) {
-                velocity.computeCurrentVelocity(1000,
-                    android.view.ViewConfiguration.get(ZxActivity.this)
-                        .getScaledMaximumFlingVelocity());
+                velocity.computeCurrentVelocity(1000, fastestFling);
                 speed[0] = velocity.getXVelocity();
                 speed[1] = velocity.getYVelocity();
+                if (onlyPress && speed[0] == 0 && speed[1] == 0) {
+                    long ms = event.getEventTime() - event.getDownTime();
+                    float dx = event.getX() - pressX, dy = event.getY() - pressY;
+                    // Limit the estimate to a short flick outside the tap area.
+                    if (ms > 0 && ms <= 100
+                        && Math.max(Math.abs(dx), Math.abs(dy)) > touchSlop) {
+                        speed[0] = Math.max(
+                            -fastestFling, Math.min(fastestFling, dx * 1000 / ms));
+                        speed[1] = Math.max(
+                            -fastestFling, Math.min(fastestFling, dy * 1000 / ms));
+                    }
+                }
             }
             if (action == MotionEvent.ACTION_UP
                 || action == MotionEvent.ACTION_CANCEL) {

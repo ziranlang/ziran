@@ -64,22 +64,61 @@ def check_readers(probe, packages, jar_digest):
         raise ValueError('Missing or inconsistent Android package readers')
 
 
+# Ordered [class, API IDs, source digest] from callbacks/generate.py --probes.
+# The same output (true) is expected for each invocation, so bind every ID
+# and its position to the actual generated implementation and caller.
+CALLBACK_SHA256 = '57fa63ef5c872bdd8838b3662811ac5f408563f9bf0f0e43c5d31e5e343068a9'
+
+
+def check_dispatch(probes):
+    callbacks = [[p['id'], p['callbacks'], p['sha256']] for p in probes if 'callbacks' in p]
+    if callbacks and sha256(coverage_shards.encode(callbacks)).hexdigest() != CALLBACK_SHA256:
+        raise ValueError('Inconsistent Android callback contracts')
+
+
+def type_module(key):
+    if key.startswith(('java/awt/', 'java/beans/')):
+        return 'java.desktop'
+    if key.startswith('java/sql/'):
+        return 'java.sql'
+    if key.startswith('java/util/logging/'):
+        return 'java.logging'
+    if key.startswith('java/util/prefs/'):
+        return 'java.prefs'
+    return 'java.base'
+
+
+def check_modules(probe, measurement):
+    modules = probe.get('module_types', [])
+    required = [key for key in probe.get('types', []) if key.startswith('java/')]
+    if not required and not modules:
+        return False
+    if (not required or required != probe['types']
+            or modules != [f'{type_module(key)}/{key}' for key in required]
+            or measurement.get('enum_sdk') != 'android-37.0'
+            or not measurement['android_inputs'].get('java-types/java_types.py')):
+        raise ValueError('Invalid Android Java type module evidence')
+    return True
+
+
 def check_evidence(report):
     # Preserve the entire inventory, including the identity of untested rows.
     entries = [[r['id'], r['name'], r['kind']] for r in report['results']]
     if sha256(coverage_shards.encode(entries)).hexdigest() != INVENTORY_SHA256:
         raise ValueError('Android inventory differs from the pinned API entries')
 
-    # Successful reference programs emit one indexed line per assertion. The
+    check_dispatch(report['probes'])
+    # Callback classes emit one boolean per dispatch. Other programs index each line. The
     # recorded hash is over the ordered list of per-program stdout strings.
     names = set()
     expected = []
     for probe in report['probes']:
-        count = sum(len(probe.get(key, [])) for key in ('fields', 'types', 'enums'))
+        count = sum(len(probe.get(key, [])) for key in ('fields', 'types', 'enums', 'callbacks'))
         if (not count or probe['id'] in names or not re.fullmatch(r'[0-9a-f]{64}', probe.get('sha256', ''))):
             raise ValueError('Missing or duplicate Android batch evidence')
         names.add(probe['id'])
-        expected.append(''.join(f'{index}:true\n' for index in range(count)))
+        expected.append('true\n' * count if 'callbacks' in probe else
+                        ''.join(f'{index}:true\n' for index in range(count)))
     if not report['failed'] and (sha256(coverage_shards.encode(expected)).hexdigest()
                                  != report['measurement']['artifacts']['reference']):
         raise ValueError('Android reference output differs from the measured batches')
@@ -108,20 +147,25 @@ def read_report():
         raise ValueError('Android API kinds differ from the full inventory')
     check_evidence(report)
     probed = [field for probe in report['probes'] for field in probe['fields']]
-    types, enums, patched = [], [], set()
+    types, enums, patched, callbacks = [], [], set(), []
     loader = measurement.get('android_inputs', {}).get('SdkProbeLoader.java')
     packages = {r['id']: r['access_package'] for r in rows if r.get('access_package')}
     for probe in report['probes']:
         check_readers(probe, packages, pin['sha256'])
         patched.update(module_enums(probe))
-        if 'types' in probe or 'enums' in probe:
-            key = 'types' if 'types' in probe else 'enums'
-            if (probe['fields'] or not probe[key] or ('types' in probe and 'enums' in probe)
-                    or probe.get('classpath') != pin['sha256']
-                    or probe.get('bootclasspath') != pin['sha256'] or not loader
-                    or probe.get('loader_sha256') != loader):
-                raise ValueError('Invalid Android class or enum probe for the pinned jar')
-            (types if key == 'types' else enums).extend(probe[key])
+        module = check_modules(probe, measurement)
+        kinds = [key for key in ('types', 'enums', 'callbacks') if key in probe]
+        if kinds:
+            key = kinds[0]
+            expected_loader = measurement['android_inputs'].get('java-types/JavaTypeLoader.java') if module else loader
+            if (len(kinds) != 1 or probe['fields'] or not probe[key]
+                    or probe.get('classpath') != pin['sha256'] or probe.get('bootclasspath') != pin['sha256']
+                    or not expected_loader or probe.get('loader_sha256') != expected_loader
+                    or (key == 'callbacks' and not measurement['android_inputs'].get('callbacks/generate.py'))):
+                raise ValueError('Invalid Android executable probe for the pinned jar')
+            {'types': types, 'enums': enums, 'callbacks': callbacks}[key].extend(probe[key])
+    probed.extend(callbacks)
+    callback_ids = set(callbacks)
     probed.extend(types)
     probed.extend(enums)
     type_ids, enum_ids = set(types), set(enums)
@@ -139,13 +183,17 @@ def read_report():
             raise ValueError('Android entry is missing an execution result')
         if (row['status'] == 'pass') != all(value == 'pass' for value in row['backends'].values()):
             raise ValueError('Android entry disagrees with its execution results')
+        if row['id'] in callback_ids:
+            if row['kind'] != 'method' or not row['id'].startswith('android/'):
+                raise ValueError('Invalid Android interface method')
+            continue
         if row['id'] in enum_ids:
             if row['id'].startswith(('java/', 'javax/')) and report['measurement'].get('enum_sdk') != 'android-37.0':
                 raise ValueError('Shared enum requires the Android SDK profile')
             check_enum(row, inventory, patched)
             continue
         if row['id'] in type_ids:
-            if (row['kind'] != 'type' or not row['id'].startswith(('android/', 'dalvik/', 'javax/', 'org/'))
+            if (row['kind'] != 'type' or not row['id'].startswith(('android/', 'dalvik/', 'java/', 'javax/', 'org/'))
                     or row['id'].replace('/', '.').replace('$', '.') != row['name']):
                 raise ValueError('Invalid Android class identity probe')
             continue
@@ -178,6 +226,8 @@ def content(report, scorecard, explorer):
         rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
     types = ('Class checks resolve a binary name through its class loader, compare object identity, '
              'name and modifiers, and reject null instances. ' if any(p.get('types') for p in report['probes']) else '')
+    dispatch = ('Callback probes test calls through Android interfaces to app implementations. '
+                if any(p.get('callbacks') for p in report['probes']) else '')
     remaining = ('Enum probes check names, ordinals, values() and valueOf(String) in the pinned jar. '
                  'Device behavior, constructors and other methods remain untested.'
                  if any(p.get('enums') for p in report['probes']) else
@@ -185,7 +235,7 @@ def content(report, scorecard, explorer):
     return (f'<section id="android"><h1>Android APIs</h1><div class="standards-grid">{card}</div>'
             '<p>Passing entries match the pinned Android SDK in ZX, native and portable execution. '
             'Probes exercise compile-time constants, including shared Java fields when selected. '
-            f'{types}{remaining}</p>'
+            f'{types}{dispatch}{remaining}</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">API kind</th>'
             '<th scope="col">Passed</th><th scope="col">Failing</th><th scope="col">Untested</th>'
             f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'

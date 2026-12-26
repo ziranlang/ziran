@@ -183,7 +183,10 @@ static void rotate_pages(ZxRuntime *r) {
   assert(!strcmp(zx_css_text(r, zx_utf8(r, "a2bcd")), "a2bcd"));
   assert(!strcmp(first, "a1bcd"));
   Bundle *b = zx_ui.bundle;
+  int timing = zx_ui.frame_timing;
+  zx_ui.frame_timing = 1;
   assert(zx_frames_call(&zx_ui.frames, b, r, zx_ui.events, 1) == ZX_FRAME_REBUILD);
+  zx_ui.frame_timing = timing;
   zx_ui_tree_refresh();
   for (int page = 1; page >= 0; page--) {
     zx_event_call(

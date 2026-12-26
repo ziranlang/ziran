@@ -6,6 +6,7 @@
 #include "ui/internal.h"
 #include "../ui/layout/images.h"
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -206,6 +207,10 @@ static int more_changed(int changed, int mode) {
   return changed < mode ? mode : changed;
 }
 
+static int requests_tree(ZxValue result) {
+  return result.type != ZX_OBJECT && !(result.type == ZX_BOOLEAN && !result.number);
+}
+
 int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
                               ZxValue events, double time, ZxFrameRequests *requests) {
   if (requests) {
@@ -240,7 +245,19 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
   /* Every callback observes the same mounted snapshot. Refresh bindings only
    * after all callbacks have published this frame's signal changes. */
   for (size_t i = 2; i < count; i += 5) {
+    double start = zx_ui.frame_timing ? zx_frame_clock() : 0;
     callbacks[i + 2] = zx_event_call(r, callbacks[i], zx_number(time));
+    if (zx_ui.frame_timing) {
+      /* The callback can replace the mounted tree. Use its saved node number,
+       * never an element ID or text from the replacement. */
+      int rebuild = requests_tree(callbacks[i + 2]);
+      if (rebuild || zx_frame_clock() - start >= 1) {
+        char phase[48];
+        snprintf(phase, sizeof phase, "%s-%d", rebuild ? "rebuild" : "callback",
+                 (int)callbacks[i + 1].number);
+        zx_ui_frame_span(phase, start);
+      }
+    }
   }
   /* Deadlines belong to this mounted callback, never to a replacement tree.
    * Missing metadata cancels the old promise and keeps display cadence. */
@@ -264,7 +281,7 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
   /* An ordinary request wins before any retained updates are attempted. */
   for (size_t i = 2; i < count; i += 5) {
     ZxValue result = callbacks[i + 2];
-    if (result.type != ZX_OBJECT && !(result.type == ZX_BOOLEAN && !result.number)) {
+    if (requests_tree(result)) {
       changed = ZX_FRAME_REBUILD;
       if (requests) {
         append_transition_types(r, &callbacks[1], callbacks[i + 3]);

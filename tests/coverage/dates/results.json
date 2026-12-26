@@ -3,7 +3,7 @@
   "python": "3.13.5",
   "node": "v22.24.0",
   "inputs": {
-    "tests/coverage/dates/run.py": "ddfb57337c257dc6fe14eded74b7224acdac193bf2e1a54d85ddb894070f8ca8",
+    "tests/coverage/dates/run.py": "4d08eac990d8f3cb93dc37bcb96fb00e5cc7134cbbd54b64a71ee65376b9e719",
     "tests/coverage/dates/comparisons.py": "4b47564904480592230efcf41f8906d64ce8368191e4e9e18a1a6434026865a4",
     "tests/coverage/dates/recurrences.py": "0fece5505470ef3cee586afe34cd76abe23e21716dbe6f9e82916f29834b74f7",
     "modules/time/recurrence.c": "c42366b7a7df076c0a386a6f9a23bab724ae24399a0950a49111d83044928f36",
@@ -16,6 +16,7 @@
     "tests/coverage/dates/oracles/icu.c": "1a0f0932f8b72a3f10969d92fb6dd5858087c0f6d912ea8e853c5014f64cf167",
     "tests/coverage/dates/references.cjs": "ed7391b7c966305b7a26c838d2859330ae1cc5c6fec1dd5803363034b813a35c",
     "modules/time/tests/clock.ts": "dcccac84b7f70216c6da917ccb9ecfeeb589063808e36533964ce52e805ccbc0",
+    "modules/time/tests/posix.ts": "7970a17cd75d8dc32f130732f4f58bb69a95599dea8642aab7d880c5bfc52606",
     "modules/time/civil.c": "28a1b148817285f5dbc0bdae9d1e74f11e246b1ebb9f77e0908f3ab0b26bd903",
     "modules/time/time.c": "401af91610d78c931bb690c4b4d0cc04c705136e782defd4b0b001ad7b911598",
     "modules/time/timestamps.h": "a9ebd44561d4d411f0f24d0bd318c978d4299516f687eb2ab5f385108676a58e",
@@ -5475,6 +5476,12 @@
         "expression": "modules/time/tests/clock.ts",
         "expected": "PASS:time/clock",
         "actual": "PASS:time/clock"
+      },
+      {
+        "label": "Look up the current thread CPU clock and read it",
+        "expression": "modules/time/tests/posix.ts",
+        "expected": "PASS:time/posix",
+        "actual": "PASS:time/posix"
       }
     ]
   }

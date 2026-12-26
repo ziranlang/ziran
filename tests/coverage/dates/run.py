@@ -314,6 +314,16 @@ def measure(versions):
             actual=marker,
         )
     ]
+    posix = "modules/time/tests/posix.ts"
+    (marker,) = command("./ziran", "run", posix)
+    results["monotonic"].append(
+        dict(
+            label="Look up the current thread CPU clock and read it",
+            expression=posix,
+            expected="PASS:time/posix",
+            actual=marker,
+        )
+    )
     sources = [
         HERE / "run.py",
         HERE / "comparisons.py",
@@ -322,6 +332,7 @@ def measure(versions):
         *sorted(p for p in ORACLES.iterdir() if p.is_file()),
         HERE / "references.cjs",
         ROOT / clock,
+        ROOT / posix,
         *(
             MODULE / name
             for name in (

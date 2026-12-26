@@ -7,7 +7,7 @@
     <meta name="description" content="POSIX.1-2024 · cases" />
     <link rel="canonical" href="https://ziran-lang.org/coverage/monotonic" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <title>Monotonic clock coverage · Ziran</title>
+    <title>Monotonic and thread CPU clocks coverage · Ziran</title>
     <script src="../assets/header.js?v=454920813960"></script>
     <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
     <link rel="stylesheet" href="../assets/coverage.css?v=bed2cb050e1c" />
@@ -157,12 +157,13 @@
       <section>
         <div class="suite-overview">
           <div>
-            <h1>Monotonic clock</h1>
-            <p><strong>1 / 1 passed</strong> · 0 failing · 0 untested</p>
+            <h1>Monotonic and thread CPU clocks</h1>
+            <p><strong>2 / 2 passed</strong> · 0 failing · 0 untested</p>
             <p>
               The Linux host clock must return nonnegative safe integer milliseconds,
-              never go backwards and advance during a sleep. Counts cover only these ZX
-              behavior cases on Linux.
+              never go backwards and advance during a sleep. A second probe resolves the
+              calling thread’s CPU clock and checks that it can be read. Counts cover
+              only these ZX behavior cases on Linux.
             </p>
             <nav class="report-links">
               <a href="/coverage#time">Dates &amp; time</a>
@@ -182,7 +183,7 @@
             aria-labelledby="monotonic-diagram-title"
           >
             <title id="monotonic-diagram-title">
-              Monotonic clock · 1 passed, 0 failing, 0 untested
+              Monotonic and thread CPU clocks · 2 passed, 0 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -206,7 +207,7 @@
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
-        <h2 id="monotonic-pass">Passed · 1</h2>
+        <h2 id="monotonic-pass">Passed · 2</h2>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -224,6 +225,13 @@
                 <td data-label="ZX operation">modules/time/tests/clock.ts</td>
                 <td data-label="Result">
                   Expected PASS:time/clock · observed PASS:time/clock
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Look up the current thread CPU clock and read it</th>
+                <td data-label="ZX operation">modules/time/tests/posix.ts</td>
+                <td data-label="Result">
+                  Expected PASS:time/posix · observed PASS:time/posix
                 </td>
               </tr>
             </tbody>

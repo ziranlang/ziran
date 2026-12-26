@@ -66,6 +66,27 @@ while (n < 1) {
     "12",
     "interface Twice { (n: number): number }"
   );
+  const recursiveCallable = `interface Parent { (): Parent; label: string; prototype: Parent }
+interface Child extends Parent { prototype: Child; extra: number }`;
+  p.contracts.push({
+    id: "recursive-callable-interface",
+    feature: "syntax/CallSignature",
+    valid: `${recursiveCallable}
+function probe(value: Child) { const parent: Parent = value; return parent.prototype.label; }
+export function main() {}`,
+    invalid: `${recursiveCallable}
+function probe(value: Child) { const label: number = value.prototype.label; return label; }
+export function main() {}`
+  });
+  reject(
+    "RecursiveCallableReturn",
+    `interface Source { (): number; self: Source }
+interface Target { (): string; self: Target }
+function probe(value: Source) { const target: Target = value; return target; }
+export function main() {}`,
+    "TS2322",
+    "CallSignature"
+  );
   run(
     "CaseBlock",
     'let s = ""; switch (1 as number) { case 1: s += "a"; case 2: s += "b"; } print(s);',

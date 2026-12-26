@@ -1,0 +1,161 @@
+import {
+  array,
+  assign,
+  field,
+  index,
+  list,
+  member,
+  method,
+  moduleCall,
+  probe,
+  step,
+  variable,
+  type Arg,
+  type Expr
+} from "./expressions.ts";
+
+const np = moduleCall("np");
+const data = array(array(2, 4, 6), array(1, 0, 3));
+const val = variable("val");
+const values = (x: Expr) => method(x, "tolist");
+
+function subclass(owner: "matrix" | "memmap") {
+  const file = "subclass.bin";
+  const setup =
+    owner === "matrix"
+      ? [assign("val", np("matrix", data, "int32"))]
+      : [
+          step(method(np("array", data, "int32"), "tofile", file)),
+          assign("val", np("memmap", file, "int32", "r+", 0, array(2, 3)))
+        ];
+  const add = (key: string, x: Expr, extra: Expr[] = []) =>
+    probe(`${owner}.${key}`, { ...x, lua: x.lua.replace(".repeat(", '["repeat"](') }, [
+      ...setup,
+      ...extra
+    ]);
+  const prop = (k: string) => field(val, k);
+  // Matrix reductions preserve a singleton axis. Compare values in C order.
+  const run = (k: string, ...args: Arg[]) =>
+    add(k, values(method(np("asarray", method(val, k, ...args)), "ravel")));
+  const mutate = (k: string, ...args: Arg[]) =>
+    add(k, values(val), [step(method(val, k, ...args))]);
+  const pair = method(val, "nonzero");
+  return [
+    ...["T", "mT", "real", "imag"].map((k) => add(k, values(prop(k)))),
+    ...["itemsize", "ndim", "size", "device", "nbytes"].map((k) => add(k, prop(k))),
+    ...["shape", "strides"].map((k) => add(k, list(prop(k)))),
+    ...[
+      "all",
+      "any",
+      "argmax",
+      "argmin",
+      "argsort",
+      "cumprod",
+      "cumsum",
+      "max",
+      "mean",
+      "min",
+      "prod",
+      "std",
+      "sum",
+      "var"
+    ].map((k) => run(k, 1)),
+    ...[
+      "conj",
+      "conjugate",
+      "copy",
+      "diagonal",
+      "flatten",
+      "ravel",
+      "transpose",
+      "view",
+      "squeeze",
+      "round",
+      "byteswap"
+    ].map((k) => run(k)),
+    add(
+      "flags",
+      array(
+        ...["c_contiguous", "f_contiguous", "writeable"].map((k) =>
+          field(prop("flags"), k)
+        )
+      )
+    ),
+    add("data", field(prop("data"), "nbytes")),
+    add("dtype", field(prop("dtype"), "name")),
+    add("ctypes", index(field(prop("ctypes"), "shape"), 0)),
+    add("tolist", values(val)),
+    add("item", method(val, "item", 1, 2)),
+    add("trace", { ...method(val, "trace"), py: "int(val.trace())" }),
+    add("nonzero", array(values(index(pair, 0)), values(index(pair, 1)))),
+    run("astype", "float32"),
+    run("argpartition", 1),
+    run("clip", 1, 4),
+    run("compress", array(false, true), 0),
+    run("dot", array(1, 2, -1)),
+    run("getfield", "uint8"),
+    run("repeat", 2, 0),
+    run("reshape", 3, 2),
+    run("swapaxes", 0, 1),
+    run("take", array(1, 0), 0),
+    run("to_device", "cpu"),
+    mutate("sort"),
+    mutate("partition", 1),
+    mutate("fill", 5),
+    mutate("put", array(1, 2), array(7, 8)),
+    mutate("setfield", 7, "uint8", 1),
+    add("setflags", field(prop("flags"), "writeable"), [
+      step(method(val, "setflags", false))
+    ]),
+    ...["tobytes", "tostring"].map((k) =>
+      add(k, {
+        ...moduleCall("st")("unpack", "6i", method(val, k)),
+        py: `list(np.frombuffer(val.${k}(), dtype='int32'))`
+      })
+    ),
+    add("tofile", values(np("fromfile", "subclass-out.bin", "int32")), [
+      step(method(val, "tofile", "subclass-out.bin"))
+    ]),
+    ...(owner === "memmap"
+      ? [
+          add("flush", values(np("fromfile", file, "int32")), [
+            step(method(val, "fill", 9)),
+            step(method(val, "flush"))
+          ])
+        ]
+      : [])
+  ];
+}
+
+const polynomial = np("poly1d", array(2, -3, 1));
+const broadcast = np(
+  "broadcast",
+  np("array", array(array(1), array(2))),
+  np("array", array(3, 4, 5))
+);
+export const subclassCases = [
+  ...subclass("matrix"),
+  ...subclass("memmap"),
+  ...["c", "coef", "coeffs", "coefficients"].map((k) =>
+    probe("poly1d." + k, values(field(polynomial, k)))
+  ),
+  ...["o", "order", "variable"].map((k) => probe("poly1d." + k, field(polynomial, k))),
+  ...["nd", "ndim", "numiter", "size", "index"].map((k) =>
+    probe("broadcast." + k, field(broadcast, k))
+  ),
+  probe("broadcast.shape", list(field(broadcast, "shape"))),
+  ...["name", "itemsize", "kind", "isnative", "byteorder", "str"].map((k) =>
+    probe("dtype." + k, field(np("dtype", "int32"), k))
+  ),
+  ...["min", "max"].map((k) =>
+    probe("iinfo." + k, field(np("iinfo", member("np", "int16")), k))
+  ),
+  ...["tiny", "smallest_normal"].map((k) => {
+    const x = field(np("finfo", member("np", "float32")), k);
+    return probe("finfo." + k, values(np("log2", np("array", array(x)))));
+  }),
+  probe(
+    "busdaycalendar.weekmask",
+    values(field(np("busdaycalendar", "1111000"), "weekmask"))
+  )
+];

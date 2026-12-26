@@ -1,3 +1,4 @@
+import { subclassCases } from "./numpy_subclasses.ts";
 import {
   array,
   assign,
@@ -33,6 +34,7 @@ const raw = (k: string) => {
   return p(k, { ...moduleCall("st")("unpack", "8B", bytes), py: `list(${bytes.py})` });
 };
 export const numpyMethodsCases = [
+  ...subclassCases,
   ...["itemset", "newbyteorder", "ptp"].flatMap((name) =>
     [np("array", 7), np("array", array()), arr].flatMap((source, i) =>
       ["set", "delete"].map((operation) => {

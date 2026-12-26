@@ -112,3 +112,9 @@ Method probes receive separate IDs and execute their own calls.
 `arrays.ts` compares whole arrays and subranges, including copy padding, search
 insertion points, and mutation boundaries. Batched setups run in separate Java
 blocks. Sorting checks the resulting order and makes no concurrency claim.
+
+`buffers.ts` exercises heap-backed byte, char, short, int, float and double
+buffers. The probes inspect cursor and backing-array changes separately.
+`sequences.ts` exercises explicit String collections, including duplicate
+values and removal by index or value. Queue checks cover single-threaded
+operations only. They do not establish blocking or synchronization behavior.

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { arrays } from "./arrays.ts";
 import { buffers } from "./buffers.ts";
 import { descriptors } from "./descriptors.ts";
+import { sequences } from "./sequences.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -389,4 +390,4 @@ for (const [member, expression] of [
   methods.push({ id: `throwable-${api}`, section: "", api, batch: true, expression });
 }
 
-methods.push(...descriptors, ...arrays, ...buffers);
+methods.push(...descriptors, ...arrays, ...buffers, ...sequences);

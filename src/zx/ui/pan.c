@@ -553,6 +553,10 @@ static int page_moves(void) {
   return zx_ui.scroll_max || zx_ui.dialogs.count || zx_ui.popovers.count;
 }
 
+int zx_ui_pan_dragging(void) {
+  return pan.held && (pan.axis == ACROSS || pan.axis == DOWN || pan.axis == PULLS);
+}
+
 int zx_ui_pan_takes(int index, int vertical) {
   return ui_scroll_owner(zx_ui.bundle, index, vertical) || (vertical && page_moves());
 }

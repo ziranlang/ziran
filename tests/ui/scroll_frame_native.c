@@ -471,6 +471,8 @@ static void window_checks(void) {
     zx_ui.scene_time = zx_frame_clock();
     zx_ui_pan_seen(zx_ui.scene_time);
     zx_ui_pan_end(0, direction * 8000, 50, 1);
+    zx_ui_update_frame(zx_frame_clock(), 0);
+    assert(!(zx_ui.pointer.state[index] & (CSS_HOVER | CSS_ACTIVE)));
     zx_ui_pointer_up(x, y, 0);
     assert(zx_ui_pan_ahead(&slide) == 1);
     int end = box->y - (int)slide->pose[slide->count - 1].transform[5];

@@ -20,7 +20,7 @@ def fingerprint(files):
     return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
 
 
-def freeze(mode):
+def freeze(mode, header_path='src/compiler/core/source.h'):
     directory = WORK / mode
     directory.mkdir(parents=True)
     meta = json.loads((H['CACHE'] / H['PROJECT'] / 'compiler/compiler.json').read_text())
@@ -31,13 +31,13 @@ def freeze(mode):
                 files[path] = digest(ROOT / path)
             if files[path] != expected:
                 raise ValueError('stale compiler input ' + path)
-    header = files.pop('src/compiler/core/source.h')
+    header = files.pop(header_path)
     repo = ROOT / 'src/compiler'
     for name in H['git'](repo, 'ls-files', '-z', '--', 'frontends').split('\0'):
         if name.endswith(('.c', '.h', '.inc', '.mk')):
             files[name] = digest(repo / name)
     files = {os.path.normpath(p): v for p, v in files.items()
-             if os.path.normpath(p) != 'src/compiler/core/source.h'}
+             if os.path.normpath(p) != header_path}
     (directory / 'inputs.json').write_text(json.dumps(files))
     probe = directory / 'size'
     subprocess.run(['cc', '-Isrc', '-x', 'c', '-', '-o', probe], cwd=ROOT, check=True,

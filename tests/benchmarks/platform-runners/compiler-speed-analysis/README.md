@@ -7,6 +7,8 @@ The owner plan is `/home/wao/plans/ziran/Compiler speedup.md`.
 
 ## Latest evidence
 
+[Held-type propagation](held-lazy.md) eliminated 23,512 type allocations on Breeze and 9,125 on Practice. Earlier [compact type records](type-layout.md) reduced aligned type size to 208 bytes. These cold comparisons use separate inputs. Timing remains inconclusive.
+
 The owner now prioritizes lower real compiler peak memory while improving speed; 1.5× full fresh compilation is sufficient and is not yet achieved. Counter controls have not established real-app RSS savings. The older 2×/10× budgets below and in retained reports are historical; current fixed large-app 1.5× caps are Breeze 1691.971 ms and Practice 679.836 ms. [Language results](language-results.md) give the fixed nine-input clean/warm/edit matrix, CPU, memory and budgets. [Counter columns](counter-results.md) retain a phase and sparse-memory improvement with mixed full-build timings. [Liveness worklist](liveness-results.md) was rejected after real app controls. [Compiler and libc attribution](library-attribution.md) resolves sampled library offsets with exact-build-ID debug data. [GDB caller paths](gdb-callgraph.md) add 209 complete samples with matched direct/sampled app images and exact libc names. These profiles are diagnostic evidence rather than speedup results.
 
 [Memory attribution](memory.md) adds validated real-app arena censuses: Breeze 463.868 MiB and Practice 247.515 MiB used frontend storage at release, with exact direct/debugger images. This identifies retained storage; it is not a memory reduction or speedup result.

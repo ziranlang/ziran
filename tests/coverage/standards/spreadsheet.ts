@@ -78,5 +78,10 @@ export function main() {
       }
     }
   }
-  print(JSON.stringify({ observed, portable, saved: write(args[2]) }));
+  const saved = write(args[2]);
+  const reopened =
+    saved && args[2].endsWith(".xlsx")
+      ? read(openPortable(readFileSync(args[2]), args[2]))
+      : null;
+  print(JSON.stringify({ observed, portable, saved, reopened }));
 }

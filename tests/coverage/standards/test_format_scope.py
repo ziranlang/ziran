@@ -90,11 +90,17 @@ class FormatScope(unittest.TestCase):
                 formats.site.validation.validate_scores(suite)
                 backends.add('c99/native')
                 structural = [r for r in suite['results'] if 'c99/native' in r['backends']]
-                self.assertGreaterEqual(suite['summary']['tested_feature_percent'], 50)
+                self.assertTrue(suite['summary']['inventory_complete'])
+                self.assertEqual(suite['summary']['untested_features'], 0)
                 self.assertTrue(structural)
                 if name == 'ods':
-                    self.assertTrue(suite['summary']['inventory_complete'])
                     self.assertTrue(any('manifest-schema.rng' in r['feature'] for r in structural))
+                else:
+                    self.assertIn('xlsx-fragment-reader', measured['artifacts'])
+                    import spreadsheet_fragments
+                    fragments = {r['feature'] for r in structural if r['detail'].startswith('XLSX XML fragment')}
+                    self.assertEqual(fragments, spreadsheet_fragments.remaining())
+                    self.assertEqual(len(fragments), len({measured['artifacts'][key] for key in fragments}))
                 for row in structural:
                     self.assertIn(row['feature'], measured['artifacts'])
                     self.assertEqual(row['backends'], {'c99/native': 'pass'})
@@ -105,6 +111,8 @@ class FormatScope(unittest.TestCase):
                     self.assertEqual(set(cases[row['id']]['backends']), {backend})
                     self.assertIn(row['id'], measured['artifacts'])
                 for key in office.IMPORT:
+                    if name == 'xlsx':
+                        self.assertIn('Portable reopen of Excel export', cases['import-' + key]['detail'])
                     self.assertEqual(set(cases['import-' + key]['backends']),
                                      {spreadsheet.BACKEND, spreadsheet.PORTABLE})
             self.assertEqual(set(suite['summary']['backends']), backends)

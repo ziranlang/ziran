@@ -450,7 +450,7 @@ def main():
                                       'the workbook model with a field present, omitted and in an unrelated namespace. '
                                       'Separate C99 placement checks compare valid and invalid XML against ')
                         execution += ('Relax NG in ODS packages and isolated grammar fragments.' if name == 'ods' else
-                                      'Strict and Transitional XMLSchema examples in isolated XLSX parts.')
+                                      'Strict, Transitional and OPC XMLSchema examples in isolated XLSX parts and fragments.')
                 else:
                     results = execute(name, rows, scratch, tools, args.markdown_backends)
                     artifacts = {key: hashlib.sha256(value.read_bytes()).hexdigest() for key, value in tools.items()}

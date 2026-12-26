@@ -100,7 +100,21 @@ reject both the field under `themeManager` and a foreign namespace replacement.
 Each test requires the C reader to return both exact diagnostics. As with ODS,
 the digest combines SHA-256 hashes of the three inputs in order. The isolated
 parts do not exercise workbook relationships, cell display or drawing layout.
-The normal portable import checks above still open complete workbooks.
+The normal portable import checks above still open complete workbooks. The ZX
+client also reopens the freshly saved Excel workbook with the portable reader.
+Both files must match the same eleven expectations for import credit.
+
+[Named fragment tests](spreadsheet_fragments.py) compare the remaining XLSX
+inventory entries with XMLSchema. To regenerate the pairs, run
+`python3 tests/coverage/standards/spreadsheet_fragments.py "$cache"` with all
+three pinned ECMA archives, including `ecma2.zip` for OPC. The shared
+[generator](ooxml_fragments.py) exposes types and groups through temporary
+schema elements, retaining the original names of global elements. OPC tests
+cover ECMA fields and exclude external Dublin Core imports. Each declaration
+has a distinct valid and invalid pair. The native reader must accept the first
+and reject the second. Each artifact hashes the two binary SHA-256 digests in
+that order. These checks sample field membership and lexical constraints.
+They do not certify sequence order, repetition limits or rendering fidelity.
 
 Export starts from a new document. A [separate reader](spreadsheet.py) inspects
 typed XML values, cell positions, style references and package entries without

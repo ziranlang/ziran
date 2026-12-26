@@ -40,7 +40,9 @@ def inputs(name):
                       odf_structure.HEADER, odf_structure.SCHEMA, ROOT / 'src/documents/odf.h',
                       *(ROOT / path for path in odf_readers.SOURCES)])
     if name == 'xlsx':
+        import spreadsheet_fragments
         import spreadsheet_structure
+        paths.extend(spreadsheet_fragments.inputs())
         paths.extend(spreadsheet_structure.inputs())
     for module in ('spreadsheet', 'formula', 'zip', 'csv', 'process'):
         directory = ROOT / 'modules' / module
@@ -240,6 +242,12 @@ def execute(name, rows, scratch, tools):
         if len(changed) != len(cases):
             raise ValueError(f'{name}: incomplete portable observations')
         imports = {r['id']: r for r in compare(rows, {'import': base})}
+        if name == 'xlsx':
+            for reopened in compare(rows, {'import': result['reopened']}):
+                check = imports[reopened['id']]
+                check['detail'] += '\nPortable reopen of Excel export: ' + reopened['detail']
+                if reopened['status'] != 'pass':
+                    check['status'] = 'fail'
         for row in results:
             if row['id'] in imports:
                 check = imports[row['id']]
@@ -263,8 +271,10 @@ def execute(name, rows, scratch, tools):
             odf_readers.structure_results(native, name, results, before)
             odf_fragments.measure(native, inventory, results, before, 'spreadsheet')
         else:
+            import spreadsheet_fragments
             import spreadsheet_structure
             spreadsheet_structure.execute(scratch, results, before)
+            spreadsheet_fragments.execute(scratch, inventory, results, before)
         for result in results[start:]:
             key = result['feature']
             before[key] = before.pop(result['id'])

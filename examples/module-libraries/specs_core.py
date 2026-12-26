@@ -1,6 +1,12 @@
 """Real data transformations and state changes from the published shared SDK entries."""
 import json
 CASES = {
+    'ip/ip': [
+        ('m.Ip.address("2001:0DB8::1")', '2001:db8::1'),
+        ('m.Ip.network("192.0.2.129/25")', '192.0.2.128/25'),
+        ('m.Ip.contains("192.0.2.128/25", "192.0.2.127")', False),
+        ('m.Ip.contains("2001:db8::/32", "2001:db8::5")', True),
+    ],
     'tcpip/tcpip': [
         ('m.start("10.0.0.1", "fd00::1")', 0), ('m.inputPacket("gg")', -16),
         ('sock = m.udpBind("fd00::1", 9000)', None),

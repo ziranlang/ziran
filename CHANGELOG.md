@@ -1,7 +1,8 @@
 # Changelog
 
 ## [Unreleased]
-- Use TCP and UDP over IPv4 and IPv6 with the new lwIP-based `ziran/tcpip` module.
+- Python regular expressions expose flag operations, exception notes and formatted error arguments.
+- Use TCP and UDP over IPv4 and IPv6 with `ziran/tcpip`. Normalize addresses and check CIDR membership with `ziran/ip`.
 - Page and worker scripts can identify message ports, combine abort signals, set timeouts and handle the original cancellation reason.
 - Desktop click targets show a hand over nested icons and labels, and text fields show an insertion cursor.
 - Android foreground services can keep app timers running while the window is hidden.
@@ -48,8 +49,6 @@
 - Rebuild older images for the new language adapters and shared public type tables.
 - Windowless apps can use timers and storage. Unresolvable waits and failed async entry points report errors.
 - Builds detect changed sources, share package files and check generated declarations for lost type information.
-
-[Full development notes before the window memory change](https://git.waozi.xyz/ziran/ziran/src/commit/8840b949ed701224445d895dbaa921610f5a39b6/CHANGELOG.md)
 
 ## [0.11.0] - 2026-12-13
 

@@ -4,8 +4,13 @@ import type { Case } from "./cases.ts";
 // counters to observable properties, and avoid ordering assumptions for tables.
 const probes: Record<string, string> = {
   "coroutine.isyieldable": `print(coroutine.isyieldable(), coroutine.wrap(function() return coroutine.isyieldable() end)())`,
-  "debug.upvalueid": `local x=1; local function a() return x end; local function b() return x end; print(debug.upvalueid(a,1)==debug.upvalueid(b,1))`,
-  "debug.upvaluejoin": `local x,y=1,2; local function a() return x end; local function b() return y end; debug.upvaluejoin(a,1,b,1); y=3; print(a(),b())`,
+  "debug.upvalueid": `local x=1; local function a() return x end; local function b() return x end; local y=1; local function c() return y end
+local id=debug.upvalueid(a,1); print(type(id),id==debug.upvalueid(b,1),id~=debug.upvalueid(c,1))
+x=8; collectgarbage(); print(id==debug.upvalueid(a,1),(pcall(debug.upvalueid,a,2)))`,
+  "debug.upvaluejoin": `local x,y=1,2; local function a() return x end; local function b() return y end; local function old() return x end
+print(select('#', debug.upvaluejoin(a,1,b,1))); y=3; print(a(),b(),old())
+debug.setupvalue(a,1,5); print(y,b(),old(),debug.upvalueid(a,1)==debug.upvalueid(b,1))
+print((pcall(debug.upvaluejoin,a,1,print,1)),(pcall(debug.upvaluejoin,a,1,b,2)))`,
   gcinfo: `print(type(gcinfo()), gcinfo()>0)`,
   newproxy: `local p=newproxy(true); local q=newproxy(p); print(type(q), p~=q, getmetatable(p)==getmetatable(q))
 local plain=newproxy(false); print(type(plain),getmetatable(plain),pcall(function() newproxy(plain) end) == false)

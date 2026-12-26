@@ -828,7 +828,8 @@ int platform_wake(int descriptor, int on) {
   return epoll_ctl(wake_queue, EPOLL_CTL_ADD, descriptor, &edge);
 }
 
-/* A touch that the runtime has yet to handle. */
+/* A press and its release can both be queued before the runtime wakes.
+ * Starting the press must leave the release visible to speculative work. */
 static atomic_int touch_waiting;
 
 static int input_waiting(void) {
@@ -1111,12 +1112,19 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimePointer(
 
 /* Callable by the UI thread, before it hands the touch over. PRESS is the time of a
  * finger that comes down, or 0. */
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeTouchWaiting(
+    JNIEnv *env, jobject self) {
+  (void)env;
+  (void)self;
+  return input_waiting() ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeTouchWaiting(JNIEnv *env,
                                                                         jobject self,
                                                                         jdouble press) {
   (void)env;
   (void)self;
-  atomic_store_explicit(&touch_waiting, 1, memory_order_relaxed);
+  atomic_fetch_add_explicit(&touch_waiting, 1, memory_order_relaxed);
   if (press > 0) {
     android_gpu_hold_glide(press);
   }
@@ -1146,7 +1154,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePressTime(JNIEnv *en
   assert_runtime_owner();
   (void)env;
   (void)self;
-  atomic_store_explicit(&touch_waiting, 0, memory_order_relaxed);
+  atomic_fetch_sub_explicit(&touch_waiting, 1, memory_order_relaxed);
   android_gpu_touch_done();
   zx_ui_press_time(time);
 }

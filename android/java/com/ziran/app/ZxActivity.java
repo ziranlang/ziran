@@ -134,6 +134,7 @@ public class ZxActivity extends ResultActivity {
     private native void runtimePressTime(double milliseconds);
     private native boolean nativeGpuPresented(int width, int height);
     private native void nativeTouchWaiting(double press);
+    private native boolean runtimeTouchWaiting();
     private native void runtimeInputTimingBegin(
         long id, long eventUptime, long receivedUptime, long before, long after);
     private native void runtimeInputTimingEnd();
@@ -2387,7 +2388,7 @@ public class ZxActivity extends ResultActivity {
             private Handler loop;
             private final Runnable late = () -> doFrame(System.nanoTime());
             private boolean visible, pending, delayed, dirty, sync, overran;
-            private boolean launchPending;
+            private boolean launchPending, yielded;
             private long interval, began;
             private int unchanged;
 
@@ -2425,7 +2426,7 @@ public class ZxActivity extends ResultActivity {
                     clock.removeFrameCallback(this);
                     loop.removeCallbacks(late);
                 }
-                pending = delayed = false;
+                pending = delayed = yielded = false;
             }
 
             private void schedule(int delay) {
@@ -2452,6 +2453,16 @@ public class ZxActivity extends ResultActivity {
                 pending = delayed = false;
                 if (!visible)
                     return;
+                // A display callback can overtake a posted press or release.
+                // Give it one turn before starting background frame work. A
+                // published scene still goes straight to capture, and a burst
+                // of touches cannot keep deferring the same frame.
+                if (!yielded && !dirty && !launchPending && runtimeTouchWaiting()) {
+                    pending = yielded = true;
+                    loop.post(late);
+                    return;
+                }
+                yielded = false;
                 began = System.nanoTime();
                 int width = gpuWidth, height = gpuHeight;
                 if (width <= 0 || height <= 0) {

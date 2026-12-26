@@ -95,6 +95,8 @@ public final class FrameSchedulingTest {
     boolean started = true, playbackEnabled, pictureVisible;
     static final int ZX_UI_CHANGED = 1;
     static final int FRAME_PIXELS = 2;
+    boolean touchWaiting;
+    boolean runtimeTouchWaiting() { return touchWaiting; }
     int frames, captures, layouts, autofills, services, viewportCalls, nextChange;
     // Changes the runtime reports one frame at a time, ahead of the default.
     final ArrayList<Integer> planned = new ArrayList<>();
@@ -280,6 +282,33 @@ public final class FrameSchedulingTest {
                 + "the final UI change syncs the editor and autofill once");
         t.scheduler.stop(); check(events.isEmpty(), "stop removes the snap callback");
     }
+    static void queuedRelease(int hz) {
+        FrameSchedulingTest t = fresh(hz);
+        t.cost = 99 * MS;
+        t.touchWaiting = true;
+        t.start();
+        // A release is queued behind a callback that would run a slow poll.
+        enqueue(now, t, () -> {
+            check(t.frames == 0, "release precedes the slow poll");
+            t.touchWaiting = false;
+            t.scheduler.request(true);
+        });
+        until(START + 200 * MS);
+        check(t.firstCapture == START && t.frames == 1 && t.layouts == 1,
+            "one capture and one service pass after yielding to release");
+        FrameSchedulingTest burst = fresh(hz);
+        burst.touchWaiting = true;
+        burst.start();
+        until(START + 2 * period);
+        check(burst.frames == 1, "a continuing burst cannot starve callbacks");
+        FrameSchedulingTest ready = fresh(hz);
+        ready.touchWaiting = true;
+        ready.scheduler.request(true);
+        ready.start();
+        enqueue(now, ready, () -> check(ready.captures == 1,
+            "already published input never waits behind another touch"));
+        until(START + 2 * period);
+    }
     static void inputBeforeDeferredWork(int hz) {
         for (boolean pixels : new boolean[] {false, true}) {
             FrameSchedulingTest t = fresh(hz);
@@ -307,7 +336,7 @@ public final class FrameSchedulingTest {
         for (int hz : new int[] {60, 90, 120}) {
             for (String mode : new String[] {"static", "paused", "timer", "animation"})
                 measured(hz, mode, baseline);
-            if (!baseline) { inputBeforeDeferredWork(hz); regressions(hz); }
+            if (!baseline) { queuedRelease(hz); inputBeforeDeferredWork(hz); regressions(hz); }
         }
         if (!baseline) System.out.println("PASS production Android RuntimeFrames scheduling");
     }

@@ -74,7 +74,300 @@ function rejected(k: string, attribute: boolean) {
   );
 }
 
+const packed = method(
+  rec,
+  "fromarrays",
+  array(array(0x1234, 0x5678), array(0x3456, 0x789a)),
+  null,
+  null,
+  "u2,u2",
+  "lo,hi"
+);
+const nestedType = array(
+  tuple("point", array(tuple("x", "i2"), tuple("y", ">f4"))),
+  tuple("label", "U3")
+);
+const nestedSetup = [
+  assign("val", np("recarray", 2, nestedType)),
+  step(method(field(val, "point"), "field", "x", array(7, -2))),
+  step(method(field(val, "point"), "field", "y", array(1.5, 2.25))),
+  step(method(val, "field", "label", array("longer", "café")))
+];
+const nestedBytes = method(val, "tobytes");
+const objects = method(
+  rec,
+  "fromarrays",
+  array(array("red", "blue"), array(2, 4)),
+  null,
+  null,
+  "O,i4",
+  "obj,id"
+);
+const offsetType = (offset: number) =>
+  expr(
+    `{"names":["x","y"],"formats":["u2","u1"],"offsets":[0,${offset}],"itemsize":4}`,
+    `({names:["x","y"],formats:["u2","u1"],offsets:[0,${offset}],itemsize:4})`,
+    `table.torecord({names=table.array("x","y"),formats=table.array("u2","u1"),offsets=table.array(0,${offset}),itemsize=4})`,
+    `zx_props("names",zx_list("x","y"),"formats",zx_list("u2","u1"),"offsets",zx_list(0,${offset}),"itemsize",4)`
+  );
+const fortranRecords = np(
+  "recarray",
+  tuple(2, 2),
+  "u1,u1",
+  method(packed, "tobytes"),
+  0,
+  null,
+  null,
+  null,
+  null,
+  null,
+  false,
+  "F"
+);
+const layoutCases: Probe[] = [
+  probe(
+    "recarray.dumps",
+    bytes(method(fortranRecords, "dumps")),
+    [],
+    "recarray-fortran-pickle"
+  ),
+  probe(
+    "recarray.dump",
+    array(values(val), list(field(val, "strides")), bytes(method(val, "tobytes", "F"))),
+    [
+      step(method(fortranRecords, "dump", "fortran.pkl")),
+      assign("val", np("load", "fortran.pkl", null, true))
+    ],
+    "recarray-fortran-load"
+  ),
+  probe(
+    "recarray.dtype",
+    field(field(np("recarray", 1, np("dtype", offsetType(3))), "dtype"), "descr"),
+    [],
+    "recarray-explicit-offset-dtype"
+  ),
+  probe(
+    "recarray.field",
+    array(values(val), bytes(method(val, "tobytes"))),
+    [assign("val", np("recarray", 2, offsetType(1), method(packed, "tobytes")))],
+    "recarray-overlap-buffer"
+  ),
+  probe(
+    "recarray.field",
+    values(val),
+    [
+      assign("val", np("recarray", 2, offsetType(1))),
+      step(method(val, "field", "x", array(257, 1024))),
+      step(method(val, "field", "y", array(3, 7)))
+    ],
+    "recarray-overlap-alias"
+  ),
+  probe(
+    "recarray.dtype",
+    array(
+      values(val),
+      field(field(val, "dtype"), "descr"),
+      bytes(method(val, "tobytes"))
+    ),
+    [assign("val", np("recarray", 2, offsetType(3), method(packed, "tobytes")))],
+    "recarray-offset-padding"
+  ),
+  probe(
+    "recarray.tobytes",
+    array(
+      bytes(method(field(field(val, "point"), "y"), "tobytes")),
+      bytes(method(field(val, "label"), "tobytes"))
+    ),
+    nestedSetup,
+    "recarray-field-byteorder"
+  ),
+  probe(
+    "recarray.dumps",
+    bytes(method(objects, "dumps")),
+    [],
+    "recarray-object-pickle"
+  ),
+  probe(
+    "recarray.dump",
+    values(np("load", "objects.pkl", null, true)),
+    [step(method(objects, "dump", "objects.pkl"))],
+    "recarray-object-load"
+  ),
+  probe(
+    "recarray.dumps",
+    bytes(method(packed, "dumps")),
+    [],
+    "recarray-repeated-dtype"
+  ),
+  probe(
+    "recarray.field",
+    array(
+      values(val),
+      field(field(method(val, "__getitem__", 0), "point"), "x"),
+      bytes(nestedBytes)
+    ),
+    nestedSetup,
+    "recarray-nested-unicode"
+  ),
+  probe(
+    "rec",
+    values(method(rec, "fromstring", nestedBytes, nestedType)),
+    nestedSetup,
+    "rec-nested-buffer"
+  ),
+  probe(
+    "recarray.dtype",
+    array(
+      field(field(val, "dtype"), "descr"),
+      field(val, "itemsize"),
+      values(method(val, "__getitem__", "ID"))
+    ),
+    [
+      assign(
+        "val",
+        np(
+          "recarray",
+          2,
+          null,
+          null,
+          0,
+          null,
+          "i2,f4",
+          "x,y",
+          array("ID", "weight"),
+          null,
+          true
+        )
+      ),
+      step(method(val, "field", 0, array(4, 7)))
+    ],
+    "recarray-aligned-titles"
+  ),
+  probe(
+    "recarray.strides",
+    array(list(field(val, "strides")), values(val)),
+    [
+      assign(
+        "val",
+        np("recarray", 2, "u1,u1", method(packed, "tobytes"), 5, {
+          ...array(-4),
+          py: "(-4,)"
+        })
+      )
+    ],
+    "recarray-negative-stride"
+  ),
+  probe(
+    "recarray.strides",
+    array(list(field(val, "strides")), values(val)),
+    [assign("val", fortranRecords)],
+    "recarray-fortran"
+  ),
+  probe(
+    "recarray.getfield",
+    array(values(variable("middle")), values(val)),
+    [
+      assign("val", packed),
+      assign("middle", method(val, "getfield", "u2", 1)),
+      step(method(variable("middle"), "__setitem__", 1, 0x9876))
+    ],
+    "recarray-unaligned-write"
+  ),
+  probe(
+    "recarray.setfield",
+    values(val),
+    [
+      assign("val", packed),
+      step(method(val, "setfield", array(0x1122, 0x3344), "u2", 1))
+    ],
+    "recarray-cross-field"
+  ),
+  probe(
+    "recarray.view",
+    array(values(variable("raw")), values(val)),
+    [
+      assign("val", packed),
+      assign("raw", method(val, "view", "u1")),
+      step(method(variable("raw"), "__setitem__", 2, 17))
+    ],
+    "recarray-byte-alias"
+  ),
+  probe(
+    "recarray.view",
+    array(values(val), values(variable("wide"))),
+    [
+      assign("val", np("array", array(1, 2, 3, 4), "u2")),
+      assign("wide", method(val, "view", array(tuple("x", "u2"), tuple("y", "u2")))),
+      step(method(variable("wide"), "__setitem__", "y", array(11, 22)))
+    ],
+    "recarray-wider-alias"
+  ),
+  probe(
+    "recarray.tobytes",
+    bytes(
+      method(
+        method(
+          rec,
+          "fromarrays",
+          array(array("abcde", "f"), array("ÅBC", "é")),
+          null,
+          null,
+          "S3,U2",
+          "tag,name"
+        ),
+        "tobytes"
+      )
+    ),
+    [],
+    "recarray-string-padding"
+  ),
+  probe(
+    "recarray.field",
+    array(values(val), field(field(val, "dtype"), "hasobject")),
+    [
+      assign("val", np("recarray", 2, null, null, 0, null, "O,i4", "obj,id")),
+      step(method(val, "field", "id", array(1, 2))),
+      step(method(val, "field", "obj", array("red", "blue")))
+    ],
+    "recarray-object"
+  ),
+  probe(
+    "recarray.dumps",
+    bytes(method(rows, "dumps")),
+    [],
+    "recarray-structured-pickle"
+  ),
+  probe(
+    "recarray.dumps",
+    bytes(method(val, "dumps")),
+    nestedSetup,
+    "recarray-nested-pickle"
+  ),
+  probe(
+    "recarray.dump",
+    values(np("load", "nested.pkl", null, true)),
+    [...nestedSetup, step(method(val, "dump", "nested.pkl"))],
+    "recarray-structured-load"
+  ),
+  probe(
+    "recarray.dtype",
+    array(field(field(val, "dtype"), "descr"), values(val)),
+    [
+      assign(
+        "val",
+        method(
+          np("zeros", 2, np("dtype", array(tuple("x", "i2"), tuple("y", "i4")), true)),
+          "view",
+          member("np", "recarray")
+        )
+      ),
+      step(method(val, "field", "x", 3))
+    ],
+    "recarray-aligned-dtype"
+  )
+];
 export const recordCases: Probe[] = [
+  ...layoutCases,
   probe(
     "rec",
     values(

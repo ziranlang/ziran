@@ -47,6 +47,12 @@ bool odf_read_checked(OdfDocument *out, OdfKind kind, const unsigned char *bytes
  * document. */
 const char *odf_style_property(const OdfDocument *document, const char *family,
                                const char *name, const char *group, const char *key);
+/* Screen an XML fragment against a named ODF 1.2 production. The outer
+ * element supplies its attributes and content. This bounded import check
+ * uses greedy matching, schema order for interleaves and lexical screening,
+ * not complete Relax NG validation or cross-reference resolution. */
+bool odf_check_fragment(bool manifest, const char *production, const void *bytes,
+                        size_t length);
 void odf_free(OdfDocument *document);
 #if defined(__GNUC__)
 #pragma GCC visibility pop

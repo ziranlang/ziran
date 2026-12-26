@@ -1061,9 +1061,13 @@ static void release_pointer(int x, int y, int cancelled, int published) {
                               value != zx_ui.ranges.start);
     }
   } else {
+    double start = zx_ui.frame_timing && captured ? zx_frame_clock() : 0;
     if (pointer_event_result(captured, cancelled ? 3 : 2, x, y,
                              cancelled ? NULL : &targets)) {
       unseen = 0;
+    }
+    if (start) {
+      zx_ui_frame_span("release", start);
     }
   }
   zx_ui.pointer_button = 0;
@@ -1073,7 +1077,11 @@ static void release_pointer(int x, int y, int cancelled, int published) {
   zx_ui.runtime->roots = &roots;
   int invoked;
   zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0, &invoked);
+  double start = zx_ui.frame_timing && targets.type == ZX_ARRAY ? zx_frame_clock() : 0;
   int targeted = !invoked && zx_ui_refresh_targets(targets);
+  if (start) {
+    zx_ui_frame_span("targets", start);
+  }
   zx_ui.runtime->roots = roots.parent;
   if (targeted) {
     zx_ui_update_targets();

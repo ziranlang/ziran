@@ -20,6 +20,7 @@ import { samples } from "./samples.ts";
 import { sequences } from "./sequences.ts";
 import { swing } from "./swing.ts";
 import { temporal } from "./temporal.ts";
+import { trees } from "./trees.ts";
 import { vectors } from "./vectors.ts";
 import type { Case } from "./cases.ts";
 
@@ -430,5 +431,6 @@ methods.push(
   ...rasters,
   ...images,
   ...inputs,
-  ...outputs
+  ...outputs,
+  ...trees
 );

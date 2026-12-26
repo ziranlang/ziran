@@ -11,6 +11,22 @@ import site_android
 
 
 class AndroidShards(unittest.TestCase):
+    def test_enum_member_signatures(self):
+        owner = 'android/database/CursorJoiner$Result'
+        source = 'android.database.CursorJoiner.Result'
+        methods = [f'values()[L{owner};', f'valueOf(Ljava/lang/String;)L{owner};']
+        inventory = {f'{owner}#{member}' for member in methods}
+        field = dict(id=f'{owner}#LEFT:L{owner};', name=f'{source}.LEFT', kind='field')
+        site_android.check_enum(field, inventory)
+        for method in methods:
+            site_android.check_enum(dict(id=f'{owner}#{method}', name=f'{source}.{method}', kind='method'), inventory)
+        with self.assertRaisesRegex(ValueError, 'enum owner'):
+            site_android.check_enum(field, set())
+        for invalid in (dict(field, id=f'{owner}#LEFT:Ljava/lang/Object;'), dict(field, kind='method'),
+                        dict(field, name=f'{source}.RIGHT'), dict(field, id=f'{owner}#getName()V', kind='method')):
+            with self.assertRaisesRegex(ValueError, 'enum member'):
+                site_android.check_enum(invalid, inventory)
+
     def test_measured_report_round_trip(self):
         report = site_android.read_report()
         with tempfile.TemporaryDirectory() as scratch:

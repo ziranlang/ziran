@@ -5,7 +5,7 @@ Every run re-derives the public API surface (public and protected types,
 constructors, methods and fields, excluding synthetic and bridge members) by
 decoding each class file inside the installed jar.  Decoded entries are
 inventoried only. The behavior runner independently compiles Android
-constant-access and class identity probes with javac and Ziran, comparing ZX, native and portable
+constant, class identity and enum probes with javac and Ziran, comparing ZX, native and portable
 execution. --inventory-only checks the pin without exercising any APIs.
 """
 import argparse

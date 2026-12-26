@@ -19,7 +19,7 @@ integrity without exercising APIs or adding passing credit.
   methods, `<clinit>` and the five package-private annotation stubs shipped
   in the jar are not public API and stay uncounted.
 - Metric semantics: `total` includes all 99,518 pinned API elements.
-  `verified` counts individual fields and types whose Java expressions
+  `verified` counts individual fields, methods and types whose Java expressions
   match javac and execute successfully on ZX, native and portable runtimes.
   All three paths must agree. Inventory decoding adds no passing credit.
 - The C99 Java frontend resolves public static final `ConstantValue` fields
@@ -34,13 +34,13 @@ integrity without exercising APIs or adding passing credit.
   Regenerate the index after changing `tests/coverage/java/constants.tsv`. Fully qualified names,
   explicit class imports, package wildcard imports and static imports resolve
   to their pinned values while retaining the declared Java type. Generate
-  `android_constants.h` and `android_types.h` under `src/compiler/frontends/java`
-  with `python3 tests/coverage/android/constants.py`. Add `--check` to verify both.
+  `android_constants.h`, `android_types.h` and `android_enums.h` under `src/compiler/frontends/java`
+  with `python3 tests/coverage/android/constants.py`. Add `--check` to verify all three.
 - The behavior runner generates comparison programs from the pinned jar and
   compiles them independently with javac against that jar. Each field has its
   own assertion and backend outcomes. For batches outside `android.*`, javac
   uses the pinned jar as its boot class path so java.base cannot mask SDK fields.
-  Field probes run without `android.jar` on the reference JVM. Imports and
+  ConstantValue probes run without `android.jar` on the reference JVM. Imports and
   fully qualified access alternate between batches.
 - Type probes load the pinned jar without initializing the classes. The JVM
   and Ziran each have to load the binary name through the class loader,
@@ -57,6 +57,13 @@ integrity without exercising APIs or adding passing credit.
   its 1,220 classes receive no credit from this test.
   These probes never invoke Android stub methods. They do not measure an
   Android device's framework class loader, constructors or method behavior.
+- `--enums` selects 681 fields and 222 generated methods across 111
+  `android.*` enums. An isolated JVM loads the pinned jar and executes the
+  same assertions as ZX. Fields must return the expected name and ordinal.
+  `values()` must return distinct arrays with every member in order, and
+  `valueOf(String)` must return the matching singleton for every declared name.
+  Ordering is specific to this SDK jar. Device ordering and invalid lookups
+  are outside the scope of these measurements.
 - Reference access failures stay untested. Ziran compilation or execution
   failures fail the affected entries. All other APIs remain untested.
 - Compiler, runtime and header inputs are frozen for the measurement, with

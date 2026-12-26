@@ -1,4 +1,4 @@
-// Java constant expressions and non-initializing class loads use the pinned SDK jar.
+// Java constant expressions, class loads and enum operations use the pinned SDK jar.
 // Identical sources then run through all three ZX execution paths.
 import fs from "node:fs";
 import os from "node:os";
@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth | --additional | --types | --protected | --inherited | --long] [--benchmark FILE]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth | --additional | --types | --protected | --inherited | --long | --enums] [--benchmark FILE]"
   );
 }
 const limit = args.includes("--limit")
@@ -47,6 +47,9 @@ type Row = {
   value?: string | number | boolean;
   type?: string;
   shared?: boolean;
+  enum_index?: number;
+  enum_names?: string[];
+  member?: string;
   modifiers?: number;
   binary_only?: boolean;
   status?: string;
@@ -74,6 +77,28 @@ function assertion(row: Row, owner: string) {
     }
   }
   return `${field} == ${JSON.stringify(row.value)}`;
+}
+
+function enumAssertion(row: Row) {
+  const owner = row.owner!;
+  if (row.enum_index !== undefined) {
+    return `${row.name}.ordinal() == ${row.enum_index} && "${row.field}".equals(${row.name}.name())`;
+  }
+  const names = row.enum_names!;
+  if (row.member === "values") {
+    const values = `${owner}.values()`;
+    return [
+      `${values} != ${values}`,
+      `${values}.length == ${names.length}`,
+      ...names.map((name, index) => `${values}[${index}] == ${owner}.${name}`)
+    ].join(" && ");
+  }
+  if (row.member !== "valueOf" || !names.length) {
+    throw Error(`No executable enum probe for ${row.id}`);
+  }
+  return names
+    .map((name) => `${owner}.valueOf("${name}") == ${owner}.${name}`)
+    .join(" && ");
 }
 
 function androidInputs() {
@@ -116,10 +141,12 @@ try {
   const inherited = args.includes("--inherited");
   const protectedOnly = args.includes("--protected");
   const types = args.includes("--types");
+  const enums = args.includes("--enums");
   const longs = args.includes("--long");
   if (
-    [bluetooth, additional, types, protectedOnly, inherited, longs].filter(Boolean)
-      .length > 1
+    [bluetooth, additional, types, protectedOnly, inherited, longs, enums].filter(
+      Boolean
+    ).length > 1
   ) {
     throw Error("Select one Android probe scope");
   }
@@ -135,11 +162,12 @@ try {
           !["int", "String"].includes(row.type))
     )
     .sort((a, b) => a.id.localeCompare(b.id))
-    .slice(0, types || protectedOnly ? 0 : limit);
+    .slice(0, types || protectedOnly || enums ? 0 : limit);
   const classesToTest = rows
     .filter(
       (row) =>
         !additional &&
+        !enums &&
         !bluetooth &&
         !longs &&
         !inherited &&
@@ -153,7 +181,19 @@ try {
         a.id.localeCompare(b.id)
     )
     .slice(0, limit - fields.length);
-  const candidates = [...fields, ...classesToTest];
+  const enumsToTest = rows
+    .filter(
+      (row) =>
+        !additional &&
+        !bluetooth &&
+        !types &&
+        !protectedOnly &&
+        !longs &&
+        !inherited &&
+        (row.enum_index !== undefined || row.enum_names)
+    )
+    .slice(0, limit - fields.length - classesToTest.length);
+  const candidates = [...fields, ...classesToTest, ...enumsToTest];
   if (!candidates.length) {
     throw Error("No Android probes selected");
   }
@@ -172,6 +212,7 @@ try {
     classpath?: string;
     loader_sha256?: string;
     types?: string[];
+    enums?: string[];
   }[] = [];
   const benchmark = args.includes("--benchmark")
     ? args[args.indexOf("--benchmark") + 1]
@@ -180,7 +221,7 @@ try {
   const classes = path.join(directory, "classes");
   fs.mkdirSync(classes);
   const image = path.join(directory, "main.zx");
-  if (classesToTest.length) {
+  if (classesToTest.length || enumsToTest.length) {
     run("javac", [
       "--release",
       "21",
@@ -198,8 +239,10 @@ try {
     const id = `AndroidBatch${batch++}`;
     // Alternate fully qualified and explicitly imported nested class access.
     const checkType = selected[0].kind === "type";
-    const imported = !checkType && batch % 2 === 0;
-    const owners = checkType
+    const checkEnum = selected[0].enum_index !== undefined || !!selected[0].enum_names;
+    const usesJar = checkType || checkEnum;
+    const imported = !usesJar && batch % 2 === 0;
+    const owners = usesJar
       ? []
       : [...new Set(selected.flatMap((row) => row.qualifiers ?? [row.owner!]))];
     const names = new Map<string, string[]>();
@@ -220,7 +263,9 @@ try {
     const assertions = selected.map((row, index) => {
       let test;
       let declaration = "";
-      if (checkType) {
+      if (checkEnum) {
+        test = enumAssertion(row);
+      } else if (checkType) {
         // loadClass resolves the binary name without initializing an SDK stub.
         // An unrecognized or bootstrap-loaded class cannot pass this probe.
         const cls = row.binary_only ? `loaded${index}` : `${row.name}.class`;
@@ -251,10 +296,10 @@ try {
     const file = path.join(directory, `${id}.java`);
     fs.writeFileSync(file, source);
     let reference: string;
-    const referenceArgs = checkType
+    const referenceArgs = usesJar
       ? ["-cp", classes, "SdkProbeLoader", jar, classes, id]
       : ["-cp", classes, id];
-    const boot = checkType || selected.some((row) => !row.id.startsWith("android/"));
+    const boot = usesJar || selected.some((row) => !row.id.startsWith("android/"));
     try {
       // A classpath entry cannot override java.base. Use the pinned SDK as
       // javac's boot class path for fields shared with the Java frontend.
@@ -262,7 +307,7 @@ try {
         ? ["-source", "8", "-target", "8", "-bootclasspath", jar]
         : ["--release", "21", "-cp", jar];
       run("javac", [...platform, "-Xlint:none", "-d", classes, file]);
-      // Only class identity probes load android.jar. Fields must be inlined.
+      // Class and enum probes load android.jar. ConstantValue fields must be inlined.
       reference = run("java", referenceArgs);
     } catch (error) {
       if (selected.length > 1) {
@@ -279,14 +324,14 @@ try {
       id,
       sha256: createHash("sha256").update(source).digest("hex"),
       ...(boot ? { bootclasspath: pin.sha256 } : {}),
-      ...(checkType
+      ...(usesJar
         ? {
             classpath: pin.sha256,
             loader_sha256: inputs["SdkProbeLoader.java"],
-            types: selected.map((row) => row.id)
+            [checkEnum ? "enums" : "types"]: selected.map((row) => row.id)
           }
         : {}),
-      fields: checkType ? [] : selected.map((row) => row.id)
+      fields: usesJar ? [] : selected.map((row) => row.id)
     });
     const expected = selected.map((_, index) => `${index}:true\n`);
     const oracle = reference.split(/(?<=\n)/);
@@ -363,7 +408,8 @@ try {
   for (const [group, size] of [
     [fields.filter((row) => !row.qualifiers), fieldBatch],
     [fields.filter((row) => row.qualifiers), 80],
-    [classesToTest, 320]
+    [classesToTest, 320],
+    [enumsToTest, 144]
   ] as const) {
     for (let start = 0; start < group.length; start += size) {
       measure(group.slice(start, start + size));
@@ -432,7 +478,7 @@ try {
     failed,
     untested: rows.length - verified - failed,
     scope:
-      "Public primitive (long within the exact numeric range) and String constants and selected class identity, binary name, modifiers and null instance checks. No SDK constructors or methods are executed.",
+      "Public primitive (long within the exact numeric range) and String constants and selected class identity, binary name, modifiers and null instance checks. Enum probes exercise the pinned jar’s names, ordinals, values() and valueOf(String). No Android device behavior is inferred.",
     executors: ["zx", "portable", "native"],
     reference: version,
     probes,
@@ -463,10 +509,10 @@ try {
         "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
       total: rows.length,
       verified,
-      batches: probes.map(({ id, sha256, fields, types }) => ({
+      batches: probes.map(({ id, sha256, fields, types, enums }) => ({
         id,
         sha256,
-        count: fields.length + (types?.length ?? 0)
+        count: fields.length + (types?.length ?? 0) + (enums?.length ?? 0)
       })),
       capture_sha256: measurement.capture_sha256,
       android_inputs: inputs,

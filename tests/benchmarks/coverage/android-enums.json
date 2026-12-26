@@ -1,0 +1,130 @@
+{
+  "pin": {
+    "android_version": "17",
+    "api_level": "37.0",
+    "class_files": 6440,
+    "jar_bytes": 43044472,
+    "packages": 299,
+    "platform": "android-37.0",
+    "platform_revision": 2,
+    "reference": {
+      "constructor": 5645,
+      "field": 32797,
+      "method": 54641,
+      "type": 6435
+    },
+    "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "uncounted_classes": 5
+  },
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "reference": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "metric": "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
+  "total": 99518,
+  "verified": 903,
+  "batches": [
+    {
+      "id": "AndroidBatch0",
+      "sha256": "bcffcce0c069d3d550689c3aa2e9e396a927d196d03c3003f3be2407da350b91",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch1",
+      "sha256": "09939ba17412194e6704644392375d75ce21f7de9df6c37650d175c6b901d6e5",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch2",
+      "sha256": "7d17185c59064ddbf5b1a669d5722b04b8175b17560182ab03c084489a889257",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch3",
+      "sha256": "8003ec04feb3a985d93bb676b27d279e6aadd0b57ee7eecbfe88a33e35e25ed8",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch4",
+      "sha256": "fecfbd1d10819f56613944610bcd9289713db897b09549cbccdb704adfc37057",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch5",
+      "sha256": "21862af0b8579f74c65e757f587d4d8ef91ccfdf8163bd918df0a66184407707",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch6",
+      "sha256": "caa4992d16d9a5a2614da1d1aa04faf5659d638372fa2a5536bf4dd97e5a0800",
+      "count": 39
+    }
+  ],
+  "capture_sha256": "28e9cf0d8141b28df53dc9734b01b388bc7ebc347e46c870ab2d6adf9978b314",
+  "android_inputs": {
+    "behavior.ts": "b43718c3666587cb6a55b468a64553cf6ab354d78e0f2a9941ee969fe041c74d",
+    "constants.py": "dbc877826d82ef476664730246953cbc262c5ffc51637ff607437cbb8df0f02e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "run.py": "bcbd832a464ca60731236cb9e4c63c743eba75cb5bd53cdb067a6929edf208ca",
+    "SdkProbeLoader.java": "cec6e4a52728cbc0919b0d20769b19da8062425315a0d57e7edbe7bbef6ab0f9",
+    "BleHeartRate.java": "ae21502239ceb2533b1f7b2717482b4ce0df87b58d422ab996dfa4907c902917"
+  },
+  "artifacts": {
+    "compiler": "ac29eafdd968626dbdc445b9bb4384811ca0eb42d17bb91330a736a86ac16530",
+    "runner": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
+    "worker": "1b1416ff272288b1522669c5a2b0c31e5500129df4f71347c51a2d02c6544b05",
+    "native_runtime": "9dd6971768c5710344ecf5433d05e9534369a3720b977bf5e2dc12f2225599c8",
+    "native_headers": "dd77153dfc6a2c34fde1cb620d797a641de3278f054fcdd977d5a32fcf2a1036",
+    "reference": "9a091dc18f1e811eae18c0dbbb18ed24e813bdf4cf8fb7e55b3878cc5f0925bb"
+  },
+  "samples_ns": {
+    "reference": [
+      6548043464,
+      7145937850,
+      1757931426,
+      1696473261,
+      1601394684,
+      1350965961,
+      1097683539,
+      1167596160,
+      1376706372
+    ],
+    "zx": [
+      118502432,
+      124324251,
+      1267320083,
+      151364935,
+      102425348,
+      106941771,
+      92844180,
+      106947162,
+      108558197
+    ],
+    "portable": [
+      2684230858,
+      1955377586,
+      2863350368,
+      2178410296,
+      1956749357,
+      2084378214,
+      1968033053,
+      2001786375,
+      2238967684
+    ],
+    "native": [
+      814309155,
+      118692905,
+      134145985,
+      136105077,
+      128008372,
+      122900352,
+      118011337,
+      123746421,
+      119435729
+    ]
+  },
+  "median_ns": {
+    "reference": 1601394684,
+    "zx": 108558197,
+    "portable": 2084378214,
+    "native": 123746421
+  }
+}

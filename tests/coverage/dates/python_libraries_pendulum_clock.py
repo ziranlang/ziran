@@ -1,0 +1,21 @@
+import pendulum as p
+
+before = p.now('UTC')
+birthday = p.date(2000, 3, 1)
+future = p.datetime(2031, 2, 28)
+p.travel_to(p.datetime(2024, 2, 29, 14, 30, 25), freeze=True)
+print(p.now('UTC').isoformat(), p.DateTime.utcnow().isoformat())
+print(p.DateTime.now('UTC').isoformat(), p.DateTime.today().int_timestamp)
+print(p.today('UTC').isoformat(), p.yesterday('UTC').isoformat(), p.tomorrow('UTC').isoformat())
+print(p.Date.today().isoformat(), p.local(2024, 2, 29, 11).to_datetime_string())
+print(birthday.age, birthday.is_past(), birthday.is_future())
+print(future.age, future.is_past(), future.is_future())
+p.travel(days=1, hours=2)
+print(p.now('UTC').isoformat(), birthday.age)
+p.freeze()
+print(p.now('UTC').isoformat())
+p.travel_back()
+print(p.now('UTC').int_timestamp >= before.int_timestamp)
+with p.travel_to(p.datetime(2008, 12, 31, 23, 30), freeze=True):
+    print(p.tomorrow('UTC').isoformat())
+print(p.now('UTC').int_timestamp >= before.int_timestamp)

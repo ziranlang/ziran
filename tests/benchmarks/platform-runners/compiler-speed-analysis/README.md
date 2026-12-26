@@ -68,3 +68,42 @@ Review whether current semantic source changes legitimately alter old images
 before running it. The original matrix harnesses are preserved here as
 `measure-original.py` and `measure-extra.py`; they are historical reproducer
 inputs, not a claim that their old expected hashes match future revisions.
+
+## Macro name index
+
+Compiler [33e3d6f](https://git.waozi.xyz/ziran/ziran-compiler/commit/33e3d6f)
+replaces the preprocessing macro list scan with a growing hash index. The
+`macro-linear.json` control is the then-current 716b0a7 source with lookup counters
+added; `macro-index.json` records the indexed implementation. Both contain seven
+alternating off/on pairs after a discarded pair, with source/binary manifests.
+All four image hashes and macro lookup counts match between implementations.
+
+| Case | Linear off median / p95 ms | Index off median / p95 ms | Linear probes | Indexed probes |
+| --- | ---: | ---: | ---: | ---: |
+| hello-world/main.ts | 56.079 / 58.821 | 26.813 / 27.318 | 6,098,262 | 9,626 |
+| lua-total/main.py | 56.454 / 80.145 | 29.331 / 34.841 | 6,098,262 | 9,626 |
+| react/main.tsx | 455.739 / 507.631 | 267.415 / 292.712 | 33,977,804 | 83,534 |
+| react/main.lua | 1018.629 / 1118.917 | 681.361 / 738.909 | 63,117,491 | 133,571 |
+
+The p95 uses nearest rank (the maximum with seven observations). Captures are
+separate busy-host groups; they do not establish a precise old/new speed ratio.
+The comparison count reduction establishes removal of repeated linear work.
+Profile-on comparisons increment counters per probe and therefore distort
+linear timing more; only profile-off latencies above are scored.
+
+One initial indexed capture was rejected because its whole-checkout input
+manifest changed. The accepted indexed capture covers all compiler/example
+sources, SDK configuration and all files of the dependency module directories
+observed in the existing phase profiles: JavaScript, Lua, MUI and React.
+There are no changed overlapping non-compiler inputs between the accepted
+linear and indexed captures. This narrower dependency scope excludes unrelated
+PDF, requests and spreadsheet work; the original linear manifest was broader.
+
+Reproduce with `python3 tests/benchmarks/platform-runners/compiler-speed-analysis/measure-macros.py LABEL`.
+It refuses to overwrite a capture and records/rejects input or binary drift.
+The native C oracle stress test covers 1,400 names, table growth, 40 deliberate
+collisions, head/interior/tail removal, redefinition, nested/recursive expansion
+and last-good output preservation after a predefined-macro error. Header and
+seven image/profiler checks, formatting, 27 neutral gate self-tests and the
+archive ratchet passed locally (zero new, 300 existing policy observations).
+Pushed, CI not checked yet. Persistent module reuse and 10× remain open.

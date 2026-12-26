@@ -476,6 +476,21 @@ static void glide_checks(void) {
   /* android.widget.OverScroller at 160 pixels an inch: 2,000 pixels a second go
    * 647 pixels in 924 ms, 4,000 go 2,156 in 1,540. */
   ScrollBox *list = node("list")->scroll;
+  /* Repeated pan input at the leading edge has no layout or paint cost. */
+  zx_ui.pointer.valid = 1;
+  zx_ui.pointer.x = node("list")->x + 10;
+  zx_ui.pointer.y = node("list")->y + 10;
+  unsigned long before = zx_ui_update_count();
+  for (int run = 0; run < 5; run++) {
+    double start = zx_frame_clock();
+    for (int i = 0; i < 5000; i++) {
+      assert(!zx_ui_pan_by(0, -1, list));
+    }
+    printf("5000 pans over %d nodes: %.3f ms\n", zx_ui.bundle->nnode,
+           zx_frame_clock() - start);
+  }
+  assert(!list->y && zx_ui_update_count() == before);
+  zx_ui.pointer.valid = 0;
   double time = let_go("list", 2000);
   assert(list->y == 648 && time >= 800 && time < 940);
   assert(zx_ui_frame(zx_frame_clock() + 5000) == ZX_UI_UNCHANGED);
@@ -847,6 +862,8 @@ int main(int argc, char **argv) {
   zx_ui.pointer.valid = 1;
   zx_ui.pointer.x = 10;
   zx_ui.pointer.y = 10;
+  /* A descendant wheel listener can still consume an already targeted pan. */
+  assert(zx_ui_pan_by(0, 10, box) && !box->y);
   zx_ui_scroll_delta(0, 10);
   assert(box->y == 0 && zx_ui_update_count() == updates);
   zx_ui_scroll_delta(0, 40);

@@ -87,6 +87,7 @@ class FormatScope(unittest.TestCase):
             backends = {spreadsheet.BACKEND}
             if name in ('ods', 'xlsx'):
                 backends.update((spreadsheet.PORTABLE, spreadsheet_model.BACKEND))
+                formats.site.validation.validate_scores(suite)
                 backends.add('c99/native')
                 placements = [r for r in suite['results'] if 'c99/native' in r['backends']]
                 self.assertGreaterEqual(suite['summary']['tested_feature_percent'], 50)

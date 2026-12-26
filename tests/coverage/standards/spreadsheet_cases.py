@@ -1,8 +1,6 @@
 """Single-change probes on the pinned packages, each with a workbook oracle."""
 import zipfile
 
-import office
-
 DATA = 'xl/worksheets/data.xml'
 STYLES = 'xl/styles.xml'
 STRINGS = 'xl/sharedStrings.xml'
@@ -50,6 +48,7 @@ def probes(name):
 
 
 def package(name, key, case, path):
+    import office
     member, old, new, _, _ = case
     with zipfile.ZipFile(path, 'w') as out:
         for source in office.parts(name):

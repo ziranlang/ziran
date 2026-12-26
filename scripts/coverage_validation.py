@@ -152,6 +152,13 @@ def validate_scores(suite):
         raise ValueError(f'{name}: inventory mismatch or no observations')
     if name == 'javascript':
         corpus_counts(suite)
+    if name in {'ods', 'xlsx'}:
+        from runpy import run_path
+        standards = ROOT / 'tests/coverage/standards'
+        probes = run_path(str(standards / 'spreadsheet_cases.py'))['probes']
+        portable = {key for key, _ in probes(name)}
+        with (standards / f'spreadsheet_{name}.jsonl').open() as manifest:
+            model = {key for line in manifest for key in json.loads(line)['features']}
     ids = {f['id'] for f in features}
     cases = defaultdict(list)
     seen = set()
@@ -178,7 +185,13 @@ def validate_scores(suite):
             required = {'compile'}  # Compiler diagnostics.
         if name == 'typescript' and 'reference' in targets:
             required = {'reference', 'ziran'}
-        if name in {'txt', 'commonmark', 'gfm', 'csv', 'tsv'}:
+        if name == 'ip':
+            required = {f'{language}/{runtime}' for language in
+                        ('typescript', 'javascript', 'lua', 'python', 'java', 'c')
+                        for runtime in ('zx', 'native', 'portable')}
+        elif name in {'re', 'requests'}:
+            required = {'py-zx', 'py-native', 'ts-zx', 'js-zx', 'java-zx', 'lua-zx', 'c-zx'}
+        elif name in {'txt', 'commonmark', 'gfm', 'csv', 'tsv', 'tcpip'}:
             required = {'typescript/zx'}
         elif name in {'odt', 'odp', 'docx', 'pptx'}:
             required = {'c99/native'}
@@ -190,6 +203,10 @@ def validate_scores(suite):
                 required.add('typescript/zx-libspreadsheet')
             elif row['feature'].startswith('export-'):
                 required = {'typescript/zx-libspreadsheet'}
+            elif row['feature'] in model:
+                required = {'c99/spreadsheet'}
+            elif row['feature'] not in portable:
+                required = {'c99/native'}
         if row['status'] == 'pass' and set(targets) != required:
             raise ValueError(f'{name}: missing or unexpected execution targets')
         if (row['status'] not in {'pass', 'fail', 'unresolved'} or
@@ -232,7 +249,7 @@ def validate(report, suite, baseline, current):
         raise ValueError(f'{name}: invalid date, stale checkout or changed measurement inputs')
     if name in FROZEN and not suite.get('measurement'):
         raise ValueError(f'{name}: missing frozen artifacts')
-    if name in FRONTENDS:
+    if name in FRONTENDS | {'ip', 'tcpip', 'requests', 're'}:
         validate_scores(suite)
     elif (ROOT / 'tests/coverage' / name / 'inventory.json').is_file():
         inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())

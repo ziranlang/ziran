@@ -443,7 +443,10 @@ def main():
                     execution = 'TypeScript client on the C ZX interpreter with the Linux libspreadsheet 1.12.57 provider.'
                     if name in ('ods', 'xlsx'):
                         execution += (' Portable C99 workbook imports run on ZX. Native C99 regression checks compare '
-                                      'the workbook model with a field present, omitted and in an unrelated namespace.')
+                                      'the workbook model with a field present, omitted and in an unrelated namespace. '
+                                      'Separate C99 placement checks compare valid and invalid XML against ')
+                        execution += ('Relax NG in ODS packages.' if name == 'ods' else
+                                      'Strict and Transitional XMLSchema examples in isolated XLSX parts.')
                 else:
                     results = execute(name, rows, scratch, tools, args.markdown_backends)
                     artifacts = {key: hashlib.sha256(value.read_bytes()).hexdigest() for key, value in tools.items()}

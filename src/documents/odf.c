@@ -87,6 +87,12 @@ static bool manifest(XmlReader *r, const char *mime) {
 /* Use saved display values only. Never evaluate a document's expressions, scripts,
  * or external references to reconstruct field text. */
 static bool invisible(const XmlReader *r) {
+  if (xml_is(r, TABLE, "table-row-group")) {
+    return !xml_true(xml_get(r, TABLE, "display"), true);
+  }
+  if (xml_is(r, TABLE, "covered-table-cell")) {
+    return true;
+  }
   if (xml_is(r, TABLE, "table-row")) {
     const char *visibility = xml_get(r, TABLE, "visibility");
     return visibility &&
@@ -118,7 +124,41 @@ static void characters(XmlText *text, bool *pending, const char *bytes, size_t l
   }
 }
 
+/* Repeat a complete sequence of blocks. A cell may have multiple paragraphs,
+ * and a repeated row may itself contain repeated cells and nested tables. */
+typedef struct {
+  size_t start, count;
+} Repetition;
+
+static bool repeat_blocks(OdfDocument *doc, Repetition span, size_t *remaining) {
+  size_t end = doc->count;
+  if (end == span.start || span.count <= 1) {
+    return true;
+  }
+  if (span.count - 1 > (262144 - end) / (end - span.start)) {
+    return false;
+  }
+  for (size_t repeat = 1; repeat < span.count; repeat++) {
+    for (size_t i = span.start; i < end; i++) {
+      OdfBlock source = doc->blocks[i];
+      size_t length = strlen(source.text);
+      if (length > *remaining) {
+        return false;
+      }
+      *remaining -= length;
+      XmlText copy = {0};
+      xml_put_bytes(&copy, source.text, length);
+      if (!block(doc, source.kind, source.level, &copy)) {
+        xml_free(&copy);
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 static bool content(OdfDocument *doc, OdfKind kind, XmlReader *r, XmlText *text) {
+  Repetition repeats[XML_DEPTH] = {0};
   bool hide_paragraph = false;
   bool body = false, found = false, pending = false;
   int paragraph = 0, slide = 0;
@@ -138,6 +178,12 @@ static bool content(OdfDocument *doc, OdfKind kind, XmlReader *r, XmlText *text)
           return false;
         }
         paragraph = 0;
+      }
+      if (repeats[r->depth].count) {
+        if (!repeat_blocks(doc, repeats[r->depth], &remaining)) {
+          return false;
+        }
+        repeats[r->depth].count = 0;
       }
       if (slide && r->depth < slide) {
         slide = 0;
@@ -187,6 +233,15 @@ static bool content(OdfDocument *doc, OdfKind kind, XmlReader *r, XmlText *text)
       if (!xml_skip(r)) {
         return false;
       }
+    } else if (xml_is(r, TABLE, "table-row") || xml_is(r, TABLE, "table-cell")) {
+      const char *attribute = xml_is(r, TABLE, "table-row") ? "number-rows-repeated"
+                                                            : "number-columns-repeated";
+      const char *value = xml_get(r, TABLE, attribute);
+      int64_t count = value ? xml_integer(value, -1) : 1;
+      if (count < 1 || (uint64_t)count > SIZE_MAX) {
+        return false;
+      }
+      repeats[r->depth - 1] = (Repetition){doc->count, (size_t)count};
     } else if (paragraph && xml_is(r, TEXT, "hidden-paragraph")) {
       hide_paragraph |= xml_true(xml_get(r, TEXT, "is-hidden"), false);
     } else if (paragraph && (xml_is(r, TEXT, "hidden-text") ||

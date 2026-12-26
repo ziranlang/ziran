@@ -13,11 +13,49 @@ import unittest
 
 from build import check_image, runner_recipe
 from compare import scope_check
-from refresh import (assemble, copy_captured_folder, digest, main, manifest,
+from refresh import (HARNESS, ROOT, TRANSITION, adapter_transition, record_source,
+                     assemble, copy_captured_folder, digest, main, manifest,
                      proven_inlined, read, remeasure_targets, save, selection,
                      verified_rows, verify_manifest, verify_toolchains)
 
 ERRORED = [10, 11, 32, 60, 64, 65]
+
+
+class AdapterTransitionTest(unittest.TestCase):
+    def test_only_reviewed_inputs(self):
+        with TemporaryDirectory() as folder:
+            work = Path(folder)
+            (work / 'previous-fixed.json').symlink_to(ROOT / 'site/assets/cleverwasm-benchmarks-linux.json')
+            (work / 'previous-expanded.json').symlink_to(HARNESS.parent / 'suites/cleverwasm-expanded.json')
+            harness = {name: digest(HARNESS / name) for name in TRANSITION if name.endswith(('.py', '.h'))}
+            revision = dict(harness=harness, wasm2c=TRANSITION['wasm2c'])
+            self.assertIn('DataView', adapter_transition(work, revision))
+            for name in harness:
+                with self.assertRaisesRegex(ValueError, name):
+                    adapter_transition(work, dict(revision, harness={**harness, name: 'changed'}))
+            with self.assertRaisesRegex(ValueError, 'wasm2c'):
+                adapter_transition(work, dict(revision, wasm2c='changed'))
+            for name in ['previous-expanded.json', 'previous-fixed.json']:
+                (work / name).unlink()
+                (work / name).write_text('{}')
+                with self.assertRaisesRegex(ValueError, name):
+                    adapter_transition(work, revision)
+
+    def test_source_identity_and_explicit_provenance(self):
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / 'bench.c'
+            source.write_text('int i;')
+            previous = [{'build': {'source_sha256': digest(source)}}] * 2
+            build = {}
+            record_source(source.parent, build, previous)
+            self.assertNotIn('adapter_change', build)
+            earlier = build['source_sha256']
+            source.write_text('int j;')
+            with self.assertRaisesRegex(ValueError, 'Guest adapter changed'):
+                record_source(source.parent, {}, previous)
+            record_source(source.parent, build, previous, adapter_change='reviewed update')
+            self.assertEqual(build['adapter_change'], {'from': [earlier], 'to': digest(source),
+                                                       'reason': 'reviewed update'})
 
 
 class HostRecipeTest(unittest.TestCase):

@@ -8,10 +8,20 @@ import sys
 import unittest
 from unittest.mock import MagicMock, patch
 
+import freeze_sdk
 import run
 
 
 class Contract(unittest.TestCase):
+    def test_core_scans_use_each_translation_units_flags(self):
+        plan = ('cc -O2 -Isrc -c src/zx/execute.c -o build/zx-core-execute.o\n'
+                'cc -Os -Isrc -o build/zx-core build/zx-core-execute.o src/zx/launch.c -lm')
+        scans = [freeze_sdk.dependency_scan(line) for line in freeze_sdk.core_recipes(plan)]
+        self.assertEqual(scans, [['cc', '-MM', '-O2', '-Isrc', 'src/zx/execute.c'],
+                                 ['cc', '-MM', '-Os', '-Isrc', 'src/zx/launch.c']])
+        with self.assertRaises(KeyError):
+            freeze_sdk.core_recipes(plan.splitlines()[1])
+
     def test_index_oracle_at_wraps(self):
         for n in (0, 1, 2, 255, 256, 257, 513, 2000):
             values, total = [0] * 256, 0

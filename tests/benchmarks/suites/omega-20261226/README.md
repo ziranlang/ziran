@@ -14,6 +14,8 @@ The [receipts](inputs.json) record the managed commands, load averages, revision
 
 See the separate [ZX01 comparison](zx01.md) for 59 runtime and workload combinations, including five new measurements. The runtime comparison has its own SDK build and sampling protocol.
 
+The [Shovey Linux report](shovey.md) covers the seven rendered pairs, campaign replay, separate phase measurements and execution counts. See the [input inventory](inventory.md) for host and baseline limitations.
+
 ## Linux LÖVE
 
 [Earlier report](../../../../site/assets/love-benchmarks-linux.json) measured 2026-12-16. [Raw samples](love-linux.json) measured 2026-12-26T19:39:38+00:00.

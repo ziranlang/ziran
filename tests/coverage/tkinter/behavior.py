@@ -1504,3 +1504,162 @@ def pane_widgets():
 
 
 pane_widgets()
+
+
+def layout_mixins():
+    root = tk.Tk()
+    root.geometry('250x180+20+20')
+    frame = tk.Frame(root)
+    # An explicit keyword overrides a dictionary entry. None of these
+    # calls may mutate the dictionary or add layout methods to Tk itself.
+    options = {'side': 'left', 'padx': 6}
+    frame.pack(options, side='right')
+    packed = getattr(frame, 'pack_info')()
+    assert packed['side'] == 'right' and packed['padx'] == 6
+    assert options['side'] == 'left' and not hasattr(root, 'pack_info')
+    assert getattr(frame, 'missing_layout_method', None) is None
+    frame.pack_forget()
+    frame.grid_configure(cnf={'row': 4}, column=2)
+    assert frame.grid_info()['row'] == 4 and frame.grid_info()['column'] == 2
+    frame.grid_forget()
+    frame.place(({'x': 5}, {'x': 7, 'y': 2}))
+    assert frame.place_info()['x'] == '7' and frame.place_info()['y'] == '2'
+    frame.place_forget()
+    for cls, kind, manager, key, values in [
+        (tk.Pack, 'Pack', 'pack', 'side', ('left', 'right', 'top', 'bottom')),
+        (tk.Grid, 'Grid', 'grid', 'row', (1, 4, 2, 3)),
+        (tk.Place, 'Place', 'place', 'x', (5, 10, 15, 20)),
+    ]:
+        def observe(name, value):
+            print(kind + '.' + name, value)
+
+        for method, value in zip((manager, 'config', 'configure', manager + '_configure'), values):
+            getattr(cls, method)(frame, {key: value})
+            info = getattr(frame, manager + '_info')
+            unbound = getattr(cls, manager + '_info')(frame)
+            observe(method, (info()[key], unbound[key]))
+        for prefix in ('', manager + '_'):
+            observe(prefix + 'info', getattr(cls, prefix + 'info')(frame)[key])
+            observe(prefix + 'slaves', getattr(cls, prefix + 'slaves')(root) == [frame])
+            if manager != 'place':
+                propagate = getattr(cls, prefix + 'propagate')
+                propagate(root, False)
+                observe(prefix + 'propagate', propagate(root))
+                propagate(root, True)
+            if manager == 'grid':
+                for method in ('rowconfigure', 'columnconfigure'):
+                    configure = getattr(cls, prefix + method)
+                    configure(root, 1, weight=3)
+                    observe(prefix + method, configure(root, 1, 'weight'))
+                root.update_idletasks()
+                observe(prefix + 'size', getattr(cls, prefix + 'size')(root))
+                observe(prefix + 'bbox', getattr(cls, prefix + 'bbox')(root))
+                observe(prefix + 'location', getattr(cls, prefix + 'location')(root, 8, 6))
+            getattr(cls, prefix + 'forget')(frame)
+            observe(prefix + 'forget', frame.winfo_manager())
+            getattr(cls, manager)(frame, {key: values[0]})
+        if manager == 'grid':
+            tk.Grid.grid_remove(frame)
+            tk.Grid.grid(frame)
+            observe('grid_remove', frame.grid_info()['row'])
+        getattr(cls, manager + '_forget')(frame)
+    canvas = tk.Canvas(root, scrollregion=(0, 0, 900, 600), width=90, height=60)
+    canvas.pack()
+    root.update()
+    for cls, kind, axis in [(tk.XView, 'XView', 'xview'), (tk.YView, 'YView', 'yview')]:
+        view = getattr(cls, axis)
+        print(kind + '.' + axis, view(canvas))
+        getattr(cls, axis + '_moveto')(canvas, 0.4)
+        print(kind + '.' + axis + '_moveto', view(canvas))
+        getattr(cls, axis + '_scroll')(canvas, -1, 'pages')
+        print(kind + '.' + axis + '_scroll', view(canvas))
+    root.destroy()
+
+
+layout_mixins()
+
+
+def event_values():
+    # Event codes inherit the str interface. Use a multi-digit code so
+    # slicing, splitting and searches have distinct observable positions.
+    event = tk.EventType.VirtualEvent
+    def check(name, value):
+        print('EventType.' + name, value)
+
+    check('capitalize', event.capitalize())
+    check('casefold', event.casefold())
+    check('center', event.center(6, '.'))
+    check('count', event.count('5'))
+    check('encode', list(event.encode('ascii')))
+    check('endswith', event.endswith(('4', '5')))
+    check('expandtabs', event.expandtabs(4))
+    check('find', event.find('5'))
+    check('format', event.format('ignored'))
+    check('format_map', event.format_map({'label': 'type'}))
+    check('index', event.index('5'))
+    check('isalnum', event.isalnum())
+    check('isalpha', event.isalpha())
+    check('isascii', event.isascii())
+    check('isdecimal', event.isdecimal())
+    check('isdigit', event.isdigit())
+    check('isidentifier', event.isidentifier())
+    check('islower', event.islower())
+    check('isnumeric', event.isnumeric())
+    check('isprintable', event.isprintable())
+    check('isspace', event.isspace())
+    check('istitle', event.istitle())
+    check('isupper', event.isupper())
+    check('join', event.join(('code-', '-end')))
+    check('ljust', event.ljust(5, 'x'))
+    check('lower', event.lower())
+    check('lstrip', event.lstrip('3'))
+    mapping = event.maketrans('35', 'ab')
+    check('maketrans', (mapping[51], mapping[53]))
+    check('partition', event.partition('5'))
+    check('removeprefix', event.removeprefix('3'))
+    check('removesuffix', event.removesuffix('5'))
+    check('replace', event.replace('5', '8'))
+    check('rfind', event.rfind('3'))
+    check('rindex', event.rindex('5'))
+    check('rjust', event.rjust(4, '0'))
+    check('rpartition', event.rpartition('3'))
+    check('rsplit', event.rsplit('5', 1))
+    check('rstrip', event.rstrip('5'))
+    check('split', event.split('3', 1))
+    check('splitlines', event.splitlines())
+    check('startswith', event.startswith('3'))
+    check('strip', event.strip('35'))
+    check('swapcase', event.swapcase())
+    check('title', event.title())
+    check('translate', event.translate(mapping))
+    check('upper', event.upper())
+    check('zfill', event.zfill(5))
+
+
+event_values()
+
+
+def number_members():
+    value = tk.getint('515')
+    print('getint.as_integer_ratio', value.as_integer_ratio())
+    print('getint.bit_count', value.bit_count())
+    print('getint.bit_length', value.bit_length())
+    print('getint.conjugate', value.conjugate())
+    print('getint.denominator', value.denominator)
+    print('getint.from_bytes', value.from_bytes(b'\x02\x03', 'big'))
+    print('getint.imag', value.imag)
+    print('getint.is_integer', value.is_integer())
+    print('getint.numerator', value.numerator)
+    print('getint.real', value.real)
+    print('getint.to_bytes', list(value.to_bytes(2, 'little')))
+    number = tk.getdouble('-3.125')
+    print('getdouble.as_integer_ratio', number.as_integer_ratio())
+    print('getdouble.conjugate', number.conjugate())
+    print('getdouble.fromhex', number.fromhex('0x1.8p+1'))
+    print('getdouble.hex', number.hex())
+    print('getdouble.imag', number.imag)
+    print('getdouble.is_integer', number.is_integer())
+    print('getdouble.real', number.real)
+
+
+number_members()

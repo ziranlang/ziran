@@ -192,13 +192,17 @@ def opened(conn, app, previous):
     raise TimeoutError('first frame')
 
 
+def native_environment(env):
+    env["XDG_CACHE_HOME"] = os.environ.get("XDG_CACHE_HOME", str(Path.home()/".cache"))
+    env["SQLITE_HOME"] = str(Path.home()/".local/sqlite3")
+    env["PKG_CONFIG_PATH"] = sp.check_output(["sh", ROOT/"tools/native-env", "--print-pkg-config-path"], text=True)
+    env["ZIRAN_ROOT"] = str(ROOT)
+    env["BUILD_DIR"] = str(ROOT/"build")
+
+
 def launch(stack, conn, env, kind, path):
     if kind == "A":
-        env["XDG_CACHE_HOME"] = os.environ.get("XDG_CACHE_HOME", str(Path.home()/".cache"))
-        env["SQLITE_HOME"] = str(Path.home()/".local/sqlite3")
-        env["PKG_CONFIG_PATH"] = sp.check_output(["sh", ROOT/"tools/native-env", "--print-pkg-config-path"], text=True)
-        env["ZIRAN_ROOT"] = str(ROOT)
-        env["BUILD_DIR"] = str(ROOT/"build")
+        native_environment(env)
     command = {'A': ['../../ziran/ziran', 'run', 'build/workbook.zx', '--', path],
                'B': [HOST, '--app', 'workbook'], 'C': [HOST, '--app', 'calculator'],
                'D': [HOST, '--app', 'calendar']}[kind]

@@ -958,13 +958,14 @@ static GpuScene *refill(unsigned long color, int top) {
   return s;
 }
 
-static GpuScene *distant_edits(unsigned long first, unsigned long last) {
+static GpuScene *distant_edits(unsigned long first, unsigned long center,
+                               unsigned long last) {
   App *a = calloc(1, sizeof *a);
   assert(a);
   a->w = a->h = 128;
   rect(a, 0, 0, 128, 128, 0, 0x234567);
   rect(a, 4, 5, 12, 12, 0, first);
-  rect(a, 50, 50, 20, 20, 0, 0xabcdef);
+  rect(a, 50, 50, 20, 20, 0, center);
   rect(a, 109, 109, 14, 14, 0, last);
   char error[128];
   GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
@@ -1065,9 +1066,9 @@ static void damage_test(void) {
   gpu_scene_destroy(green);
   /* Separate distant edits even when they reach the back buffer through
    * different swaps. The middle must match a full redraw in both cases. */
-  GpuScene *start = distant_edits(0xff0000, 0xff0000);
-  GpuScene *middle = distant_edits(0x00ff00, 0xff0000);
-  GpuScene *end = distant_edits(0x00ff00, 0x0000ff);
+  GpuScene *start = distant_edits(0xff0000, 0xabcdef, 0xff0000);
+  GpuScene *middle = distant_edits(0x00ff00, 0xabcdef, 0xff0000);
+  GpuScene *end = distant_edits(0x00ff00, 0xabcdef, 0x0000ff);
   for (int older = 0; older <= 1; older++) {
     age = 1;
     assert(gpu_renderer_draw(r, start, 0, 1) == 1);
@@ -1084,6 +1085,28 @@ static void damage_test(void) {
     frame(full);
     assert(!memcmp(partial, full, sizeof full));
   }
+  /* Model the age-three buffer returned on Android. Erase the two previous
+   * edits so that an incomplete repair fails the pixel comparison. */
+  GpuScene *third = distant_edits(0x00ff00, 0xffffff, 0x0000ff);
+  age = 1;
+  assert(gpu_renderer_draw(r, start, 0, 1) == 1);
+  assert(gpu_renderer_draw(r, middle, 0, 0) == 1);
+  assert(gpu_renderer_draw(r, end, 0, 0) == 1);
+  glEnable(GL_SCISSOR_TEST);
+  glClearColor(1, 0, 0, 1);
+  glScissor(4, 128 - 5 - 12, 12, 12);
+  glClear(GL_COLOR_BUFFER_BIT);
+  glScissor(109, 128 - 109 - 14, 14, 14);
+  glClear(GL_COLOR_BUFFER_BIT);
+  glDisable(GL_SCISSOR_TEST);
+  age = 3;
+  assert(gpu_renderer_draw(r, third, 0, 0) == 1 && region_count == 3);
+  assert(region_pixels < 1500 && gpu_renderer_damage(r, rect) && rect[2] < 26);
+  frame(partial);
+  assert(gpu_renderer_draw(r, third, 0, 1) == 1);
+  frame(full);
+  assert(!memcmp(partial, full, sizeof full));
+  gpu_scene_destroy(third);
   gpu_scene_destroy(start);
   gpu_scene_destroy(middle);
   gpu_scene_destroy(end);

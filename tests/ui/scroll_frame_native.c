@@ -558,6 +558,23 @@ static void glide_checks(void) {
   assert(!zx_ui_pointer_yield(n->x + 10, n->y + 40, 0, 30));
   zx_ui_pointer_up(n->x + 10, n->y + 40, 0);
 
+  /* A responder around a list captures presses between its buttons. The
+   * pressed row is scrollable even though the responder itself is not. */
+  n = node("wrapped");
+  int x = n->x + 10, y = n->y + 40;
+  assert(zx_ui_touch_down_on_frame(x, y));
+  assert(zx_ui.pointer.capture && !strcmp(zx_ui.pointer.capture, "wrapper"));
+  assert(!zx_ui_pointer_yield(x + 30, y, 30, 0));
+  assert(zx_ui_pointer_yield(x, y - 20, 0, -20));
+  zx_ui_pan(0, 20);
+  assert(node("wrapped")->scroll->y == 20);
+  zx_ui_pan_end(0, 0, 10, 1);
+  zx_ui_pointer_up(x, y - 20, 0);
+  /* A press in the wrapper below the list must stay outside it. */
+  assert(zx_ui_touch_down_on_frame(x, y + 30));
+  assert(!zx_ui_pointer_yield(x, y, 0, -30));
+  zx_ui_pointer_up(x, y, 0);
+
   glow_checks();
   stretch_checks();
   /* Pages turn by one in a quarter of a second; a slow lift goes back to the nearest.

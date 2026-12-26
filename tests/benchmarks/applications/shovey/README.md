@@ -38,7 +38,9 @@ command result before launching another capture. A failure preserves evidence
 and never publishes a partial report. This command does not commit or deploy.
 
 Before/after manifests freeze source bytes, installed locked packages, LuaJIT
-headers, compiler/runner and host tools. HEADs remain provenance; unrelated
+headers, compiler/runner and host tools. The source manifest also reads the
+compiler, runtime and runner repositories directly, including new untracked
+sources. A rejected capture identifies the first changed paths. HEADs remain provenance; unrelated
 documentation commits do not change the source-byte verdict. The separate
 phase report is tied to the exact scored report SHA-256. Temporary builds,
 saves and raw traces remain outside Git. The instrumented build reuses the

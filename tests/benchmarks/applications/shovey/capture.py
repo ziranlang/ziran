@@ -39,7 +39,10 @@ def snapshot():
     links = app / 'ziran.local.toml'
     if links.is_file():
         files[str(links)] = run.sha256(links)
-    for repo in [root, app, *modules]:
+    # The SDK index contains gitlinks for these build inputs. Reading only
+    # the parent index misses edits inside the frontend and runtime checkouts.
+    components = [root / name for name in ('src/compiler', 'zx-runtime', 'zx-runner')]
+    for repo in [root, app, *components, *modules]:
         if not (repo / '.git').exists():
             continue
         names = subprocess.check_output(['git', '-C', str(repo), 'ls-files', '-z', '--cached', '--others', '--exclude-standard']).decode().split(chr(0))
@@ -48,6 +51,8 @@ def snapshot():
                 continue
             parts = Path(name).parts
             if '__pycache__' in parts:
+                continue
+            if repo in components and parts[0] in ('.github', '.gitea', 'build', 'tests'):
                 continue
             if repo == root:
                 if parts[0] not in ('src', 'include', 'tools', 'scripts', 'tests', 'Makefile', 'ziran', 'package.json', 'package-lock.json'):
@@ -112,6 +117,10 @@ def snapshot():
 
 def unchanged(before, after, allow_build=False):
     for key in ('files', 'libraries', 'luajit', 'environment'):
+        if key == 'files' and before[key] != after[key]:
+            changed = sorted(name for name in before[key].keys() | after[key].keys()
+                             if before[key].get(name) != after[key].get(name))
+            raise ValueError(f'Capture inputs changed: {len(changed)} files, ' + ', '.join(changed[:12]))
         verify.require(before[key] == after[key], 'Capture inputs changed: ' + key)
     allowed = {'ziran-compile', 'ziran-run'} if allow_build else set()
     verify.require({k: v for k, v in before['tools'].items() if k not in allowed} ==

@@ -160,10 +160,15 @@ class EvidenceChecks(unittest.TestCase):
             before = capture.snapshot()
         lua = str(run.ROOT / 'modules/lua/lua.c')
         self.assertEqual(before['files'][lua], run.sha256(lua))
-        after = copy.deepcopy(before)
-        after['files'][lua] = 'changed'
-        with self.assertRaisesRegex(ValueError, 'inputs changed'):
-            capture.unchanged(before, after, allow_build=True)
+        for name in [lua, 'src/compiler/frontends/lua/modules.c', 'zx-runtime/portable.mk',
+                     'zx-runner/desktop.mk']:
+            with self.subTest(name=name):
+                path = str(run.ROOT / name)
+                self.assertEqual(before['files'][path], run.sha256(path))
+                after = copy.deepcopy(before)
+                after['files'][path] = 'changed'
+                with self.assertRaisesRegex(ValueError, 'inputs changed.*' + Path(name).name):
+                    capture.unchanged(before, after, allow_build=True)
 
     def test_changed_source_and_tool_are_rejected(self):
         snapshot = {'files': {'x': 'old'}, 'libraries': {}, 'luajit': {}, 'environment': {},

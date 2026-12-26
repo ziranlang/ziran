@@ -22,6 +22,7 @@ import compression
 import markdown_sections
 import office
 import spreadsheet
+import yaml_cases
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -30,7 +31,7 @@ import site_coverage as site
 HERE = Path(__file__).with_name('formats')
 RFC = office.reference('csv')
 TSV = office.reference('tsv')
-SUITES = ('compression', 'csv', 'tsv', *office.SPREADSHEETS, 'commonmark', 'gfm')
+SUITES = ('compression', 'yaml', 'csv', 'tsv', *office.SPREADSHEETS, 'commonmark', 'gfm')
 GFM = 'https://github.github.com/gfm/'
 
 
@@ -143,6 +144,8 @@ def delimited_declarations(name):
 
 
 def fixtures(name):
+    if name == 'yaml':
+        return json.loads(yaml_cases.DATA.read_text())
     if name == 'compression':
         return compression.fixtures()
     if name in office.SPREADSHEETS:
@@ -209,8 +212,14 @@ def execute(name, rows, scratch, tools, markdown_backends=False):
     exports = ('parseDocument, renderHtml' if markdown else
                'parseRfc4180, formatRfc4180, parseCsvMedia' if name == 'csv' else
                'parseTsv, formatTsv, parseTsvMedia' if name == 'tsv' else 'parse, format')
+    if name == 'yaml':
+        entry, exports = ROOT / 'modules/pyyaml/yaml.c', 'safe_load'
     lines = [f'import {{ {exports} }} from {json.dumps(str(entry))};']
     for r in rows:
+        if name == 'yaml':
+            lines.append(f'try {{ print(JSON.stringify({{value: safe_load({json.dumps(r["input"], ensure_ascii=False)})}})); }} '
+                         'catch (error: any) { print(JSON.stringify({error: error.kind})); }')
+            continue
         operation = 'format' if r.get('operation', '').startswith('format') else 'parse'
         call = (f'renderHtml(parseDocument({json.dumps(r["input"])}, {json.dumps(r["options"])}))' if markdown else
                 f'{operation}Rfc4180({json.dumps(r["input"])})' if name == 'csv' else
@@ -249,7 +258,12 @@ def execute(name, rows, scratch, tools, markdown_backends=False):
                  backends={'typescript/zx': 'pass' if value == r['expected'] else 'fail'},
                  **({} if value == r['expected'] else {'detail': f'Expected {r["expected"]!r}; observed {value!r}'}))
             for r, value in zip(rows, actual)]
-    if name in DELIMITED or markdown:
+    if name == 'yaml':
+        # Python equality treats True and 1 as equal. Compare typed JSON trees.
+        for row, value, result in zip(rows, actual, results):
+            passed = yaml_cases.matches(value, row['expected'])
+            result['status'] = result['backends']['typescript/zx'] = 'pass' if passed else 'fail'
+    if name in DELIMITED or markdown or name == 'yaml':
         for row, value, result in zip(rows, actual, results):
             if markdown and row.get('category') != 'Specification sections':
                 continue
@@ -276,7 +290,7 @@ def execute(name, rows, scratch, tools, markdown_backends=False):
 
 def report(name, rows, results, *, expand=True):
     reference = office.reference(name) if name in office.OFFICE else {
-        'compression': compression.SOURCES[0]['url'], 'commonmark': 'https://spec.commonmark.org/0.31.2/', 'gfm': GFM}[name]
+        'yaml': yaml_cases.REFERENCE, 'compression': compression.SOURCES[0]['url'], 'commonmark': 'https://spec.commonmark.org/0.31.2/', 'gfm': GFM}[name]
     states = {r['feature']: r['status'] for r in results}
     if len(states) != len(results) or not states.keys() <= {r['id'] for r in rows}:
         raise ValueError(f'{name}: duplicate or unknown observation')
@@ -302,6 +316,9 @@ def report(name, rows, results, *, expand=True):
         paths += [office.PINS, Path(office.__file__)]
     if name in office.SPREADSHEETS:
         paths += spreadsheet.inputs(name)
+    elif name == 'yaml':
+        paths += [Path(yaml_cases.__file__), yaml_cases.DATA, ROOT / 'modules/pyyaml/yaml.c',
+                  ROOT / 'modules/pyyaml/zx-package.json', *(ROOT / 'modules/python' / f'py_{part}.h' for part in ('common', 'args', 'values', 'numeric'))]
     elif name == 'compression':
         paths += [Path(compression.__file__), *(compression.ZIP / f for f in compression.FILES)]
     else:
@@ -346,7 +363,7 @@ def report(name, rows, results, *, expand=True):
         if metadata and not item['modified'] and metadata['origin'].startswith('https://git.waozi.xyz/'):
             item['source_url'] = f'{metadata["origin"]}/src/commit/{metadata["commit"]}/{local}'
         inputs.append(item)
-    version = {'compression': compression.VERSION, 'commonmark': 'CommonMark 0.31.2 examples',
+    version = {'yaml': yaml_cases.VERSION, 'compression': compression.VERSION, 'commonmark': 'CommonMark 0.31.2 examples',
                'gfm': 'GFM 0.29-gfm (2019-04-06), all 677 published examples',
                'csv': 'RFC 4180 §2', 'tsv': 'IANA TSV registration',
                'gnumeric': 'Gnumeric 1.12.57 · XML v10', 'ods': 'OpenDocument 1.2',
@@ -354,6 +371,8 @@ def report(name, rows, results, *, expand=True):
     inventory = 'office.py' if name in office.SPREADSHEETS else 'formats.py'
     if name == 'compression':
         inventory = 'compression.py'
+    if name == 'yaml':
+        inventory = 'yaml_cases.py'
     # The pinned corpus digest covers only official numbered examples.
     corpus = [r for r in rows if r['id'].startswith('example-')] if name in {'commonmark', 'gfm'} else rows
     if name in office.SPREADSHEETS:
@@ -375,6 +394,8 @@ def report(name, rows, results, *, expand=True):
                               case_pass_percent=round(100*passed/len(results), 2) if results else 0,
                               inventory_complete=False,
                               backends=backends))
+    if name == 'yaml':
+        suite['summary']['requirement_inventory_complete'] = False
     if name == 'compression':
         suite['sources'] += compression.SOURCES
         suite['summary'].update(inventory_complete=passed == len(rows), requirement_inventory_complete=False)

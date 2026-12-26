@@ -25,6 +25,7 @@
         "compression",
         "csv",
         "tsv",
+        "yaml",
         "gnumeric",
         "ods",
         "txt",

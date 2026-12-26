@@ -79,6 +79,7 @@ SUITES.update({
     'gfm': ('GFM', 'GFM sections and examples', 'All 677 examples from the published GFM 0.29-gfm specification compare exact HTML through the neutral Markdown core, using the upstream per-example extension protocol. Separate authored probes sample each heading. These results leave broader prose requirements, mixed extension settings and GitHub sanitization unverified. Default-profile and mixed-document reference differences remain <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/MARKDOWN.md">separate evidence with recorded limits</a>.'),
     'csv': ('CSV', 'RFC 4180 rules and checks', 'Selected RFC 4180 section 2 ASCII ABNF and equal-width validation checks use independent fields and legal output bytes. API-only empty-input and roundtrip conventions earn no conformance credit. Header and charset checks cover explicit header choices and the UTF-8 and US-ASCII profiles.'),
     'tsv': ('TSV', 'IANA TSV rules and checks', 'Selected record and field checks against the IANA text/tab-separated-values registration: header plus records, literal text, tabs as separators and equal field counts. Quoted CSV dialect behavior earns no standard credit. Media checks cover declared character sets and 7-bit and 8-bit transfer encodings.'),
+    'yaml': ('YAML', 'PyYAML safe_load', 'The portable data reader is compared with PyYAML 6.0.2 on selected single documents, scalar values, block and flow collections, and invalid input. Rejection requires a ValueError. This profile excludes general tag construction, anchors, block scalars and serialization.'),
     'gnumeric': ('Gnumeric XML', 'Gnumeric XML · schema and checks',
                  'The project schema defines sheet names, typed cells, styles, merged ranges and row visibility. Import checks read an independently authored v10 document. Export checks inspect the compressed XML and sheet index of a new document. A separate C reader checks valid and invalid XML fragments for named declarations. These samples leave full document validity and chart rendering unmeasured.'),
     'ods': ('ODS', 'ODS · schema and checks',
@@ -180,7 +181,7 @@ GROUPS = {
     'documents': ('Documents', DOCUMENT_FORMATS),
     'numbers': ('Numbers & math', ('numpy', 'random', *site_numerics.INFO)),
     'time': ('Dates & time', ('datetime',)),
-    'formats': ('Data formats', ('json', 'xml', 'csv', 'tsv', 'struct', *SPREADSHEET_FORMATS)),
+    'formats': ('Data formats', ('json', 'xml', 'yaml', 'csv', 'tsv', 'struct', *SPREADSHEET_FORMATS)),
     'compression': ('Compression', tuple(COMPRESSION)),
     'networking': ('Networking', ('requests', 'ip', 'tcpip', *site_network_text.GROUPS['networking'])),
     'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
@@ -208,7 +209,7 @@ REFERENCE_TAGS = {
     'struct': 'Python', 'random': 'Python', 'requests': 'Python', 'numpy': 'NumPy',
     'itertools': 'Python', 'argparse': 'Python', 'tkinter': 'Tcl/Tk',
     'compression': 'RFC 1951 · 1950 · 1952 · LZ4',
-    'commonmark': 'CommonMark', 'gfm': 'GFM', 'csv': 'RFC 4180', 'tsv': 'IANA TSV',
+    'commonmark': 'CommonMark', 'gfm': 'GFM', 'yaml': 'PyYAML', 'csv': 'RFC 4180', 'tsv': 'IANA TSV',
     'txt': 'RFC 3629', 'pdf': 'PDF', 'docx': 'ECMA-376', 'pptx': 'ECMA-376',
     'odt': 'ODF', 'odp': 'ODF',
     'gnumeric': 'Gnumeric', 'ods': 'ODF', 'xlsx': 'ECMA-376',
@@ -234,6 +235,7 @@ CORE_EXAMPLES = {
     'tcpip': '/core/tcpip', 'ip': '/core/ip',
     'json': '/core/json',
     'compression': '/core/zip',
+    'yaml': 'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs/import_yaml.py',
     'csv': '/core/csv',
     'tsv': '/core/csv',
     'commonmark': '/core/text',
@@ -908,7 +910,7 @@ def card(name, suite, *, detail=False, heading=2):
     return scorecard(name, 'Inventory' if detail else label, counts,
                      reference=suite_reference(name, suite),
                      url=None if detail else f'/coverage/{name}', heading=heading,
-                     scope='' if detail else scope.get(name, SUITES[name][1] if name in {'compression', 'commonmark', 'gfm', 'csv', 'tsv', 'marked'} else ''),
+                     scope='' if detail else scope.get(name, SUITES[name][1] if name in {'compression', 'commonmark', 'gfm', 'csv', 'tsv', 'yaml', 'marked'} else ''),
                      link=lambda state, text: evidence_ui.link(name, text, state=state))
 
 
@@ -1882,7 +1884,7 @@ def section(name, suite, measured):
     if name in SPREADSHEET_FORMATS:
         backend_names["typescript/zx-spreadsheet"] = "TypeScript · ZX · portable spreadsheet"
         backend_names["typescript/zx-libspreadsheet"] = "TypeScript · ZX · Linux libspreadsheet"
-    if name in {"csv", "tsv"}:
+    if name in {"csv", "tsv", "yaml"}:
         backend_names["typescript/zx"] = "TypeScript · ZX"
     if name in {"java", "python", "raylib", "raygui", "direct2d"}:
         backend_label = "Stage"
@@ -2033,7 +2035,7 @@ def section(name, suite, measured):
         version, url = inventory_reference(name, suite)
         format_scope = (f'<p>The inventory combines schema declarations and file checks from <a href="{escape(url)}">{escape(version)}</a> '
                         f'on the Linux libspreadsheet service. {direction}</p>')
-    if name in {'compression', 'csv', 'tsv', 'commonmark', 'gfm', *SPREADSHEET_FORMATS, *DOCUMENT_FORMATS}:
+    if name in {'compression', 'csv', 'tsv', 'yaml', 'commonmark', 'gfm', *SPREADSHEET_FORMATS, *DOCUMENT_FORMATS}:
         format_execution = ('<p>' + escape(measured.get('execution', 'Inventory only; no behavior executed')) + '</p>'
                             + ''.join(f'<p class="digest">Frozen {escape(key)} SHA-256 <code>{escape(value)}</code></p>'
                                       for key, value in measured.get('artifacts', {}).items()))

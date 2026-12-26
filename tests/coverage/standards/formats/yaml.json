@@ -1,0 +1,585 @@
+[
+  {
+    "id": "empty-stream",
+    "category": "Documents",
+    "name": "Empty stream",
+    "input": "",
+    "expected": {
+      "value": null
+    }
+  },
+  {
+    "id": "comments-only",
+    "category": "Documents",
+    "name": "Comments only",
+    "input": "# heading\n  # note\n",
+    "expected": {
+      "value": null
+    }
+  },
+  {
+    "id": "explicit-boundaries",
+    "category": "Documents",
+    "name": "Explicit boundaries",
+    "input": "---\nname: example\n...\n# end\n",
+    "expected": {
+      "value": {
+        "name": "example"
+      }
+    }
+  },
+  {
+    "id": "crlf-records",
+    "category": "Documents",
+    "name": "Crlf records",
+    "input": "a: 1\r\nb: 2\r\n",
+    "expected": {
+      "value": {
+        "a": 1,
+        "b": 2
+      }
+    }
+  },
+  {
+    "id": "trailing-comment",
+    "category": "Documents",
+    "name": "Trailing comment",
+    "input": "value: test # note",
+    "expected": {
+      "value": {
+        "value": "test"
+      }
+    }
+  },
+  {
+    "id": "literal-hash",
+    "category": "Documents",
+    "name": "Literal hash",
+    "input": "color: red#dark",
+    "expected": {
+      "value": {
+        "color": "red#dark"
+      }
+    }
+  },
+  {
+    "id": "unicode-text",
+    "category": "Documents",
+    "name": "Unicode text",
+    "input": "city: 東京\nword: mañana",
+    "expected": {
+      "value": {
+        "city": "東京",
+        "word": "mañana"
+      }
+    }
+  },
+  {
+    "id": "null-spellings",
+    "category": "Scalars",
+    "name": "Null spellings",
+    "input": "[null, Null, NULL, ~]",
+    "expected": {
+      "value": [
+        null,
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  {
+    "id": "boolean-case",
+    "category": "Scalars",
+    "name": "Boolean case",
+    "input": "[true, False, TRUE, false]",
+    "expected": {
+      "value": [
+        true,
+        false,
+        true,
+        false
+      ]
+    }
+  },
+  {
+    "id": "legacy-booleans",
+    "category": "Scalars",
+    "name": "Legacy booleans",
+    "input": "[yes, No, ON, off]",
+    "expected": {
+      "value": [
+        true,
+        false,
+        true,
+        false
+      ]
+    }
+  },
+  {
+    "id": "signed-integers",
+    "category": "Scalars",
+    "name": "Signed integers",
+    "input": "[-42, 0, +17]",
+    "expected": {
+      "value": [
+        -42,
+        0,
+        17
+      ]
+    }
+  },
+  {
+    "id": "decimal-fractions",
+    "category": "Scalars",
+    "name": "Decimal fractions",
+    "input": "[3.25, -0.5, .75]",
+    "expected": {
+      "value": [
+        3.25,
+        -0.5,
+        0.75
+      ]
+    }
+  },
+  {
+    "id": "scientific-notation",
+    "category": "Scalars",
+    "name": "Scientific notation",
+    "input": "1.5e+3",
+    "expected": {
+      "value": 1500.0
+    }
+  },
+  {
+    "id": "quoted-numbers",
+    "category": "Scalars",
+    "name": "Quoted numbers",
+    "input": "['001', \"12\", 'true', 'null']",
+    "expected": {
+      "value": [
+        "001",
+        "12",
+        "true",
+        "null"
+      ]
+    }
+  },
+  {
+    "id": "single-quote-escape",
+    "category": "Scalars",
+    "name": "Single quote escape",
+    "input": "'it''s fine'",
+    "expected": {
+      "value": "it's fine"
+    }
+  },
+  {
+    "id": "double-quote-escapes",
+    "category": "Scalars",
+    "name": "Double quote escapes",
+    "input": "\"line\\nnext\\t\\u03bb\"",
+    "expected": {
+      "value": "line\nnext\tλ"
+    }
+  },
+  {
+    "id": "plain-url",
+    "category": "Scalars",
+    "name": "Plain url",
+    "input": "link: https://example.org/path",
+    "expected": {
+      "value": {
+        "link": "https://example.org/path"
+      }
+    }
+  },
+  {
+    "id": "quoted-indicators",
+    "category": "Scalars",
+    "name": "Quoted indicators",
+    "input": "\"a: # b, [c]\"",
+    "expected": {
+      "value": "a: # b, [c]"
+    }
+  },
+  {
+    "id": "block-sequence",
+    "category": "Block collections",
+    "name": "Block sequence",
+    "input": "- red\n- green\n- blue",
+    "expected": {
+      "value": [
+        "red",
+        "green",
+        "blue"
+      ]
+    }
+  },
+  {
+    "id": "block-mapping",
+    "category": "Block collections",
+    "name": "Block mapping",
+    "input": "name: local\nport: 8080",
+    "expected": {
+      "value": {
+        "name": "local",
+        "port": 8080
+      }
+    }
+  },
+  {
+    "id": "nested-mapping",
+    "category": "Block collections",
+    "name": "Nested mapping",
+    "input": "server:\n  host: local\n  port: 80\nactive: true",
+    "expected": {
+      "value": {
+        "server": {
+          "host": "local",
+          "port": 80
+        },
+        "active": true
+      }
+    }
+  },
+  {
+    "id": "nested-sequence",
+    "category": "Block collections",
+    "name": "Nested sequence",
+    "input": "items:\n  - a\n  - b\ntotal: 2",
+    "expected": {
+      "value": {
+        "items": [
+          "a",
+          "b"
+        ],
+        "total": 2
+      }
+    }
+  },
+  {
+    "id": "indentless-sequence",
+    "category": "Block collections",
+    "name": "Indentless sequence",
+    "input": "items:\n- a\n- b\ntotal: 2",
+    "expected": {
+      "value": {
+        "items": [
+          "a",
+          "b"
+        ],
+        "total": 2
+      }
+    }
+  },
+  {
+    "id": "nested-aligned-items",
+    "category": "Block collections",
+    "name": "Nested aligned items",
+    "input": "root:\n  items:\n  - name: local\n    port: 80\n  -\n  active: true",
+    "expected": {
+      "value": {
+        "root": {
+          "items": [
+            {
+              "name": "local",
+              "port": 80
+            },
+            null
+          ],
+          "active": true
+        }
+      }
+    }
+  },
+  {
+    "id": "compact-mappings",
+    "category": "Block collections",
+    "name": "Compact mappings",
+    "input": "- name: a\n  id: 1\n- name: b\n  id: 2",
+    "expected": {
+      "value": [
+        {
+          "name": "a",
+          "id": 1
+        },
+        {
+          "name": "b",
+          "id": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "compact-sequences",
+    "category": "Block collections",
+    "name": "Compact sequences",
+    "input": "- - a\n  - b\n- - c",
+    "expected": {
+      "value": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "c"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "empty-values",
+    "category": "Block collections",
+    "name": "Empty values",
+    "input": "missing:\npresent: ok",
+    "expected": {
+      "value": {
+        "missing": null,
+        "present": "ok"
+      }
+    }
+  },
+  {
+    "id": "empty-list-item",
+    "category": "Block collections",
+    "name": "Empty list item",
+    "input": "-\n- value",
+    "expected": {
+      "value": [
+        null,
+        "value"
+      ]
+    }
+  },
+  {
+    "id": "quoted-keys",
+    "category": "Block collections",
+    "name": "Quoted keys",
+    "input": "'key: one': 3\n\"key # two\": 4",
+    "expected": {
+      "value": {
+        "key: one": 3,
+        "key # two": 4
+      }
+    }
+  },
+  {
+    "id": "empty-collections",
+    "category": "Flow collections",
+    "name": "Empty collections",
+    "input": "[[], {}]",
+    "expected": {
+      "value": [
+        [],
+        {}
+      ]
+    }
+  },
+  {
+    "id": "nested-flow",
+    "category": "Flow collections",
+    "name": "Nested flow",
+    "input": "{name: x, data: [1, {item: ok}]}",
+    "expected": {
+      "value": {
+        "name": "x",
+        "data": [
+          1,
+          {
+            "item": "ok"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "quoted-delimiters",
+    "category": "Flow collections",
+    "name": "Quoted delimiters",
+    "input": "['a,b', 'a:b', '#', '[]']",
+    "expected": {
+      "value": [
+        "a,b",
+        "a:b",
+        "#",
+        "[]"
+      ]
+    }
+  },
+  {
+    "id": "trailing-commas",
+    "category": "Flow collections",
+    "name": "Trailing commas",
+    "input": "[1, 2, {a: b,},]",
+    "expected": {
+      "value": [
+        1,
+        2,
+        {
+          "a": "b"
+        }
+      ]
+    }
+  },
+  {
+    "id": "json-mapping",
+    "category": "Flow collections",
+    "name": "Json mapping",
+    "input": "{\"title\":\"test\",\"flags\":[true,false]}",
+    "expected": {
+      "value": {
+        "title": "test",
+        "flags": [
+          true,
+          false
+        ]
+      }
+    }
+  },
+  {
+    "id": "flow-in-block",
+    "category": "Flow collections",
+    "name": "Flow in block",
+    "input": "items:\n  - [1, 2]\n  - {key: value}",
+    "expected": {
+      "value": {
+        "items": [
+          [
+            1,
+            2
+          ],
+          {
+            "key": "value"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "multiple-documents",
+    "category": "Invalid input",
+    "name": "Multiple documents",
+    "input": "---\na\n---\nb",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "content-after-end",
+    "category": "Invalid input",
+    "name": "Content after end",
+    "input": "a\n...\nb",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "tab-indentation",
+    "category": "Invalid input",
+    "name": "Tab indentation",
+    "input": "a:\n\tb: 3",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "invalid-dedent",
+    "category": "Invalid input",
+    "name": "Invalid dedent",
+    "input": "a:\n    b: 1\n  c: 2",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "mixed-root-collections",
+    "category": "Invalid input",
+    "name": "Mixed root collections",
+    "input": "- item\nkey: value",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "missing-colon",
+    "category": "Invalid input",
+    "name": "Missing colon",
+    "input": "a: b\nc",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "unclosed-sequence",
+    "category": "Invalid input",
+    "name": "Unclosed sequence",
+    "input": "[a, b",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "mismatched-brackets",
+    "category": "Invalid input",
+    "name": "Mismatched brackets",
+    "input": "[a, b}",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "empty-flow-entry",
+    "category": "Invalid input",
+    "name": "Empty flow entry",
+    "input": "[1,,2]",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "unclosed-quote",
+    "category": "Invalid input",
+    "name": "Unclosed quote",
+    "input": "'abc",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "invalid-escape",
+    "category": "Invalid input",
+    "name": "Invalid escape",
+    "input": "\"\\q\"",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "unknown-tag",
+    "category": "Invalid input",
+    "name": "Unknown tag",
+    "input": "!unknown value",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "undefined-alias",
+    "category": "Invalid input",
+    "name": "Undefined alias",
+    "input": "*missing",
+    "expected": {
+      "error": "ValueError"
+    }
+  },
+  {
+    "id": "nul-byte",
+    "category": "Invalid input",
+    "name": "Nul byte",
+    "input": "x: a\u0000b",
+    "expected": {
+      "error": "ValueError"
+    }
+  }
+]

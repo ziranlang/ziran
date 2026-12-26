@@ -17,7 +17,7 @@ import spreadsheet_model
 class FormatScope(unittest.TestCase):
     def test_group_boundary(self):
         groups = formats.site.GROUPS
-        self.assertEqual(groups['formats'][1], ('json', 'xml', 'csv', 'tsv', 'struct', *office.SPREADSHEETS))
+        self.assertEqual(groups['formats'][1], ('json', 'xml', 'yaml', 'csv', 'tsv', 'struct', *office.SPREADSHEETS))
         for name in office.OFFICE:
             self.assertIn(name, formats.site.REPORTS)
             self.assertEqual(sum(name in members for _, members in groups.values()), 1)
@@ -47,7 +47,9 @@ class FormatScope(unittest.TestCase):
         self.assertEqual(set(suite['categories']), {'DEFLATE', 'ZLIB', 'GZIP', 'LZ4 block format'})
         self.assertFalse(suite['summary']['requirement_inventory_complete'])
         self.assertEqual(site.examples_link('compression'), '/core/zip')
-        self.assertIn('href="/coverage/compression"', (site.SITE / 'coverage.html').read_text())
+        index = (site.SITE / 'coverage.html').read_text()
+        for category in ('DEFLATE', 'ZLIB', 'GZIP', 'LZ4+block+format'):
+            self.assertIn(f'href="/coverage/compression?category={category}&amp;state=all#compression-features"', index)
         self.assertIn('/coverage/compression</loc>', (site.SITE / 'sitemap.xml').read_text())
         paths = {item['path'] for item in data['measurements']['compression']['inputs']}
         self.assertTrue({'modules/zip/codecs.c', 'modules/zip/deflate.c'} <= paths)
@@ -147,6 +149,21 @@ class FormatScope(unittest.TestCase):
         self.assertFalse(ids & {'parse-no-records', 'generate-no-records',
                                 'reject-zero-fields', 'empty-field-roundtrip'})
         self.assertTrue({'quoted-cr', 'quoted-lf', 'quoted-crlf', 'doubled-quote'} <= ids)
+
+    def test_yaml_observations(self):
+        import yaml_cases
+        self.assertFalse(yaml_cases.matches({'items': [True]}, {'items': [1]}))
+        self.assertTrue(yaml_cases.matches({'value': 1500}, {'value': 1500.0}))
+        rows = formats.fixtures('yaml')
+        failure = dict(id=rows[0]['id'], feature=rows[0]['id'], status='fail', backends={'typescript/zx': 'fail'})
+        suite, _ = formats.report('yaml', rows, [failure])
+        self.assertEqual(suite['summary']['failed'], 1)
+        self.assertEqual(suite['summary']['untested_features'], len(rows) - 1)
+        self.assertFalse(suite['summary']['inventory_complete'])
+        snapshot = formats.site.read_snapshot('yaml')['yaml']
+        formats.site.validation.validate_scores(snapshot)
+        self.assertEqual(snapshot['summary']['passed'], len(rows))
+        self.assertFalse(snapshot['summary']['requirement_inventory_complete'])
 
     def test_tabular_profiles(self):
         for name, size in [('csv', 49), ('tsv', 16), ('gnumeric', 23), ('ods', 24), ('xlsx', 22)]:

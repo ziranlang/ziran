@@ -51,6 +51,8 @@ def spreadsheets(name):
 
 
 def refresh(name):
+    if name == 'yaml':
+        formats.yaml_cases.refresh()
     suite, _ = formats.report(name, formats.fixtures(name), [], expand=False)
     features = [{k: v for k, v in f.items() if k not in ('status', 'cases')} for f in suite['features']]
     for n, item in enumerate(suite['excluded']):
@@ -59,7 +61,10 @@ def refresh(name):
     def add(category, label, url):
         features.append(dict(id=f'{category}/{label}', name=label, category=category, url=url))
 
-    if name == 'compression':
+    if name == 'yaml':
+        if not features:
+            raise ValueError('Missing safe_load comparisons')
+    elif name == 'compression':
         for pin in suite['sources'][1:]:
             if sha256(urlopen(pin['url'], timeout=60).read()).hexdigest() != pin['sha256']:
                 raise ValueError(f"Changed publication {pin['name']}")
@@ -94,7 +99,7 @@ def refresh(name):
             raw = (formats.HERE / 'upstream/gfm-0.29-gfm.html').read_bytes()
         for heading in html.fromstring(raw).xpath('//*[self::h1 or self::h2 or self::h3 or self::h4][@id]'):
             add('Specification sections', heading.get('id'), url + '#' + heading.get('id'))
-    if (name not in ('compression', 'csv', 'tsv') and len(features) <= len(suite['features'])) or len({f['id'] for f in features}) != len(features):
+    if (name not in ('compression', 'yaml', 'csv', 'tsv') and len(features) <= len(suite['features'])) or len({f['id'] for f in features}) != len(features):
         raise ValueError(f'{name}: missing or duplicate declarations')
     inventory = {'$schema': '../inventory.schema.json', 'suite': name, 'sources': suite['sources'],
                  'features': features, 'excluded': suite['excluded']}

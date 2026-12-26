@@ -139,6 +139,7 @@ const formatSuites = [
   "gfm",
   "csv",
   "tsv",
+  "yaml",
   "gnumeric",
   "ods",
   "xlsx"

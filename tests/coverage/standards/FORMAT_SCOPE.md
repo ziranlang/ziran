@@ -2,7 +2,17 @@
 
 ## Inventory refresh
 
-Run `python3 tests/coverage/standards/refresh_formats.py` to reproduce the seven inventories. An optional argument gives the directory of original publications verified by `verify_office.py`. The script checks the digests of the sources it uses. Markdown includes published examples and specification headings. CSV and TSV include grammar productions and media type parameters. Spreadsheet inventories count named schema declarations separately from import and export fixtures. The shared ODF document and manifest grammars and the Strict, Transitional and package schemas include declarations outside the fixture workbooks. Unobserved entries remain Untested. These inventories do not establish every prose requirement or formula behavior.
+Run `python3 tests/coverage/standards/refresh_formats.py` to reproduce the format inventories. An optional argument gives the directory of original publications verified by `verify_office.py`. The script checks the digests of the sources it uses. Markdown includes published examples and specification headings. CSV and TSV include grammar productions and media type parameters. Spreadsheet inventories count named schema declarations separately from import and export fixtures. The shared ODF document and manifest grammars and the Strict, Transitional and package schemas include declarations outside the fixture workbooks. Unobserved entries remain Untested. These inventories do not establish every prose requirement or formula behavior.
+
+## YAML
+
+The [data-only reader](../../../modules/pyyaml/yaml.c) runs on ZX through a
+TypeScript client. [Independent cases](yaml_cases.py) use PyYAML 6.0.2 to
+freeze `safe_load` results during refresh. Normal runs read the checked-in
+JSON. Comparison preserves string, Boolean, null, array and mapping types and
+compares JSON numbers by value. Invalid samples must raise the adapter’s
+`ValueError`. The selected profile excludes block scalars, custom constructors,
+anchor resolution and writing. Run `python3 tests/coverage/standards/formats.py --suites yaml --output "$TMPDIR/yaml.json"` to measure it.
 
 ## Delimited text
 

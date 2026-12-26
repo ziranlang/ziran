@@ -1,0 +1,311 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "yaml",
+  "sources": [
+    {
+      "name": "Selected fixture inventory (canonical JSON digest)",
+      "version": "PyYAML 6.0.2 safe_load",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/yaml_cases.py",
+      "definitions": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py",
+      "sha256": "d51448ac38ccad05f616d1f5def26f098dbdf9784ed0d273f092a42798fda1f0",
+      "license": "See referenced specification and repository licenses"
+    }
+  ],
+  "features": [
+    {
+      "id": "empty-stream",
+      "name": "Empty stream",
+      "category": "Documents",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "comments-only",
+      "name": "Comments only",
+      "category": "Documents",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "explicit-boundaries",
+      "name": "Explicit boundaries",
+      "category": "Documents",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "crlf-records",
+      "name": "Crlf records",
+      "category": "Documents",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "trailing-comment",
+      "name": "Trailing comment",
+      "category": "Documents",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "literal-hash",
+      "name": "Literal hash",
+      "category": "Documents",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "unicode-text",
+      "name": "Unicode text",
+      "category": "Documents",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "null-spellings",
+      "name": "Null spellings",
+      "category": "Scalars",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "boolean-case",
+      "name": "Boolean case",
+      "category": "Scalars",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "legacy-booleans",
+      "name": "Legacy booleans",
+      "category": "Scalars",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "signed-integers",
+      "name": "Signed integers",
+      "category": "Scalars",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "decimal-fractions",
+      "name": "Decimal fractions",
+      "category": "Scalars",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "scientific-notation",
+      "name": "Scientific notation",
+      "category": "Scalars",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "quoted-numbers",
+      "name": "Quoted numbers",
+      "category": "Scalars",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "single-quote-escape",
+      "name": "Single quote escape",
+      "category": "Scalars",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "double-quote-escapes",
+      "name": "Double quote escapes",
+      "category": "Scalars",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "plain-url",
+      "name": "Plain url",
+      "category": "Scalars",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "quoted-indicators",
+      "name": "Quoted indicators",
+      "category": "Scalars",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "block-sequence",
+      "name": "Block sequence",
+      "category": "Block collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "block-mapping",
+      "name": "Block mapping",
+      "category": "Block collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "nested-mapping",
+      "name": "Nested mapping",
+      "category": "Block collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "nested-sequence",
+      "name": "Nested sequence",
+      "category": "Block collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "indentless-sequence",
+      "name": "Indentless sequence",
+      "category": "Block collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "nested-aligned-items",
+      "name": "Nested aligned items",
+      "category": "Block collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "compact-mappings",
+      "name": "Compact mappings",
+      "category": "Block collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "compact-sequences",
+      "name": "Compact sequences",
+      "category": "Block collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "empty-values",
+      "name": "Empty values",
+      "category": "Block collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "empty-list-item",
+      "name": "Empty list item",
+      "category": "Block collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "quoted-keys",
+      "name": "Quoted keys",
+      "category": "Block collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "empty-collections",
+      "name": "Empty collections",
+      "category": "Flow collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "nested-flow",
+      "name": "Nested flow",
+      "category": "Flow collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "quoted-delimiters",
+      "name": "Quoted delimiters",
+      "category": "Flow collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "trailing-commas",
+      "name": "Trailing commas",
+      "category": "Flow collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "json-mapping",
+      "name": "Json mapping",
+      "category": "Flow collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "flow-in-block",
+      "name": "Flow in block",
+      "category": "Flow collections",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "multiple-documents",
+      "name": "Multiple documents",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "content-after-end",
+      "name": "Content after end",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "tab-indentation",
+      "name": "Tab indentation",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "invalid-dedent",
+      "name": "Invalid dedent",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "mixed-root-collections",
+      "name": "Mixed root collections",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "missing-colon",
+      "name": "Missing colon",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "unclosed-sequence",
+      "name": "Unclosed sequence",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "mismatched-brackets",
+      "name": "Mismatched brackets",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "empty-flow-entry",
+      "name": "Empty flow entry",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "unclosed-quote",
+      "name": "Unclosed quote",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "invalid-escape",
+      "name": "Invalid escape",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "unknown-tag",
+      "name": "Unknown tag",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "undefined-alias",
+      "name": "Undefined alias",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    },
+    {
+      "id": "nul-byte",
+      "name": "Nul byte",
+      "category": "Invalid input",
+      "url": "https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/__init__.py"
+    }
+  ],
+  "excluded": []
+}

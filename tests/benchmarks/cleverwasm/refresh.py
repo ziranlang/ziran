@@ -102,6 +102,32 @@ def selection(baseline, all_inputs=False):
     return fixed, expanded, expanded + remaining if all_inputs else expanded
 
 
+# The historical reports precede the DataView, quiet NaN and host-call fixes.
+# Bind the exception to both reports and the complete generator, including WABT.
+TRANSITION = {
+    'previous-fixed.json': 'b70c448830c04cf0a94beddbc8f16a60f09ea382899e56696cbe42dd3c130cf5',
+    'previous-expanded.json': '9ecb73455f7c08e0c2927c8e38f06f4cfc4acd1a16f133d955e96a8c22501cec',
+    'wasm2c': 'c58625569940e8d76d3b4d921865f98b147fbb980933744b81e33fb47b214598',
+    'adapt.py': 'ba72a7371c085f64f8d8f0359479be900bc1341972793e479f327de9153e02c0',
+    'bits.h': '799bb55fd939a22d4250bd2ddd7a646b125c3c465114c7e53b5c8a23141ebfa1',
+    'guest.h': '7437fc03ce0671cf1bbbe2a005a001557c3e048d381df4905f6d422895ade83a',
+    'indirect.py': '4acbdc624bca8e828b237b30ab16350461c785c65a1ff7cd5ed0f27473ed2107',
+}
+
+
+def adapter_transition(work, revision):
+    for name, expected in TRANSITION.items():
+        if name.endswith('.json'):
+            actual = digest(work / name)
+        elif name == 'wasm2c':
+            actual = revision['wasm2c']
+        else:
+            actual = revision['harness'][name]
+        if actual != expected:
+            raise ValueError('Unreviewed guest adapter transition: ' + name)
+    return '17 December to bce2a8185: bound DataView methods, quiet NaNs and updated host calls'
+
+
 def record_source(folder, build, previous, *, adapter_change=None):
     # Newly attempted inputs need not have a previously generated adapter.
     # Whenever a known adapter exists, keep its source identity comparable.
@@ -113,7 +139,8 @@ def record_source(folder, build, previous, *, adapter_change=None):
                         if row['build'].get('source_sha256')
                         and row['build']['source_sha256'] != build['source_sha256']})
         if known:
-            assert adapter_change, 'Guest adapter changed'
+            if not adapter_change:
+                raise ValueError('Guest adapter changed')
             build['adapter_change'] = {'from': known, 'to': build['source_sha256'],
                                        'reason': adapter_change}
 
@@ -163,8 +190,10 @@ def refresh(options, budget):
          'capture_scope': 'full162' if options.all else 'expanded76'})
     baseline_path = ROOT / 'tests/benchmarks/suites/cleverwasm.json'
     baseline = read(baseline_path)
-    previous = read(ROOT / 'site/assets/cleverwasm-benchmarks-linux.json')
-    previous_expanded = read(ROOT / 'tests/benchmarks/suites/cleverwasm-expanded.json')
+    copy_file(ROOT / 'site/assets/cleverwasm-benchmarks-linux.json', work / 'previous-fixed.json')
+    copy_file(ROOT / 'tests/benchmarks/suites/cleverwasm-expanded.json', work / 'previous-expanded.json')
+    previous = read(work / 'previous-fixed.json')
+    previous_expanded = read(work / 'previous-expanded.json')
     cases = read(retained / 'cases.json')
     fixed, expanded_indices, selected = selection(baseline, options.all)
     assert len(cases) == len(baseline['workloads']) == 162
@@ -206,8 +235,6 @@ def refresh(options, budget):
     frozen_baseline = work / 'baseline.json'
     copy_file(baseline_path, frozen_baseline)
     assert read(frozen_baseline) == baseline, 'Baseline changed during capture'
-    save(work / 'previous-fixed.json', previous)
-    save(work / 'previous-expanded.json', previous_expanded)
     # Canonical sources need to be stable only through this build/freeze window.
     # All later translation, packaging and comparison use the captured inputs.
     assert snapshot() == before, 'Inputs changed while freezing the capture'
@@ -240,6 +267,8 @@ def refresh(options, budget):
     if external_host:
         revision['external_host'] = external_host
         revision['external_host_receipt_sha256'] = digest(work / 'external-host.json')
+    if options.adapter_transition:
+        revision['adapter_transition'] = adapter_transition(work, revision)
     save(work / 'revision.json', revision)
     print(now(), 'frozen', revision['base'], revision['compiler'], revision['runner'], flush=True)
     from build import package
@@ -263,7 +292,8 @@ def refresh(options, budget):
                         external=options.external_calls and case['id'] in EXTERNAL_CASES)
         build['packaging_seconds'] = monotonic() - start
         record_source(folder, build, [report['workloads'][index]
-                                      for report in (previous, previous_expanded)])
+                                      for report in (previous, previous_expanded)],
+                      adapter_change=revision.get('adapter_transition'))
         if (folder / 'diagnostic').exists():
             build['diagnostic_sha256'] = digest(folder / 'diagnostic')
         if 'error' not in build:
@@ -372,6 +402,9 @@ def remainder(options, budget):
          'driver_sha256': digest(Path(__file__))})
     names = ['ziran-compile', 'ziran-run', 'cases.json', 'clever-jit', 'baseline.json', 'revision.json',
              'sdk.json', 'previous-fixed.json', 'previous-expanded.json', 'fixed.json', 'expanded.json']
+    if 'external_host' in revision:
+        names.extend(['zx-host', 'external-host.json'])
+        copy_captured_folder(source, work, 'external-host-inputs')
     for name in names:
         copy_file(source / name, work / name)
     for case in cases:
@@ -393,15 +426,22 @@ def remainder(options, budget):
         assert digest(work / 'cases.json') == revision['manifest_sha256']
         assert all(digest(work / case['wasm']) == case['sha256'] for case in cases)
         assert digest(wasm2c) == revision['wasm2c']
-        for tool, value in revision['toolchains'].items():
-            assert str(Path(shutil.which(tool)).resolve()) == value['path'], tool
-            assert digest(Path(value['path'])) == value['sha256'], tool
+        if 'adapter_transition' in revision:
+            if adapter_transition(work, revision) != revision['adapter_transition']:
+                raise ValueError('Changed adapter transition')
+        if 'external_host' in revision:
+            assert digest(work / 'zx-host') == revision['external_host']['driver_sha256']
+            assert digest(work / 'external-host.json') == revision['external_host_receipt_sha256']
+            verify_manifest(work / 'external-host-inputs', revision['external_host']['captured_inputs'])
+        verify_toolchains(revision)
         assert all(digest(source / 'zx' / str(i) / 'measured.json') == value for i, value in earlier.items())
 
     verify()
     assert baseline['affinity'] == options.cpu and options.cpu in os.sched_getaffinity(0)
     sys.path.insert(0, str(work / 'harness'))
     from build import package
+    if 'external_host' in revision:
+        from build import EXTERNAL_CASES
     from run import check, measure, PAIRS, WARMUPS, SAMPLES, TIMEOUT, CLEVER, CORPUS
     from compare import medians
     assert [PAIRS, WARMUPS, SAMPLES, TIMEOUT, CLEVER, CORPUS] == [baseline[k] for k in
@@ -420,9 +460,13 @@ def remainder(options, budget):
         folder = work / 'zx' / str(index)
         start = monotonic()
         print(now(), 'building', index, case['id'], flush=True)
-        build = package(work, case, folder)
+        if 'external_host' in revision and case['id'] in EXTERNAL_CASES:
+            build = package(work, case, folder, external=True)
+        else:
+            build = package(work, case, folder)
         build['packaging_seconds'] = monotonic() - start
-        record_source(folder, build, [report['workloads'][index] for report in previous])
+        record_source(folder, build, [report['workloads'][index] for report in previous],
+                      adapter_change=revision.get('adapter_transition'))
         if (folder / 'diagnostic').exists():
             build['diagnostic_sha256'] = digest(folder / 'diagnostic')
         if 'error' not in build:
@@ -702,6 +746,8 @@ if __name__ == '__main__':
     parser.add_argument('--memory-mib', type=int, default=4096)
     parser.add_argument('--all', action='store_true',
                         help='Attempt all 162 original inputs; retain fixed65 and expanded76 checkpoints')
+    parser.add_argument('--adapter-transition', action='store_true',
+                        help='Verify the pinned December adapter update and record both source hashes')
     parser.add_argument('--external-calls', action='store_true',
                         help='With --all, use the real public-call host for both external-call fixtures')
     parser.add_argument('--reuse-frozen', type=Path,

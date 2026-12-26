@@ -46,7 +46,7 @@ Use a new output directory that does not already exist.
 
 ```sh
 python3 -B tests/benchmarks/cleverwasm/refresh.py \
-  --inputs "$retained" --work "$new_capture" --cpu 31 --memory-mib 4096
+  --inputs "$retained" --work "$new_capture" --cpu 31 --memory-mib 4096 --adapter-transition
 ```
 
 If the original preparation directory is unavailable, prepare all inputs in
@@ -69,7 +69,7 @@ another new directory:
 
 ```sh
 python3 -B tests/benchmarks/cleverwasm/refresh.py \
-  --inputs "$retained" --work "$new_full_capture" --cpu 31 --memory-mib 4096 --all
+  --inputs "$retained" --work "$new_full_capture" --cpu 31 --memory-mib 4096 --all --adapter-transition
 ```
 
 Full mode first records the fixed 65, then the eleven additional inputs, then
@@ -79,7 +79,17 @@ translation, image, native package, execution diagnostic and four fresh timing
 pairs under the same build and runtime budgets. Only verified upstream Wasm,
 archives and reference tools are reused. An input needs no successful historical
 build to be attempted: its new adapter hash is recorded, and any known prior
-adapter hash must still match. Failed builds retain their available source,
+adapter hash must still match by default.
+
+The December reports predate the bound DataView methods, quiet NaN decoding
+and host-call changes. `--adapter-transition` checks the exact two historical
+reports, WABT executable and four adapter files against the reviewed SHA-256
+values in `refresh.py`. Every changed guest records both source digests and
+the reason. The original Wasm bytes, arguments, expected outputs and timing
+protocol still have to match. Timing changes include the adapter changes.
+A resumed capture verifies the same transition and external host, if selected.
+
+Failed builds retain their available source,
 diagnostic and profile hashes alongside the files and error. No older timings
 fill a missing or failed attempt.
 

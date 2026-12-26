@@ -21,7 +21,9 @@ export default () => (
       ))}
     </div>
     <div id="mirrored" style="height:100px;overflow-y:auto;transform:scaleY(-1)">
-      <div style="height:6000px">Upside down</div>
+      <div id="mirrored-content" style="height:6000px">
+        Upside down
+      </div>
     </div>
     <div id="outer" style="height:100px;overflow-y:auto">
       <div id="inner" style="height:80px;overflow-y:auto">

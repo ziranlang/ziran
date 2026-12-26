@@ -21,7 +21,7 @@ typedef struct {
   UiBoxDetails details;
   uint32_t hash;
   int found, read, seen, duplicate, node_index;
-  unsigned char remember, requested, predicted;
+  unsigned char remember, requested, predicted, mapped;
 } UiMeasurement;
 
 typedef struct {

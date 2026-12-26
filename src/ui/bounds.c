@@ -105,9 +105,9 @@ UiBoxDetails ui_bounds_details(UiBounds *cache, const char *id) {
   return measurement(cache, id)->details;
 }
 
-static UiBoxDetails box_details(const Bundle *bundle, int index) {
+static UiBoxDetails box_details(const Bundle *bundle, int index, AppClip box,
+                                int mapped) {
   const Node *node = &bundle->node[index];
-  AppClip box = ui_node_window_box(bundle, index);
   UiBoxDetails out = {.offset_x = box.x, .offset_y = box.y};
   const Style *style = &bundle->style[node->style_id];
   for (int side = 0; side < 4; side++) {
@@ -124,7 +124,8 @@ static UiBoxDetails box_details(const Bundle *bundle, int index) {
   if (node->parent >= 0) {
     const Node *parent = &bundle->node[node->parent];
     const Style *outer = &bundle->style[parent->style_id];
-    AppClip around = ui_node_window_box(bundle, node->parent);
+    AppClip around = mapped ? ui_node_window_box(bundle, node->parent)
+                            : (AppClip){parent->x, parent->y, parent->w, parent->h};
     out.offset_x -= around.x + css_border_width(outer, 3);
     out.offset_y -= around.y + css_border_width(outer, 0);
     if (parent->scroll) {
@@ -164,7 +165,12 @@ int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
         continue;
       }
       UiMeasurement *item = measurement(cache, attr->str);
-      AppClip window = ui_node_window_box(bundle, n);
+      float matrix[6];
+      item->mapped = ui_node_window_transform(bundle, n, matrix);
+      AppClip window = {node->x, node->y, node->w, node->h};
+      if (item->mapped) {
+        window = app_transform_extent(matrix, window, 0);
+      }
       UiBox box = {window.x, window.y, window.w, window.h};
       if (!item->seen && item->read &&
           ((!item->found && !item->predicted) || box.x != item->box.x ||
@@ -173,7 +179,7 @@ int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
         changed = 1;
       }
       item->box = box;
-      item->details = box_details(bundle, n);
+      item->details = box_details(bundle, n, window, item->mapped);
       item->duplicate = item->seen;
       item->node_index = n;
       item->seen = 1;
@@ -217,10 +223,23 @@ void ui_bounds_reposition(UiBounds *cache, const Bundle *bundle) {
   for (size_t i = 0; i < cache->count; i++) {
     UiMeasurement *item = &cache->items[i];
     if (item->found) {
-      AppClip box = ui_node_window_box(bundle, item->node_index);
-      item->box.x = box.x;
-      item->box.y = box.y + cache->scroll;
-      item->details = box_details(bundle, item->node_index);
+      const Node *node = &bundle->node[item->node_index];
+      /* Retained scrolling only translates descendants. Their offsets within
+       * the parent stay fixed, including direct children whose displacement
+       * cancels the parent's scroll. Transforms can change that relationship. */
+      if (!item->mapped) {
+        item->box.x = node->x;
+        item->box.y = node->y + cache->scroll;
+        if (node->scroll) {
+          item->details.scroll_x = ui_scroll_left(bundle, node->scroll);
+          item->details.scroll_y = node->scroll->y;
+        }
+      } else {
+        AppClip box = ui_node_window_box(bundle, item->node_index);
+        item->box.x = box.x;
+        item->box.y = box.y + cache->scroll;
+        item->details = box_details(bundle, item->node_index, box, 1);
+      }
     }
   }
 }

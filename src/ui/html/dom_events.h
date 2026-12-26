@@ -1,3 +1,25 @@
+/* The standalone DOM host has an opaque origin and no touch input provider.
+ * This limits event properties, not explicit listeners or synthetic events. */
+enum { DOM_SECURE_CONTEXT = 0, DOM_MAX_TOUCH_POINTS = 0 };
+
+static int handler_exposed(const char *name) {
+  if (!strcmp(name, "onpointerrawupdate")) {
+    return DOM_SECURE_CONTEXT;
+  }
+  if (token_in("ontouchstart ontouchmove ontouchend ontouchcancel", name)) {
+    return DOM_MAX_TOUCH_POINTS > 0;
+  }
+  return 1;
+}
+
+/* Event types are case sensitive even though handler attributes are lowercase. */
+static const char *handler_type(const char *name) {
+  static const HtmlNode body = {.type = HTML_ELEMENT, .name = "body"};
+  HtmlAttribute attr = {.name = name};
+  HtmlHandler handler = html_event_handler(&body, &attr);
+  return handler.event_type ? handler.event_type : name + 2;
+}
+
 /* Event properties hold ZX callbacks. Mark the dispatch path before entering
  * application code, since a callback may detach a subtree or trigger GC. */
 static int supports_handler(Node *node, const char *name) {
@@ -8,7 +30,8 @@ static int supports_handler(Node *node, const char *name) {
     return 1;
   }
   HtmlAttribute attr = {.name = name};
-  return html_event_handler(&node->html, &attr).target != HTML_NO_HANDLER;
+  return html_event_handler(&node->html, &attr).target != HTML_NO_HANDLER &&
+         handler_exposed(name);
 }
 
 /* Body and frameset forward their Window-only handler properties to the

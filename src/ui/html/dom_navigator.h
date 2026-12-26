@@ -65,6 +65,7 @@ static ZxValue navigator_object(ZxRuntime *r) {
       zx_native_closure(r, protocol_handler, NULL, 0));
   put(r, fields, "unregisterProtocolHandler",
       zx_native_closure(r, protocol_handler, NULL, 0));
+  put(r, fields, "maxTouchPoints", zx_number(DOM_MAX_TOUCH_POINTS));
   put(r, fields, "userAgent", zx_utf8(r, "Ziran"));
 #if defined(_WIN32)
   put(r, fields, "platform", zx_utf8(r, "Win32"));

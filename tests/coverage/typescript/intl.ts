@@ -1,6 +1,7 @@
 import type { Probes } from "./probes.ts";
 
 export function intl(p: Probes) {
+  registryValues(p);
   runtimeOptions(p);
   localeFields(p);
   const leapDay = `const f = new Intl.DateTimeFormat("en-GB", {timeZone:"UTC", year:"numeric", month:"2-digit", day:"2-digit"});
@@ -564,5 +565,90 @@ export function localeFields(p: Probes) {
   p.run(
     "Intl.DateTimeFormatOptions.formatMatcher",
     'print(new Intl.DateTimeFormat("en-GB",{formatMatcher:"basic",timeZone:"UTC",year:"numeric",month:"long"}).format(0));'
+  );
+}
+
+// Check a registry key only when the formatter actually uses it. Both the
+// resolved option and the formatted result are observed for each option.
+export function registryValues(p: Probes) {
+  for (const [key, values] of Object.entries({
+    currencyDisplay: "code name narrowSymbol symbol",
+    signDisplay: "always auto exceptZero negative never",
+    style: "currency decimal percent unit",
+    useGrouping: "always auto min2"
+  })) {
+    const family = key[0].toUpperCase() + key.slice(1);
+    for (const value of values.split(" ")) {
+      const options: Record<string, string> = { [key]: value };
+      if (key === "currencyDisplay" || value === "currency") {
+        options.style = "currency";
+        options.currency = "CAD";
+      }
+      if (value === "unit") {
+        options.unit = "meter";
+      }
+      p.run(
+        `Intl.NumberFormatOptions${family}Registry.${value}`,
+        `const f=new Intl.NumberFormat("en-US",${JSON.stringify(options)});print(f.resolvedOptions().${key},f.format(1234),f.format(-0),f.format(-2));`
+      );
+    }
+  }
+  const numberParts: Record<string, [string, object]> = {
+    compact: ["12000", { notation: "compact" }],
+    currency: ["2", { style: "currency", currency: "USD" }],
+    fraction: ["1.23", {}],
+    decimal: ["1.23", {}],
+    integer: ["1.23", {}],
+    group: ["12345", {}],
+    infinity: ["Infinity", {}],
+    nan: ["NaN", {}],
+    minusSign: ["-1", {}],
+    plusSign: ["1", { signDisplay: "always" }],
+    unit: ["2", { style: "unit", unit: "meter" }],
+    literal: ["2", { style: "unit", unit: "meter" }],
+    percentSign: ["0.1", { style: "percent" }]
+  };
+  for (const name of ["exponentInteger", "exponentMinusSign", "exponentSeparator"]) {
+    numberParts[name] = ["0.0012", { notation: "scientific" }];
+  }
+  for (const [name, [number, options]] of Object.entries(numberParts)) {
+    p.run(
+      `Intl.NumberFormatPartTypeRegistry.${name}`,
+      `const f=new Intl.NumberFormat("en-US",${JSON.stringify(options)});const parts=f.formatToParts(${number});for(const part of parts)if(part.type==="${name}")print(part.type,part.value);`
+    );
+  }
+  for (const field of "day dayPeriod era fractionalSecond hour literal minute month second timeZoneName weekday year".split(
+    " "
+  )) {
+    const options: Record<string, string | number> = { timeZone: "UTC" };
+    if (field === "fractionalSecond") {
+      options.fractionalSecondDigits = 3;
+    } else if (field === "literal") {
+      options.year = "numeric";
+      options.month = "numeric";
+    } else {
+      options[field] = ["dayPeriod", "era", "timeZoneName", "weekday"].includes(field)
+        ? "long"
+        : "numeric";
+    }
+    p.run(
+      `Intl.DateTimeFormatPartTypesRegistry.${field}`,
+      `const parts=new Intl.DateTimeFormat("en-US",${JSON.stringify(options)}).formatToParts(1704103505123);for(const part of parts)if(part.type==="${field}")print(part.type,part.value);`
+    );
+  }
+  p.run(
+    "Intl.NumberFormatRangePartTypeRegistry.approximatelySign",
+    'const parts=new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).formatRangeToParts(1.1,1.2);for(const part of parts)if(part.type==="approximatelySign")print(part.type,part.value);'
+  );
+  const segments =
+    'const s=new Intl.Segmenter("en",{granularity:"word"}).segment("a bb");';
+  p.run(
+    "Intl.Segments.[Symbol.iterator]",
+    segments + "print(s[Symbol.iterator]().next().value!.segment);"
+  );
+  p.run(
+    "Intl.SegmentIterator.[Symbol.iterator]",
+    segments +
+      "const it:Intl.SegmentIterator<Intl.SegmentData>=s[Symbol.iterator]();print(it[Symbol.iterator]()===it,[...it].length);"
   );
 }

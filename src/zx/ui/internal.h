@@ -292,6 +292,7 @@ void zx_ui_present_page(Node *node);
 void zx_ui_update_frame(double time, int refresh);
 void zx_ui_motion_refresh(double time);
 void zx_ui_motion_restyle(double time);
+void zx_ui_motion_apply_edits(double time);
 void zx_ui_motion_invalidate(int index);
 int zx_ui_motion_restore_needed(int index);
 int zx_ui_motion_sample(double time);

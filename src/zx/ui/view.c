@@ -375,7 +375,7 @@ static void update_frame(double time, enum Refresh refresh) {
       if (style == ZX_RESTYLE_REBUILD) {
         zx_ui_motion_refresh(time);
       } else {
-        zx_ui_motion_restyle(time);
+        zx_ui_motion_apply_edits(time);
       }
       sampled = 1;
     }

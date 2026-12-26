@@ -1,0 +1,3306 @@
+{
+  "compiler_sha256": "22f8f513fcac063f83fc228111cdd6fae1d4a6c73d89b748e7768bc4bee688f8",
+  "inputs": {
+    "/mnt/storage/Projects/waozi/breeze/app.tsx": "4a24a18a334be865969f95ba03025b31c22e27a3f3921feebbf4eaa7df3b80af",
+    "/mnt/storage/Projects/waozi/practice/app.tsx": "2f09d217a45e0e61fc83c80d38bd5f757388f7f39e9596d86c068cfd64b7390a"
+  },
+  "rows": [
+    {
+      "ms": 2305.810815,
+      "cpu_ms": 2038.3339999999998,
+      "sha256": "53bcbd551c69a55d44c8ebc8ba48103c03a72ee809acfe4b291a426a0e4a52fa",
+      "size": 21852368,
+      "source": "/mnt/storage/Projects/waozi/breeze/app.tsx",
+      "repetition": 0,
+      "processes": [
+        {
+          "pid": 3379600,
+          "image_base": 93872264589312,
+          "image_extent": 7412256,
+          "raw_pcs": [
+            93872265416512,
+            140639244585439,
+            93872267362083,
+            93872267802460,
+            93872267362091,
+            93872267352212,
+            140639244585439,
+            140639244587228,
+            140639244585439,
+            93872267798020,
+            93872267802435,
+            93872265610477,
+            140639244559157,
+            140639244130978,
+            140639244546522,
+            140639244558360,
+            140639244558391,
+            93872267402565,
+            140639244558360,
+            93872267380050,
+            140639244558360,
+            140639244094327,
+            140639243616839,
+            93872268026153,
+            93872267362385,
+            93872265604577,
+            140639244558338,
+            93872267385073,
+            140639244558372,
+            93872267797632,
+            140639244558378,
+            93872267352191,
+            93872267933459,
+            140639244558384,
+            93872267356162,
+            140639244585446,
+            93872267355828,
+            93872267408644,
+            140639244558360,
+            93872267356228,
+            140639244558372,
+            93872267383528,
+            140639244585590,
+            140639244585590,
+            93872267799473,
+            93872266304724,
+            93872265484206,
+            93872264886608,
+            93872267385604,
+            93872267415180,
+            140639244587214,
+            140639244587214,
+            93872267371888,
+            93872267380782,
+            93872267905632,
+            140639244558366,
+            140639244568559,
+            93872267918014,
+            140639244558372,
+            140639244585432,
+            93872267355625,
+            140639244557856,
+            140639244559157,
+            140639244587261,
+            140639243262496,
+            140639244560418,
+            93872265604063,
+            140639243697952,
+            140639244559157,
+            140639244094327,
+            140639244559157,
+            93872265593040,
+            93872265510696,
+            140639244585446,
+            140639244585604,
+            93872267407981,
+            93872266362490,
+            93872267363736,
+            140639244585439,
+            93872267362168,
+            93872267362116,
+            140639244585590,
+            93872267799829,
+            93872267352191,
+            140639244585597,
+            140639244585432,
+            93872267379931,
+            93872265508901,
+            93872267797654,
+            140639243696073,
+            140639244558395,
+            93872266362503,
+            93872267802460,
+            93872265578817,
+            93872267904602,
+            140639243692004,
+            140639243932835,
+            140639244558336,
+            93872265607074,
+            140639244094327,
+            140639243262503,
+            93872267383232,
+            140639244585432,
+            93872265510720,
+            93872267795435,
+            140639244558376,
+            140639243680422,
+            140639243616839,
+            140639244587214,
+            93872265617723,
+            140639244558360,
+            93872267988688,
+            140639244587207,
+            93872265485228,
+            93872265485280,
+            93872265871116,
+            93872265870984,
+            93872265871133,
+            93872265871002,
+            93872265870963,
+            93872265870984,
+            93872265952220,
+            93872265809121,
+            93872265765685,
+            93872265536753,
+            93872265867364,
+            93872265689879,
+            93872268034421,
+            93872268036276,
+            93872265867439,
+            140639244558360,
+            93872265700121,
+            93872268036276,
+            93872268037604,
+            140639244558360,
+            140639244587221,
+            93872268037773,
+            93872265866818,
+            93872268037779,
+            93872265866795,
+            93872265867846,
+            93872265867206,
+            93872265906011,
+            140639244558372,
+            93872265693081,
+            93872265882584,
+            93872265863687,
+            93872265509143,
+            93872265679224,
+            93872265867945,
+            93872265980619,
+            93872265868023,
+            93872267421086,
+            140639244587214,
+            93872265979112,
+            93872268037615,
+            140639244558387,
+            93872265907291,
+            93872265908114,
+            93872265866795,
+            93872268037545,
+            93872265866795,
+            93872265693081,
+            93872265853558,
+            93872265536753,
+            93872265858219,
+            93872265861516,
+            93872265821175,
+            93872265821090,
+            93872265509143,
+            93872265821090,
+            140639243687206,
+            140639244587214,
+            93872265509143,
+            93872265820601,
+            93872265812740,
+            93872265816432,
+            93872265509143,
+            93872265812693,
+            93872265816483,
+            93872265816432,
+            93872265817647,
+            93872265820559,
+            93872265812665,
+            93872265817191,
+            93872265816432,
+            93872265820559,
+            93872265838963,
+            93872265812167,
+            140639244558366,
+            93872265814592,
+            93872265857025,
+            93872265820559,
+            93872265816517,
+            93872265816432,
+            93872265817725,
+            93872265817898,
+            93872265509143,
+            93872265509143,
+            93872265820583,
+            140639244587214,
+            93872265818060,
+            93872265812665,
+            93872265509143,
+            93872265818060,
+            93872265817198,
+            93872265820583,
+            93872265816432,
+            93872265818359,
+            93872265488916,
+            93872265488826,
+            93872266043811,
+            93872267904410,
+            93872266043828,
+            93872266043828,
+            93872266043828,
+            93872266043844,
+            140639244559180,
+            93872266029908,
+            93872266029877,
+            93872266029877,
+            93872266029877,
+            93872266029877,
+            93872266029940,
+            93872266029877,
+            93872265509139,
+            93872265509143,
+            93872265509143,
+            93872266077439,
+            93872266028115,
+            93872266028102,
+            93872266028396,
+            93872266028132,
+            93872266078522,
+            93872266060988,
+            93872266079058,
+            93872266078364,
+            93872266028672,
+            93872266028705,
+            93872266038686,
+            93872266038393,
+            93872266038415,
+            93872266038393,
+            93872265656932,
+            140639244558391,
+            93872266009902,
+            93872266009902,
+            93872266081418,
+            93872266010212,
+            93872266092062,
+            93872266014995,
+            93872266014824,
+            93872266035828,
+            93872266009902,
+            140639244558360,
+            140639244558391,
+            93872266079456,
+            93872266080089,
+            140639244568470,
+            93872266090215,
+            93872265838611,
+            93872266079623,
+            93872266080456,
+            93872266014824,
+            140639244558360,
+            93872266194292,
+            140639244078730,
+            93872267420824,
+            93872267506076,
+            93872267506068,
+            93872267506068,
+            93872267429623,
+            93872267508103,
+            93872267424435,
+            93872266182594,
+            93872265479084,
+            140639243693084,
+            93872265478286,
+            140639244585426,
+            140639243690142,
+            93872266043828,
+            140639243680946,
+            140639244558360,
+            93872267423831,
+            93872266020522,
+            93872266043844,
+            140639244585419,
+            93872265478442,
+            93872267423635,
+            93872267423647,
+            93872267494050,
+            93872265478442,
+            93872265538078,
+            93872266184633,
+            140639243616839,
+            93872265478837,
+            93872265839044,
+            93872266016913,
+            93872266043828,
+            93872266020522,
+            93872266009902,
+            140639243616839,
+            140639244558376,
+            93872265478411,
+            140639244559299,
+            93872267424789,
+            93872267422194,
+            93872267468241,
+            93872266009902,
+            93872266130447,
+            140639244558376,
+            140639244568414,
+            93872267424220,
+            93872267512228,
+            93872265478305,
+            93872265478438,
+            93872266009902,
+            93872267423629,
+            93872267423620,
+            93872267512228,
+            93872267499796,
+            140639244546529,
+            93872267423660,
+            140639244546535,
+            93872266043828,
+            93872266130453,
+            140639243616839,
+            93872266009940,
+            93872266020980,
+            93872267511940,
+            93872267480589,
+            93872266295850,
+            93872267795530,
+            93872266303021,
+            140639244558360,
+            140639244560414,
+            93872265553602,
+            93872265552182,
+            93872265554936,
+            93872265556371,
+            93872265557601,
+            93872265556399,
+            93872265556445,
+            93872265556445,
+            93872265572842,
+            93872265573711,
+            93872265574230,
+            93872265574275,
+            93872265549723,
+            93872265549474,
+            93872265549474,
+            93872264991939,
+            93872264992555,
+            93872264922308,
+            93872264995484,
+            93872264995484,
+            93872264995484,
+            93872264995484,
+            93872264914226,
+            140639244587228,
+            93872264924777,
+            140639244585398,
+            93872264927772,
+            93872264914354,
+            93872264923766,
+            93872264962768,
+            93872264914368,
+            93872264953204,
+            93872264941065,
+            93872264961316,
+            93872264913789,
+            93872264919161,
+            93872264953292,
+            93872264966050,
+            93872264961065,
+            93872264963896,
+            93872264926774,
+            93872264927457,
+            93872264960171,
+            93872264929251,
+            93872264924578,
+            93872264963966,
+            140639244585012,
+            93872264953749,
+            93872264918916,
+            140639243680131,
+            93872264933877,
+            93872264966045,
+            140639243310110,
+            93872264959629,
+            93872264963983,
+            93872264916632,
+            93872264967328,
+            93872264948192,
+            93872264954652,
+            93872264967362,
+            93872264920538,
+            93872264967368,
+            93872264967359,
+            140639244587207,
+            140639244584911,
+            93872264970795,
+            140639244585342,
+            93872264960309,
+            140639243700608,
+            93872264967253,
+            140639244585453,
+            140639244585419,
+            93872264967379,
+            93872264967332,
+            93872264921407,
+            93872264916620,
+            93872264933809,
+            93872264961287,
+            93872264967332,
+            140639243697766,
+            93872264967246,
+            93872264954669,
+            93872264959531,
+            93872264919129,
+            140639243680131,
+            93872264948154,
+            140639243700754,
+            93872264927959,
+            93872264953736,
+            93872264926810,
+            93872264920556,
+            93872264967368,
+            93872264967707,
+            93872264920946,
+            93872264920538,
+            93872264964848,
+            93872264920556,
+            93872264920538,
+            93872264966070,
+            93872264919809,
+            93872264959548,
+            93872264951761,
+            93872264967353,
+            93872264967368,
+            93872264967340,
+            93872264967376,
+            93872264913795,
+            93872264920550,
+            140639243686148,
+            93872264963966,
+            93872264969514,
+            140639244585412,
+            93872264920599,
+            93872264920518,
+            93872264960466,
+            93872264919972,
+            93872264981852,
+            93872264919264,
+            93872264919809,
+            93872264920556,
+            93872264920538,
+            93872264926535,
+            93872264963966,
+            140639243680229,
+            93872264963952,
+            93872264927320,
+            93872264967263,
+            93872264953717,
+            93872264962644,
+            93872266988052,
+            93872266950865,
+            93872266965776,
+            93872266950635,
+            93872266981708,
+            93872266946067,
+            93872266938049,
+            93872266946067,
+            93872266965414,
+            93872266985330,
+            93872266945284,
+            93872266970596,
+            93872266946067,
+            93872266950888,
+            93872266965940,
+            93872266981991,
+            93872266965776,
+            140639243693293,
+            93872266975352,
+            93872266950404,
+            93872266945300,
+            93872266946067,
+            93872266991694,
+            93872266993392,
+            140639244585405,
+            93872266995043,
+            140639243697766,
+            140639243616839,
+            140639243697751,
+            140639243680805
+          ],
+          "sample_count": 495,
+          "external_count": 114,
+          "addresses": {
+            "0x48950": {
+              "count": 1,
+              "function": "??",
+              "location": "??:0"
+            },
+            "0x4f37d": {
+              "count": 1,
+              "function": "reserve",
+              "location": "zx01.c:?"
+            },
+            "0x4f383": {
+              "count": 1,
+              "function": "reserve",
+              "location": "zx01.c:?"
+            },
+            "0x4f532": {
+              "count": 1,
+              "function": "signature",
+              "location": "zx01.c:?"
+            },
+            "0x4f5b2": {
+              "count": 1,
+              "function": "compare_literal",
+              "location": "zx01.c:?"
+            },
+            "0x4f5c0": {
+              "count": 1,
+              "function": "compare_literal",
+              "location": "zx01.c:?"
+            },
+            "0x4fe8c": {
+              "count": 1,
+              "function": "clean_value",
+              "location": "zx01.c:?"
+            },
+            "0x4fe98": {
+              "count": 1,
+              "function": "clean_value",
+              "location": "zx01.c:?"
+            },
+            "0x50784": {
+              "count": 1,
+              "function": "live_successors",
+              "location": "zx01.c:?"
+            },
+            "0x50859": {
+              "count": 1,
+              "function": "flow_edge",
+              "location": "zx01.c:?"
+            },
+            "0x50879": {
+              "count": 1,
+              "function": "flow_edge",
+              "location": "zx01.c:?"
+            },
+            "0x508e0": {
+              "count": 1,
+              "function": "flow_edge",
+              "location": "zx01.c:?"
+            },
+            "0x50b01": {
+              "count": 2,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x50ba4": {
+              "count": 1,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x50dc6": {
+              "count": 1,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x50dda": {
+              "count": 4,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x50de6": {
+              "count": 1,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x50dec": {
+              "count": 3,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x50e17": {
+              "count": 1,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x50f72": {
+              "count": 1,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x5113f": {
+              "count": 1,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x514c4": {
+              "count": 1,
+              "function": "accessor",
+              "location": "zx01.c:?"
+            },
+            "0x51a76": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x51da2": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x51e69": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x52547": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x52636": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x5265a": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x52858": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x528e1": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x52a1c": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x52ad7": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x52fe3": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x541b1": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x541f5": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x55e09": {
+              "count": 1,
+              "function": "instruction",
+              "location": "zx01.c:?"
+            },
+            "0x579ba": {
+              "count": 1,
+              "function": "flush_values",
+              "location": "zx01.c:?"
+            },
+            "0x579e0": {
+              "count": 1,
+              "function": "flush_values",
+              "location": "zx01.c:?"
+            },
+            "0x587d1": {
+              "count": 1,
+              "function": "transfer",
+              "location": "zx01.c:?"
+            },
+            "0x58d74": {
+              "count": 1,
+              "function": "flow_block",
+              "location": "zx01.c:?"
+            },
+            "0x58dcc": {
+              "count": 1,
+              "function": "flow_block",
+              "location": "zx01.c:?"
+            },
+            "0x58f75": {
+              "count": 1,
+              "function": "flow_block",
+              "location": "zx01.c:?"
+            },
+            "0x58f88": {
+              "count": 1,
+              "function": "flow_block",
+              "location": "zx01.c:?"
+            },
+            "0x58f95": {
+              "count": 1,
+              "function": "flow_block",
+              "location": "zx01.c:?"
+            },
+            "0x5931c": {
+              "count": 1,
+              "function": "flow_block",
+              "location": "zx01.c:?"
+            },
+            "0x5932d": {
+              "count": 1,
+              "function": "flow_block",
+              "location": "zx01.c:?"
+            },
+            "0x5a62b": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5a63c": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5a68d": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5a8ab": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5a935": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5a9d2": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5ac29": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5ad07": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5ad24": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5b254": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5b2d0": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5b738": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5b770": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5b77e": {
+              "count": 3,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5b78f": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5baf0": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5bf9d": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5bfa2": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5bfb6": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c44e": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c455": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c45f": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c4a0": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c4a4": {
+              "count": 2,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c4ac": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c4b9": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c4bf": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c4c2": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c4c8": {
+              "count": 3,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c4d0": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c4d3": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c61b": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5cd2a": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5d22b": {
+              "count": 1,
+              "function": "lower_function",
+              "location": "zx01.c:?"
+            },
+            "0x5fd5c": {
+              "count": 1,
+              "function": "lower_function",
+              "location": "zx01.c:?"
+            },
+            "0x624c3": {
+              "count": 1,
+              "function": "zx_encode_graph",
+              "location": "??:?"
+            },
+            "0x6272b": {
+              "count": 1,
+              "function": "zx_encode_graph",
+              "location": "??:?"
+            },
+            "0x6329c": {
+              "count": 4,
+              "function": "zx_encode_graph",
+              "location": "??:?"
+            },
+            "0xc9f40": {
+              "count": 1,
+              "function": "zx_sha256_blocks_ni",
+              "location": "packages.c:?"
+            },
+            "0xd908e": {
+              "count": 1,
+              "function": "frontend_units",
+              "location": "??:?"
+            },
+            "0xd90a1": {
+              "count": 1,
+              "function": "frontend_units",
+              "location": "??:?"
+            },
+            "0xd910b": {
+              "count": 1,
+              "function": "frontend_units",
+              "location": "??:?"
+            },
+            "0xd9126": {
+              "count": 1,
+              "function": "frontend_units",
+              "location": "??:?"
+            },
+            "0xd912a": {
+              "count": 2,
+              "function": "frontend_units",
+              "location": "??:?"
+            },
+            "0xd92b5": {
+              "count": 1,
+              "function": "frontend_string",
+              "location": "??:?"
+            },
+            "0xd93ac": {
+              "count": 1,
+              "function": "frontend_string",
+              "location": "??:?"
+            },
+            "0xda7ae": {
+              "count": 1,
+              "function": "source_node",
+              "location": "??:?"
+            },
+            "0xdabac": {
+              "count": 1,
+              "function": "awaits",
+              "location": "modules.c:?"
+            },
+            "0xdabe0": {
+              "count": 1,
+              "function": "awaits",
+              "location": "modules.c:?"
+            },
+            "0xdb9ba": {
+              "count": 1,
+              "function": "changes_math",
+              "location": "modules.c:?"
+            },
+            "0xdba14": {
+              "count": 1,
+              "function": "changes_math",
+              "location": "modules.c:?"
+            },
+            "0xe0825": {
+              "count": 1,
+              "function": "import_namespace_types.isra.0",
+              "location": "modules.c:?"
+            },
+            "0xe0913": {
+              "count": 1,
+              "function": "frontend_resolve",
+              "location": "??:?"
+            },
+            "0xe0917": {
+              "count": 9,
+              "function": "frontend_resolve",
+              "location": "??:?"
+            },
+            "0xe0f28": {
+              "count": 1,
+              "function": "load_module",
+              "location": "modules.c:?"
+            },
+            "0xe0f40": {
+              "count": 1,
+              "function": "load_module",
+              "location": "modules.c:?"
+            },
+            "0xe74f1": {
+              "count": 2,
+              "function": "compile_source",
+              "location": "modules.c:?"
+            },
+            "0xe7a1e": {
+              "count": 1,
+              "function": "compile_source",
+              "location": "modules.c:?"
+            },
+            "0xea6a2": {
+              "count": 2,
+              "function": "relocate.isra.0",
+              "location": "link.c:?"
+            },
+            "0xea79b": {
+              "count": 1,
+              "function": "relocate.isra.0",
+              "location": "link.c:?"
+            },
+            "0xeb136": {
+              "count": 1,
+              "function": "trace_op",
+              "location": "link.c:?"
+            },
+            "0xeb6c2": {
+              "count": 1,
+              "function": "trace_op",
+              "location": "link.c:?"
+            },
+            "0xebbf8": {
+              "count": 1,
+              "function": "trace",
+              "location": "link.c:?"
+            },
+            "0xec193": {
+              "count": 1,
+              "function": "trace",
+              "location": "link.c:?"
+            },
+            "0xec1af": {
+              "count": 1,
+              "function": "trace",
+              "location": "link.c:?"
+            },
+            "0xec1dd": {
+              "count": 2,
+              "function": "trace",
+              "location": "link.c:?"
+            },
+            "0xec661": {
+              "count": 1,
+              "function": "trace",
+              "location": "link.c:?"
+            },
+            "0xf01ea": {
+              "count": 1,
+              "function": "frontend_link",
+              "location": "??:?"
+            },
+            "0xf054f": {
+              "count": 1,
+              "function": "frontend_link",
+              "location": "??:?"
+            },
+            "0xf0756": {
+              "count": 1,
+              "function": "frontend_link",
+              "location": "??:?"
+            },
+            "0xf0783": {
+              "count": 1,
+              "function": "frontend_link",
+              "location": "??:?"
+            },
+            "0xf1941": {
+              "count": 1,
+              "function": "literal_member",
+              "location": "bind.c:?"
+            },
+            "0xf50d0": {
+              "count": 1,
+              "function": "hoist_variables",
+              "location": "bind.c:?"
+            },
+            "0xf7bdf": {
+              "count": 1,
+              "function": "bind_reference",
+              "location": "bind.c:?"
+            },
+            "0xf7de1": {
+              "count": 1,
+              "function": "bind_reference",
+              "location": "bind.c:?"
+            },
+            "0xf87a2": {
+              "count": 1,
+              "function": "bind_reference",
+              "location": "bind.c:?"
+            },
+            "0xf94ed": {
+              "count": 1,
+              "function": "bind_reference",
+              "location": "bind.c:?"
+            },
+            "0xfb13b": {
+              "count": 1,
+              "function": "block",
+              "location": "bind.c:?"
+            },
+            "0x104a64": {
+              "count": 1,
+              "function": "frontend_kind",
+              "location": "??:?"
+            },
+            "0x10a178": {
+              "count": 1,
+              "function": "frontend_same_application",
+              "location": "??:?"
+            },
+            "0x10cb17": {
+              "count": 1,
+              "function": "frontend_asset_require",
+              "location": "??:?"
+            },
+            "0x10d799": {
+              "count": 2,
+              "function": "infer_returns",
+              "location": "types.c:?"
+            },
+            "0x10f319": {
+              "count": 1,
+              "function": "frontend_type.part.0",
+              "location": "types.c:?"
+            },
+            "0x11f335": {
+              "count": 1,
+              "function": "function_type.part.0",
+              "location": "types.c:?"
+            },
+            "0x129ce1": {
+              "count": 1,
+              "function": "frontend_union",
+              "location": "??:?"
+            },
+            "0x12a8c7": {
+              "count": 1,
+              "function": "holds_loose",
+              "location": "check.c:?"
+            },
+            "0x12aab9": {
+              "count": 2,
+              "function": "held_field",
+              "location": "check.c:?"
+            },
+            "0x12aad5": {
+              "count": 1,
+              "function": "held_field",
+              "location": "check.c:?"
+            },
+            "0x12ab04": {
+              "count": 1,
+              "function": "held_field",
+              "location": "check.c:?"
+            },
+            "0x12b240": {
+              "count": 1,
+              "function": "covers",
+              "location": "check.c:?"
+            },
+            "0x12b970": {
+              "count": 5,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12b9a3": {
+              "count": 1,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12b9c5": {
+              "count": 1,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12bc67": {
+              "count": 1,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12bc6e": {
+              "count": 1,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12be2f": {
+              "count": 1,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12be7d": {
+              "count": 1,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12bf2a": {
+              "count": 1,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12bfcc": {
+              "count": 2,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12c0f7": {
+              "count": 1,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12c98f": {
+              "count": 3,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12c9a7": {
+              "count": 2,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12c9b9": {
+              "count": 1,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12cba2": {
+              "count": 2,
+              "function": "held_types",
+              "location": "check.c:?"
+            },
+            "0x12cbf7": {
+              "count": 1,
+              "function": "held_types",
+              "location": "check.c:?"
+            },
+            "0x131013": {
+              "count": 1,
+              "function": "frontend_javascript_source",
+              "location": "??:?"
+            },
+            "0x131173": {
+              "count": 1,
+              "function": "frontend_held_types",
+              "location": "??:?"
+            },
+            "0x1311c4": {
+              "count": 1,
+              "function": "frontend_javascript",
+              "location": "??:?"
+            },
+            "0x134a76": {
+              "count": 1,
+              "function": "assignable",
+              "location": "check_types.c:?"
+            },
+            "0x135801": {
+              "count": 1,
+              "function": "check_without",
+              "location": "??:?"
+            },
+            "0x135cab": {
+              "count": 1,
+              "function": "union_member",
+              "location": "check_types.c:?"
+            },
+            "0x13698c": {
+              "count": 1,
+              "function": "plain_value",
+              "location": "check_flow.c:?"
+            },
+            "0x137207": {
+              "count": 1,
+              "function": "same",
+              "location": "check_flow.c:?"
+            },
+            "0x137e2b": {
+              "count": 3,
+              "function": "record_use",
+              "location": "check_flow.c:?"
+            },
+            "0x137e42": {
+              "count": 1,
+              "function": "record_use",
+              "location": "check_flow.c:?"
+            },
+            "0x137fc6": {
+              "count": 1,
+              "function": "collect_writes",
+              "location": "check_flow.c:?"
+            },
+            "0x138064": {
+              "count": 1,
+              "function": "collect_writes",
+              "location": "check_flow.c:?"
+            },
+            "0x1380af": {
+              "count": 1,
+              "function": "collect_writes",
+              "location": "check_flow.c:?"
+            },
+            "0x138246": {
+              "count": 1,
+              "function": "collect_writes",
+              "location": "check_flow.c:?"
+            },
+            "0x1382a9": {
+              "count": 1,
+              "function": "collect_writes",
+              "location": "check_flow.c:?"
+            },
+            "0x1382f7": {
+              "count": 1,
+              "function": "collect_writes",
+              "location": "check_flow.c:?"
+            },
+            "0x138e73": {
+              "count": 1,
+              "function": "find_accessors",
+              "location": "check_flow.c:?"
+            },
+            "0x138e88": {
+              "count": 2,
+              "function": "find_accessors",
+              "location": "check_flow.c:?"
+            },
+            "0x138e9a": {
+              "count": 1,
+              "function": "find_accessors",
+              "location": "check_flow.c:?"
+            },
+            "0x138f0c": {
+              "count": 1,
+              "function": "find_accessors",
+              "location": "check_flow.c:?"
+            },
+            "0x138f1d": {
+              "count": 1,
+              "function": "find_accessors",
+              "location": "check_flow.c:?"
+            },
+            "0x13bbd8": {
+              "count": 1,
+              "function": "check_narrow",
+              "location": "??:?"
+            },
+            "0x14175b": {
+              "count": 1,
+              "function": "early_binding_access",
+              "location": "check_expression.c:?"
+            },
+            "0x141c5b": {
+              "count": 1,
+              "function": "nullish_parts",
+              "location": "check_expression.c:?"
+            },
+            "0x141f92": {
+              "count": 1,
+              "function": "check_var_read",
+              "location": "check_expression.c:?"
+            },
+            "0x14cbdc": {
+              "count": 1,
+              "function": "function",
+              "location": "check_expression.c:?"
+            },
+            "0x1534e8": {
+              "count": 1,
+              "function": "check_part",
+              "location": "check_expression.c:?"
+            },
+            "0x153acb": {
+              "count": 1,
+              "function": "check_part",
+              "location": "check_expression.c:?"
+            },
+            "0x15ad2e": {
+              "count": 6,
+              "function": "type_kinds",
+              "location": "lower.c:?"
+            },
+            "0x15ad54": {
+              "count": 1,
+              "function": "type_kinds",
+              "location": "lower.c:?"
+            },
+            "0x15ae64": {
+              "count": 1,
+              "function": "named_function",
+              "location": "lower.c:?"
+            },
+            "0x15c068": {
+              "count": 2,
+              "function": "signature_kind",
+              "location": "lower.c:?"
+            },
+            "0x15c113": {
+              "count": 1,
+              "function": "signature_kind",
+              "location": "lower.c:?"
+            },
+            "0x15c891": {
+              "count": 1,
+              "function": "append_instruction",
+              "location": "lower.c:?"
+            },
+            "0x15d6aa": {
+              "count": 2,
+              "function": "source_line_of",
+              "location": "lower.c:?"
+            },
+            "0x15d874": {
+              "count": 1,
+              "function": "code_at",
+              "location": "lower.c:?"
+            },
+            "0x15f446": {
+              "count": 1,
+              "function": "find_records",
+              "location": "lower.c:?"
+            },
+            "0x15f453": {
+              "count": 1,
+              "function": "find_records",
+              "location": "lower.c:?"
+            },
+            "0x15f464": {
+              "count": 1,
+              "function": "find_records",
+              "location": "lower.c:?"
+            },
+            "0x15f56c": {
+              "count": 1,
+              "function": "find_records",
+              "location": "lower.c:?"
+            },
+            "0x15f680": {
+              "count": 1,
+              "function": "find_arrays",
+              "location": "lower.c:?"
+            },
+            "0x15f6a1": {
+              "count": 1,
+              "function": "find_arrays",
+              "location": "lower.c:?"
+            },
+            "0x15fb35": {
+              "count": 5,
+              "function": "narrow_names",
+              "location": "lower.c:?"
+            },
+            "0x15fb54": {
+              "count": 1,
+              "function": "narrow_names",
+              "location": "lower.c:?"
+            },
+            "0x15fb74": {
+              "count": 1,
+              "function": "narrow_names",
+              "location": "lower.c:?"
+            },
+            "0x161274": {
+              "count": 1,
+              "function": "closed_function",
+              "location": "lower.c:?"
+            },
+            "0x161c79": {
+              "count": 2,
+              "function": "array_uses",
+              "location": "lower.c:?"
+            },
+            "0x161c8f": {
+              "count": 1,
+              "function": "array_uses",
+              "location": "lower.c:?"
+            },
+            "0x161d9e": {
+              "count": 1,
+              "function": "array_uses",
+              "location": "lower.c:?"
+            },
+            "0x1631a3": {
+              "count": 1,
+              "function": "mark_writes",
+              "location": "lower.c:?"
+            },
+            "0x1631b4": {
+              "count": 6,
+              "function": "mark_writes",
+              "location": "lower.c:?"
+            },
+            "0x1631c4": {
+              "count": 2,
+              "function": "mark_writes",
+              "location": "lower.c:?"
+            },
+            "0x1674bc": {
+              "count": 1,
+              "function": "jsx_function",
+              "location": "lower.c:?"
+            },
+            "0x16b4ff": {
+              "count": 1,
+              "function": "scan_escapes",
+              "location": "lower.c:?"
+            },
+            "0x16b89c": {
+              "count": 1,
+              "function": "record_uses",
+              "location": "lower.c:?"
+            },
+            "0x16b93a": {
+              "count": 1,
+              "function": "record_uses",
+              "location": "lower.c:?"
+            },
+            "0x16bb52": {
+              "count": 1,
+              "function": "record_uses",
+              "location": "lower.c:?"
+            },
+            "0x16bce0": {
+              "count": 1,
+              "function": "uncapped_kinds",
+              "location": "lower.c:?"
+            },
+            "0x16bd87": {
+              "count": 1,
+              "function": "uncapped_kinds",
+              "location": "lower.c:?"
+            },
+            "0x16bf59": {
+              "count": 1,
+              "function": "uncapped_kinds",
+              "location": "lower.c:?"
+            },
+            "0x16c0c8": {
+              "count": 1,
+              "function": "uncapped_kinds",
+              "location": "lower.c:?"
+            },
+            "0x16c48a": {
+              "count": 1,
+              "function": "uncapped_kinds",
+              "location": "lower.c:?"
+            },
+            "0x16e6e7": {
+              "count": 1,
+              "function": "run_update",
+              "location": "lower.c:?"
+            },
+            "0x16ee1e": {
+              "count": 1,
+              "function": "scan_kinds",
+              "location": "lower.c:?"
+            },
+            "0x17840f": {
+              "count": 1,
+              "function": "expression",
+              "location": "lower.c:?"
+            },
+            "0x178415": {
+              "count": 1,
+              "function": "expression",
+              "location": "lower.c:?"
+            },
+            "0x184fc2": {
+              "count": 1,
+              "function": "closure",
+              "location": "lower.c:?"
+            },
+            "0x1857b9": {
+              "count": 1,
+              "function": "closure",
+              "location": "lower.c:?"
+            },
+            "0x187d74": {
+              "count": 1,
+              "function": "frontend_operand_rules",
+              "location": "??:?"
+            },
+            "0x1a0a2a": {
+              "count": 1,
+              "function": "object_record",
+              "location": "type_records.c:?"
+            },
+            "0x1a262d": {
+              "count": 1,
+              "function": "type_records_c99",
+              "location": "??:?"
+            },
+            "0x1a2cd4": {
+              "count": 1,
+              "function": "type_records_c99",
+              "location": "??:?"
+            },
+            "0x1b0e7a": {
+              "count": 1,
+              "function": "source_alloc",
+              "location": "??:?"
+            },
+            "0x1b0e87": {
+              "count": 1,
+              "function": "source_alloc",
+              "location": "??:?"
+            },
+            "0x23d6c1": {
+              "count": 1,
+              "function": "reg01",
+              "location": "load.c:?"
+            },
+            "0x23f304": {
+              "count": 1,
+              "function": "emit01",
+              "location": "load.c:?"
+            },
+            "0x23f314": {
+              "count": 1,
+              "function": "emit01",
+              "location": "load.c:?"
+            },
+            "0x23f613": {
+              "count": 4,
+              "function": "define01",
+              "location": "load.c:?"
+            },
+            "0x240704": {
+              "count": 1,
+              "function": "input01",
+              "location": "load.c:?"
+            },
+            "0x2407eb": {
+              "count": 1,
+              "function": "input01",
+              "location": "load.c:?"
+            },
+            "0x2408d1": {
+              "count": 1,
+              "function": "input01",
+              "location": "load.c:?"
+            },
+            "0x2408e8": {
+              "count": 1,
+              "function": "input01",
+              "location": "load.c:?"
+            },
+            "0x2441a6": {
+              "count": 1,
+              "function": "blocks01",
+              "location": "load.c:?"
+            },
+            "0x244310": {
+              "count": 2,
+              "function": "blocks01",
+              "location": "load.c:?"
+            },
+            "0x2443b4": {
+              "count": 1,
+              "function": "blocks01",
+              "location": "load.c:?"
+            },
+            "0x2455e4": {
+              "count": 1,
+              "function": "blocks01",
+              "location": "load.c:?"
+            },
+            "0x246878": {
+              "count": 1,
+              "function": "blocks01",
+              "location": "load.c:?"
+            },
+            "0x24814c": {
+              "count": 1,
+              "function": "body01",
+              "location": "load.c:?"
+            },
+            "0x248267": {
+              "count": 1,
+              "function": "body01",
+              "location": "load.c:?"
+            },
+            "0x248f72": {
+              "count": 1,
+              "function": "body01",
+              "location": "load.c:?"
+            },
+            "0x249a14": {
+              "count": 1,
+              "function": "load01.constprop.0",
+              "location": "load.c:?"
+            },
+            "0x24a84e": {
+              "count": 1,
+              "function": "load01.constprop.0",
+              "location": "load.c:?"
+            },
+            "0x24aef0": {
+              "count": 1,
+              "function": "load01.constprop.0",
+              "location": "load.c:?"
+            },
+            "0x24b563": {
+              "count": 1,
+              "function": "load01.constprop.0",
+              "location": "load.c:?"
+            },
+            "0x2a287f": {
+              "count": 2,
+              "function": "token",
+              "location": "lexer.c:?"
+            },
+            "0x2a2894": {
+              "count": 1,
+              "function": "token",
+              "location": "lexer.c:?"
+            },
+            "0x2a35e9": {
+              "count": 1,
+              "function": "c99_lex",
+              "location": "??:?"
+            },
+            "0x2a36b4": {
+              "count": 1,
+              "function": "c99_lex",
+              "location": "??:?"
+            },
+            "0x2a3802": {
+              "count": 1,
+              "function": "c99_lex",
+              "location": "??:?"
+            },
+            "0x2a3844": {
+              "count": 1,
+              "function": "c99_lex",
+              "location": "??:?"
+            },
+            "0x2a4f23": {
+              "count": 1,
+              "function": "macro_find.isra.0",
+              "location": "preproc.c:?"
+            },
+            "0x2a4f2b": {
+              "count": 1,
+              "function": "macro_find.isra.0",
+              "location": "preproc.c:?"
+            },
+            "0x2a4f44": {
+              "count": 1,
+              "function": "macro_find.isra.0",
+              "location": "preproc.c:?"
+            },
+            "0x2a4f78": {
+              "count": 1,
+              "function": "macro_find.isra.0",
+              "location": "preproc.c:?"
+            },
+            "0x2a5051": {
+              "count": 1,
+              "function": "expand_stream.part.0",
+              "location": "preproc.c:?"
+            },
+            "0x2a5598": {
+              "count": 1,
+              "function": "expand_stream.part.0",
+              "location": "preproc.c:?"
+            },
+            "0x2a7570": {
+              "count": 1,
+              "function": "c99_preprocess",
+              "location": "??:?"
+            },
+            "0x2a94db": {
+              "count": 1,
+              "function": "scope_var",
+              "location": "parser.c:?"
+            },
+            "0x2a9552": {
+              "count": 1,
+              "function": "scope_var",
+              "location": "parser.c:?"
+            },
+            "0x2a982e": {
+              "count": 1,
+              "function": "declare_in",
+              "location": "parser.c:?"
+            },
+            "0x2aa1c0": {
+              "count": 1,
+              "function": "is_type_kind",
+              "location": "parser.c:?"
+            },
+            "0x2aa2e8": {
+              "count": 1,
+              "function": "unary_expression",
+              "location": "parser.c:?"
+            },
+            "0x2aa8f1": {
+              "count": 1,
+              "function": "unary_expression",
+              "location": "parser.c:?"
+            },
+            "0x2aab04": {
+              "count": 1,
+              "function": "unary_expression",
+              "location": "parser.c:?"
+            },
+            "0x2aed45": {
+              "count": 1,
+              "function": "parse_type_name",
+              "location": "parser.c:?"
+            },
+            "0x2b026d": {
+              "count": 1,
+              "function": "statement",
+              "location": "parser.c:?"
+            },
+            "0x2b0504": {
+              "count": 1,
+              "function": "statement",
+              "location": "parser.c:?"
+            },
+            "0x2b1e8c": {
+              "count": 1,
+              "function": "c99_parse",
+              "location": "??:?"
+            },
+            "0x2b3498": {
+              "count": 1,
+              "function": "index_functions",
+              "location": "lower.c:?"
+            },
+            "0x2b359e": {
+              "count": 1,
+              "function": "next_function",
+              "location": "lower.c:?"
+            },
+            "0x2b39f2": {
+              "count": 1,
+              "function": "link_scan_avx512",
+              "location": "lower.c:?"
+            },
+            "0x2b3f84": {
+              "count": 1,
+              "function": "static_intern_string",
+              "location": "lower.c:?"
+            },
+            "0x2b3f8d": {
+              "count": 1,
+              "function": "static_intern_string",
+              "location": "lower.c:?"
+            },
+            "0x2b3f93": {
+              "count": 1,
+              "function": "static_intern_string",
+              "location": "lower.c:?"
+            },
+            "0x2b3f9f": {
+              "count": 1,
+              "function": "static_intern_string",
+              "location": "lower.c:?"
+            },
+            "0x2b3fac": {
+              "count": 1,
+              "function": "static_intern_string",
+              "location": "lower.c:?"
+            },
+            "0x2b4057": {
+              "count": 1,
+              "function": "prescan_expr",
+              "location": "lower.c:?"
+            },
+            "0x2b41dc": {
+              "count": 1,
+              "function": "append_instruction",
+              "location": "lower.c:?"
+            },
+            "0x2b42b3": {
+              "count": 1,
+              "function": "append_instruction",
+              "location": "lower.c:?"
+            },
+            "0x2b4415": {
+              "count": 1,
+              "function": "append_instruction",
+              "location": "lower.c:?"
+            },
+            "0x2b56f7": {
+              "count": 1,
+              "function": "reach_stmt",
+              "location": "lower.c:?"
+            },
+            "0x2bedd1": {
+              "count": 1,
+              "function": "typed_value",
+              "location": "lower.c:?"
+            },
+            "0x2c1e0d": {
+              "count": 1,
+              "function": "expression",
+              "location": "lower.c:?"
+            },
+            "0x2c52a2": {
+              "count": 1,
+              "function": "callback_value",
+              "location": "lower.c:?"
+            },
+            "0x2c6914": {
+              "count": 1,
+              "function": "emit_linear_body",
+              "location": "lower.c:?"
+            },
+            "0x2c8194": {
+              "count": 2,
+              "function": "c99_prepare",
+              "location": "??:?"
+            },
+            "0x2c819c": {
+              "count": 1,
+              "function": "c99_prepare",
+              "location": "??:?"
+            },
+            "0x2c8987": {
+              "count": 1,
+              "function": "c99_prepare",
+              "location": "??:?"
+            },
+            "0x2c9884": {
+              "count": 1,
+              "function": "c99_lower",
+              "location": "??:?"
+            },
+            "0x2c99a4": {
+              "count": 2,
+              "function": "c99_lower",
+              "location": "??:?"
+            },
+            "0x30ebeb": {
+              "count": 1,
+              "function": "unicode_space.part.0",
+              "location": "lexer.c:?"
+            },
+            "0x30ec4a": {
+              "count": 1,
+              "function": "invalid_latin1.part.0",
+              "location": "lexer.c:?"
+            },
+            "0x30f480": {
+              "count": 1,
+              "function": "lex_identifier_part",
+              "location": "??:?"
+            },
+            "0x30f496": {
+              "count": 1,
+              "function": "lex_identifier_part",
+              "location": "??:?"
+            },
+            "0x30f604": {
+              "count": 1,
+              "function": "lex_next",
+              "location": "??:?"
+            },
+            "0x30fbb1": {
+              "count": 1,
+              "function": "lex_next",
+              "location": "??:?"
+            },
+            "0x30fd15": {
+              "count": 1,
+              "function": "lex_next",
+              "location": "??:?"
+            },
+            "0x310743": {
+              "count": 1,
+              "function": "token_is",
+              "location": "??:?"
+            },
+            "0x31075c": {
+              "count": 2,
+              "function": "token_is",
+              "location": "??:?"
+            },
+            "0x32959a": {
+              "count": 1,
+              "function": "parse_assignment_operator",
+              "location": "??:?"
+            },
+            "0x32965a": {
+              "count": 1,
+              "function": "parse_assignment_operator",
+              "location": "??:?"
+            },
+            "0x329a60": {
+              "count": 1,
+              "function": "parse_precedence",
+              "location": "??:?"
+            },
+            "0x32cabe": {
+              "count": 1,
+              "function": "primary",
+              "location": "parser.c:?"
+            },
+            "0x330713": {
+              "count": 1,
+              "function": "parse_expression",
+              "location": "??:?"
+            },
+            "0x33ded0": {
+              "count": 1,
+              "function": "parse_statement_body",
+              "location": "parser.c:?"
+            },
+            "0x347129": {
+              "count": 1,
+              "function": "type_atom",
+              "location": "type_syntax.c:?"
+            },
+            "0x349175": {
+              "count": 1,
+              "function": "jsx_export.isra.0",
+              "location": "jsx.c:?"
+            },
+            "0x3498b4": {
+              "count": 2,
+              "function": "frontend_jsx_ignored",
+              "location": "??:?"
+            },
+            "0x349da9": {
+              "count": 1,
+              "function": "frontend_jsx_form_event",
+              "location": "??:?"
+            },
+            "0x349de4": {
+              "count": 1,
+              "function": "frontend_jsx_form_event",
+              "location": "??:?"
+            },
+            "0x349def": {
+              "count": 1,
+              "function": "frontend_jsx_form_event",
+              "location": "??:?"
+            },
+            "0x349e8d": {
+              "count": 1,
+              "function": "frontend_jsx_form_event",
+              "location": "??:?"
+            },
+            "0x349e93": {
+              "count": 1,
+              "function": "frontend_jsx_form_event",
+              "location": "??:?"
+            }
+          },
+          "functions": {
+            "analyze": 38,
+            "held_node": 21,
+            "counter_pass": 15,
+            "emit_body": 13,
+            "frontend_resolve": 10,
+            "mark_writes": 9,
+            "narrow_names": 7,
+            "type_kinds": 7,
+            "flow_block": 7,
+            "find_accessors": 6,
+            "collect_writes": 6,
+            "frontend_units": 6,
+            "trace": 6,
+            "zx_encode_graph": 6,
+            "blocks01": 6,
+            "frontend_jsx_form_event": 5,
+            "uncapped_kinds": 5,
+            "static_intern_string": 5,
+            "macro_find.isra.0": 4,
+            "bind_reference": 4,
+            "c99_lex": 4,
+            "record_use": 4,
+            "held_field": 4,
+            "find_records": 4,
+            "array_uses": 4,
+            "c99_prepare": 4,
+            "append_instruction": 4,
+            "frontend_link": 4,
+            "load01.constprop.0": 4,
+            "input01": 4,
+            "define01": 4,
+            "token_is": 3,
+            "token": 3,
+            "lex_next": 3,
+            "unary_expression": 3,
+            "compile_source": 3,
+            "held_types": 3,
+            "record_uses": 3,
+            "signature_kind": 3,
+            "expression": 3,
+            "c99_lower": 3,
+            "relocate.isra.0": 3,
+            "flow_edge": 3,
+            "body01": 3,
+            "scope_var": 2,
+            "expand_stream.part.0": 2,
+            "lex_identifier_part": 2,
+            "statement": 2,
+            "type_records_c99": 2,
+            "load_module": 2,
+            "source_alloc": 2,
+            "parse_assignment_operator": 2,
+            "awaits": 2,
+            "frontend_jsx_ignored": 2,
+            "infer_returns": 2,
+            "check_part": 2,
+            "changes_math": 2,
+            "find_arrays": 2,
+            "closure": 2,
+            "frontend_string": 2,
+            "source_line_of": 2,
+            "trace_op": 2,
+            "compare_literal": 2,
+            "reserve": 2,
+            "clean_value": 2,
+            "flush_values": 2,
+            "lower_function": 2,
+            "emit01": 2,
+            "zx_sha256_blocks_ni": 1,
+            "parse_type_name": 1,
+            "type_atom": 1,
+            "parse_expression": 1,
+            "source_node": 1,
+            "??": 1,
+            "c99_parse": 1,
+            "c99_preprocess": 1,
+            "declare_in": 1,
+            "parse_precedence": 1,
+            "primary": 1,
+            "hoist_variables": 1,
+            "import_namespace_types.isra.0": 1,
+            "literal_member": 1,
+            "is_type_kind": 1,
+            "unicode_space.part.0": 1,
+            "block": 1,
+            "parse_statement_body": 1,
+            "function": 1,
+            "frontend_union": 1,
+            "function_type.part.0": 1,
+            "frontend_asset_require": 1,
+            "jsx_export.isra.0": 1,
+            "frontend_type.part.0": 1,
+            "early_binding_access": 1,
+            "check_narrow": 1,
+            "same": 1,
+            "frontend_same_application": 1,
+            "next_function": 1,
+            "nullish_parts": 1,
+            "check_var_read": 1,
+            "assignable": 1,
+            "union_member": 1,
+            "plain_value": 1,
+            "frontend_held_types": 1,
+            "holds_loose": 1,
+            "covers": 1,
+            "check_without": 1,
+            "scan_escapes": 1,
+            "jsx_function": 1,
+            "frontend_kind": 1,
+            "named_function": 1,
+            "scan_kinds": 1,
+            "closed_function": 1,
+            "run_update": 1,
+            "frontend_javascript_source": 1,
+            "frontend_operand_rules": 1,
+            "index_functions": 1,
+            "reach_stmt": 1,
+            "prescan_expr": 1,
+            "callback_value": 1,
+            "frontend_javascript": 1,
+            "link_scan_avx512": 1,
+            "typed_value": 1,
+            "emit_linear_body": 1,
+            "code_at": 1,
+            "object_record": 1,
+            "invalid_latin1.part.0": 1,
+            "accessor": 1,
+            "signature": 1,
+            "instruction": 1,
+            "live_successors": 1,
+            "transfer": 1,
+            "reg01": 1
+          }
+        }
+      ],
+      "compiler_sha256_after": "22f8f513fcac063f83fc228111cdd6fae1d4a6c73d89b748e7768bc4bee688f8",
+      "source_sha256_after": "4a24a18a334be865969f95ba03025b31c22e27a3f3921feebbf4eaa7df3b80af"
+    },
+    {
+      "ms": 1005.859618,
+      "cpu_ms": 938.4929999999994,
+      "sha256": "d60c275a112e5c6a3bd97e774e13d54587802677ccbe1d9c95ef807130fb389e",
+      "size": 13428232,
+      "source": "/mnt/storage/Projects/waozi/practice/app.tsx",
+      "repetition": 0,
+      "processes": [
+        {
+          "pid": 3385569,
+          "image_base": 94679752818688,
+          "image_extent": 7412256,
+          "raw_pcs": [
+            139773486344222,
+            139773486371015,
+            139773486369412,
+            94679755591394,
+            94679755620805,
+            94679753927714,
+            139773486343363,
+            139773486343022,
+            94679756027412,
+            139773486342973,
+            139773485884663,
+            139773485878135,
+            94679754833346,
+            94679754959752,
+            94679753820672,
+            139773485476394,
+            139773486369419,
+            139773486369254,
+            139773485400647,
+            94679756031850,
+            139773485860588,
+            94679756028844,
+            139773485878135,
+            139773486342199,
+            139773486369398,
+            139773485471014,
+            139773485862487,
+            94679756031989,
+            94679756127866,
+            94679753713582,
+            94679755591761,
+            94679753818394,
+            94679755591735,
+            139773485471014,
+            94679755584549,
+            139773486369254,
+            139773486344228,
+            94679755581567,
+            94679755610166,
+            94679755609816,
+            94679755601264,
+            139773486342151,
+            139773486342151,
+            139773486371022,
+            139773486371022,
+            139773486369419,
+            139773486342203,
+            94679754534100,
+            139773486371022,
+            139773486371029,
+            94679755591693,
+            94679755619784,
+            94679755621276,
+            139773486369240,
+            139773486371015,
+            139773486369378,
+            139773486342174,
+            139773485862538,
+            139773485118057,
+            94679756133624,
+            139773485878135,
+            94679754768079,
+            94679755601264,
+            139773486342186,
+            94679753714604,
+            94679754100395,
+            94679753885953,
+            94679754217015,
+            94679755656428,
+            94679754050949,
+            94679754111008,
+            94679754096708,
+            94679754090841,
+            139773486371008,
+            94679754094187,
+            94679755656164,
+            94679754109579,
+            94679754094088,
+            139773486371008,
+            139773485884663,
+            94679754050466,
+            94679754050466,
+            94679753738519,
+            94679754046807,
+            94679754068365,
+            94679754042041,
+            94679754043968,
+            94679753738519,
+            94679754074884,
+            94679753738519,
+            94679754045808,
+            139773485471014,
+            94679754042036,
+            139773486342144,
+            94679754273425,
+            94679754259253,
+            94679754259316,
+            94679754306692,
+            94679754306543,
+            94679754257478,
+            94679754257551,
+            94679754307933,
+            94679754307740,
+            94679754308307,
+            94679754308426,
+            94679754308079,
+            94679754268062,
+            94679754267814,
+            94679754312111,
+            94679754321286,
+            94679754321904,
+            94679754308832,
+            94679754239278,
+            94679754244200,
+            94679754320652,
+            94679754239278,
+            94679754308832,
+            94679753738519,
+            139773486371008,
+            94679755650200,
+            139773486342168,
+            139773486342168,
+            94679755735444,
+            94679755653619,
+            94679754246118,
+            94679756133778,
+            139773486368719,
+            139773485400647,
+            139773485479881,
+            139773486342186,
+            94679754345025,
+            94679754414481,
+            94679753767454,
+            139773486369247,
+            94679754273220,
+            94679755741316,
+            94679755695513,
+            94679755741316,
+            94679755655004,
+            94679755653005,
+            94679755653005,
+            94679755728913,
+            139773486330359,
+            94679754273402,
+            94679755654866,
+            139773486369398,
+            94679754383180,
+            94679753886310,
+            139773486371015,
+            94679754254173,
+            94679755741632,
+            139773486343117,
+            139773486342144,
+            94679753796125,
+            94679753782978,
+            94679753785821,
+            94679753785821,
+            94679753803103,
+            94679753777960,
+            94679754592083,
+            94679753221743,
+            94679753145416,
+            94679753224860,
+            139773486369213,
+            94679753143171,
+            94679753177530,
+            94679753191753,
+            139773486344205,
+            139773486368820,
+            94679753198195,
+            139773486371022,
+            94679753160300,
+            94679753189984,
+            94679753181145,
+            94679753193332,
+            139773486369247,
+            94679753167925,
+            94679753182648,
+            94679753177156,
+            94679753177652,
+            94679753154299,
+            94679753177524,
+            94679753164174,
+            94679753149906,
+            94679753149401,
+            94679753196708,
+            94679753196307,
+            94679753182601,
+            139773486371036,
+            94679753197105,
+            94679753148343,
+            94679753148871,
+            94679753163253,
+            94679753226418,
+            94679753197092,
+            139773486371015,
+            139773486371015,
+            94679753162947,
+            94679753168506,
+            94679753149793,
+            94679753193371,
+            94679753190552,
+            94679753183093,
+            94679753149906,
+            94679753196299,
+            94679753188907,
+            94679753195421,
+            94679753170282,
+            94679753146050,
+            94679755174341,
+            94679755180284,
+            94679755167425,
+            94679755201169,
+            94679755195152,
+            94679755173570,
+            94679755175443,
+            94679755177750,
+            94679755193818,
+            94679755195512,
+            94679755222768,
+            139773485475812,
+            139773485400647,
+            139773485470068
+          ],
+          "sample_count": 223,
+          "external_count": 66,
+          "addresses": {
+            "0x4f383": {
+              "count": 1,
+              "function": "reserve",
+              "location": "zx01.c:?"
+            },
+            "0x4fc48": {
+              "count": 1,
+              "function": "emit_text",
+              "location": "zx01.c:?"
+            },
+            "0x4fec2": {
+              "count": 1,
+              "function": "clean_value",
+              "location": "zx01.c:?"
+            },
+            "0x507b7": {
+              "count": 1,
+              "function": "flow_edge",
+              "location": "zx01.c:?"
+            },
+            "0x509c7": {
+              "count": 1,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x50bd9": {
+              "count": 1,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x50d61": {
+              "count": 1,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x50dd2": {
+              "count": 2,
+              "function": "counter_pass",
+              "location": "zx01.c:?"
+            },
+            "0x51efb": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x5366c": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x540c3": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x541f5": {
+              "count": 1,
+              "function": "emit_body",
+              "location": "zx01.c:?"
+            },
+            "0x5458e": {
+              "count": 1,
+              "function": "word_flow",
+              "location": "zx01.c:?"
+            },
+            "0x55435": {
+              "count": 1,
+              "function": "promote_locals",
+              "location": "zx01.c:?"
+            },
+            "0x5567a": {
+              "count": 1,
+              "function": "promote_locals",
+              "location": "zx01.c:?"
+            },
+            "0x55d6a": {
+              "count": 1,
+              "function": "instruction",
+              "location": "zx01.c:?"
+            },
+            "0x57844": {
+              "count": 1,
+              "function": "read_value",
+              "location": "zx01.c:?"
+            },
+            "0x579b4": {
+              "count": 1,
+              "function": "flush_values",
+              "location": "zx01.c:?"
+            },
+            "0x579ba": {
+              "count": 1,
+              "function": "flush_values",
+              "location": "zx01.c:?"
+            },
+            "0x57a34": {
+              "count": 1,
+              "function": "flush_values",
+              "location": "zx01.c:?"
+            },
+            "0x587d9": {
+              "count": 1,
+              "function": "transfer",
+              "location": "zx01.c:?"
+            },
+            "0x58d89": {
+              "count": 1,
+              "function": "flow_block",
+              "location": "zx01.c:?"
+            },
+            "0x58db8": {
+              "count": 1,
+              "function": "flow_block",
+              "location": "zx01.c:?"
+            },
+            "0x58f75": {
+              "count": 1,
+              "function": "flow_block",
+              "location": "zx01.c:?"
+            },
+            "0x5a62b": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5aa60": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5ac98": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5b149": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5b774": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5b79b": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5bf9d": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c30b": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c313": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c4a4": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c624": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5c631": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x5ca73": {
+              "count": 1,
+              "function": "analyze",
+              "location": "zx01.c:?"
+            },
+            "0x6266f": {
+              "count": 1,
+              "function": "zx_encode_graph",
+              "location": "??:?"
+            },
+            "0x6329c": {
+              "count": 1,
+              "function": "zx_encode_graph",
+              "location": "??:?"
+            },
+            "0x638b2": {
+              "count": 1,
+              "function": "zx_encode_graph",
+              "location": "??:?"
+            },
+            "0xda7ae": {
+              "count": 1,
+              "function": "source_node",
+              "location": "??:?"
+            },
+            "0xdabac": {
+              "count": 1,
+              "function": "awaits",
+              "location": "modules.c:?"
+            },
+            "0xe0917": {
+              "count": 4,
+              "function": "frontend_resolve",
+              "location": "??:?"
+            },
+            "0xe7a1e": {
+              "count": 1,
+              "function": "compile_source",
+              "location": "modules.c:?"
+            },
+            "0xea328": {
+              "count": 1,
+              "function": "relocate.isra.0",
+              "location": "link.c:?"
+            },
+            "0xeb6c2": {
+              "count": 1,
+              "function": "trace_op",
+              "location": "link.c:?"
+            },
+            "0xec1dd": {
+              "count": 2,
+              "function": "trace",
+              "location": "link.c:?"
+            },
+            "0xeea1d": {
+              "count": 1,
+              "function": "frontend_link",
+              "location": "??:?"
+            },
+            "0xf055f": {
+              "count": 1,
+              "function": "frontend_link",
+              "location": "??:?"
+            },
+            "0xf411a": {
+              "count": 1,
+              "function": "unusual_array",
+              "location": "bind.c:?"
+            },
+            "0xf4a00": {
+              "count": 1,
+              "function": "pattern",
+              "location": "bind.c:?"
+            },
+            "0x104901": {
+              "count": 1,
+              "function": "frontend_primitive",
+              "location": "??:?"
+            },
+            "0x104a66": {
+              "count": 1,
+              "function": "frontend_kind",
+              "location": "??:?"
+            },
+            "0x10ec22": {
+              "count": 1,
+              "function": "frontend_type.part.0",
+              "location": "types.c:?"
+            },
+            "0x12aab4": {
+              "count": 1,
+              "function": "held_field",
+              "location": "check.c:?"
+            },
+            "0x12aab9": {
+              "count": 1,
+              "function": "held_field",
+              "location": "check.c:?"
+            },
+            "0x12b240": {
+              "count": 1,
+              "function": "covers",
+              "location": "check.c:?"
+            },
+            "0x12b970": {
+              "count": 1,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12bd57": {
+              "count": 1,
+              "function": "held_node",
+              "location": "check.c:?"
+            },
+            "0x12cba2": {
+              "count": 2,
+              "function": "held_types",
+              "location": "check.c:?"
+            },
+            "0x12cd85": {
+              "count": 1,
+              "function": "check_join_assignments",
+              "location": "??:?"
+            },
+            "0x13118d": {
+              "count": 1,
+              "function": "frontend_held_types",
+              "location": "??:?"
+            },
+            "0x132b04": {
+              "count": 1,
+              "function": "assignable",
+              "location": "check_types.c:?"
+            },
+            "0x136959": {
+              "count": 1,
+              "function": "plain_value",
+              "location": "check_flow.c:?"
+            },
+            "0x137608": {
+              "count": 1,
+              "function": "record_write",
+              "location": "check_flow.c:?"
+            },
+            "0x13766b": {
+              "count": 1,
+              "function": "record_write",
+              "location": "check_flow.c:?"
+            },
+            "0x138044": {
+              "count": 1,
+              "function": "collect_writes",
+              "location": "check_flow.c:?"
+            },
+            "0x138eab": {
+              "count": 1,
+              "function": "find_accessors",
+              "location": "check_flow.c:?"
+            },
+            "0x13b28b": {
+              "count": 1,
+              "function": "check_remember.part.0",
+              "location": "check_flow.c:?"
+            },
+            "0x13b820": {
+              "count": 1,
+              "function": "check_join_flow",
+              "location": "??:?"
+            },
+            "0x155637": {
+              "count": 1,
+              "function": "check_part",
+              "location": "check_expression.c:?"
+            },
+            "0x15ad2e": {
+              "count": 2,
+              "function": "type_kinds",
+              "location": "lower.c:?"
+            },
+            "0x15c068": {
+              "count": 1,
+              "function": "signature_kind",
+              "location": "lower.c:?"
+            },
+            "0x15c7e6": {
+              "count": 1,
+              "function": "append_instruction",
+              "location": "lower.c:?"
+            },
+            "0x15e75d": {
+              "count": 1,
+              "function": "declared_kinds",
+              "location": "lower.c:?"
+            },
+            "0x15f446": {
+              "count": 1,
+              "function": "find_records",
+              "location": "lower.c:?"
+            },
+            "0x15f48f": {
+              "count": 1,
+              "function": "find_records",
+              "location": "lower.c:?"
+            },
+            "0x15fb35": {
+              "count": 1,
+              "function": "narrow_names",
+              "location": "lower.c:?"
+            },
+            "0x15fb74": {
+              "count": 1,
+              "function": "narrow_names",
+              "location": "lower.c:?"
+            },
+            "0x161ca6": {
+              "count": 1,
+              "function": "array_uses",
+              "location": "lower.c:?"
+            },
+            "0x161d9e": {
+              "count": 1,
+              "function": "array_uses",
+              "location": "lower.c:?"
+            },
+            "0x1631c4": {
+              "count": 1,
+              "function": "mark_writes",
+              "location": "lower.c:?"
+            },
+            "0x16327a": {
+              "count": 1,
+              "function": "mark_writes",
+              "location": "lower.c:?"
+            },
+            "0x163291": {
+              "count": 1,
+              "function": "mark_writes",
+              "location": "lower.c:?"
+            },
+            "0x16b3ef": {
+              "count": 1,
+              "function": "scan_escapes",
+              "location": "lower.c:?"
+            },
+            "0x16b484": {
+              "count": 1,
+              "function": "scan_escapes",
+              "location": "lower.c:?"
+            },
+            "0x16b89c": {
+              "count": 1,
+              "function": "record_uses",
+              "location": "lower.c:?"
+            },
+            "0x16b95d": {
+              "count": 1,
+              "function": "record_uses",
+              "location": "lower.c:?"
+            },
+            "0x16b9ef": {
+              "count": 1,
+              "function": "record_uses",
+              "location": "lower.c:?"
+            },
+            "0x16bad3": {
+              "count": 1,
+              "function": "record_uses",
+              "location": "lower.c:?"
+            },
+            "0x16bb4a": {
+              "count": 1,
+              "function": "record_uses",
+              "location": "lower.c:?"
+            },
+            "0x16bce0": {
+              "count": 2,
+              "function": "uncapped_kinds",
+              "location": "lower.c:?"
+            },
+            "0x16c9af": {
+              "count": 1,
+              "function": "uncapped_kinds",
+              "location": "lower.c:?"
+            },
+            "0x16eb0c": {
+              "count": 1,
+              "function": "run_update",
+              "location": "lower.c:?"
+            },
+            "0x16ed86": {
+              "count": 1,
+              "function": "scan_kinds",
+              "location": "lower.c:?"
+            },
+            "0x16eff0": {
+              "count": 1,
+              "function": "scan_kinds",
+              "location": "lower.c:?"
+            },
+            "0x174a41": {
+              "count": 1,
+              "function": "expression_value",
+              "location": "lower.c:?"
+            },
+            "0x17df4c": {
+              "count": 1,
+              "function": "jsx",
+              "location": "lower.c:?"
+            },
+            "0x185991": {
+              "count": 1,
+              "function": "closure",
+              "location": "lower.c:?"
+            },
+            "0x1a2cd4": {
+              "count": 1,
+              "function": "type_records_c99",
+              "location": "??:?"
+            },
+            "0x1b0f53": {
+              "count": 1,
+              "function": "source_free",
+              "location": "??:?"
+            },
+            "0x1dbecf": {
+              "count": 1,
+              "function": "string",
+              "location": "host.c:?"
+            },
+            "0x1ebdc2": {
+              "count": 1,
+              "function": "zx_run_fill",
+              "location": "value.c:?"
+            },
+            "0x20ab88": {
+              "count": 1,
+              "function": "parent_search",
+              "location": "value.c:?"
+            },
+            "0x23d6c1": {
+              "count": 1,
+              "function": "reg01",
+              "location": "load.c:?"
+            },
+            "0x23eec2": {
+              "count": 1,
+              "function": "parameter_type01.isra.0",
+              "location": "load.c:?"
+            },
+            "0x23f1c5": {
+              "count": 1,
+              "function": "name01.isra.0",
+              "location": "load.c:?"
+            },
+            "0x23f613": {
+              "count": 1,
+              "function": "define01",
+              "location": "load.c:?"
+            },
+            "0x23ff16": {
+              "count": 1,
+              "function": "value_type01",
+              "location": "load.c:?"
+            },
+            "0x2408fc": {
+              "count": 1,
+              "function": "input01",
+              "location": "load.c:?"
+            },
+            "0x243dda": {
+              "count": 1,
+              "function": "blocks01",
+              "location": "load.c:?"
+            },
+            "0x244310": {
+              "count": 1,
+              "function": "blocks01",
+              "location": "load.c:?"
+            },
+            "0x244478": {
+              "count": 1,
+              "function": "blocks01",
+              "location": "load.c:?"
+            },
+            "0x245a91": {
+              "count": 1,
+              "function": "blocks01",
+              "location": "load.c:?"
+            },
+            "0x24aef0": {
+              "count": 1,
+              "function": "load01.constprop.0",
+              "location": "load.c:?"
+            },
+            "0x2a287f": {
+              "count": 1,
+              "function": "token",
+              "location": "lexer.c:?"
+            },
+            "0x2a3425": {
+              "count": 1,
+              "function": "c99_lex",
+              "location": "??:?"
+            },
+            "0x2a4ee2": {
+              "count": 1,
+              "function": "macro_find.isra.0",
+              "location": "preproc.c:?"
+            },
+            "0x2a500d": {
+              "count": 1,
+              "function": "expand_stream.part.0",
+              "location": "preproc.c:?"
+            },
+            "0x2a5037": {
+              "count": 1,
+              "function": "expand_stream.part.0",
+              "location": "preproc.c:?"
+            },
+            "0x2a5051": {
+              "count": 1,
+              "function": "expand_stream.part.0",
+              "location": "preproc.c:?"
+            },
+            "0x2a7570": {
+              "count": 2,
+              "function": "c99_preprocess",
+              "location": "??:?"
+            },
+            "0x2a96d8": {
+              "count": 1,
+              "function": "declare_in",
+              "location": "parser.c:?"
+            },
+            "0x2a9836": {
+              "count": 1,
+              "function": "declare_in",
+              "location": "parser.c:?"
+            },
+            "0x2abdc8": {
+              "count": 1,
+              "function": "cast_expression",
+              "location": "parser.c:?"
+            },
+            "0x2ac1c5": {
+              "count": 1,
+              "function": "binary_expression",
+              "location": "parser.c:?"
+            },
+            "0x2ac39c": {
+              "count": 1,
+              "function": "binary_expression",
+              "location": "parser.c:?"
+            },
+            "0x2b3498": {
+              "count": 1,
+              "function": "index_functions",
+              "location": "lower.c:?"
+            },
+            "0x2b3f8d": {
+              "count": 2,
+              "function": "static_intern_string",
+              "location": "lower.c:?"
+            },
+            "0x2b41f3": {
+              "count": 1,
+              "function": "append_instruction",
+              "location": "lower.c:?"
+            },
+            "0x2b46d2": {
+              "count": 1,
+              "function": "prescan_stmt",
+              "location": "lower.c:?"
+            },
+            "0x2b475c": {
+              "count": 1,
+              "function": "prescan_stmt",
+              "location": "lower.c:?"
+            },
+            "0x2b4be4": {
+              "count": 1,
+              "function": "expr_only_reads",
+              "location": "lower.c:?"
+            },
+            "0x2b4cec": {
+              "count": 1,
+              "function": "expr_only_reads",
+              "location": "lower.c:?"
+            },
+            "0x2be599": {
+              "count": 1,
+              "function": "branch_unless",
+              "location": "lower.c:?"
+            },
+            "0x2c6811": {
+              "count": 1,
+              "function": "emit_linear_body",
+              "location": "lower.c:?"
+            },
+            "0x2c8194": {
+              "count": 1,
+              "function": "c99_prepare",
+              "location": "??:?"
+            },
+            "0x2c9884": {
+              "count": 2,
+              "function": "c99_lower",
+              "location": "??:?"
+            },
+            "0x2c99c0": {
+              "count": 1,
+              "function": "c99_lower",
+              "location": "??:?"
+            },
+            "0x30f614": {
+              "count": 1,
+              "function": "lex_next",
+              "location": "??:?"
+            },
+            "0x30fbac": {
+              "count": 1,
+              "function": "lex_next",
+              "location": "??:?"
+            },
+            "0x31076a": {
+              "count": 1,
+              "function": "token_is",
+              "location": "??:?"
+            },
+            "0x3107f5": {
+              "count": 1,
+              "function": "token_take",
+              "location": "??:?"
+            },
+            "0x327e7a": {
+              "count": 1,
+              "function": "expression_ahead",
+              "location": "parser.c:?"
+            },
+            "0x3294f8": {
+              "count": 1,
+              "function": "parse_infer_class_name",
+              "location": "??:?"
+            },
+            "0x329592": {
+              "count": 1,
+              "function": "parse_assignment_operator",
+              "location": "??:?"
+            }
+          },
+          "functions": {
+            "analyze": 13,
+            "record_uses": 5,
+            "counter_pass": 5,
+            "frontend_resolve": 4,
+            "emit_body": 4,
+            "blocks01": 4,
+            "expand_stream.part.0": 3,
+            "mark_writes": 3,
+            "uncapped_kinds": 3,
+            "c99_lower": 3,
+            "zx_encode_graph": 3,
+            "flush_values": 3,
+            "flow_block": 3,
+            "binary_expression": 2,
+            "lex_next": 2,
+            "declare_in": 2,
+            "c99_preprocess": 2,
+            "expr_only_reads": 2,
+            "record_write": 2,
+            "held_types": 2,
+            "held_node": 2,
+            "held_field": 2,
+            "narrow_names": 2,
+            "scan_escapes": 2,
+            "find_records": 2,
+            "array_uses": 2,
+            "scan_kinds": 2,
+            "type_kinds": 2,
+            "append_instruction": 2,
+            "prescan_stmt": 2,
+            "static_intern_string": 2,
+            "frontend_link": 2,
+            "trace": 2,
+            "promote_locals": 2,
+            "macro_find.isra.0": 1,
+            "frontend_type.part.0": 1,
+            "zx_run_fill": 1,
+            "parent_search": 1,
+            "pattern": 1,
+            "token_is": 1,
+            "token_take": 1,
+            "expression_ahead": 1,
+            "source_node": 1,
+            "unusual_array": 1,
+            "c99_lex": 1,
+            "token": 1,
+            "type_records_c99": 1,
+            "cast_expression": 1,
+            "parse_infer_class_name": 1,
+            "string": 1,
+            "awaits": 1,
+            "find_accessors": 1,
+            "frontend_primitive": 1,
+            "check_part": 1,
+            "check_join_assignments": 1,
+            "check_join_flow": 1,
+            "collect_writes": 1,
+            "plain_value": 1,
+            "check_remember.part.0": 1,
+            "frontend_held_types": 1,
+            "covers": 1,
+            "assignable": 1,
+            "signature_kind": 1,
+            "run_update": 1,
+            "index_functions": 1,
+            "c99_prepare": 1,
+            "parse_assignment_operator": 1,
+            "expression_value": 1,
+            "closure": 1,
+            "compile_source": 1,
+            "branch_unless": 1,
+            "emit_linear_body": 1,
+            "jsx": 1,
+            "frontend_kind": 1,
+            "declared_kinds": 1,
+            "trace_op": 1,
+            "relocate.isra.0": 1,
+            "source_free": 1,
+            "emit_text": 1,
+            "reserve": 1,
+            "transfer": 1,
+            "read_value": 1,
+            "word_flow": 1,
+            "flow_edge": 1,
+            "instruction": 1,
+            "clean_value": 1,
+            "name01.isra.0": 1,
+            "input01": 1,
+            "reg01": 1,
+            "parameter_type01.isra.0": 1,
+            "define01": 1,
+            "value_type01": 1,
+            "load01.constprop.0": 1
+          }
+        }
+      ],
+      "compiler_sha256_after": "22f8f513fcac063f83fc228111cdd6fae1d4a6c73d89b748e7768bc4bee688f8",
+      "source_sha256_after": "2f09d217a45e0e61fc83c80d38bd5f757388f7f39e9596d86c068cfd64b7390a"
+    }
+  ],
+  "valid": true,
+  "sampling": "ITIMER_PROF requested 1000us, interrupted PC only; effective frequency is kernel-dependent",
+  "method": "fresh process/private XDG; OS caches retained; unscored diagnostics",
+  "helper_sha256": "f327ea457fbd72a3eb2ea1a8e3cfda8eb18f8f2efc01e1d04070f3579c2f152c"
+}

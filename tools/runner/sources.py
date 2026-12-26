@@ -20,3 +20,10 @@ for manifest in map(Path, manifests):
             continue
         for source in section.get('sources', []):
             print((manifest.parent / source).as_posix())
+        for package in section.get('compilerPackages', []):
+            if not package.isidentifier():
+                raise ValueError('invalid compiler package')
+            compiler = Path('src/compiler')
+            inventory = compiler / 'frontends' / package / 'runtime-package.json'
+            for source in json.loads(inventory.read_text())['sources']:
+                print((compiler / source).as_posix())

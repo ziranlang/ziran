@@ -19,6 +19,10 @@ import {
 const np = moduleCall("np"),
   rec = member("np", "rec"),
   val = variable("val");
+const tuple = (a: Arg, b: Arg) => {
+  const items = array(a, b);
+  return { ...items, py: `tuple(${items.py})` };
+};
 const values = (x: Expr) => method(x, "tolist");
 const numeric = (data: Expr, type = "int16") =>
   method(rec, "array", np("array", data, type));
@@ -45,10 +49,12 @@ const mutate = (k: string, a: Expr, ...args: Arg[]) =>
 const bytes = (x: Expr) => values(np("frombuffer", x, "uint8"));
 const pair = method(matrix, "nonzero");
 
-function removed(k: string) {
-  const callback = moduleCall("fn")("partial", moduleCall("op")("attrgetter", k), val);
-  return p(
-    k,
+function rejected(k: string, attribute: boolean) {
+  const callback = attribute
+    ? moduleCall("fn")("partial", moduleCall("op")("attrgetter", k), val)
+    : moduleCall("fn")("partial", field(val, k));
+  return probe(
+    "recarray." + k,
     expr(
       "[type(failure).__name__,str(failure)]",
       "[failure.kind,failure.message]",
@@ -58,12 +64,13 @@ function removed(k: string) {
     [
       assign("val", rows),
       expr(
-        `try:\n        ${callback.py}()\n    except AttributeError as error:\n        failure = error`,
+        `try:\n        ${callback.py}()\n    except Exception as error:\n        failure = error`,
         `let failure:any; try { ${callback.ts}(); } catch(error:any) { failure=error; }`,
         `local ok, failure=pcall(${callback.lua})`,
         `Value failure=zx_get(zxv_protect(${callback.c}),1);`
       )
-    ]
+    ],
+    "recarray-structured-" + k
   );
 }
 
@@ -139,7 +146,13 @@ export const recordCases: Probe[] = [
       )
     )
   ),
-  p("data", field(field(matrix, "data"), "nbytes")),
+  p(
+    "data",
+    array(
+      field(field(rows, "data"), "nbytes"),
+      bytes(method(field(rows, "data"), "tobytes"))
+    )
+  ),
   p("ctypes", index(field(field(rows, "ctypes"), "shape"), 0)),
   p("item", method(rows, "item", 1)),
   p("tolist", values(rows)),
@@ -156,7 +169,7 @@ export const recordCases: Probe[] = [
     "any",
     "argmax",
     "argmin",
-    "argsort",
+
     "cumprod",
     "cumsum",
     "max",
@@ -171,11 +184,23 @@ export const recordCases: Probe[] = [
   ...["flatten", "ravel", "transpose"].map((k) =>
     run(k, method(rows, "reshape", 1, 3))
   ),
+  run(
+    "argsort",
+    method(
+      rec,
+      "fromarrays",
+      array(array(2, 1, 2), array(3, 0, 1)),
+      null,
+      null,
+      "i4,i4",
+      "a,b"
+    )
+  ),
   run("diagonal", matrix),
   run("swapaxes", method(rows, "reshape", 3, 1), 0, 1),
   run("squeeze", method(rows, "reshape", 3, 1)),
   run("astype", matrix, "float32"),
-  run("argpartition", vector, 2),
+  run("argpartition", rows, 1),
   run("byteswap", rows),
   run("choose", numeric(array(1, 0)), array(array(5, 7), array(3, 4))),
   run("clip", matrix, 1, 3),
@@ -189,8 +214,8 @@ export const recordCases: Probe[] = [
   run("to_device", rows, "cpu"),
   p("trace", method(matrix, "trace")),
   p("nonzero", array(values(index(pair, 0)), values(index(pair, 1)))),
-  mutate("sort", vector),
-  mutate("partition", vector, 2),
+  mutate("sort", rows, -1, "stable", "y"),
+  mutate("partition", rows, 1),
   mutate("fill", rows, 5),
   mutate("put", vector, array(1, 2), array(7, 8)),
   mutate("resize", vector, array(2, 2)),
@@ -208,5 +233,73 @@ export const recordCases: Probe[] = [
   p("dump", values(np("load", "rows.pkl", null, true)), [
     step(method(matrix, "dump", "rows.pkl"))
   ]),
-  ...["itemset", "newbyteorder", "ptp"].map(removed)
+  probe(
+    "rec",
+    values(
+      method(rec, "fromstring", method(rows, "tobytes"), null, null, 0, "i2,f4", "x,y")
+    ),
+    [],
+    "rec-fromstring"
+  ),
+  probe(
+    "rec",
+    values(
+      field(method(rec, "fromrecords", array(array(7, 1.5), array(2, 4.25))), "f1")
+    ),
+    [],
+    "rec-infer"
+  ),
+  probe(
+    "recarray.view",
+    array(values(val), bytes(method(variable("alias"), "dumps"))),
+    [
+      assign("val", np("array", array(3, 4, 5), "int32")),
+      assign("alias", method(val, "view", member("np", "recarray"))),
+      step(method(variable("alias"), "__setitem__", 1, 21))
+    ],
+    "recarray-numeric-alias"
+  ),
+  probe(
+    "recarray.field",
+    values(val),
+    [
+      assign("val", rows),
+      step(method(field(field(method(val, "reshape", 1, 3), "T"), "x"), "fill", 23))
+    ],
+    "recarray-transposed-field"
+  ),
+  probe(
+    "record",
+    values(np("record", tuple(4, 2.5), array(tuple("id", "i2"), tuple("score", "f4")))),
+    [],
+    "record-structured"
+  ),
+  probe(
+    "recarray.field",
+    array(field(variable("first"), "x"), values(val), variable("before")),
+    [
+      assign("val", rows),
+      assign("first", method(val, "__getitem__", 0)),
+      assign("before", values(val)),
+      step(method(val, "__setitem__", 0, tuple(11, 9.5))),
+      step(method(val, "field", "y", 3))
+    ],
+    "recarray-retained-scalar"
+  ),
+  probe(
+    "recarray.nonzero",
+    values(
+      index(
+        method(
+          method(rec, "fromarrays", array(array(0, 1, 0), array(0, 0, 5))),
+          "nonzero"
+        ),
+        0
+      )
+    ),
+    [],
+    "recarray-structured-nonzero"
+  ),
+  ...["sum", "any", "argmax", "round"].map((k) => rejected(k, false)),
+  ...["itemset", "newbyteorder", "ptp"].map((k) => rejected(k, true))
 ].map((x) => ({ ...x, tol: 1e-6 }));

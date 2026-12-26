@@ -153,3 +153,15 @@ ok	class Box<T> { m = new Map<string, T>(); constructor(k: T) { this.m.set("a", 
 ok	function g<T>(k: T): Map<T, number> { return new Map<T, number>([[k, 1]]); } const m = g("a"); m.set("b", 2); console.log(m);
 ok	function h<T>(k: T) { const m = new Map<T, T[]>(); m.set(k, [k]); return m; } const q = h("a"); q.get("a")!.push("z"); console.log(q);
 ok	function f<T>(k: T) { return new Set([k]); } const m = f("a"); m.add("b"); console.log(m);
+TS2769	const m = new Map([["a", 1], ["b", "x"]]); console.log(m);
+TS2769	const m = new Map([["a", 1], [2, 3]]); console.log(m);
+TS2769	const s = new Set(c ? [1] : ["x"]); console.log(s);
+TS2769	const m = new Map(c ? [["a", 1]] : [["b", "x"]]); console.log(m);
+TS2769	const m = new Map([["a", true], ["b", 1]]); console.log(m);
+TS2769	const m = new Map([["a", 1], ["b", null], ["c", "x"]]); console.log(m);
+ok	const m = new Map([["a", 1], ["b", "x"], ["c", c ? 1 : "x"]]); console.log(m);
+ok	const s = new Set<string | number>(c ? [1] : ["x"]); console.log(s);
+TS2769	const m = new Map([["a", 1], ["b", "x"]] as const); console.log(m);
+TS2769	const m = new Map([["a", 1], ["b", {}]]); console.log(m);
+TS2769	const m = new Map([["a", 1n], ["b", Symbol()]]); console.log(m);
+ok	const m = new Map([["a", 1], ["b", 2]] as const); console.log(m);

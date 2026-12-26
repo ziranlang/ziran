@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ENV = dict(os.environ, ZIRAN_ROOT=str(ROOT))
 START = 'const c = Date.now() > 0;\n'
 TSC = [ROOT / 'node_modules/.bin/tsc', '--noEmit', '--strict', '--ignoreConfig', '--target', 'esnext',
-       '--lib', 'esnext,dom', '--types', '']
+       '--lib', 'esnext,dom', '--pretty', 'false']
 
 
 def run(*command):

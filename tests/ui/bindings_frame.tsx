@@ -78,7 +78,7 @@ export default () => {
           </li>
           <li style={() => collect("width:" + (50 + quiet.value / 13) + "px")}>Tail</li>
         </ul>
-        <p id="after">After the quiet list</p>
+        <p id={() => collect("after")}>After the quiet list</p>
         <nav>
           <i id="early">early</i>
           <i id="outside">outside</i>

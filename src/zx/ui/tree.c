@@ -3464,6 +3464,7 @@ void zx_ui_tree_refresh(void) {
   binding_values = zx_array(zx_ui.runtime, NULL, 0);
   binding_roots(0);
   names_ready = 0;
+  zx_ui_evaluations_open();
   css_cache_tree(1);
   building_tree = 1;
   build_place = (BuildPlace){0};

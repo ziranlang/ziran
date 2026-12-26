@@ -221,6 +221,46 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'exclusion counts'):
             evidence.corpus_counts(suite)
 
+    def test_headless_coverage_inputs(self):
+        for name in ('ip', 'tcpip', 're', 'requests'):
+            with self.subTest(name=name):
+                paths = {item['path'] for item in site.capture(name)['inputs']}
+                self.assertIn('src/zx/ui/timers.c', paths)
+                self.assertIn('src/zx/runner.c', paths)
+                self.assertNotIn('src/zx/ui/pointer.c', paths)
+                self.assertNotIn('src/zx/ui/view.c', paths)
+
+    def test_network_and_text_execution_targets(self):
+        for name in ('ip', 'tcpip', 're', 'requests'):
+            with self.subTest(name=name):
+                suite = site.read_snapshot(name)[name]
+                evidence.validate_scores(suite)
+                suite['results'][0]['backends'].popitem()
+                with self.assertRaisesRegex(ValueError, 'execution targets'):
+                    evidence.validate_scores(suite)
+
+    def test_frozen_snapshot_requires_identical_bytes(self):
+        suite = site.read_snapshot('re')['re']
+        baseline = site.validated_capture(suite)
+        current = dict(baseline, commit=site.git('rev-parse', 'HEAD'))
+        self.assertTrue(evidence.same_frozen_inputs(suite, baseline, current))
+        inputs = baseline['inputs']
+        for changed in (inputs[1:], inputs + [inputs[0]],
+                        [dict(inputs[0], sha256='0' * 64), *inputs[1:]]):
+            self.assertFalse(evidence.same_frozen_inputs(suite, baseline, dict(current, inputs=changed)))
+
+    def test_archive_keeps_case_and_module_checks(self):
+        suite = site.read_snapshot('ip')['ip']
+        baseline = site.validated_capture(suite)
+        current = dict(baseline, commit=site.git('rev-parse', 'HEAD'))
+        self.assertTrue(evidence.archived_toolchain(suite, baseline, current))
+        for prefix in ('modules/ip/', 'tests/coverage/ip/'):
+            inputs = [row for row in current['inputs'] if not row['path'].startswith(prefix)]
+            self.assertFalse(evidence.archived_toolchain(suite, baseline, dict(current, inputs=inputs)))
+        suite['measurement']['artifacts_stable'] = False
+        with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
+            evidence.archived_toolchain(suite, baseline, current)
+
     def test_changed_input_and_artifact(self):
         snapshot = site.read_snapshot('java')
         suite = snapshot['java']

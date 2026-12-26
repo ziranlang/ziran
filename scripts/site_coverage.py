@@ -633,6 +633,12 @@ def capture(name):
         directories += ["src"]
     for directory in directories:
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / directory).rglob("*") if p.is_file() and not any(part in {".git", "build", "node_modules", "__pycache__"} for part in p.relative_to(ROOT).parts))
+    if name in {"ip", "tcpip", "re", "requests"}:
+        # These programs are headless. ZX_RUN_SRCS links timers, while the
+        # other UI implementations belong to ZX_WINDOW_SRCS and web views.
+        # Retain headers, including headers used by the native linker.
+        paths = {p for p in paths if not p.startswith("src/zx/ui/")
+                 or not p.endswith(".c") or p == "src/zx/ui/timers.c"}
     if name in {"love", "lua"}:
         paths = {p for p in paths if not p.startswith("src/zx/ui/")}
     modified = set(git("diff", "HEAD", "--name-only").splitlines())
@@ -2080,7 +2086,7 @@ def update_documents(report_path):
         write_suite(name, suite, measured)
 
 
-def update(report_path, inputs_path=None):
+def update(report_path, inputs_path=None, *, archive=False):
     report = json.loads(report_path.read_text())
     if inputs_path is None:
         suite, = report["suites"]
@@ -2095,8 +2101,10 @@ def update(report_path, inputs_path=None):
     if frozen is not None:
         if frozen != baseline:
             raise ValueError("Provided inputs differ from the validated frozen capture")
-    validation.validate(report, suite, baseline, capture(name))
+    validation.validate(report, suite, baseline, capture(name), archive=archive)
     measured = {**baseline, "generated_at": report["generated_at"]}
+    if archive:
+        measured["archived_toolchain"] = True
     if frozen is not None:
         measured["freeze"] = {key: value for key, value in suite["measurement"].items() if key != "capture"}
     if (SITE / 'coverage' / f'{name}.html').is_file():
@@ -2120,6 +2128,7 @@ def main():
     after = commands.add_parser("update", help="Refresh one suite, preserving other saved measurements")
     after.add_argument("--report", type=Path, required=True)
     after.add_argument("--inputs", type=Path)
+    after.add_argument("--archive", action="store_true", help="Label a verified frozen run from an earlier toolchain")
     args = parser.parse_args()
     if args.command == "capture":
         if args.output.resolve().is_relative_to(ROOT):
@@ -2132,7 +2141,7 @@ def main():
     elif args.command == "render":
         render(seed_history=args.seed_history, inventories_only=args.inventories_only)
     else:
-        update(args.report, args.inputs)
+        update(args.report, args.inputs, archive=args.archive)
         render(refresh_all=False)
 
 

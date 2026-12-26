@@ -7,6 +7,7 @@ from html import escape
 import json
 from pathlib import Path
 import re
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 FROZEN = {'c', 'java', 'javascript', 'python', 'typescript'}
@@ -240,12 +241,60 @@ def validate_scores(suite):
         raise ValueError(f'{name}: inconsistent summary')
 
 
-def validate(report, suite, baseline, current):
+def same_frozen_inputs(suite, baseline, current):
+    # A concurrent commit can change HEAD and clean/dirty flags without
+    # changing any byte used by the runner. Keep the original provenance.
+    from site_coverage import validated_capture
+    if (suite.get('measurement', {}).get('imports_stable') is not True
+            or validated_capture(suite) != baseline or baseline['suite'] != current['suite']):
+        return False
+    def hashes(snapshot):
+        return [(item['path'], item['sha256']) for item in snapshot['inputs']]
+    if hashes(baseline) != hashes(current):
+        return False
+    revisions = [item['commit'] for item in (baseline, current)]
+    return (all(re.fullmatch('[a-f0-9]{40}', rev) for rev in revisions) and
+            subprocess.run(['git', 'merge-base', '--is-ancestor', *revisions], cwd=ROOT).returncode == 0)
+
+
+def archived_toolchain(suite, baseline, current):
+    """Only for historical site snapshots. Never used by registry publication."""
+    from site_coverage import validated_capture
+    if (suite['name'] not in {'ip', 'requests', 're'} or validated_capture(suite) != baseline
+            or suite['measurement'].get('imports_stable') is not True
+            or current['suite'] != baseline['suite']):
+        return False
+    revisions = [item['commit'] for item in (baseline, current)]
+    if not all(re.fullmatch('[a-f0-9]{40}', rev) for rev in revisions):
+        return False
+    if subprocess.run(['git', 'merge-base', '--is-ancestor', *revisions], cwd=ROOT).returncode:
+        return False
+    # Compiler, runner and web artifacts were hashed before and after use.
+    # Require exactly the same modules, imports, drivers, inventories and cases.
+    def checked_inputs(snapshot):
+        result = {}
+        for item in snapshot['inputs']:
+            path = item['path']
+            if Path(path).is_absolute() or '..' in Path(path).parts:
+                raise ValueError('Unsafe archived input path')
+            if path in {'Makefile', 'tests/coverage/README.md', 'scripts/site_coverage.py', 'tools/compiler-cache.py'}:
+                continue
+            if path.startswith(('src/compiler/', 'src/zx/', 'src/platform/', 'src/ui/')) and not path.startswith(
+                    'src/compiler/frontends/c99/include/'):
+                continue
+            result[path] = item['sha256']
+        return result
+    return checked_inputs(baseline) == checked_inputs(current)
+
+
+def validate(report, suite, baseline, current, *, archive=False):
     name = suite['name']
     stamp = datetime.fromisoformat(report['generated_at'])
     if (report['format'] != 1 or stamp.tzinfo is None or stamp > datetime.now(timezone.utc)
             or report['commit'] != baseline['commit'] or name != baseline['suite']
-            or baseline != current or not baseline['inputs']):
+            or not baseline['inputs']
+            or (archive and not archived_toolchain(suite, baseline, current))
+            or (not archive and baseline != current and not same_frozen_inputs(suite, baseline, current))):
         raise ValueError(f'{name}: invalid date, stale checkout or changed measurement inputs')
     if name in FROZEN and not suite.get('measurement'):
         raise ValueError(f'{name}: missing frozen artifacts')
@@ -271,6 +320,8 @@ def provenance(suite, measured):
     status = 'Saved run · current inputs unverified'
     if any(changed(item) for item in inputs):
         status = 'Stale run · source inputs changed'
+    if measured.get('archived_toolchain'):
+        status = 'Archived run · earlier toolchain · current checkout unverified'
     freeze = measured.get('freeze', {})
     artifacts = freeze.get('artifacts', {})
     measurement = suite.get('measurement', {})

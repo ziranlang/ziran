@@ -249,6 +249,11 @@ int main(int argc, char **argv) {
   Node *step = find("step"), *number = find("step-number");
   assert(number->w > 0 && number->h > 32 && number->h < 48); /* Letters of size 32. */
   assert(abs(number->x + number->w / 2 - (step->x + 24)) <= 1);
+  assert(find("kept-row")->y == find("kept-title")->y + 26);
+  assert(find("kept-legend")->y == find("kept-row")->y + 10);
+  assert(find("second-percent")->h == 20);
+  assert(find("remaining-space")->y == find("second-percent")->y + 44);
+  assert(find("remaining-space")->h == 68);
   assert(find("stretch-margin")->h == 60);
   assert(find("stretch-percent")->h == 30);
   assert(find("stretch-max")->h == 36);

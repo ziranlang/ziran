@@ -368,6 +368,14 @@ export default (
       >
         <div id="icon-box" style="width:28px;height:28px;color:#112233" />
       </button>
+      <div style="display:flex;flex-direction:column;height:180px;gap:4px">
+        <div style="flex-shrink:0;margin:2px"><div id="kept-title" style="height:20px">Title</div></div>
+        <div id="kept-row" style="display:flex;align-items:center;min-height:36px;flex-shrink:0">
+          <div id="kept-legend" style="height:16px">Legend</div>
+        </div>
+        <div style="min-height:40px;flex-shrink:0"><div id="second-percent" style="height:50%" /></div>
+        <div id="remaining-space" style="flex-grow:1;flex-basis:0px;min-height:0" />
+      </div>
       <button id="child-button" style="display:flex;padding:0">
         <div style="width:68px;height:25px">Nested</div>
       </button>

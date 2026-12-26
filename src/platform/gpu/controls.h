@@ -8,6 +8,20 @@
 
 typedef int (*GpuPaintText)(void *, GpuBuilder *, const AppText *);
 
+/* Platform font providers measure the label. Its placement and style are common. */
+static inline AppText gpu_button_text(const AppButton *button, int width, int height,
+                                      unsigned long foreground) {
+  return (AppText){.text = button->label,
+                   .x = button->x + (button->w - width) / 2,
+                   .y = button->y + (button->h - height) / 2,
+                   .size = button->size,
+                   .font = button->font,
+                   .weight = button->weight,
+                   .italic = button->italic,
+                   .letter_spacing = button->letter_spacing,
+                   .color = foreground};
+}
+
 static inline int gpu_button_label(void *user, GpuBuilder *b, const AppButton *button,
                                    GpuPaintText draw) {
   if (!button->label || !*button->label) {
@@ -18,15 +32,7 @@ static inline int gpu_button_label(void *user, GpuBuilder *b, const AppButton *b
                           button->letter_spacing, button->label);
   int height =
       platform_text_height(button->font, button->size, button->weight, button->italic);
-  AppText label = {.text = button->label,
-                   .x = button->x + (button->w - width) / 2,
-                   .y = button->y + (button->h - height) / 2,
-                   .size = button->size,
-                   .font = button->font,
-                   .weight = button->weight,
-                   .italic = button->italic,
-                   .letter_spacing = button->letter_spacing,
-                   .color = button->foreground};
+  AppText label = gpu_button_text(button, width, height, button->foreground);
   return draw(user, b, &label);
 }
 
@@ -48,8 +54,15 @@ static inline int gpu_editor_text(void *context, const AppText *text, int width)
   return canvas->draw(canvas->user, canvas->builder, text);
 }
 
-static inline int gpu_editor_paint(void *user, GpuBuilder *b, const AppEditor *editor,
-                                   GpuPaintText draw) {
+static inline int gpu_editor_line(void *context, int x, int y, int w, int h,
+                                  unsigned long color) {
+  const GpuEditorCanvas *canvas = context;
+  return gpu_builder_line(canvas->builder, x, y, w, h, color);
+}
+
+static inline int gpu_editor_paint_metrics(void *user, GpuBuilder *b,
+                                           const AppEditor *editor, GpuPaintText draw,
+                                           int height, int underline) {
   AppClip area;
   if (editor->w <= 0 || editor->h <= 0 || !text_field_area(editor, &area)) {
     return 1;
@@ -58,16 +71,21 @@ static inline int gpu_editor_paint(void *user, GpuBuilder *b, const AppEditor *e
     return 0;
   }
   GpuEditorCanvas canvas = {draw, user, b};
-  const int height =
-      platform_text_height(editor->font, editor->size, editor->weight, editor->italic);
   const TextFieldPainter painter = {.font_height = height,
-                                    .underline = height - 1,
+                                    .underline = underline,
                                     .fill = gpu_editor_fill,
-                                    .line = gpu_editor_fill,
+                                    .line = gpu_editor_line,
                                     .text = gpu_editor_text};
   const int ok = text_field_paint(editor, &painter, &canvas);
   gpu_builder_pop(b);
   return ok;
+}
+
+static inline int gpu_editor_paint(void *user, GpuBuilder *b, const AppEditor *editor,
+                                   GpuPaintText draw) {
+  const int height =
+      platform_text_height(editor->font, editor->size, editor->weight, editor->italic);
+  return gpu_editor_paint_metrics(user, b, editor, draw, height, height - 1);
 }
 
 static inline int gpu_control_face(GpuPaintText draw, void *user, GpuBuilder *b, int x,

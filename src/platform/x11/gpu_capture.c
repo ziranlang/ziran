@@ -1,4 +1,5 @@
 #include "gpu_capture.h"
+#include "../gpu/controls.h"
 #include "appearance.h"
 #include "images.h"
 #include "scene3d.h"
@@ -354,15 +355,8 @@ static int capture_button(void *user, GpuBuilder *builder, const AppButton *butt
   }
   int width = x11_text_width(font, button->label, strlen(button->label),
                              button->letter_spacing);
-  AppText label = {.text = button->label,
-                   .x = button->x + (button->w - width) / 2,
-                   .y = button->y + (button->h - font->ascent - font->descent) / 2,
-                   .size = button->size,
-                   .font = button->font,
-                   .weight = button->weight,
-                   .italic = button->italic,
-                   .letter_spacing = button->letter_spacing,
-                   .color = foreground};
+  AppText label =
+      gpu_button_text(button, width, font->ascent + font->descent, foreground);
   return x11_gpu_text(builder, font, &label, host.capture.scale);
 }
 

@@ -1,9 +1,8 @@
 #include "gpu_capture.h"
+#include "../gpu/controls.h"
 #include "fonts.h"
 #include "gpu_text.h"
 #include "images.h"
-#include "../../ui/css/css.h"
-#include "../../ui/text_field.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -89,37 +88,9 @@ static int capture_button(void *user, GpuBuilder *builder, const AppButton *butt
   }
   int width = windows_text_width(font, button->label, strlen(button->label),
                                  button->letter_spacing);
-  AppText label = {.text = button->label,
-                   .x = button->x + (button->w - width) / 2,
-                   .y = button->y + (button->h - font->ascent - font->descent) / 2,
-                   .size = button->size,
-                   .font = button->font,
-                   .weight = button->weight,
-                   .italic = button->italic,
-                   .letter_spacing = button->letter_spacing,
-                   .color = button->foreground};
+  AppText label =
+      gpu_button_text(button, width, font->ascent + font->descent, button->foreground);
   return windows_capture_text(user, builder, &label);
-}
-
-typedef struct {
-  void *user;
-  GpuBuilder *builder;
-} Canvas;
-
-static int canvas_fill(void *context, int x, int y, int w, int h, unsigned long color) {
-  const Canvas *canvas = context;
-  return gpu_builder_rect(canvas->builder, x, y, w, h, 0, 0, color, 0);
-}
-
-static int canvas_line(void *context, int x, int y, int w, int h, unsigned long color) {
-  const Canvas *canvas = context;
-  return gpu_builder_line(canvas->builder, x, y, w, h, color);
-}
-
-static int canvas_text(void *context, const AppText *text, int width) {
-  const Canvas *canvas = context;
-  (void)width;
-  return windows_capture_text(canvas->user, canvas->builder, text);
 }
 
 static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *editor) {
@@ -131,25 +102,14 @@ static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *edit
       !border(builder, editor->x, editor->y, editor->w, editor->h, 1, 0xff8a8a8a)) {
     return 0;
   }
-  AppClip area;
-  if (!editor->visible || !editor->text || !text_field_area(editor, &area)) {
+  if (!editor->visible || !editor->text) {
     return 1;
   }
   WindowsTextFont *font =
       windows_font(editor->font, editor->size, editor->weight, editor->italic);
-  if (!font || !gpu_builder_push(
-                   builder, editor->transformed ? editor->transform : NULL, &area)) {
-    return 0;
-  }
-  Canvas canvas = {user, builder};
-  const TextFieldPainter painter = {.font_height = font->ascent + font->descent,
-                                    .underline = font->ascent + font->descent / 2 + 1,
-                                    .fill = canvas_fill,
-                                    .line = canvas_line,
-                                    .text = canvas_text};
-  const int ok = text_field_paint(editor, &painter, &canvas);
-  gpu_builder_pop(builder);
-  return ok;
+  return font && gpu_editor_paint_metrics(user, builder, editor, windows_capture_text,
+                                          font->ascent + font->descent,
+                                          font->ascent + font->descent / 2 + 1);
 }
 
 static int capture_image(void *user, GpuBuilder *builder, const AppImage *image) {

@@ -7,7 +7,7 @@
     <meta name="description" content="CPython 3.13.5 · IANA 2026f · cases" />
     <link rel="canonical" href="https://ziran-lang.org/coverage/zoneinfo" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <title>zoneinfo coverage · Ziran</title>
+    <title>Local time resolution coverage · Ziran</title>
     <script src="../assets/header.js?v=454920813960"></script>
     <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
     <link rel="stylesheet" href="../assets/coverage.css?v=bed2cb050e1c" />
@@ -157,13 +157,13 @@
       <section>
         <div class="suite-overview">
           <div>
-            <h1>zoneinfo</h1>
+            <h1>Local time resolution</h1>
             <p><strong>18 / 18 passed</strong> · 0 failing · 0 untested</p>
             <p>
               The time module resolves local minutes using host zone data. Python
               zoneinfo supplies the reference instants for five zones, including gaps,
-              folds and non-hour offsets. These checks do not exercise a Python ZoneInfo
-              class in Ziran. Counts cover only these ZX behavior cases on Linux.
+              folds and non-hour offsets. The separate ZoneInfo class report tests the
+              Python API. Counts cover only these ZX behavior cases on Linux.
             </p>
             <nav class="report-links">
               <a href="/coverage#time">Dates &amp; time</a>
@@ -182,7 +182,7 @@
             aria-labelledby="zoneinfo-diagram-title"
           >
             <title id="zoneinfo-diagram-title">
-              zoneinfo · 18 passed, 0 failing, 0 untested
+              Local time resolution · 18 passed, 0 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle

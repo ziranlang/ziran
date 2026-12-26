@@ -147,13 +147,6 @@
     "limit": null
   },
   {
-    "module": "difflib",
-    "source": "python-difflib/difflib.c",
-    "package": "ziran/python-difflib",
-    "entry": "difflib",
-    "limit": null
-  },
-  {
     "module": "_string",
     "source": "python-string/formatter.c",
     "package": "ziran/python-string",
@@ -189,13 +182,6 @@
     "limit": null
   },
   {
-    "module": "_collections",
-    "source": "python-collections/collections.c",
-    "package": "ziran/python-collections",
-    "entry": "collections",
-    "limit": null
-  },
-  {
     "module": "_csv",
     "source": "python-csv/csv.c",
     "package": "ziran/python-csv",
@@ -224,13 +210,6 @@
     "limit": null
   },
   {
-    "module": "_operator",
-    "source": "python-itertools/operator.c",
-    "package": "ziran/python-itertools",
-    "entry": "operator",
-    "limit": null
-  },
-  {
     "module": "_pydatetime",
     "source": "python-datetime/datetime.c",
     "package": "ziran/python-datetime",
@@ -249,13 +228,6 @@
     "source": "python-struct/struct.c",
     "package": "ziran/python-struct",
     "entry": "struct",
-    "limit": null
-  },
-  {
-    "module": "operator",
-    "source": "python-itertools/operator.c",
-    "package": "ziran/python-itertools",
-    "entry": "operator",
     "limit": null
   },
   {
@@ -329,13 +301,6 @@
     "limit": null
   },
   {
-    "module": "collections",
-    "source": "python-collections/collections.c",
-    "package": "ziran/python-collections",
-    "entry": "collections",
-    "limit": null
-  },
-  {
     "module": "heapq",
     "source": "python-collections/heapq.c",
     "package": "ziran/python-collections",
@@ -354,6 +319,13 @@
     "source": "python-datetime/datetime.c",
     "package": "ziran/python-datetime",
     "entry": "datetime",
+    "limit": null
+  },
+  {
+    "module": "zoneinfo",
+    "source": "python-datetime/zoneinfo.c",
+    "package": "ziran/python-datetime",
+    "entry": "zoneinfo",
     "limit": null
   },
   {
@@ -494,6 +466,41 @@
     "source": "python-random/secrets.c",
     "package": "ziran/python-random",
     "entry": "secrets",
+    "limit": null
+  },
+  {
+    "module": "collections",
+    "source": "python-collections/collections.c",
+    "package": "ziran/python-collections",
+    "entry": "collections",
+    "limit": null
+  },
+  {
+    "module": "_collections",
+    "source": "python-collections/collections.c",
+    "package": "ziran/python-collections",
+    "entry": "collections",
+    "limit": null
+  },
+  {
+    "module": "operator",
+    "source": "python-itertools/operator.c",
+    "package": "ziran/python-itertools",
+    "entry": "operator",
+    "limit": null
+  },
+  {
+    "module": "_operator",
+    "source": "python-itertools/operator.c",
+    "package": "ziran/python-itertools",
+    "entry": "operator",
+    "limit": null
+  },
+  {
+    "module": "difflib",
+    "source": "python-difflib/difflib.c",
+    "package": "ziran/python-difflib",
+    "entry": "difflib",
     "limit": null
   },
   {

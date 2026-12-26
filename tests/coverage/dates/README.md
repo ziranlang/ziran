@@ -48,3 +48,15 @@ operation.
 Both setter probes pass an invalid clock ID. No system time is changed. The
 Python pthread probe checks invalid input. `modules/time/tests/posix.ts` also
 checks a live CPU clock for the calling thread at the provider boundary.
+
+`python3 tests/coverage/dates/web.py` replays 882 comparisons against the saved
+expectations on Linux and browser Wasm with a byte-identical ZX image. Use a
+short temporary directory for Chromium's Unix socket. The local-zone and sleep
+checks need separate host fixtures. `sh tests/coverage/dates/android.sh` checks
+all 3,652,059 dates in years 1–9999 in the native Gregorian core on the USB Moto
+e6 play. It removes its test executable and does not install an app.
+
+The separate `ZoneInfo` class inventory is checked against CPython's public
+class attributes, the constructor and `ZoneInfoNotFoundError`. The Linux run
+uses system TZif files and also tests a file-like input, gaps, folds and cache
+invalidation. It does not measure module-level search path management.

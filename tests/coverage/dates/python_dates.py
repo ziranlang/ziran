@@ -77,7 +77,7 @@ CASES["calendar_validation"] = [
     "calendar.TextCalendar.monthdayscalendar", "calendar.TextCalendar.yeardayscalendar",
     "calendar.TextCalendar.itermonthdays",
 ]
-for group in ("calendar_types", "time_extra"):
+for group in ("calendar_types", "time_extra", "zoneinfo_api"):
     CASES.update(json.loads((HERE / (group + ".json")).read_text()))
 
 
@@ -117,11 +117,14 @@ def main():
                 row["status"] = "fail"
     inventory = json.loads((HERE.parent / "python/inventory.json").read_text())
     names = {item["id"] for item in inventory["features"] if item["category"] in ("calendar", "time")}
+    from zoneinfo import ZoneInfo
+    names.update({"stdlib.zoneinfo.ZoneInfo", "stdlib.zoneinfo.ZoneInfoNotFoundError"})
+    names.update("stdlib.zoneinfo.ZoneInfo." + name for name in dir(ZoneInfo) if not name.startswith("_"))
     if results.keys() != names:
         raise SystemExit(f"Date case inventory mismatch: {sorted(names ^ results.keys())}")
     (HERE / "python-results.json").write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
     print(
-        f"{len(results)} Python time/calendar members compared with CPython across {len(CASES)} programs"
+        f"{len(results)} Python calendar, time and ZoneInfo members compared with CPython across {len(CASES)} programs"
     )
 
     if any(r["status"] != "pass" for r in results.values()):

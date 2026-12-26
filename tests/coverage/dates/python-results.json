@@ -1640,5 +1640,65 @@
       "time_extra"
     ],
     "status": "pass"
+  },
+  "stdlib.zoneinfo.ZoneInfo": {
+    "cases": [
+      "zoneinfo_api"
+    ],
+    "status": "pass"
+  },
+  "stdlib.zoneinfo.ZoneInfo.clear_cache": {
+    "cases": [
+      "zoneinfo_api"
+    ],
+    "status": "pass"
+  },
+  "stdlib.zoneinfo.ZoneInfo.dst": {
+    "cases": [
+      "zoneinfo_api"
+    ],
+    "status": "pass"
+  },
+  "stdlib.zoneinfo.ZoneInfo.from_file": {
+    "cases": [
+      "zoneinfo_api"
+    ],
+    "status": "pass"
+  },
+  "stdlib.zoneinfo.ZoneInfo.fromutc": {
+    "cases": [
+      "zoneinfo_api"
+    ],
+    "status": "pass"
+  },
+  "stdlib.zoneinfo.ZoneInfo.key": {
+    "cases": [
+      "zoneinfo_api"
+    ],
+    "status": "pass"
+  },
+  "stdlib.zoneinfo.ZoneInfo.no_cache": {
+    "cases": [
+      "zoneinfo_api"
+    ],
+    "status": "pass"
+  },
+  "stdlib.zoneinfo.ZoneInfo.tzname": {
+    "cases": [
+      "zoneinfo_api"
+    ],
+    "status": "pass"
+  },
+  "stdlib.zoneinfo.ZoneInfo.utcoffset": {
+    "cases": [
+      "zoneinfo_api"
+    ],
+    "status": "pass"
+  },
+  "stdlib.zoneinfo.ZoneInfoNotFoundError": {
+    "cases": [
+      "zoneinfo_api"
+    ],
+    "status": "pass"
   }
 }

@@ -81,12 +81,19 @@ INFO = {
         "CPython 3.13.5",
         "Linux clock readings, timezone names, UTC conversion, struct_time, parsing and formatting. Clock setters and pthread_getcpuclockid are compared on error paths only. The host supports CPU clock lookup for the current thread.",
     ),
-    "zoneinfo": (
-        "zoneinfo",
+    "python-zoneinfo": (
+        "ZoneInfo class",
         "Python",
         PY + "zoneinfo.html",
         "CPython 3.13.5",
-        "The time module resolves local minutes using host zone data. Python zoneinfo supplies the reference instants for five zones, including gaps, folds and non-hour offsets. These checks do not exercise a Python ZoneInfo class in Ziran.",
+        "Public ZoneInfo class members and ZoneInfoNotFoundError. Covers cache behavior, TZif streams, UTC conversion, ambiguous and missing local times on Linux with system zone files. Module search path and zone enumeration functions are outside this class inventory.",
+    ),
+    "zoneinfo": (
+        "Local time resolution",
+        "Python",
+        PY + "zoneinfo.html",
+        "CPython 3.13.5",
+        "The time module resolves local minutes using host zone data. Python zoneinfo supplies the reference instants for five zones, including gaps, folds and non-hour offsets. The separate ZoneInfo class report tests the Python API.",
     ),
     "js-date": (
         "Date",
@@ -196,6 +203,7 @@ INFO = {
 }
 PREFIXES = {
     "calendar": "stdlib.calendar.",
+    "python-zoneinfo": "stdlib.zoneinfo.",
     "python-time": "stdlib.time.",
     "js-date": "library/Date",
     "temporal": "library/Temporal",
@@ -292,6 +300,7 @@ def inventory(language, results):
         ]
     else:
         items = [x for x in items if x["category"] in ("calendar", "time")]
+        items.extend({"id": "stdlib." + name} for name in load("zoneinfo_api.json")["zoneinfo_api"])
     ids = {x["id"] for x in items}
     if len(items) != len(ids) or not results.keys() <= ids:
         raise ValueError(f"Unknown or duplicate {language} date members")
@@ -347,7 +356,7 @@ def panels():
         rows["lua-time"].append((name, item["status"], "Lua suite", ", ".join(item["cases"])))
     for key, entries in rows.items():
         title, tag, href, version, note = INFO[key]
-        if key == "zoneinfo":
+        if key in ("zoneinfo", "python-zoneinfo"):
             version += " · IANA " + data["tzdata"]
         if key in TOTALS:
             scope = version + " · cases"

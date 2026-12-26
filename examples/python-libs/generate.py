@@ -20,16 +20,29 @@ CALLBACKS = {}
 
 def inventory():
     parser = (ROOT / 'src/compiler/frontends/python/parser.c').read_text()
-    table = parser.split('static const char *stdlib_module(', 1)[1].split('for (size_t i', 1)[0]
+    table = parser.split('static const char *stdlib_module(const char *module) {', 1)[1].split('for (size_t i', 1)[0]
     entries = re.findall(r'\{"([^"\\]+)", "([^"\\]+)"\}', table)
+    # These package examples also exercise aliases resolved outside the table.
+    entries.extend((name, source) for name, source in (
+        ('collections', 'python-collections/collections.c'),
+        ('_collections', 'python-collections/collections.c'),
+        ('operator', 'python-itertools/operator.c'),
+        ('_operator', 'python-itertools/operator.c'),
+        ('difflib', 'python-difflib/difflib.c'),
+    ) if name not in dict(entries))
     entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c'), ('builtins.slices', 'python/slices.c'), ('builtins.descriptors', 'python/descriptors.c'), ('builtins.dictionary', 'python/dictionary.c'), ('builtins.floats', 'python/floats.c'), ('builtins.system', 'python/system.c')])
     entries.append(('builtins.string_methods', 'python/string_methods.c'))
+    # Some SDK entries already have six-language examples in module-libraries.
+    shared = {(row['package'], row['entry'], row['source']) for row in
+              json.loads((HERE.parent / 'module-libraries/inventory.json').read_text())}
     result = []
     for name, source in entries:
         package = json.loads((ROOT / 'modules' / source.split('/')[0] / 'zx-package.json').read_text())
         matches = [key for key, val in package['entries'].items() if val.get('source') == source.split('/', 1)[1] and val.get('kind') == 'library']
         if len(matches) != 1:
             raise ValueError(f'{name}: missing or ambiguous manifest entry {matches}')
+        if (package['name'], matches[0], source) in shared:
+            continue
         if Path(source).name not in CASES:
             raise ValueError(f'Add real operations for new import {name}: {source}')
         result.append(dict(module=name, source=source, package=package['name'], entry=matches[0], limit=LIMITS.get(name)))
@@ -37,7 +50,8 @@ def inventory():
     for directory in {source.split('/')[0] for source in sources}:
         package = json.loads((ROOT / 'modules' / directory / 'zx-package.json').read_text())
         missing = [key for key, value in package['entries'].items()
-                   if value.get('kind') == 'library' and directory + '/' + value['source'] not in sources]
+                   if value.get('kind') == 'library' and directory + '/' + value['source'] not in sources
+                   and (package['name'], key, directory + '/' + value['source']) not in shared]
         if missing:
             raise ValueError(f'Uninventoried SDK entries in {directory}: {missing}')
     return result

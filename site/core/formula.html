@@ -844,7 +844,7 @@ static inline double formula_decimal_value(const FormulaDecimal *decimal);</code
   FORMULA_ERROR,
   FORMULA_MATRIX,
   FORMULA_REFERENCE,
-  
+
   FORMULA_MISSING
 } FormulaKind;
 typedef enum {
@@ -856,9 +856,9 @@ typedef enum {
   FORMULA_ERROR_NAME,
   FORMULA_ERROR_NUMBER,
   FORMULA_ERROR_MISSING,
-  
+
   FORMULA_ERROR_UNSUPPORTED,
-  
+
   FORMULA_ERROR_CIRCULAR,
   FORMULA_ERROR_MEMORY,
   FORMULA_ERROR_COUNT
@@ -866,7 +866,7 @@ typedef enum {
 typedef struct {
   uint8_t kind;
   uint8_t error;
-  
+
   uint32_t length;
 
   union {
@@ -884,7 +884,7 @@ typedef struct {
 typedef struct {
   FormulaBlock *top;
   size_t total;
-  
+
   bool unsupported;
 } FormulaArena;
 typedef struct {
@@ -896,7 +896,7 @@ enum {
   FORMULA_FIXED_COLUMN = 2,
   FORMULA_FIXED_LAST_ROW = 4,
   FORMULA_FIXED_LAST_COLUMN = 8,
-  
+
   FORMULA_ONE_CELL = 16,
   FORMULA_WHOLE_ROWS = 32,
   FORMULA_WHOLE_COLUMNS = 64
@@ -926,25 +926,25 @@ typedef enum {
 } FormulaTokenKind;
 typedef struct {
   uint8_t kind;
-  
+
   uint8_t mark;
   uint32_t start, end;
-  
+
   int32_t reference;
 } FormulaToken;
 typedef struct {
-  
+
   const char *text;
   uint32_t length;
   int32_t token_count, reference_count, node_count, root;
   const FormulaToken *tokens;
   const FormulaReference *references;
   const FormulaNode *nodes;
-  
+
   const char *strings;
-  
+
   bool changing;
-  
+
   bool incomplete;
 } FormulaTree;
 typedef struct {
@@ -954,29 +954,29 @@ typedef struct {
   bool unlocked;
   bool hidden_row;
   bool subtotal;
-  
+
   double width;
 } FormulaCellInfo;
 typedef struct {
   void *state;
-  
+
   FormulaValue (*cell)(void *state, int32_t sheet, int32_t row, int32_t column);
-  
+
   void (*each)(void *state, int32_t sheet, const FormulaArea *area, FormulaVisit visit,
                void *visitor);
-  
+
   void (*extent)(void *state, int32_t *rows, int32_t *columns);
-  
+
   int32_t (*find_sheet)(void *state, const char *name, uint32_t length);
   const char *(*sheet_name)(void *state, int32_t sheet);
   int32_t (*sheet_count)(void *state);
-  
+
   const FormulaTree *(*find_name)(void *state, int32_t sheet, const char *name,
                                   uint32_t length, int32_t *row, int32_t *column,
                                   int32_t *home);
   bool (*describe)(void *state, int32_t sheet, int32_t row, int32_t column,
                    FormulaCellInfo *info);
-  
+
   double (*now)(void *state);
   double (*zone)(void *state, double serial);
   double (*random)(void *state);
@@ -985,11 +985,11 @@ typedef struct FormulaContext {
   const FormulaHost *host;
   FormulaArena *arena;
   const FormulaTree *tree;
-  
+
   int32_t sheet, row, column;
-  
+
   int32_t row_shift, column_shift;
-  
+
   bool array;
   bool from_1904;
   int depth;
@@ -998,7 +998,7 @@ typedef struct {
   const char *name;
   const char *signature;
   FormulaRun run;
-  
+
   const char *format;
   bool changing;
 } FormulaFunction;
@@ -1021,7 +1021,7 @@ typedef struct {
   FormulaArena *arena;
   char *text;
   size_t length, capacity;
-  
+
   bool failed;
 } FormulaText;
 typedef struct {

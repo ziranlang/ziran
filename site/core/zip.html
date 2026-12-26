@@ -703,14 +703,14 @@ ZIRAN_ZIP_API uint32_t ziran_zip_crc32(uint32_t crc, const unsigned char *bytes,
   int directory;
 } ZiranZipEntry;
 typedef struct {
-  
+
   const unsigned char *bytes;
   size_t length;
   ZiranZipEntry *entries;
   size_t count;
   uint32_t limit;
   char error[192];
-  
+
   ZiranZipRead read;
   void *state;
 } ZiranZipArchive;</code></pre>
@@ -745,10 +745,10 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
   size_t length, room, directory_length, directory_room;
   uint32_t count;
   int failed;
-  
+
   ZiranZipWrite write;
   void *state;
-  
+
   size_t rest;
   uint32_t announced, crc;
 } ZiranZipBuild;</code></pre>

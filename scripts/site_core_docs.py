@@ -128,6 +128,7 @@ NOTES = {
     'text/fit': 'Match candidate sizes to measured heights and choose a fit under the supplied maximum height.',
     'text/format': 'Fill one or two %d placeholders with numbers in argument order.',
     'text/html_format': 'Parse an HTML fragment into neutral element and text nodes with attributes and children. The HTML tokenizer decodes character references. Parsing is inert; the caller chooses which elements, attributes and URLs to render or execute.',
+    'ip/wire': 'Build single DNS, mDNS, DoH, NTP, STUN, TURN, MQTT, SSH, SFTP and mail messages. Wire.answer decodes an indexed A, AAAA, PTR or CNAME answer. Connections and authentication belong to the caller.',
     'ip/ip': 'Ip.address and Ip.network return canonical text or null for invalid literals. Ip.contains rejects malformed input and differing IP families. No DNS lookup is performed.',
     'tcpip/tcpip': 'Start lwIP with local IPv4 and IPv6 addresses. Bind UDP or listen and connect with TCP. Poll elapsed milliseconds and exchange raw packets through inputPacket and outputPacket. Negative status means failure. Receive returns hex, an empty string while idle or error for a closed or invalid stream.',
     'text/markdown_format': 'Parse a document or inline text into neutral nodes with kind, source text, attributes and children. renderHtml consumes the document. Select gfm explicitly for tables, task lists and strikethrough. See the data formats guide for the relationship to Marked compatibility.',

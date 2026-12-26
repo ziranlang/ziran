@@ -535,26 +535,26 @@ typedef struct {
   int buffer;
   size_t offset;
   size_t length;
-  
+
   size_t stride;
 } ZxGltfView;
 typedef struct {
-  
+
   int view;
   size_t offset;
   ZxGltfComponent component;
   int normalized;
-  
+
   int width;
   size_t count;
-  
+
   size_t stride;
 } ZxGltfAccessor;
 typedef struct {
   int attributes[ZX_GLTF_ATTRIBUTE_COUNT];
 } ZxGltfTarget;
 typedef struct {
-  
+
   int attributes[ZX_GLTF_ATTRIBUTE_COUNT];
   int indices;
   int material;
@@ -565,7 +565,7 @@ typedef struct {
   char name[ZX_GLTF_NAME_MAX];
   int primitive_first;
   int primitive_count;
-  
+
   int weight_first;
 } ZxGltfMesh;
 typedef struct {
@@ -583,7 +583,7 @@ typedef struct {
   int sampler;
 } ZxGltfTexture;
 typedef struct {
-  
+
   const unsigned char *data;
   size_t length;
   char mime[32];
@@ -604,14 +604,14 @@ typedef struct {
   float translation[3];
   float rotation[4];
   float scale[3];
-  
+
   int has_matrix;
   float matrix[16];
 } ZxGltfNode;
 typedef struct {
   int joint_first;
   int joint_count;
-  
+
   int inverse_bind;
   int skeleton;
 } ZxGltfSkin;
@@ -626,7 +626,7 @@ typedef struct {
 } ZxGltfMorphBind;
 typedef struct {
   ZxGltfVrmVersion version;
-  
+
   int bones[ZX_GLTF_BONE_COUNT];
   char title[ZX_GLTF_NAME_MAX];
   char author[ZX_GLTF_NAME_MAX];
@@ -674,12 +674,12 @@ const char *zx_gltf_bone_name(ZxGltfBone bone);</code></pre>
 typedef struct {
   JsonType type;
   double number;
-  
+
   size_t text;
   size_t length;
   size_t key;
   size_t key_length;
-  
+
   int first;
   int next;
   int count;

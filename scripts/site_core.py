@@ -114,7 +114,7 @@ def parse_c_header(source):
                         if depth == 0:
                             end = cleaned.find(';', j)
                             if end != -1:
-                                block = cleaned[start:end + 1].strip()
+                                block = '\n'.join(line.rstrip() for line in cleaned[start:end + 1].strip().splitlines())
                                 if len(block) <= 1400 and block.count('\n') <= 32:
                                     types.append(block)
                                     if 'enum' in m.group(1) and any(

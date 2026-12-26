@@ -734,22 +734,22 @@ enum {
   WORKBOOK_VERTICAL_DISTRIBUTED = 16
 };
 typedef struct {
-  
+
   const char *format;
   const char *font;
   double size;
   uint32_t ink, fill, pattern_color;
   bool has_ink, has_fill;
   bool bold, italic, strike, wrap, shrink;
-  
+
   bool unlocked, hidden;
   uint8_t underline, pattern;
-  
+
   int8_t script;
   uint8_t align, vertical;
   int16_t indent, rotation;
   WorkbookBorder borders[WORKBOOK_BORDERS];
-  
+
   const char *rules;
 } WorkbookLook;
 enum {
@@ -763,9 +763,9 @@ typedef struct {
   int kind;
   WorkbookArea area;
   double value;
-  
+
   const char *label, *source;
-  
+
   const char *element;
 } WorkbookObject;
 typedef enum {
@@ -784,14 +784,14 @@ enum { CHART_PLAIN, CHART_STACKED, CHART_PERCENT };
 enum { CHART_NO_LEGEND, CHART_TOP, CHART_BOTTOM, CHART_LEFT, CHART_RIGHT };
 enum { CHART_PLOTS = 16, CHART_SERIES = 1024, CHART_VALUES = 65536 };
 typedef struct {
-  
+
   int32_t index;
   uint32_t color;
 } WorkbookPoint;
 typedef struct {
   const char *name, *labels, *x, *values, *sizes;
   uint32_t color;
-  
+
   bool line, markers, smooth, show_values, trend;
   double width;
   WorkbookPoint *points;
@@ -800,14 +800,14 @@ typedef struct {
 typedef struct {
   WorkbookChartKind kind;
   uint8_t grouping;
-  
+
   bool second;
-  
+
   bool varied;
   bool filled;
-  
+
   double gap, overlap;
-  
+
   double hole, angle;
   WorkbookSeries *series;
   int32_t count, room;
@@ -815,16 +815,16 @@ typedef struct {
 typedef struct {
   bool present;
   const char *title;
-  
+
   const char *format;
-  
+
   double minimum, maximum, step;
   bool logarithmic, reversed, hidden, grid;
 } WorkbookAxis;
 typedef struct {
   const char *title;
   uint8_t legend;
-  
+
   WorkbookAxis axes[4];
   WorkbookPlot plots[CHART_PLOTS];
   int32_t count;

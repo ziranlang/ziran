@@ -980,7 +980,7 @@ static const char *zx_json_scan_code(ZxJsonCode code);</code></pre>
           <div class="entry-body">
             <h4>C types &amp; enums</h4>
             <pre><code class="language-c">typedef struct {
-  unsigned char *bytes; 
+  unsigned char *bytes;
   size_t length;
   int form;
 } ZxJsonBytes;
@@ -1036,7 +1036,7 @@ static zx_value zx_json_decode_string(zx_value text, double start, double end);<
             <h4>C types &amp; enums</h4>
             <pre><code class="language-c">typedef struct {
   int allow_controls;
-  int retain_source; 
+  int retain_source;
   zx_value on_number;
   zx_value on_object;
   zx_value literal_names;
@@ -1057,10 +1057,10 @@ typedef struct {
 } ZxJsonReadFrame;
 enum { ZX_JSON_NAMES = 64, ZX_JSON_NAME_ROOM = 40 };
 typedef struct {
-  size_t length; 
-  int next;      
-  int read;      
-  int inherited; 
+  size_t length;
+  int next;
+  int read;
+  int inherited;
   unsigned char bytes[ZX_JSON_NAME_ROOM];
 } ZxJsonName;
 typedef struct {
@@ -1069,8 +1069,8 @@ typedef struct {
   ZxJsonReadOptions *options;
   int form;
   size_t at;
-  ZxJsonCode code; 
-  int unsettled;   
+  ZxJsonCode code;
+  int unsettled;
 } ZxJsonReader;
 typedef struct {
   zx_value text;
@@ -1129,10 +1129,10 @@ static ZxJsonRead zx_json_read(zx_value text, ZxJsonReadOptions *options);</code
   ZX_TREE_BLOCK = 4096
 };
 typedef struct {
-  const unsigned char *in; 
+  const unsigned char *in;
   unsigned char *out;
   uint32_t at, used, room;
-  int owned; 
+  int owned;
 } ZxJsonTree;</code></pre>
             <h4>C functions</h4>
             <pre><code class="language-c">static int zx_json_tree_room(ZxJsonTree *t, uint32_t size);

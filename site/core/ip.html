@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Parse and format IPv4 and IPv6 addresses and check CIDR membership."
+      content="Parse and format IPv4 and IPv6 addresses and check CIDR membership. Encode network messages and decode DNS answers."
     />
     <link rel="canonical" href="https://ziran-lang.org/core/ip" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
@@ -104,25 +104,26 @@
           </div>
           <h1>ip</h1>
           <p class="lead">
-            Parse and format IPv4 and IPv6 addresses and check CIDR membership.
+            Parse and format IPv4 and IPv6 addresses and check CIDR membership. Encode
+            network messages and decode DNS answers.
           </p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#headers">C99 headers (1)</a><a href="#consumers">Used by (0)</a>
+            ><a href="#headers">C99 headers (2)</a><a href="#consumers">Used by (0)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · f83b87433</p>
+          <p class="eyebrow">C99 module · 6c7daa6fc</p>
           <a
-            href="https://git.waozi.xyz/ziran/ip/src/commit/f83b87433798b0fed323556b40bb964c5439fd3b/ip.h"
+            href="https://git.waozi.xyz/ziran/ip/src/commit/6c7daa6fc099ea7e0e1b0e128394288e67538169/ip.h"
             >ip.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/ip/src/commit/f83b87433798b0fed323556b40bb964c5439fd3b/zx-package.json"
+            href="https://git.waozi.xyz/ziran/ip/src/commit/6c7daa6fc099ea7e0e1b0e128394288e67538169/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/ip/commit/f83b87433798b0fed323556b40bb964c5439fd3b"
+            href="https://git.waozi.xyz/ziran/ip/commit/6c7daa6fc099ea7e0e1b0e128394288e67538169"
             >Pinned commit ↗</a
           >
         </div>
@@ -367,7 +368,15 @@ public class Main {
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">1 entry · 1 exports · 0 types</span>
+          <span class="muted">2 entries · 2 exports · 0 types</span>
+        </div>
+        <div class="api-toolbar">
+          <input
+            type="search"
+            id="api-filter"
+            placeholder="Filter entries or symbols…"
+            aria-label="Filter API entries"
+          /><button type="button" id="api-toggle">Expand all</button>
         </div>
         <details
           class="entry"
@@ -397,7 +406,7 @@ public class Main {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ip/src/commit/f83b87433798b0fed323556b40bb964c5439fd3b/ip.c"
+                href="https://git.waozi.xyz/ziran/ip/src/commit/6c7daa6fc099ea7e0e1b0e128394288e67538169/ip.c"
                 >Source · ip.c ↗</a
               >
               <div class="tags">
@@ -430,6 +439,67 @@ public class Main {
             </div>
           </div>
         </details>
+        <details
+          class="entry"
+          id="api-wire"
+          data-api-search="ip/wire wire build single dns, mdns, doh, ntp, stun, turn, mqtt, ssh, sftp and mail messages. wire.answer decodes an indexed a, aaaa, ptr or cname answer. connections and authentication belong to the caller."
+          open
+        >
+          <summary>
+            <div class="entry-title">
+              <code>ip/wire</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">Wire</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Build single DNS, mDNS, DoH, NTP, STUN, TURN, MQTT, SSH, SFTP and mail
+              messages. Wire.answer decodes an indexed A, AAAA, PTR or CNAME answer.
+              Connections and authentication belong to the caller.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">Wire: { dns: (arg0: string, arg1: number, arg2: number) =&gt; string | null; mdns: (arg0: string, arg1: number) =&gt; string | null; doh: (arg0: string, arg1: number) =&gt; string | null; answer: (arg0: string, arg1: number, arg2: number) =&gt; string | null; mqtt: (arg0: string, arg1: string, arg2: boolean) =&gt; string | null; ntp: (arg0: string) =&gt; string | null; stun: (arg0: string) =&gt; string | null; turn: (arg0: string) =&gt; string | null; ssh: (arg0: string) =&gt; string | null; sftp: (arg0: number) =&gt; string | null; smtp: (arg0: string) =&gt; string | null; pop3: (arg0: string) =&gt; string | null; imap: (arg0: string) =&gt; string | null; }</code></pre>
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/ip/src/commit/6c7daa6fc099ea7e0e1b0e128394288e67538169/wire.c"
+                >Source · wire.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ip_wire/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ip_wire/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ip_wire/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ip_wire/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ip_wire/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ip_wire/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
+          </div>
+        </details>
       </section>
       <section id="headers" class="reference">
         <div class="section-head">
@@ -437,7 +507,7 @@ public class Main {
             <p class="eyebrow">Native C99 interface</p>
             <h2>C99 headers</h2>
           </div>
-          <span class="muted">1 public header</span>
+          <span class="muted">2 public headers</span>
         </div>
         <details class="entry header-entry" id="header-ip-h">
           <summary>
@@ -462,8 +532,46 @@ static inline int ip_network(const char *s, int n, ZiranIp *ip);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ip/src/commit/f83b87433798b0fed323556b40bb964c5439fd3b/ip.h"
+                href="https://git.waozi.xyz/ziran/ip/src/commit/6c7daa6fc099ea7e0e1b0e128394288e67538169/ip.h"
                 >Header · ip.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-wire-h">
+          <summary>
+            <div class="entry-title">
+              <code>wire.h</code><span class="entry-count">15 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;wire.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  unsigned char data[WIRE_LIMIT];
+  int n;
+} WirePacket;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline void wire_byte(WirePacket *p, int b);
+static inline void wire_short(WirePacket *p, int v);
+static inline int wire_u16(const unsigned char *b);
+static inline void wire_text(WirePacket *p, const char *s);
+static inline int wire_hex_digit(int c);
+static inline void wire_hex(WirePacket *p, const char *s);
+static inline int wire_dns(WirePacket *p, const char *host, int type, int id, int multicast);
+static inline int wire_doh(const WirePacket *p, char *out, int cap);
+static inline int wire_name(const unsigned char *b, int size, int at, char *out);
+static inline int wire_answer(const WirePacket *p, int id, int index, char out[256]);
+static inline int wire_ntp(WirePacket *p, const char *timestamp);
+static inline int wire_stun(WirePacket *p, const char *transaction, int allocate);
+static inline int wire_mqtt(WirePacket *p, const char *topic, const char *hex, int retain);
+static inline int wire_line(WirePacket *p, const char *prefix, const char *s, int max, int token);
+static inline int wire_sftp(WirePacket *p, int version);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/ip/src/commit/6c7daa6fc099ea7e0e1b0e128394288e67538169/wire.h"
+                >Header · wire.h ↗</a
               >
             </div>
           </div>

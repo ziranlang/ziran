@@ -418,3 +418,62 @@ const info = group("TypeInfo", tree + "var info=r.getSchemaTypeInfo();");
 info("getTypeName()", "info.getTypeName()==null");
 info("getTypeNamespace()", "info.getTypeNamespace()==null");
 info("isDerivedFrom(String,String,int)", 'info.isDerivedFrom("urn:u","item",0)');
+
+const traversal = "org.w3c.dom.traversal.";
+const branches =
+  tree +
+  'var z=d.createElement("tail");r.appendChild(d.createComment("between"));r.appendChild(z);var u=d.createTextNode("xyz");z.appendChild(u);';
+const walk = branches + `var tr=(${traversal}DocumentTraversal)d;`;
+const traversalCase = group(traversal + "DocumentTraversal", walk);
+for (const kind of ["NodeIterator", "TreeWalker"]) {
+  const iterator = kind === "NodeIterator";
+  const create = `tr.create${kind}(r,1,null,false)`;
+  traversalCase(
+    `create${kind}(Node,int,${traversal}NodeFilter,boolean)`,
+    create + ".getRoot()==r"
+  );
+  const cursor = group(traversal + kind, walk + `var w=${create};`);
+  cursor("getRoot()", "w.getRoot()==r");
+  cursor("getFilter()", "w.getFilter()==null");
+  cursor("getWhatToShow()", "w.getWhatToShow()");
+  cursor("getExpandEntityReferences()", "w.getExpandEntityReferences()");
+  if (iterator) {
+    cursor(
+      "nextNode()",
+      "w.nextNode()==z",
+      "w.nextNode();w.nextNode();r.removeChild(a);"
+    );
+    cursor(
+      "previousNode()",
+      "w.previousNode()==a && w.previousNode()==r",
+      "w.nextNode();w.nextNode();"
+    );
+    cursor(
+      "detach()",
+      "failed",
+      "w.detach();boolean failed=false;try{w.nextNode();}catch(Exception e){failed=true;}"
+    );
+  } else {
+    cursor("firstChild()", "w.firstChild()==a");
+    cursor("lastChild()", "w.lastChild()==z");
+    cursor("nextSibling()", "w.nextSibling()==z", "w.firstChild();");
+    cursor("previousSibling()", "w.previousSibling()==a", "w.lastChild();");
+    cursor("parentNode()", "w.parentNode()==r", "w.firstChild();");
+    cursor(
+      "getCurrentNode()",
+      "w.getCurrentNode()==z",
+      "w.lastChild();w.nextSibling();"
+    );
+    cursor("setCurrentNode(Node)", "w.nextSibling()==z", "w.setCurrentNode(a);");
+    cursor(
+      "nextNode()",
+      "texts.nextNode()==u",
+      "var texts=tr.createTreeWalker(r,4,null,true);texts.nextNode();"
+    );
+    cursor(
+      "previousNode()",
+      "all.previousNode()==t",
+      "var all=tr.createTreeWalker(r,5,null,true);all.setCurrentNode(z);"
+    );
+  }
+}

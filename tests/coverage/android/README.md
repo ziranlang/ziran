@@ -61,3 +61,17 @@ Scanner cross-validation used before trusting these numbers:
 `--refresh-pin` recomputes the hash and reference counts from the installed
 jar after an explicit platform bump in `pin.json`; it refuses to pin a jar
 that fails decode validation.
+
+## Bluetooth and Sleep
+
+Run `node tests/coverage/android/behavior.ts --bluetooth --report "$TMPDIR/bluetooth.json"`
+for a separate `android-bluetooth` report. The denominator includes every pinned
+`android.bluetooth` type and member, including subpackages. Only individually
+verified constants earn API credit.
+
+`BleHeartRate.java` exercises [Heart Rate Service 1.0, §3.1.1](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/HRS_v1.0/out/en/index-en.html)
+notifications with the same packet conventions as Sleep. The JVM and three ZX
+paths must agree with explicit BPM and RR values for narrow and wide readings,
+optional energy, multiple intervals, and rejected packets. Sleep excludes lost
+contact, reserved flags and readings outside 1–300 BPM. These protocol cases
+are reported separately and do not test radio access, scanning or GATT callbacks.

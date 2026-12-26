@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Measure Android Bluetooth constant coverage separately and check BLE heart rate packets across ZX, portable and native runtimes.
 - Compile Kotlin programs and scripts to ZX with delegation, generics, constructors and exception handling. Compare their behavior with Kotlin/JVM in the [grammar report](https://ziran-lang.org/coverage/kotlin).
 - Views can check `bounds(id).scrollEdgeActive` before starting background work during overscroll.
 - HTML pages can measure selected text with Range and locate the caret with `document.caretPositionFromPoint()`. They receive `visibilitychange` and update `document.hidden` when their Linux window hides or returns. Page scripts receive window resize events and media query changes when a viewport changes size.

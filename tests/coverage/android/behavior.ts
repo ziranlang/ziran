@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth]"
   );
 }
 const limit = args.includes("--limit")
@@ -52,8 +52,20 @@ type Row = {
 try {
   const inventory = path.join(directory, "inventory.json");
   run("python3", ["tests/coverage/android/constants.py", "--inventory", inventory]);
-  const { pin, jar, rows }: { pin: Record<string, any>; jar: string; rows: Row[] } =
-    JSON.parse(fs.readFileSync(inventory, "utf8"));
+  const {
+    pin,
+    jar,
+    rows: inventoryRows
+  }: { pin: Record<string, any>; jar: string; rows: Row[] } = JSON.parse(
+    fs.readFileSync(inventory, "utf8")
+  );
+  const bluetooth = args.includes("--bluetooth");
+  const rows = bluetooth
+    ? inventoryRows.filter((row) => row.name.startsWith("android.bluetooth."))
+    : inventoryRows;
+  if (!rows.length) {
+    throw Error("Empty Android inventory");
+  }
   const candidates = rows
     .filter((row) => row.type)
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -174,6 +186,42 @@ try {
   for (let start = 0; start < candidates.length; start += 160) {
     measure(candidates.slice(start, start + 160));
   }
+  let heartRate;
+  if (bluetooth) {
+    const file = path.join(root, "tests/coverage/android/BleHeartRate.java");
+    const expected =
+      [
+        "260/1024/960/1088",
+        "60/1024",
+        "60",
+        "60",
+        "255",
+        "256",
+        ...Array(12).fill("invalid")
+      ].join("\n") + "\n";
+    run("javac", ["--release", "21", "-d", classes, file]);
+    const reference = run("java", ["-cp", classes, "BleHeartRate"]);
+    if (reference !== expected) {
+      throw Error(`Unexpected JVM measurements: ${reference}`);
+    }
+    references.push(reference);
+    run(compiler, ["source", file, "-o", image]);
+    for (const [backend, output] of Object.entries({
+      zx: run(runner, [image]),
+      portable: run(process.execPath, [worker, image]),
+      native: run(native(image), [])
+    })) {
+      if (output !== reference) {
+        throw Error(`${backend} BLE measurements: ${output}`);
+      }
+    }
+    heartRate = {
+      characteristic: "0x2A37",
+      cases: expected.trim().split("\n").length,
+      sha256: createHash("sha256").update(fs.readFileSync(file)).digest("hex")
+    };
+    console.log(`BLE Heart Rate Measurement: ${heartRate.cases} cases passed`);
+  }
   const measurement = finish(references);
   const results = rows.map((row) => ({
     id: row.id,
@@ -186,7 +234,8 @@ try {
   const verified = results.filter((row) => row.status === "pass").length;
   const failed = results.filter((row) => row.status === "fail").length;
   const report = {
-    name: "android",
+    name: bluetooth ? "android-bluetooth" : "android",
+    heartRate,
     version: `Android ${pin.android_version} · API ${pin.api_level}`,
     pin,
     total: rows.length,

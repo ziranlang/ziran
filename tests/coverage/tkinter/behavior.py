@@ -99,7 +99,12 @@ def common(root, w, kind):
     check('selection_get', w.selection_get())
     check('selection_own', w.selection_own_get() == w)
     check('selection_own_get', w.selection_own_get() == w)
-    if kind not in ('Entry', 'Listbox'):
+    if kind == 'Spinbox':
+        w.insert(0, 'abc')
+        w.tk.call(str(w), 'selection', 'range', 0, 2)
+        w.selection_clear()
+        check('selection_clear', w.tk.call(str(w), 'selection', 'present'))
+    elif kind not in ('Entry', 'Listbox'):
         w.selection_clear()
         check('selection_clear', w.selection_own_get() is None)
     root.selection_clear()
@@ -251,7 +256,7 @@ def common(root, w, kind):
         check('bbox', w.bbox('all'))
     elif kind == 'Text':
         check('bbox', w.bbox('1.0'))
-    elif kind in ('Entry', 'Listbox'):
+    elif kind in ('Entry', 'Listbox', 'Spinbox'):
         w.insert(0, 'hi')
         check('bbox', w.bbox(0))
     else:
@@ -283,8 +288,17 @@ def common(root, w, kind):
         check('pack_configure', w.pack_info()['side'])
         check('pack_info', w.pack_info()['side'])
         check('info', w.info()['side'])
-    w.forget()
-    check('forget', w.winfo_manager())
+    if kind == 'PanedWindow':
+        pane = tk.Frame(w)
+        w.add(pane)
+        before = len(w.panes())
+        w.forget(pane)
+        check('forget', (before, len(w.panes())))
+        pane.destroy()
+        w.pack_forget()
+    else:
+        w.forget()
+        check('forget', w.winfo_manager())
     if kind != 'Menu':
         w.grid(row=2, column=1)
         check('grid', w.winfo_manager())
@@ -320,6 +334,15 @@ def widgets():
         w = factory(root)
         print(name, w.winfo_class())
         common(root, w, name)
+    # The constructors themselves are covered in exports(). Exercise the
+    # methods on each concrete widget, including overrides such as pane removal.
+    for name, factory in [('LabelFrame', tk.LabelFrame), ('Menubutton', tk.Menubutton),
+                          ('Message', tk.Message), ('Scrollbar', tk.Scrollbar),
+                          ('PanedWindow', tk.PanedWindow), ('Spinbox', tk.Spinbox)]:
+        common(root, factory(root), name)
+    common(root, tk.Widget(root, 'frame'), 'Widget')
+    choice = tk.StringVar(root, 'A')
+    common(root, tk.OptionMenu(root, choice, 'A', 'B'), 'OptionMenu')
     root.destroy()
     print('Tk.destroy', root.tk.call('info', 'commands', '.'))
 

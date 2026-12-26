@@ -676,6 +676,11 @@ static int run_timers(ZxRuntime *r) {
 #ifndef ZX_NO_ASYNC
     zx_async_step(r, ZX_FRAME_TASK_LIMIT);
 #endif
+    /* Finish the callback and its microtasks, then let a queued touch run
+     * before another timer. Due timers keep the next frame scheduled. */
+    if (zx_ui_input_waiting && zx_ui_input_waiting()) {
+      break;
+    }
   }
   return ran;
 }

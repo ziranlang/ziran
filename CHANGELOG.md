@@ -44,7 +44,7 @@
 - `onFrame` can request a repaint without rebuilding the layout. Static 3D content redraws less often.
 - Native pages support more DOM events, workers, stylesheets and media queries.
 - JavaScript supports variable-length regex lookbehind, typed array spreads and more standard error cases.
-- TypeScript narrows overloads more accurately and handles assignments through callbacks and loops. TypeScript programs with top-level `await` can import C modules that use JSON.
+- TypeScript narrows overloads more accurately and handles assignments through callbacks, loops, computed descriptors and Proxy traps. TypeScript programs with top-level `await` can import C modules that use JSON.
 - Native string, array, dictionary and repeated function operations are faster.
 - Python adds more numeric, collection and string methods. Lua coroutines work again on the web.
 - Native C calls through functions, pointers and sorting callbacks run faster.

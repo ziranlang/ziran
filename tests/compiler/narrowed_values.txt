@@ -262,3 +262,10 @@ let x: number | null = c ? 1 : null; for (;;) { if (x !== null) break; x = 2; } 
 const y: { a: number | null } = { a: c ? 1 : null }; let x: number | null = null; while (x === null || y.a === null) { x = 3; y.a = 4; } run(() => { x = null; y.a = null; }); return [x === null, y.a === null, x + y.a];
 function* g() { let v: number | string = "a"; v = 1; run(() => { v = "x"; }); yield v + 1; } return [...g()];
 class A { #v: number | string = "a"; f() { let obj: A = this; obj.#v = 1; run(() => { obj = new A(); }); return obj.#v + 1; } } return new A().f();
+# Dynamic descriptor keys and Proxy traps.
+const key = c ? "v" : "w"; const o = {} as { v: number | string }; let n = 0; Object.defineProperty(o, key, { get() { return n++ % 2 ? "s" : 1; } }); if (typeof o.v === "number") { return [o.v + 1]; } return [];
+const key = c ? "v" : "w"; let x: number | string = 1; const o = { v: 0 }; Object.defineProperties(o, { [key]: { set(value: number) { x = "s"; } } }); x = 1; o.v = 2; return [x + 1];
+let n = 0; const o = new Proxy({ v: 1 as number | string }, { get() { return n++ % 2 ? "s" : 1; } }); if (typeof o.v === "number") { return [o.v + 1]; } return [];
+let x: number | string = 1; const o = new Proxy({ v: 0 }, { set() { x = "s"; return true; } }); x = 1; o.v = 2; return [x + 1];
+let x: number | string = 1; const handler = { get() { x = "s"; return 3; } }; const o = new Proxy({ v: 0 }, handler); x = 1; const p = { ...o }; return [p.v, x + 1];
+let n = 0; const o = Proxy.revocable({ v: 1 as number | string }, { get() { return n++ % 2 ? "s" : 1; } }).proxy; if (typeof o.v === "number") { return [o.v + 1]; } return [];

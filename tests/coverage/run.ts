@@ -113,7 +113,25 @@ const pyLibSuites = [
   "argparse",
   "tkinter"
 ] as const;
+const readerRunners: Record<string, string> = {
+  txt: "txt/run.py",
+  pdf: "pdf/run.py",
+  docx: "standards/ooxml_readers.py",
+  pptx: "standards/ooxml_readers.py",
+  odt: "standards/odf_readers.py",
+  odp: "standards/odf_readers.py"
+};
+const documentSuites = [
+  ...Object.keys(readerRunners),
+  "commonmark",
+  "gfm",
+  "csv",
+  "tsv",
+  "ods",
+  "xlsx"
+];
 const formatSuites = [
+  ...Object.keys(readerRunners),
   "compression",
   "commonmark",
   "gfm",
@@ -151,8 +169,10 @@ const suiteNames = [
   ...pyLibSuites
 ];
 const uiSuites = ["react", "react-native", "mui", "x-charts", "cui", "css"];
-if (![...suiteNames, "formats", "ui", "all", "publish"].includes(selected)) {
-  throw Error(`Use ${suiteNames.join(", ")}, formats, ui, all or publish`);
+if (
+  ![...suiteNames, "formats", "documents", "ui", "all", "publish"].includes(selected)
+) {
+  throw Error(`Use ${suiteNames.join(", ")}, formats, documents, ui, all or publish`);
 }
 let output: string | undefined;
 let formatInventoryOnly = false;
@@ -164,7 +184,9 @@ for (let i = 0; i < args.length; i++) {
     output = path.resolve(args[++i]);
   } else if (
     args[i] === "--inventory-only" &&
-    (formatSuites.includes(selected) || selected === "formats")
+    (formatSuites.includes(selected) ||
+      selected === "formats" ||
+      selected === "documents")
   ) {
     formatInventoryOnly = true;
   } else if (args[i] === "--only" && args[i + 1]) {
@@ -1244,19 +1266,20 @@ try {
       ? uiSuites
       : selected === "formats"
         ? formatSuites
-        : suiteNames.includes(selected)
-          ? [selected]
-          : suiteNames;
+        : selected === "documents"
+          ? documentSuites
+          : suiteNames.includes(selected)
+            ? [selected]
+            : suiteNames;
   for (const name of requested) {
-    if (formatSuites.includes(name)) {
+    if (formatSuites.includes(name) && !formatInventoryOnly) {
       const reportPath = path.join(scratch, `${name}.json`);
       requireCommand(
         "python3",
         [
-          path.join(here, "standards", "formats.py"),
+          path.join(here, readerRunners[name] ?? "standards/formats.py"),
           "--suites",
           name,
-          ...(formatInventoryOnly ? ["--inventory-only"] : []),
           "--output",
           reportPath
         ],
@@ -1265,13 +1288,26 @@ try {
       );
       const generated = JSON.parse(fs.readFileSync(reportPath, "utf8"));
       const entry = generated[name];
+      const reference = inventory(name);
+      const features: Feature[] = entry.suite.features;
+      if (
+        entry.suite.name !== name ||
+        features.length !== reference.features.length ||
+        features.some((f, i) => f.id !== reference.features[i].id)
+      ) {
+        throw Error(`${name}: measured inventory does not match the pinned features`);
+      }
       suites.push({ ...entry.suite, measurement: entry.measurement });
       continue;
     }
     const comparison = name === "libgdx" ? libgdx() : undefined;
     const reference = inventory(name, comparison?.inventory);
     const results = (
-      comparison ? comparison.results : await runners[name](reference)
+      formatInventoryOnly
+        ? []
+        : comparison
+          ? comparison.results
+          : await runners[name](reference)
     ) as Result[] & {
       measurement?: unknown;
     };
@@ -1421,11 +1457,13 @@ try {
     fs.writeFileSync(output, text);
   }
   // Unsupported features are a result. A program that never ran is none.
-  const problems = suites.flatMap((suite) =>
-    suite.results.length
-      ? silentBackends(suite.results).map((text) => `${suite.name}: ${text}`)
-      : [`${suite.name}: NO RESULT: no cases ran`]
-  );
+  const problems = formatInventoryOnly
+    ? []
+    : suites.flatMap((suite) =>
+        suite.results.length
+          ? silentBackends(suite.results).map((text) => `${suite.name}: ${text}`)
+          : [`${suite.name}: NO RESULT: no cases ran`]
+      );
   if (selected === "publish") {
     if (problems.length) {
       throw Error(`Nothing published:\n${problems.join("\n")}`);
@@ -1463,6 +1501,9 @@ try {
     fs.readFileSync(path.join(root, "tests/coverage/expected.json"), "utf8")
   );
   for (const { name, results } of suites) {
+    if (formatInventoryOnly) {
+      continue;
+    }
     const whole =
       !only && !(name === "javascript" && javascriptLimit < expected[name].passes);
     if (!reportExpected(name, results, expected[name], whole)) {

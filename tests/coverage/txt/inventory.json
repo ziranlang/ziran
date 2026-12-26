@@ -1,0 +1,131 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "txt",
+  "sources": [
+    {
+      "name": "UTF-8, a transformation format of ISO 10646",
+      "version": "RFC 3629 (2003)",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.txt",
+      "definitions": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4",
+      "license": "Internet Society (2003), RFC 3629 copyright statement",
+      "sha256": "a2a3a39457d30420c812f87a38cc2b9194832f6982ef17e619de7d816879d6a6"
+    }
+  ],
+  "features": [
+    {
+      "id": "UTF8-1",
+      "name": "U+0000 through U+007F",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "UTF8-2",
+      "name": "U+0080 through U+07FF",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "UTF8-3/E0",
+      "name": "U+0800 through U+0FFF",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "UTF8-3/E1-EC",
+      "name": "U+1000 through U+CFFF",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "UTF8-3/ED",
+      "name": "U+D000 through U+D7FF",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "UTF8-3/EE-EF",
+      "name": "U+E000 through U+FFFF",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "UTF8-4/F0",
+      "name": "U+10000 through U+3FFFF",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "UTF8-4/F1-F3",
+      "name": "U+40000 through U+FFFFF",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "UTF8-4/F4",
+      "name": "U+100000 through U+10FFFF",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "UTF8-octets",
+      "name": "Empty and concatenated sequences",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "UTF8-char",
+      "name": "Mixed character widths",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "UTF8-tail",
+      "name": "Every continuation byte",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "signature",
+      "name": "Preserve U+FEFF in decoded text",
+      "category": "UTF-8 decoding and encoding",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-6"
+    },
+    {
+      "id": "invalid/start",
+      "name": "Invalid initial octets",
+      "category": "Malformed input",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "invalid/overlong",
+      "name": "Overlong encodings",
+      "category": "Malformed input",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "invalid/surrogate",
+      "name": "Surrogates and CESU-8 pairs",
+      "category": "Malformed input",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "invalid/maximum",
+      "name": "Beyond U+10FFFF and obsolete widths",
+      "category": "Malformed input",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "invalid/truncated",
+      "name": "Truncated characters",
+      "category": "Malformed input",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    },
+    {
+      "id": "invalid/tail",
+      "name": "Invalid bytes in each continuation position",
+      "category": "Malformed input",
+      "url": "https://www.rfc-editor.org/rfc/rfc3629.html#section-4"
+    }
+  ],
+  "excluded": []
+}

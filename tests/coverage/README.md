@@ -3,9 +3,27 @@
 Format behavior is separate from related API compatibility on the coverage
 overview. See [the format workflow](standards/README.md) for independent
 CommonMark/GFM, RFC 4180 CSV, IANA TSV, Gnumeric XML, ODS and XLSX fixtures.
-The spreadsheet profiles measure the native Linux document service. They separate
-import from export and retain untested XLSX export entries in the inventory.
+The spreadsheet profiles measure import and export separately. ODS and XLSX
+also exercise the portable workbook reader on original and modified packages.
 Marked keeps its pinned upstream API oracle.
+
+## Document readers
+
+`npm run coverage:documents` runs plain text (UTF-8), PDF, DOCX, PPTX, ODT,
+ODP, CommonMark, GFM, CSV, TSV, ODS and XLSX serially. Run one with its own
+command, for example `npm run coverage:pdf`. Use `-- --inventory-only` for
+an offline inventory with no observations. `-- --require-complete` fails when
+any pinned entry fails or lacks a passing observation. An inventory can pass
+while visual layout, platform parity and broader prose requirements remain open.
+
+The TXT suite compares the ZX codec with Python strict UTF-8. It checks both
+ends of each RFC 3629 section 4 alternative, every continuation byte, mixed
+text, BOM preservation and malformed sequences. The PDF suite distinguishes
+reader behavior from authoring, tracks the Arlington model and lists content
+operators. Office inventories include shared schema declarations. A package
+opening successfully gives no automatic credit to those declarations.
+
+## Other suites
 
 These suites measure progress toward current HTML, CSS, JavaScript and TypeScript support,
 the Lua and C versions Ziran's frontends compile, and selected library APIs.

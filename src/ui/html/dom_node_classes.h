@@ -102,6 +102,76 @@ static const struct {
     {"HTMLTrackElement", "HTMLElement", "track", ""},
     {"HTMLUListElement", "HTMLElement", "ul", ""},
     {"SVGElement", "Element", "", "blur focus"},
+    {"SVGAElement", "SVGGraphicsElement", "a", ""},
+    {"SVGAnimateElement", "SVGAnimationElement", "animate", ""},
+    {"SVGAnimateMotionElement", "SVGAnimationElement", "animateMotion", ""},
+    {"SVGAnimateTransformElement", "SVGAnimationElement", "animateTransform", ""},
+    {"SVGAnimationElement", "SVGElement", "", ""},
+    {"SVGCircleElement", "SVGGeometryElement", "circle", ""},
+    {"SVGClipPathElement", "SVGElement", "clipPath", ""},
+    {"SVGComponentTransferFunctionElement", "SVGElement", "", ""},
+    {"SVGDefsElement", "SVGGraphicsElement", "defs", ""},
+    {"SVGDescElement", "SVGElement", "desc", ""},
+    {"SVGEllipseElement", "SVGGeometryElement", "ellipse", ""},
+    {"SVGFEBlendElement", "SVGElement", "feBlend", ""},
+    {"SVGFEColorMatrixElement", "SVGElement", "feColorMatrix", ""},
+    {"SVGFEComponentTransferElement", "SVGElement", "feComponentTransfer", ""},
+    {"SVGFECompositeElement", "SVGElement", "feComposite", ""},
+    {"SVGFEConvolveMatrixElement", "SVGElement", "feConvolveMatrix", ""},
+    {"SVGFEDiffuseLightingElement", "SVGElement", "feDiffuseLighting", ""},
+    {"SVGFEDisplacementMapElement", "SVGElement", "feDisplacementMap", ""},
+    {"SVGFEDistantLightElement", "SVGElement", "feDistantLight", ""},
+    {"SVGFEDropShadowElement", "SVGElement", "feDropShadow", ""},
+    {"SVGFEFloodElement", "SVGElement", "feFlood", ""},
+    {"SVGFEFuncAElement", "SVGComponentTransferFunctionElement", "feFuncA", ""},
+    {"SVGFEFuncBElement", "SVGComponentTransferFunctionElement", "feFuncB", ""},
+    {"SVGFEFuncGElement", "SVGComponentTransferFunctionElement", "feFuncG", ""},
+    {"SVGFEFuncRElement", "SVGComponentTransferFunctionElement", "feFuncR", ""},
+    {"SVGFEGaussianBlurElement", "SVGElement", "feGaussianBlur", ""},
+    {"SVGFEImageElement", "SVGElement", "feImage", ""},
+    {"SVGFEMergeElement", "SVGElement", "feMerge", ""},
+    {"SVGFEMergeNodeElement", "SVGElement", "feMergeNode", ""},
+    {"SVGFEMorphologyElement", "SVGElement", "feMorphology", ""},
+    {"SVGFEOffsetElement", "SVGElement", "feOffset", ""},
+    {"SVGFEPointLightElement", "SVGElement", "fePointLight", ""},
+    {"SVGFESpecularLightingElement", "SVGElement", "feSpecularLighting", ""},
+    {"SVGFESpotLightElement", "SVGElement", "feSpotLight", ""},
+    {"SVGFETileElement", "SVGElement", "feTile", ""},
+    {"SVGFETurbulenceElement", "SVGElement", "feTurbulence", ""},
+    {"SVGFilterElement", "SVGElement", "filter", ""},
+    {"SVGForeignObjectElement", "SVGGraphicsElement", "foreignObject", ""},
+    {"SVGGElement", "SVGGraphicsElement", "g", ""},
+    {"SVGGeometryElement", "SVGGraphicsElement", "", ""},
+    {"SVGGradientElement", "SVGElement", "", ""},
+    {"SVGGraphicsElement", "SVGElement", "", ""},
+    {"SVGImageElement", "SVGGraphicsElement", "image", ""},
+    {"SVGLineElement", "SVGGeometryElement", "line", ""},
+    {"SVGLinearGradientElement", "SVGGradientElement", "linearGradient", ""},
+    {"SVGMPathElement", "SVGElement", "mpath", ""},
+    {"SVGMarkerElement", "SVGElement", "marker", ""},
+    {"SVGMaskElement", "SVGElement", "mask", ""},
+    {"SVGMetadataElement", "SVGElement", "metadata", ""},
+    {"SVGPathElement", "SVGGeometryElement", "path", ""},
+    {"SVGPatternElement", "SVGElement", "pattern", ""},
+    {"SVGPolygonElement", "SVGGeometryElement", "polygon", ""},
+    {"SVGPolylineElement", "SVGGeometryElement", "polyline", ""},
+    {"SVGRadialGradientElement", "SVGGradientElement", "radialGradient", ""},
+    {"SVGRectElement", "SVGGeometryElement", "rect", ""},
+    {"SVGSVGElement", "SVGGraphicsElement", "svg", ""},
+    {"SVGScriptElement", "SVGElement", "script", ""},
+    {"SVGSetElement", "SVGAnimationElement", "set", ""},
+    {"SVGStopElement", "SVGElement", "stop", ""},
+    {"SVGStyleElement", "SVGElement", "style", ""},
+    {"SVGSwitchElement", "SVGGraphicsElement", "switch", ""},
+    {"SVGSymbolElement", "SVGElement", "symbol", ""},
+    {"SVGTSpanElement", "SVGTextPositioningElement", "tspan", ""},
+    {"SVGTextContentElement", "SVGGraphicsElement", "", ""},
+    {"SVGTextElement", "SVGTextPositioningElement", "text", ""},
+    {"SVGTextPathElement", "SVGTextContentElement", "textPath", ""},
+    {"SVGTextPositioningElement", "SVGTextContentElement", "", ""},
+    {"SVGTitleElement", "SVGElement", "title", ""},
+    {"SVGUseElement", "SVGGraphicsElement", "use", ""},
+    {"SVGViewElement", "SVGElement", "view", ""},
     {"MathMLElement", "Element", "", "blur focus"},
     {"CharacterData", "Node", "",
      "after appendData before deleteData insertData remove replaceData replaceWith "
@@ -215,15 +285,20 @@ static int node_class_named(const char *name) {
 
 static int element_class(Node *node) {
   const char *space = dom_namespace(node);
-  if (!space || strcmp(space, "http://www.w3.org/1999/xhtml")) {
-    return node_class_named(node->html.ns == HTML_NS_SVG    ? "SVGElement"
-                            : node->html.ns == HTML_NS_MATH ? "MathMLElement"
-                                                            : "Element");
+  int svg = space && !strcmp(space, "http://www.w3.org/2000/svg");
+  if (!svg && (!space || strcmp(space, "http://www.w3.org/1999/xhtml"))) {
+    return node_class_named(node->html.ns == HTML_NS_MATH ? "MathMLElement"
+                                                          : "Element");
   }
+  /* SVG and HTML share tag names such as a, script, style and title. */
   for (int i = 0; i < NODE_CLASSES; i++) {
-    if (token_in(node_classes[i].tags, node->html.name)) {
+    if ((!strncmp(node_classes[i].name, "SVG", 3)) == svg &&
+        token_in(node_classes[i].tags, node->html.name)) {
       return i;
     }
+  }
+  if (svg) {
+    return node_class_named("SVGElement");
   }
   return node_class_named(strchr(node->html.name, '-') ? "HTMLElement"
                                                        : "HTMLUnknownElement");

@@ -137,9 +137,15 @@ void layout_scene_restore(Bundle *b, LayoutMark mark) {
   b->scene.npaint = mark.paint;
 }
 
-void layout_scene_shift(Bundle *b, LayoutMark from, LayoutMark to, int dx, int dy) {
+/* A layout shift moves the clips with the contents. During retained scrolling
+ * the viewport stays put. Set the pan clip here so a second pass need not
+ * undo or replace clip translations on every paint command. */
+static void shift_scene(Bundle *b, LayoutMark from, LayoutMark to, int dx, int dy,
+                        int move_clips, const AppClip *port) {
   for (int i = from.paint; i < to.paint; i++) {
-    if (b->scene.paint[i].clipped) {
+    if (port) {
+      b->scene.paint[i].clip = *port;
+    } else if (move_clips && b->scene.paint[i].clipped) {
       b->scene.paint[i].clip.x += dx;
       b->scene.paint[i].clip.y += dy;
     }
@@ -171,6 +177,15 @@ void layout_scene_shift(Bundle *b, LayoutMark from, LayoutMark to, int dx, int d
     b->scene.image[i].x += dx;
     b->scene.image[i].y += dy;
   }
+}
+
+void layout_scene_shift(Bundle *b, LayoutMark from, LayoutMark to, int dx, int dy) {
+  shift_scene(b, from, to, dx, dy, 1, NULL);
+}
+
+void layout_scene_scroll(Bundle *b, LayoutContents content, int dx, int dy,
+                         const AppClip *port) {
+  shift_scene(b, content.from, content.to, dx, dy, 0, port);
 }
 
 void layout_shift_nodes(Bundle *b, int index, int dx, int dy) {

@@ -9,11 +9,19 @@ import { inventory } from "../../coverage/three/inventory.ts";
 const root = path.resolve(import.meta.dirname, "../../..");
 const [group, output] = process.argv.slice(2);
 if (
-  !["maths", "buffers", "spatial", "curves", "motion", "sceneItems"].includes(group) ||
+  ![
+    "maths",
+    "buffers",
+    "spatial",
+    "curves",
+    "motion",
+    "sceneItems",
+    "textures"
+  ].includes(group) ||
   !output
 ) {
   throw Error(
-    "Supply maths, buffers, curves, motion, sceneItems or spatial and the benchmark JSON destination"
+    "Supply maths, buffers, curves, motion, sceneItems, textures or spatial and the benchmark JSON destination"
   );
 }
 const fixture = `tests/coverage/three/${group}.ts`;
@@ -33,6 +41,8 @@ const inputs = () =>
       "tests/coverage/three/reference.ts",
       "modules/three/buffers.c",
       "modules/three/objects.c",
+      "modules/three/textures.c",
+      "modules/three/color.h",
       "modules/three/motion.c",
       "modules/three/playback.h",
       "modules/three/precision.h",

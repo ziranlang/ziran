@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Web views reuse text measurements to lay out repeated labels faster.
 - Small finger movements and nested scrolling reuse the current UI tree when controls and measured content stay unchanged.
 - Page scripts receive window resize events and media query changes when a viewport changes size.
 - Python regular expressions expose flag operations, exception notes and formatted error arguments.

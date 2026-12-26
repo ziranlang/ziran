@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 317,
+  "library_entries": 318,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -39,26 +39,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 285,
+  "example_entries": 286,
   "unexercised_entries": 32,
   "matrix": {
     "python": {
-      "passed": 285
+      "passed": 286
     },
     "ts": {
-      "passed": 285
+      "passed": 286
     },
     "js": {
-      "passed": 285
+      "passed": 286
     },
     "lua": {
-      "passed": 285
+      "passed": 286
     },
     "c99": {
-      "passed": 285
+      "passed": 286
     },
     "java": {
-      "passed": 285
+      "passed": 286
     }
   },
   "modules": [
@@ -61419,6 +61419,204 @@
       ]
     },
     {
+      "module": "time/civil",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_civil/main.c",
+      "source_sha256": "fb052a28dc0db7b136bcfc6afacdec1aad9e0fdce27fc5ae671e7eb20db0cde2",
+      "runner_entry": "examples/module-libraries/entries/time_civil/main.c",
+      "module_sha256": "b12e5fbabdfcd11526d65605aafad9845f4c586db2962e0cb5a54f4dfa2750b0",
+      "inputs": {
+        "examples/module-libraries/entries/time_civil/main.c": "fb052a28dc0db7b136bcfc6afacdec1aad9e0fdce27fc5ae671e7eb20db0cde2",
+        "examples/module-libraries/entries/time_civil/binding.c": "dc3baad95ece0ba3624117b83c1e9055e2aa8bf4a473048caef9bb10738bb5f1",
+        "examples/module-libraries/entries/time_civil/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "9cd73d11741f5a7a2740f89f3aea4eae23155f021a0774010cb1a9de1b59b22f",
+      "runner_sha256": "5aef59aad854328b1193c9c2c6eec75c81442b5383fbdc6550a65bcf16171300",
+      "prepared_fixture": {},
+      "seconds": 0.119,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T13:28:13.373767+00:00",
+      "package": "ziran/time",
+      "entry": "civil",
+      "module_source": "modules/time/civil.c",
+      "assertions": 5,
+      "operations": [
+        "m.addDays(20240228, 1)",
+        "m.addMonths(20240131, 1)",
+        "m.isoWeekDate(20210101)",
+        "m.occurrence(20240131, \"MONTHLY\", 1, 1)",
+        "m.overlap(0, 10, 8, 14)"
+      ]
+    },
+    {
+      "module": "time/civil",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_civil/Main.java",
+      "source_sha256": "c2930f3653279f9bb660e974c9ecda339aec4906d466034834301c3c94641c99",
+      "runner_entry": "examples/module-libraries/entries/time_civil/Main.java",
+      "module_sha256": "b12e5fbabdfcd11526d65605aafad9845f4c586db2962e0cb5a54f4dfa2750b0",
+      "inputs": {
+        "examples/module-libraries/entries/time_civil/Main.java": "c2930f3653279f9bb660e974c9ecda339aec4906d466034834301c3c94641c99",
+        "examples/module-libraries/entries/time_civil/binding.c": "dc3baad95ece0ba3624117b83c1e9055e2aa8bf4a473048caef9bb10738bb5f1",
+        "examples/module-libraries/entries/time_civil/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "9cd73d11741f5a7a2740f89f3aea4eae23155f021a0774010cb1a9de1b59b22f",
+      "runner_sha256": "5aef59aad854328b1193c9c2c6eec75c81442b5383fbdc6550a65bcf16171300",
+      "prepared_fixture": {},
+      "seconds": 0.169,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T13:28:13.374221+00:00",
+      "package": "ziran/time",
+      "entry": "civil",
+      "module_source": "modules/time/civil.c",
+      "assertions": 5,
+      "operations": [
+        "m.addDays(20240228, 1)",
+        "m.addMonths(20240131, 1)",
+        "m.isoWeekDate(20210101)",
+        "m.occurrence(20240131, \"MONTHLY\", 1, 1)",
+        "m.overlap(0, 10, 8, 14)"
+      ]
+    },
+    {
+      "module": "time/civil",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_civil/main.js",
+      "source_sha256": "3afd7bd649aa7cf829737add06e494b2f7a3d2fa324122b55de0f3aa930339ee",
+      "runner_entry": "examples/module-libraries/entries/time_civil/main.js",
+      "module_sha256": "b12e5fbabdfcd11526d65605aafad9845f4c586db2962e0cb5a54f4dfa2750b0",
+      "inputs": {
+        "examples/module-libraries/entries/time_civil/main.js": "3afd7bd649aa7cf829737add06e494b2f7a3d2fa324122b55de0f3aa930339ee",
+        "examples/module-libraries/entries/time_civil/binding.c": "dc3baad95ece0ba3624117b83c1e9055e2aa8bf4a473048caef9bb10738bb5f1",
+        "examples/module-libraries/entries/time_civil/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "9cd73d11741f5a7a2740f89f3aea4eae23155f021a0774010cb1a9de1b59b22f",
+      "runner_sha256": "5aef59aad854328b1193c9c2c6eec75c81442b5383fbdc6550a65bcf16171300",
+      "prepared_fixture": {},
+      "seconds": 0.12,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T13:28:13.374291+00:00",
+      "package": "ziran/time",
+      "entry": "civil",
+      "module_source": "modules/time/civil.c",
+      "assertions": 5,
+      "operations": [
+        "m.addDays(20240228, 1)",
+        "m.addMonths(20240131, 1)",
+        "m.isoWeekDate(20210101)",
+        "m.occurrence(20240131, \"MONTHLY\", 1, 1)",
+        "m.overlap(0, 10, 8, 14)"
+      ]
+    },
+    {
+      "module": "time/civil",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_civil/main.lua",
+      "source_sha256": "b4491371666144c3e9e998455211e226da3f2cd1a532cdc3d1ce9c2d2b996d33",
+      "runner_entry": "examples/module-libraries/entries/time_civil/main.lua",
+      "module_sha256": "b12e5fbabdfcd11526d65605aafad9845f4c586db2962e0cb5a54f4dfa2750b0",
+      "inputs": {
+        "examples/module-libraries/entries/time_civil/main.lua": "b4491371666144c3e9e998455211e226da3f2cd1a532cdc3d1ce9c2d2b996d33",
+        "examples/module-libraries/entries/time_civil/binding.c": "dc3baad95ece0ba3624117b83c1e9055e2aa8bf4a473048caef9bb10738bb5f1",
+        "examples/module-libraries/entries/time_civil/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "9cd73d11741f5a7a2740f89f3aea4eae23155f021a0774010cb1a9de1b59b22f",
+      "runner_sha256": "5aef59aad854328b1193c9c2c6eec75c81442b5383fbdc6550a65bcf16171300",
+      "prepared_fixture": {},
+      "seconds": 0.219,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T13:28:13.374355+00:00",
+      "package": "ziran/time",
+      "entry": "civil",
+      "module_source": "modules/time/civil.c",
+      "assertions": 5,
+      "operations": [
+        "m.addDays(20240228, 1)",
+        "m.addMonths(20240131, 1)",
+        "m.isoWeekDate(20210101)",
+        "m.occurrence(20240131, \"MONTHLY\", 1, 1)",
+        "m.overlap(0, 10, 8, 14)"
+      ]
+    },
+    {
+      "module": "time/civil",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_civil/main.py",
+      "source_sha256": "bf59fe022ec0beb4d72622f47f8e059337ba6f9c0e516e20a2becdccfc87f7aa",
+      "runner_entry": "examples/module-libraries/entries/time_civil/main.py",
+      "module_sha256": "b12e5fbabdfcd11526d65605aafad9845f4c586db2962e0cb5a54f4dfa2750b0",
+      "inputs": {
+        "examples/module-libraries/entries/time_civil/main.py": "bf59fe022ec0beb4d72622f47f8e059337ba6f9c0e516e20a2becdccfc87f7aa",
+        "examples/module-libraries/entries/time_civil/binding.c": "dc3baad95ece0ba3624117b83c1e9055e2aa8bf4a473048caef9bb10738bb5f1",
+        "examples/module-libraries/entries/time_civil/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "9cd73d11741f5a7a2740f89f3aea4eae23155f021a0774010cb1a9de1b59b22f",
+      "runner_sha256": "5aef59aad854328b1193c9c2c6eec75c81442b5383fbdc6550a65bcf16171300",
+      "prepared_fixture": {},
+      "seconds": 0.322,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T13:28:13.374414+00:00",
+      "package": "ziran/time",
+      "entry": "civil",
+      "module_source": "modules/time/civil.c",
+      "assertions": 5,
+      "operations": [
+        "m.addDays(20240228, 1)",
+        "m.addMonths(20240131, 1)",
+        "m.isoWeekDate(20210101)",
+        "m.occurrence(20240131, \"MONTHLY\", 1, 1)",
+        "m.overlap(0, 10, 8, 14)"
+      ]
+    },
+    {
+      "module": "time/civil",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_civil/main.ts",
+      "source_sha256": "356e24b3a4bd2695ddcabfbb081afcb5be5e69bda46b482fba5981ed4edf135f",
+      "runner_entry": "examples/module-libraries/entries/time_civil/main.ts",
+      "module_sha256": "b12e5fbabdfcd11526d65605aafad9845f4c586db2962e0cb5a54f4dfa2750b0",
+      "inputs": {
+        "examples/module-libraries/entries/time_civil/main.ts": "356e24b3a4bd2695ddcabfbb081afcb5be5e69bda46b482fba5981ed4edf135f",
+        "examples/module-libraries/entries/time_civil/binding.c": "dc3baad95ece0ba3624117b83c1e9055e2aa8bf4a473048caef9bb10738bb5f1",
+        "examples/module-libraries/entries/time_civil/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "9cd73d11741f5a7a2740f89f3aea4eae23155f021a0774010cb1a9de1b59b22f",
+      "runner_sha256": "5aef59aad854328b1193c9c2c6eec75c81442b5383fbdc6550a65bcf16171300",
+      "prepared_fixture": {},
+      "seconds": 0.12,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T13:28:13.374470+00:00",
+      "package": "ziran/time",
+      "entry": "civil",
+      "module_source": "modules/time/civil.c",
+      "assertions": 5,
+      "operations": [
+        "m.addDays(20240228, 1)",
+        "m.addMonths(20240131, 1)",
+        "m.isoWeekDate(20210101)",
+        "m.occurrence(20240131, \"MONTHLY\", 1, 1)",
+        "m.overlap(0, 10, 8, 14)"
+      ]
+    },
+    {
       "module": "time/clock",
       "language": "c99",
       "status": "passed",
@@ -67822,9 +68020,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-26T02:53:49.673042+00:00",
+  "updated_at": "2026-12-26T13:28:13.381343+00:00",
   "refreshed_modules": [
-    "text/standards"
+    "time/civil"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

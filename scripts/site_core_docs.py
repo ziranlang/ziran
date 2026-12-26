@@ -136,6 +136,7 @@ NOTES = {
     'text/markdown': 'Produce display or editable lines. For incremental processing, pass the cursor to the next step.',
     'text/utf8': 'byteLength counts the bytes written by encodeUtf8. For example, café takes five bytes and four display cells. Lua strings are read as UTF-8. decodeUtf8 returns undefined for malformed sequences or invalid byte values. Set ambiguousWide to count ambiguous characters as two cells.',
     'time/calendar': 'Convert between Gregorian YYYYMMDD integers and day ordinals. Use ordinals for arithmetic and lastDayOfMonth for calendar boundaries.',
+    'time/civil': 'Add days or months to a Gregorian date, look up an ISO week date, find recurring dates and measure interval overlap. Adding a month clamps the day to the end of the month. Recurrences skip dates that do not exist.',
     'time/clock': 'Read safe integer milliseconds from the host monotonic clock for local elapsed times and deadlines. Its origin is unspecified and cannot be persisted as civil time. Failure to read the clock throws. The time entry reexports this same operation.',
     'time/duration': 'Format elapsed seconds as whole hours or minutes with a two-digit remainder.',
     'time/month': 'Offset a month across year boundaries and build a calendar grid with a chosen first weekday.',

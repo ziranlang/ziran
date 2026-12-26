@@ -2065,6 +2065,13 @@
     "example": true
   },
   {
+    "module": "time/civil",
+    "source": "time/civil.c",
+    "package": "ziran/time",
+    "entry": "civil",
+    "example": true
+  },
+  {
     "module": "time/clock",
     "source": "time/clock.c",
     "package": "ziran/time",

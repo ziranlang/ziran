@@ -50,6 +50,13 @@ class NativeReports(unittest.TestCase):
                     site_ndk.validate(report)
                 row['reference'][-1] = 1
 
+    def test_ndk_rejects_incorrect_standard_output(self):
+        behavior = site_ndk.behavior
+        with self.assertRaisesRegex(ValueError, 'standard output prefix'):
+            behavior.parse(behavior.process.PREFIX.replace('!ok', '!no'))
+        with self.assertRaisesRegex(ValueError, 'Incomplete NDK behavior output'):
+            behavior.parse(behavior.process.PREFIX)
+
     def test_inconsistent_inventory_cannot_write_a_page(self):
         page = Mock()
         with self.assertRaisesRegex(ValueError, 'pinned inventory'):

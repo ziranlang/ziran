@@ -90,17 +90,27 @@ static int drain(int *width, int *height) {
   return draws != 0;
 }
 
-static int click(int pixel_x, int pixel_y, int *x, int *y) {
+static int next_pointer_event(int event, int *x, int *y) {
   unsigned long key;
   char text[256];
   int mask;
-  SendMessageW(window, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(pixel_x, pixel_y));
   while ((mask = platform_poll(0, x, y, &key, text, sizeof text))) {
-    if (mask & PlatformClick) {
+    if (mask & event) {
       return 1;
     }
   }
   return 0;
+}
+
+static int click(int pixel_x, int pixel_y, int *x, int *y) {
+  SendMessageW(window, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(pixel_x, pixel_y));
+  return next_pointer_event(PlatformClick, x, y);
+}
+
+static int wheel(int delta, int pixels) {
+  int x, y;
+  SendMessageW(window, WM_MOUSEWHEEL, MAKEWPARAM(0, delta), 0);
+  return next_pointer_event(PlatformScroll, &x, &y) && x == 0 && y == pixels;
 }
 
 /* An edge in the middle of a pixel is drawn after it, so the unit before owns it. */
@@ -205,6 +215,8 @@ int main(int argc, char **argv) {
   check(own == dpi && size_is(dpi, WIDTH, HEIGHT) && width == WIDTH && height == HEIGHT,
         "a new framed window has its layout size", dpi);
   check_pointer(dpi);
+  check(wheel(-WHEEL_DELTA, 48), "wheel down advances content", dpi);
+  check(wheel(WHEEL_DELTA, -48), "wheel up returns toward the start", dpi);
   check_late_font(app, dpi);
   check(platform_window_bounds(10, 20, 300, 200) && size_is(dpi, 300, 200),
         "platform_window_bounds takes layout units", dpi);

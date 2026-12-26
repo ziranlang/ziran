@@ -1,0 +1,121 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "ip",
+  "sources": [
+    {
+      "name": "IETF networking specification",
+      "version": "RFC 3986",
+      "url": "https://www.rfc-editor.org/rfc/rfc3986.txt",
+      "sha256": "3102dae4b68cebe40337730312fcb612297b8928547267e8b3d1ee6002b2d683",
+      "license": "IETF RFC terms in each document"
+    },
+    {
+      "name": "IETF networking specification",
+      "version": "RFC 5952",
+      "url": "https://www.rfc-editor.org/rfc/rfc5952.txt",
+      "sha256": "c75e82c5f53bcec8148820fadf0d65935336ee2031fa6ce10504797ed4c1979d",
+      "license": "IETF RFC terms in each document"
+    },
+    {
+      "name": "IETF networking specification",
+      "version": "RFC 4291",
+      "url": "https://www.rfc-editor.org/rfc/rfc4291.txt",
+      "sha256": "4d58dff6b432d5d524bf3a3b7f0337a4177fa65f92ed72f2a92e97b471de48b2",
+      "license": "IETF RFC terms in each document"
+    },
+    {
+      "name": "IETF networking specification",
+      "version": "RFC 4632",
+      "url": "https://www.rfc-editor.org/rfc/rfc4632.txt",
+      "sha256": "13694a39f586eb2054407780edccdf7c39332e57f067c8008bba4326bfc24fa9",
+      "license": "IETF RFC terms in each document"
+    }
+  ],
+  "features": [
+    {
+      "id": "IPv4address",
+      "name": "IPv4address",
+      "category": "RFC 3986",
+      "url": "https://www.rfc-editor.org/rfc/rfc3986.html#section-3.2.2"
+    },
+    {
+      "id": "dec-octet",
+      "name": "dec-octet",
+      "category": "RFC 3986",
+      "url": "https://www.rfc-editor.org/rfc/rfc3986.html#section-3.2.2"
+    },
+    {
+      "id": "IPv6address",
+      "name": "IPv6address",
+      "category": "RFC 3986",
+      "url": "https://www.rfc-editor.org/rfc/rfc3986.html#section-3.2.2"
+    },
+    {
+      "id": "h16",
+      "name": "h16",
+      "category": "RFC 3986",
+      "url": "https://www.rfc-editor.org/rfc/rfc3986.html#section-3.2.2"
+    },
+    {
+      "id": "ls32",
+      "name": "ls32",
+      "category": "RFC 3986",
+      "url": "https://www.rfc-editor.org/rfc/rfc3986.html#section-3.2.2"
+    },
+    {
+      "id": "Leading-zeros",
+      "name": "Leading zeros",
+      "category": "RFC 5952",
+      "url": "https://www.rfc-editor.org/rfc/rfc5952.html#section-4"
+    },
+    {
+      "id": "Longest-zero-run",
+      "name": "Longest zero run",
+      "category": "RFC 5952",
+      "url": "https://www.rfc-editor.org/rfc/rfc5952.html#section-4"
+    },
+    {
+      "id": "Single-zero-field",
+      "name": "Single zero field",
+      "category": "RFC 5952",
+      "url": "https://www.rfc-editor.org/rfc/rfc5952.html#section-4"
+    },
+    {
+      "id": "Equal-runs",
+      "name": "Equal runs",
+      "category": "RFC 5952",
+      "url": "https://www.rfc-editor.org/rfc/rfc5952.html#section-4"
+    },
+    {
+      "id": "Lowercase",
+      "name": "Lowercase",
+      "category": "RFC 5952",
+      "url": "https://www.rfc-editor.org/rfc/rfc5952.html#section-4"
+    },
+    {
+      "id": "IPv6-prefix",
+      "name": "IPv6 prefix",
+      "category": "RFC 4291",
+      "url": "https://www.rfc-editor.org/rfc/rfc4291.html#section-2.3"
+    },
+    {
+      "id": "IPv6-membership",
+      "name": "IPv6 membership",
+      "category": "RFC 4291",
+      "url": "https://www.rfc-editor.org/rfc/rfc4291.html#section-2.3"
+    },
+    {
+      "id": "IPv4-prefix",
+      "name": "IPv4 prefix",
+      "category": "RFC 4632",
+      "url": "https://www.rfc-editor.org/rfc/rfc4632.html#section-3.1"
+    },
+    {
+      "id": "IPv4-membership",
+      "name": "IPv4 membership",
+      "category": "RFC 4632",
+      "url": "https://www.rfc-editor.org/rfc/rfc4632.html#section-3.1"
+    }
+  ],
+  "excluded": []
+}

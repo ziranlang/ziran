@@ -7,6 +7,22 @@ The spreadsheet profiles measure import and export separately. ODS and XLSX
 also exercise the portable workbook reader on original and modified packages.
 Marked keeps its pinned upstream API oracle.
 
+## Networking
+
+Run `node tests/coverage/run.ts ip`, `node tests/coverage/run.ts tcpip` and
+`node tests/coverage/run.ts requests` individually. The IP suite compares
+literal and CIDR operations to Python ipaddress on six frontends and three
+execution paths. The transport suite drives the real lwIP packet interface
+from ZX, validates checksums independently and uses simulated elapsed time
+to check SYN retransmission without external traffic. It covers selected
+wire and stream behaviors. It does not test a physical link, congestion
+under load, all RFC requirements or browser socket access.
+
+`python3 tests/coverage/network_inventories.py ip` and the same command with
+`tcpip` pin the RFC texts and list the selected rules. Inspect the changed
+hashes and section links before accepting a refresh. The Requests inventory
+and reference interpreter are described in [pylibs](pylibs/README.md).
+
 ## Document readers
 
 `npm run coverage:documents` runs plain text (UTF-8), PDF, DOCX, PPTX, ODT,

@@ -31,7 +31,8 @@ import { java } from "./java/run.ts";
 import { c } from "./c/run.ts";
 import { direct2d } from "./direct2d/run.ts";
 import { raylib } from "./raylib/run.ts";
-import { json, xml } from "./standards/run.ts";
+import { transport } from "./tcpip/run.ts";
+import { ip, json, xml } from "./standards/run.ts";
 import { love } from "./love/run.ts";
 import { three } from "./three/run.ts";
 import { cui } from "./cui/run.ts";
@@ -145,6 +146,8 @@ const suiteNames = [
   "html",
   "css",
   "json",
+  "ip",
+  "tcpip",
   "xml",
   ...formatSuites,
   "typescript",
@@ -1224,6 +1227,9 @@ try {
   > = {
     html,
     css,
+    tcpip: () =>
+      transport(requireCommand("./ziran", ["run", "tests/coverage/tcpip/probe.ts"])),
+    ip: () => ip(root, scratch, env),
     json: () => json(root, scratch, env),
     xml: () => xml(root, scratch, env),
     typescript,

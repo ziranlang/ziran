@@ -152,6 +152,7 @@ function cutEngine(
   );
   return module;
 }
+
 const engines = new Map<string, Engine>();
 
 // Node arguments that run an image on the engine its web build picks. With
@@ -227,6 +228,7 @@ export function freeze(
     | "raygui"
     | "direct2d"
     | "typescript"
+    | "ip"
     | "json"
     | "xml"
     | "re"
@@ -265,6 +267,7 @@ export function freeze(
   }
   if (
     [
+      "ip",
       "json",
       "re",
       "pathlib",

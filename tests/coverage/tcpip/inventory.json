@@ -1,0 +1,103 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "tcpip",
+  "sources": [
+    {
+      "name": "IETF networking specification",
+      "version": "RFC 791",
+      "url": "https://www.rfc-editor.org/rfc/rfc791.txt",
+      "sha256": "6cfb387fcecfc1b72f2f69343c5b6951b5d263d708162e2b5c66ab8f394f6265",
+      "license": "IETF RFC terms in each document"
+    },
+    {
+      "name": "IETF networking specification",
+      "version": "RFC 8200",
+      "url": "https://www.rfc-editor.org/rfc/rfc8200.txt",
+      "sha256": "371ae3f133d562db5d6385e6def4ca9914c4f831be228ea7779fd28799c2f490",
+      "license": "IETF RFC terms in each document"
+    },
+    {
+      "name": "IETF networking specification",
+      "version": "RFC 768",
+      "url": "https://www.rfc-editor.org/rfc/rfc768.txt",
+      "sha256": "7dc8880e1ecef9c3f9da0db4b876a16e96bfa4f0953cc9d977d414f8f680c2f0",
+      "license": "IETF RFC terms in each document"
+    },
+    {
+      "name": "IETF networking specification",
+      "version": "RFC 9293",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.txt",
+      "sha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+      "license": "IETF RFC terms in each document"
+    }
+  ],
+  "features": [
+    {
+      "id": "ipv4-header",
+      "name": "ipv4-header",
+      "category": "RFC 791",
+      "url": "https://www.rfc-editor.org/rfc/rfc791.html#section-3.1"
+    },
+    {
+      "id": "ipv4-length",
+      "name": "ipv4-length",
+      "category": "RFC 791",
+      "url": "https://www.rfc-editor.org/rfc/rfc791.html#section-3.1"
+    },
+    {
+      "id": "ipv6-header",
+      "name": "ipv6-header",
+      "category": "RFC 8200",
+      "url": "https://www.rfc-editor.org/rfc/rfc8200.html#section-3"
+    },
+    {
+      "id": "ipv6-length",
+      "name": "ipv6-length",
+      "category": "RFC 8200",
+      "url": "https://www.rfc-editor.org/rfc/rfc8200.html#section-3"
+    },
+    {
+      "id": "udp-header",
+      "name": "udp-header",
+      "category": "RFC 768",
+      "url": "https://www.rfc-editor.org/rfc/rfc768.html"
+    },
+    {
+      "id": "udp-checksum",
+      "name": "udp-checksum",
+      "category": "RFC 768",
+      "url": "https://www.rfc-editor.org/rfc/rfc768.html"
+    },
+    {
+      "id": "udp-delivery",
+      "name": "udp-delivery",
+      "category": "RFC 768",
+      "url": "https://www.rfc-editor.org/rfc/rfc768.html"
+    },
+    {
+      "id": "tcp-open",
+      "name": "tcp-open",
+      "category": "RFC 9293",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3"
+    },
+    {
+      "id": "tcp-stream",
+      "name": "tcp-stream",
+      "category": "RFC 9293",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3"
+    },
+    {
+      "id": "tcp-close",
+      "name": "tcp-close",
+      "category": "RFC 9293",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3"
+    },
+    {
+      "id": "tcp-retransmit",
+      "name": "tcp-retransmit",
+      "category": "RFC 9293",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-3"
+    }
+  ],
+  "excluded": []
+}

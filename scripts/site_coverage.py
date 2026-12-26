@@ -34,6 +34,8 @@ from site_core_links import consumer_links
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 SUITES = {
+    "tcpip": ("TCP/IP", "Dual-stack packet and stream checks", "A TypeScript ZX client exercises lwIP 2.2.1 through Ziran’s packet interface. Independent checks inspect IPv4 and IPv6 headers, UDP checksums, TCP SYN retransmission, loopback data and close behavior. These selected tests use no external network and do not claim full RFC conformance."),
+    "ip": ("IP addresses", "IPv4, IPv6 and CIDR notation", "Selected address grammar, rendering and prefix rules from RFCs 3986, 5952, 4291 and 4632. Six languages compare C99 literal parsing, canonical forms and prefix membership with Python ipaddress. This measures address notation only. It does not establish packet or transport conformance."),
     "json": ("JSON", "RFC 8259 grammar", "Every named RFC 8259 ABNF rule remains in the inventory. Cases compare accepted and rejected texts and generated values with Node JSON.parse and JSON.stringify. TypeScript, JavaScript, Lua, Python, Java and C call the same portable C99 parser API on the ZX interpreter, portable JavaScript runtime and compiled native runner. A program runs on the C/Wasm web runtime instead of the JavaScript one when a web build picks it, as for Lua and Python. These grammar cases do not establish every prose requirement or each language's standard-library JSON API."),
     "xml": ("XML", "XML 1.0 grammar", "The inventory covers all 85 XML 1.0 Fifth Edition grammar productions, including six historical character rules. TypeScript, JavaScript, Lua, Python, Java and C use the native DOM host. Document cases compare rejection, root name, namespace, text and selected attributes with Chromium DOMParser. Expat supplies the reference for DTD syntax and entity replacement. In-memory external subsets and parsed entities compare acceptance and rejection only. The suite does not load external URLs or measure DTD validity, schemas or other runtimes."),
     "c": ("C99", "C99 language","C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library), plus Annex B functions, macros, types and constants. Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
@@ -169,7 +171,7 @@ GROUPS = {
     'numbers': ('Numbers & math', ('numpy', 'random')),
     'time': ('Dates & time', ('datetime',)),
     'formats': ('Data formats', ('json', 'xml', 'csv', 'tsv', 'compression', 'struct', *SPREADSHEET_FORMATS)),
-    'networking': ('Networking', ('requests',)),
+    'networking': ('Networking', ('requests', 'ip', 'tcpip')),
     'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
     'ui': ('UI', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter',
                   'love', 'libgdx', 'react', 'react-native', 'react-dom', 'mui', 'html', 'css')),
@@ -185,7 +187,7 @@ REPORTS.update(android='Android', linux='Linux', behavior='Behavior checks', con
 # The upstream project, language or specification each entry is measured
 # against. Shown as the entry's reference tag and offered as a filter.
 REFERENCE_TAGS = {
-    'json': 'RFC 8259', 'xml': 'XML 1.0', 'c': 'C99', 'javascript': 'Test262',
+    'tcpip': 'IETF', 'ip': 'IETF', 'json': 'RFC 8259', 'xml': 'XML 1.0', 'c': 'C99', 'javascript': 'Test262',
     'typescript': 'TypeScript', 'python': 'CPython', 'java': 'Java SE',
     'lua': 'Lua', 'libgdx': 'libGDX', 'raygui': 'raygui', 'direct2d': 'Direct2D',
     'raylib': 'raylib', 'love': 'LÖVE', 'xterm': 'xterm.js', 'marked': 'Marked',
@@ -213,6 +215,7 @@ def reference_tag_anchor(name, href, version):
 
 CORE_EXAMPLES = {
     'txt': '/core/text',
+    'tcpip': '/core/tcpip', 'ip': '/core/ip',
     'json': '/core/json',
     'compression': '/core/zip',
     'csv': '/core/csv',
@@ -465,14 +468,22 @@ def capture(name):
         paths.update({"modules/formula/decimal.h", "tools/native-env", "tools/compiler-cache.py"})
         paths.update(f"modules/process/{file}" for file in
                      ("native.json", "process.ts", "process.c", "arguments.h", "zx-package.json"))
+    if name == "ip":
+        paths.update({"tests/coverage/standards/run.ts", "tests/coverage/standards/lua-portable.ts", "tests/coverage/json/cases.ts", "tests/coverage/xml/cases.ts"})
     if name in {"json", "xml"}:
         directories += ["tests/coverage/standards", "tests/coverage/json"]
-    if name in {"json", "xml"}:
+    if name in {"ip", "json", "xml"}:
         directories.append("modules/host")
         paths.update({"tests/coverage/freeze.ts", "tests/coverage/native.ts",
                       "tests/coverage/portable.ts", "tools/web/reader.c",
                       "tools/native-env", "tools/compiler-cache.py"})
-    if name == "json":
+    if name in {"ip", "tcpip"}:
+        paths.add("tests/coverage/network_inventories.py")
+    if name == "tcpip":
+        directories += ["modules/tcpip", "tools/runner"]
+    if name == "ip":
+        directories.append("modules/ip")
+    if name in {"json", "ip"}:
         paths.add("modules/text/rope.h")
         directories += ["modules/math", "modules/json", "tools/runner",
                         "tools/web", "src/platform/web"]
@@ -577,7 +588,7 @@ def capture(name):
         if name == "react-native":
             directories.append("src/platform/x11")
             paths.add("tests/coverage/compatibility/exports.json")
-    elif name in {"java", "python", "raylib", "raygui", "direct2d"}:
+    elif name in {"ip", "tcpip", "java", "python", "raylib", "raygui", "direct2d"}:
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/compiler", "src/zx", "src/ui/html", "src/platform/posix",
                         "src/platform/web", "modules/host"]
@@ -1813,7 +1824,7 @@ def section(name, suite, measured):
             "lua-zx": "Lua · ZX",
             "c-zx": "C · ZX",
         }
-    if name in {"json", "xml"}:
+    if name in {"ip", "tcpip", "json", "xml"}:
         backend_label = "Language and runtime"
         for frontend, language in (("c", "C"), ("java", "Java"),
                                    ("typescript", "TypeScript"), ("javascript", "JavaScript"),
@@ -1990,6 +2001,7 @@ def validated_capture(suite):
         **{name: {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so"}
            for name in PY_LIB_SUITES},
         "requests": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-http.so", "zx-modules.so"},
+        "ip": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
         "json": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
         "xml": {"compiler", "reference"},
         "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime", "native_headers"},
@@ -2002,7 +2014,11 @@ def validated_capture(suite):
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},
     }.get(suite["name"])
-    if suite["name"] == "json" and "python_wasm" in measurement.get("artifacts", {}):
+    if suite["name"] == "ip":
+        for language in ("typescript", "javascript", "java", "c"):
+            if language + "_wasm" in measurement.get("artifacts", {}):
+                expected_artifacts.update(language + suffix for suffix in ("_worker", "_module", "_wasm"))
+    if suite["name"] in {"ip", "json"} and "python_wasm" in measurement.get("artifacts", {}):
         expected_artifacts |= {"python_worker", "python_module", "python_wasm"}
     if suite["name"] == "raygui" and any(
             "browser" in result.get("backends", {}) for result in suite["results"]):

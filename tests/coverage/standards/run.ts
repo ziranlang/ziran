@@ -5,7 +5,8 @@ import { buildSync } from "esbuild";
 import { freeze, freezeCompiler, freezeWorker } from "../freeze.ts";
 import { decode } from "../../../src/zx/format.ts";
 import { useCExecutor, webBindings } from "../../../src/platform/web/execution.ts";
-import { cases, type JsonCase } from "../json/cases.ts";
+import { ipCases } from "../ip/cases.ts";
+import { cases as jsonCases, type JsonCase } from "../json/cases.ts";
 import { cases as xmlCases } from "../xml/cases.ts";
 
 const frontends = ["typescript", "javascript", "lua", "python", "java", "c"] as const;
@@ -16,7 +17,12 @@ function quote(text: string) {
   return JSON.stringify(text);
 }
 
-function program(frontend: Frontend, probe: string, entries: JsonCase[], api: string) {
+function program(
+  frontend: Frontend,
+  probe: string,
+  entries: Pick<JsonCase, "input">[],
+  api: string
+) {
   const inputs = entries.map((item) => {
     if (frontend === "c" || frontend === "lua") {
       // C universal character names exclude control characters; Lua uses
@@ -62,7 +68,22 @@ function reference(input: string) {
 }
 
 export function json(root: string, scratch: string, env: NodeJS.ProcessEnv) {
-  const directory = path.join(scratch, "json");
+  return measureLiterals(root, scratch, env, "json");
+}
+
+export function ip(root: string, scratch: string, env: NodeJS.ProcessEnv) {
+  return measureLiterals(root, scratch, env, "ip");
+}
+
+function measureLiterals(
+  root: string,
+  scratch: string,
+  env: NodeJS.ProcessEnv,
+  suite: "json" | "ip"
+) {
+  const cases = suite === "ip" ? ipCases : jsonCases;
+  const api = suite === "ip" ? "Ip" : "Json";
+  const directory = path.join(scratch, suite);
   fs.mkdirSync(directory, { recursive: true });
   function run(command: string, args: string[]) {
     const result = spawnSync(command, args, {
@@ -80,16 +101,27 @@ export function json(root: string, scratch: string, env: NodeJS.ProcessEnv) {
     }
     return result.stdout;
   }
-  const expected = cases.map((item) => {
-    const observed = reference(item.input);
-    if (observed.startsWith("accept ") !== item.accepted) {
-      throw Error(
-        `The pinned grammar fixture disagrees with the reference: ${item.id}`
-      );
-    }
-    return observed;
-  });
-  const frozen = freeze("json", root, directory, run);
+  const expected: string[] =
+    suite === "ip"
+      ? JSON.parse(
+          run("python3", [
+            "tests/coverage/ip/reference.py",
+            JSON.stringify(ipCases.map((x) => x.input))
+          ])
+        )
+      : jsonCases.map((item) => {
+          const observed = reference(item.input);
+          if (observed.startsWith("accept ") !== item.accepted) {
+            throw Error(
+              `The pinned grammar fixture disagrees with the reference: ${item.id}`
+            );
+          }
+          return observed;
+        });
+  if (expected.length !== cases.length) {
+    throw Error("Reference result count mismatch");
+  }
+  const frozen = freeze(suite, root, directory, run);
   const extensions = {
     typescript: "ts",
     javascript: "js",
@@ -114,16 +146,16 @@ export function json(root: string, scratch: string, env: NodeJS.ProcessEnv) {
     const folder = path.join(directory, frontend);
     fs.mkdirSync(folder);
     const probe = path.join(folder, "coverage_probe.c");
-    fs.copyFileSync(path.join(root, "tests/coverage/json/probe.c"), probe);
+    fs.copyFileSync(path.join(root, `tests/coverage/${suite}/probe.c`), probe);
     const source = path.join(
       folder,
       frontend === "java" ? "Main.java" : `main.${extensions[frontend]}`
     );
-    fs.writeFileSync(source, program(frontend, probe, cases, "Json"));
+    fs.writeFileSync(source, program(frontend, probe, cases, api));
     if (frontend === "java") {
       fs.writeFileSync(
         path.join(folder, "java.bindings"),
-        "coverage.Json ./coverage_probe.c\n"
+        `coverage.${api} ./coverage_probe.c\n`
       );
     }
     const image = path.join(folder, "main.zx");
@@ -190,7 +222,10 @@ export function json(root: string, scratch: string, env: NodeJS.ProcessEnv) {
   return Object.assign(results, {
     measurement: {
       ...frozen.finish(expected),
-      reference: `Node ${process.versions.node} JSON.parse / JSON.stringify`,
+      reference:
+        suite === "ip"
+          ? `${run("python3", ["-V"]).trim()} ipaddress`
+          : `Node ${process.versions.node} JSON.parse / JSON.stringify`,
       frontends: [...frontends],
       runners: [
         "ZX interpreter",

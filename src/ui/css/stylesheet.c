@@ -162,6 +162,7 @@ static StyleFeature *style_feature(const char *name) {
 typedef struct {
   char *key;
   size_t length, capacity;
+  uint64_t ancestry;
   int mark, end_mark, containment;
   char names[512];
   char (*values)[512];
@@ -2121,11 +2122,21 @@ static int scoped_variables(const CssNode **path, int count, Match *own,
   root_scope();
   int depth = 0;
   while (depth < nscopes && depth < count - 1) {
-    build_node_key(path[count - 1 - depth]);
+    const CssNode *ancestor = path[count - 1 - depth];
+    /* The computed cache already verified the selector inputs and path.
+     * Siblings with different styles still share their parent scope. Avoid
+     * serializing every ancestor and its inline theme again on each miss. */
+    uint64_t identity = css_cache_identity(ancestor);
+    if (identity && scopes[depth].ancestry == identity) {
+      depth++;
+      continue;
+    }
+    build_node_key(ancestor);
     if (scopes[depth].length != node_key_length ||
         memcmp(scopes[depth].key, node_key, node_key_length)) {
       break;
     }
+    scopes[depth].ancestry = identity;
     depth++;
   }
   leave_scopes(depth);
@@ -2133,6 +2144,8 @@ static int scoped_variables(const CssNode **path, int count, Match *own,
     const CssNode *node = path[count - 1 - depth];
     build_node_key(node);
     enter_scope();
+    /* The leaf is being computed. Its previous identity cannot certify it. */
+    scopes[depth].ancestry = depth == count - 1 ? 0 : css_cache_identity(node);
     if (depth == count - 1) {
       int own_count = matching(node, own, 0);
       own_variables(inline_style, own, own_count);

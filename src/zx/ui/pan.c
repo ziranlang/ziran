@@ -1054,6 +1054,10 @@ static int slide_on(AppSlide *slide, AppPose *pose, const ScrollBox *box, int do
     }
   }
   *slide = slide_of(box, pose, kept + 1);
+  /* A released glide still has a mounted interval and an absolute origin.
+   * Only a nonzero gesture lets the renderer follow a finger. */
+  slide->follow =
+      (AppFollow){.down = down, .offset = start, .least = least, .most = most};
   return kept > 0;
 }
 

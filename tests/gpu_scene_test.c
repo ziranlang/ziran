@@ -1861,6 +1861,9 @@ static void reversal_test(GpuRenderer *renderer) {
     /* The captured rows reach 1.5 times the 80-point viewport. Even if
      * another scene is late, neither the list nor its thumb may outrun it. */
     int displayed = offset;
+    const GpuMotion *list = &s->motions[0];
+    assert(list->axis == 5 && list->offset == offset && list->least == offset - 120 &&
+           list->most == offset + 120 && s->motion_count == 2 && !s->motions[1].axis);
     for (int ms = 8; ms <= 48; ms += 8) {
       ui_glide_move(&g, time + (ms > 40 ? 40 : ms));
       gpu_scene_move(s, time + ms, &hold);
@@ -1868,6 +1871,7 @@ static void reversal_test(GpuRenderer *renderer) {
       displayed = place < offset - 120   ? offset - 120
                   : place > offset + 120 ? offset + 120
                                          : place;
+      assert(list->offset - (int)lroundf(list->now.transform[list->axis]) == displayed);
       same_list(renderer, s, displayed);
     }
     assert(abs(displayed - offset) == 120);

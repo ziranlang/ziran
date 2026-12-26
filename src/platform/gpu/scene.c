@@ -2273,7 +2273,13 @@ static int slide_begin(GpuBuilder *b, const App *a, int at, int depth, Slide *op
       }
       least[f->down] = (float)(f->offset - captured->most);
       most[f->down] = (float)(f->offset - captured->least);
+      f = captured;
     }
+    GpuMotion *list = &b->scene->motions[open->motion];
+    list->axis = f->down ? 5 : 4;
+    list->offset = f->offset;
+    list->least = f->least;
+    list->most = f->most;
     for (int j = 1; j < s->count; j++) {
       for (int k = 0; k < 2; k++) {
         least[k] = fminf(least[k], s->pose[j].transform[4 + k]);

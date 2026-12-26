@@ -18,6 +18,7 @@
 #if ZIRAN_ANDROID_FRAME_TIMING
 #include "../gpu/internal.h"
 #include <inttypes.h>
+#include <math.h>
 #include <time.h>
 
 static uint64_t frame_now(void) {
@@ -297,18 +298,30 @@ static int present(int force) {
   /* Keep the established ZX_FRAME record intact. A slide can remain visible
    * after input ends, and a later scrollbar fade is a separate animation. */
   if (shown) {
-    int sliding = 0, fading = 0;
+    int sliding = 0, fading = 0, lists = 0;
+    int offset = -1, least = -1, most = -1;
     const GpuScene *scene = gpu.current;
     for (size_t i = 0; i < scene->motion_count; i++) {
-      sliding |= !!(scene->motions[i].owners & (UINT64_C(1) << APP_GLIDE_OWNER));
+      const GpuMotion *motion = &scene->motions[i];
+      sliding |= !!(motion->owners & (UINT64_C(1) << APP_GLIDE_OWNER));
+      /* Never attribute a thumb or a second list to the same offset. */
+      if (motion->axis) {
+        lists++;
+        offset = motion->offset - (int)lroundf(motion->now.transform[motion->axis]);
+        least = motion->least;
+        most = motion->most;
+      }
     }
     for (size_t i = 0; i < scene->fade_count; i++) {
       const GpuFade *fade = &scene->fades[i];
       fading |= fade->out && fade->opacity < 1;
     }
     __android_log_print(ANDROID_LOG_INFO, "ZX_SCROLL",
-                        "ZX_SCROLL\t%" PRIu64 "\t%" PRIu64 "\t%d\t%d\t%" PRIu64,
-                        started, completed, sliding, fading, swap_start);
+                        "ZX_SCROLL\t%" PRIu64 "\t%" PRIu64 "\t%d\t%d\t%" PRIu64
+                        "\t%d\t%d\t%d\t%" PRIu64,
+                        started, completed, sliding, fading, swap_start,
+                        lists == 1 ? offset : -1, lists == 1 ? least : -1,
+                        lists == 1 ? most : -1, scene->capture_id);
   }
   if (gpu_renderer_damage(gpu.renderer, rect)) {
     __android_log_print(ANDROID_LOG_INFO, "ZX_DAMAGE",
@@ -683,6 +696,12 @@ void android_gpu_finger(const GpuFinger *now) {
   }
   pthread_mutex_unlock(&gpu.lock);
   pthread_mutex_unlock(&gpu.life);
+#if ZIRAN_ANDROID_FRAME_TIMING
+  if (changed || (update && now->released)) {
+    __android_log_print(ANDROID_LOG_INFO, "ZX_SCROLL", "ZX_TOUCH\t%d\t%d\t%" PRIu64,
+                        now->gesture, !!now->released, frame_now());
+  }
+#endif
 }
 
 void android_gpu_touch_done(void) {

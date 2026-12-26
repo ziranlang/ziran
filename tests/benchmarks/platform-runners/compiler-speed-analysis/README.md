@@ -203,3 +203,46 @@ macro and name collisions/diagnostics, seven profiler/image cases, 27 policy gat
 self-tests, portable math checks and current archive ratchet with zero new / 300
 existing observations. Runtime neutrality remains incomplete. No full compiler
 suite, CI, UI pixels, release or device install is implied.
+
+## Source language CLI builds
+
+`languages-final.json` records the current nine cases on compiler `c0611a2`
+with the default C99 header guard optimization. `languages.json` preserves the
+previous capture. All 198 new images matched the earlier SHA-256 values for
+their respective inputs. Run from the SDK root with the compiler built and a
+fresh output path.
+
+```sh
+d=tests/benchmarks/platform-runners/compiler-speed-analysis
+python3 "$d/measure-languages.py" "$d/languages-repeat.json"
+```
+
+Each cell shows median / nearest-rank p95 wall milliseconds over seven CLI
+builds. With seven trials p95 is the maximum. The 10× column is a goal equal
+to one tenth of this clean median. No case reached that goal.
+
+| Entry | Clean | Warm | Semantic edit | 10× target (ms) |
+|---|---:|---:|---:|---:|
+| C99 | 19.66 / 28.33 | 16.45 / 23.85 | 17.48 / 22.93 | 1.966 |
+| Java | 22.83 / 35.85 | 19.12 / 37.04 | 16.79 / 26.99 | 2.283 |
+| JavaScript | 12.83 / 73.06 | 13.64 / 34.04 | 14.86 / 29.74 | 1.283 |
+| Lua | 53.09 / 81.64 | 56.83 / 93.58 | 56.53 / 101.03 | 5.309 |
+| Python | 166.93 / 228.50 | 158.73 / 201.29 | 162.09 / 231.61 | 16.693 |
+| TypeScript | 15.23 / 23.58 | 15.79 / 21.10 | 14.59 / 23.59 | 1.523 |
+| JSX | 15.30 / 16.63 | 15.27 / 19.10 | 15.97 / 19.14 | 1.530 |
+| TSX | 17.45 / 26.55 | 16.71 / 35.69 | 16.53 / 31.45 | 1.745 |
+| HTML | 17.27 / 24.19 | 17.20 / 32.90 | 21.40 / 22.58 | 1.727 |
+
+The first six cases run the same 32-step calculation. JSX and TSX exercise
+markup syntax and HTML exercises markup lowering. Each trial starts with an
+empty XDG cache, builds unchanged, then changes the seed or 32 labels at the
+same path. OS file caches stay warm. `wait4` reports user plus system CPU for
+the command and the largest child peak RSS. The summaries use medians.
+Every image passed inspection. Both versions of each console case ran on ZX
+and native. The markup checks read labels from the image, without rendering.
+
+Each `cases[ext].profile.report` holds one separate unscored compiler profile.
+Sum `self_ns` across modules by phase and add `unscoped_ns` to recover
+`elapsed_ns`. Inclusive times overlap. The timed rows exclude profiling.
+`$SCRATCH` denotes the removed temporary directory. Input hashes and the
+compiler revision identify the capture independently of the SDK gitlink.

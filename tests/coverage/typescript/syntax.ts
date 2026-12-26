@@ -522,6 +522,25 @@ export function main() {}`
     "function read(this: { n: number }) { return this.n; }",
     "TypeReference"
   );
+  reject(
+    "static-private-instance-read",
+    "class C { #n = 3; static get #value() { return this.#n; } }",
+    "TS2339",
+    "GetAccessor"
+  );
+  reject(
+    "instance-private-static-read",
+    "class C { static #n = 3; get #value() { return this.#n; } }",
+    "TS2339",
+    "GetAccessor"
+  );
+  run(
+    "static-private-accessor",
+    "print(C.update(8));",
+    "9",
+    "class C { static #n = 1; static get #value(): number { return this.#n; } static set #value(v: number) { this.#n = v; } static update(v: number) { C.#value = v + C.#value; return C.#value; } }",
+    "GetAccessor"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

@@ -11,13 +11,32 @@ import sys
 import struct
 import unittest
 
-from build import check_image
+from build import check_image, runner_recipe
 from compare import scope_check
 from refresh import (assemble, copy_captured_folder, digest, main, manifest,
                      proven_inlined, read, remeasure_targets, save, selection,
                      verified_rows, verify_manifest, verify_toolchains)
 
 ERRORED = [10, 11, 32, 60, 64, 65]
+
+
+class HostRecipeTest(unittest.TestCase):
+    command = ('set -e; trap cleanup EXIT; python3 tools/compiler-cache.py "cache path" "$output" cc \\\n'
+               '  -O2 -DZX_DIRECT_CLIB -- modules/host/clib.c src/zx/main.c src/zx/launch.c '
+               '--link -s -lm -ldl -pthread; chmod u+x "$output"')
+
+    def test_cli_flags_and_sources(self):
+        self.assertEqual(runner_recipe('mkdir -p build\n' + self.command),
+                         dict(compiler='cc', flags='-O2 -DZX_DIRECT_CLIB',
+                              sources='modules/host/clib.c src/zx/main.c src/zx/launch.c',
+                              link='-s -lm -ldl -pthread'))
+
+    def test_reject_drift(self):
+        for plan in ['', self.command + '\n' + self.command, self.command.replace('--link', ''),
+                     self.command.replace('main.c', 'other.c'),
+                     self.command.replace('src/zx/launch.c', 'src/zx/main.c')]:
+            with self.assertRaises(ValueError):
+                runner_recipe(plan)
 
 
 class ImageHeaderTest(unittest.TestCase):

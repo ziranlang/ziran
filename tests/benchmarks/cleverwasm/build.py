@@ -33,24 +33,35 @@ def external_contract(case, driver):
                 driver='zx-host', driver_sha256=digest(driver))
 
 
+def runner_recipe(plan):
+    """Read the CLI cache command from make's dry run without executing shell text."""
+    commands = [line.strip() for line in plan.replace('\\\n', ' ').replace(';', '\n').splitlines()
+                if line.strip().startswith('python3 tools/compiler-cache.py ')]
+    if len(commands) != 1:
+        raise ValueError('Expected exactly one CLI cache command')
+    words = shlex.split(commands[0])
+    if len(words) < 6 or words[3] != '$output' or words.count('--') != 1 or words.count('--link') != 1:
+        raise ValueError('Unexpected CLI cache command')
+    begin, end = words.index('--'), words.index('--link')
+    if not (5 < begin < end < len(words) - 1) or words[begin + 1:end].count('src/zx/main.c') != 1:
+        raise ValueError('Expected exactly one CLI runner main')
+    return dict(compiler=shlex.join(words[4:5]), flags=shlex.join(words[5:begin]),
+                sources=shlex.join(words[begin + 1:end]), link=shlex.join(words[end + 1:]))
+
+
 def build_external_host(work, cpu, *, root=ROOT):
     """Build the real host from the normal CLI recipe with only main replaced.
 
     Called in refresh's canonical source capture window. This creates its own
     cache outside Git and captures the actual transitive preprocessing closure.
     """
-    target = 'cleverwasm-external-recipe'
-    rule = (target + ": ; @printf '%s\\n' 'compiler=$(CC)' "
-            "'flags=-std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread $(shell pkg-config --cflags libxml-2.0)' "
-            "'sources=$(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST)' "
-            "'link=-Wl,--export-dynamic -s $(shell pkg-config --libs libxml-2.0) -lm -ldl -pthread'")
-    query = ['make', '-s', '--no-print-directory', '-f', 'Makefile', '--eval=' + rule, target]
-    recipe_output = execute(query, cwd=root, phase='external host recipe', timeout=45).stdout
-    recipe = dict(line.split('=', 1) for line in recipe_output.decode().splitlines())
+    query = ['make', '-s', '-j1', '-Bn', '--no-print-directory', 'build/ziran-run']
+    def read_recipe():
+        plan = execute(query, cwd=root, phase='external host recipe', timeout=45).stdout
+        return runner_recipe(plan.decode())
+    recipe = read_recipe()
     compiler, flags = shlex.split(recipe['compiler']), shlex.split(recipe['flags'])
     sources = shlex.split(recipe['sources'])
-    if sources.count('src/zx/main.c') != 1:
-        raise ValueError('Expected exactly one CLI runner main')
     sources[sources.index('src/zx/main.c')] = str(Path(__file__).with_name('zx-host.c'))
     tool = Path(shutil.which(compiler[0]) or compiler[0]).resolve()
     tool_sha = digest(tool)
@@ -81,7 +92,7 @@ def build_external_host(work, cpu, *, root=ROOT):
     process = execute(command, cwd=root, phase='external host build', timeout=300)
     if dependencies() != before or digest(tool) != tool_sha:
         raise ValueError('External host source, header or tool changed during build')
-    if execute(query, cwd=root, phase='external host recipe check', timeout=45).stdout != recipe_output:
+    if read_recipe() != recipe:
         raise ValueError('External host build recipe changed during build')
     captured = {str(p.relative_to(inputs)): digest(p) for p in inputs.rglob('*') if p.is_file()}
     receipt = dict(recipe=recipe, query=query, command=list(map(str, command)),

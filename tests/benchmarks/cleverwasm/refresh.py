@@ -82,10 +82,13 @@ def copy_file(source, destination):
 
 
 def snapshot():
-    paths = [ROOT / 'Makefile', ROOT / 'tools/compiler-cache.py']
-    for sub in ['src', 'modules/host', 'tests/benchmarks/cleverwasm']:
+    paths = [ROOT / name for name in ('Makefile', 'tools/compiler-cache.py',
+             'src/compiler/tools/sources.list', 'zx-runtime/portable.mk', 'zx-runner/desktop.mk')]
+    for sub in ['src', 'modules/host', 'modules/bytes', 'modules/crypto', 'modules/javascript',
+                'modules/json', 'modules/math', 'modules/pcre2', 'modules/text', 'modules/time',
+                'tests/benchmarks/cleverwasm']:
         paths.extend(p for p in (ROOT / sub).rglob('*') if p.is_file() and
-                     p.suffix in {'.h', '.inc', '.def', '.c', '.py', '.sh', '.cpp', '.S', '.m', '.mk'})
+                     p.suffix in {'.h', '.inc', '.def', '.c', '.py', '.sh', '.cpp', '.S', '.m', '.mk', '.generic'})
     return {str(p.relative_to(ROOT)): digest(p) for p in sorted(paths)}
 
 

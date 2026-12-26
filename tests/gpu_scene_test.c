@@ -721,9 +721,21 @@ static void thumbnail_reserve_test(int dragging) {
   if (!dragging) {
     a->image[2].h = a->image[3].h = 4;
   }
+  int before = textures, stored = immutable_textures;
+  if (dragging) {
+    /* Touch starts on a stationary grid. The first moving capture can
+     * reuse the entire texture table, including the clipped fifth tile. */
+    a->ahead = NULL;
+    GpuScene *idle = gpu_scene_capture(
+        a, &(GpuCapture){.user = images, .image = grid_image}, error, sizeof error);
+    assert(idle && gpu_renderer_draw(renderer, idle, 0, 0) == 1);
+    assert(textures == before + 4 && images[4]->pixels);
+    gpu_scene_destroy(idle);
+    a->bg = 0x0000ff;
+    a->ahead = &ahead;
+  }
   GpuScene *s = gpu_scene_capture(a, &(GpuCapture){.user = images, .image = grid_image},
                                   error, sizeof error);
-  int before = textures, stored = immutable_textures;
   assert(s && gpu_renderer_draw(renderer, s, 0, 0) == 1 && textures == before + 4);
   GpuHold hold = {.finger = {{.gesture = 7, .y = -8, .time = 110}}};
   assert(gpu_scene_move(s, 110, &hold));

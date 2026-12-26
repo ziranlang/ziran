@@ -20,7 +20,7 @@
 
 static int draws, uploads, textures, deleted, retained, released, three_draws,
     three_width;
-static int sorts;
+static int sorts, delete_calls;
 static GLsizeiptr vertex_bytes;
 void __real_qsort(void *, size_t, size_t, int (*)(const void *, const void *));
 
@@ -79,6 +79,7 @@ void __wrap_glScissor(GLint x, GLint y, GLsizei w, GLsizei h) {
 void __real_glDeleteTextures(GLsizei, const GLuint *);
 
 void __wrap_glDeleteTextures(GLsizei n, const GLuint *ids) {
+  delete_calls++;
   for (GLsizei i = 0; i < n; i++) {
     deleted += ids[i] != 0;
   }
@@ -605,11 +606,18 @@ static void grid_texture_test(void) {
     }
     gpu_scene_destroy(s);
   }
-  gpu_renderer_destroy(renderer);
+  /* Drop a grid in one update. The final batch has just one name. */
   for (int i = 0; i < Count; i++) {
-    assert(images[i]->references == 1);
+    assert(images[i]->references == 2);
     gpu_image_release(images[i]);
   }
+  a->npaint = a->nimage = 0;
+  GpuScene *empty = gpu_scene_capture(a, &capture, error, sizeof error);
+  int removed = deleted, calls = delete_calls;
+  assert(empty && gpu_renderer_draw(renderer, empty, 0, 0) == 1);
+  assert(deleted - removed == Count && delete_calls - calls < Count);
+  gpu_scene_destroy(empty);
+  gpu_renderer_destroy(renderer);
   free(a);
 }
 
@@ -2717,8 +2725,8 @@ static void background_test(GpuRenderer *renderer) {
   rect(page, 8, 8, 60, 60, 0, 0x0000ff);
   rect(page, 32, 32, 60, 60, 0, page->bg);
   char error[128];
-  GpuScene *panels = gpu_scene_capture(page, &(GpuCapture){.scale = 1.753f}, error,
-                                       sizeof error);
+  GpuScene *panels =
+      gpu_scene_capture(page, &(GpuCapture){.scale = 1.753f}, error, sizeof error);
   assert(panels && panels->vertex_count == 18);
   assert(gpu_renderer_draw(renderer, panels, 0, 1) == 1);
   pixel(5, 50, 255, 0, 0);

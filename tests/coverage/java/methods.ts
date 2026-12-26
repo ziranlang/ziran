@@ -70,6 +70,9 @@ import { swingViews } from "./swingViews.ts";
 import { textScanning } from "./textScanning.ts";
 import { management } from "./management.ts";
 import { componentViews } from "./componentViews.ts";
+import { mbeanInfo } from "./mbeanInfo.ts";
+import { scanners } from "./scanners.ts";
+import { matchPositions } from "./matchPositions.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -528,5 +531,8 @@ methods.push(
   ...textScanning,
   ...management,
   ...componentViews,
+  ...mbeanInfo,
+  ...scanners,
+  ...matchPositions,
   ...splitting
 );

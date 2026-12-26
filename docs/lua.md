@@ -1,6 +1,6 @@
 # Lua sources
 
-Ziran compiles Lua 5.1 with LuaJIT extensions to ZX. Lua and TypeScript
+Ziran targets Lua 5.1 with selected LuaJIT extensions. The [coverage report](https://ziran-lang.org/coverage/lua) compares programs with Lua 5.1.5 and LuaJIT 2.1.1737090214 separately. Lua and TypeScript
 modules share one runtime. Try the same image on the ZX runner and as a
 [native executable](architecture.md#native-compilation).
 
@@ -79,10 +79,8 @@ Call the methods of lists and byte views from other languages with a colon, as i
 
 - The whole Lua 5.1 grammar, plus `goto` and labels, and the `\x`, `\z` and
   `\u{}` string escapes.
-- Metatables with every metamethod, including `__index` and `__newindex`
-  chains, `__call`, `__concat`, `__eq`, `__lt`, `__le`, `__len` on userdata,
-  `__tostring`, `__metatable` and weak tables (`__mode`). The native runtime
-  supports `newproxy` and runs userdata `__gc` finalizers.
+- Metatables with `__index` and `__newindex` chains, `__call`, `__concat`,
+  `__eq`, `__lt`, `__le`, `__tostring` and `__metatable`.
 - Varargs, multiple assignment and results, proper tail calls, closures
   capturing fresh loop variables, coroutines, `pcall`, `xpcall` and `error`
   with any value.
@@ -92,17 +90,14 @@ Call the methods of lists and byte views from other languages with a colon, as i
 - Libraries include base, `string` (Lua patterns and `format`), `table`,
   `math`, `io`, `os`, `coroutine`, `package`, `debug`, and LuaJIT's `bit`.
   `xpcall` handlers run at the error, before unwinding.
-- `load`, `loadstring`, `loadfile`, and `dofile` compile Lua source at run
-  time with the same Lua parser and ZX emitter used for source files. In
-  these chunks even a literal `require("x.y")` uses the running program’s
-  package loaders. Only the build compiler searches the SDK for modules,
-  reads native provider declarations and discovers `conf.lua`.
-- `string.dump` serializes functions without captured local variables as ZX
-  Lua chunks. The run-time loaders accept those chunks.
 - Native hosts provide files and subprocesses for `io` and `os`. Portable
   Wasm uses its virtual filesystem, and subprocesses require a host process
   callback. Guest programs have a restricted set of libraries.
 
 ## Not implemented yet
 
-Nelua/Luau-style type annotations and the stock Lua 5.1 binary chunk format.
+- Dynamic source loading (`load`, `loadstring`, `loadfile`, `dofile` and
+  Lua files discovered through `package.path` at run time), `string.dump`
+  and stock Lua 5.1 binary chunks.
+- Weak table collection, `newproxy`, userdata finalizers and debug hooks.
+- LuaJIT’s `ffi` and `jit` libraries and Nelua/Luau-style type annotations.

@@ -203,6 +203,15 @@ class CoverageEvidenceTest(unittest.TestCase):
         self.assertEqual(counts['passed'], observations.count('pass'))
         self.assertEqual(counts.get('rejected', 0), observations.count('reject'))
 
+    def test_lua_references_and_totals(self):
+        suite = site.read_snapshot('lua')['lua']
+        self.assertIn('Lua 5.1 + LuaJIT 2.1.1737090214', site.catalog_suite_card('lua', suite))
+        for feature in suite['features']:
+            feature['status'] = 'fail' if feature['category'] == 'LuaJIT' else 'pass'
+        summary = site.lua_breakdown(suite)
+        self.assertIn('Lua 5.1 manual (Lua 5.1.5)</strong> · 266 / 266 passed', summary)
+        self.assertIn('LuaJIT 2.1.1737090214 extensions</strong> · 0 / 73 passed · 73 failing', summary)
+
     def test_inconsistent_observations(self):
         suite = site.read_snapshot('lua')['lua']
         evidence.expand_inventory(suite)

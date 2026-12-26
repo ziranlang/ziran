@@ -63,6 +63,16 @@ static double grace_ticks(const GpuPace *p, const GpuScene *scene,
   if (gpu_scene_has_input(scene, hold, p->shown)) {
     return 0;
   }
+  /* A captured list curve already supplies the next position. Adding grace
+   * after a replacement was drawn on time would turn a 16 ms step into a
+   * 24 ms gap. Keep the normal wait for a held finger or a stopped list. */
+  for (size_t i = 0; i < scene->motion_count; i++) {
+    const GpuMotion *m = &scene->motions[i];
+    if (m->axis && !m->follows && !(hold && (hold->owners & m->owners)) &&
+        scene->poses[m->pose + m->count - 1].time > p->shown) {
+      return 0;
+    }
+  }
   return p->held && gpu_scene_next_change(scene, hold, p->shown) == p->shown ? 0 : LATE;
 }
 

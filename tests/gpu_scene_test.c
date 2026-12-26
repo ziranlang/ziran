@@ -2882,7 +2882,7 @@ static void list_cadence_test(void) {
   assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
   for (int i = 1; i <= 18; i++) {
     double due = gpu_pace_next(&p, s, NULL);
-    assert(fabs(due - (100 + (i + .5) * p.interval)) < .001);
+    assert(fabs(due - (100 + i * p.interval)) < .001);
     assert(gpu_pace_due(&p, s, due, NULL));
     if (s->quads[row].bounds[1] < s->height && s->quads[row].bounds[3] > 0) {
       assert(s->quads[row].key);
@@ -2920,11 +2920,14 @@ static void glide_handoff_test(void) {
   assert(gpu_pace_due(&p, list, 124, NULL) && p.shown == 116);
   GpuScene *replacement = list_scene(116.25, 1, 1);
   assert(!gpu_pace_scene(&p, replacement, NULL));
-  /* The new grid is already here. Start at the next tick and restore
-   * the usual grace period once that grid has been presented. */
+  /* The new grid is already here. Keep the same interval across the
+   * handoff while the captured glide still supplies the next position. */
   assert(p.shown == 116 && gpu_pace_next(&p, replacement, NULL) == 132);
   assert(gpu_pace_due(&p, replacement, 132, NULL) && p.shown == 132);
-  assert(gpu_pace_next(&p, replacement, NULL) == 156);
+  assert(gpu_pace_next(&p, replacement, NULL) == 148);
+  GpuHold stopped = {0};
+  gpu_hold_add(&stopped, APP_GLIDE_OWNER, 132);
+  assert(!gpu_pace_next(&p, replacement, &stopped));
   assert(replacement->motions[0].now.transform[5] < -10);
   gpu_scene_destroy(list);
   gpu_scene_destroy(replacement);

@@ -20,6 +20,14 @@
 
 static int draws, uploads, textures, deleted, retained, released, three_draws,
     three_width;
+static int uniform_writes;
+void __real_glUniform4fv(GLint, GLsizei, const GLfloat *);
+
+void __wrap_glUniform4fv(GLint location, GLsizei count, const GLfloat *values) {
+  uniform_writes++;
+  __real_glUniform4fv(location, count, values);
+}
+
 void __real_glDrawArrays(GLenum, GLint, GLsizei);
 
 void __wrap_glDrawArrays(GLenum m, GLint f, GLsizei n) {
@@ -445,7 +453,10 @@ static void renewable_test(void) {
   GpuScene *twice = strip_scene((int[]){0, 1, 0, 2}, 4);
   assert(twice->texture_count == 3 && gpu_scene_usable(twice));
   assert(strip[0]->pixels && strip[1]->pixels);
+  uniform_writes = 0;
   assert(gpu_renderer_draw(renderer, twice, 0, 0) == 1);
+  /* Two gamma writes and one shared pair of UV bounds and mapping. */
+  assert(uniform_writes == 4);
   assert(textures == before + 3);
   assert(!strip[0]->pixels && !strip[1]->pixels && strip[2]->pixels);
   assert(gpu_image_usable(strip[0]) && gpu_scene_usable(twice));

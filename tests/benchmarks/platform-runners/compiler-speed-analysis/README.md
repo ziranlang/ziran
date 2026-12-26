@@ -11,6 +11,8 @@ The owner now prioritizes lower real compiler peak memory while improving speed;
 
 [Memory attribution](memory.md) adds validated real-app arena censuses: Breeze 463.868 MiB and Practice 247.515 MiB used frontend storage at release, with exact direct/debugger images. This identifies retained storage; it is not a memory reduction or speedup result.
 
+[Allocation callers](allocation.md) attribute 93.645%/95.001% of retained frontend bytes with private links that preserve exact app images. Repeated C99 adjacent-string prefix copying is the next concrete candidate; this attribution itself establishes no improvement.
+
 ## Original matrix
 
 `measurements.jsonl` contains 66 clean, warm and comment-overlay observations;

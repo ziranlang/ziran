@@ -337,22 +337,33 @@ int platform_text_width(int font, float size, int weight, int italic, float spac
 }
 
 static size_t font_slot(float size, int weight, int italic) {
-  size_t i = ((unsigned)(size * 8) * 31u + (unsigned)weight * 7u + (unsigned)italic) %
-             FONT_SLOTS;
-  if (!heights[i].valid || heights[i].size != size || heights[i].weight != weight ||
-      heights[i].italic != italic) {
-    jint got[4];
-    jintArray all =
-        (*jni)->CallObjectMethod(jni, activity, font_metrics, size, weight, italic);
-    (*jni)->GetIntArrayRegion(jni, all, 0, 4, got);
-    (*jni)->DeleteLocalRef(jni, all);
-    heights[i].value = got[0];
-    heights[i].metrics = (PlatformFontMetrics){got[1], got[1], got[2], got[3]};
-    heights[i].size = size;
-    heights[i].weight = weight;
-    heights[i].italic = italic;
-    heights[i].valid = 1;
+  /* Integer sizes four pixels apart used to share one slot. Mix the whole
+   * pixels into the low bits and probe before making another JNI call. */
+  unsigned eighths = (unsigned)(size * 8);
+  unsigned hash = (eighths ^ (eighths >> 3)) + (unsigned)weight * 7u + (unsigned)italic;
+  size_t i = hash % FONT_SLOTS;
+  for (unsigned offset = 0; offset < 4; offset++) {
+    size_t slot = (hash + offset) % FONT_SLOTS;
+    if (!heights[slot].valid) {
+      i = slot;
+      break;
+    }
+    if (heights[slot].size == size && heights[slot].weight == weight &&
+        heights[slot].italic == italic) {
+      return slot;
+    }
   }
+  jint got[4];
+  jintArray all =
+      (*jni)->CallObjectMethod(jni, activity, font_metrics, size, weight, italic);
+  (*jni)->GetIntArrayRegion(jni, all, 0, 4, got);
+  (*jni)->DeleteLocalRef(jni, all);
+  heights[i].value = got[0];
+  heights[i].metrics = (PlatformFontMetrics){got[1], got[1], got[2], got[3]};
+  heights[i].size = size;
+  heights[i].weight = weight;
+  heights[i].italic = italic;
+  heights[i].valid = 1;
   return i;
 }
 

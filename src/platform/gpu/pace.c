@@ -50,12 +50,11 @@ static void remember_drag(GpuPace *p, const GpuScene *scene) {
   }
 }
 
-/* Release callbacks can publish the last drag position and then a curve
- * starting there, without an intervening renderer tick. In that case keep
- * the curve for the next tick instead of swapping the release point twice. */
+/* Release callbacks may repaint the drag before publishing the glide curve.
+ * Either capture can repeat the point already drawn at lift. */
 static int repeats_release(const GpuPace *p, const GpuScene *scene, const GpuHold *hold,
                            double time) {
-  if (!p->gesture || !hold || scene->follow.gesture || !(p->interval > 0)) {
+  if (!p->gesture || !hold || !(p->interval > 0)) {
     return 0;
   }
   const GpuFinger *finger = hold->finger;
@@ -63,6 +62,16 @@ static int repeats_release(const GpuPace *p, const GpuScene *scene, const GpuHol
       fabs(time - finger->time) >= p->interval ||
       fabs(time - p->shown) >= p->interval) {
     return 0;
+  }
+  const AppFollow *follow = &scene->follow;
+  if (follow->gesture) {
+    /* Compare in the new drag's coordinates. A stationary or clamped list
+     * has no new position to wait for, so let that repaint through. */
+    float shown = (float)(follow->offset - p->offset);
+    double next = fmax(p->shown, finger->time) + p->interval;
+    return follow->gesture == p->gesture &&
+           follow_shift(follow, finger, time) == shown &&
+           follow_shift(follow, finger, next) != shown;
   }
   const GpuMotion *glide = captured_glide(p, scene, hold);
   if (!glide || glide->offset != p->offset) {
@@ -80,8 +89,13 @@ int gpu_pace_scene(GpuPace *p, GpuScene *scene, const GpuHold *hold) {
     memcpy(finger.finger, hold->finger, sizeof finger.finger);
   }
   double time = gpu_scene_time(scene);
-  p->held = (p->ahead && already_sampled(p, scene, hold, time)) ||
-            repeats_release(p, scene, hold, time);
+  p->held = p->ahead && already_sampled(p, scene, hold, time);
+  if (repeats_release(p, scene, hold, time)) {
+    /* A late capture can show the finger's release before its own clock
+     * reaches lift. Count the first glide interval from that sample. */
+    p->shown = fmax(p->shown, hold->finger[0].time);
+    p->held = 1;
+  }
   gpu_scene_move(scene, p->held ? fmax(time, p->shown) : time, &finger);
   if (!p->held) {
     p->ahead = 0;

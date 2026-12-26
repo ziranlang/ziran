@@ -3036,6 +3036,65 @@ static void lift_handoff_test(GpuRenderer *renderer) {
   gpu_scene_destroy(curve);
 }
 
+/* A release handler may repaint the drag at its new origin before the
+ * program publishes the glide. The two scenes have different transforms. */
+static void release_repaint_test(GpuRenderer *renderer) {
+  AppFollow drag = {.gesture = 9,
+                    .down = 1,
+                    .finger = 108,
+                    .density = 1,
+                    .offset = 67,
+                    .most = 400,
+                    .way = 1,
+                    .friction = GLIDE_FRICTION};
+  GpuHold hold = {.finger = {{.gesture = 9,
+                              .y = 100,
+                              .time = 100,
+                              .released = 1,
+                              .speed_y = 400,
+                              .slowest = 100}}};
+  AppFollow rebased = drag;
+  rebased.offset = 75;
+  rebased.finger = 100;
+  Glide g;
+  ui_glide_start(&g, 100, 1, GLIDE_FRICTION, 75, 400, INT_MIN, INT_MAX, 0);
+  ui_glide_move(&g, 116);
+  assert(g.place > 75);
+  GpuPace release;
+  /* Both a delayed capture and an on-time one can draw the lift sample. */
+  for (int time = 85; time <= 100; time += 15) {
+    release = (GpuPace){.interval = 16};
+    GpuScene *first = list_at(time, 67, 1, 1, &drag);
+    assert(gpu_pace_scene(&release, first, &hold));
+    same_list(renderer, first, 75);
+    gpu_scene_destroy(first);
+    GpuPace p = release;
+    GpuScene *next = list_at(100, 75, 1, 1, &rebased);
+    assert(!gpu_pace_scene(&p, next, &hold));
+    assert(gpu_pace_next(&p, next, &hold) == 116);
+    assert(gpu_pace_due(&p, next, 116, &hold));
+    same_list(renderer, next, g.place);
+    gpu_scene_destroy(next);
+  }
+
+  /* Draw motion already in progress, a corrected origin and a stopped list
+   * immediately, even if all three arrive in the release interval. */
+  GpuPace p = release;
+  GpuScene *next = list_at(108, 75, 1, 1, &rebased);
+  assert(gpu_pace_scene(&p, next, &hold) && p.offset > 75);
+  gpu_scene_destroy(next);
+  p = release;
+  rebased.offset = 76;
+  next = list_at(100, 76, 1, 1, &rebased);
+  assert(gpu_pace_scene(&p, next, &hold) && p.offset == 76);
+  gpu_scene_destroy(next);
+  p = release;
+  rebased.offset = rebased.most = 75;
+  next = list_at(100, 75, 1, 1, &rebased);
+  assert(gpu_pace_scene(&p, next, &hold));
+  gpu_scene_destroy(next);
+}
+
 /* The runtime and render clocks can date the same tick a fraction apart. */
 static void glide_handoff_test(void) {
   GpuPace p = {.interval = 16};
@@ -3806,6 +3865,7 @@ int main(void) {
   list_cadence_test();
   pace_test();
   lift_handoff_test(renderer);
+  release_repaint_test(renderer);
   glide_handoff_test();
   queue_test();
   queue_recovery_test();

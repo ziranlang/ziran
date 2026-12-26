@@ -1,3 +1,4 @@
+import { apiCases } from "./api.ts";
 // Original behavior fixtures, keyed to the pinned C99 TC3 section inventory.
 // Assertions are checked first by an independent system C99 compiler.
 import { language } from "./language.ts";
@@ -320,3 +321,4 @@ export const cases: Case[] = [
     "#include <complex.h>"
   )
 ];
+cases.push(...apiCases(cases));

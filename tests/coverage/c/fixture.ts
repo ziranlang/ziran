@@ -1,6 +1,7 @@
 export type Case = {
   id: string;
   feature: string;
+  apis?: string[];
   source: string;
   diagnostic?: RegExp;
   abort?: boolean;

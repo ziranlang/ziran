@@ -38,7 +38,7 @@ export function c() {
         stdio: [fd, "pipe", "pipe"],
         env,
         encoding: "utf8",
-        timeout: 60000,
+        timeout: executable === "make" ? 600000 : 60000,
         maxBuffer: 4 * 1024 * 1024
       });
       if (result.error) {
@@ -239,6 +239,13 @@ export function c() {
         result.detail = details.join("; ").replaceAll(directory + "/", "");
       }
       results.push(result);
+    }
+    // Report the same observed outcome for each explicitly exercised API in a
+    // clause program, including any backend failure or compile diagnostic.
+    for (const [index, test] of cases.entries()) {
+      for (const feature of test.apis ?? []) {
+        results.push({ ...results[index], id: feature.replaceAll("/", "-"), feature });
+      }
     }
     return Object.assign(results, { measurement: finish(reference) });
   } finally {

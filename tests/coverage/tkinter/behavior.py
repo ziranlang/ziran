@@ -20,6 +20,14 @@ def common(root, w, kind):
     w.update()
     check('update', w.winfo_ismapped())
     if kind.startswith('tkinter.ttk.'):
+        changed = w.state(('disabled',))
+        check('instate', (w.instate(('disabled',)), w.instate(('!disabled',))))
+        restored = w.state(('!disabled',))
+        check('state', (changed, restored, 'disabled' in w.state()))
+        if kind == 'tkinter.ttk.Treeview':
+            check('identify', w.identify('region', 3, 3))
+        else:
+            check('identify', (w.identify(1, 1), w.identify(w.winfo_width() // 2, w.winfo_height() // 2)))
         # ttk delegates its palette to the active theme. Keyboard traversal
         # is a configurable option shared by the themed widgets.
         w.configure(takefocus='1')

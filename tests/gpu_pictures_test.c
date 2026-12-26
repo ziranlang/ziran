@@ -171,6 +171,18 @@ GLenum __wrap_glGetError(void) {
   return __real_glGetError();
 }
 
+void __real_glTexStorage2D(GLenum, GLsizei, GLenum, GLsizei, GLsizei);
+
+void __wrap_glTexStorage2D(GLenum target, GLsizei levels, GLenum format, GLsizei w,
+                           GLsizei h) {
+  assert(levels == 1 && format == GL_RGBA8);
+  textures++;
+  if (textures == fail_texture) {
+    w = -1;
+  }
+  __real_glTexStorage2D(target, levels, format, w, h);
+}
+
 void __real_glTexImage2D(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum,
                          const void *);
 

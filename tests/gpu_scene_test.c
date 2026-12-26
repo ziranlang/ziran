@@ -20,7 +20,7 @@
 
 static int draws, uploads, textures, deleted, retained, released, three_draws,
     three_width;
-static int sorts, delete_calls;
+static int sorts, delete_calls, immutable_textures;
 static GLsizeiptr vertex_bytes;
 static GLintptr vertex_offset;
 void __real_qsort(void *, size_t, size_t, int (*)(const void *, const void *));
@@ -65,6 +65,16 @@ void __wrap_glBufferSubData(GLenum t, GLintptr offset, GLsizeiptr n, const void 
     vertex_offset = offset;
   }
   __real_glBufferSubData(t, offset, n, p);
+}
+
+void __real_glTexStorage2D(GLenum, GLsizei, GLenum, GLsizei, GLsizei);
+
+void __wrap_glTexStorage2D(GLenum target, GLsizei levels, GLenum format, GLsizei w,
+                           GLsizei h) {
+  assert(levels == 1 && format == GL_RGBA8);
+  textures++;
+  immutable_textures++;
+  __real_glTexStorage2D(target, levels, format, w, h);
 }
 
 void __real_glTexImage2D(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum,
@@ -713,7 +723,7 @@ static void thumbnail_reserve_test(int dragging) {
   }
   GpuScene *s = gpu_scene_capture(a, &(GpuCapture){.user = images, .image = grid_image},
                                   error, sizeof error);
-  int before = textures;
+  int before = textures, stored = immutable_textures;
   assert(s && gpu_renderer_draw(renderer, s, 0, 0) == 1 && textures == before + 4);
   GpuHold hold = {.finger = {{.gesture = 7, .y = -8, .time = 110}}};
   assert(gpu_scene_move(s, 110, &hold));
@@ -724,6 +734,7 @@ static void thumbnail_reserve_test(int dragging) {
   assert(gpu_scene_move(s, 120, &hold));
   assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
   assert(textures == before + 5 && !images[4]->pixels);
+  assert(immutable_textures == stored + 5);
   pixel(12, 76, 255, 200, 0);
   gpu_scene_destroy(s);
   gpu_renderer_destroy(renderer);

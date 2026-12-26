@@ -45,8 +45,8 @@ def main():
         for flags in (gles, ["-DZIRAN_GL_CORE", "-lEGL", "-lGL"]):
             check("texture", [RENDERER], [*TEXTURE_WRAPS, "glGetIntegerv"],
                   standard="c99", flags=flags)
-        check("scene", SCENE, [*TEXTURE_WRAPS, "glBufferSubData", "glDrawArrays", "glScissor", "glUniform4fv", "qsort"])
-        check("pictures", [*SCENE, "src/platform/gpu/pictures.c"], ["glTexImage2D", "glGetError"],
+        check("scene", SCENE, [*TEXTURE_WRAPS, "glTexStorage2D", "glBufferSubData", "glDrawArrays", "glScissor", "glUniform4fv", "qsort"])
+        check("pictures", [*SCENE, "src/platform/gpu/pictures.c"], ["glTexImage2D", "glTexStorage2D", "glGetError"],
               flags=["-DZIRAN_ANDROID_FRAME_TIMING=1", *gles])
         check("still", ["modules/three/surface.c", "modules/three/renderer.c"],
               ["glGenRenderbuffers", "glReadPixels"])

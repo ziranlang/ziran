@@ -1012,9 +1012,22 @@ static GLuint create_texture(const GpuTexture *t, int w, int h,
   GLuint id = 0;
   glGenTextures(1, &id);
   glBindTexture(GL_TEXTURE_2D, id);
-  int single = gpu_pixel_bytes(t->mask) == 1;
-  glTexImage2D(GL_TEXTURE_2D, 0, single ? GL_R8 : GL_RGBA8, w, h, 0,
-               single ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+  /* ES 3 can allocate the final storage for a recyclable thumbnail up
+   * front. Its first upload and later refills then use the same path.
+   * Desktop GL 4.1 does not require immutable texture storage. */
+#ifndef ZIRAN_GL_CORE
+  if (w == t->width && h == t->height && can_recycle(t->image)) {
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, w, h);
+    if (pixels) {
+      glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    }
+  } else
+#endif
+  {
+    int single = gpu_pixel_bytes(t->mask) == 1;
+    glTexImage2D(GL_TEXTURE_2D, 0, single ? GL_R8 : GL_RGBA8, w, h, 0,
+                 single ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+  }
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
   /* Fresh GL textures already magnify linearly and repeat on both axes. */
   if (!t->image || !t->image->fragment) {

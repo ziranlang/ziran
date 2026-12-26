@@ -109,7 +109,7 @@ def arm(folder, kind, shared, hashes, count):
     return samples
 
 
-def run(out, kind, count, pairs):
+def run(out, kind, count, pairs, resume=False):
     if not __debug__ or kind not in ('breeze', 'workbook') or count not in (2, 5):
         raise ValueError('expected breeze or workbook and 2 or 5 windows')
     os.umask(0o077)
@@ -117,9 +117,20 @@ def run(out, kind, count, pairs):
     folder = pilot.A if kind == 'workbook' else pilot.ROOT.parent/'waozi/breeze'
     order = [i % 2 for i in range(pairs)]
     random.Random(28467).shuffle(order)
-    with out.open('x') as stream:
-        for i, reverse in enumerate(order):
-            for attempt in range(4):
+    first, retry = 0, 0
+    if resume:
+        with out.open() as stream:
+            prior = [json.loads(line) for line in stream]
+        last = prior[-1]
+        if 'reject' not in last or last['app'] != kind or last['pair'] >= pairs:
+            raise ValueError('resume only a rejected pair in the same experiment')
+        first, retry = last['pair'], last['attempt'] + 1
+        if any(list(r['samples'])[-1] != str(count) for r in prior if 'samples' in r):
+            raise ValueError('different window count')
+    with out.open('a' if resume else 'x') as stream:
+        for i, reverse in enumerate(order[first:], first):
+            start_attempt = retry if i == first else 0
+            for attempt in range(start_attempt, start_attempt+4):
                 hashes = fingerprint(folder, kind)
                 for shared in [False, True][::-1 if reverse else 1]:
                     row = dict(app=kind, pair=i, attempt=attempt, shared=shared, hashes=hashes)
@@ -147,7 +158,7 @@ def run(out, kind, count, pairs):
 def audit(path):
     with path.open() as stream:
         records = [json.loads(line) for line in stream]
-    rejected = {(r['pair'], r['attempt']) for r in records if r.get('reject') == 'build changed'}
+    rejected = {(r['pair'], r['attempt']) for r in records if 'reject' in r}
     rows = [r for r in records if (r['pair'], r['attempt']) not in rejected]
     print('discarded attempts', sorted(rejected))
     if len(rows) != 24 or sum(r['shared'] for r in rows[::2]) != 6:
@@ -210,4 +221,6 @@ if __name__ == '__main__':
     if len(sys.argv) == 2:
         audit(Path(sys.argv[1]))
     else:
-        run(Path(sys.argv[1]), sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))
+        if len(sys.argv) != 5 and sys.argv[5:] != ['--resume']:
+            raise SystemExit('launch_pairs.py LEDGER [APP COUNT PAIRS [--resume]]')
+        run(Path(sys.argv[1]), sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), len(sys.argv) == 6)

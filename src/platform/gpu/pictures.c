@@ -37,6 +37,7 @@ typedef struct Job {
   int id, state;
   AppImage source; /* without its bytes; in display pixels */
   int mask, paged;
+  int offered;  /* the renderer has already seen this completed decode */
   int awaited;  /* a scene changes when it's there */
   int prepared; /* no scene has it yet */
   int listener; /* the program wants to hear of it, however far away */
@@ -669,6 +670,37 @@ static int coming_into_view(const Job *job) {
   }
   const Way *way = &work.ways[job->way - 1];
   return turn(job, way_shift(way, milliseconds())) <= 0;
+}
+
+GpuImage *gpu_picture_ready_tile(void) {
+  if (pthread_mutex_trylock(&work.lock)) {
+    return NULL;
+  }
+  double now = milliseconds();
+  Job *best = NULL;
+  float nearest = 0;
+  for (Job *job = work.jobs; job; job = job->next) {
+    /* Only dynamic images. Packaged pictures can still need their CPU
+     * pixels for tinting before the first scene has used them. */
+    if (job->state != Done || job->offered || !job->way || job->source.resource >= 0 ||
+        !job->pixels || job->mask || job->paged ||
+        (size_t)job->pixels->width * job->pixels->height > GPU_THUMBNAIL_PIXELS) {
+      continue;
+    }
+    float rank = turn(job, way_shift(&work.ways[job->way - 1], now));
+    if (rank <= 0 && (!best || rank < nearest)) {
+      best = job;
+      nearest = rank;
+    }
+  }
+  GpuImage *image = NULL;
+  if (best) {
+    best->offered = 1;
+    image = best->pixels;
+    gpu_image_retain(image);
+  }
+  pthread_mutex_unlock(&work.lock);
+  return image;
 }
 
 int gpu_pictures_collect(void) {

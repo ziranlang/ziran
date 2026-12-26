@@ -1,5 +1,6 @@
 #include "gpu.h"
 #include "../gpu/pace.h"
+#include "../gpu/pictures.h"
 #include "../gpu/renderer.h"
 #include "../../runtime/threading.h"
 #include <EGL/egl.h>
@@ -94,6 +95,7 @@ static struct {
   int touched; /* the runtime has yet to handle a touch */
   GpuPace pace;
   GpuQueue queue;
+  double prepared_swap;
   ANativeWindow *window;
   EGLDisplay display;
   EGLConfig config;
@@ -511,6 +513,56 @@ static void watch(const GpuHold *hold) {
                    ? 0
                    : gpu_pace_after_swap(&gpu.pace, gpu.current, hold, &gpu.queue);
   zx_executor_alarm(gpu.executor, due, late, NULL);
+  if (!due || !gpu.queue.count || gpu.queue.behind) {
+    return;
+  }
+  double swap = gpu.queue.times[gpu.queue.count - 1];
+  if (gpu.prepared_swap == swap) {
+    return;
+  }
+  gpu.prepared_swap = swap;
+  /* Use at most two milliseconds of a quiet gap after presenting. Leave
+   * half a tick free and check for new work between transfers. */
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t starts[4], ends[4];
+  int count = 0;
+#endif
+  double until = swap + 2;
+  for (int i = 0; i < 4; i++) {
+    double now = zx_executor_clock();
+    if (now >= until || now + gpu.pace.interval * .5 >= due) {
+      break;
+    }
+    pthread_mutex_lock(&gpu.lock);
+    int busy = gpu.queued || gpu.finger_queued || gpu.touched;
+    pthread_mutex_unlock(&gpu.lock);
+    if (busy) {
+      break;
+    }
+    GpuImage *tile = gpu_picture_ready_tile();
+    if (!tile) {
+      break;
+    }
+#if ZIRAN_ANDROID_FRAME_TIMING
+    starts[count] = frame_now();
+#endif
+    int prepared = gpu_renderer_prepare_tile(gpu.renderer, tile);
+    gpu_image_release(tile);
+    if (!prepared) {
+      break;
+    }
+#if ZIRAN_ANDROID_FRAME_TIMING
+    ends[count++] = frame_now();
+#endif
+  }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  for (int i = 0; i < count; i++) {
+    if (starts[i] && ends[i] > starts[i]) {
+      __android_log_print(ANDROID_LOG_INFO, "ZX_PHASE",
+                          "ZX_PHASE\t16\t%" PRIu64 "\t%" PRIu64, starts[i], ends[i]);
+    }
+  }
+#endif
 }
 
 static void late(void *unused) {

@@ -796,16 +796,23 @@ static void reuse_textures(const GpuScene *s, Texture *next, int *wanted, Textur
   }
 }
 
-static void hold(GpuRenderer *r, Texture *t, Retired *batch) {
+static int room_to_hold(GpuRenderer *r) {
   if (r->held_count == r->held_capacity) {
     size_t capacity = r->held_capacity ? r->held_capacity * 2 : 16;
     Texture *grown = realloc(r->held, capacity * sizeof *grown);
     if (!grown) {
-      texture_free(t, batch);
-      return;
+      return 0;
     }
     r->held = grown;
     r->held_capacity = capacity;
+  }
+  return 1;
+}
+
+static void hold(GpuRenderer *r, Texture *t, Retired *batch) {
+  if (!room_to_hold(r)) {
+    texture_free(t, batch);
+    return;
   }
   r->held[r->held_count++] = *t;
   memset(t, 0, sizeof *t);
@@ -1159,17 +1166,48 @@ static int upload_pixels(GpuRenderer *r, Texture *out, const GpuTexture *t) {
   return 1;
 }
 
+static void unpack_pixels(void) {
+  glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+  /* Ordinary grid images are tightly packed. Set the unpack state once
+   * per batch. Only a tiled upload changes it and restores it afterward. */
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+  glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+  glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+  glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+}
+
+int gpu_renderer_prepare_tile(GpuRenderer *r, GpuImage *image) {
+  if (!r || !can_recycle(image) || !image->pixels || image->width > r->texture_limit ||
+      image->height > r->texture_limit || !room_to_hold(r)) {
+    return 0;
+  }
+  GpuTexture source = {
+      .id = image->id, .width = image->width, .height = image->height, .image = image};
+  Texture tile = {.image = image->id, .width = image->width, .height = image->height};
+  unpack_pixels();
+  if (!refill(r, &tile, &source)) {
+    tile.storage.whole =
+        create_texture(&source, image->width, image->height, image->pixels);
+  }
+  if (glGetError() != GL_NO_ERROR) {
+    glDeleteTextures(1, &tile.storage.whole);
+    return 0;
+  }
+  /* The next capture matches by image ID through the normal held table.
+   * A cancelled decode loses its reference and is swept like any old tile. */
+  gpu_image_retain(image);
+  tile.owner = image;
+  tile.state = TEXTURE_READY;
+  r->held[r->held_count++] = tile;
+  gpu_image_uploaded(image);
+  return 1;
+}
+
 static int stage_texture(GpuRenderer *r, const GpuScene *s, size_t index, int *head) {
   Texture *out = &r->textures[index];
   const GpuTexture *t = &s->textures[index];
   if (!*head) {
-    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-    /* Ordinary grid images are tightly packed. Set the unpack state once
-     * per batch. Only a tiled upload changes it and restores it afterward. */
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-    glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
-    glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+    unpack_pixels();
   }
   if (out->state == TEXTURE_DEFERRED) {
     r->deferred_count--;

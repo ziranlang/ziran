@@ -743,6 +743,42 @@ static void gliding(void) {
   assert(!take());
 }
 
+/* Complete two decodes before the runtime collects either. The renderer
+ * prepares the leading tile first and the ordinary draw retries a failed one. */
+static void prepare_glide_tiles(void) {
+  restart(0);
+  gpu_pictures_open(&(GpuPictureHost){.decode = start, .wake = wake});
+  File first = {.w = 57, .h = 57, .color = {255, 0, 0, 255}};
+  File second = {.w = 57, .h = 57, .color = {25, 255, 0, 255}};
+  add(-1, &first, 0, 0, 56)->result = NULL;
+  add(-2, &second, 0, 64, 56)->result = NULL;
+  AppPose pose[] = {{100, {1, 0, 0, 1, 0, 0}, 1}, {500000, {1, 0, 0, 1, 0, -64}, 1}};
+  AppSlide slide = {.to = 2, .port = {0, 0, 128, 128}, .count = 2, .pose = pose};
+  AppAhead ahead = {.time = 100, .slides = 1, .slide = &slide};
+  app->ahead = &ahead;
+  show(1, 1);
+  gpu_renderer_trim(renderer);
+  assert(!gpu_picture_ready_tile());
+  assert(take() == 25 && take() == 255 && !take());
+  GpuImage *tile = gpu_picture_ready_tile();
+  assert(tile && tile->pixels[0] == 25);
+  assert(gpu_renderer_prepare_tile(renderer, tile));
+  assert(!tile->pixels && !gpu_renderer_prepare_tile(renderer, tile));
+  gpu_image_release(tile);
+  tile = gpu_picture_ready_tile();
+  assert(tile && tile->pixels[0] == 255 && !gpu_picture_ready_tile());
+  fail_texture = textures + 1;
+  assert(!gpu_renderer_prepare_tile(renderer, tile) && tile->pixels);
+  fail_texture = 0;
+  gpu_image_release(tile);
+  assert(gpu_pictures_collect());
+  int before = textures;
+  show(1, 1);
+  assert(textures == before + 1 && decoded == 2);
+  pixel(20, 20, 255, 0, 0);
+  pixel(20, 90, 25, 255, 0);
+}
+
 /* A drag can bring a thumbnail back before the program catches up. The
  * replacement scene should keep those pixels on screen without a new decode. */
 static void drag_back(void) {
@@ -1374,6 +1410,7 @@ int main(void) {
   prune_batches();
   nearest();
   gliding();
+  prepare_glide_tiles();
   drag_back();
   opposite_slides();
   photographs();

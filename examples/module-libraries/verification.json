@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 315,
+  "library_entries": 316,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -39,26 +39,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 283,
+  "example_entries": 284,
   "unexercised_entries": 32,
   "matrix": {
     "python": {
-      "passed": 283
+      "passed": 284
     },
     "ts": {
-      "passed": 283
+      "passed": 284
     },
     "js": {
-      "passed": 283
+      "passed": 284
     },
     "lua": {
-      "passed": 283
+      "passed": 284
     },
     "c99": {
-      "passed": 283
+      "passed": 284
     },
     "java": {
-      "passed": 283
+      "passed": 284
     }
   },
   "modules": [
@@ -24282,6 +24282,252 @@
         "m.Ip.network(\"192.0.2.129/25\")",
         "m.Ip.contains(\"192.0.2.128/25\", \"192.0.2.127\")",
         "m.Ip.contains(\"2001:db8::/32\", \"2001:db8::5\")"
+      ]
+    },
+    {
+      "module": "ip/wire",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ip_wire/main.c",
+      "source_sha256": "bc9121a87d196ef3838dde3cc3a11fd602af607cd27edab0675c3b607774f8b5",
+      "runner_entry": "examples/module-libraries/entries/ip_wire/main.c",
+      "module_sha256": "af1f421657d63e04b733497c2ef3c578401ec4f0ebcb99f0b2e05c02ea2cf32e",
+      "inputs": {
+        "examples/module-libraries/entries/ip_wire/main.c": "bc9121a87d196ef3838dde3cc3a11fd602af607cd27edab0675c3b607774f8b5",
+        "examples/module-libraries/entries/ip_wire/binding.c": "e37bab1b8bec0ac00aa9206a2d30227597d0643c7eaf73b27776d2c22f0dca3f",
+        "examples/module-libraries/entries/ip_wire/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "8dab302f274a15ba13ea39c957a990f8f7371d9bae6a8a2b4aedd9105eb220b4",
+      "runner_sha256": "7bec7526a56bbcd30f7d1578b7d91ebcaab51771a85acb330e1e4dece748ec38",
+      "prepared_fixture": {},
+      "seconds": 0.171,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:45:22.118167+00:00",
+      "package": "ziran/ip",
+      "entry": "wire",
+      "module_source": "modules/ip/wire.c",
+      "assertions": 13,
+      "operations": [
+        "m.Wire.dns(\"example.com\", 1, 4660)",
+        "m.Wire.mdns(\"_http._tcp.local\", 12)",
+        "m.Wire.doh(\"example.com\", 1)",
+        "m.Wire.answer(\"123481800001000100000000076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201\", 4660, 0)",
+        "m.Wire.mqtt(\"abc\", \"00ff\", True)",
+        "m.Wire.ntp(\"0102030405060708\")",
+        "m.Wire.stun(\"00112233445566778899aabb\")",
+        "m.Wire.turn(\"00112233445566778899aabb\")",
+        "m.Wire.sftp(3)",
+        "m.Wire.ssh(\"Ziran\")",
+        "m.Wire.smtp(\"example.com\")",
+        "m.Wire.imap(\"A1\")",
+        "m.Wire.pop3(\"demo\")"
+      ]
+    },
+    {
+      "module": "ip/wire",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ip_wire/Main.java",
+      "source_sha256": "cf3a84d4455ed1c68473eac2451ca948c9916a1e4f4affe542376ef6f5cbb9d9",
+      "runner_entry": "examples/module-libraries/entries/ip_wire/Main.java",
+      "module_sha256": "af1f421657d63e04b733497c2ef3c578401ec4f0ebcb99f0b2e05c02ea2cf32e",
+      "inputs": {
+        "examples/module-libraries/entries/ip_wire/Main.java": "cf3a84d4455ed1c68473eac2451ca948c9916a1e4f4affe542376ef6f5cbb9d9",
+        "examples/module-libraries/entries/ip_wire/binding.c": "e37bab1b8bec0ac00aa9206a2d30227597d0643c7eaf73b27776d2c22f0dca3f",
+        "examples/module-libraries/entries/ip_wire/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "8dab302f274a15ba13ea39c957a990f8f7371d9bae6a8a2b4aedd9105eb220b4",
+      "runner_sha256": "7bec7526a56bbcd30f7d1578b7d91ebcaab51771a85acb330e1e4dece748ec38",
+      "prepared_fixture": {},
+      "seconds": 0.17,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:45:22.118904+00:00",
+      "package": "ziran/ip",
+      "entry": "wire",
+      "module_source": "modules/ip/wire.c",
+      "assertions": 13,
+      "operations": [
+        "m.Wire.dns(\"example.com\", 1, 4660)",
+        "m.Wire.mdns(\"_http._tcp.local\", 12)",
+        "m.Wire.doh(\"example.com\", 1)",
+        "m.Wire.answer(\"123481800001000100000000076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201\", 4660, 0)",
+        "m.Wire.mqtt(\"abc\", \"00ff\", True)",
+        "m.Wire.ntp(\"0102030405060708\")",
+        "m.Wire.stun(\"00112233445566778899aabb\")",
+        "m.Wire.turn(\"00112233445566778899aabb\")",
+        "m.Wire.sftp(3)",
+        "m.Wire.ssh(\"Ziran\")",
+        "m.Wire.smtp(\"example.com\")",
+        "m.Wire.imap(\"A1\")",
+        "m.Wire.pop3(\"demo\")"
+      ]
+    },
+    {
+      "module": "ip/wire",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ip_wire/main.js",
+      "source_sha256": "c4a52cb50c4ebaa90a0330e9fc31f2a5d3b5f278be1f9c41a00b4c5ed5bfecf1",
+      "runner_entry": "examples/module-libraries/entries/ip_wire/main.js",
+      "module_sha256": "af1f421657d63e04b733497c2ef3c578401ec4f0ebcb99f0b2e05c02ea2cf32e",
+      "inputs": {
+        "examples/module-libraries/entries/ip_wire/main.js": "c4a52cb50c4ebaa90a0330e9fc31f2a5d3b5f278be1f9c41a00b4c5ed5bfecf1",
+        "examples/module-libraries/entries/ip_wire/binding.c": "e37bab1b8bec0ac00aa9206a2d30227597d0643c7eaf73b27776d2c22f0dca3f",
+        "examples/module-libraries/entries/ip_wire/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "8dab302f274a15ba13ea39c957a990f8f7371d9bae6a8a2b4aedd9105eb220b4",
+      "runner_sha256": "7bec7526a56bbcd30f7d1578b7d91ebcaab51771a85acb330e1e4dece748ec38",
+      "prepared_fixture": {},
+      "seconds": 0.171,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:45:22.119021+00:00",
+      "package": "ziran/ip",
+      "entry": "wire",
+      "module_source": "modules/ip/wire.c",
+      "assertions": 13,
+      "operations": [
+        "m.Wire.dns(\"example.com\", 1, 4660)",
+        "m.Wire.mdns(\"_http._tcp.local\", 12)",
+        "m.Wire.doh(\"example.com\", 1)",
+        "m.Wire.answer(\"123481800001000100000000076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201\", 4660, 0)",
+        "m.Wire.mqtt(\"abc\", \"00ff\", True)",
+        "m.Wire.ntp(\"0102030405060708\")",
+        "m.Wire.stun(\"00112233445566778899aabb\")",
+        "m.Wire.turn(\"00112233445566778899aabb\")",
+        "m.Wire.sftp(3)",
+        "m.Wire.ssh(\"Ziran\")",
+        "m.Wire.smtp(\"example.com\")",
+        "m.Wire.imap(\"A1\")",
+        "m.Wire.pop3(\"demo\")"
+      ]
+    },
+    {
+      "module": "ip/wire",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ip_wire/main.lua",
+      "source_sha256": "31dad6d878e81fee0364d18559cb43c605e8096a02e40d76eba5c58903edada5",
+      "runner_entry": "examples/module-libraries/entries/ip_wire/main.lua",
+      "module_sha256": "af1f421657d63e04b733497c2ef3c578401ec4f0ebcb99f0b2e05c02ea2cf32e",
+      "inputs": {
+        "examples/module-libraries/entries/ip_wire/main.lua": "31dad6d878e81fee0364d18559cb43c605e8096a02e40d76eba5c58903edada5",
+        "examples/module-libraries/entries/ip_wire/binding.c": "e37bab1b8bec0ac00aa9206a2d30227597d0643c7eaf73b27776d2c22f0dca3f",
+        "examples/module-libraries/entries/ip_wire/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "8dab302f274a15ba13ea39c957a990f8f7371d9bae6a8a2b4aedd9105eb220b4",
+      "runner_sha256": "7bec7526a56bbcd30f7d1578b7d91ebcaab51771a85acb330e1e4dece748ec38",
+      "prepared_fixture": {},
+      "seconds": 0.271,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:45:22.119344+00:00",
+      "package": "ziran/ip",
+      "entry": "wire",
+      "module_source": "modules/ip/wire.c",
+      "assertions": 13,
+      "operations": [
+        "m.Wire.dns(\"example.com\", 1, 4660)",
+        "m.Wire.mdns(\"_http._tcp.local\", 12)",
+        "m.Wire.doh(\"example.com\", 1)",
+        "m.Wire.answer(\"123481800001000100000000076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201\", 4660, 0)",
+        "m.Wire.mqtt(\"abc\", \"00ff\", True)",
+        "m.Wire.ntp(\"0102030405060708\")",
+        "m.Wire.stun(\"00112233445566778899aabb\")",
+        "m.Wire.turn(\"00112233445566778899aabb\")",
+        "m.Wire.sftp(3)",
+        "m.Wire.ssh(\"Ziran\")",
+        "m.Wire.smtp(\"example.com\")",
+        "m.Wire.imap(\"A1\")",
+        "m.Wire.pop3(\"demo\")"
+      ]
+    },
+    {
+      "module": "ip/wire",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ip_wire/main.py",
+      "source_sha256": "ed39990e9056aec6f53dd00f589479262db3bdfd2676f80c5217465545d39949",
+      "runner_entry": "examples/module-libraries/entries/ip_wire/main.py",
+      "module_sha256": "af1f421657d63e04b733497c2ef3c578401ec4f0ebcb99f0b2e05c02ea2cf32e",
+      "inputs": {
+        "examples/module-libraries/entries/ip_wire/main.py": "ed39990e9056aec6f53dd00f589479262db3bdfd2676f80c5217465545d39949",
+        "examples/module-libraries/entries/ip_wire/binding.c": "e37bab1b8bec0ac00aa9206a2d30227597d0643c7eaf73b27776d2c22f0dca3f",
+        "examples/module-libraries/entries/ip_wire/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "8dab302f274a15ba13ea39c957a990f8f7371d9bae6a8a2b4aedd9105eb220b4",
+      "runner_sha256": "7bec7526a56bbcd30f7d1578b7d91ebcaab51771a85acb330e1e4dece748ec38",
+      "prepared_fixture": {},
+      "seconds": 0.579,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:45:22.119457+00:00",
+      "package": "ziran/ip",
+      "entry": "wire",
+      "module_source": "modules/ip/wire.c",
+      "assertions": 13,
+      "operations": [
+        "m.Wire.dns(\"example.com\", 1, 4660)",
+        "m.Wire.mdns(\"_http._tcp.local\", 12)",
+        "m.Wire.doh(\"example.com\", 1)",
+        "m.Wire.answer(\"123481800001000100000000076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201\", 4660, 0)",
+        "m.Wire.mqtt(\"abc\", \"00ff\", True)",
+        "m.Wire.ntp(\"0102030405060708\")",
+        "m.Wire.stun(\"00112233445566778899aabb\")",
+        "m.Wire.turn(\"00112233445566778899aabb\")",
+        "m.Wire.sftp(3)",
+        "m.Wire.ssh(\"Ziran\")",
+        "m.Wire.smtp(\"example.com\")",
+        "m.Wire.imap(\"A1\")",
+        "m.Wire.pop3(\"demo\")"
+      ]
+    },
+    {
+      "module": "ip/wire",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ip_wire/main.ts",
+      "source_sha256": "49fc580b5150ab5ee0fe7c9c0f47a40428765e3b3320b0414c4e42730c549ec7",
+      "runner_entry": "examples/module-libraries/entries/ip_wire/main.ts",
+      "module_sha256": "af1f421657d63e04b733497c2ef3c578401ec4f0ebcb99f0b2e05c02ea2cf32e",
+      "inputs": {
+        "examples/module-libraries/entries/ip_wire/main.ts": "49fc580b5150ab5ee0fe7c9c0f47a40428765e3b3320b0414c4e42730c549ec7",
+        "examples/module-libraries/entries/ip_wire/binding.c": "e37bab1b8bec0ac00aa9206a2d30227597d0643c7eaf73b27776d2c22f0dca3f",
+        "examples/module-libraries/entries/ip_wire/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "8dab302f274a15ba13ea39c957a990f8f7371d9bae6a8a2b4aedd9105eb220b4",
+      "runner_sha256": "7bec7526a56bbcd30f7d1578b7d91ebcaab51771a85acb330e1e4dece748ec38",
+      "prepared_fixture": {},
+      "seconds": 0.172,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:45:22.120103+00:00",
+      "package": "ziran/ip",
+      "entry": "wire",
+      "module_source": "modules/ip/wire.c",
+      "assertions": 13,
+      "operations": [
+        "m.Wire.dns(\"example.com\", 1, 4660)",
+        "m.Wire.mdns(\"_http._tcp.local\", 12)",
+        "m.Wire.doh(\"example.com\", 1)",
+        "m.Wire.answer(\"123481800001000100000000076578616d706c6503636f6d0000010001c00c000100010000003c0004c0000201\", 4660, 0)",
+        "m.Wire.mqtt(\"abc\", \"00ff\", True)",
+        "m.Wire.ntp(\"0102030405060708\")",
+        "m.Wire.stun(\"00112233445566778899aabb\")",
+        "m.Wire.turn(\"00112233445566778899aabb\")",
+        "m.Wire.sftp(3)",
+        "m.Wire.ssh(\"Ziran\")",
+        "m.Wire.smtp(\"example.com\")",
+        "m.Wire.imap(\"A1\")",
+        "m.Wire.pop3(\"demo\")"
       ]
     },
     {
@@ -67372,10 +67618,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-26T02:43:32.426580+00:00",
+  "updated_at": "2026-12-26T02:45:22.138032+00:00",
   "refreshed_modules": [
-    "pdf/client",
-    "pdf/pdf"
+    "ip/wire"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

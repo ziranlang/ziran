@@ -615,6 +615,13 @@
     "example": true
   },
   {
+    "module": "ip/wire",
+    "source": "ip/wire.c",
+    "package": "ziran/ip",
+    "entry": "wire",
+    "example": true
+  },
+  {
     "module": "javascript/console",
     "source": "javascript/console.c",
     "package": "ziran/javascript",

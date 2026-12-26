@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-283 example entries / 315 manifest library entries outside the Python compatibility inventory.
+284 example entries / 316 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -92,6 +92,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/icons:lucide-react` | [icons/lucide-react.ts](../../modules/icons/lucide-react.ts) | P | P | P | P | P | P |
 | `ziran/image-folders:image-folders` | [image-folders/image-folders.ts](../../modules/image-folders/image-folders.ts) | P | P | P | P | P | P |
 | `ziran/ip:ip` | [ip/ip.c](../../modules/ip/ip.c) | P | P | P | P | P | P |
+| `ziran/ip:wire` | [ip/wire.c](../../modules/ip/wire.c) | P | P | P | P | P | P |
 | `ziran/javascript:console` | [javascript/console.c](../../modules/javascript/console.c) | P | P | P | P | P | P |
 | `ziran/javascript:object` | [javascript/object.c](../../modules/javascript/object.c) | P | P | P | P | P | P |
 | `ziran/javascript:math` | [javascript/math.c](../../modules/javascript/math.c) | P | P | P | P | P | P |
@@ -322,6 +323,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 283}; ts {'passed': 283}; js {'passed': 283}; lua {'passed': 283}; c99 {'passed': 283}; java {'passed': 283}.
+Per frontend: python {'passed': 284}; ts {'passed': 284}; js {'passed': 284}; lua {'passed': 284}; c99 {'passed': 284}; java {'passed': 284}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

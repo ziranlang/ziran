@@ -100,7 +100,7 @@ static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return (list == TOKEN_LIST ? token_method : list_method)(
         r, object, name, args[1].heap->items + 1, args[1].heap->length - 1);
   }
-  if (list == DOM_RANGE || list == DOM_SELECTION) {
+  if (list == DOM_RANGE || list == DOM_SELECTION || list == CARET_POSITION) {
     return selection_method(r, object, name, args[1].heap->items + 1,
                             args[1].heap->length - 1);
   }

@@ -126,4 +126,35 @@ export function main() {
   el.style.display = "none";
   show(el.getBoundingClientRect() instanceof Rect, el.getClientRects().length);
   geometry(el.getBoundingClientRect());
+
+  const sample = document.createElement("div");
+  sample.style.cssText =
+    "position:absolute;left:50px;top:60px;font:16px/24px Arial;transform:translate(10px, 5px)";
+  sample.textContent = "ABC";
+  document.body.append(sample);
+  const range = document.createRange();
+  range.selectNodeContents(sample);
+  const run = range.getClientRects()[0];
+  show(
+    Math.round(run.left),
+    Math.round(run.top),
+    Math.round(run.width),
+    Math.round(run.height)
+  );
+  const point = document.caretPositionFromPoint(run.right - 1, run.top + 8);
+  show(
+    point.offsetNode === sample.firstChild,
+    point.offset,
+    Math.round(point.getClientRect().left)
+  );
+  sample.textContent = "A😀B";
+  range.setStart(sample.firstChild, 3);
+  range.collapse(true);
+  const edge = range.getBoundingClientRect();
+  show(
+    document.caretPositionFromPoint(edge.left + 1, edge.top + 8).offset,
+    Math.round(edge.width)
+  );
+  sample.style.display = "none";
+  show(range.getClientRects().length, range.getBoundingClientRect().width);
 }

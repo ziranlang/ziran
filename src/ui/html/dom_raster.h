@@ -18,7 +18,7 @@
   X(set_fill_rule) X(clip) X(clip_preserve) X(fill_preserve) X(stroke_preserve) \
   X(set_line_width) X(set_line_cap) X(set_line_join) X(set_miter_limit) \
   X(font_options_create) X(font_options_destroy) X(font_options_set_hint_metrics) \
-  X(set_font_options) X(set_dash) X(select_font_face) X(set_font_size) X(text_extents) X(text_path)
+  X(set_font_options) X(set_dash) X(select_font_face) X(set_font_size) X(font_extents) X(text_extents) X(text_path)
 // clang-format on
 
 static struct {

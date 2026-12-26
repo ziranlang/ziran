@@ -2,7 +2,7 @@
 ## [Unreleased]
 - Compile Kotlin programs and scripts to ZX with delegation, generics, constructors and exception handling. Compare their behavior with Kotlin/JVM in the [grammar report](https://ziran-lang.org/coverage/kotlin).
 - Views can check `bounds(id).scrollEdgeActive` before starting background work during overscroll.
-- HTML pages receive `visibilitychange` and update `document.hidden` when their Linux window hides or returns. Page scripts receive window resize events and media query changes when a viewport changes size.
+- HTML pages can measure selected text with Range and locate the caret with `document.caretPositionFromPoint()`. They receive `visibilitychange` and update `document.hidden` when their Linux window hides or returns. Page scripts receive window resize events and media query changes when a viewport changes size.
 - Width-dependent views can avoid a second build when their initial width matches layout.
 - Explore redesigned guides, galleries and reference pages. In the ZX specification, one language selector updates the source, byte map and download. Dates & time adds named Temporal zones, five package API reports, versioned comparisons, precise timestamps, ordinal and week dates, Julian and Buddhist dates, and iCalendar rules.
 - Data formats coverage adds YAML and checks every named Gnumeric XML declaration. Numbers & math coverage adds floating-point, C99 conversion, summation, BLAS, LAPACK and NumPy checks for scalar methods, record arrays, iterators and namespaces. Coverage distinguishes Lua 5.1 from LuaJIT 2.1 extensions, separates DEFLATE, zlib, gzip and LZ4 and shows Unicode, international hostnames, packet codecs, Linux interoperability and six-language text examples.

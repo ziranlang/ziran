@@ -200,9 +200,7 @@ static double flex_children(ZxRuntime *r, Node *node, double x, double y, double
   }
   for (Node *child = first(node); child; child = next(child)) {
     if (child->html.type == HTML_TEXT && collapsed_text(r, child).heap->length > 1) {
-      double up, down,
-          length = (double)collapsed_text(r, child).heap->length *
-                   font_size_of(r, node, NULL) / 2;
+      double up, down, length = text_width(r, child, node, 0);
       text_reach(r, node, &up, &down);
       items[count++] = (FlexItem){.basis = column ? up + down : length,
                                   .most = INFINITY,

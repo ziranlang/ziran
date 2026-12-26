@@ -193,4 +193,93 @@ export function main() {
   print(
     [host.innerHTML, r.startContainer === host, r.startOffset, r.collapsed].join("|")
   );
+
+  host.style.cssText =
+    "position:absolute;left:30px;top:40px;width:65px;font:20px/28px Arial";
+  host.textContent = "Wi  Wi Wi";
+  const runText = host.firstChild;
+  r.selectNodeContents(runText);
+  const lines = r.getClientRects(),
+    bounds = r.getBoundingClientRect();
+  print(
+    [
+      lines instanceof window.DOMRectList,
+      lines.length,
+      lines.item(0) instanceof window.DOMRect,
+      Math.round(bounds.left),
+      Math.round(bounds.top),
+      Math.round(bounds.width),
+      Math.round(bounds.height)
+    ].join("|")
+  );
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const caret = document.caretPositionFromPoint(
+      line.left + 1,
+      line.top + line.height / 2
+    );
+    print(
+      [
+        Math.round(line.width),
+        Math.round(line.height),
+        caret instanceof window.CaretPosition,
+        caret.offsetNode === runText,
+        caret.offset
+      ].join("|")
+    );
+  }
+  r.setStart(runText, 3);
+  r.setEnd(runText, 4);
+  print(
+    [
+      Math.round(r.getBoundingClientRect().width),
+      Math.round(r.getBoundingClientRect().left)
+    ].join("|")
+  );
+  r.setStart(runText, 1);
+  r.setEnd(runText, 2);
+  const narrow = r.getBoundingClientRect();
+  r.setStart(runText, 0);
+  r.setEnd(runText, 1);
+  const wide = r.getBoundingClientRect();
+  print(
+    [Math.round(wide.width), Math.round(narrow.width), Math.round(narrow.left)].join(
+      "|"
+    )
+  );
+  r.collapse(false);
+  const cursor = r.getBoundingClientRect();
+  const hit = document.caretPositionFromPoint(cursor.left, cursor.top + 5);
+  print(
+    [
+      r.getClientRects().length,
+      Math.round(cursor.width),
+      hit.offset,
+      Math.round(hit.getClientRect().left),
+      document.caretPositionFromPoint(-1, 0) === null
+    ].join("|")
+  );
+  host.innerHTML = "<span>abc</span><span>de</span>";
+  r.selectNode(host.firstChild);
+  print(
+    [r.getClientRects().length, Math.round(r.getBoundingClientRect().width)].join("|")
+  );
+  r.setStart(host.firstChild.firstChild, 1);
+  r.setEnd(host.lastChild.firstChild, 1);
+  print(
+    [r.getClientRects().length, Math.round(r.getBoundingClientRect().width)].join("|")
+  );
+  host.style.width = "45px";
+  host.textContent = "Wi   Wi";
+  r.selectNodeContents(host.firstChild);
+  const wrapped = r.getClientRects()[1];
+  print(
+    [
+      Math.round(wrapped.width),
+      document.caretPositionFromPoint(wrapped.x + 1, wrapped.y + 8).offset
+    ].join("|")
+  );
+  host.remove();
+  r.selectNodeContents(runText);
+  print([r.getClientRects().length, r.getBoundingClientRect().height].join("|"));
 }

@@ -44,7 +44,8 @@ typedef struct {
   double after;                            /* the margin below that collapses */
   double above, baseline; /* its place on a line, and its own last line from its top */
   double right, bottom;   /* how far the contents reach */
-  size_t last;            /* the box after those inside */
+  size_t stop_start, stop_end; /* UTF-16 caret stops for text fragments */
+  size_t last;                 /* the box after those inside */
   int level, positioned, inline_level, line;
 } LayoutBox;
 
@@ -76,6 +77,13 @@ static _Thread_local struct {
   size_t tree_count, tree_room;
   ElementStyle **styles;
   size_t style_count, style_room;
+
+  struct TextStop {
+    size_t offset;
+    double x;
+  } *stops;
+
+  size_t stop_count, stop_room;
   LayoutBox *boxes;
   size_t box_count, box_room;
   struct Later *later;
@@ -119,6 +127,7 @@ static void page_close(void) {
   }
   free(page.trees);
   free(page.styles);
+  free(page.stops);
   free(page.boxes);
   free(page.later);
   memset(&page, 0, sizeof page);

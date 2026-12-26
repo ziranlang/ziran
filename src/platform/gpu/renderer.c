@@ -1176,9 +1176,9 @@ static void unpack_pixels(void) {
   glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
 }
 
-int gpu_renderer_prepare_tile(GpuRenderer *r, GpuImage *image) {
+static int prepare_tile(GpuRenderer *r, GpuImage *image, Texture *slot) {
   if (!r || !can_recycle(image) || !image->pixels || image->width > r->texture_limit ||
-      image->height > r->texture_limit || !room_to_hold(r)) {
+      image->height > r->texture_limit || (!slot && !room_to_hold(r))) {
     return 0;
   }
   GpuTexture source = {
@@ -1193,14 +1193,23 @@ int gpu_renderer_prepare_tile(GpuRenderer *r, GpuImage *image) {
     glDeleteTextures(1, &tile.storage.whole);
     return 0;
   }
-  /* The next capture matches by image ID through the normal held table.
-   * A cancelled decode loses its reference and is swept like any old tile. */
   gpu_image_retain(image);
   tile.owner = image;
   tile.state = TEXTURE_READY;
-  r->held[r->held_count++] = tile;
+  if (slot) {
+    tile.hash = slot->hash;
+    *slot = tile;
+    r->deferred_count--;
+  } else {
+    /* A later capture matches this decode by image ID. */
+    r->held[r->held_count++] = tile;
+  }
   gpu_image_uploaded(image);
   return 1;
+}
+
+int gpu_renderer_prepare_tile(GpuRenderer *r, GpuImage *image) {
+  return prepare_tile(r, image, NULL);
 }
 
 static int stage_texture(GpuRenderer *r, const GpuScene *s, size_t index, int *head) {
@@ -1530,10 +1539,11 @@ static int touches(const float *a, const float *b) {
   return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 }
 
-static void clip_bounds(const GpuBatch *b, float sx, float sy, float *box) {
-  for (int j = 0; j < b->clip_count; j++) {
+static void clip_bounds(const GpuClip *clips, int count, float sx, float sy,
+                        float *box) {
+  for (int j = 0; j < count; j++) {
     float edge[4];
-    if (upright_edges(&b->clips[j], sx, sy, edge)) {
+    if (upright_edges(&clips[j], sx, sy, edge)) {
       /* Retain the full softened edge even when the current batch can
        * use a hard scissor. Batching can change between captures. */
       box[0] = fmaxf(box[0], floorf(edge[0] - 1) / sx);
@@ -1542,6 +1552,58 @@ static void clip_bounds(const GpuBatch *b, float sx, float sy, float *box) {
       box[3] = fminf(box[3], ceilf(edge[3] + 1) / sy);
     }
   }
+}
+
+/* A decoded picture can already belong to the current capture. Predict
+ * the next rows without changing the displayed pose or the damage history. */
+int gpu_renderer_prepare_reveal(GpuRenderer *r, const GpuScene *s, double time) {
+  if (!r || !s || !r->deferred_count || !r->uploaded_id || r->uploaded_id != s->id ||
+      r->texture_capture != s->capture_id || r->last_target) {
+    return 0;
+  }
+  float span[2];
+  gpu_scene_span(s, span);
+  for (size_t i = 0; i < s->motion_count; i++) {
+    const GpuMotion *m = &s->motions[i];
+    if (!m->axis || m->follows || m->count < 2) {
+      continue;
+    }
+    AppPose next = app_motion_at(s->poses + m->pose, m->count, time);
+    float shift = next.transform[m->axis] - m->now.transform[m->axis];
+    if (!shift) {
+      continue;
+    }
+    int axis = m->axis - 4;
+    float box[4] = {0, 0, span[0], span[1]};
+    int clipped = 0;
+    /* Visit the leading edge first in either direction of travel. */
+    for (int j = m->first; j < m->end; j++) {
+      const GpuBatch *b = &s->batches[shift < 0 ? j : m->end - 1 - (j - m->first)];
+      if (b->kind != GPU_DRAW || b->texture < 0 ||
+          r->textures[b->texture].state != TEXTURE_DEFERRED) {
+        continue;
+      }
+      GpuImage *image = s->textures[b->texture].image;
+      if (!can_recycle(image)) {
+        continue;
+      }
+      if (!clipped) {
+        /* The outer port is shared. Inner clips move with the pictures. */
+        if (b->clip_count < m->clips) {
+          continue;
+        }
+        clip_bounds(b->clips, m->clips, r->previous_w / span[0],
+                    r->previous_h / span[1], box);
+        box[axis] -= shift;
+        box[axis + 2] -= shift;
+        clipped = 1;
+      }
+      if (touches(b->extent, box)) {
+        return prepare_tile(r, image, &r->textures[b->texture]);
+      }
+    }
+  }
+  return 0;
 }
 
 /* Clip before combining damage. Two hidden rows on opposite sides of a
@@ -1566,7 +1628,7 @@ static int visible_quads(GpuRenderer *r, const GpuScene *s, const float *span, f
     if (!touches(b->extent, box)) {
       continue;
     }
-    clip_bounds(b, sx, sy, box);
+    clip_bounds(b->clips, b->clip_count, sx, sy, box);
     /* A skipped batch may also contain the next fade. */
     while (fade < s->fade_count && s->fades[fade].first < b->first) {
       fade++;

@@ -91,6 +91,9 @@ static double now, cost;
 static int uploads, releases, interrupt_at;
 static double tile_clock(void) { return now; }
 static GpuImage *gpu_picture_ready_tile(void) { return (GpuImage *)&uploads; }
+static int gpu_renderer_prepare_reveal(void *renderer, const GpuScene *s, double time) {
+  (void)renderer; (void)s; (void)time; abort();
+}
 static int gpu_renderer_prepare_tile(void *renderer, GpuImage *image) {
   (void)renderer;
   assert(image == (GpuImage *)&uploads);

@@ -49,7 +49,12 @@ for node in nodes:
             found.add(name.removeprefix('tkinter.') if name.startswith('tkinter.ttk.') else name)
 if not targets or set(targets) - found or len(targets) != len(set(targets)):
     raise ValueError(f'Invalid coverage targets: {set(targets) - found} in {sys.argv[1]}')
-print(json.dumps(dict(targets=targets, gui='tkinter' in modules, stdin=stdin)))`;
+receiver = None
+if len(lines) > 1 and lines[1].startswith('# Observe: '):
+    receiver = lines[1].removeprefix('# Observe: ')
+    if not receiver.isidentifier() or 'tkinter' not in modules:
+        raise ValueError(f'Invalid Tk receiver in {sys.argv[1]}')
+print(json.dumps(dict(targets=targets, gui='tkinter' in modules, stdin=stdin, receiver=receiver)))`;
 
 export async function python(
   root: string,
@@ -81,6 +86,7 @@ export async function python(
         targets: string[];
         gui: boolean;
         stdin: string;
+        receiver: string | null;
       };
       return { source, ...metadata };
     });
@@ -112,8 +118,17 @@ export async function python(
     });
     verifyInputs();
   }
-  for (const { source } of programs) {
-    const input = `tests/coverage/python/programs/${path.basename(source)}`;
+  const inputs = programs.map(({ source }) => ({
+    source,
+    input: `tests/coverage/python/programs/${path.basename(source)}`
+  }));
+  if (programs.some(({ receiver }) => receiver)) {
+    const input = "tests/coverage/python/observe.py";
+    const source = path.join(directory, "observe.py");
+    fs.copyFileSync(path.join(root, input), source);
+    inputs.push({ source, input });
+  }
+  for (const { source, input } of inputs) {
     const hash = createHash("sha256").update(fs.readFileSync(source)).digest("hex");
     if (capture.inputs.find((item) => item.path === input)?.sha256 !== hash) {
       throw Error(`Program changed while freezing ${input}`);

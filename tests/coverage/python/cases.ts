@@ -14,7 +14,13 @@ export type Result = {
   backends: Record<string, string>;
   detail?: string;
 };
-type Program = { source: string; targets: string[]; gui: boolean; stdin: string };
+type Program = {
+  source: string;
+  targets: string[];
+  gui: boolean;
+  stdin: string;
+  receiver: string | null;
+};
 
 const { root, environment, scratch, directory, compiler, runner, worker, engine } =
   workerData;
@@ -67,7 +73,13 @@ function runPage(expected: string) {
   return expected;
 }
 
-for (const { source, targets, gui, stdin } of workerData.programs as Program[]) {
+for (const {
+  source,
+  targets,
+  gui,
+  stdin,
+  receiver
+} of workerData.programs as Program[]) {
   const executeProgram = (command: string, args: string[]) =>
     gui
       ? run(path.join(root, "tools/private-display"), [command, ...args], stdin)
@@ -75,6 +87,22 @@ for (const { source, targets, gui, stdin } of workerData.programs as Program[]) 
   const expected = executeProgram("python3", ["-I", source]);
   if (!expected) {
     throw Error(`No reference output for ${source}`);
+  }
+  if (receiver) {
+    // Attribute only calls executed by the reference. The normal run remains
+    // the oracle, and every backend must reproduce its entire output.
+    const observed = path.join(directory, `${path.basename(source)}.calls.json`);
+    const monitored = executeProgram("python3", [
+      "-I",
+      path.join(scratch, "observe.py"),
+      source,
+      receiver,
+      observed
+    ]);
+    if (monitored !== expected) {
+      throw Error(`Call monitoring changed reference output for ${source}`);
+    }
+    targets.push(...JSON.parse(fs.readFileSync(observed, "utf8")));
   }
   const results: Result[] = [];
   const backends: Record<string, string> = {};

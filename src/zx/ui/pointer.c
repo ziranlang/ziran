@@ -455,8 +455,17 @@ int zx_ui_pointer_yield(int x, int y, int dx, int dy) {
   if (!held) {
     return 0;
   }
-  if (!zx_ui_pan_takes((int)(held - zx_ui.bundle->node), abs(dy) >= abs(dx)) ||
-      !zx_ui_gives_way(held) || zx_ui_responder_holds()) {
+  int capture = (int)(held - zx_ui.bundle->node), vertical = abs(dy) >= abs(dx);
+  if (!zx_ui_pan_takes(capture, vertical)) {
+    /* A listener around a list can capture a press between its buttons.
+     * Only a descendant on the original press path can claim that drag. */
+    int pressed = pointer_box(press_x, press_y);
+    if (!ui_node_contains(zx_ui.bundle, capture, pressed) ||
+        !zx_ui_pan_takes(pressed, vertical)) {
+      return 0;
+    }
+  }
+  if (!zx_ui_gives_way(held) || zx_ui_responder_holds()) {
     return 0;
   }
   /* Cancel the pressed control at the current coordinates. The pan starts

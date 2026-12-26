@@ -78,5 +78,11 @@ export default () => (
       <div data-ziran-virtual-gap={true} style="height:800px" />
       <div style="height:40px">Retained focus</div>
     </div>
+    <div id="wrapper" pointerYields={true} onPointerDown={() => false}>
+      <div id="wrapped" style="height:60px;overflow-y:auto">
+        <div style="height:200px">Unclaimed row</div>
+      </div>
+      <div style="height:30px">Outside the list</div>
+    </div>
   </window>
 );

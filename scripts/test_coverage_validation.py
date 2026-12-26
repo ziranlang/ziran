@@ -451,10 +451,12 @@ class CoverageEvidenceTest(unittest.TestCase):
     def test_typescript_frozen_artifacts(self):
         base = {'compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers'}
         web = {'web_worker', 'web_module', 'web_wasm'}
-        # Retain the two earlier formats for measurements taken before each addition.
+        # Retain the earlier formats for measurements taken before each addition.
         for sources, artifacts in [([], base), (['tests/coverage/web-engine.ts'], base | web),
                                    (['tests/coverage/web-engine.ts', 'tools/native-env'],
-                                    base | web | {'zx-html.so'})]:
+                                    base | web | {'zx-html.so'}),
+                                   (['tests/coverage/web-engine.ts', 'tools/native-env', 'tools/runner/register.c'],
+                                    base | web | {'zx-html.so', 'zx-modules.so'})]:
             capture = dict(suite='typescript', inputs=[dict(path=p, sha256='0' * 64)
                            for p in ['tests/coverage/run.ts', *sources]])
             data = json.dumps(capture, separators=(',', ':')).encode()

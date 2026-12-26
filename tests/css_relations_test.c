@@ -351,6 +351,28 @@ static void moved_parent_identity(void) {
   css_cache_tree(0);
 }
 
+/* A miss for each new leaf must see the right inherited variables, even
+ * after a theme change at the same node addresses. */
+static void sibling_scopes(void) {
+  load(".list p { color: var(--ink) }");
+  Style base, result;
+  CssNode parent = {.tag = "section", .classes = "list", .computed = &base};
+  CssNode children[8] = {0};
+  for (int pass = 0; pass < 2; pass++) {
+    parent.inline_style = pass ? "--ink:#123456" : "--ink:#abcdef";
+    css_cache_tree(1);
+    css_compute(&parent, &base);
+    char widths[8][32];
+    for (int i = 0; i < 8; i++) {
+      snprintf(widths[i], sizeof widths[i], "width:%dpx", 50 + i);
+      children[i] = (CssNode){.tag = "p", .parent = &parent, .inline_style = widths[i]};
+      css_compute(&children[i], &result);
+      assert(result.color == (pass ? 0x123456 : 0xabcdef));
+    }
+    css_cache_tree(0);
+  }
+}
+
 static void random_compound(char *out, int depth) {
   static const char *const tags[] = {"", "", "", "*", "div", "DIV", "input", "body"};
   const char *tag = tags[roll(8)];
@@ -544,6 +566,7 @@ int main(void) {
   baseline_uses_cache();
   large_theme_reuse();
   moved_parent_identity();
+  sibling_scopes();
   css_reset();
   puts("css relations: cached and uncached styles agree; baseline styles are reused; "
        "filtered rules match as the others do");

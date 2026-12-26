@@ -1,5 +1,31 @@
 # Requests 2.32.3 compatibility work
 
+## Requests and urllib.parse member coverage
+
+The 282-name inventory includes 66 members of the URL result classes, 81
+exception and warning members, and 17 members of `NullHandler` in addition to
+the original 118 probes. The reference runs Requests 2.32.3 (Apache-2.0) and
+CPython 3.13.5 (PSF License Version 2), including `urllib.parse`, `logging`
+and inherited `OSError` behavior. No upstream implementation was imported.
+
+The existing C99 URL adapter uses `text/uri.h` for URI boundaries. The result
+objects reuse Python's `py_equal.h` for tuple searches, `py_case.h` for hostname
+case conversion and the adapter's ASCII conversion for byte fields. Credentials
+split at the final `@`. The port getter defers validation until access. Requests
+uses its exception factory for HTTP and preparation errors, and the existing
+callable and property APIs for notes, byte counts, formatters and filters.
+No host logging library, network service or additional dependency is needed.
+
+The C probes pass arguments into protected calls with `functools.partial`.
+The JSON lone-surrogate case checks length and exact code points in Python
+and escaped JSON in Lua. Direct Python equality to a lone-surrogate literal
+remains a separate language issue. The logging cases cover `handleError` with
+error reporting disabled and `with_traceback` is exercised with `None`.
+They do not establish active traceback reporting or a full logging subsystem.
+
+Run `npm run coverage:requests -- --output /tmp/requests-coverage.json`.
+The older measurements below describe earlier versions of the inventory.
+
 ## Current slice/MIME cohort and package verification
 
 Python `d9bea7f1c5d0f965b8418e2726dc16824b09a5a1` descends from the

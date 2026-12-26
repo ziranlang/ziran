@@ -2,6 +2,8 @@ import {
   array,
   assign,
   index,
+  method,
+  field,
   moduleCall,
   probe,
   variable,
@@ -20,10 +22,57 @@ const components: [string, string[]][] = [
   ["DefragResult", ["https://example.org/a;b?c", "d"]]
 ];
 
+const resultMembers = (name: string, binary: boolean) => {
+  const defrag = name === "DefragResult",
+    parse = name === "ParseResult";
+  const authority = "user:p@ss@EX.org:8080";
+  const address = `https://${authority}/a${parse ? ";v" : ""}?q#end`;
+  const parts = defrag
+    ? { url: address.split("#")[0], fragment: "end" }
+    : {
+        scheme: "https",
+        netloc: authority,
+        path: "/a",
+        ...(parse ? { params: "v" } : {}),
+        query: "q",
+        fragment: "end"
+      };
+  const result = variable("u");
+  const setup = [
+    assign(
+      "u",
+      up(
+        name + (binary ? "Bytes" : ""),
+        ...Object.values(parts).map((x) => (binary ? bytes(x) : x))
+      )
+    )
+  ];
+  const check = (key: string, expression: Expr) =>
+    probe(`urllib.parse.${name}${binary ? "Bytes" : ""}.${key}`, expression, setup);
+  const observe = (x: Expr, text: string) =>
+    binary ? st("unpack", `${text.length}B`, x) : x;
+  const needle = binary ? bytes("end") : "end";
+  return [
+    ...Object.entries({
+      ...parts,
+      ...(defrag ? {} : { username: "user", password: "p@ss", hostname: "ex.org" })
+    }).map(([key, text]) => check(key, observe(field(result, key), text))),
+    ...(defrag ? [] : [check("port", field(result, "port"))]),
+    check("geturl", observe(method(result, "geturl"), address)),
+    check("count", method(result, "count", needle)),
+    check("index", method(result, "index", needle, -1)),
+    binary
+      ? check("decode", method(result, "decode"))
+      : check("encode", st("unpack", "3B", field(method(result, "encode"), "fragment")))
+  ];
+};
+
 export const urllibCases = [
   ...components.flatMap(([name, parts]) => {
     const raw = variable("raw");
     return [
+      ...resultMembers(name, false),
+      ...resultMembers(name, true),
       test(name, up(name, ...parts)),
       probe(
         `urllib.parse.${name}Bytes`,

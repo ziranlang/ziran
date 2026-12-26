@@ -360,12 +360,122 @@ const jsonRejected = (document: string, suffix: string, option: Expr) =>
         `try:\n        r.json(${option.py})\n    except Exception as error:\n        failure = error`,
         `let failure: any; try { r.json(${option.ts}); } catch (error: any) { failure = error; }`,
         `local ok,failure=pcall(r.json,${option.lua})`,
-        `Value failure=zx_get(zxv_protect(zx_method(zx_get(r,"json"),"bind",zx_null(),${option.c})),1);`
+        `Value failure=zx_get(zxv_protect(zx_call(fn(partial),zx_get(r,"json"),${option.c})),1);`
       )
     ],
     `response-json-option-rejected-${suffix}`
   );
+const exceptionMembers = (name: string) => {
+  const error = variable("err");
+  const warning = name.endsWith("Warning");
+  const ctor =
+    name === "JSONDecodeError"
+      ? call(name, "bad", "x", 0)
+      : warning
+        ? call(name, "warning")
+        : call(name, 5, "broken", "source", null, "target");
+  const check = (key: string, result: Expr, ...steps: Expr[]) =>
+    probe(`${name}.${key}`, result, [assign("err", ctor), ...steps]);
+  return [
+    check("args", field(error, "args")),
+    check(
+      "add_note",
+      field(error, "__notes__"),
+      step(method(error, "add_note", "first")),
+      step(method(error, "add_note", "second"))
+    ),
+    check(
+      "with_traceback",
+      expr(
+        "cleared is err",
+        "cleared === err",
+        "cleared == err",
+        "zx_bool(zx_equal(cleared,err))"
+      ),
+      assign("cleared", method(error, "with_traceback", null))
+    ),
+    ...(warning
+      ? []
+      : [
+          ...["errno", "filename", "filename2", "strerror"].map((key) =>
+            check(key, field(error, key))
+          ),
+          check(
+            "characters_written",
+            field(error, "characters_written"),
+            objectField(error, "characters_written", 17)
+          )
+        ])
+  ];
+};
+
+const handlerMembers = () => {
+  const h = variable("handler"),
+    formatter = variable("formatter"),
+    unquote = member("up", "unquote");
+  const check = (key: string, result: Expr, ...steps: Expr[]) =>
+    probe(`NullHandler.${key}`, result, [
+      assign("handler", call("NullHandler")),
+      ...steps
+    ]);
+  const add = step(method(h, "addFilter", unquote));
+  const named = step(method(h, "set_name", "quiet"));
+  const configure = [
+    assign("formatter", call("Request")),
+    objectField(formatter, "format", unquote),
+    step(method(h, "setFormatter", formatter))
+  ];
+  return [
+    ...["acquire", "release", "flush"].map((key) => check(key, method(h, key))),
+    ...["handle", "emit"].map((key) => check(key, method(h, key, "message"))),
+    check(
+      "handleError",
+      variable("handled"),
+      objectField(req("logging"), "raiseExceptions", false),
+      assign("handled", method(h, "handleError", "message")),
+      objectField(req("logging"), "raiseExceptions", true)
+    ),
+    check("close", field(h, "_closed"), step(method(h, "close"))),
+    check(
+      "createLock",
+      field(h, "lock"),
+      objectField(h, "lock", 1),
+      step(method(h, "createLock"))
+    ),
+    check("name", field(h, "name"), named),
+    check("set_name", field(h, "name"), named),
+    check("get_name", method(h, "get_name"), objectField(h, "name", "client")),
+    check("setLevel", field(h, "level"), step(method(h, "setLevel", "ERROR"))),
+    check("format", method(h, "format", "a%20b"), ...configure),
+    check(
+      "setFormatter",
+      method(field(h, "formatter"), "format", "log%21"),
+      ...configure
+    ),
+    check("filter", array(method(h, "filter", ""), method(h, "filter", "ok")), add),
+    check(
+      "addFilter",
+      expr(
+        "len(handler.filters)",
+        "handler.filters.length",
+        "#handler.filters",
+        'zx(zx_length(zx_get(handler,"filters")))'
+      ),
+      add,
+      add
+    ),
+    check(
+      "removeFilter",
+      method(h, "filter", ""),
+      add,
+      step(method(h, "removeFilter", unquote))
+    )
+  ];
+};
+
 export const requestCases = [
+  ...[...exceptionNames, "JSONDecodeError"].flatMap(exceptionMembers),
+  ...handlerMembers(),
   ...[false, true].flatMap((consumed) =>
     ["absent", "none", "callback"].map((release) => closeResponse(consumed, release))
   ),
@@ -409,7 +519,7 @@ export const requestCases = [
         'try:\n        r.iter_content("2")\n    except TypeError as error:\n        failure = error',
         'let failure: any; try { r.iter_content("2"); } catch(error: any) { failure = error; }',
         'local ok, failure = pcall(r.iter_content, "2")',
-        'Value failure=zx_get(zxv_protect(zx_method(zx_get(r,"iter_content"),"bind",zx_null(),"2")),1);'
+        'Value failure=zx_get(zxv_protect(zx_call(fn(partial),zx_get(r,"iter_content"),"2")),1);'
       )
     ],
     "response-chunks-string-size"
@@ -471,9 +581,9 @@ export const requestCases = [
     "lone-surrogate",
     undefined,
     expr(
-      'decoded == "\\ud800x"',
+      "len(decoded) == 2 and ord(decoded[0]) == 55296 and ord(decoded[1]) == 120",
       'decoded === "\\ud800x"',
-      'v.Values.length(decoded) == 2 and v.Values.call(v.Values.get(decoded, "charCodeAt"), table.array(0)) == 55296 and v.Values.call(v.Values.get(decoded, "charCodeAt"), table.array(1)) == 120',
+      `v.Values.length(decoded) == 2 and v.Values.json(decoded) == '\"\\\\ud800x\"'`,
       'zx_bool(zx_length(decoded)==2 && zx_number(zx_method(decoded,"charCodeAt",0))==55296 && zx_number(zx_method(decoded,"charCodeAt",1))==120)'
     )
   ),

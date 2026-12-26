@@ -3,6 +3,9 @@ import {
   array,
   assign,
   field,
+  equal,
+  step,
+  list,
   index,
   invoke,
   member,
@@ -99,6 +102,18 @@ export const numpyLinalgCases: Probe[] = [
   entry("vander", u, 4, true),
   numeric("LinAlgError", array(field(result, "args"), method(result, "__str__")), [
     assign("factor", la("LinAlgError", "singular input"))
+  ]),
+  numeric("LinAlgError.args", list(field(result, "args")), [
+    assign("factor", la("LinAlgError", "bad matrix", 3))
+  ]),
+  numeric("LinAlgError.add_note", field(result, "__notes__"), [
+    assign("factor", la("LinAlgError", "singular")),
+    step(method(result, "add_note", "first")),
+    step(method(result, "add_note", "second"))
+  ]),
+  numeric("LinAlgError.with_traceback", equal(variable("cleared"), result), [
+    assign("factor", la("LinAlgError", "singular")),
+    assign("cleared", method(result, "with_traceback", null))
   ]),
   linear("cholesky", sym),
   numeric("cond", array(la("cond", tall), la("cond", a, 1))),

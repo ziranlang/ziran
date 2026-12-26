@@ -148,7 +148,32 @@ const iterator = assign("val", np("nditer", matrix, array("multi_index", "c_inde
 const advance = step(method(val, "iternext"));
 const flat = field(matrix, "flat");
 const advanceFlat = step({ ...method(val, "next"), py: "next(val)" });
+const addFn = member("np", "add");
+const dtypes = array(np("dtype", "int16"), np("dtype", "float32"), null);
 export const subclassCases = [
+  probe("ufunc.types", field(addFn, "types")),
+  probe("ufunc.ntypes", field(addFn, "ntypes")),
+  probe("ufunc.outer", values(method(addFn, "outer", array(2, 3), array(-1, 0, 4)))),
+  probe("ufunc.reduce", values(method(addFn, "reduce", matrix, 1))),
+  probe("ufunc.accumulate", values(method(addFn, "accumulate", matrix, 0))),
+  probe(
+    "ufunc.reduceat",
+    values(method(addFn, "reduceat", array(1, 2, 3, 4, 5), array(0, 3, 1, 4)))
+  ),
+  probe("ufunc.at", values(val), [
+    assign("val", np("array", array(10, 20, 30))),
+    step(method(addFn, "at", val, array(0, 0, -1), array(1, 3, 5)))
+  ]),
+  probe(
+    "ufunc.resolve_dtypes",
+    array(...[0, 1, 2].map((i) => field(index(val, i), "name"))),
+    [
+      assign(
+        "val",
+        method(addFn, "resolve_dtypes", { ...dtypes, py: `tuple(${dtypes.py})` })
+      )
+    ]
+  ),
   probe("ufunc.signature", field(member("np", "add"), "signature")),
   probe("nditer.dtypes", field(index(field(val, "dtypes"), 0), "name"), [iterator]),
   ...["shape", "iterrange"].map((k) =>

@@ -909,10 +909,23 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     });
   }
   results.push(...consoleCases("ts", directory, env, compiler, runner));
+  const { conformance } = await import("./typescript/conformance.ts");
+  const upstream = conformance(
+    directory,
+    compiler,
+    reference.sources[1].sha256,
+    new Set(
+      reference.features
+        .filter((f) => f.category === "Conformance files")
+        .map((f) => f.id)
+    )
+  );
+  results.push(...upstream);
   const observations = [
     ...probes.programs.map(({ id }) => [id, expected[id]]),
     ...probes.rejections.map(({ id, diagnostic }) => [id, diagnostic]),
-    ...probes.contracts.map(({ id }) => [id, "accept", "TS2322"])
+    ...probes.contracts.map(({ id }) => [id, "accept", "TS2322"]),
+    ...upstream.map(({ id, expected }) => [id, expected])
   ];
   return Object.assign(results, { measurement: finish(observations) });
 }

@@ -2752,6 +2752,60 @@ types(
 
 cases.push(...methods);
 
+// Compare promoted values against independently written decimal literals so
+// differences in Java and ZX decimal rendering do not hide precision loss.
+const floatingValues: Record<string, string> = {
+  "Double.MAX_VALUE": "1.7976931348623157e308",
+  "Double.MIN_NORMAL": "2.2250738585072014e-308",
+  "Double.MIN_VALUE": "4.9e-324",
+  "Float.MAX_VALUE": "3.4028234663852886e38",
+  "Float.MIN_NORMAL": "1.1754943508222875e-38",
+  "Float.MIN_VALUE": "1.401298464324817e-45",
+  E: "2.718281828459045",
+  PI: "3.141592653589793",
+  TAU: "6.283185307179586",
+  MAX_WEIGHT: "1.0",
+  MIN_WEIGHT: "0.0",
+  TOP_ALIGNMENT: "0.0",
+  CENTER_ALIGNMENT: "0.5",
+  BOTTOM_ALIGNMENT: "1.0",
+  LEFT_ALIGNMENT: "0.0",
+  RIGHT_ALIGNMENT: "1.0",
+  PPQ: "0.0",
+  SMPTE_24: "24.0",
+  SMPTE_25: "25.0",
+  SMPTE_30DROP: "29.969999313354492",
+  SMPTE_30: "30.0",
+  LARGE_SCALE: "1.15",
+  SMALL_SCALE: "0.857",
+  MINI_SCALE: "0.714"
+};
+
+function fieldExpression(kind: string, field: string) {
+  if (kind === "char") {
+    return `(int)${field}`;
+  }
+  if (kind !== "float" && kind !== "double") {
+    return field;
+  }
+  const name = field.split(".").at(-1)!;
+  if (name === "NaN") {
+    return `${field}!=${field}`;
+  }
+  if (name === "POSITIVE_INFINITY") {
+    return `${field} > 0.0 && ${field}*2.0==${field}`;
+  }
+  if (name === "NEGATIVE_INFINITY") {
+    return `${field} < 0.0 && ${field}*2.0==${field}`;
+  }
+  const literal =
+    floatingValues[field.slice("java.lang.".length)] ?? floatingValues[name];
+  if (!literal) {
+    throw Error(`Missing comparison for ${field}`);
+  }
+  return `${field}==${literal}`;
+}
+
 // The manifest lists source spellings and types only. Values come from javac.
 for (const line of fs
   .readFileSync(new URL("./constants.tsv", import.meta.url), "utf8")
@@ -2762,6 +2816,6 @@ for (const line of fs
     id: `constant-${field}`,
     field,
     section: "",
-    expression: kind === "char" ? `(int)${field}` : field
+    expression: fieldExpression(kind, field)
   });
 }

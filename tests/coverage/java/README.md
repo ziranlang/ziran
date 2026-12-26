@@ -80,11 +80,24 @@ compile with `javac --release 21`.
 `python3 tests/coverage/java/constants.py` reads the pinned JDK's jmods with
 our existing class-file reader. It regenerates the Java frontend lookup table
 and a name/type manifest without expected values. The frontend inlines public
-static final ConstantValue fields of type int, byte, short, char, boolean or
+static final ConstantValue fields of type int, byte, short, char, boolean, float, double or
 String. No runtime library or JDK process is needed by these ZX programs.
 
 `node tests/coverage/java/constants.ts /absolute/scratch/directory` compares
-3,029 field reads. JDK batches use javac source and target 21 with ALL-SYSTEM
+3,062 field reads. JDK batches use javac source and target 21 with ALL-SYSTEM
 because the inventory includes modules outside `--release 21`. Each field has
-one line of output (characters widened to int) and an independent comparison
+one line of output (characters widened to int, floating values compared numerically) and an independent comparison
 on each executor. The checks give no credit to the declaring type or methods.
+
+## JDK enum and class evidence
+
+`python3 tests/coverage/java/enums.py` reads declaration order from the pinned
+JDK. The enum cases observe names and ordinals of 1,200 fields, plus array size,
+last member and lookup identity for 141 pairs of `values()` and `valueOf(String)`.
+The Java 21 preview-only `ANY_PATTERN` retains its ordinal in the table.
+
+`python3 tests/coverage/java/jdk_types.py` regenerates public class metadata
+without initializing the classes. The 4,526 type cases compare the binary name
+and modifiers of each class literal. They give no credit to constructors,
+methods or fields of that class. Each batched expression gets a separate
+result against the live JDK on all three executors.

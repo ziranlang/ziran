@@ -8,7 +8,7 @@ if (!directory || !path.isAbsolute(directory)) {
   throw Error("Pass an absolute scratch directory");
 }
 const fields = cases.filter((test) => test.field);
-if (fields.length !== 3029) {
+if (fields.length !== 3062) {
   throw Error("Unexpected JDK constant count");
 }
 cases.splice(0, cases.length, ...fields);

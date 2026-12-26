@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from statistics import median
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -96,6 +97,31 @@ class AndroidShards(unittest.TestCase):
                 site_android.check_readers(dict(probe, **change), packages, digest)
         with self.assertRaisesRegex(ValueError, 'access package'):
             site_android.check_readers(probe, {key: 'android.view'}, digest)
+
+    def test_full_benchmark_matches_each_measured_batch(self):
+        report = site_android.read_report()
+        benchmark = json.loads((site_android.ROOT / 'tests/benchmarks/coverage/android-full.json').read_text())
+        for key in ('pin', 'reference', 'total', 'verified'):
+            self.assertEqual(benchmark[key], report[key], key)
+        measurement = report['measurement']
+        self.assertTrue(measurement['imports_stable'])
+        for key in ('android_inputs', 'enum_sdk', 'capture_sha256', 'artifacts'):
+            self.assertEqual(benchmark[key], measurement[key], key)
+        batches = []
+        for probe in report['probes']:
+            count = sum(len(probe.get(key, [])) for key in ('fields', 'types', 'enums', 'callbacks'))
+            batch = dict(id=probe['id'], sha256=probe['sha256'], count=count)
+            if 'package_sources' in probe:
+                batch['package_sources'] = probe['package_sources']
+            batches.append(batch)
+        self.assertEqual(benchmark['batches'], batches)
+        self.assertEqual(sum(b['count'] for b in batches), report['verified'])
+        samples = benchmark['samples_ns']
+        self.assertEqual(set(samples), {'reference', 'zx', 'portable', 'native'})
+        for values in samples.values():
+            self.assertEqual(len(values), 9)
+            self.assertGreater(min(values), 0)
+        self.assertEqual(benchmark['median_ns'], {key: median(v) for key, v in samples.items()})
 
     def test_measured_report_round_trip(self):
         report = site_android.read_report()

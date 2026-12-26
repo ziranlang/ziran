@@ -866,10 +866,13 @@ static int advance(double time, int moved) {
   /* Keep room for the next UI rebuild. Only collect early on a quiet frame,
    * after handling input and animations. Pan and wheel work runs before
    * advance, including the final frame that clears the motion flag.
-   * Allocation limits remain unchanged. */
+   * A release can publish pixels before its follow-up work is ready.
+   * Leave one quiet polling interval for that work and another touch.
+   * Only opportunistic collection waits. Allocation limits still apply. */
   ZxRuntime *r = zx_ui.runtime;
   size_t limit = r->next_collection_bytes;
   if (limit && r->allocation_bytes >= limit - limit / 5 && !zx_ui.pointer.down &&
+      (!zx_ui.pointer_at || time - zx_ui.pointer_at >= QUIET_INTERVAL) &&
       !zx_ui.pointer.capture && !zx_ui.page.active && moved == ZX_UI_UNCHANGED &&
       !zx_ui_panning() && !zx_ui_wheel_waits() && !ui_work_pending() &&
       !(zx_ui_input_waiting && zx_ui_input_waiting())) {

@@ -1,4 +1,4 @@
-"""Measure Linux and Android NDK behavior and rebuild pinned native symbol inventories."""
+"""Measure Linux, Windows and Android NDK behavior against pinned inventories."""
 
 import argparse
 from hashlib import sha256
@@ -27,7 +27,17 @@ def linux():
     return release, groups
 
 
-def windows():
+# Some installations also contain local application import libraries. These
+# exact archives are outside the MinGW-w64 distribution. Keep their counts
+# visible separately and still require the original complete SDK symbol hash.
+APPLICATION_ARCHIVES = {
+    'libEGL.a': 'bfe2c9d584e23039efcd208f1df89c970bdd30a6af2acb2797717aa7954fdb13',
+    'libGLESv2.a': '07b16abda6854e5f8a0c2bdc10039dea2261b5df4d932439c851eb997ca1f20b',
+    'libsqlite3.a': '9e742bebb2bbc7beeb1cd38dbe37662bfe8b1b60e5c3a50c9fec5a71e8d5be71',
+}
+
+
+def windows(application_imports=None):
     prefix = "x86_64-w64-mingw32-"
     kernel = Path(
         subprocess.check_output(
@@ -55,6 +65,11 @@ def windows():
             if " I __imp_" in line:
                 name, symbol = line.split(" I __imp_", 1)
                 groups.setdefault(Path(name.split(":", 1)[0]).name, set()).add(symbol)
+    for name, digest in APPLICATION_ARCHIVES.items():
+        if name in groups and sha256((kernel.parent / name).read_bytes()).hexdigest() == digest:
+            entries = groups.pop(name)
+            if application_imports is not None:
+                application_imports[name] = dict(sha256=digest, symbols=len(entries))
     return release, groups
 
 
@@ -95,7 +110,8 @@ RUNNERS = {"linux": linux, "windows": windows, "android-ndk": ndk}
 
 
 def inventory(name, refresh=False, symbols=False):
-    version, groups = RUNNERS[name]()
+    extra = {}
+    version, groups = windows(extra) if name == 'windows' else RUNNERS[name]()
     if not groups or any(not members for members in groups.values()):
         raise ValueError(f"Empty {name} inventory")
     entries = sorted(
@@ -115,6 +131,8 @@ def inventory(name, refresh=False, symbols=False):
             f"{name} inventory changed. Review the installed toolchain and pin before refreshing."
         )
     report = {"name": name, **pin, "verified": 0, "missing": len(entries)}
+    if extra:
+        report['application_imports'] = extra
     if symbols:
         report["symbols"] = entries
     return report
@@ -128,10 +146,15 @@ if __name__ == "__main__":
     parser.add_argument("--refresh-pin", action="store_true")
     parser.add_argument("--inventory-only", action="store_true")
     parser.add_argument("--report", type=Path)
+    parser.add_argument('--windows-samples', type=int, default=0,
+                        help='Time this many validated launches of each Windows probe executor')
     parser.add_argument("--linux-guest", action="store_true", help="Run all x86 ABIs in a diskless KVM guest")
     parser.add_argument("--generate-linux-table", action="store_true")
     args = parser.parse_args()
-    result = inventory(args.suite, args.refresh_pin, args.symbols or args.suite in ('linux', 'android-ndk'))
+    if args.windows_samples and (args.windows_samples < 0 or args.suite != 'windows' or
+                                 args.inventory_only or args.refresh_pin):
+        parser.error('--windows-samples requires a Windows behavior run and a positive count')
+    result = inventory(args.suite, args.refresh_pin, symbols=True)
     inventory_symbols = result.get('symbols')
     if args.generate_linux_table:
         if args.suite != 'linux':
@@ -148,6 +171,9 @@ if __name__ == "__main__":
     elif args.suite == 'android-ndk' and not args.inventory_only and not args.refresh_pin:
         from ndk_behavior import measure
         result = measure(result)
+    elif args.suite == 'windows' and not args.inventory_only and not args.refresh_pin:
+        from windows_behavior import measure
+        result = measure(result, samples=args.windows_samples)
     if args.symbols:
         result['symbols'] = inventory_symbols
     else:

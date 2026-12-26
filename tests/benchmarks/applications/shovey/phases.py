@@ -125,7 +125,7 @@ def measure(work, expected):
     samples = {'zx': [], 'love': []}
     for index in range(1, 8):
         for key in (('zx', 'love') if index % 2 else ('love', 'zx')):
-            result = run.run_one(commands[key], work / f'{key}-{index}', 460 + index,
+            result = run.run_one(commands[key], work / f'{key}-{index}',
                                  run.ZX_TIMEOUT if key == 'zx' else run.LOVE_TIMEOUT,
                                  campaign=True)
             lines = result['stdout_tail']

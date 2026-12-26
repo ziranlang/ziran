@@ -48,6 +48,21 @@ class EvidenceChecks(unittest.TestCase):
         report['campaign_replay']['levels'][0]['actions'] += 1
         self.reject_changed_report(report, 'Campaign differs')
 
+    def test_private_displays_are_distinct(self):
+        first, display = run.start_xvfb()
+        try:
+            second, other = run.start_xvfb()
+            try:
+                self.assertNotEqual(display, other)
+                for name in (display, other):
+                    self.assertTrue(Path('/tmp/.X11-unix', 'X' + name[1:]).is_socket())
+            finally:
+                second.terminate()
+                second.wait(timeout=5)
+        finally:
+            first.terminate()
+            first.wait(timeout=5)
+
     def test_real_saved_pair(self):
         result = verify.verify_reports(self.raw, self.phase_raw)
         self.assertEqual(result['performance']['pairs'], 7)

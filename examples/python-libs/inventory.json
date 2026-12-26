@@ -357,6 +357,27 @@
     "limit": null
   },
   {
+    "module": "dateutil.rrule",
+    "source": "python-datetime/datetime.c",
+    "package": "ziran/python-datetime",
+    "entry": "datetime",
+    "limit": null
+  },
+  {
+    "module": "dateutil.utils",
+    "source": "python-datetime/datetime.c",
+    "package": "ziran/python-datetime",
+    "entry": "datetime",
+    "limit": null
+  },
+  {
+    "module": "dateutil.zoneinfo",
+    "source": "python-datetime/datetime.c",
+    "package": "ziran/python-datetime",
+    "entry": "datetime",
+    "limit": null
+  },
+  {
     "module": "pendulum",
     "source": "python-datetime/datetime.c",
     "package": "ziran/python-datetime",

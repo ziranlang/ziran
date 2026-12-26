@@ -6,14 +6,14 @@ static Value add(double a, double b) {
   return zx(a + b);
 }
 
-static Value _callback_83_0(Value context, Value arguments) {
+static Value _callback_86_0(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value key = zx_get(arguments, 0);
   return key;
 }
 
-static Value _callback_83_1(Value context, Value arguments) {
+static Value _callback_86_1(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value stored = zx_get(arguments, 0);
@@ -21,28 +21,28 @@ static Value _callback_83_1(Value context, Value arguments) {
   return zx_bool(zx_equal(stored, query));
 }
 
-static Value _callback_83_2(Value context, Value arguments) {
+static Value _callback_86_2(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value value = zx_get(arguments, 0);
   return zx("value");
 }
 
-static Value _callback_83_3(Value context, Value arguments) {
+static Value _callback_86_3(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value value = zx_get(arguments, 0);
   return value;
 }
 
-static Value _callback_83_4(Value context, Value arguments) {
+static Value _callback_86_4(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value source = zx_get(arguments, 0);
   return source;
 }
 
-static Value _callback_83_5(Value context, Value arguments) {
+static Value _callback_86_5(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value source = zx_get(arguments, 0);
@@ -975,6 +975,71 @@ int main(void) {
 
   {
     if (!zx_equal(
+            zx_get(zx_get(zx_import("ziran/python-datetime/datetime", "_dateutil"),
+                          "rrule"),
+                   "DAILY"),
+            3)) {
+      zxv_print(zx("FAIL dateutil.rrule: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_method(zx_get(zx_import("ziran/python-datetime/datetime",
+                                                    "_dateutil"),
+                                          "rrule"),
+                                   "FR", -1),
+                         "weekday"),
+                  4)) {
+      zxv_print(zx("FAIL dateutil.rrule: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS dateutil.rrule -> modules/python-datetime/datetime.c"));
+  }
+
+  {
+    if (!zx_equal(zx_get(zx_method(zx_get(zx_import("ziran/python-datetime/datetime",
+                                                    "_dateutil"),
+                                          "utils"),
+                                   "today"),
+                         "hour"),
+                  0)) {
+      zxv_print(zx("FAIL dateutil.utils: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_method(zx_get(zx_import("ziran/python-datetime/datetime",
+                                                    "_dateutil"),
+                                          "utils"),
+                                   "today"),
+                         "microsecond"),
+                  0)) {
+      zxv_print(zx("FAIL dateutil.utils: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS dateutil.utils -> modules/python-datetime/datetime.c"));
+  }
+
+  {
+    if (!zx_equal(zx_method(zx_method(zx_get(zx_import("ziran/python-datetime/datetime",
+                                                       "_dateutil"),
+                                             "zoneinfo"),
+                                      "get_zonefile_instance"),
+                            "get", "Unknown/Zone", "missing"),
+                  "missing")) {
+      zxv_print(zx("FAIL dateutil.zoneinfo: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(zx_method(zx_get(zx_import("ziran/python-datetime/datetime",
+                                                       "_dateutil"),
+                                             "zoneinfo"),
+                                      "get_zonefile_instance"),
+                            "get", "Unknown/Other", 7),
+                  7)) {
+      zxv_print(zx("FAIL dateutil.zoneinfo: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS dateutil.zoneinfo -> modules/python-datetime/datetime.c"));
+  }
+
+  {
+    if (!zx_equal(
             zx_method(zx_method(zx_method(zx_import("ziran/python-datetime/datetime",
                                                     "_pendulum"),
                                           "date", 2024, 1, 31),
@@ -1681,10 +1746,10 @@ int main(void) {
   {
     Value d = zx_call(
         zx_import("ziran/python/dictionary", "create"),
-        zxv_bind(_callback_83_0, zx_object()), zxv_bind(_callback_83_1, zx_object()),
-        zx_null(), zxv_bind(_callback_83_2, zx_object()),
-        zxv_bind(_callback_83_3, zx_object()), zx_null(),
-        zxv_bind(_callback_83_4, zx_object()), zxv_bind(_callback_83_5, zx_object()));
+        zxv_bind(_callback_86_0, zx_object()), zxv_bind(_callback_86_1, zx_object()),
+        zx_null(), zxv_bind(_callback_86_2, zx_object()),
+        zxv_bind(_callback_86_3, zx_object()), zx_null(),
+        zxv_bind(_callback_86_4, zx_object()), zxv_bind(_callback_86_5, zx_object()));
     zx_method(d, "__setitem__", 7, zx_null());
     if (!zx_equal(zx_method(d, "__len__"), 1)) {
       zxv_print(zx("FAIL builtins.dictionary: assertion"));
@@ -1719,12 +1784,12 @@ int main(void) {
     Value mapping = zx_call(zx_import("ziran/python/dictionary", "mapping"), d);
     Value alias = zx_call(zx_import("ziran/python/dictionary", "adopt"),
                           zx_call(zx_import("ziran/python/dictionary", "create"),
-                                  zxv_bind(_callback_83_0, zx_object()),
-                                  zxv_bind(_callback_83_1, zx_object()), zx_null(),
-                                  zxv_bind(_callback_83_2, zx_object()),
-                                  zxv_bind(_callback_83_3, zx_object()), zx_null(),
-                                  zxv_bind(_callback_83_4, zx_object()),
-                                  zxv_bind(_callback_83_5, zx_object())),
+                                  zxv_bind(_callback_86_0, zx_object()),
+                                  zxv_bind(_callback_86_1, zx_object()), zx_null(),
+                                  zxv_bind(_callback_86_2, zx_object()),
+                                  zxv_bind(_callback_86_3, zx_object()), zx_null(),
+                                  zxv_bind(_callback_86_4, zx_object()),
+                                  zxv_bind(_callback_86_5, zx_object())),
                           mapping);
     zx_method(alias, "__setitem__", 7, 41);
     if (!zx_equal(zx_method(d, "get", 7), 41)) {

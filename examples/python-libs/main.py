@@ -51,42 +51,45 @@ from datetime import date as civil_date
 import dateutil.parser as m48
 import dateutil.easter as m49
 import dateutil.tz as m50
-import pendulum as m51
-import zoneinfo as m52
-import struct as m53
-import base64 as m54
-import random as m55
-import statistics as m56
-import requests as m57
-import urllib.parse as m58
-import numpy as m59
-import numpy.linalg as m60
-import itertools as m61
-import functools as m62
-import argparse as m63
-import tkinter as m64
-import tkinter.ttk as m65
-import tkinter.messagebox as m66
-import hashlib as m67
-import _sha3 as m68
-import mimetypes as m69
-import _blake2 as m70
-import hmac as m71
-import secrets as m72
-import collections as m73
-import _collections as m74
-import operator as m75
-import _operator as m76
-import difflib as m77
-import builtins as m78
-import builtins as m79
-import builtins as m80
+import dateutil.rrule as m51
+import dateutil.utils as m52
+import dateutil.zoneinfo as m53
+import pendulum as m54
+import zoneinfo as m55
+import struct as m56
+import base64 as m57
+import random as m58
+import statistics as m59
+import requests as m60
+import urllib.parse as m61
+import numpy as m62
+import numpy.linalg as m63
+import itertools as m64
+import functools as m65
+import argparse as m66
+import tkinter as m67
+import tkinter.ttk as m68
+import tkinter.messagebox as m69
+import hashlib as m70
+import _sha3 as m71
+import mimetypes as m72
+import _blake2 as m73
+import hmac as m74
+import secrets as m75
+import collections as m76
+import _collections as m77
+import operator as m78
+import _operator as m79
+import difflib as m80
 import builtins as m81
 import builtins as m82
-from bridge import Module83 as m83
+import builtins as m83
 import builtins as m84
-from bridge import Module85 as m85
+import builtins as m85
 from bridge import Module86 as m86
+import builtins as m87
+from bridge import Module88 as m88
+from bridge import Module89 as m89
 import tkinter as tk
 def add(a, b):
     return a + b
@@ -389,120 +392,135 @@ def example_50():
     print("PASS dateutil.tz -> modules/python-datetime/datetime.c")
 
 def example_51():
-    assert m51.date(2024, 1, 31).add(0, 1).to_date_string() == "2024-02-29", "m51.date(2024, 1, 31).add(0, 1).to_date_string()"
-    assert m51.date(2100, 2, 1).end_of("month").format("YYYYMMDD") == "21000228", "m51.date(2100, 2, 1).end_of(\"month\").format(\"YYYYMMDD\")"
-    print("PASS pendulum -> modules/python-datetime/datetime.c")
+    assert m51.DAILY == 3, "m51.DAILY"
+    assert m51.FR(-1).weekday == 4, "m51.FR(-1).weekday"
+    print("PASS dateutil.rrule -> modules/python-datetime/datetime.c")
 
 def example_52():
-    assert m52.ZoneInfo("Asia/Kathmandu").key == "Asia/Kathmandu", "m52.ZoneInfo(\"Asia/Kathmandu\").key"
-    assert m52.ZoneInfo("UTC").key == "UTC", "m52.ZoneInfo(\"UTC\").key"
-    print("PASS zoneinfo -> modules/python-datetime/zoneinfo.c")
+    assert m52.today().hour == 0, "m52.today().hour"
+    assert m52.today().microsecond == 0, "m52.today().microsecond"
+    print("PASS dateutil.utils -> modules/python-datetime/datetime.c")
 
 def example_53():
-    blob = m53.pack(">HI", 7, 1024)
-    assert m53.unpack(">HI", blob)[1] == 1024, "m53.unpack(\">HI\", blob)[1]"
-    assert m53.calcsize(">HI") == 6, "m53.calcsize(\">HI\")"
-    print("PASS struct -> modules/python-struct/struct.c")
+    assert m53.get_zonefile_instance().get("Unknown/Zone", "missing") == "missing", "m53.get_zonefile_instance().get(\"Unknown/Zone\", \"missing\")"
+    assert m53.get_zonefile_instance().get("Unknown/Other", 7) == 7, "m53.get_zonefile_instance().get(\"Unknown/Other\", 7)"
+    print("PASS dateutil.zoneinfo -> modules/python-datetime/datetime.c")
 
 def example_54():
-    assert m54.b64decode(m54.b64encode(bytes([90, 88])))[1] == 88, "m54.b64decode(m54.b64encode(raw([90, 88])))[1]"
-    print("PASS base64 -> modules/python-binascii/base64.c")
+    assert m54.date(2024, 1, 31).add(0, 1).to_date_string() == "2024-02-29", "m54.date(2024, 1, 31).add(0, 1).to_date_string()"
+    assert m54.date(2100, 2, 1).end_of("month").format("YYYYMMDD") == "21000228", "m54.date(2100, 2, 1).end_of(\"month\").format(\"YYYYMMDD\")"
+    print("PASS pendulum -> modules/python-datetime/datetime.c")
 
 def example_55():
-    r = m55.Random(42)
+    assert m55.ZoneInfo("Asia/Kathmandu").key == "Asia/Kathmandu", "m55.ZoneInfo(\"Asia/Kathmandu\").key"
+    assert m55.ZoneInfo("UTC").key == "UTC", "m55.ZoneInfo(\"UTC\").key"
+    print("PASS zoneinfo -> modules/python-datetime/zoneinfo.c")
+
+def example_56():
+    blob = m56.pack(">HI", 7, 1024)
+    assert m56.unpack(">HI", blob)[1] == 1024, "m56.unpack(\">HI\", blob)[1]"
+    assert m56.calcsize(">HI") == 6, "m56.calcsize(\">HI\")"
+    print("PASS struct -> modules/python-struct/struct.c")
+
+def example_57():
+    assert m57.b64decode(m57.b64encode(bytes([90, 88])))[1] == 88, "m57.b64decode(m57.b64encode(raw([90, 88])))[1]"
+    print("PASS base64 -> modules/python-binascii/base64.c")
+
+def example_58():
+    r = m58.Random(42)
     assert r.random() == 0.6394267984578837, "r.random()"
     assert r.randint(7, 7) == 7, "r.randint(7, 7)"
     assert r.choice(["only"]) == "only", "r.choice([\"only\"])"
     print("PASS random -> modules/python-random/random.c")
 
-def example_56():
-    assert m56.mean([2, 4, 6, 8]) == 5, "m56.mean([2, 4, 6, 8])"
+def example_59():
+    assert m59.mean([2, 4, 6, 8]) == 5, "m59.mean([2, 4, 6, 8])"
     print("PASS statistics -> modules/python-statistics/statistics.c")
 
-def example_57():
-    prepared = m57.Request("GET", "https://ziran-lang.org/api").prepare()
+def example_60():
+    prepared = m60.Request("GET", "https://ziran-lang.org/api").prepare()
     assert prepared.method == "GET", "prepared.method"
     assert prepared.url == "https://ziran-lang.org/api", "prepared.url"
-    assert m57.codes.ok == 200, "m57.codes.ok"
-    assert m57.codes.not_found == 404, "m57.codes.not_found"
+    assert m60.codes.ok == 200, "m60.codes.ok"
+    assert m60.codes.not_found == 404, "m60.codes.not_found"
     print("PASS requests -> modules/requests/requests.c")
 
-def example_58():
-    assert m58.quote("c99 rocks", "") == "c99%20rocks", "m58.quote(\"c99 rocks\", \"\")"
+def example_61():
+    assert m61.quote("c99 rocks", "") == "c99%20rocks", "m61.quote(\"c99 rocks\", \"\")"
     print("PASS urllib.parse -> modules/python-urllib/urllib_parse.c")
 
-def example_59():
-    assert m59.matmul(m59.array([[1, 2], [3, 4]]), m59.array([[2, 0], [1, 2]])).tolist()[1][0] == 10, "m59.matmul(m59.array([[1, 2], [3, 4]]), m59.array([[2, 0], [1, 2]])).tolist()[1][0]"
+def example_62():
+    assert m62.matmul(m62.array([[1, 2], [3, 4]]), m62.array([[2, 0], [1, 2]])).tolist()[1][0] == 10, "m62.matmul(m62.array([[1, 2], [3, 4]]), m62.array([[2, 0], [1, 2]])).tolist()[1][0]"
     print("PASS numpy -> modules/numpy/numpy.c")
 
-def example_60():
-    assert abs(m60.det([[1, 2], [3, 4]]) - (-2)) < 1e-9
+def example_63():
+    assert abs(m63.det([[1, 2], [3, 4]]) - (-2)) < 1e-9
     print("PASS numpy.linalg -> modules/numpy/numpy_linalg.c")
 
-def example_61():
-    assert list(m61.combinations([1, 2, 3], 2))[2][1] == 3, "list(m61.combinations([1, 2, 3], 2))[2][1]"
+def example_64():
+    assert list(m64.combinations([1, 2, 3], 2))[2][1] == 3, "list(m64.combinations([1, 2, 3], 2))[2][1]"
     print("PASS itertools -> modules/python-itertools/itertools.c")
 
-def example_62():
-    f = m62.partial(add, 7)
+def example_65():
+    f = m65.partial(add, 7)
     assert f(5) == 12, "f(5)"
     print("PASS functools -> modules/python-itertools/functools.c")
 
-def example_63():
-    p = m63.ArgumentParser("demo")
+def example_66():
+    p = m66.ArgumentParser("demo")
     p.add_argument("target")
     assert p.parse_args(["build"]).target == "build", "p.parse_args([\"build\"]).target"
     print("PASS argparse -> modules/python-argparse/argparse.c")
 
-def example_64():
-    root = m64.Tk()
+def example_67():
+    root = m67.Tk()
     root.title("Ziran example")
     root.update_idletasks()
     assert root.title() == "Ziran example", "root.title()"
     root.destroy()
     print("PASS tkinter -> modules/tkinter/tkinter.c")
 
-def example_65():
+def example_68():
     root = tk.Tk()
-    b = m65.Button(root, {"text": "Build"})
+    b = m68.Button(root, {"text": "Build"})
     b.pack()
     root.update_idletasks()
     assert b.cget("text") == "Build", "b.cget(\"text\")"
     root.destroy()
     print("PASS tkinter.ttk -> modules/tkinter/tkinter_ttk.c")
 
-def example_66():
-    assert m66.OK == "ok", "m66.OK"
-    assert m66.CANCEL == "cancel", "m66.CANCEL"
-    assert m66.askquestion("ZX question", "Choose No to continue.") == "no", "m66.askquestion(\"ZX question\", \"Choose No to continue.\")"
-    assert m66.askokcancel("ZX confirmation", "Choose Cancel to finish.") == False, "m66.askokcancel(\"ZX confirmation\", \"Choose Cancel to finish.\")"
+def example_69():
+    assert m69.OK == "ok", "m69.OK"
+    assert m69.CANCEL == "cancel", "m69.CANCEL"
+    assert m69.askquestion("ZX question", "Choose No to continue.") == "no", "m69.askquestion(\"ZX question\", \"Choose No to continue.\")"
+    assert m69.askokcancel("ZX confirmation", "Choose Cancel to finish.") == False, "m69.askokcancel(\"ZX confirmation\", \"Choose Cancel to finish.\")"
     print("PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c")
 
-def example_67():
-    s = m67.sha256(bytes([97]))
+def example_70():
+    s = m70.sha256(bytes([97]))
     s.update(bytes([98, 99]))
     assert s.hexdigest() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "s.hexdigest()"
     print("PASS hashlib -> modules/python/hashlib.c")
 
-def example_68():
-    s = m68.sha3_256(bytes([97]))
+def example_71():
+    s = m71.sha3_256(bytes([97]))
     s.update(bytes([98, 99]))
     assert s.hexdigest() == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "s.hexdigest()"
     fork = s.copy()
     fork.update(bytes([100]))
     assert s.hexdigest() == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "s.hexdigest()"
-    x = m68.shake_128(bytes([97, 98, 99]))
+    x = m71.shake_128(bytes([97, 98, 99]))
     assert x.hexdigest(32) == "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8", "x.hexdigest(32)"
     assert x.digest(200)[0] == 88, "x.digest(200)[0]"
     print("PASS _sha3 -> modules/python/sha3.c")
 
-def example_69():
-    db = m69.MimeTypes()
-    other = m69.MimeTypes()
-    assert m69.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0] == "application/x-tar", "m69.guess_type(\"https://ziran-lang.org/files/BOOK.TGZ?x=1#part\")[0]"
-    assert m69.guess_file_type("BOOK.TGZ")[1] == "gzip", "m69.guess_file_type(\"BOOK.TGZ\")[1]"
-    assert m69.guess_type("data:text/café😀;charset=utf-8,body")[0] == "text/café😀", "m69.guess_type(\"data:text/café😀;charset=utf-8,body\")[0]"
-    assert m69.guess_type("data:,hello")[0] == "text/plain", "m69.guess_type(\"data:,hello\")[0]"
+def example_72():
+    db = m72.MimeTypes()
+    other = m72.MimeTypes()
+    assert m72.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0] == "application/x-tar", "m72.guess_type(\"https://ziran-lang.org/files/BOOK.TGZ?x=1#part\")[0]"
+    assert m72.guess_file_type("BOOK.TGZ")[1] == "gzip", "m72.guess_file_type(\"BOOK.TGZ\")[1]"
+    assert m72.guess_type("data:text/café😀;charset=utf-8,body")[0] == "text/café😀", "m72.guess_type(\"data:text/café😀;charset=utf-8,body\")[0]"
+    assert m72.guess_type("data:,hello")[0] == "text/plain", "m72.guess_type(\"data:,hello\")[0]"
     assert db.guess_type("file.pic", False)[0] == "image/pict", "db.guess_type(\"file.pic\", False)[0]"
     assert db.guess_type("file.txt.Z", True)[1] == "compress", "db.guess_type(\"file.txt.Z\", True)[1]"
     db.add_type("text/café😀", ".café😀")
@@ -521,113 +539,113 @@ def example_69():
     assert exts[1] == ".second", "exts[1]"
     assert exts[2] == ".common", "exts[2]"
     assert other.guess_file_type("a.TXT")[0] == "text/plain", "other.guess_file_type(\"a.TXT\")[0]"
-    assert m69.guess_file_type("a.TXT")[0] == "text/plain", "m69.guess_file_type(\"a.TXT\")[0]"
+    assert m72.guess_file_type("a.TXT")[0] == "text/plain", "m72.guess_file_type(\"a.TXT\")[0]"
     print("PASS mimetypes -> modules/python/mimetypes.c")
 
-def example_70():
-    assert m70.BLAKE2B_MAX_DIGEST_SIZE == 64, "m70.BLAKE2B_MAX_DIGEST_SIZE"
-    assert m70.BLAKE2S_SALT_SIZE == 8, "m70.BLAKE2S_SALT_SIZE"
-    s = m70.blake2b(bytes([97]))
+def example_73():
+    assert m73.BLAKE2B_MAX_DIGEST_SIZE == 64, "m73.BLAKE2B_MAX_DIGEST_SIZE"
+    assert m73.BLAKE2S_SALT_SIZE == 8, "m73.BLAKE2S_SALT_SIZE"
+    s = m73.blake2b(bytes([97]))
     s.update(bytes([98, 99]))
     assert s.hexdigest() == "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923", "s.hexdigest()"
     fork = s.copy()
     fork.update(bytes([100]))
     assert s.digest()[0] == 186, "s.digest()[0]"
     assert fork.digest_size == 64, "fork.digest_size"
-    x = m70.blake2s(bytes([97, 98, 99]))
+    x = m73.blake2s(bytes([97, 98, 99]))
     assert x.hexdigest() == "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982", "x.hexdigest()"
     assert x.block_size == 64, "x.block_size"
     assert x.digest_size == 32, "x.digest_size"
-    assert m70.blake2s(bytes([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest() == "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7", "m70.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()"
+    assert m73.blake2s(bytes([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest() == "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7", "m73.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()"
     print("PASS _blake2 -> modules/python/blake2.c")
 
-def example_71():
-    mac = m71.HMAC(bytes([107, 101, 121]), bytes([97, 98, 99]), "sha256")
-    assert m71.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == True, "m71.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")"
+def example_74():
+    mac = m74.HMAC(bytes([107, 101, 121]), bytes([97, 98, 99]), "sha256")
+    assert m74.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == True, "m74.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")"
     print("PASS hmac -> modules/python/hmac.c")
 
-def example_72():
-    assert m72.randbelow(1) == 0, "m72.randbelow(1)"
-    assert m72.choice([7]) == 7, "m72.choice([7])"
-    token = m72.token_urlsafe(24)
-    assert m72.compare_digest(token, token) == True, "m72.compare_digest(token, token)"
-    assert m72.compare_digest(token, "") == False, "m72.compare_digest(token, \"\")"
-    assert m72.token_hex(0) == "", "m72.token_hex(0)"
+def example_75():
+    assert m75.randbelow(1) == 0, "m75.randbelow(1)"
+    assert m75.choice([7]) == 7, "m75.choice([7])"
+    token = m75.token_urlsafe(24)
+    assert m75.compare_digest(token, token) == True, "m75.compare_digest(token, token)"
+    assert m75.compare_digest(token, "") == False, "m75.compare_digest(token, \"\")"
+    assert m75.token_hex(0) == "", "m75.token_hex(0)"
     print("PASS secrets -> modules/python-random/secrets.c")
 
-def example_73():
-    assert m73.Counter("banana").total() == 6, "m73.Counter(\"banana\").total()"
-    q = m73.deque([1, 2], 2)
+def example_76():
+    assert m76.Counter("banana").total() == 6, "m76.Counter(\"banana\").total()"
+    q = m76.deque([1, 2], 2)
     q.append(3)
     assert q.popleft() == 2, "q.popleft()"
     print("PASS collections -> modules/python-collections/collections.c")
 
-def example_74():
-    assert m74.Counter("banana").total() == 6, "m74.Counter(\"banana\").total()"
-    q = m74.deque([1, 2], 2)
+def example_77():
+    assert m77.Counter("banana").total() == 6, "m77.Counter(\"banana\").total()"
+    q = m77.deque([1, 2], 2)
     q.append(3)
     assert q.popleft() == 2, "q.popleft()"
     print("PASS _collections -> modules/python-collections/collections.c")
 
-def example_75():
-    assert m75.mul(6, 7) == 42, "m75.mul(6, 7)"
-    assert m75.itemgetter(1)([3, 7]) == 7, "m75.itemgetter(1)([3, 7])"
+def example_78():
+    assert m78.mul(6, 7) == 42, "m78.mul(6, 7)"
+    assert m78.itemgetter(1)([3, 7]) == 7, "m78.itemgetter(1)([3, 7])"
     print("PASS operator -> modules/python-itertools/operator.c")
 
-def example_76():
-    assert m76.mul(6, 7) == 42, "m76.mul(6, 7)"
-    assert m76.itemgetter(1)([3, 7]) == 7, "m76.itemgetter(1)([3, 7])"
+def example_79():
+    assert m79.mul(6, 7) == 42, "m79.mul(6, 7)"
+    assert m79.itemgetter(1)([3, 7]) == 7, "m79.itemgetter(1)([3, 7])"
     print("PASS _operator -> modules/python-itertools/operator.c")
 
-def example_77():
-    assert m77.SequenceMatcher(None, "abcd", "abXY").ratio() == 0.5, "m77.SequenceMatcher(None, \"abcd\", \"abXY\").ratio()"
+def example_80():
+    assert m80.SequenceMatcher(None, "abcd", "abXY").ratio() == 0.5, "m80.SequenceMatcher(None, \"abcd\", \"abXY\").ratio()"
     print("PASS difflib -> modules/python-difflib/difflib.c")
 
-def example_78():
-    buffer = m78.bytearray([65])
+def example_81():
+    buffer = m81.bytearray([65])
     buffer.append(66)
-    view = m78.memoryview(buffer)
+    view = m81.memoryview(buffer)
     assert view.__getitem__(1) == 66, "view.__getitem__(1)"
     view.release()
     print("PASS builtins.buffers -> modules/python/buffers.c")
 
-def example_79():
-    stream = m79.open("sdk-example.txt", "w+")
+def example_82():
+    stream = m82.open("sdk-example.txt", "w+")
     assert stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")"
     assert stream.seek(0) == 0, "stream.seek(0)"
     assert stream.read() == "ZX shared file example\n", "stream.read()"
     stream.close()
     print("PASS builtins.io -> modules/python/builtin_io.c")
 
-def example_80():
-    assert m80.ValueError("example").args[0] == "example", "m80.types.ValueError(\"example\").args[0]"
+def example_83():
+    assert m83.ValueError("example").args[0] == "example", "m83.types.ValueError(\"example\").args[0]"
     print("PASS builtins.exceptions -> modules/python/exceptions.c")
 
-def example_81():
-    s = m81.slice(1, 7, 2)
+def example_84():
+    s = m84.slice(1, 7, 2)
     assert s.start == 1, "s.start"
     assert s.stop == 7, "s.stop"
     assert s.step == 2, "s.step"
     assert s.indices(8)[1] == 7, "s.indices(8)[1]"
     assert s.indices(4)[1] == 4, "s.indices(4)[1]"
-    assert (m81.slice(5).start is None) == True, "m81.slice(5).start is None"
-    assert m81.slice(5).stop == 5, "m81.slice(5).stop"
-    assert m81.slice(None, None, -1).indices(5)[0] == 4, "m81.slice(None, None, -1).indices(5)[0]"
-    assert m81.slice("café 😀").stop == "café 😀", "m81.slice(\"café 😀\").stop"
+    assert (m84.slice(5).start is None) == True, "m84.slice(5).start is None"
+    assert m84.slice(5).stop == 5, "m84.slice(5).stop"
+    assert m84.slice(None, None, -1).indices(5)[0] == 4, "m84.slice(None, None, -1).indices(5)[0]"
+    assert m84.slice("café 😀").stop == "café 😀", "m84.slice(\"café 😀\").stop"
     print("PASS builtins.slices -> modules/python/slices.c")
 
-def example_82():
-    p = m82.property(add)
+def example_85():
+    p = m85.property(add)
     assert p.fget(6, 7) == 13, "p.fget(6, 7)"
     q = p.setter(add)
     assert q.fset(7, 8) == 15, "q.fset(7, 8)"
     assert (p.fset is None) == True, "p.fset is None"
-    assert m82.staticmethod(add).__func__(3, 4) == 7, "m82.staticmethod(add).__func__(3, 4)"
-    assert m82.classmethod(add).__func__(4, 5) == 9, "m82.classmethod(add).__func__(4, 5)"
+    assert m85.staticmethod(add).__func__(3, 4) == 7, "m85.staticmethod(add).__func__(3, 4)"
+    assert m85.classmethod(add).__func__(4, 5) == 9, "m85.classmethod(add).__func__(4, 5)"
     print("PASS builtins.descriptors -> modules/python/descriptors.c")
 
-def example_83():
-    d = m83.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key]))
+def example_86():
+    d = m86.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key]))
     d.__setitem__(7, None)
     assert d.__len__() == 1, "d.__len__()"
     assert d.__contains__(7) == True, "d.__contains__(7)"
@@ -640,8 +658,8 @@ def example_83():
     copy = d.copy()
     d.__setitem__(7, 19)
     assert (copy.get(7) is None) == True, "copy.get(7) is None"
-    mapping = m83.mapping(d)
-    alias = m83.adopt(m83.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key])), mapping)
+    mapping = m86.mapping(d)
+    alias = m86.adopt(m86.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key])), mapping)
     alias.__setitem__(7, 41)
     assert d.get(7) == 41, "d.get(7)"
     assert d.pop(7) == 41, "d.pop(7)"
@@ -650,39 +668,39 @@ def example_83():
     assert d.__len__() == 0, "d.__len__()"
     print("PASS builtins.dictionary -> modules/python/dictionary.c")
 
-def example_84():
-    assert m84.repr(0.1) == "0.1", "m84.repr(0.1)"
-    assert m84.repr(123.0) == "123.0", "m84.repr(123.0)"
-    assert m84.repr(1e+16) == "1e+16", "m84.repr(1e16)"
-    assert m84.repr(1.5e-05) == "1.5e-05", "m84.repr(1.5e-05)"
-    assert m84.repr(-0.0) == "-0.0", "m84.repr(-0.0)"
-    assert m84.repr(2.2250738585072014e-308) == "2.2250738585072014e-308", "m84.repr(2.2250738585072014e-308)"
+def example_87():
+    assert m87.repr(0.1) == "0.1", "m87.repr(0.1)"
+    assert m87.repr(123.0) == "123.0", "m87.repr(123.0)"
+    assert m87.repr(1e+16) == "1e+16", "m87.repr(1e16)"
+    assert m87.repr(1.5e-05) == "1.5e-05", "m87.repr(1.5e-05)"
+    assert m87.repr(-0.0) == "-0.0", "m87.repr(-0.0)"
+    assert m87.repr(2.2250738585072014e-308) == "2.2250738585072014e-308", "m87.repr(2.2250738585072014e-308)"
     print("PASS builtins.floats -> modules/python/floats.c")
 
-def example_85():
-    assert m85.write_error("") == 0, "m85.write_error(\"\")"
-    assert m85.write_error("café\n") == 5, "m85.write_error(\"café\\n\")"
+def example_88():
+    assert m88.write_error("") == 0, "m88.write_error(\"\")"
+    assert m88.write_error("café\n") == 5, "m88.write_error(\"café\\n\")"
     print("PASS builtins.system -> modules/python/system.c")
 
-def example_86():
-    high = m86.character(55296)
-    low = m86.character(56320)
-    assert m86.ordinal(high) == 55296, "m86.ordinal(high)"
-    assert m86.ordinal(low) == 56320, "m86.ordinal(low)"
-    assert m86.ordinal(m86.character(65536)) == 65536, "m86.ordinal(m86.character(65536))"
-    assert m86.compare(high, m86.character(65536)) == -1, "m86.compare(high, m86.character(65536))"
-    assert m86.scalarLength("😀a") == 2, "m86.scalarLength(\"😀a\")"
-    assert m86.compare("😀", "Ａ") == 1, "m86.compare(\"😀\", \"Ａ\")"
-    points = m86.characters("😀b")
+def example_89():
+    high = m89.character(55296)
+    low = m89.character(56320)
+    assert m89.ordinal(high) == 55296, "m89.ordinal(high)"
+    assert m89.ordinal(low) == 56320, "m89.ordinal(low)"
+    assert m89.ordinal(m89.character(65536)) == 65536, "m89.ordinal(m89.character(65536))"
+    assert m89.compare(high, m89.character(65536)) == -1, "m89.compare(high, m89.character(65536))"
+    assert m89.scalarLength("😀a") == 2, "m89.scalarLength(\"😀a\")"
+    assert m89.compare("😀", "Ａ") == 1, "m89.compare(\"😀\", \"Ａ\")"
+    points = m89.characters("😀b")
     assert points[0] == "😀", "points[0]"
     assert points[1] == "b", "points[1]"
-    assert m86.method(" \u001ca  ", "strip", []) == "a", "m86.method(\" \\u001ca\\u2000 \", \"strip\", [])"
-    parts = m86.method(" a  b c ", "split", [None, 1])
+    assert m89.method(" \u001ca  ", "strip", []) == "a", "m89.method(\" \\u001ca\\u2000 \", \"strip\", [])"
+    parts = m89.method(" a  b c ", "split", [None, 1])
     assert parts[0] == "a", "parts[0]"
     assert parts[1] == "b c ", "parts[1]"
-    assert m86.method("😀abc", "find", ["b", 1]) == 2, "m86.method(\"😀abc\", \"find\", [\"b\", 1])"
-    assert m86.method("😀abc", "startswith", ["a", 1]) == True, "m86.method(\"😀abc\", \"startswith\", [\"a\", 1])"
-    assert m86.method("😀abc", "endswith", ["bc"]) == True, "m86.method(\"😀abc\", \"endswith\", [\"bc\"])"
+    assert m89.method("😀abc", "find", ["b", 1]) == 2, "m89.method(\"😀abc\", \"find\", [\"b\", 1])"
+    assert m89.method("😀abc", "startswith", ["a", 1]) == True, "m89.method(\"😀abc\", \"startswith\", [\"a\", 1])"
+    assert m89.method("😀abc", "endswith", ["bc"]) == True, "m89.method(\"😀abc\", \"endswith\", [\"bc\"])"
     print("PASS builtins.string_methods -> modules/python/string_methods.c")
 
 example_0()
@@ -772,3 +790,6 @@ example_83()
 example_84()
 example_85()
 example_86()
+example_87()
+example_88()
+example_89()

@@ -51,6 +51,7 @@ const needs: Record<string, string> = {
   ListFooterComponentStyle: "ListFooterComponent: () => child('end')",
   columnWrapperStyle: "numColumns: 2",
   onRefresh: "refreshing: false",
+  onAccessibilityAction: "accessibilityActions: [{ name: 'activate' }]",
   refreshing: "onRefresh: () => {}",
   enabled: "refreshing: false",
   ellipsizeMode: "numberOfLines: 1",
@@ -144,6 +145,8 @@ const elsewhere: [string[], string[]][] = [
   // Only Android has it.
   [Object.keys(base), ["importantForAccessibility"]],
   [["Pressable"], ["android_ripple"]],
+  // Android field styling is checked by modules/react/tests/underline.py.
+  [["TextInput"], ["underlineColorAndroid"]],
   // The host loads the picture and tells of it: tests/ui/react_images.py.
   [
     ["Image", "ImageBackground"],

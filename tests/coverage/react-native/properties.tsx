@@ -30,6 +30,9 @@ const plain = (node: any, handlers: any[]): any => {
       props.push(name);
       if (/^on/.test(name)) handlers.push([name, value]);
     } else if (value !== undefined) {
+      if (name === "accessibilityActions" && typeof value?.perform === "function") {
+        handlers.push([name, () => value.perform(value.items[0].name)]);
+      }
       let text = "?";
       try {
         text = JSON.stringify(value) ?? "?";
@@ -171,7 +174,13 @@ async function main(tries: Try[]) {
         else if (JSON.stringify([value]).includes("null")) {
           const held = /^(onLongPress|onPressOut|onHideUnderlay)$/.test(property);
           await fire(handlers, held);
-          if (!calls) await wait(held ? 200 : 20);
+          // Loading a missing image can outlast one timer tick on a busy host.
+          if (
+            property === "onError" &&
+            (name === "Image" || name === "ImageBackground")
+          ) {
+            for (let i = 0; i < 50 && !calls; i++) await wait(20);
+          } else if (!calls) await wait(held ? 200 : 20);
           if (calls) result = "call";
         }
         if (result !== "nothing") break;

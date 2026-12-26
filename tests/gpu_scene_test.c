@@ -1868,6 +1868,10 @@ static void reach_test(GpuRenderer *renderer) {
     assert(gpu_scene_next_change(s, &hold, 1110) == 1110);
     assert(gpu_scene_move(s, 1110, &hold));
     gpu_scene_destroy(s);
+    /* A recycled scene must not keep solving the old finger's glide. */
+    s = list_at(1110, offset, 1, 0, NULL);
+    assert(!s->follow.gesture && !gpu_scene_move(s, 1120, &hold));
+    gpu_scene_destroy(s);
   }
 }
 

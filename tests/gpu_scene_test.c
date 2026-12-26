@@ -2732,6 +2732,45 @@ static void list_cadence_test(void) {
   age = 0;
 }
 
+/* The runtime and render clocks can date the same tick a fraction apart. */
+static void glide_handoff_test(void) {
+  GpuPace p = {.interval = 16};
+  GpuScene *list = list_scene(100, 1, 1);
+  assert(gpu_pace_scene(&p, list, NULL));
+  assert(gpu_pace_due(&p, list, 124, NULL) && p.shown == 116);
+  GpuScene *replacement = list_scene(116.25, 1, 1);
+  assert(!gpu_pace_scene(&p, replacement, NULL));
+  assert(p.shown == 116 && gpu_pace_next(&p, replacement, NULL) == 140);
+  assert(gpu_pace_due(&p, replacement, 140, NULL) && p.shown == 132);
+  assert(replacement->motions[0].now.transform[5] < -10);
+  gpu_scene_destroy(list);
+  gpu_scene_destroy(replacement);
+
+  /* The next tick belongs to the new scene. A stationary update or a
+   * newer input sample also needs no wait, even within the same tick. */
+  GpuPace advanced = p;
+  list = list_scene(148, 1, 1);
+  assert(gpu_pace_scene(&p, list, NULL));
+  gpu_scene_destroy(list);
+  p = advanced;
+  list = list_scene(132.25, 1, 0);
+  assert(gpu_pace_scene(&p, list, NULL));
+  gpu_scene_destroy(list);
+  p = advanced;
+  AppFollow follow = {.gesture = 2,
+                      .down = 1,
+                      .finger = 100,
+                      .density = 1,
+                      .offset = 70,
+                      .most = 300,
+                      .way = 1};
+  GpuHold hold = {.finger = {{.gesture = 2, .y = 80, .time = 133}}};
+  list = list_at(132.25, 70, 1, 1, &follow);
+  assert(gpu_pace_scene(&p, list, &hold));
+  assert(list->motions[0].now.transform[5] == -20);
+  gpu_scene_destroy(list);
+}
+
 /* One picture for each display frame, never backwards, and quiet at the end. */
 static void pace_test(void) {
   GpuPace p = {.interval = 16};
@@ -3443,6 +3482,7 @@ int main(void) {
   scrollbar_fade_test(renderer);
   list_cadence_test();
   pace_test();
+  glide_handoff_test();
   queue_test();
   queue_recovery_test();
   gpu_renderer_destroy(renderer);

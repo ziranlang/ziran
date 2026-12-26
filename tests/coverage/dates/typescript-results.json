@@ -3,11 +3,17 @@
     "status": "pass",
     "cases": [
       "run-Date"
+    ],
+    "runtime": [
+      "run-Date"
     ]
   },
   "library/Date.[Symbol.toPrimitive]": {
     "status": "pass",
     "cases": [
+      "run-Date.Symbol.toPrimitive"
+    ],
+    "runtime": [
       "run-Date.Symbol.toPrimitive"
     ]
   },
@@ -15,11 +21,17 @@
     "status": "pass",
     "cases": [
       "run-Date.constructor"
+    ],
+    "runtime": [
+      "run-Date.constructor"
     ]
   },
   "library/Date.getDate": {
     "status": "pass",
     "cases": [
+      "run-Date.getDate"
+    ],
+    "runtime": [
       "run-Date.getDate"
     ]
   },
@@ -27,11 +39,17 @@
     "status": "pass",
     "cases": [
       "run-Date.getDay"
+    ],
+    "runtime": [
+      "run-Date.getDay"
     ]
   },
   "library/Date.getFullYear": {
     "status": "pass",
     "cases": [
+      "run-Date.getFullYear"
+    ],
+    "runtime": [
       "run-Date.getFullYear"
     ]
   },
@@ -39,11 +57,17 @@
     "status": "pass",
     "cases": [
       "run-Date.getHours"
+    ],
+    "runtime": [
+      "run-Date.getHours"
     ]
   },
   "library/Date.getMilliseconds": {
     "status": "pass",
     "cases": [
+      "run-Date.getMilliseconds"
+    ],
+    "runtime": [
       "run-Date.getMilliseconds"
     ]
   },
@@ -51,11 +75,17 @@
     "status": "pass",
     "cases": [
       "run-Date.getMinutes"
+    ],
+    "runtime": [
+      "run-Date.getMinutes"
     ]
   },
   "library/Date.getMonth": {
     "status": "pass",
     "cases": [
+      "run-Date.getMonth"
+    ],
+    "runtime": [
       "run-Date.getMonth"
     ]
   },
@@ -63,11 +93,17 @@
     "status": "pass",
     "cases": [
       "run-Date.getSeconds"
+    ],
+    "runtime": [
+      "run-Date.getSeconds"
     ]
   },
   "library/Date.getTime": {
     "status": "pass",
     "cases": [
+      "run-Date.getTime"
+    ],
+    "runtime": [
       "run-Date.getTime"
     ]
   },
@@ -75,11 +111,17 @@
     "status": "pass",
     "cases": [
       "run-Date.getTimezoneOffset"
+    ],
+    "runtime": [
+      "run-Date.getTimezoneOffset"
     ]
   },
   "library/Date.getUTCDate": {
     "status": "pass",
     "cases": [
+      "run-Date.getUTCDate"
+    ],
+    "runtime": [
       "run-Date.getUTCDate"
     ]
   },
@@ -87,11 +129,17 @@
     "status": "pass",
     "cases": [
       "run-Date.getUTCDay"
+    ],
+    "runtime": [
+      "run-Date.getUTCDay"
     ]
   },
   "library/Date.getUTCFullYear": {
     "status": "pass",
     "cases": [
+      "run-Date.getUTCFullYear"
+    ],
+    "runtime": [
       "run-Date.getUTCFullYear"
     ]
   },
@@ -99,11 +147,17 @@
     "status": "pass",
     "cases": [
       "run-Date.getUTCHours"
+    ],
+    "runtime": [
+      "run-Date.getUTCHours"
     ]
   },
   "library/Date.getUTCMilliseconds": {
     "status": "pass",
     "cases": [
+      "run-Date.getUTCMilliseconds"
+    ],
+    "runtime": [
       "run-Date.getUTCMilliseconds"
     ]
   },
@@ -111,11 +165,17 @@
     "status": "pass",
     "cases": [
       "run-Date.getUTCMinutes"
+    ],
+    "runtime": [
+      "run-Date.getUTCMinutes"
     ]
   },
   "library/Date.getUTCMonth": {
     "status": "pass",
     "cases": [
+      "run-Date.getUTCMonth"
+    ],
+    "runtime": [
       "run-Date.getUTCMonth"
     ]
   },
@@ -123,11 +183,17 @@
     "status": "pass",
     "cases": [
       "run-Date.getUTCSeconds"
+    ],
+    "runtime": [
+      "run-Date.getUTCSeconds"
     ]
   },
   "library/Date.setDate": {
     "status": "pass",
     "cases": [
+      "run-Date.setDate"
+    ],
+    "runtime": [
       "run-Date.setDate"
     ]
   },
@@ -135,11 +201,17 @@
     "status": "pass",
     "cases": [
       "run-Date.setFullYear"
+    ],
+    "runtime": [
+      "run-Date.setFullYear"
     ]
   },
   "library/Date.setHours": {
     "status": "pass",
     "cases": [
+      "run-Date.setHours"
+    ],
+    "runtime": [
       "run-Date.setHours"
     ]
   },
@@ -147,11 +219,17 @@
     "status": "pass",
     "cases": [
       "run-Date.setMilliseconds"
+    ],
+    "runtime": [
+      "run-Date.setMilliseconds"
     ]
   },
   "library/Date.setMinutes": {
     "status": "pass",
     "cases": [
+      "run-Date.setMinutes"
+    ],
+    "runtime": [
       "run-Date.setMinutes"
     ]
   },
@@ -159,11 +237,17 @@
     "status": "pass",
     "cases": [
       "run-Date.setMonth"
+    ],
+    "runtime": [
+      "run-Date.setMonth"
     ]
   },
   "library/Date.setSeconds": {
     "status": "pass",
     "cases": [
+      "run-Date.setSeconds"
+    ],
+    "runtime": [
       "run-Date.setSeconds"
     ]
   },
@@ -171,11 +255,17 @@
     "status": "pass",
     "cases": [
       "run-Date.setTime"
+    ],
+    "runtime": [
+      "run-Date.setTime"
     ]
   },
   "library/Date.setUTCDate": {
     "status": "pass",
     "cases": [
+      "run-Date.setUTCDate"
+    ],
+    "runtime": [
       "run-Date.setUTCDate"
     ]
   },
@@ -183,11 +273,17 @@
     "status": "pass",
     "cases": [
       "run-Date.setUTCFullYear"
+    ],
+    "runtime": [
+      "run-Date.setUTCFullYear"
     ]
   },
   "library/Date.setUTCHours": {
     "status": "pass",
     "cases": [
+      "run-Date.setUTCHours"
+    ],
+    "runtime": [
       "run-Date.setUTCHours"
     ]
   },
@@ -195,11 +291,17 @@
     "status": "pass",
     "cases": [
       "run-Date.setUTCMilliseconds"
+    ],
+    "runtime": [
+      "run-Date.setUTCMilliseconds"
     ]
   },
   "library/Date.setUTCMinutes": {
     "status": "pass",
     "cases": [
+      "run-Date.setUTCMinutes"
+    ],
+    "runtime": [
       "run-Date.setUTCMinutes"
     ]
   },
@@ -207,11 +309,17 @@
     "status": "pass",
     "cases": [
       "run-Date.setUTCMonth"
+    ],
+    "runtime": [
+      "run-Date.setUTCMonth"
     ]
   },
   "library/Date.setUTCSeconds": {
     "status": "pass",
     "cases": [
+      "run-Date.setUTCSeconds"
+    ],
+    "runtime": [
       "run-Date.setUTCSeconds"
     ]
   },
@@ -219,11 +327,17 @@
     "status": "pass",
     "cases": [
       "run-Date.toDateString"
+    ],
+    "runtime": [
+      "run-Date.toDateString"
     ]
   },
   "library/Date.toISOString": {
     "status": "pass",
     "cases": [
+      "run-Date.toISOString"
+    ],
+    "runtime": [
       "run-Date.toISOString"
     ]
   },
@@ -231,11 +345,17 @@
     "status": "pass",
     "cases": [
       "run-Date.toJSON"
+    ],
+    "runtime": [
+      "run-Date.toJSON"
     ]
   },
   "library/Date.toLocaleDateString": {
     "status": "pass",
     "cases": [
+      "run-Date.toLocaleDateString"
+    ],
+    "runtime": [
       "run-Date.toLocaleDateString"
     ]
   },
@@ -243,17 +363,26 @@
     "status": "pass",
     "cases": [
       "run-Date.toLocaleString"
+    ],
+    "runtime": [
+      "run-Date.toLocaleString"
     ]
   },
   "library/Date.toLocaleTimeString": {
     "status": "pass",
     "cases": [
       "run-Date.toLocaleTimeString"
+    ],
+    "runtime": [
+      "run-Date.toLocaleTimeString"
     ]
   },
   "library/Date.toString": {
     "status": "pass",
     "cases": [
+      "run-Date.toString"
+    ],
+    "runtime": [
       "run-Date.toString"
     ]
   },
@@ -262,11 +391,17 @@
     "cases": [
       "run-Date.toTemporalInstant",
       "type-Date.toTemporalInstant"
+    ],
+    "runtime": [
+      "run-Date.toTemporalInstant"
     ]
   },
   "library/Date.toTimeString": {
     "status": "pass",
     "cases": [
+      "run-Date.toTimeString"
+    ],
+    "runtime": [
       "run-Date.toTimeString"
     ]
   },
@@ -274,11 +409,17 @@
     "status": "pass",
     "cases": [
       "run-Date.toUTCString"
+    ],
+    "runtime": [
+      "run-Date.toUTCString"
     ]
   },
   "library/Date.valueOf": {
     "status": "pass",
     "cases": [
+      "run-Date.valueOf"
+    ],
+    "runtime": [
       "run-Date.valueOf"
     ]
   },
@@ -286,11 +427,17 @@
     "status": "pass",
     "cases": [
       "run-DateConstructor.now"
+    ],
+    "runtime": [
+      "run-DateConstructor.now"
     ]
   },
   "library/DateConstructor.parse": {
     "status": "pass",
     "cases": [
+      "run-DateConstructor.parse"
+    ],
+    "runtime": [
       "run-DateConstructor.parse"
     ]
   },
@@ -298,11 +445,17 @@
     "status": "pass",
     "cases": [
       "run-DateConstructor.prototype"
+    ],
+    "runtime": [
+      "run-DateConstructor.prototype"
     ]
   },
   "library/DateConstructor.UTC": {
     "status": "pass",
     "cases": [
+      "run-DateConstructor.UTC"
+    ],
+    "runtime": [
       "run-DateConstructor.UTC"
     ]
   },
@@ -310,11 +463,18 @@
     "status": "pass",
     "cases": [
       "run-Intl.DateTimeFormat"
+    ],
+    "runtime": [
+      "run-Intl.DateTimeFormat"
     ]
   },
   "library/Intl.DateTimeFormat.format": {
     "status": "pass",
     "cases": [
+      "intl-leap-day-format",
+      "run-Intl.DateTimeFormat.format"
+    ],
+    "runtime": [
       "intl-leap-day-format",
       "run-Intl.DateTimeFormat.format"
     ]
@@ -324,11 +484,19 @@
     "cases": [
       "intl-leap-day-formatRange",
       "run-Intl.DateTimeFormat.formatRange"
+    ],
+    "runtime": [
+      "intl-leap-day-formatRange",
+      "run-Intl.DateTimeFormat.formatRange"
     ]
   },
   "library/Intl.DateTimeFormat.formatRangeToParts": {
     "status": "pass",
     "cases": [
+      "intl-leap-day-formatRangeToParts",
+      "run-Intl.DateTimeFormat.formatRangeToParts"
+    ],
+    "runtime": [
       "intl-leap-day-formatRangeToParts",
       "run-Intl.DateTimeFormat.formatRangeToParts"
     ]
@@ -338,11 +506,19 @@
     "cases": [
       "intl-leap-day-formatToParts",
       "run-Intl.DateTimeFormat.formatToParts"
+    ],
+    "runtime": [
+      "intl-leap-day-formatToParts",
+      "run-Intl.DateTimeFormat.formatToParts"
     ]
   },
   "library/Intl.DateTimeFormat.resolvedOptions": {
     "status": "pass",
     "cases": [
+      "intl-leap-day-resolvedOptions",
+      "run-Intl.DateTimeFormat.resolvedOptions"
+    ],
+    "runtime": [
       "intl-leap-day-resolvedOptions",
       "run-Intl.DateTimeFormat.resolvedOptions"
     ]
@@ -351,11 +527,17 @@
     "status": "pass",
     "cases": [
       "run-Intl.DateTimeFormatConstructor.prototype"
+    ],
+    "runtime": [
+      "run-Intl.DateTimeFormatConstructor.prototype"
     ]
   },
   "library/Intl.DateTimeFormatConstructor.supportedLocalesOf": {
     "status": "pass",
     "cases": [
+      "run-Intl.DateTimeFormatConstructor.supportedLocalesOf"
+    ],
+    "runtime": [
       "run-Intl.DateTimeFormatConstructor.supportedLocalesOf"
     ]
   },
@@ -363,125 +545,148 @@
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.calendar"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.dateStyle": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.dateStyle"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.day": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.day"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.dayPeriod": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.dayPeriod"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.era": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.era"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.formatMatcher": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.formatMatcher"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.fractionalSecondDigits": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.fractionalSecondDigits"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.hour": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.hour"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.hour12": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.hour12"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.hourCycle": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.hourCycle"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.localeMatcher": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.localeMatcher"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.minute": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.minute"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.month": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.month"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.numberingSystem": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.numberingSystem"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.second": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.second"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.timeStyle": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.timeStyle"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.timeZone": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.timeZone"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.timeZoneName": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.timeZoneName"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.weekday": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.weekday"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatOptions.year": {
     "status": "pass",
     "cases": [
       "field-Intl.DateTimeFormatOptions.year"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPart.type": {
     "status": "pass",
     "cases": [
+      "run-Intl.DateTimeFormatPart.type"
+    ],
+    "runtime": [
       "run-Intl.DateTimeFormatPart.type"
     ]
   },
@@ -489,89 +694,108 @@
     "status": "pass",
     "cases": [
       "run-Intl.DateTimeFormatPart.value"
+    ],
+    "runtime": [
+      "run-Intl.DateTimeFormatPart.value"
     ]
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.day": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.day"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.dayPeriod": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.dayPeriod"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.era": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.era"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.fractionalSecond": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.fractionalSecond"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.hour": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.hour"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.literal": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.literal"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.minute": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.minute"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.month": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.month"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.second": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.second"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.timeZoneName": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.timeZoneName"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.unknown": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.unknown"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.weekday": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.weekday"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeFormatPartTypesRegistry.year": {
     "status": "pass",
     "cases": [
       "key-Intl.DateTimeFormatPartTypesRegistry.year"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.DateTimeRangeFormatPart.source": {
     "status": "pass",
     "cases": [
+      "run-Intl.DateTimeRangeFormatPart.source"
+    ],
+    "runtime": [
       "run-Intl.DateTimeRangeFormatPart.source"
     ]
   },
@@ -579,125 +803,148 @@
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.calendar"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.dateStyle": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.dateStyle"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.day": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.day"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.dayPeriod": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.dayPeriod"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.era": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.era"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.formatMatcher": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.formatMatcher"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.fractionalSecondDigits": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.fractionalSecondDigits"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.hour": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.hour"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.hour12": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.hour12"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.hourCycle": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.hourCycle"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.locale": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.locale"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.minute": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.minute"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.month": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.month"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.numberingSystem": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.numberingSystem"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.second": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.second"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.timeStyle": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.timeStyle"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.timeZone": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.timeZone"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.timeZoneName": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.timeZoneName"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.weekday": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.weekday"
-    ]
+    ],
+    "runtime": []
   },
   "library/Intl.ResolvedDateTimeFormatOptions.year": {
     "status": "pass",
     "cases": [
       "field-Intl.ResolvedDateTimeFormatOptions.year"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal": {
     "status": "pass",
     "cases": [
+      "run-Temporal"
+    ],
+    "runtime": [
       "run-Temporal"
     ]
   },
@@ -705,60 +952,74 @@
     "status": "pass",
     "cases": [
       "field-Temporal.DateLikeObject.calendar"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DateLikeObject.day": {
     "status": "pass",
     "cases": [
       "field-Temporal.DateLikeObject.day"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DateLikeObject.era": {
     "status": "pass",
     "cases": [
       "field-Temporal.DateLikeObject.era"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DateLikeObject.eraYear": {
     "status": "pass",
     "cases": [
       "field-Temporal.DateLikeObject.eraYear"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DateLikeObject.month": {
     "status": "pass",
     "cases": [
       "field-Temporal.DateLikeObject.month"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DateLikeObject.monthCode": {
     "status": "pass",
     "cases": [
       "field-Temporal.DateLikeObject.monthCode"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DateLikeObject.year": {
     "status": "pass",
     "cases": [
       "field-Temporal.DateLikeObject.year"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DisambiguationOptions.disambiguation": {
     "status": "pass",
     "cases": [
       "field-Temporal.DisambiguationOptions.disambiguation"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.Duration": {
     "status": "pass",
     "cases": [
       "run-Temporal.Duration",
       "type-Temporal.Duration"
+    ],
+    "runtime": [
+      "run-Temporal.Duration"
     ]
   },
   "library/Temporal.Duration.[Symbol.toStringTag]": {
     "status": "pass",
     "cases": [
+      "run-Temporal.Duration.Symbol.toStringTag"
+    ],
+    "runtime": [
       "run-Temporal.Duration.Symbol.toStringTag"
     ]
   },
@@ -767,6 +1028,9 @@
     "cases": [
       "run-Temporal.Duration.abs",
       "type-Temporal.Duration.abs"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.abs"
     ]
   },
   "library/Temporal.Duration.add": {
@@ -774,6 +1038,9 @@
     "cases": [
       "run-Temporal.Duration.add",
       "type-Temporal.Duration.add"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.add"
     ]
   },
   "library/Temporal.Duration.blank": {
@@ -781,6 +1048,9 @@
     "cases": [
       "run-Temporal.Duration.blank",
       "type-Temporal.Duration.blank"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.blank"
     ]
   },
   "library/Temporal.Duration.days": {
@@ -788,6 +1058,9 @@
     "cases": [
       "run-Temporal.Duration.days",
       "type-Temporal.Duration.days"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.days"
     ]
   },
   "library/Temporal.Duration.hours": {
@@ -795,6 +1068,9 @@
     "cases": [
       "run-Temporal.Duration.hours",
       "type-Temporal.Duration.hours"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.hours"
     ]
   },
   "library/Temporal.Duration.microseconds": {
@@ -802,6 +1078,9 @@
     "cases": [
       "run-Temporal.Duration.microseconds",
       "type-Temporal.Duration.microseconds"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.microseconds"
     ]
   },
   "library/Temporal.Duration.milliseconds": {
@@ -809,6 +1088,9 @@
     "cases": [
       "run-Temporal.Duration.milliseconds",
       "type-Temporal.Duration.milliseconds"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.milliseconds"
     ]
   },
   "library/Temporal.Duration.minutes": {
@@ -816,6 +1098,9 @@
     "cases": [
       "run-Temporal.Duration.minutes",
       "type-Temporal.Duration.minutes"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.minutes"
     ]
   },
   "library/Temporal.Duration.months": {
@@ -823,6 +1108,9 @@
     "cases": [
       "run-Temporal.Duration.months",
       "type-Temporal.Duration.months"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.months"
     ]
   },
   "library/Temporal.Duration.nanoseconds": {
@@ -830,6 +1118,9 @@
     "cases": [
       "run-Temporal.Duration.nanoseconds",
       "type-Temporal.Duration.nanoseconds"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.nanoseconds"
     ]
   },
   "library/Temporal.Duration.negated": {
@@ -837,6 +1128,9 @@
     "cases": [
       "run-Temporal.Duration.negated",
       "type-Temporal.Duration.negated"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.negated"
     ]
   },
   "library/Temporal.Duration.round": {
@@ -844,6 +1138,9 @@
     "cases": [
       "run-Temporal.Duration.round",
       "type-Temporal.Duration.round"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.round"
     ]
   },
   "library/Temporal.Duration.seconds": {
@@ -851,6 +1148,9 @@
     "cases": [
       "run-Temporal.Duration.seconds",
       "type-Temporal.Duration.seconds"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.seconds"
     ]
   },
   "library/Temporal.Duration.sign": {
@@ -858,6 +1158,9 @@
     "cases": [
       "run-Temporal.Duration.sign",
       "type-Temporal.Duration.sign"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.sign"
     ]
   },
   "library/Temporal.Duration.subtract": {
@@ -865,6 +1168,9 @@
     "cases": [
       "run-Temporal.Duration.subtract",
       "type-Temporal.Duration.subtract"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.subtract"
     ]
   },
   "library/Temporal.Duration.toJSON": {
@@ -872,6 +1178,9 @@
     "cases": [
       "run-Temporal.Duration.toJSON",
       "type-Temporal.Duration.toJSON"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.toJSON"
     ]
   },
   "library/Temporal.Duration.toLocaleString": {
@@ -880,6 +1189,10 @@
       "temporal-locale-Duration",
       "run-Temporal.Duration.toLocaleString",
       "type-Temporal.Duration.toLocaleString"
+    ],
+    "runtime": [
+      "temporal-locale-Duration",
+      "run-Temporal.Duration.toLocaleString"
     ]
   },
   "library/Temporal.Duration.toString": {
@@ -887,6 +1200,9 @@
     "cases": [
       "run-Temporal.Duration.toString",
       "type-Temporal.Duration.toString"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.toString"
     ]
   },
   "library/Temporal.Duration.total": {
@@ -894,6 +1210,9 @@
     "cases": [
       "run-Temporal.Duration.total",
       "type-Temporal.Duration.total"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.total"
     ]
   },
   "library/Temporal.Duration.valueOf": {
@@ -901,6 +1220,9 @@
     "cases": [
       "run-Temporal.Duration.valueOf",
       "type-Temporal.Duration.valueOf"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.valueOf"
     ]
   },
   "library/Temporal.Duration.weeks": {
@@ -908,6 +1230,9 @@
     "cases": [
       "run-Temporal.Duration.weeks",
       "type-Temporal.Duration.weeks"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.weeks"
     ]
   },
   "library/Temporal.Duration.with": {
@@ -915,6 +1240,9 @@
     "cases": [
       "run-Temporal.Duration.with",
       "type-Temporal.Duration.with"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.with"
     ]
   },
   "library/Temporal.Duration.years": {
@@ -922,6 +1250,9 @@
     "cases": [
       "run-Temporal.Duration.years",
       "type-Temporal.Duration.years"
+    ],
+    "runtime": [
+      "run-Temporal.Duration.years"
     ]
   },
   "library/Temporal.DurationConstructor.compare": {
@@ -929,6 +1260,9 @@
     "cases": [
       "run-Temporal.DurationConstructor.compare",
       "type-Temporal.DurationConstructor.compare"
+    ],
+    "runtime": [
+      "run-Temporal.DurationConstructor.compare"
     ]
   },
   "library/Temporal.DurationConstructor.from": {
@@ -936,6 +1270,9 @@
     "cases": [
       "run-Temporal.DurationConstructor.from",
       "type-Temporal.DurationConstructor.from"
+    ],
+    "runtime": [
+      "run-Temporal.DurationConstructor.from"
     ]
   },
   "library/Temporal.DurationConstructor.prototype": {
@@ -943,90 +1280,111 @@
     "cases": [
       "run-Temporal.DurationConstructor.prototype",
       "type-Temporal.DurationConstructor.prototype"
+    ],
+    "runtime": [
+      "run-Temporal.DurationConstructor.prototype"
     ]
   },
   "library/Temporal.DurationLikeObject.days": {
     "status": "pass",
     "cases": [
       "field-Temporal.DurationLikeObject.days"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DurationLikeObject.hours": {
     "status": "pass",
     "cases": [
       "field-Temporal.DurationLikeObject.hours"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DurationLikeObject.microseconds": {
     "status": "pass",
     "cases": [
       "field-Temporal.DurationLikeObject.microseconds"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DurationLikeObject.milliseconds": {
     "status": "pass",
     "cases": [
       "field-Temporal.DurationLikeObject.milliseconds"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DurationLikeObject.minutes": {
     "status": "pass",
     "cases": [
       "field-Temporal.DurationLikeObject.minutes"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DurationLikeObject.months": {
     "status": "pass",
     "cases": [
       "field-Temporal.DurationLikeObject.months"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DurationLikeObject.nanoseconds": {
     "status": "pass",
     "cases": [
       "field-Temporal.DurationLikeObject.nanoseconds"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DurationLikeObject.seconds": {
     "status": "pass",
     "cases": [
       "field-Temporal.DurationLikeObject.seconds"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DurationLikeObject.weeks": {
     "status": "pass",
     "cases": [
       "field-Temporal.DurationLikeObject.weeks"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DurationLikeObject.years": {
     "status": "pass",
     "cases": [
       "field-Temporal.DurationLikeObject.years"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DurationRelativeToOptions.relativeTo": {
     "status": "pass",
     "cases": [
       "field-Temporal.DurationRelativeToOptions.relativeTo"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.DurationTotalOptions.unit": {
     "status": "pass",
     "cases": [
       "field-Temporal.DurationTotalOptions.unit"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.Instant": {
     "status": "pass",
     "cases": [
       "run-Temporal.Instant",
       "type-Temporal.Instant"
+    ],
+    "runtime": [
+      "run-Temporal.Instant"
     ]
   },
   "library/Temporal.Instant.[Symbol.toStringTag]": {
     "status": "pass",
     "cases": [
+      "run-Temporal.Instant.Symbol.toStringTag"
+    ],
+    "runtime": [
       "run-Temporal.Instant.Symbol.toStringTag"
     ]
   },
@@ -1035,6 +1393,9 @@
     "cases": [
       "run-Temporal.Instant.add",
       "type-Temporal.Instant.add"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.add"
     ]
   },
   "library/Temporal.Instant.epochMilliseconds": {
@@ -1042,6 +1403,9 @@
     "cases": [
       "run-Temporal.Instant.epochMilliseconds",
       "type-Temporal.Instant.epochMilliseconds"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.epochMilliseconds"
     ]
   },
   "library/Temporal.Instant.epochNanoseconds": {
@@ -1049,6 +1413,9 @@
     "cases": [
       "run-Temporal.Instant.epochNanoseconds",
       "type-Temporal.Instant.epochNanoseconds"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.epochNanoseconds"
     ]
   },
   "library/Temporal.Instant.equals": {
@@ -1056,6 +1423,9 @@
     "cases": [
       "run-Temporal.Instant.equals",
       "type-Temporal.Instant.equals"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.equals"
     ]
   },
   "library/Temporal.Instant.round": {
@@ -1063,6 +1433,9 @@
     "cases": [
       "run-Temporal.Instant.round",
       "type-Temporal.Instant.round"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.round"
     ]
   },
   "library/Temporal.Instant.since": {
@@ -1070,6 +1443,9 @@
     "cases": [
       "run-Temporal.Instant.since",
       "type-Temporal.Instant.since"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.since"
     ]
   },
   "library/Temporal.Instant.subtract": {
@@ -1077,6 +1453,9 @@
     "cases": [
       "run-Temporal.Instant.subtract",
       "type-Temporal.Instant.subtract"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.subtract"
     ]
   },
   "library/Temporal.Instant.toJSON": {
@@ -1084,6 +1463,9 @@
     "cases": [
       "run-Temporal.Instant.toJSON",
       "type-Temporal.Instant.toJSON"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.toJSON"
     ]
   },
   "library/Temporal.Instant.toLocaleString": {
@@ -1091,6 +1473,9 @@
     "cases": [
       "run-Temporal.Instant.toLocaleString",
       "type-Temporal.Instant.toLocaleString"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.toLocaleString"
     ]
   },
   "library/Temporal.Instant.toString": {
@@ -1098,6 +1483,9 @@
     "cases": [
       "run-Temporal.Instant.toString",
       "type-Temporal.Instant.toString"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.toString"
     ]
   },
   "library/Temporal.Instant.toZonedDateTimeISO": {
@@ -1105,6 +1493,9 @@
     "cases": [
       "run-Temporal.Instant.toZonedDateTimeISO",
       "type-Temporal.Instant.toZonedDateTimeISO"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.toZonedDateTimeISO"
     ]
   },
   "library/Temporal.Instant.until": {
@@ -1112,6 +1503,9 @@
     "cases": [
       "run-Temporal.Instant.until",
       "type-Temporal.Instant.until"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.until"
     ]
   },
   "library/Temporal.Instant.valueOf": {
@@ -1119,6 +1513,9 @@
     "cases": [
       "run-Temporal.Instant.valueOf",
       "type-Temporal.Instant.valueOf"
+    ],
+    "runtime": [
+      "run-Temporal.Instant.valueOf"
     ]
   },
   "library/Temporal.InstantConstructor.compare": {
@@ -1126,6 +1523,9 @@
     "cases": [
       "run-Temporal.InstantConstructor.compare",
       "type-Temporal.InstantConstructor.compare"
+    ],
+    "runtime": [
+      "run-Temporal.InstantConstructor.compare"
     ]
   },
   "library/Temporal.InstantConstructor.from": {
@@ -1133,6 +1533,9 @@
     "cases": [
       "run-Temporal.InstantConstructor.from",
       "type-Temporal.InstantConstructor.from"
+    ],
+    "runtime": [
+      "run-Temporal.InstantConstructor.from"
     ]
   },
   "library/Temporal.InstantConstructor.fromEpochMilliseconds": {
@@ -1140,6 +1543,9 @@
     "cases": [
       "run-Temporal.InstantConstructor.fromEpochMilliseconds",
       "type-Temporal.InstantConstructor.fromEpochMilliseconds"
+    ],
+    "runtime": [
+      "run-Temporal.InstantConstructor.fromEpochMilliseconds"
     ]
   },
   "library/Temporal.InstantConstructor.fromEpochNanoseconds": {
@@ -1147,6 +1553,9 @@
     "cases": [
       "run-Temporal.InstantConstructor.fromEpochNanoseconds",
       "type-Temporal.InstantConstructor.fromEpochNanoseconds"
+    ],
+    "runtime": [
+      "run-Temporal.InstantConstructor.fromEpochNanoseconds"
     ]
   },
   "library/Temporal.InstantConstructor.prototype": {
@@ -1154,17 +1563,24 @@
     "cases": [
       "run-Temporal.InstantConstructor.prototype",
       "type-Temporal.InstantConstructor.prototype"
+    ],
+    "runtime": [
+      "run-Temporal.InstantConstructor.prototype"
     ]
   },
   "library/Temporal.InstantToStringOptions.timeZone": {
     "status": "pass",
     "cases": [
       "field-Temporal.InstantToStringOptions.timeZone"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.Now": {
     "status": "pass",
     "cases": [
+      "run-Temporal.Now"
+    ],
+    "runtime": [
       "run-Temporal.Now"
     ]
   },
@@ -1173,6 +1589,9 @@
     "cases": [
       "run-Temporal.Now.instant",
       "type-Temporal.Now.instant"
+    ],
+    "runtime": [
+      "run-Temporal.Now.instant"
     ]
   },
   "library/Temporal.Now.plainDateISO": {
@@ -1180,6 +1599,9 @@
     "cases": [
       "run-Temporal.Now.plainDateISO",
       "type-Temporal.Now.plainDateISO"
+    ],
+    "runtime": [
+      "run-Temporal.Now.plainDateISO"
     ]
   },
   "library/Temporal.Now.plainDateTimeISO": {
@@ -1187,6 +1609,9 @@
     "cases": [
       "run-Temporal.Now.plainDateTimeISO",
       "type-Temporal.Now.plainDateTimeISO"
+    ],
+    "runtime": [
+      "run-Temporal.Now.plainDateTimeISO"
     ]
   },
   "library/Temporal.Now.plainTimeISO": {
@@ -1194,6 +1619,9 @@
     "cases": [
       "run-Temporal.Now.plainTimeISO",
       "type-Temporal.Now.plainTimeISO"
+    ],
+    "runtime": [
+      "run-Temporal.Now.plainTimeISO"
     ]
   },
   "library/Temporal.Now.timeZoneId": {
@@ -1201,6 +1629,9 @@
     "cases": [
       "run-Temporal.Now.timeZoneId",
       "type-Temporal.Now.timeZoneId"
+    ],
+    "runtime": [
+      "run-Temporal.Now.timeZoneId"
     ]
   },
   "library/Temporal.Now.zonedDateTimeISO": {
@@ -1208,24 +1639,34 @@
     "cases": [
       "run-Temporal.Now.zonedDateTimeISO",
       "type-Temporal.Now.zonedDateTimeISO"
+    ],
+    "runtime": [
+      "run-Temporal.Now.zonedDateTimeISO"
     ]
   },
   "library/Temporal.OverflowOptions.overflow": {
     "status": "pass",
     "cases": [
       "field-Temporal.OverflowOptions.overflow"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.PlainDate": {
     "status": "pass",
     "cases": [
       "run-Temporal.PlainDate",
       "type-Temporal.PlainDate"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate"
     ]
   },
   "library/Temporal.PlainDate.[Symbol.toStringTag]": {
     "status": "pass",
     "cases": [
+      "run-Temporal.PlainDate.Symbol.toStringTag"
+    ],
+    "runtime": [
       "run-Temporal.PlainDate.Symbol.toStringTag"
     ]
   },
@@ -1234,6 +1675,9 @@
     "cases": [
       "run-Temporal.PlainDate.add",
       "type-Temporal.PlainDate.add"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.add"
     ]
   },
   "library/Temporal.PlainDate.calendarId": {
@@ -1241,6 +1685,9 @@
     "cases": [
       "run-Temporal.PlainDate.calendarId",
       "type-Temporal.PlainDate.calendarId"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.calendarId"
     ]
   },
   "library/Temporal.PlainDate.day": {
@@ -1248,6 +1695,9 @@
     "cases": [
       "run-Temporal.PlainDate.day",
       "type-Temporal.PlainDate.day"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.day"
     ]
   },
   "library/Temporal.PlainDate.dayOfWeek": {
@@ -1255,6 +1705,9 @@
     "cases": [
       "run-Temporal.PlainDate.dayOfWeek",
       "type-Temporal.PlainDate.dayOfWeek"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.dayOfWeek"
     ]
   },
   "library/Temporal.PlainDate.dayOfYear": {
@@ -1262,6 +1715,9 @@
     "cases": [
       "run-Temporal.PlainDate.dayOfYear",
       "type-Temporal.PlainDate.dayOfYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.dayOfYear"
     ]
   },
   "library/Temporal.PlainDate.daysInMonth": {
@@ -1269,6 +1725,9 @@
     "cases": [
       "run-Temporal.PlainDate.daysInMonth",
       "type-Temporal.PlainDate.daysInMonth"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.daysInMonth"
     ]
   },
   "library/Temporal.PlainDate.daysInWeek": {
@@ -1276,6 +1735,9 @@
     "cases": [
       "run-Temporal.PlainDate.daysInWeek",
       "type-Temporal.PlainDate.daysInWeek"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.daysInWeek"
     ]
   },
   "library/Temporal.PlainDate.daysInYear": {
@@ -1283,6 +1745,9 @@
     "cases": [
       "run-Temporal.PlainDate.daysInYear",
       "type-Temporal.PlainDate.daysInYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.daysInYear"
     ]
   },
   "library/Temporal.PlainDate.equals": {
@@ -1290,6 +1755,9 @@
     "cases": [
       "run-Temporal.PlainDate.equals",
       "type-Temporal.PlainDate.equals"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.equals"
     ]
   },
   "library/Temporal.PlainDate.era": {
@@ -1297,6 +1765,9 @@
     "cases": [
       "run-Temporal.PlainDate.era",
       "type-Temporal.PlainDate.era"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.era"
     ]
   },
   "library/Temporal.PlainDate.eraYear": {
@@ -1304,6 +1775,9 @@
     "cases": [
       "run-Temporal.PlainDate.eraYear",
       "type-Temporal.PlainDate.eraYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.eraYear"
     ]
   },
   "library/Temporal.PlainDate.inLeapYear": {
@@ -1311,6 +1785,9 @@
     "cases": [
       "run-Temporal.PlainDate.inLeapYear",
       "type-Temporal.PlainDate.inLeapYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.inLeapYear"
     ]
   },
   "library/Temporal.PlainDate.month": {
@@ -1318,6 +1795,9 @@
     "cases": [
       "run-Temporal.PlainDate.month",
       "type-Temporal.PlainDate.month"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.month"
     ]
   },
   "library/Temporal.PlainDate.monthCode": {
@@ -1325,6 +1805,9 @@
     "cases": [
       "run-Temporal.PlainDate.monthCode",
       "type-Temporal.PlainDate.monthCode"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.monthCode"
     ]
   },
   "library/Temporal.PlainDate.monthsInYear": {
@@ -1332,6 +1815,9 @@
     "cases": [
       "run-Temporal.PlainDate.monthsInYear",
       "type-Temporal.PlainDate.monthsInYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.monthsInYear"
     ]
   },
   "library/Temporal.PlainDate.since": {
@@ -1339,6 +1825,9 @@
     "cases": [
       "run-Temporal.PlainDate.since",
       "type-Temporal.PlainDate.since"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.since"
     ]
   },
   "library/Temporal.PlainDate.subtract": {
@@ -1346,6 +1835,9 @@
     "cases": [
       "run-Temporal.PlainDate.subtract",
       "type-Temporal.PlainDate.subtract"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.subtract"
     ]
   },
   "library/Temporal.PlainDate.toJSON": {
@@ -1353,6 +1845,9 @@
     "cases": [
       "run-Temporal.PlainDate.toJSON",
       "type-Temporal.PlainDate.toJSON"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.toJSON"
     ]
   },
   "library/Temporal.PlainDate.toLocaleString": {
@@ -1360,6 +1855,9 @@
     "cases": [
       "run-Temporal.PlainDate.toLocaleString",
       "type-Temporal.PlainDate.toLocaleString"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.toLocaleString"
     ]
   },
   "library/Temporal.PlainDate.toPlainDateTime": {
@@ -1367,6 +1865,9 @@
     "cases": [
       "run-Temporal.PlainDate.toPlainDateTime",
       "type-Temporal.PlainDate.toPlainDateTime"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.toPlainDateTime"
     ]
   },
   "library/Temporal.PlainDate.toPlainMonthDay": {
@@ -1374,6 +1875,9 @@
     "cases": [
       "run-Temporal.PlainDate.toPlainMonthDay",
       "type-Temporal.PlainDate.toPlainMonthDay"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.toPlainMonthDay"
     ]
   },
   "library/Temporal.PlainDate.toPlainYearMonth": {
@@ -1381,6 +1885,9 @@
     "cases": [
       "run-Temporal.PlainDate.toPlainYearMonth",
       "type-Temporal.PlainDate.toPlainYearMonth"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.toPlainYearMonth"
     ]
   },
   "library/Temporal.PlainDate.toString": {
@@ -1388,6 +1895,9 @@
     "cases": [
       "run-Temporal.PlainDate.toString",
       "type-Temporal.PlainDate.toString"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.toString"
     ]
   },
   "library/Temporal.PlainDate.toZonedDateTime": {
@@ -1395,6 +1905,9 @@
     "cases": [
       "run-Temporal.PlainDate.toZonedDateTime",
       "type-Temporal.PlainDate.toZonedDateTime"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.toZonedDateTime"
     ]
   },
   "library/Temporal.PlainDate.until": {
@@ -1402,6 +1915,9 @@
     "cases": [
       "run-Temporal.PlainDate.until",
       "type-Temporal.PlainDate.until"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.until"
     ]
   },
   "library/Temporal.PlainDate.valueOf": {
@@ -1409,6 +1925,9 @@
     "cases": [
       "run-Temporal.PlainDate.valueOf",
       "type-Temporal.PlainDate.valueOf"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.valueOf"
     ]
   },
   "library/Temporal.PlainDate.weekOfYear": {
@@ -1416,6 +1935,9 @@
     "cases": [
       "run-Temporal.PlainDate.weekOfYear",
       "type-Temporal.PlainDate.weekOfYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.weekOfYear"
     ]
   },
   "library/Temporal.PlainDate.with": {
@@ -1423,6 +1945,9 @@
     "cases": [
       "run-Temporal.PlainDate.with",
       "type-Temporal.PlainDate.with"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.with"
     ]
   },
   "library/Temporal.PlainDate.withCalendar": {
@@ -1430,6 +1955,9 @@
     "cases": [
       "run-Temporal.PlainDate.withCalendar",
       "type-Temporal.PlainDate.withCalendar"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.withCalendar"
     ]
   },
   "library/Temporal.PlainDate.year": {
@@ -1437,6 +1965,9 @@
     "cases": [
       "run-Temporal.PlainDate.year",
       "type-Temporal.PlainDate.year"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.year"
     ]
   },
   "library/Temporal.PlainDate.yearOfWeek": {
@@ -1444,6 +1975,9 @@
     "cases": [
       "run-Temporal.PlainDate.yearOfWeek",
       "type-Temporal.PlainDate.yearOfWeek"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDate.yearOfWeek"
     ]
   },
   "library/Temporal.PlainDateConstructor.compare": {
@@ -1451,6 +1985,9 @@
     "cases": [
       "run-Temporal.PlainDateConstructor.compare",
       "type-Temporal.PlainDateConstructor.compare"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateConstructor.compare"
     ]
   },
   "library/Temporal.PlainDateConstructor.from": {
@@ -1458,6 +1995,9 @@
     "cases": [
       "run-Temporal.PlainDateConstructor.from",
       "type-Temporal.PlainDateConstructor.from"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateConstructor.from"
     ]
   },
   "library/Temporal.PlainDateConstructor.prototype": {
@@ -1465,6 +2005,9 @@
     "cases": [
       "run-Temporal.PlainDateConstructor.prototype",
       "type-Temporal.PlainDateConstructor.prototype"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateConstructor.prototype"
     ]
   },
   "library/Temporal.PlainDateTime": {
@@ -1472,11 +2015,17 @@
     "cases": [
       "run-Temporal.PlainDateTime",
       "type-Temporal.PlainDateTime"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime"
     ]
   },
   "library/Temporal.PlainDateTime.[Symbol.toStringTag]": {
     "status": "pass",
     "cases": [
+      "run-Temporal.PlainDateTime.Symbol.toStringTag"
+    ],
+    "runtime": [
       "run-Temporal.PlainDateTime.Symbol.toStringTag"
     ]
   },
@@ -1485,6 +2034,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.add",
       "type-Temporal.PlainDateTime.add"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.add"
     ]
   },
   "library/Temporal.PlainDateTime.calendarId": {
@@ -1492,6 +2044,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.calendarId",
       "type-Temporal.PlainDateTime.calendarId"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.calendarId"
     ]
   },
   "library/Temporal.PlainDateTime.day": {
@@ -1499,6 +2054,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.day",
       "type-Temporal.PlainDateTime.day"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.day"
     ]
   },
   "library/Temporal.PlainDateTime.dayOfWeek": {
@@ -1506,6 +2064,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.dayOfWeek",
       "type-Temporal.PlainDateTime.dayOfWeek"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.dayOfWeek"
     ]
   },
   "library/Temporal.PlainDateTime.dayOfYear": {
@@ -1513,6 +2074,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.dayOfYear",
       "type-Temporal.PlainDateTime.dayOfYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.dayOfYear"
     ]
   },
   "library/Temporal.PlainDateTime.daysInMonth": {
@@ -1520,6 +2084,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.daysInMonth",
       "type-Temporal.PlainDateTime.daysInMonth"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.daysInMonth"
     ]
   },
   "library/Temporal.PlainDateTime.daysInWeek": {
@@ -1527,6 +2094,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.daysInWeek",
       "type-Temporal.PlainDateTime.daysInWeek"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.daysInWeek"
     ]
   },
   "library/Temporal.PlainDateTime.daysInYear": {
@@ -1534,6 +2104,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.daysInYear",
       "type-Temporal.PlainDateTime.daysInYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.daysInYear"
     ]
   },
   "library/Temporal.PlainDateTime.equals": {
@@ -1541,6 +2114,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.equals",
       "type-Temporal.PlainDateTime.equals"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.equals"
     ]
   },
   "library/Temporal.PlainDateTime.era": {
@@ -1548,6 +2124,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.era",
       "type-Temporal.PlainDateTime.era"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.era"
     ]
   },
   "library/Temporal.PlainDateTime.eraYear": {
@@ -1555,6 +2134,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.eraYear",
       "type-Temporal.PlainDateTime.eraYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.eraYear"
     ]
   },
   "library/Temporal.PlainDateTime.hour": {
@@ -1562,6 +2144,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.hour",
       "type-Temporal.PlainDateTime.hour"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.hour"
     ]
   },
   "library/Temporal.PlainDateTime.inLeapYear": {
@@ -1569,6 +2154,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.inLeapYear",
       "type-Temporal.PlainDateTime.inLeapYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.inLeapYear"
     ]
   },
   "library/Temporal.PlainDateTime.microsecond": {
@@ -1576,6 +2164,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.microsecond",
       "type-Temporal.PlainDateTime.microsecond"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.microsecond"
     ]
   },
   "library/Temporal.PlainDateTime.millisecond": {
@@ -1583,6 +2174,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.millisecond",
       "type-Temporal.PlainDateTime.millisecond"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.millisecond"
     ]
   },
   "library/Temporal.PlainDateTime.minute": {
@@ -1590,6 +2184,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.minute",
       "type-Temporal.PlainDateTime.minute"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.minute"
     ]
   },
   "library/Temporal.PlainDateTime.month": {
@@ -1597,6 +2194,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.month",
       "type-Temporal.PlainDateTime.month"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.month"
     ]
   },
   "library/Temporal.PlainDateTime.monthCode": {
@@ -1604,6 +2204,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.monthCode",
       "type-Temporal.PlainDateTime.monthCode"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.monthCode"
     ]
   },
   "library/Temporal.PlainDateTime.monthsInYear": {
@@ -1611,6 +2214,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.monthsInYear",
       "type-Temporal.PlainDateTime.monthsInYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.monthsInYear"
     ]
   },
   "library/Temporal.PlainDateTime.nanosecond": {
@@ -1618,6 +2224,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.nanosecond",
       "type-Temporal.PlainDateTime.nanosecond"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.nanosecond"
     ]
   },
   "library/Temporal.PlainDateTime.round": {
@@ -1625,6 +2234,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.round",
       "type-Temporal.PlainDateTime.round"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.round"
     ]
   },
   "library/Temporal.PlainDateTime.second": {
@@ -1632,6 +2244,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.second",
       "type-Temporal.PlainDateTime.second"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.second"
     ]
   },
   "library/Temporal.PlainDateTime.since": {
@@ -1639,6 +2254,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.since",
       "type-Temporal.PlainDateTime.since"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.since"
     ]
   },
   "library/Temporal.PlainDateTime.subtract": {
@@ -1646,6 +2264,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.subtract",
       "type-Temporal.PlainDateTime.subtract"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.subtract"
     ]
   },
   "library/Temporal.PlainDateTime.toJSON": {
@@ -1653,6 +2274,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.toJSON",
       "type-Temporal.PlainDateTime.toJSON"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.toJSON"
     ]
   },
   "library/Temporal.PlainDateTime.toLocaleString": {
@@ -1661,6 +2285,10 @@
       "temporal-locale-PlainDateTime",
       "run-Temporal.PlainDateTime.toLocaleString",
       "type-Temporal.PlainDateTime.toLocaleString"
+    ],
+    "runtime": [
+      "temporal-locale-PlainDateTime",
+      "run-Temporal.PlainDateTime.toLocaleString"
     ]
   },
   "library/Temporal.PlainDateTime.toPlainDate": {
@@ -1668,6 +2296,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.toPlainDate",
       "type-Temporal.PlainDateTime.toPlainDate"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.toPlainDate"
     ]
   },
   "library/Temporal.PlainDateTime.toPlainTime": {
@@ -1675,6 +2306,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.toPlainTime",
       "type-Temporal.PlainDateTime.toPlainTime"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.toPlainTime"
     ]
   },
   "library/Temporal.PlainDateTime.toString": {
@@ -1682,6 +2316,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.toString",
       "type-Temporal.PlainDateTime.toString"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.toString"
     ]
   },
   "library/Temporal.PlainDateTime.toZonedDateTime": {
@@ -1689,6 +2326,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.toZonedDateTime",
       "type-Temporal.PlainDateTime.toZonedDateTime"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.toZonedDateTime"
     ]
   },
   "library/Temporal.PlainDateTime.until": {
@@ -1696,6 +2336,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.until",
       "type-Temporal.PlainDateTime.until"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.until"
     ]
   },
   "library/Temporal.PlainDateTime.valueOf": {
@@ -1703,6 +2346,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.valueOf",
       "type-Temporal.PlainDateTime.valueOf"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.valueOf"
     ]
   },
   "library/Temporal.PlainDateTime.weekOfYear": {
@@ -1710,6 +2356,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.weekOfYear",
       "type-Temporal.PlainDateTime.weekOfYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.weekOfYear"
     ]
   },
   "library/Temporal.PlainDateTime.with": {
@@ -1717,6 +2366,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.with",
       "type-Temporal.PlainDateTime.with"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.with"
     ]
   },
   "library/Temporal.PlainDateTime.withCalendar": {
@@ -1724,6 +2376,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.withCalendar",
       "type-Temporal.PlainDateTime.withCalendar"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.withCalendar"
     ]
   },
   "library/Temporal.PlainDateTime.withPlainTime": {
@@ -1731,6 +2386,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.withPlainTime",
       "type-Temporal.PlainDateTime.withPlainTime"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.withPlainTime"
     ]
   },
   "library/Temporal.PlainDateTime.year": {
@@ -1738,6 +2396,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.year",
       "type-Temporal.PlainDateTime.year"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.year"
     ]
   },
   "library/Temporal.PlainDateTime.yearOfWeek": {
@@ -1745,6 +2406,9 @@
     "cases": [
       "run-Temporal.PlainDateTime.yearOfWeek",
       "type-Temporal.PlainDateTime.yearOfWeek"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTime.yearOfWeek"
     ]
   },
   "library/Temporal.PlainDateTimeConstructor.compare": {
@@ -1752,6 +2416,9 @@
     "cases": [
       "run-Temporal.PlainDateTimeConstructor.compare",
       "type-Temporal.PlainDateTimeConstructor.compare"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTimeConstructor.compare"
     ]
   },
   "library/Temporal.PlainDateTimeConstructor.from": {
@@ -1759,6 +2426,9 @@
     "cases": [
       "run-Temporal.PlainDateTimeConstructor.from",
       "type-Temporal.PlainDateTimeConstructor.from"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTimeConstructor.from"
     ]
   },
   "library/Temporal.PlainDateTimeConstructor.prototype": {
@@ -1766,36 +2436,48 @@
     "cases": [
       "run-Temporal.PlainDateTimeConstructor.prototype",
       "type-Temporal.PlainDateTimeConstructor.prototype"
+    ],
+    "runtime": [
+      "run-Temporal.PlainDateTimeConstructor.prototype"
     ]
   },
   "library/Temporal.PlainDateToStringOptions.calendarName": {
     "status": "pass",
     "cases": [
       "field-Temporal.PlainDateToStringOptions.calendarName"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.PlainDateToZonedDateTimeOptions.plainTime": {
     "status": "pass",
     "cases": [
       "field-Temporal.PlainDateToZonedDateTimeOptions.plainTime"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.PlainDateToZonedDateTimeOptions.timeZone": {
     "status": "pass",
     "cases": [
       "field-Temporal.PlainDateToZonedDateTimeOptions.timeZone"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.PlainMonthDay": {
     "status": "pass",
     "cases": [
       "run-Temporal.PlainMonthDay",
       "type-Temporal.PlainMonthDay"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDay"
     ]
   },
   "library/Temporal.PlainMonthDay.[Symbol.toStringTag]": {
     "status": "pass",
     "cases": [
+      "run-Temporal.PlainMonthDay.Symbol.toStringTag"
+    ],
+    "runtime": [
       "run-Temporal.PlainMonthDay.Symbol.toStringTag"
     ]
   },
@@ -1804,6 +2486,9 @@
     "cases": [
       "run-Temporal.PlainMonthDay.calendarId",
       "type-Temporal.PlainMonthDay.calendarId"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDay.calendarId"
     ]
   },
   "library/Temporal.PlainMonthDay.day": {
@@ -1811,6 +2496,9 @@
     "cases": [
       "run-Temporal.PlainMonthDay.day",
       "type-Temporal.PlainMonthDay.day"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDay.day"
     ]
   },
   "library/Temporal.PlainMonthDay.equals": {
@@ -1818,6 +2506,9 @@
     "cases": [
       "run-Temporal.PlainMonthDay.equals",
       "type-Temporal.PlainMonthDay.equals"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDay.equals"
     ]
   },
   "library/Temporal.PlainMonthDay.monthCode": {
@@ -1825,6 +2516,9 @@
     "cases": [
       "run-Temporal.PlainMonthDay.monthCode",
       "type-Temporal.PlainMonthDay.monthCode"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDay.monthCode"
     ]
   },
   "library/Temporal.PlainMonthDay.toJSON": {
@@ -1832,6 +2526,9 @@
     "cases": [
       "run-Temporal.PlainMonthDay.toJSON",
       "type-Temporal.PlainMonthDay.toJSON"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDay.toJSON"
     ]
   },
   "library/Temporal.PlainMonthDay.toLocaleString": {
@@ -1839,6 +2536,9 @@
     "cases": [
       "run-Temporal.PlainMonthDay.toLocaleString",
       "type-Temporal.PlainMonthDay.toLocaleString"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDay.toLocaleString"
     ]
   },
   "library/Temporal.PlainMonthDay.toPlainDate": {
@@ -1846,6 +2546,9 @@
     "cases": [
       "run-Temporal.PlainMonthDay.toPlainDate",
       "type-Temporal.PlainMonthDay.toPlainDate"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDay.toPlainDate"
     ]
   },
   "library/Temporal.PlainMonthDay.toString": {
@@ -1853,6 +2556,9 @@
     "cases": [
       "run-Temporal.PlainMonthDay.toString",
       "type-Temporal.PlainMonthDay.toString"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDay.toString"
     ]
   },
   "library/Temporal.PlainMonthDay.valueOf": {
@@ -1860,6 +2566,9 @@
     "cases": [
       "run-Temporal.PlainMonthDay.valueOf",
       "type-Temporal.PlainMonthDay.valueOf"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDay.valueOf"
     ]
   },
   "library/Temporal.PlainMonthDay.with": {
@@ -1867,6 +2576,9 @@
     "cases": [
       "run-Temporal.PlainMonthDay.with",
       "type-Temporal.PlainMonthDay.with"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDay.with"
     ]
   },
   "library/Temporal.PlainMonthDayConstructor.from": {
@@ -1874,6 +2586,9 @@
     "cases": [
       "run-Temporal.PlainMonthDayConstructor.from",
       "type-Temporal.PlainMonthDayConstructor.from"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDayConstructor.from"
     ]
   },
   "library/Temporal.PlainMonthDayConstructor.prototype": {
@@ -1881,36 +2596,48 @@
     "cases": [
       "run-Temporal.PlainMonthDayConstructor.prototype",
       "type-Temporal.PlainMonthDayConstructor.prototype"
+    ],
+    "runtime": [
+      "run-Temporal.PlainMonthDayConstructor.prototype"
     ]
   },
   "library/Temporal.PlainMonthDayToPlainDateOptions.era": {
     "status": "pass",
     "cases": [
       "field-Temporal.PlainMonthDayToPlainDateOptions.era"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.PlainMonthDayToPlainDateOptions.eraYear": {
     "status": "pass",
     "cases": [
       "field-Temporal.PlainMonthDayToPlainDateOptions.eraYear"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.PlainMonthDayToPlainDateOptions.year": {
     "status": "pass",
     "cases": [
       "field-Temporal.PlainMonthDayToPlainDateOptions.year"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.PlainTime": {
     "status": "pass",
     "cases": [
       "run-Temporal.PlainTime",
       "type-Temporal.PlainTime"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime"
     ]
   },
   "library/Temporal.PlainTime.[Symbol.toStringTag]": {
     "status": "pass",
     "cases": [
+      "run-Temporal.PlainTime.Symbol.toStringTag"
+    ],
+    "runtime": [
       "run-Temporal.PlainTime.Symbol.toStringTag"
     ]
   },
@@ -1919,6 +2646,9 @@
     "cases": [
       "run-Temporal.PlainTime.add",
       "type-Temporal.PlainTime.add"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.add"
     ]
   },
   "library/Temporal.PlainTime.equals": {
@@ -1926,6 +2656,9 @@
     "cases": [
       "run-Temporal.PlainTime.equals",
       "type-Temporal.PlainTime.equals"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.equals"
     ]
   },
   "library/Temporal.PlainTime.hour": {
@@ -1933,6 +2666,9 @@
     "cases": [
       "run-Temporal.PlainTime.hour",
       "type-Temporal.PlainTime.hour"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.hour"
     ]
   },
   "library/Temporal.PlainTime.microsecond": {
@@ -1940,6 +2676,9 @@
     "cases": [
       "run-Temporal.PlainTime.microsecond",
       "type-Temporal.PlainTime.microsecond"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.microsecond"
     ]
   },
   "library/Temporal.PlainTime.millisecond": {
@@ -1947,6 +2686,9 @@
     "cases": [
       "run-Temporal.PlainTime.millisecond",
       "type-Temporal.PlainTime.millisecond"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.millisecond"
     ]
   },
   "library/Temporal.PlainTime.minute": {
@@ -1954,6 +2696,9 @@
     "cases": [
       "run-Temporal.PlainTime.minute",
       "type-Temporal.PlainTime.minute"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.minute"
     ]
   },
   "library/Temporal.PlainTime.nanosecond": {
@@ -1961,6 +2706,9 @@
     "cases": [
       "run-Temporal.PlainTime.nanosecond",
       "type-Temporal.PlainTime.nanosecond"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.nanosecond"
     ]
   },
   "library/Temporal.PlainTime.round": {
@@ -1968,6 +2716,9 @@
     "cases": [
       "run-Temporal.PlainTime.round",
       "type-Temporal.PlainTime.round"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.round"
     ]
   },
   "library/Temporal.PlainTime.second": {
@@ -1975,6 +2726,9 @@
     "cases": [
       "run-Temporal.PlainTime.second",
       "type-Temporal.PlainTime.second"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.second"
     ]
   },
   "library/Temporal.PlainTime.since": {
@@ -1982,6 +2736,9 @@
     "cases": [
       "run-Temporal.PlainTime.since",
       "type-Temporal.PlainTime.since"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.since"
     ]
   },
   "library/Temporal.PlainTime.subtract": {
@@ -1989,6 +2746,9 @@
     "cases": [
       "run-Temporal.PlainTime.subtract",
       "type-Temporal.PlainTime.subtract"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.subtract"
     ]
   },
   "library/Temporal.PlainTime.toJSON": {
@@ -1996,6 +2756,9 @@
     "cases": [
       "run-Temporal.PlainTime.toJSON",
       "type-Temporal.PlainTime.toJSON"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.toJSON"
     ]
   },
   "library/Temporal.PlainTime.toLocaleString": {
@@ -2003,6 +2766,9 @@
     "cases": [
       "run-Temporal.PlainTime.toLocaleString",
       "type-Temporal.PlainTime.toLocaleString"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.toLocaleString"
     ]
   },
   "library/Temporal.PlainTime.toString": {
@@ -2010,6 +2776,9 @@
     "cases": [
       "run-Temporal.PlainTime.toString",
       "type-Temporal.PlainTime.toString"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.toString"
     ]
   },
   "library/Temporal.PlainTime.until": {
@@ -2017,6 +2786,9 @@
     "cases": [
       "run-Temporal.PlainTime.until",
       "type-Temporal.PlainTime.until"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.until"
     ]
   },
   "library/Temporal.PlainTime.valueOf": {
@@ -2024,6 +2796,9 @@
     "cases": [
       "run-Temporal.PlainTime.valueOf",
       "type-Temporal.PlainTime.valueOf"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.valueOf"
     ]
   },
   "library/Temporal.PlainTime.with": {
@@ -2031,6 +2806,9 @@
     "cases": [
       "run-Temporal.PlainTime.with",
       "type-Temporal.PlainTime.with"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTime.with"
     ]
   },
   "library/Temporal.PlainTimeConstructor.compare": {
@@ -2038,6 +2816,9 @@
     "cases": [
       "run-Temporal.PlainTimeConstructor.compare",
       "type-Temporal.PlainTimeConstructor.compare"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTimeConstructor.compare"
     ]
   },
   "library/Temporal.PlainTimeConstructor.from": {
@@ -2045,6 +2826,9 @@
     "cases": [
       "run-Temporal.PlainTimeConstructor.from",
       "type-Temporal.PlainTimeConstructor.from"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTimeConstructor.from"
     ]
   },
   "library/Temporal.PlainTimeConstructor.prototype": {
@@ -2052,6 +2836,9 @@
     "cases": [
       "run-Temporal.PlainTimeConstructor.prototype",
       "type-Temporal.PlainTimeConstructor.prototype"
+    ],
+    "runtime": [
+      "run-Temporal.PlainTimeConstructor.prototype"
     ]
   },
   "library/Temporal.PlainYearMonth": {
@@ -2059,11 +2846,17 @@
     "cases": [
       "run-Temporal.PlainYearMonth",
       "type-Temporal.PlainYearMonth"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth"
     ]
   },
   "library/Temporal.PlainYearMonth.[Symbol.toStringTag]": {
     "status": "pass",
     "cases": [
+      "run-Temporal.PlainYearMonth.Symbol.toStringTag"
+    ],
+    "runtime": [
       "run-Temporal.PlainYearMonth.Symbol.toStringTag"
     ]
   },
@@ -2072,6 +2865,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.add",
       "type-Temporal.PlainYearMonth.add"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.add"
     ]
   },
   "library/Temporal.PlainYearMonth.calendarId": {
@@ -2079,6 +2875,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.calendarId",
       "type-Temporal.PlainYearMonth.calendarId"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.calendarId"
     ]
   },
   "library/Temporal.PlainYearMonth.daysInMonth": {
@@ -2086,6 +2885,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.daysInMonth",
       "type-Temporal.PlainYearMonth.daysInMonth"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.daysInMonth"
     ]
   },
   "library/Temporal.PlainYearMonth.daysInYear": {
@@ -2093,6 +2895,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.daysInYear",
       "type-Temporal.PlainYearMonth.daysInYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.daysInYear"
     ]
   },
   "library/Temporal.PlainYearMonth.equals": {
@@ -2100,6 +2905,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.equals",
       "type-Temporal.PlainYearMonth.equals"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.equals"
     ]
   },
   "library/Temporal.PlainYearMonth.era": {
@@ -2107,6 +2915,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.era",
       "type-Temporal.PlainYearMonth.era"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.era"
     ]
   },
   "library/Temporal.PlainYearMonth.eraYear": {
@@ -2114,6 +2925,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.eraYear",
       "type-Temporal.PlainYearMonth.eraYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.eraYear"
     ]
   },
   "library/Temporal.PlainYearMonth.inLeapYear": {
@@ -2121,6 +2935,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.inLeapYear",
       "type-Temporal.PlainYearMonth.inLeapYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.inLeapYear"
     ]
   },
   "library/Temporal.PlainYearMonth.month": {
@@ -2128,6 +2945,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.month",
       "type-Temporal.PlainYearMonth.month"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.month"
     ]
   },
   "library/Temporal.PlainYearMonth.monthCode": {
@@ -2135,6 +2955,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.monthCode",
       "type-Temporal.PlainYearMonth.monthCode"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.monthCode"
     ]
   },
   "library/Temporal.PlainYearMonth.monthsInYear": {
@@ -2142,6 +2965,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.monthsInYear",
       "type-Temporal.PlainYearMonth.monthsInYear"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.monthsInYear"
     ]
   },
   "library/Temporal.PlainYearMonth.since": {
@@ -2149,6 +2975,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.since",
       "type-Temporal.PlainYearMonth.since"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.since"
     ]
   },
   "library/Temporal.PlainYearMonth.subtract": {
@@ -2156,6 +2985,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.subtract",
       "type-Temporal.PlainYearMonth.subtract"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.subtract"
     ]
   },
   "library/Temporal.PlainYearMonth.toJSON": {
@@ -2163,6 +2995,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.toJSON",
       "type-Temporal.PlainYearMonth.toJSON"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.toJSON"
     ]
   },
   "library/Temporal.PlainYearMonth.toLocaleString": {
@@ -2170,6 +3005,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.toLocaleString",
       "type-Temporal.PlainYearMonth.toLocaleString"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.toLocaleString"
     ]
   },
   "library/Temporal.PlainYearMonth.toPlainDate": {
@@ -2177,6 +3015,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.toPlainDate",
       "type-Temporal.PlainYearMonth.toPlainDate"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.toPlainDate"
     ]
   },
   "library/Temporal.PlainYearMonth.toString": {
@@ -2184,6 +3025,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.toString",
       "type-Temporal.PlainYearMonth.toString"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.toString"
     ]
   },
   "library/Temporal.PlainYearMonth.until": {
@@ -2191,6 +3035,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.until",
       "type-Temporal.PlainYearMonth.until"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.until"
     ]
   },
   "library/Temporal.PlainYearMonth.valueOf": {
@@ -2198,6 +3045,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.valueOf",
       "type-Temporal.PlainYearMonth.valueOf"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.valueOf"
     ]
   },
   "library/Temporal.PlainYearMonth.with": {
@@ -2205,6 +3055,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.with",
       "type-Temporal.PlainYearMonth.with"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.with"
     ]
   },
   "library/Temporal.PlainYearMonth.year": {
@@ -2212,6 +3065,9 @@
     "cases": [
       "run-Temporal.PlainYearMonth.year",
       "type-Temporal.PlainYearMonth.year"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonth.year"
     ]
   },
   "library/Temporal.PlainYearMonthConstructor.compare": {
@@ -2219,6 +3075,9 @@
     "cases": [
       "run-Temporal.PlainYearMonthConstructor.compare",
       "type-Temporal.PlainYearMonthConstructor.compare"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonthConstructor.compare"
     ]
   },
   "library/Temporal.PlainYearMonthConstructor.from": {
@@ -2226,6 +3085,9 @@
     "cases": [
       "run-Temporal.PlainYearMonthConstructor.from",
       "type-Temporal.PlainYearMonthConstructor.from"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonthConstructor.from"
     ]
   },
   "library/Temporal.PlainYearMonthConstructor.prototype": {
@@ -2233,96 +3095,118 @@
     "cases": [
       "run-Temporal.PlainYearMonthConstructor.prototype",
       "type-Temporal.PlainYearMonthConstructor.prototype"
+    ],
+    "runtime": [
+      "run-Temporal.PlainYearMonthConstructor.prototype"
     ]
   },
   "library/Temporal.PlainYearMonthToPlainDateOptions.day": {
     "status": "pass",
     "cases": [
       "field-Temporal.PlainYearMonthToPlainDateOptions.day"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.RoundingOptions.roundingIncrement": {
     "status": "pass",
     "cases": [
       "field-Temporal.RoundingOptions.roundingIncrement"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.RoundingOptions.roundingMode": {
     "status": "pass",
     "cases": [
       "field-Temporal.RoundingOptions.roundingMode"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.RoundingOptions.smallestUnit": {
     "status": "pass",
     "cases": [
       "field-Temporal.RoundingOptions.smallestUnit"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.RoundingOptionsWithLargestUnit.largestUnit": {
     "status": "pass",
     "cases": [
       "field-Temporal.RoundingOptionsWithLargestUnit.largestUnit"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.TimeLikeObject.hour": {
     "status": "pass",
     "cases": [
       "field-Temporal.TimeLikeObject.hour"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.TimeLikeObject.microsecond": {
     "status": "pass",
     "cases": [
       "field-Temporal.TimeLikeObject.microsecond"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.TimeLikeObject.millisecond": {
     "status": "pass",
     "cases": [
       "field-Temporal.TimeLikeObject.millisecond"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.TimeLikeObject.minute": {
     "status": "pass",
     "cases": [
       "field-Temporal.TimeLikeObject.minute"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.TimeLikeObject.nanosecond": {
     "status": "pass",
     "cases": [
       "field-Temporal.TimeLikeObject.nanosecond"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.TimeLikeObject.second": {
     "status": "pass",
     "cases": [
       "field-Temporal.TimeLikeObject.second"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.ToStringRoundingOptionsWithFractionalSeconds.fractionalSecondDigits": {
     "status": "pass",
     "cases": [
       "field-Temporal.ToStringRoundingOptionsWithFractionalSeconds.fractionalSecondDigits"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.TransitionOptions.direction": {
     "status": "pass",
     "cases": [
       "field-Temporal.TransitionOptions.direction"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.ZonedDateTime": {
     "status": "pass",
     "cases": [
       "run-Temporal.ZonedDateTime",
       "type-Temporal.ZonedDateTime"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime"
     ]
   },
   "library/Temporal.ZonedDateTime.[Symbol.toStringTag]": {
     "status": "pass",
     "cases": [
+      "run-Temporal.ZonedDateTime.Symbol.toStringTag"
+    ],
+    "runtime": [
       "run-Temporal.ZonedDateTime.Symbol.toStringTag"
     ]
   },
@@ -2331,6 +3215,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.add",
       "type-Temporal.ZonedDateTime.add"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.add"
     ]
   },
   "library/Temporal.ZonedDateTime.calendarId": {
@@ -2338,6 +3225,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.calendarId",
       "type-Temporal.ZonedDateTime.calendarId"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.calendarId"
     ]
   },
   "library/Temporal.ZonedDateTime.day": {
@@ -2345,6 +3235,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.day",
       "type-Temporal.ZonedDateTime.day"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.day"
     ]
   },
   "library/Temporal.ZonedDateTime.dayOfWeek": {
@@ -2352,6 +3245,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.dayOfWeek",
       "type-Temporal.ZonedDateTime.dayOfWeek"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.dayOfWeek"
     ]
   },
   "library/Temporal.ZonedDateTime.dayOfYear": {
@@ -2359,6 +3255,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.dayOfYear",
       "type-Temporal.ZonedDateTime.dayOfYear"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.dayOfYear"
     ]
   },
   "library/Temporal.ZonedDateTime.daysInMonth": {
@@ -2366,6 +3265,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.daysInMonth",
       "type-Temporal.ZonedDateTime.daysInMonth"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.daysInMonth"
     ]
   },
   "library/Temporal.ZonedDateTime.daysInWeek": {
@@ -2373,6 +3275,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.daysInWeek",
       "type-Temporal.ZonedDateTime.daysInWeek"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.daysInWeek"
     ]
   },
   "library/Temporal.ZonedDateTime.daysInYear": {
@@ -2380,6 +3285,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.daysInYear",
       "type-Temporal.ZonedDateTime.daysInYear"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.daysInYear"
     ]
   },
   "library/Temporal.ZonedDateTime.epochMilliseconds": {
@@ -2387,6 +3295,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.epochMilliseconds",
       "type-Temporal.ZonedDateTime.epochMilliseconds"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.epochMilliseconds"
     ]
   },
   "library/Temporal.ZonedDateTime.epochNanoseconds": {
@@ -2394,6 +3305,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.epochNanoseconds",
       "type-Temporal.ZonedDateTime.epochNanoseconds"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.epochNanoseconds"
     ]
   },
   "library/Temporal.ZonedDateTime.equals": {
@@ -2401,6 +3315,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.equals",
       "type-Temporal.ZonedDateTime.equals"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.equals"
     ]
   },
   "library/Temporal.ZonedDateTime.era": {
@@ -2408,6 +3325,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.era",
       "type-Temporal.ZonedDateTime.era"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.era"
     ]
   },
   "library/Temporal.ZonedDateTime.eraYear": {
@@ -2415,6 +3335,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.eraYear",
       "type-Temporal.ZonedDateTime.eraYear"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.eraYear"
     ]
   },
   "library/Temporal.ZonedDateTime.getTimeZoneTransition": {
@@ -2422,6 +3345,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.getTimeZoneTransition",
       "type-Temporal.ZonedDateTime.getTimeZoneTransition"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.getTimeZoneTransition"
     ]
   },
   "library/Temporal.ZonedDateTime.hour": {
@@ -2429,6 +3355,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.hour",
       "type-Temporal.ZonedDateTime.hour"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.hour"
     ]
   },
   "library/Temporal.ZonedDateTime.hoursInDay": {
@@ -2436,6 +3365,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.hoursInDay",
       "type-Temporal.ZonedDateTime.hoursInDay"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.hoursInDay"
     ]
   },
   "library/Temporal.ZonedDateTime.inLeapYear": {
@@ -2443,6 +3375,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.inLeapYear",
       "type-Temporal.ZonedDateTime.inLeapYear"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.inLeapYear"
     ]
   },
   "library/Temporal.ZonedDateTime.microsecond": {
@@ -2450,6 +3385,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.microsecond",
       "type-Temporal.ZonedDateTime.microsecond"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.microsecond"
     ]
   },
   "library/Temporal.ZonedDateTime.millisecond": {
@@ -2457,6 +3395,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.millisecond",
       "type-Temporal.ZonedDateTime.millisecond"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.millisecond"
     ]
   },
   "library/Temporal.ZonedDateTime.minute": {
@@ -2464,6 +3405,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.minute",
       "type-Temporal.ZonedDateTime.minute"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.minute"
     ]
   },
   "library/Temporal.ZonedDateTime.month": {
@@ -2471,6 +3415,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.month",
       "type-Temporal.ZonedDateTime.month"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.month"
     ]
   },
   "library/Temporal.ZonedDateTime.monthCode": {
@@ -2478,6 +3425,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.monthCode",
       "type-Temporal.ZonedDateTime.monthCode"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.monthCode"
     ]
   },
   "library/Temporal.ZonedDateTime.monthsInYear": {
@@ -2485,6 +3435,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.monthsInYear",
       "type-Temporal.ZonedDateTime.monthsInYear"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.monthsInYear"
     ]
   },
   "library/Temporal.ZonedDateTime.nanosecond": {
@@ -2492,6 +3445,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.nanosecond",
       "type-Temporal.ZonedDateTime.nanosecond"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.nanosecond"
     ]
   },
   "library/Temporal.ZonedDateTime.offset": {
@@ -2499,6 +3455,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.offset",
       "type-Temporal.ZonedDateTime.offset"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.offset"
     ]
   },
   "library/Temporal.ZonedDateTime.offsetNanoseconds": {
@@ -2506,6 +3465,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.offsetNanoseconds",
       "type-Temporal.ZonedDateTime.offsetNanoseconds"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.offsetNanoseconds"
     ]
   },
   "library/Temporal.ZonedDateTime.round": {
@@ -2513,6 +3475,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.round",
       "type-Temporal.ZonedDateTime.round"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.round"
     ]
   },
   "library/Temporal.ZonedDateTime.second": {
@@ -2520,6 +3485,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.second",
       "type-Temporal.ZonedDateTime.second"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.second"
     ]
   },
   "library/Temporal.ZonedDateTime.since": {
@@ -2527,6 +3495,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.since",
       "type-Temporal.ZonedDateTime.since"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.since"
     ]
   },
   "library/Temporal.ZonedDateTime.startOfDay": {
@@ -2534,6 +3505,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.startOfDay",
       "type-Temporal.ZonedDateTime.startOfDay"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.startOfDay"
     ]
   },
   "library/Temporal.ZonedDateTime.subtract": {
@@ -2541,6 +3515,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.subtract",
       "type-Temporal.ZonedDateTime.subtract"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.subtract"
     ]
   },
   "library/Temporal.ZonedDateTime.timeZoneId": {
@@ -2548,6 +3525,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.timeZoneId",
       "type-Temporal.ZonedDateTime.timeZoneId"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.timeZoneId"
     ]
   },
   "library/Temporal.ZonedDateTime.toInstant": {
@@ -2555,6 +3535,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.toInstant",
       "type-Temporal.ZonedDateTime.toInstant"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.toInstant"
     ]
   },
   "library/Temporal.ZonedDateTime.toJSON": {
@@ -2562,6 +3545,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.toJSON",
       "type-Temporal.ZonedDateTime.toJSON"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.toJSON"
     ]
   },
   "library/Temporal.ZonedDateTime.toLocaleString": {
@@ -2570,6 +3556,10 @@
       "temporal-locale-ZonedDateTime",
       "run-Temporal.ZonedDateTime.toLocaleString",
       "type-Temporal.ZonedDateTime.toLocaleString"
+    ],
+    "runtime": [
+      "temporal-locale-ZonedDateTime",
+      "run-Temporal.ZonedDateTime.toLocaleString"
     ]
   },
   "library/Temporal.ZonedDateTime.toPlainDate": {
@@ -2577,6 +3567,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.toPlainDate",
       "type-Temporal.ZonedDateTime.toPlainDate"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.toPlainDate"
     ]
   },
   "library/Temporal.ZonedDateTime.toPlainDateTime": {
@@ -2584,6 +3577,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.toPlainDateTime",
       "type-Temporal.ZonedDateTime.toPlainDateTime"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.toPlainDateTime"
     ]
   },
   "library/Temporal.ZonedDateTime.toPlainTime": {
@@ -2591,6 +3587,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.toPlainTime",
       "type-Temporal.ZonedDateTime.toPlainTime"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.toPlainTime"
     ]
   },
   "library/Temporal.ZonedDateTime.toString": {
@@ -2598,6 +3597,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.toString",
       "type-Temporal.ZonedDateTime.toString"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.toString"
     ]
   },
   "library/Temporal.ZonedDateTime.until": {
@@ -2605,6 +3607,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.until",
       "type-Temporal.ZonedDateTime.until"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.until"
     ]
   },
   "library/Temporal.ZonedDateTime.valueOf": {
@@ -2612,6 +3617,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.valueOf",
       "type-Temporal.ZonedDateTime.valueOf"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.valueOf"
     ]
   },
   "library/Temporal.ZonedDateTime.weekOfYear": {
@@ -2619,6 +3627,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.weekOfYear",
       "type-Temporal.ZonedDateTime.weekOfYear"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.weekOfYear"
     ]
   },
   "library/Temporal.ZonedDateTime.with": {
@@ -2626,6 +3637,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.with",
       "type-Temporal.ZonedDateTime.with"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.with"
     ]
   },
   "library/Temporal.ZonedDateTime.withCalendar": {
@@ -2633,6 +3647,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.withCalendar",
       "type-Temporal.ZonedDateTime.withCalendar"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.withCalendar"
     ]
   },
   "library/Temporal.ZonedDateTime.withPlainTime": {
@@ -2640,6 +3657,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.withPlainTime",
       "type-Temporal.ZonedDateTime.withPlainTime"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.withPlainTime"
     ]
   },
   "library/Temporal.ZonedDateTime.withTimeZone": {
@@ -2647,6 +3667,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.withTimeZone",
       "type-Temporal.ZonedDateTime.withTimeZone"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.withTimeZone"
     ]
   },
   "library/Temporal.ZonedDateTime.year": {
@@ -2654,6 +3677,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.year",
       "type-Temporal.ZonedDateTime.year"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.year"
     ]
   },
   "library/Temporal.ZonedDateTime.yearOfWeek": {
@@ -2661,6 +3687,9 @@
     "cases": [
       "run-Temporal.ZonedDateTime.yearOfWeek",
       "type-Temporal.ZonedDateTime.yearOfWeek"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTime.yearOfWeek"
     ]
   },
   "library/Temporal.ZonedDateTimeConstructor.compare": {
@@ -2668,6 +3697,9 @@
     "cases": [
       "run-Temporal.ZonedDateTimeConstructor.compare",
       "type-Temporal.ZonedDateTimeConstructor.compare"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTimeConstructor.compare"
     ]
   },
   "library/Temporal.ZonedDateTimeConstructor.from": {
@@ -2675,6 +3707,9 @@
     "cases": [
       "run-Temporal.ZonedDateTimeConstructor.from",
       "type-Temporal.ZonedDateTimeConstructor.from"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTimeConstructor.from"
     ]
   },
   "library/Temporal.ZonedDateTimeConstructor.prototype": {
@@ -2682,36 +3717,44 @@
     "cases": [
       "run-Temporal.ZonedDateTimeConstructor.prototype",
       "type-Temporal.ZonedDateTimeConstructor.prototype"
+    ],
+    "runtime": [
+      "run-Temporal.ZonedDateTimeConstructor.prototype"
     ]
   },
   "library/Temporal.ZonedDateTimeFromOptions.offset": {
     "status": "pass",
     "cases": [
       "field-Temporal.ZonedDateTimeFromOptions.offset"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.ZonedDateTimeLikeObject.offset": {
     "status": "pass",
     "cases": [
       "field-Temporal.ZonedDateTimeLikeObject.offset"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.ZonedDateTimeLikeObject.timeZone": {
     "status": "pass",
     "cases": [
       "field-Temporal.ZonedDateTimeLikeObject.timeZone"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.ZonedDateTimeToStringOptions.offset": {
     "status": "pass",
     "cases": [
       "field-Temporal.ZonedDateTimeToStringOptions.offset"
-    ]
+    ],
+    "runtime": []
   },
   "library/Temporal.ZonedDateTimeToStringOptions.timeZoneName": {
     "status": "pass",
     "cases": [
       "field-Temporal.ZonedDateTimeToStringOptions.timeZoneName"
-    ]
+    ],
+    "runtime": []
   }
 }

@@ -61,10 +61,17 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ts-dates-"));
 try {
   const dir = path.join(scratch, "typescript");
   const expected = oracle(dir, probes, command, node);
-  const results: Record<string, { status: "pass" | "fail"; cases: string[] }> = {};
+  const results: Record<
+    string,
+    { status: "pass" | "fail"; cases: string[]; runtime: string[] }
+  > = {};
+  const runtime = new Set(probes.programs.map(({ id }) => id));
   function record(feature: string, id: string, error: string) {
-    const result = (results[feature] ??= { status: "pass", cases: [] });
+    const result = (results[feature] ??= { status: "pass", cases: [], runtime: [] });
     result.cases.push(id);
+    if (runtime.has(id)) {
+      result.runtime.push(id);
+    }
     if (error) {
       result.status = "fail";
       console.error(id, error.slice(0, 250));

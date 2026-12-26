@@ -1,0 +1,225 @@
+{
+  "binaries": {
+    "guest.zx": "97ee0be2c15b2208aa4b683189c2b750f50afbc00eefa32d651602d1a7d70391",
+    "werk": "06330b8e6005ccee026b3fd6ca7deb11844ada48a7ceef1febe926fbc7da764b",
+    "workbook.zx": "e49ebfcb7f27751bdfc36783312c0d9e76efedaea694a6468269a2b88e2ec48f",
+    "workbook.zx.bin": "97ee0be2c15b2208aa4b683189c2b750f50afbc00eefa32d651602d1a7d70391",
+    "ziran": "d7a65cbe25fea2617851a92120c6cfef68d8524ca6ab1e0c64df3c9d2ba4a440",
+    "ziran-compile": "ac9a6b7b3a879541c339fa723a4d17ea68b0a292aaba98b19b4a09def8562650",
+    "ziran-ui": "893f4a2cbe38968cbee946b31bd6ad95a3a2ecfe134f037a9e206e91129f55e2"
+  },
+  "sources": {
+    "kryon/clock": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "ba169ea3f55863d32dcfa1dd942b68bfaba0933d"
+    },
+    "kryon/workbook": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "666188d77d63e632623d80b13afbbc49030c381d"
+    },
+    "waozi/auth": {
+      "dirty_sha256": "32df2145b417bcdb42227b8070154b8453ac603b8d2a14ebf988432de5d2db34",
+      "head": "b586729dd9499ae731f29390e6c7167fca917c19"
+    },
+    "waozi/entity": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "2c606a531040ec005199433629d4607b0ec82931"
+    },
+    "waozi/taskmgr": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "1e19d643d8129f64a4de9bd00bf52ef5c5206a6f"
+    },
+    "waozi/werkzeug": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "820876ec4662b07890be4d1fb6eead0ad64e5327"
+    },
+    "ziran": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "f550f7e4835434477b8635bbd96f953f3324ba04"
+    },
+    "ziran/modules/app": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "3bdeacced203c5457c2e40cb97b7bf3c39714ae7"
+    },
+    "ziran/modules/argon2id": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "032ed20c925e0836704fc2611726568c75d1378f"
+    },
+    "ziran/modules/audio": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "55aa2afe8b429d28504a5ca46665bee46f471821"
+    },
+    "ziran/modules/bytes": {
+      "dirty_sha256": "598bd59d2dbdcce5f1ff020b848863df6bedb22ce79e581cbefa91d8bc6481be",
+      "head": "9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02"
+    },
+    "ziran/modules/camera": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "7bea0740d6266b48f6e4c7d660e38ef065b0d224"
+    },
+    "ziran/modules/clipboard": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "e924a0a84a9b0737d8a74ce4567cc23040fd3ef6"
+    },
+    "ziran/modules/color": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "81b2e49a0b96c761a0f6c72f8b55bca27c954efd"
+    },
+    "ziran/modules/crypto": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "be244e60318d5e6dde7998719ff55b9514898260"
+    },
+    "ziran/modules/csv": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "cc1cdd639e8ca39d3274a7362966945f19724ac7"
+    },
+    "ziran/modules/device-secret": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "a2d25dc40e8d97bb75bdb800dc4e1f51618c14dd"
+    },
+    "ziran/modules/ed25519": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "8aad3641b891364669fb2f20a1f5c4f0f3b9493c"
+    },
+    "ziran/modules/embedded-app": {
+      "dirty_sha256": "bb7a64b31e2f406ba47499b3fc501656234a6041bcb61a3885d3461f9e1ba920",
+      "head": "befe26b41bb502e1121c9baaccd49e54fe846896"
+    },
+    "ziran/modules/files": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "680286a665374beaea415d71cd2ca60601040887"
+    },
+    "ziran/modules/formula": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "d4ef7556b3d7ffba13e5bdee6e8cbd8618066203"
+    },
+    "ziran/modules/gnumeric": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "0725e6c3879539df908f2bc335daadc5b83b86e9"
+    },
+    "ziran/modules/host": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "e9fa689875d4434600d758bef6bbf9cda6f6a040"
+    },
+    "ziran/modules/http": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "4f6fcd7138c8413a87e9e96c6849b18ffa4cb7dc"
+    },
+    "ziran/modules/i18n": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "f9c2c9d2f9743c4356a94001fb1d0ea0f28f2e3b"
+    },
+    "ziran/modules/icons": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "e0b0518d8059c99115a1b512f50541104d0df460"
+    },
+    "ziran/modules/image-folders": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "73c4a154b24f77456087f0cc6f5e2a60e04b8fb2"
+    },
+    "ziran/modules/json": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "49983f0e0b4e1269c8f1939cbacc6f9d3b9d1463"
+    },
+    "ziran/modules/math": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "ab26586b3a0d455d3e22fcd79219b2863ce64a4a"
+    },
+    "ziran/modules/mesh": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "dbc5c25ed5cace7ec5c6721d2200a707118b83b1"
+    },
+    "ziran/modules/mldsa44": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "be7b4002f85901f4d4bd545508b84ff19c422ace"
+    },
+    "ziran/modules/mui": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "dafc405f7558b1ff626aef0b4aa42467b8579d14"
+    },
+    "ziran/modules/namespace": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "8269803a23e85b162dabe7dfff7dea3d3bac7dda"
+    },
+    "ziran/modules/oqs": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "7f473b8b3b75c5d7315b74f699d7d4992050e393"
+    },
+    "ziran/modules/private-storage": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "693fc8c722aa17ff24624fc463f17744cb30173f"
+    },
+    "ziran/modules/process": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "851a322b1784ee21dd57593b5a50558dec868330"
+    },
+    "ziran/modules/qr": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "3266eabc953eb2be20ff8df2e81ab137aa2fc84d"
+    },
+    "ziran/modules/react": {
+      "dirty_sha256": "7246ce448b5c3231dff6128adca067febd84dae9f092cda35541d9b4b22036d1",
+      "head": "32e4d71b960d9a4190076c0ac6e429b7a1cd986f"
+    },
+    "ziran/modules/rpc": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "702accb86dd0ec11960c12aae62f45045f30798b"
+    },
+    "ziran/modules/scroll": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "645b686f3f5a10cd63fdc5ceb4b5a0bf48f7622d"
+    },
+    "ziran/modules/server": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "552b334ebbd2c12f8f8e929b89f0a35efc0d2d25"
+    },
+    "ziran/modules/storage": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "337b9ac3c40c2861db0054fa734e9c0c8f73eaf0"
+    },
+    "ziran/modules/sync": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "5ebc9eb4b0a0104247c7970a18095eb230d36cce"
+    },
+    "ziran/modules/text": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "8c863761f5f1a36b52eae2e117a0fc0e6e4c8457"
+    },
+    "ziran/modules/theme": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "6d3923452ec812c5b8caaa585cc568693a7d2ddd"
+    },
+    "ziran/modules/time": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "3c3536df907e8d25736bb3f279f9fdc40c7947c9"
+    },
+    "ziran/modules/ui": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "43e1fcc47c3cf12137d36db41bf2f57611ec3778"
+    },
+    "ziran/modules/websocket": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "06697a03836e6a34d0d96b337bba4e4d8d9572e5"
+    },
+    "ziran/modules/x25519": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "9b96cfdfa25c9a499bac390b85b1a841986bf947"
+    },
+    "ziran/modules/zip": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "8ea6784d7bca6f939f112de76556c5bfb371bb23"
+    },
+    "ziran/src/compiler": {
+      "dirty_sha256": "1ba088e23268a7db8d0f33ae105b00fb1973c111aaeb1ff64f956dfd6d280d2f",
+      "head": "4175bde7ca8b49b90bdedc2e558cc3c24c772e4b"
+    },
+    "ziran/zx-runner": {
+      "dirty_sha256": "16d956b6ab26690648a1f19389e0aa5f303423e17c6587c863d22c0fb612c148",
+      "head": "5dd8ad148395ee6a7a6573796dd2af618931c500"
+    },
+    "ziran/zx-runtime": {
+      "dirty_sha256": "1c9713ad2236970252d4e20f8b8bed82b57ba822e1a51c58ef364ef005b28d7a",
+      "head": "48dd944fadd1f0700bf2e179f23050224b6fbb7e"
+    }
+  }
+}

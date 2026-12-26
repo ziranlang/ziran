@@ -1,0 +1,102 @@
+{
+  "arch": "x86_64",
+  "binaries": {
+    "werk": "06330b8e6005ccee026b3fd6ca7deb11844ada48a7ceef1febe926fbc7da764b",
+    "ziran": "d7a65cbe25fea2617851a92120c6cfef68d8524ca6ab1e0c64df3c9d2ba4a440",
+    "ziran-compile": "9c94726d90e59ba94fd70810710ade62d63e454fe5b5ebc3eea80ad6627dc0bc",
+    "ziran-run": "3a3077bf2b38a12f1107c6e6640b70e4c9f7179c1fb0ca636e4b71229964d0b9"
+  },
+  "changed": {
+    "ziran": {
+      "dirty_sha256": "22660b1786a302750da7d5a5804b28ab486709ea879f78ef791304e283f18437",
+      "head": "6c65fb87100ccc09a38cca3598008ce7d534dc73"
+    },
+    "ziran/src/compiler": {
+      "dirty_sha256": "e6c9b19254973010578725366dcbd96dbd65d851571e39d48b557c06adaa91f7",
+      "head": "ac5cd255b3837429af9d2c81989443b082dac09e"
+    },
+    "ziran/zx-runner": {
+      "dirty_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "head": "d0d32e864c91810bde4ad98c22843d09063afde0"
+    }
+  },
+  "commands": [
+    "../../ziran/ziran build .",
+    "make linux"
+  ],
+  "drift": [
+    "ziran",
+    "ziran/src/compiler",
+    "ziran/zx-runner"
+  ],
+  "embedded_offset": 26710904,
+  "hz": 100,
+  "images": {
+    "guest.zx": {
+      "256": {
+        "aligned": 2480,
+        "anywhere": 2480,
+        "complete": 2480,
+        "excluded": 108,
+        "guest_blocks": 2480
+      },
+      "4096": {
+        "aligned": 155,
+        "anywhere": 155,
+        "complete": 155,
+        "excluded": 108,
+        "guest_blocks": 155
+      },
+      "sha256": "97ee0be2c15b2208aa4b683189c2b750f50afbc00eefa32d651602d1a7d70391",
+      "size": 634988
+    },
+    "workbook.zx": {
+      "256": {
+        "aligned": 4,
+        "anywhere": 345,
+        "complete": 2774,
+        "excluded": 96,
+        "guest_blocks": 2480
+      },
+      "4096": {
+        "aligned": 0,
+        "anywhere": 3,
+        "complete": 173,
+        "excluded": 1632,
+        "guest_blocks": 155
+      },
+      "sha256": "e49ebfcb7f27751bdfc36783312c0d9e76efedaea694a6468269a2b88e2ec48f",
+      "size": 710240
+    },
+    "workbook.zx.bin": {
+      "256": {
+        "aligned": 2480,
+        "anywhere": 2480,
+        "complete": 2480,
+        "excluded": 108,
+        "guest_blocks": 2480
+      },
+      "4096": {
+        "aligned": 155,
+        "anywhere": 155,
+        "complete": 155,
+        "excluded": 108,
+        "guest_blocks": 155
+      },
+      "sha256": "97ee0be2c15b2208aa4b683189c2b750f50afbc00eefa32d651602d1a7d70391",
+      "size": 634988
+    }
+  },
+  "kernel": "7.2.12+deb13-amd64",
+  "page": 4096,
+  "versions": {
+    "cc --version": "cc (Debian 14.2.0-19) 14.2.0",
+    "libgoffice-0.10": "0.10.57",
+    "libgsf-1": "1.14.53",
+    "librsvg-2.0": "2.60.0",
+    "libspreadsheet-1.12": "1.12.57",
+    "make --version": "GNU Make 4.4.1",
+    "python3 --version": "Python 3.13.5",
+    "ssconvert --version": "ssconvert version '1.12.57'"
+  }
+}

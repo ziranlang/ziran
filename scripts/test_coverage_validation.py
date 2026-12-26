@@ -291,6 +291,24 @@ class CoverageEvidenceTest(unittest.TestCase):
                     'zx-runtime/portable.mk', 'src/zx/ui/timers.c'}
         self.assertFalse(required - paths)
 
+    def test_javascript_provider_capture(self):
+        capture = site.capture('javascript')
+        paths = {item['path'] for item in capture['inputs']}
+        required = {'zx-runner/desktop.mk', 'zx-runtime/portable.mk', 'src/ui/html/provider.c',
+                    'src/ui/html/dom.c', 'src/ui/html/dom_viewport.h', 'tests/coverage/native.ts'}
+        self.assertFalse(required - paths)
+        artifacts = ('compiler', 'runner', 'worker', 'reference', 'engine262', 'native_runtime',
+                     'native_headers', 'zx-html.so', 'web_worker', 'web_module', 'web_wasm')
+        data = json.dumps(capture, separators=(',', ':'), ensure_ascii=False).encode()
+        measurement = dict(capture=capture, capture_sha256=hashlib.sha256(data).hexdigest(),
+                           validated_before_and_after_freeze=True, artifacts_stable=True,
+                           artifacts={name: '0' * 64 for name in artifacts})
+        suite = dict(name='javascript', measurement=measurement)
+        self.assertEqual(site.validated_capture(suite), capture)
+        measurement['artifacts'].pop('zx-html.so')
+        with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
+            site.validated_capture(suite)
+
     def test_c_frozen_artifact_contract(self):
         capture = dict(suite='c', commit='a' * 40,
                        inputs=[dict(path='tests/coverage/c/run.ts', sha256='0' * 64)])

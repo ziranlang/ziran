@@ -21,12 +21,14 @@ export async function javascript(
   scratch: string,
   env: NodeJS.ProcessEnv,
   limit = 256,
-  seed = 262
+  seed = 262,
+  only?: string[]
 ) {
   const root = path.resolve(import.meta.dirname, "../../..");
   // The WebHost resolves the compiler beside the executable for dynamic scripts.
   const compiler = path.join(scratch, "ziran-compile");
   const runner = path.join(scratch, "javascript-run");
+  const html = path.join(scratch, "zx-html.so");
   const worker = path.join(scratch, "javascript-execute.mjs");
   const builtins = path.join(scratch, "javascript-reference.js");
   const engine262 = path.join(scratch, "javascript-engine262.mjs");
@@ -81,6 +83,8 @@ export async function javascript(
   ) {
     throw Error("Refresh the JavaScript inventory for the pinned Test262 revision");
   }
+  // Exact reruns must also find files outside the default random sample.
+  const sampleSize = only ? reference.features.length : limit;
   const corpusPath = path.join(scratch, "javascript-corpus.json");
   requireCommand(
     "python3",
@@ -89,7 +93,7 @@ export async function javascript(
       "--sample",
       corpusPath,
       "--limit",
-      String(limit),
+      String(sampleSize),
       "--seed",
       String(seed)
     ],
@@ -102,7 +106,7 @@ export async function javascript(
       reference.features.filter(
         (f) => f.id.startsWith("test/") && f.category !== "Outside adapter"
       ).length ||
-    corpus.cases.length !== Math.min(limit, corpus.eligible) ||
+    corpus.cases.length !== Math.min(sampleSize, corpus.eligible) ||
     JSON.stringify(
       Object.fromEntries(
         reference.excluded.map((item) => [item.reason, item.count]).sort()
@@ -113,6 +117,16 @@ export async function javascript(
       "JavaScript inventory and adapter profile disagree; refresh the inventory"
     );
   }
+  const selected = only && new Set(only);
+  if (selected) {
+    corpus.cases = corpus.cases.filter(({ id }: { id: string }) => selected.has(id));
+    const found = new Set(corpus.cases.map(({ id }: { id: string }) => id));
+    for (const id of selected) {
+      if (!found.has(id) && !id.startsWith("console/")) {
+        throw Error(`No eligible JavaScript case matches ${id}`);
+      }
+    }
+  }
   const references = prepareReference(root, { builtins, engine262 }, requireCommand);
   requireCommand(
     "make",
@@ -122,6 +136,8 @@ export async function javascript(
   );
   fs.copyFileSync(path.join(root, "build/ziran-compile"), compiler);
   fs.copyFileSync(path.join(root, "build/ziran-run"), runner);
+  // The runner loads this provider relative to its own executable.
+  fs.copyFileSync(path.join(root, "build/zx-html.so"), html);
   freezeWorker(
     root,
     path.join(import.meta.dirname, "../conformance/execute.ts"),
@@ -155,6 +171,7 @@ export async function javascript(
   const artifacts = {
     compiler,
     runner,
+    "zx-html.so": html,
     worker,
     reference: builtins,
     engine262,
@@ -236,7 +253,13 @@ export async function javascript(
   } finally {
     await Promise.all(workers.map((task) => task.terminate()));
   }
-  results.push(...consoleCases("js", scratch, env, compiler, runner));
+  if (!only || only.some((id) => id.startsWith("console/"))) {
+    const fixed = consoleCases("js", scratch, env, compiler, runner);
+    results.push(...fixed.filter(({ id }) => !selected || selected.has(id)));
+  }
+  if (selected && results.length !== selected.size) {
+    throw Error("Unknown JavaScript console case");
+  }
   if (!isDeepStrictEqual(frozen, fingerprint())) {
     throw Error("Frozen JavaScript artifacts changed during measurement");
   }

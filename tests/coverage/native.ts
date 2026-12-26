@@ -12,16 +12,27 @@ export function nativeCompiler(
 ) {
   const { cc, flags } = nativeFlags(includeDirectory);
   const runtime = path.join(directory, "runtime.o");
-  const sources = prepareNativeSources(root, directory);
+  const sources = prepareNativeSources(root, directory, run);
   run(cc, [...flags, "-r", "-nostdlib", ...sources, "-o", runtime]);
   return nativeLinker(directory, run, compiler, includeDirectory, runtime);
 }
 
-function prepareNativeSources(root: string, directory: string) {
-  const makefile = fs.readFileSync(path.join(root, "Makefile"), "utf8");
-  const core = [
-    ...makefile.matchAll(/^ZX_(?:CORE|POSIX_HOST|JSON_HOST)\s*(?::=|\+=)\s*(.+)$/gm)
-  ].flatMap((match) => match[1].trim().split(/\s+/));
+function prepareNativeSources(
+  root: string,
+  directory: string,
+  run: (executable: string, args: string[]) => string
+) {
+  // The SDK composes these lists from the runner and runtime makefiles.
+  const core = run("make", [
+    "-s",
+    "--no-print-directory",
+    "-C",
+    root,
+    "--eval=coverage-native-sources:;@echo $(ZX_CORE) $(ZX_JSON_HOST) $(ZX_POSIX_HOST)",
+    "coverage-native-sources"
+  ])
+    .trim()
+    .split(/\s+/);
   if (!core.length || core.some((file) => !/^(?:src|modules)\/[\w/]+\.c$/.test(file))) {
     throw Error("Cannot resolve native ZX runtime sources");
   }
@@ -52,7 +63,7 @@ export function freezeNativeRuntime(
 ) {
   const { cc, flags } = nativeFlags(includeDirectory);
   flags.push(...extraFlags);
-  const sources = prepareNativeSources(root, directory);
+  const sources = prepareNativeSources(root, directory, run);
   const units = [...new Set([...sources, ...extraSources])].map((file, index) => {
     const output = path.join(directory, `runtime-${index}.i`);
     run(cc, [...flags, "-E", file, "-o", output]);

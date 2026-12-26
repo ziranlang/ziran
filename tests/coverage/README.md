@@ -442,10 +442,13 @@ pixel fidelity, full class behavior or add-ons. Refresh the inventory with
 
 `npm run coverage:javascript` selects 256 eligible files deterministically with
 seed 262. Use `-- --limit 16 --seed 262` for a short measurement, or raise the
-limit explicitly for a broader run. Set `ZIRAN_COVERAGE_JOBS` to run cases in
+limit explicitly for a broader run. Use `-- --only test/built-ins/RegExp/escape/cross-realm.js`
+to rerun an eligible file outside the sample. Separate multiple IDs with commas.
+Set `ZIRAN_COVERAGE_JOBS` to run cases in
 parallel (default 1). Workers share frozen compiler and runtime artifacts and
-use separate directories for generated programs. Cases compile as JavaScript `.mjs`, without
-TypeScript checking. The shared [conformance adapter](conformance/README.md)
+use separate directories for generated programs. The HTML provider stays beside
+the frozen runner for scripts that access the document. The compiler checks
+Test262 cases as strict JavaScript scripts (`.js`) inside `main`. The shared [conformance adapter](conformance/README.md)
 runs a pinned reference engine, then compares its completed assertion count
 with the C ZX interpreter, generated native executable and portable ZX
 interpreter. V8 in the pinned Node judges every file first. Where V8 lacks a

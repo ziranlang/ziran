@@ -1265,7 +1265,7 @@ try {
     xml: () => xml(root, scratch, env),
     typescript,
     javascript: (reference) =>
-      javascript(reference, scratch, env, javascriptLimit, javascriptSeed),
+      javascript(reference, scratch, env, javascriptLimit, javascriptSeed, only),
     lua,
     c,
     python: () => python(root, scratch, env, only),

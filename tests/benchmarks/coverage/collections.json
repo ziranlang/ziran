@@ -1,0 +1,245 @@
+{
+  "measured": "2026-12-26T21:05:03.926371+00:00",
+  "versions": {
+    "python": "3.13.5",
+    "tzdata": "2026f"
+  },
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "runs": 6,
+  "pins": {
+    ".": "1923ab6e6b62c57a6639d8d43f1640d3467d622a",
+    "src/compiler": "3b3f5181ba4e3d5ec818f810a0b49c7b5ba06b40",
+    "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+    "modules/python": "7e8288903fc81655bc4d409a2946b3a7fbc45b9e",
+    "modules/python-datetime": "043e141f6c600dd72a9f39c8cc2bb7b292dcd33d",
+    "modules/python-itertools": "9b0a8b52cc6ff0e1d68c55e3a564e7e21c6de042",
+    "modules/python-pathlib": "e51f7047a86d6d442685677f10eed514bd44293d",
+    "modules/python-collections": "1928e48a26a526fca6438ca64cc864f21973e9f6",
+    "modules/numpy": "59a2bc36976586c0847e86c950f126e50608c1b1",
+    "modules/javascript": "2a85c903b619f4f00d6c7b1bec867674ebdf7a92",
+    "modules/time": "0f01f50a909183ab05692007d83212a185d1239d",
+    "modules/lua": "b0af98475267dbf4770cab71b4fb08d673dfcd3e"
+  },
+  "tools": {
+    "ziran-compile": "cedafddb099809ea58e855ae717566e51e25d6ee05134f9fe928b3e30a8d5afb",
+    "ziran-run": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f"
+  },
+  "cases": [
+    {
+      "group": "collections",
+      "name": "probe.py",
+      "zone": "UTC",
+      "source_sha256": "e735d4eeea101838627902be1ba59e16000063b7bce6a053da56aad545880de8",
+      "compile_ms": 461.6612,
+      "image_bytes": 1074564,
+      "zx_stdout_sha256": "6ac2cfa183192695f53ebdb333e4355dad80c7b6a622493f87b30605feb2ccd3",
+      "lines": 105,
+      "stdout_sha256": "6ac2cfa183192695f53ebdb333e4355dad80c7b6a622493f87b30605feb2ccd3",
+      "original": {
+        "samples_ms": [
+          53.109,
+          16.5622,
+          19.3049,
+          18.586,
+          20.0978,
+          18.0436
+        ],
+        "median_ms": 18.94545,
+        "peak_rss_kib": 12780
+      },
+      "zx": {
+        "samples_ms": [
+          68.8809,
+          75.9325,
+          78.146,
+          79.0755,
+          79.0798,
+          70.5049
+        ],
+        "median_ms": 77.03925000000001,
+        "peak_rss_kib": 18756
+      },
+      "zx_over_original": 4.06637
+    },
+    {
+      "group": "collections",
+      "name": "probe.ts",
+      "zone": "UTC",
+      "source_sha256": "a0e8294bb71eeb422f4cdb8e0a34816ec84f0ca79e4701dff23aff625b62d294",
+      "compile_ms": 124.3359,
+      "image_bytes": 351644,
+      "zx_stdout_sha256": "6ac2cfa183192695f53ebdb333e4355dad80c7b6a622493f87b30605feb2ccd3",
+      "lines": 105,
+      "stdout_sha256": "6ac2cfa183192695f53ebdb333e4355dad80c7b6a622493f87b30605feb2ccd3",
+      "original": {
+        "samples_ms": [
+          16.3381,
+          18.4896,
+          18.3796,
+          15.8233,
+          18.4038,
+          17.4363
+        ],
+        "median_ms": 17.90795,
+        "peak_rss_kib": 12704
+      },
+      "zx": {
+        "samples_ms": [
+          10.8045,
+          10.6278,
+          10.8093,
+          11.9068,
+          10.7389,
+          10.5894
+        ],
+        "median_ms": 10.7717,
+        "peak_rss_kib": 6056
+      },
+      "zx_over_original": 0.6015
+    },
+    {
+      "group": "collections",
+      "name": "probe.js",
+      "zone": "UTC",
+      "source_sha256": "a0d0b88414bacb53f590fc17bb3fd88dd2684f1e723dd845471664cc0256ef6f",
+      "compile_ms": 143.1984,
+      "image_bytes": 360184,
+      "zx_stdout_sha256": "6ac2cfa183192695f53ebdb333e4355dad80c7b6a622493f87b30605feb2ccd3",
+      "lines": 105,
+      "stdout_sha256": "6ac2cfa183192695f53ebdb333e4355dad80c7b6a622493f87b30605feb2ccd3",
+      "original": {
+        "samples_ms": [
+          18.7409,
+          16.8738,
+          22.152,
+          19.8216,
+          17.8066,
+          21.5975
+        ],
+        "median_ms": 19.28125,
+        "peak_rss_kib": 12824
+      },
+      "zx": {
+        "samples_ms": [
+          13.068,
+          11.634,
+          13.1704,
+          11.7673,
+          13.3336,
+          13.5482
+        ],
+        "median_ms": 13.1192,
+        "peak_rss_kib": 5948
+      },
+      "zx_over_original": 0.68041
+    },
+    {
+      "group": "collections",
+      "name": "probe.lua",
+      "zone": "UTC",
+      "source_sha256": "af3096e3c1ef8f6b6f9880702db1d33ecfa6b1450c149e5f98192ccd08be5152",
+      "compile_ms": 621.4209,
+      "image_bytes": 685468,
+      "zx_stdout_sha256": "6ac2cfa183192695f53ebdb333e4355dad80c7b6a622493f87b30605feb2ccd3",
+      "lines": 105,
+      "stdout_sha256": "6ac2cfa183192695f53ebdb333e4355dad80c7b6a622493f87b30605feb2ccd3",
+      "original": {
+        "samples_ms": [
+          23.8855,
+          24.321,
+          19.3239,
+          28.1905,
+          25.4349,
+          21.7498
+        ],
+        "median_ms": 24.103250000000003,
+        "peak_rss_kib": 12880
+      },
+      "zx": {
+        "samples_ms": [
+          55.0829,
+          47.8466,
+          45.901,
+          57.8537,
+          44.6417,
+          41.2078
+        ],
+        "median_ms": 46.8738,
+        "peak_rss_kib": 8932
+      },
+      "zx_over_original": 1.94471
+    },
+    {
+      "group": "collections",
+      "name": "probe.c",
+      "zone": "UTC",
+      "source_sha256": "444815f9ebc90d18ef56d6edd931d25beffe452b1b6b751a60a4a4b3273755d8",
+      "compile_ms": 192.5932,
+      "image_bytes": 274012,
+      "zx_stdout_sha256": "6ac2cfa183192695f53ebdb333e4355dad80c7b6a622493f87b30605feb2ccd3",
+      "lines": 105,
+      "stdout_sha256": "6ac2cfa183192695f53ebdb333e4355dad80c7b6a622493f87b30605feb2ccd3",
+      "original": {
+        "samples_ms": [
+          26.3924,
+          24.6025,
+          22.9176,
+          24.5473,
+          25.6756,
+          21.1727
+        ],
+        "median_ms": 24.5749,
+        "peak_rss_kib": 12848
+      },
+      "zx": {
+        "samples_ms": [
+          17.6308,
+          16.8065,
+          12.5051,
+          11.8893,
+          12.2394,
+          13.7879
+        ],
+        "median_ms": 13.1465,
+        "peak_rss_kib": 5936
+      },
+      "zx_over_original": 0.53496
+    },
+    {
+      "group": "collections",
+      "name": "Main.java",
+      "zone": "UTC",
+      "source_sha256": "c8d4c0b149c2dcf257274e1418678375ede8964aecc65bddea3cfcbc260bf7e7",
+      "compile_ms": 179.4943,
+      "image_bytes": 333796,
+      "zx_stdout_sha256": "6ac2cfa183192695f53ebdb333e4355dad80c7b6a622493f87b30605feb2ccd3",
+      "lines": 105,
+      "stdout_sha256": "6ac2cfa183192695f53ebdb333e4355dad80c7b6a622493f87b30605feb2ccd3",
+      "original": {
+        "samples_ms": [
+          18.9829,
+          21.9234,
+          22.7614,
+          18.1357,
+          17.1535,
+          22.6891
+        ],
+        "median_ms": 20.45315,
+        "peak_rss_kib": 12768
+      },
+      "zx": {
+        "samples_ms": [
+          12.7532,
+          12.2139,
+          13.6444,
+          12.6767,
+          11.9925,
+          14.3629
+        ],
+        "median_ms": 12.71495,
+        "peak_rss_kib": 6408
+      },
+      "zx_over_original": 0.62166
+    }
+  ]
+}

@@ -1017,6 +1017,7 @@ static int visible_quads(GpuRenderer *r, const GpuScene *s, const float *span, f
     r->next_capacity = n;
   }
   r->next_count = 0;
+  size_t fade = 0;
   for (size_t i = 0; i < s->batch_count; i++) {
     const GpuBatch *b = &s->batches[i];
     float box[4] = {0, 0, span[0], span[1]};
@@ -1032,6 +1033,14 @@ static int visible_quads(GpuRenderer *r, const GpuScene *s, const float *span, f
       }
     }
     for (int v = b->first; v < b->first + b->count; v += 6) {
+      /* Fade records follow paint order. A vanished thumb must damage its
+       * old pixels once, then compare equal to its removal on idle refill. */
+      if (fade < s->fade_count && s->fades[fade].first == v) {
+        const GpuFade *f = &s->fades[fade++];
+        if (f->out && f->opacity == 0) {
+          continue;
+        }
+      }
       const GpuQuad *q = &s->quads[v / 6];
       const float *p = q->bounds;
       float x = p[0] > box[0] ? p[0] : box[0];

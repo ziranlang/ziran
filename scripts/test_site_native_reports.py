@@ -1,7 +1,9 @@
 """Check the platform cards and their detail pages against measured evidence."""
 
 from functools import partial
+import json
 import re
+from statistics import median
 import subprocess
 import tempfile
 import unittest
@@ -38,6 +40,21 @@ class NativeReports(unittest.TestCase):
                     self.assertEqual(values[:3], [f'{n:,}' for n in counts])
                 seen.add(key)
         self.assertEqual(seen, adapters.keys())
+
+    def test_ndk_timings_match_the_reported_program_and_cases(self):
+        report = site_ndk.read_report()
+        path = site_ndk.ROOT / 'tests/benchmarks/coverage/android-ndk.json'
+        benchmark = json.loads(path.read_text())
+        rows = report.pop('results')
+        self.assertEqual({key: benchmark[key] for key in report}, report)
+        self.assertEqual(benchmark['cases'], sum(len(r.get('arguments', [])) for r in rows))
+        samples = benchmark['benchmark']['samples_ns']
+        self.assertEqual(set(samples), {*report['abis'], 'zx', 'native'})
+        for values in samples.values():
+            self.assertEqual(len(values), 9)
+            self.assertGreater(min(values), 0)
+        self.assertEqual({key: median(values) for key, values in samples.items()},
+                         benchmark['benchmark']['median_ns'])
 
     def test_ndk_stream_evidence_is_required_on_every_measured_cpu(self):
         report = site_ndk.read_report()

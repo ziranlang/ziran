@@ -4,12 +4,15 @@ from collections import Counter
 from html import escape
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 
 import coverage_shards
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / 'site/assets/android-coverage.json'
+# Ordered [id, name, kind] rows from constants.py --inventory on the pinned API 37 jar.
+INVENTORY_SHA256 = 'fd47b94a0c2cc310a27d2573be52f21599040090bd7ff14de846ced8875a271f'
 KINDS = {'type': 'Types', 'constructor': 'Constructors', 'method': 'Methods', 'field': 'Fields'}
 
 
@@ -35,6 +38,27 @@ def check_enum(row, inventory):
         raise ValueError('Unsupported Android enum member')
 
 
+def check_evidence(report):
+    # Preserve the entire inventory, including the identity of untested rows.
+    entries = [[r['id'], r['name'], r['kind']] for r in report['results']]
+    if sha256(coverage_shards.encode(entries)).hexdigest() != INVENTORY_SHA256:
+        raise ValueError('Android inventory differs from the pinned API entries')
+
+    # Successful reference programs emit one indexed line per assertion. The
+    # recorded hash is over the ordered list of per-program stdout strings.
+    names = set()
+    expected = []
+    for probe in report['probes']:
+        count = sum(len(probe.get(key, [])) for key in ('fields', 'types', 'enums'))
+        if (not count or probe['id'] in names or not re.fullmatch(r'[0-9a-f]{64}', probe.get('sha256', ''))):
+            raise ValueError('Missing or duplicate Android batch evidence')
+        names.add(probe['id'])
+        expected.append(''.join(f'{index}:true\n' for index in range(count)))
+    if not report['failed'] and (sha256(coverage_shards.encode(expected)).hexdigest()
+                                 != report['measurement']['artifacts']['reference']):
+        raise ValueError('Android reference output differs from the measured batches')
+
+
 def read_report():
     report = coverage_shards.restore(json.loads(REPORT.read_text()))
     pin = json.loads((ROOT / 'tests/coverage/android/pin.json').read_text())
@@ -56,6 +80,7 @@ def read_report():
         raise ValueError('Android totals disagree with individual results')
     if Counter(row['kind'] for row in rows) != pin['reference']:
         raise ValueError('Android API kinds differ from the full inventory')
+    check_evidence(report)
     probed = [field for probe in report['probes'] for field in probe['fields']]
     types, enums = [], []
     loader = measurement.get('android_inputs', {}).get('SdkProbeLoader.java')

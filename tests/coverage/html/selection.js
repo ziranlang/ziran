@@ -340,6 +340,10 @@ export function main() {
     host.dir = dir;
     for (const markup of [
       "<span>אב</span><span>גד</span>",
+      "<span>אב</span> <span>גד</span>",
+      "<span>ab</span>   <span>cd</span>",
+      "<span>אב </span><span>גד</span>",
+      "<span>ab</span><span> cd</span>",
       "<span>ab</span><span>אב</span><span>cd</span>",
       "<span>אב</span><span>cd</span><span>גד</span>"
     ]) {

@@ -17,6 +17,7 @@ typedef struct {
   size_t first;               /* the first box of the line */
   int begun, open, wraps, align, rtl;
   double space;
+  size_t pending_space; /* one plus the box owning a space between nodes */
 } Flow;
 
 static size_t lay_out(ZxRuntime *, Node *, double, double, double, double, int,
@@ -215,6 +216,7 @@ static void end_line(Flow *flow) {
   }
   flow->run = flow->up = flow->down = flow->tall = flow->left = 0;
   flow->space = 0;
+  flow->pending_space = 0;
   flow->first = page.box_count;
 }
 
@@ -285,6 +287,38 @@ static void text_stop(size_t offset, double x) {
 
 #include "dom_shape.h"
 
+/* A space at the end of a Text node only becomes visible if the following
+ * content fits on this line. Keep its origin and offsets in the source node. */
+static void finish_space(Flow *flow, double width) {
+  if (flow->pending_space) {
+    LayoutBox *box = &page.boxes[flow->pending_space - 1];
+    box->line = LINE_TEXT;
+    box->width += width;
+    box->stop_end = box->stop_end ? box->stop_end + 1 : box->stop_start + 2;
+    flow->pending_space = 0;
+  }
+}
+
+static size_t text_box(Node *text, Flow *flow, const cairo_font_extents_t *font,
+                       double x, size_t start) {
+  page.boxes =
+      page_grow(page.boxes, page.box_count, &page.box_room, sizeof *page.boxes);
+  size_t slot = page.box_count++;
+  if (!slot || page.boxes[slot - 1].node != text) {
+    text->box_slot = slot;
+  }
+  page.boxes[slot] = (LayoutBox){.node = text,
+                                 .x = x,
+                                 .y = flow->y + flow->top,
+                                 .height = round(font->ascent) + round(font->descent),
+                                 .above = round(font->ascent),
+                                 .line = LINE_TEXT,
+                                 .inline_level = 1,
+                                 .last = slot + 1,
+                                 .stop_start = start};
+  return slot;
+}
+
 /* Keep one box per line of a Text node. Its stops move with that box through
  * baseline alignment, centering, scrolling and ancestor placement. */
 static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
@@ -308,6 +342,7 @@ static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
   r->roots = &roots;
   const uint16_t *units = value.heap->text;
   size_t end = value.heap->length, offset = 0, slot = SIZE_MAX;
+  size_t space_start = SIZE_MAX;
   while (offset < end) {
     if (units[offset] == '\n' && lines) {
       in_line(r, flow, 0, up, down, 0);
@@ -316,7 +351,8 @@ static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
       continue;
     }
     if ((units[offset] < 128 && css_blank(units[offset])) && !keeps) {
-      if (flow->run > 0) {
+      if (flow->run > 0 && !flow->space) {
+        space_start = offset;
         flow->space = blank_width;
       }
       offset++;
@@ -333,6 +369,12 @@ static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
         text_stop(prior + 1, 0);
       }
     }
+    int leading =
+        before && space_start != SIZE_MAX && (slot == SIZE_MAX || slot < flow->first);
+    if (leading) {
+      text_stop(space_start, -before);
+    }
+    space_start = SIZE_MAX;
     size_t word_start = page.stop_count;
     text_stop(offset, 0);
     size_t start = offset;
@@ -348,24 +390,12 @@ static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
     if (flow->top != top) {
       flow->run -= before;
       first_stop = word_start;
+      leading = 0;
     }
+    finish_space(flow, before);
     double x = flow->x + flow->left + flow->run - width;
     if (slot == SIZE_MAX || slot < flow->first) {
-      page.boxes =
-          page_grow(page.boxes, page.box_count, &page.box_room, sizeof *page.boxes);
-      slot = page.box_count++;
-      if (slot == 0 || page.boxes[slot - 1].node != text) {
-        text->box_slot = slot;
-      }
-      page.boxes[slot] = (LayoutBox){.node = text,
-                                     .x = x,
-                                     .y = flow->y + flow->top,
-                                     .height = round(font.ascent) + round(font.descent),
-                                     .above = round(font.ascent),
-                                     .line = LINE_TEXT,
-                                     .inline_level = 1,
-                                     .last = slot + 1,
-                                     .stop_start = first_stop};
+      slot = text_box(text, flow, &font, x - (leading ? before : 0), first_stop);
     }
     LayoutBox *box = &page.boxes[slot];
     for (size_t i = first_stop; i < page.stop_count; i++) {
@@ -373,6 +403,16 @@ static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
     }
     box->stop_end = page.stop_count;
     box->width = x + width - box->x;
+  }
+  if (flow->space && space_start != SIZE_MAX) {
+    if (slot == SIZE_MAX || slot < flow->first) {
+      slot = text_box(text, flow, &font, flow->x + flow->left + flow->run,
+                      page.stop_count);
+      page.boxes[slot].line = LINE_NONE;
+      text_stop(space_start, 0);
+    }
+    text_stop(space_start + 1, page.boxes[slot].width + flow->space);
+    flow->pending_space = slot + 1;
   }
   raster.destroy(cr);
   flow->wraps = wraps;
@@ -587,6 +627,7 @@ static void flow_box(ZxRuntime *r, Node *child, Node *node, Flow *flow,
   in_line(r, flow, space + width, line == LINE_BASE ? above : 0,
           line == LINE_BASE ? height - above : 0, 1);
   page.box_count = count;
+  finish_space(flow, space);
   flow->tall = fmax(flow->tall, line == LINE_BASE ? 0 : height);
   flow->run -= flow->top != top && flow->run >= space + width ? space : 0;
   shift_boxes(slot, count, flow->x + flow->left + flow->run - width,

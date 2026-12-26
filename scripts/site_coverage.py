@@ -289,7 +289,8 @@ def write_page(name, title, description, content, snapshot=None, catalog_head=''
         content=content, snapshot=data)
     page = SITE / (path[1:] + '.html')
     page.parent.mkdir(exist_ok=True)
-    page.write_text(html)
+    from site_assets import version_urls
+    page.write_text(version_urls(page, html))
 
 
 def read_snapshot(name):

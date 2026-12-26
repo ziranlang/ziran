@@ -204,6 +204,12 @@ IMPORT_CASES = {
                          '2024-05-05')],
     'dateutil.tz': [('m._dateutil.tz.tzoffset("NPT", 20700).utcoffset(None).total_seconds()', 20700),
                     ('m._dateutil.tz.tzutc().tzname(None)', 'UTC')],
+    'dateutil.rrule': [('m._dateutil.rrule.DAILY', 3),
+                       ('m._dateutil.rrule.FR(-1).weekday', 4)],
+    'dateutil.utils': [('m._dateutil.utils.today().hour', 0),
+                       ('m._dateutil.utils.today().microsecond', 0)],
+    'dateutil.zoneinfo': [('m._dateutil.zoneinfo.get_zonefile_instance().get("Unknown/Zone", "missing")', 'missing'),
+                          ('m._dateutil.zoneinfo.get_zonefile_instance().get("Unknown/Other", 7)', 7)],
     'dateutil.relativedelta': [
         ('start = m.date(2024, 1, 31)', None),
         ('delta = m._dateutil.relativedelta.relativedelta({"$keywords": {"months": 1}})', None),

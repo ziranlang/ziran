@@ -1,0 +1,5 @@
+dateutil.parser.isoparser
+dateutil.parser.isoparser.isoparse
+dateutil.parser.isoparser.parse_isodate
+dateutil.parser.isoparser.parse_isotime
+dateutil.parser.isoparser.parse_tzstr

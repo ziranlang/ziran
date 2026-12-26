@@ -187,7 +187,13 @@ function disposalPrograms(p: Probes) {
       callbacks +
         `const m=s.move();print(s.disposed,m.disposed);${close}${wait}m.${method}();`
     );
-    test("use", item + "print(s.use(item)===item);" + close);
+    test(
+      "use",
+      item +
+        "print(s.use(item)===item);" +
+        close +
+        `{ ${wait}using resource=item;print(resource===item); }print("after");`
+    );
     test(method, callbacks + close + close + "print(s.disposed);");
     test(
       `[Symbol.${symbol}]`,

@@ -1,0 +1,27 @@
+# Android interface dispatch
+
+The Java frontend supports explicit imports of 114 public Android interfaces
+with 150 abstract methods. The generator reads complete, standalone contracts
+from the pinned SDK. It skips annotations, inherited interfaces, default and
+static methods, and signatures beyond the supported scalar and String types.
+The frontend maps numeric parameters to the shared numeric type. These tests
+do not establish Java overload resolution or exact numeric type rejection.
+
+From the SDK root, run `python3 tests/coverage/android/callbacks/generate.py`
+to check the compiler header or add `--write` to regenerate it. Build
+`build/ziran-compile` and `build/ziran-run` before testing.
+
+- `node tests/coverage/android/callbacks/run.ts --check` compares the ZX
+  interpreter with the reference JVM. It writes no coverage report.
+- `node tests/coverage/android/callbacks/run.ts "$TMPDIR/android-callbacks.json"`
+  additionally checks portable and native execution with frozen artifacts.
+
+The same Java class implements the imported interfaces and calls each method
+through its interface type. Each call must update the receiving instance with
+its own method index, validate the supplied arguments and return the expected
+value where applicable. The JVM loader requires every Android interface to
+come from the pinned jar. No Android stub body is invoked. This measures app
+implementations of callback contracts. It does not test OS event delivery,
+alarm scheduling, or hardware. This focused report is separate from the SDK
+aggregate. Never add it to another run without checking individual API IDs and
+artifact provenance.

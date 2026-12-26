@@ -879,6 +879,7 @@ void gpu_image_retain(GpuImage *image) {
 
 void gpu_image_release(GpuImage *image) {
   if (image && !__atomic_sub_fetch(&image->references, 1, __ATOMIC_ACQ_REL)) {
+    free(image->fragment);
     free(image->pixels);
     free(image);
   }

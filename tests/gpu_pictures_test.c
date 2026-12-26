@@ -725,6 +725,28 @@ static void icons(void) {
 }
 
 /* A canvas brings its pixels, and a new picture for each of its frames. */
+static void fragment_canvas(void) {
+  restart(1 << 20);
+  const char code[] = "vec4 shade(vec2 uv, vec2 extent){return vec4(step(.5,uv.x),"
+                      "extent.x/120.,data[0].z,1.);}";
+  unsigned char frame[12 + sizeof(GpuFragment) + sizeof code] = {1, 0, 0, 0, 1};
+  memcpy(frame + 12 + sizeof(GpuFragment), code, sizeof code);
+  for (int id = 1; id <= 2; id++) {
+    float blue = id - 1;
+    memcpy(frame + 12 + 2 * sizeof(float), &blue, sizeof blue);
+    clear();
+    AppImage *image = add(-id, &red, 0, 0, 40);
+    image->w = 120;
+    image->bytes = frame;
+    image->length = sizeof frame;
+    image->mime = "image/x-ziran-fragment";
+    show(1, 1);
+    pixel(0, 20, 0, 255, 255 * (id - 1));
+    pixel(119, 20, 255, 255, 255 * (id - 1));
+    pixel(60, 42, 0, 0, 0);
+  }
+}
+
 static void canvas(void) {
   restart(1 << 20);
   unsigned char frame[8 + 8 * 8 * 4] = {8, 0, 0, 0, 8, 0, 0, 0};
@@ -923,6 +945,7 @@ int main(void) {
   carousel();
   icons();
   canvas();
+  fragment_canvas();
   scarce();
   lost();
   waits();

@@ -111,6 +111,11 @@ static struct {
   int passed; /* workers that found only pictures that had to wait for another */
 } work = {.lock = PTHREAD_MUTEX_INITIALIZER, .done = PTHREAD_COND_INITIALIZER};
 
+static int fragment_image(const AppImage *source) {
+  return source->resource < 0 && source->mime &&
+         !strcmp(source->mime, "image/x-ziran-fragment");
+}
+
 static int rgba(const AppImage *source) {
   return source->mime && !strcmp(source->mime, "image/x-ziran-rgba");
 }
@@ -838,12 +843,20 @@ static Picture *raw(const AppImage *source, int mask) {
   p->failed = 1;
   unsigned w = source->length >= 8 ? little(source->bytes) : 0;
   unsigned h = source->length >= 8 ? little(source->bytes + 4) : 0;
+  int fragment = fragment_image(source);
+  size_t bytes = (size_t)w * h * 4;
   if (!w || !h || w > 16384 || h > 16384 || w * h > 16777216 ||
-      source->length - 8 != (size_t)w * h * 4) {
+      source->length - 8 < bytes) {
+    return p;
+  }
+  size_t extra = source->length - 8 - bytes;
+  if (fragment ? (mask || extra <= sizeof(GpuFragment) + 1 || extra > 65536 ||
+                  source->bytes[source->length - 1])
+               : extra != 0) {
     return p;
   }
   int rect[4] = {0, 0, (int)w, (int)h};
-  if (source->resource < 0 && w * h >= 4096 && w * h <= 512 * 512) {
+  if (!fragment && source->resource < 0 && w * h >= 4096 && w * h <= 512 * 512) {
     filled(source->bytes + 8, (int)w, (int)h, (size_t)w * 4, rect);
   }
   size_t stride = (size_t)rect[2] * 4;
@@ -851,11 +864,25 @@ static Picture *raw(const AppImage *source, int mask) {
   if (!pixels) {
     return p;
   }
-  for (int y = 0; y < rect[3]; y++) {
-    premultiply(pixels + y * stride,
-                source->bytes + 8 + ((size_t)(rect[1] + y) * w + rect[0]) * 4, rect[2]);
+  if (fragment) {
+    memcpy(pixels, source->bytes + 8, bytes);
+  } else {
+    for (int y = 0; y < rect[3]; y++) {
+      premultiply(pixels + y * stride,
+                  source->bytes + 8 + ((size_t)(rect[1] + y) * w + rect[0]) * 4,
+                  rect[2]);
+    }
   }
   p->pixels = image_of(&(GpuPixels){pixels, rect[2], rect[3], stride, 0}, mask, pixels);
+  if (fragment && p->pixels) {
+    p->pixels->fragment = malloc(extra);
+    if (!p->pixels->fragment) {
+      drop_pixels(p);
+      return p;
+    }
+    memcpy(p->pixels->fragment, source->bytes + 8 + bytes, extra);
+    memcpy(p->pixels->seen, rect, sizeof rect);
+  }
   p->failed = !p->pixels;
   p->w = (int)w;
   p->h = (int)h;
@@ -900,7 +927,7 @@ static Picture *load(const AppImage *source, int mask, const Place *at) {
   if (!page && at->soon > AHEAD && (p || !source->result)) {
     return p;
   }
-  if (rgba(source)) {
+  if (rgba(source) || fragment_image(source)) {
     return raw(source, mask);
   }
   if (!p && mask && packaged && !store.host.waits && (p = tinted(source))) {
@@ -1007,7 +1034,8 @@ int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
   p->pass = store.pass;
   app_image_result(image, !p->failed);
   if (p->failed) {
-    return image->resource < 0 || fail("cannot decode image resource", image->resource);
+    return (image->resource < 0 && !fragment_image(image)) ||
+           fail("cannot decode image resource", image->resource);
   }
   if (!resident(p) || (place.now > 0 && !gpu_builder_moving(b))) {
     return 1;
@@ -1022,7 +1050,9 @@ int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
   }
   double sx = at.sx, sy = at.sy, width = sw, height = sh;
   int wide = (int64_t)at.w * sh > (int64_t)at.h * sw;
-  if (at.object_fit == OBJECT_COVER) {
+  if (p->pixels->fragment) {
+    /* Lookup texels have no intrinsic display aspect. */
+  } else if (at.object_fit == OBJECT_COVER) {
     if (wide) {
       height = (double)at.h * sw / at.w;
       sy += (sh - height) * at.object_y / 100;

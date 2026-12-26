@@ -334,7 +334,11 @@ static void update_frame(double time, enum Refresh refresh) {
     if (refresh == RESTYLE || refresh == BINDINGS) {
       int keep_published =
           refresh == RESTYLE && pass == 0 && (keep_dialog || can_keep_scene());
+      double start = zx_ui.frame_timing ? zx_frame_clock() : 0;
       style = zx_ui_tree_restyle(keep_scene || keep_published);
+      if (zx_ui.frame_timing) {
+        zx_ui_frame_span("restyle", start);
+      }
       if (keep_published && style == ZX_RESTYLE_SAME) {
         App *scene = &zx_ui.bundle->scene;
         int cursor = ui_pointer_cursor(&zx_ui.pointer, zx_ui.bundle);

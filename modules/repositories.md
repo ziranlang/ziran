@@ -8,6 +8,7 @@ also contains other repositories pinned at specific commits.
 | --- | --- | --- |
 | `src/compiler` | [ziran/ziran-compiler](https://git.waozi.xyz/ziran/ziran-compiler) | Compile source and emit ZX01 or native code |
 | `zx-runtime` | [ziran/zx-runtime](https://git.waozi.xyz/ziran/zx-runtime) | Validate, load and execute images |
+| `zx-runner` | [ziran/zx-runner](https://git.waozi.xyz/ziran/zx-runner) | Provide installable ZX hosts and runner profiles for Linux, Windows, Android and web |
 | `spec/zx-spec` | [ziran/zx-spec](https://git.waozi.xyz/ziran/zx-spec) | Define the format and supply conformance tests |
 | `tools/vscode` | [ziran/ziran-vscode](https://git.waozi.xyz/ziran/ziran-vscode) | Provide editor support |
 

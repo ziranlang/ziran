@@ -161,6 +161,14 @@ export async function prepareHost(
 ) {
   // The io and os families reach the C library through the host natives.
   const host = registration("modules/host/native.json", "host");
+  const compiler = registration("modules/lua/native.json", "lua");
+  const sources = execFileSync(
+    "python3",
+    ["tools/runner/sources.py", "native", "modules/lua/native.json"],
+    { cwd: root, encoding: "utf8", timeout }
+  )
+    .trim()
+    .split(/\s+/);
   // The checked-in Makefile supplies the same core used by the production host.
   const core = execFileSync(
     "make",
@@ -197,8 +205,10 @@ export async function prepareHost(
     fs.writeFileSync(
       main,
       '#include "zx/runtime.h"\n' +
+        `void ${compiler.register}(ZxRuntime *, void *);\n` +
         `void ${host.register}(ZxRuntime *, void *);\n` +
         "static void coverage_prepare(ZxRuntime *r, void *platform) {\n" +
+        `  ${compiler.register}(r, platform);\n` +
         `  ${host.register}(r, platform);\n}\n` +
         "#define ZIRAN_PREPARE_SERVICES coverage_prepare\n" +
         '#include "zx/compiled_main.c"\n'
@@ -224,6 +234,7 @@ export async function prepareHost(
           "-r",
           "-nostdlib",
           ...core,
+          ...sources,
           "src/zx/execute.c",
           "-Imodules/host",
           ...host.sources.map((source: string) =>

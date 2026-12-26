@@ -973,7 +973,7 @@ async function webEnvironment(
   // and stack switching. A program that opens others gets every part of the engine.
   fs.writeFileSync(
     path.join(directory, "standard.lua"),
-    'print("ok", io ~= nil, os ~= nil, coroutine.running())\n'
+    'assert(type(loadstring) == "function") print("ok", io ~= nil, os ~= nil, coroutine.running())\n'
   );
   const source = path.join(directory, "web-bootstrap.ts");
   fs.writeFileSync(

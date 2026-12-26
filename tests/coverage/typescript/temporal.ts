@@ -2,6 +2,7 @@ import type { Probes } from "./probes.ts";
 
 // Pair ESNext contracts with runtime observations from the pinned Node engine.
 export function temporal(p: Probes) {
+  temporalOptions(p);
   p.run("Temporal", "print(Object.prototype.toString.call(Temporal));");
   p.run("Temporal.Now", "print(Object.prototype.toString.call(Temporal.Now));");
   for (const [kind, expression] of Object.entries({
@@ -257,4 +258,103 @@ export function temporal(p: Probes) {
       p.field(`Temporal.${owner}`, key, JSON.stringify(value), "false", type);
     }
   }
+}
+
+// Exercise option values at runtime as well as checking their declaration types.
+export function temporalOptions(p: Probes) {
+  const observe = (field: string, expression: string) =>
+    p.run(`Temporal.${field}`, `print(${expression});`);
+  const date = `Temporal.PlainDate.from("2024-02-29")`;
+  const time = `Temporal.PlainTime.from("12:37:30.123456789")`;
+  const zoned = `Temporal.ZonedDateTime.from("2024-02-29T12:37:30+01:00[+01:00]")`;
+  for (const field of [
+    "years",
+    "months",
+    "weeks",
+    "days",
+    "hours",
+    "minutes",
+    "seconds",
+    "milliseconds",
+    "microseconds",
+    "nanoseconds"
+  ]) {
+    observe(
+      `DurationLikeObject.${field}`,
+      `Temporal.Duration.from({${field}:3}).toString()`
+    );
+  }
+  for (const field of [
+    "hour",
+    "minute",
+    "second",
+    "millisecond",
+    "microsecond",
+    "nanosecond"
+  ]) {
+    observe(
+      `TimeLikeObject.${field}`,
+      `Temporal.PlainTime.from({${field}:7}).toString()`
+    );
+  }
+  for (const [field, fields] of Object.entries({
+    calendar: 'calendar:"gregory",year:2024,month:2,day:29',
+    day: "year:2024,month:2,day:29",
+    year: "year:2000,month:2,day:29",
+    month: "year:2024,month:12,day:8",
+    monthCode: 'year:2024,monthCode:"M02",day:29',
+    era: 'calendar:"gregory",era:"bce",eraYear:2,month:3,day:1',
+    eraYear: 'calendar:"gregory",era:"ce",eraYear:2000,month:2,day:29'
+  })) {
+    observe(
+      `DateLikeObject.${field}`,
+      `Temporal.PlainDate.from({${fields}}).toString()`
+    );
+  }
+  for (const [field, expression] of Object.entries({
+    "ZonedDateTimeLikeObject.offset":
+      'Temporal.ZonedDateTime.from({year:2024,month:2,day:29,timeZone:"UTC",offset:"+03:00"},{offset:"use"}).toString()',
+    "ZonedDateTimeLikeObject.timeZone":
+      'Temporal.ZonedDateTime.from({year:2024,month:2,day:29,timeZone:"+05:30"}).epochMilliseconds',
+    "OverflowOptions.overflow":
+      'Temporal.PlainDate.from({year:2023,month:2,day:29},{overflow:"constrain"}).toString()',
+    "TransitionOptions.direction": `${zoned}.getTimeZoneTransition({direction:"previous"})`,
+    "RoundingOptions.roundingIncrement": `${time}.round({smallestUnit:"minute",roundingIncrement:15}).toString()`,
+    "RoundingOptions.roundingMode": `${time}.round({smallestUnit:"minute",roundingMode:"trunc"}).toString()`,
+    "RoundingOptions.smallestUnit": `${time}.round({smallestUnit:"hour"}).toString()`,
+    "RoundingOptionsWithLargestUnit.largestUnit": `${date}.until("2025-03-29",{largestUnit:"month"}).toString()`,
+    "ToStringRoundingOptionsWithFractionalSeconds.fractionalSecondDigits": `${time}.toString({fractionalSecondDigits:4})`,
+    "DurationRelativeToOptions.relativeTo":
+      'Temporal.Duration.from("P1M").total({unit:"days",relativeTo:"2024-02-01"})',
+    "DurationTotalOptions.unit":
+      'Temporal.Duration.from("PT1H30M").total({unit:"minutes"})',
+    "InstantToStringOptions.timeZone":
+      'Temporal.Instant.fromEpochMilliseconds(0).toString({timeZone:"+05:30"})',
+    "PlainDateToStringOptions.calendarName": `${date}.toString({calendarName:"always"})`,
+    "PlainDateToZonedDateTimeOptions.plainTime": `${date}.toZonedDateTime({timeZone:"UTC",plainTime:"12:30"}).toString()`,
+    "PlainDateToZonedDateTimeOptions.timeZone": `${date}.toZonedDateTime({timeZone:"-04:30"}).toString()`,
+    "PlainMonthDayToPlainDateOptions.year":
+      'Temporal.PlainMonthDay.from("02-29").toPlainDate({year:2023}).toString()',
+    "PlainYearMonthToPlainDateOptions.day":
+      'Temporal.PlainYearMonth.from("2024-02").toPlainDate({day:29}).toString()',
+    "ZonedDateTimeFromOptions.offset":
+      'Temporal.ZonedDateTime.from("2024-02-29T12:30+02:00[UTC]",{offset:"use"}).toString()',
+    "ZonedDateTimeToStringOptions.offset": `${zoned}.toString({offset:"never"})`,
+    "ZonedDateTimeToStringOptions.timeZoneName": `${zoned}.toString({timeZoneName:"critical"})`
+  })) {
+    observe(field, expression);
+  }
+  for (const [field, era] of [
+    ["era", "bce"],
+    ["eraYear", "ce"]
+  ]) {
+    observe(
+      `PlainMonthDayToPlainDateOptions.${field}`,
+      `Temporal.PlainMonthDay.from("1972-02-28[u-ca=gregory]").toPlainDate({era:"${era}",eraYear:2}).toString()`
+    );
+  }
+  p.run(
+    "Temporal.DisambiguationOptions.disambiguation",
+    `try { Temporal.ZonedDateTime.from("2024-02-29T12:30[UTC]",{disambiguation:"bad" as "later"}); } catch(e) {print(e instanceof RangeError);}`
+  );
 }

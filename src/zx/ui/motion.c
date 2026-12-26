@@ -297,9 +297,16 @@ void zx_ui_motion_invalidate(int index) {
   changed_base[index] = 1;
 }
 
+/* A retained binding verifies tag, key, parent, order and style slot.
+ * Keep the identity even when display:none retires its motion state. */
+static MotionNode *mounted[BUNDLE_MAX_NODE];
+static int mounted_count;
+
 static void refresh_motion(double now, int retained) {
   Bundle *bundle = zx_ui.bundle;
   int transitions = css_has_transition_rules(), relevant = transitions;
+  int reuse = retained && mounted_count == bundle->nnode;
+  mounted_count = 0;
   for (int i = 0; i < bundle->nnode && !relevant; i++) {
     relevant = bundle->style[bundle->node[i].style_id].motion != NULL;
   }
@@ -309,28 +316,41 @@ static void refresh_motion(double now, int retained) {
   static uint64_t identities[BUNDLE_MAX_NODE];
   static unsigned siblings[BUNDLE_MAX_NODE + 1];
   static unsigned char displayed[BUNDLE_MAX_NODE];
-  memset(siblings, 0, ((size_t)bundle->nnode + 1) * sizeof *siblings);
+  mounted_count = bundle->nnode;
+  if (!reuse) {
+    memset(siblings, 0, ((size_t)bundle->nnode + 1) * sizeof *siblings);
+  }
   pending_count = 0;
   int unmatched = tracked_count;
   tracked_count = 0;
   generation++;
   for (int i = 0; i < bundle->nnode; i++) {
     const Node *item = &bundle->node[i];
-    uint64_t parent =
-        item->parent < 0 ? UINT64_C(14695981039346656037) : identities[item->parent];
-    uint64_t identity = node_identity(parent, item, siblings[item->parent + 1]++);
-    identities[i] = identity;
+    if (!reuse) {
+      uint64_t parent =
+          item->parent < 0 ? UINT64_C(14695981039346656037) : identities[item->parent];
+      identities[i] = node_identity(parent, item, siblings[item->parent + 1]++);
+    }
+    uint64_t identity = identities[i];
     Style *style = &bundle->style[item->style_id];
     displayed[i] =
         (item->parent < 0 || displayed[item->parent]) &&
         (!(style->flags & STYLE_DISPLAY) || style->display != STYLE_DISPLAY_NONE);
     if (!displayed[i] || (!style->motion && !transitions)) {
+      mounted[i] = NULL;
       continue;
     }
     MotionNode **bucket = &buckets[identity % MOTION_BUCKETS];
-    MotionNode *node = *bucket;
-    while (node && (node->identity != identity || node->generation == generation)) {
-      node = node->next;
+    MotionNode *node = reuse ? mounted[i] : NULL;
+    if (!node || node->generation == generation) {
+      node = *bucket;
+      while (node && (node->identity != identity || node->generation == generation)) {
+        if (node->identity == identity) {
+          /* Duplicate keys need the ordinary per-generation match order. */
+          mounted_count = 0;
+        }
+        node = node->next;
+      }
     }
     int fresh = !node;
     if (fresh) {
@@ -342,6 +362,7 @@ static void refresh_motion(double now, int retained) {
       unmatched--;
     }
     tracked_count++;
+    mounted[i] = node;
     /* A retained base can stay untouched while an animation or transition
      * continues to advance. Sampling below still uses the current time. */
     int compare = !retained || changed_base[i] || node->style_id != item->style_id ||
@@ -425,5 +446,6 @@ void zx_ui_motion_dispose(void) {
   }
   pending_count = 0;
   tracked_count = 0;
+  mounted_count = 0;
   generation = 0;
 }

@@ -24,10 +24,15 @@ integrity without exercising APIs or adding passing credit.
   match javac and execute successfully on ZX, native and portable runtimes.
   All three paths must agree. Inventory decoding adds no passing credit.
 - The C99 Java frontend resolves public static final `ConstantValue` fields
-  for strings and primitive types. It accepts `long` constants only between
-  −(2⁵³−1) and 2⁵³−1, the exact range supported for Java integer literals.
-  The remaining 26 long constants stay untested. The sorted index joins
-  25,671 directly accessible SDK-only constants with the JDK table. The two
+  for strings and primitive types. For 240 `long` fields within the exact
+  numeric range, probes compare the field to a Java long literal. The 26
+  larger magnitudes use exact signed decimal text in the inventory and
+  integer literals with a `bigint` representation in the generated code.
+  The probe compares each field’s decimal expansion with javac, including
+  both signed 64-bit limits. This measures field access and string conversion.
+  General `long` arithmetic and local variable storage outside the safe
+  integer range are outside the scope of this check. The sorted index joins
+  25,697 directly accessible SDK-only constants with the JDK table. The two
   APIs share 669 fields. A further 294 public constants declared in protected
   interfaces are accessible through 2,865 inherited names. The scanner follows
   superclass and interface paths, accounts for hiding, and rejects ambiguous

@@ -102,10 +102,10 @@ def inventory(jar):
                     enum_names.append(field)
                 if descriptor in TYPES and flags & 0x19 == 0x19 and value is not None:
                     kind = TYPES[descriptor]
-                    # Match number_literal's exact range before serializing to JSON.
+                    # Carry all 64 bits through JSON to the probe generator. Never
+                    # round-trip a wide constant through a binary64 number.
                     if kind == 'long' and abs(value) >= 2**53:
-                        rows.append(row)
-                        continue
+                        value = str(value)
                     shared = kind + '\t' + row['name'] in candidates
                     if isinstance(value, float) and not math.isfinite(value):
                         value = 'NaN' if math.isnan(value) else ('-Infinity' if value < 0 else 'Infinity')
@@ -133,10 +133,21 @@ def inventory(jar):
 def supported(rows):
     fields = (dict(row, owner=owner) for row in rows if 'value' in row and not row['shared']
               for owner in row.get('qualifiers', [row['owner']]))
-    return sorted(fields, key=lambda row: ('qualifiers' in row, f'{row["owner"]}#{row["field"]}'))
+    # Append wide values after the existing blocks so adding them does not
+    # change every subsequent byte offset in the generated lookup index.
+    return sorted(fields, key=lambda row: (wide_long(row), 'qualifiers' in row,
+                                           f"{row['owner']}#{row['field']}"))
+
+
+def wide_long(row):
+    return row['type'] == 'long' and isinstance(row['value'], str)
 
 
 def literal(row):
+    if wide_long(row):
+        # The frontend lowers SDK expressions directly. Unlike Java source
+        # number tokens these values never pass through the numeric lexer.
+        return f"{int(row['value'])}n"
     if row['type'] in ('float', 'double') and isinstance(row['value'], str):
         return {'NaN': '0.0/0.0', 'Infinity': '1.0/0.0', '-Infinity': '-1.0/0.0'}[row['value']]
     return json.dumps(row['value'], ensure_ascii=True, allow_nan=False)

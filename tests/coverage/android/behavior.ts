@@ -60,6 +60,15 @@ type Row = {
 function assertion(row: Row, owner: string) {
   const field = `${owner}.${row.field}`;
   if (row.type === "long") {
+    if (typeof row.value === "string") {
+      // javac inlines the actual constant from android.jar. Comparing the
+      // decimal expansion observes every bit, including the sign and low bits.
+      const value = BigInt(row.value);
+      if (BigInt.asIntN(64, value) !== value || String(value) !== row.value) {
+        throw Error(`Invalid SDK long constant ${row.id}`);
+      }
+      return `"${row.value}".equals("" + ${field})`;
+    }
     if (!Number.isSafeInteger(row.value)) {
       throw Error(`Inexact SDK long constant ${row.id}`);
     }
@@ -525,7 +534,7 @@ try {
     failed,
     untested: rows.length - verified - failed,
     scope:
-      "Public primitive (long within the exact numeric range) and String constants and selected class identity, binary name, modifiers and null instance checks. Enum probes exercise the pinned jar’s names, ordinals, values() and valueOf(String). No Android device behavior is inferred.",
+      "Public primitive (wide long values checked by decimal expansion) and String constants and selected class identity, binary name, modifiers and null instance checks. Enum probes exercise the pinned jar’s names, ordinals, values() and valueOf(String). No Android device behavior is inferred.",
     executors: ["zx", "portable", "native"],
     reference: version,
     probes,

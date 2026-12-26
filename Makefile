@@ -165,7 +165,7 @@ ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host
 
 # The DOM host shares these display-independent parsers with the UI runner.
 ZX_DOM_CSS := src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c $(CSS_MOTION_SRCS) $(CSS_NUMERIC_SRCS)
-CLI_RUNNER_INPUTS := $(ZX_RUN_SRCS) $(RUNNER_FIXED_HEADERS) $(HTML_DOCUMENT_DEPS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
+CLI_RUNNER_INPUTS := modules/host/clib.c $(ZX_RUN_SRCS) $(RUNNER_FIXED_HEADERS) $(HTML_DOCUMENT_DEPS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
 # Explicit native-loop mode reuses the optional guest compiler. Portable hosts
 # do not build, link or load LLVM. llvm-config is needed only for this target.
 LLVM_CONFIG ?= llvm-config-19
@@ -197,7 +197,7 @@ $(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS)) | $(BUI
 	trap 'rm -f "$$output"' EXIT; \
 	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler/runner" "$$output" $(CC) \
 	  -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread $(shell pkg-config --cflags libxml-2.0) \
-	  -- $(ZX_RUN_SRCS) $(ZX_POSIX_HOST) \
+	  -DZX_DIRECT_CLIB -- modules/host/clib.c $(ZX_RUN_SRCS) $(ZX_POSIX_HOST) \
 	  --link -Wl,--export-dynamic -s -lm -ldl -pthread; \
 	chmod u+x "$$output"; mv -f "$$output" "$@"
 

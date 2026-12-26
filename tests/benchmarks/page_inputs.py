@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import platform
 import subprocess
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMON = ('src', 'zx-runtime/src', 'zx-runtime/modules', 'zx-runner/src', 'zx-runtime/portable.mk',
@@ -57,20 +58,40 @@ def raise_error(error):
     raise error
 
 
+def linked_inputs(project, root=ROOT):
+    links = root / project / 'ziran.local.toml'
+    if not links.is_file():
+        return
+    for key, location in tomllib.loads(links.read_text()).get('links', {}).items():
+        namespace, name = key.split('/', 1)
+        if namespace not in ('waozi', 'ziran') or not name or '/' in name or name in ('.', '..'):
+            raise ValueError('Unexpected linked package: ' + key)
+        expected = ('modules/' if namespace == 'ziran' else '../waozi/') + name
+        if (links.parent / location).resolve(strict=True) != (root / expected).resolve(strict=True):
+            raise ValueError('Link outside the canonical checkout: ' + key)
+        yield expected
+
+
 def snapshot(suite, target):
     roots = [*COMMON, *EXTRA[suite], *('modules/' + name for name in MODULES)]
     if suite not in ('zx01', 'shovey'):
         roots.append('tests/benchmarks/' + suite)
+    if suite == 'gui':
+        for project in EXTRA[suite]:
+            if project.startswith('../waozi/'):
+                roots.extend(linked_inputs(project))
     if suite == 'love':
         if target == 'android':
             roots.append('android')
         elif target == 'wine':
-            roots.append('../waozi/shovey/scripts/windows.py')
+            roots.extend(('../waozi/shovey/scripts/windows.py',
+                          '../waozi/shovey/packaging/windows/compiler.json',
+                          '../waozi/shovey/packaging/windows/dependencies.json'))
         elif target not in ('linux', 'web'):
             raise ValueError('Specify a LÖVE target: linux, android, web or wine')
     elif target:
         raise ValueError('Only LÖVE needs an explicit target')
-    paths = {p for root in roots for p in files(ROOT / root)}
+    paths = {p for root in set(roots) for p in files(ROOT / root)}
     hashes = {str(p.relative_to(ROOT)): digest(p) for p in sorted(paths)}
     revisions = {name: subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT / name,
                                                text=True).strip()

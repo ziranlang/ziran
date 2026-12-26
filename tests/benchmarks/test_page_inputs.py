@@ -1,13 +1,31 @@
 """Check capture rejection without running a timing suite."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
-from page_inputs import changes
+from page_inputs import changes, linked_inputs
 
 
 class InputChecks(unittest.TestCase):
     def setUp(self):
         self.before = dict(suite='love', target='linux', host='omega',
                            files={'app': 'a', 'sdk': 'b', 'harness': 'c'})
+
+    def test_resolve_app_links(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory) / 'ziran'
+            app = Path(directory) / 'waozi/diary'
+            app.mkdir(parents=True)
+            (root / 'modules/ui').mkdir(parents=True)
+            (app.parent / 'entity').mkdir()
+            links = app / 'ziran.local.toml'
+            links.write_text('[links]\n"waozi/entity" = "../entity"\n'
+                             f'"ziran/ui" = "{root}/modules/ui"\n')
+            self.assertEqual(list(linked_inputs('../waozi/diary', root)),
+                             ['../waozi/entity', 'modules/ui'])
+            links.write_text('[links]\n"ziran/ui" = "../entity"\n')
+            with self.assertRaisesRegex(ValueError, 'outside the canonical checkout'):
+                list(linked_inputs('../waozi/diary', root))
 
     def test_only_input_bytes_matter_on_same_host(self):
         after = dict(self.before, revisions={'root': 'another commit'}, load=[1, 2, 3])

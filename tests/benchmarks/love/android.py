@@ -112,7 +112,7 @@ def prepare(folder, source, archive, args):
                'system': 'Android ' + device.prop('ro.build.version.release')}
     zx = folder / 'zx.apk'
     env = dict(os.environ, ZIRAN_ANDROID_PACKAGE=APPS['zx'][0], ZIRAN_ANDROID_ABIS=abi,
-               ZIRAN_ANDROID_APK=str(zx), ZIRAN_ANDROID_BUILD=str(folder / 'build'))
+               ZIRAN_ANDROID_APK=str(zx))
     subprocess.run(['sh', 'android/build.sh', 'build', source], cwd=HERE.parents[2],
                    env=env, check=True, timeout=1800)
     love = stock(folder, archive, abi)

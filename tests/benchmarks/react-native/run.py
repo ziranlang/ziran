@@ -2,6 +2,7 @@
 """Build and compare two verified Android grids on one development device."""
 
 import argparse
+from contextlib import ExitStack
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -28,7 +29,8 @@ PATTERNS = [
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def adb(*args):
@@ -37,11 +39,17 @@ def adb(*args):
     ).strip()
 
 
+def uninstall(package):
+    if "Success" not in adb("uninstall", package).splitlines():
+        raise RuntimeError("Uninstall failed for " + package)
+    if "package:" + package in adb("shell", "pm", "list", "packages", "-u", package).splitlines():
+        raise RuntimeError("Benchmark data remains for " + package)
+
+
 def measure(folder):
     names = ["react", "zx", "react.probe", "zx.probe"]
-    if adb("shell", "pm", "list", "packages", PACKAGE):
-        raise ValueError("A benchmark package is already installed")
-    installed = []
+    if adb("shell", "pm", "list", "packages", "-u", PACKAGE):
+        raise ValueError("A benchmark package or its data already exists")
     rows = [
         dict(
             group=group,
@@ -52,11 +60,11 @@ def measure(folder):
         )
         for group, name, cells in PATTERNS
     ]
-    try:
+    with ExitStack() as installed:
         for name in names:
             if "Success" not in adb("install", "-t", folder / (name + ".apk")):
                 raise RuntimeError("Install failed for " + name)
-            installed.append(name)
+            installed.callback(uninstall, PACKAGE + name)
         for pair in range(4):
             for runtime in ("react", "zx") if pair % 2 == 0 else ("zx", "react"):
                 print(f"Pair {pair + 1}/4 {runtime}", flush=True)
@@ -81,9 +89,6 @@ def measure(folder):
                     raise ValueError("Incomplete samples")
                 for index, row in enumerate(rows):
                     row[runtime].append({"ms": times[index * 5 : index * 5 + 5]})
-    finally:
-        for name in reversed(installed):
-            adb("uninstall", PACKAGE + name)
     return rows
 
 

@@ -23,12 +23,12 @@ def main():
         evidence = {key: value for key, value in report.items() if key != 'benchmark'}
         args.report.write_text(json.dumps(evidence, separators=(',', ':')) + '\n')
     rows = report.pop('results')
-    report['calls'] = sum(len(row.get('arguments', [])) for row in rows)
+    report['cases'] = sum(len(row.get('arguments', [])) for row in rows)
     report['host'] = platform.platform()
     report['metric'] = 'Launch to exit including stdout, one warmup then nine rotating rounds'
     output = HERE / 'android-ndk.json'
     output.write_text(json.dumps(report, indent=2) + '\n')
-    print(report['calls'], 'calls, median ns', report['benchmark']['median_ns'])
+    print(report['cases'], 'cases, median ns', report['benchmark']['median_ns'])
 
 
 if __name__ == '__main__':

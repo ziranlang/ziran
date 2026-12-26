@@ -66,3 +66,20 @@ The profiles cover launch through window closure after the first nonblank frame.
 The main comparison replays the captured Workbook set against all 1,637 guest functions because the embedded loader decodes eagerly. No guest execution count is available. Both code sets are resident together in the probe. Live concurrent PSS comes separately from the phase 01 ledger. The toolbar leads this workload at 20,660 bytes before padding, followed by layout at 19,248, JavaScript parent handling at 18,748, grid cells at 18,592 and formula references at 12,532.
 
 `results/overlap/baseline.json` reconciles both image digests, page size, aligned count and accepted idle rollups against the phase 01 mapping sums plus recorded residuals. Three accepted runs per launch order gave median combined PSS of 281,025 KiB for AB and 285,022 KiB for BA. Their ranges were 3,904 and 2,360 KiB. All six have common file backing for libspreadsheet, libgoffice and graphics libraries. Preserve those mappings. The main full sweep's 868 KiB potential is smaller than either observed range. Stop this cross-image route for these workloads. The second pair offers about one page even with every body decoded. Neither estimate justifies a new sharing service. Heap and anonymous mappings dominate the ledger, but it cannot establish how much is document data.
+
+## Compact instruction views across images
+
+Run `sh tests/benchmarks/applications/shared-module-memory/shape.sh` from the SDK with the same runtime archive and app images. Add `-fsanitize=address,undefined -fno-sanitize-recover=all` to instrument the probe and included reader. [Recorded inputs and results](results/overlap/shape.txt) include the image hashes. The Workbook pair matches the earlier phase 02 inputs.
+
+The checked reader supplies finalized bodies. Sort by length and every opcode/count pair, breaking ties by local function index. Pair once per occurrence. Two native-endian 32-bit words store the low 16 bits of opcode with count in the upper half, then an offset into private operands. Skip bodies with fields too large. Independently check both streams before sealing the anonymous file. Only those descriptor words and zero page padding enter the file. No module names, user data, literals, signatures, call targets or other operands cross views. A shape match gives no authority to reuse another function or its bindings.
+
+Two read-only mappings at different addresses survive descriptor close. The probe checks every reconstructed instruction and operand against its own decoder, rejects out-of-range slices and verifies both mappings are resident. Linux smaps must charge twice the mapped size in RSS and once in PSS. This is one process with two checked images. It retains both originals as test oracles. CPU includes image hashing, sorting, packing and comparison, excluding decode and smaps. There is no execution through the view or peer exchange.
+
+| Workbook paired with | Sweep | Pairs | Different operands | Alias PSS KiB | Modeled saving B |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Werkzeug Workbook | Init | 55 | 55 | 24 | 16,120 |
+| Werkzeug Workbook | All | 1,263 | 1,084 | 508 | 505,176 |
+| Werkzeug Calculator | Init | 9 | 9 | 4 | −1,416 |
+| Werkzeug Calculator | All | 491 | 378 | 260 | 261,784 |
+
+Compare two densely packed private views at 8 bytes per instruction each against one page-rounded group plus two 4-byte starts per pair. Existing private function lengths and operand words cancel. This isolates sharing from removing native pointers. It excludes search scratch, mapping handles, deployment and discovery. Both full sweeps are optimistic for a lazy workload. Even the larger modeled gain is below the earlier 2,360 KiB Workbook idle range. Calculator lacks its own noise baseline. Keep this as a representation test only. No production dispatch, wire change, or exchange service is justified by these measurements.

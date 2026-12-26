@@ -29,6 +29,15 @@ CASES = {
         ('imported.csvText()', 'alpha,2,4\n"café,😀",,3'),
         ('imported.free()', None),
     ],
+    'pdf/client': [
+        ('source = fixture("pdf-inputs.ts", "pdfInput")', None),
+        ('page = m.readPage(source, 0, 120)', None),
+        ('page.count', 2), ('page.width', 120), ('page.height', 80),
+        ('page.text', 'First'), ('page.image.mime', 'image/png'),
+        ('fields = m.readObject(source, 1, "Catalog", 0)', None),
+        ('fields[0].key', 'Type'), ('fields[0].value', 'Catalog'),
+        ('is_undefined(m.readPage(source, 2, 120))', True),
+    ],
     'pdf/pdf': [
         ('inputs = fixture("print-inputs.ts", "printInputs")', None),
         ('page = m.previewBookSide(inputs.pages, inputs.font, inputs.layout)', None),
@@ -97,6 +106,7 @@ CASES = {
 }
 FIXTURES = {
     'gnumeric/document': ['examples/module-libraries/document-inputs.ts'],
+    'pdf/client': ['examples/module-libraries/pdf-inputs.ts', 'examples/module-libraries/fixtures/reader.pdf'],
     'pdf/pdf': ['examples/module-libraries/print-inputs.ts', 'modules/paint/assets/LiberationMono-Regular.ttf', 'examples/account-forms/flower.png'],
     'print/print': ['examples/module-libraries/print-inputs.ts', 'modules/paint/assets/LiberationMono-Regular.ttf', 'examples/account-forms/flower.png'],
     'kanban/cli': ['examples/module-libraries/scratch-inputs.ts'],
@@ -105,6 +115,7 @@ FIXTURES = {
 
 UNEXERCISED = {
     'tasks/tasks': 'Checks the documented unavailable result in the standalone runner. Spawning, waiting for and stopping a child image require an embedding that supplies the task service.',
+    'pdf/client': 'Reads a packaged two-page PDF, checks the first page and catalog, and rejects an out-of-range page.',
     'pdf/pdf': 'Previews an illustrated sheet as a PNG resource and rejects empty preview and export requests. Does not save a completed PDF.',
     'print/print': 'Renders a PNG preview and rejects an empty layout. Does not submit a job to a physical printer.',
 }

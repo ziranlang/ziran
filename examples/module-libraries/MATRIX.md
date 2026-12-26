@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-282 example entries / 314 manifest library entries outside the Python compatibility inventory.
+283 example entries / 315 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -209,6 +209,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/oqs:keys` | [oqs/keys.c](../../modules/oqs/keys.c) | P | P | P | P | P | P |
 | `ziran/paint:paint` | [paint/paint.ts](../../modules/paint/paint.ts) | P | P | P | P | P | P |
 | `ziran/pdf:pdf` | [pdf/pdf.ts](../../modules/pdf/pdf.ts) | P | P | P | P | P | P |
+| `ziran/pdf:client` | [pdf/client.c](../../modules/pdf/client.c) | P | P | P | P | P | P |
 | `ziran/place:place` | [place/place.ts](../../modules/place/place.ts) | P | P | P | P | P | P |
 | `ziran/print:booklet` | [print/booklet.ts](../../modules/print/booklet.ts) | P | P | P | P | P | P |
 | `ziran/print:print` | [print/print.ts](../../modules/print/print.ts) | P | P | P | P | P | P |
@@ -321,6 +322,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 282}; ts {'passed': 282}; js {'passed': 282}; lua {'passed': 282}; c99 {'passed': 282}; java {'passed': 282}.
+Per frontend: python {'passed': 283}; ts {'passed': 283}; js {'passed': 283}; lua {'passed': 283}; c99 {'passed': 283}; java {'passed': 283}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

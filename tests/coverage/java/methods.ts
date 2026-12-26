@@ -39,6 +39,8 @@ import { factories } from "./factories.ts";
 import { tableModels } from "./tableModels.ts";
 import { swingActions } from "./swingActions.ts";
 import { synchronizers } from "./synchronizers.ts";
+import { futures } from "./futures.ts";
+import { mathCalls } from "./mathCalls.ts";
 import type { Case } from "./cases.ts";
 
 // A fresh JVM and ZX program per call. Keep the API under test explicit,
@@ -466,5 +468,7 @@ methods.push(
   ...tableModels,
   ...swingActions,
   ...synchronizers,
+  ...futures,
+  ...mathCalls,
   ...splitting
 );

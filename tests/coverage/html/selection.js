@@ -279,6 +279,63 @@ export function main() {
       document.caretPositionFromPoint(wrapped.x + 1, wrapped.y + 8).offset
     ].join("|")
   );
+  function fragments(object) {
+    const rects = object.getClientRects(),
+      parts = [];
+    for (let index = 0; index < rects.length; index++) {
+      const part = rects[index];
+      parts.push(
+        [
+          Math.round(part.left),
+          Math.round(part.top),
+          Math.round(part.width),
+          Math.round(part.height)
+        ].join(",")
+      );
+    }
+    print(parts.join("|"));
+  }
+  host.style.width = "65px";
+  host.innerHTML = "<span>Wi Wi Wi Wi Wi</span>";
+  const inline = host.firstChild;
+  fragments(inline);
+  r.selectNode(inline);
+  fragments(r);
+  r.selectNodeContents(inline);
+  fragments(r);
+  host.style.width = "200px";
+  host.textContent = "ab אבג cd";
+  for (const direction of ["ltr", "rtl"]) {
+    host.dir = direction;
+    r.selectNodeContents(host.firstChild);
+    fragments(r);
+    const visualRuns = r.getClientRects();
+    for (let index = 0; index < visualRuns.length; index++) {
+      const run = visualRuns[index];
+      print(
+        [
+          document.caretPositionFromPoint(run.left + 1, run.top + 8).offset,
+          document.caretPositionFromPoint(run.right - 1, run.top + 8).offset
+        ].join("|")
+      );
+    }
+    r.setStart(host.firstChild, direction === "ltr" ? 3 : 2);
+    r.collapse(true);
+    fragments(r);
+    r.setStart(host.firstChild, 3);
+    r.setEnd(host.firstChild, 5);
+    fragments(r);
+    const hebrew = r.getBoundingClientRect();
+    print(
+      [
+        document.caretPositionFromPoint(hebrew.left + 1, hebrew.top + 8).offset,
+        document.caretPositionFromPoint(hebrew.right - 1, hebrew.top + 8).offset
+      ].join("|")
+    );
+    r.setStart(host.firstChild, 1);
+    r.setEnd(host.firstChild, 8);
+    fragments(r);
+  }
   host.remove();
   r.selectNodeContents(runText);
   print([r.getClientRects().length, r.getBoundingClientRect().height].join("|"));

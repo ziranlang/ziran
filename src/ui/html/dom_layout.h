@@ -280,6 +280,8 @@ static void text_stop(size_t offset, double x) {
   page.stops[page.stop_count++] = (struct TextStop){offset, x};
 }
 
+#include "dom_bidi.h"
+
 /* Keep one box per line of a Text node. Its stops move with that box through
  * baseline alignment, centering, scrolling and ancestor placement. */
 static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
@@ -298,7 +300,7 @@ static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
   double blank_width = advance_text(cr, " ");
   flow->wraps = style_is(r, node, "text-wrap-mode", "wrap");
   const char *at = text->html.data, *end = at + text->html.data_length;
-  size_t offset = 0, slot = SIZE_MAX;
+  size_t offset = 0, slot = SIZE_MAX, first_box = page.box_count;
   while (at < end) {
     if (*at == '\n' && lines) {
       in_line(r, flow, 0, up, down, 0);
@@ -372,6 +374,9 @@ static void flow_text(ZxRuntime *r, Node *text, Node *node, Flow *flow) {
   }
   raster.destroy(cr);
   flow->wraps = wraps;
+  if (first_box < page.box_count) {
+    text_runs(r, node, text, first_box);
+  }
 }
 
 /* Remembers a box that its container places after everything else. */
@@ -775,6 +780,7 @@ static size_t lay_out(ZxRuntime *r, Node *node, double x, double y, double avail
   char display[CSS_VALUE], align[CSS_VALUE];
   display_of(r, node, display);
   style_value(r, node, "text-align", align);
+  int rtl = text_rtl(r, node);
   double around = edges(&box, 0);
   Flow flow = {.x = box.x + box.border[LEFT] + box.padding[LEFT],
                .y = box.y + box.border[TOP] + box.padding[TOP],
@@ -782,9 +788,11 @@ static size_t lay_out(ZxRuntime *r, Node *node, double x, double y, double avail
                .height = isfinite(auto_height) ? auto_height - around : NAN,
                .wraps = 1,
                .first = page.box_count,
-               .align = token_in("center -webkit-center -internal-center", align) ? 1
-                        : token_in("right end", align)                            ? 2
-                                                                                  : 0};
+               .align =
+                   token_in("center -webkit-center -internal-center", align) ? 1
+                   : (!strcmp(align, "right") || !strcmp(align, rtl ? "start" : "end"))
+                       ? 2
+                       : 0};
   int root = shrinks || !token_in("block list-item", display) ||
              element_in(node, "html") || !style_is(r, node, "overflow-x", "visible");
   flow.open = !root && !box.border[TOP] && !box.padding[TOP];

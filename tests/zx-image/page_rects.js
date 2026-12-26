@@ -155,6 +155,34 @@ export function main() {
     document.caretPositionFromPoint(edge.left + 1, edge.top + 8).offset,
     Math.round(edge.width)
   );
+  sample.style.cssText =
+    "position:absolute;left:20px;top:30px;font:20px/28px Arial;width:65px;text-align:center";
+  sample.innerHTML = "<span>Wi Wi Wi Wi Wi</span>";
+  const span = sample.firstChild;
+  range.selectNode(span);
+  const union = span.getBoundingClientRect();
+  show(
+    span.getClientRects().length,
+    range.getClientRects().length,
+    Math.round(union.x),
+    Math.round(union.y),
+    Math.round(union.width),
+    Math.round(union.height)
+  );
+  sample.style.cssText =
+    "position:absolute;left:20px;top:30px;font:20px/28px Arial;width:200px;direction:rtl";
+  sample.textContent = "אבג";
+  range.selectNodeContents(sample.firstChild);
+  const rtl = range.getBoundingClientRect();
+  show(
+    Math.round(rtl.left),
+    Math.round(rtl.right),
+    document.caretPositionFromPoint(rtl.left + 1, rtl.top + 8).offset,
+    document.caretPositionFromPoint(rtl.right - 1, rtl.top + 8).offset
+  );
+  range.setStart(sample.firstChild, 1);
+  range.collapse(true);
+  show(Math.round(range.getBoundingClientRect().left));
   sample.style.display = "none";
   show(range.getClientRects().length, range.getBoundingClientRect().width);
 }

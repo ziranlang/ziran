@@ -1,3 +1,4 @@
+import { documentCases } from "./document.ts";
 import { web } from "./web.ts";
 import { intrinsics } from "./intrinsics.ts";
 import { symbols } from "./symbols.ts";
@@ -17,6 +18,7 @@ export function suite() {
   syntax(probes);
   dom(probes);
   web(probes);
+  documentCases(probes);
   symbols(probes);
   intrinsics(probes);
   promises(probes);

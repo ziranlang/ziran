@@ -14,3 +14,11 @@ compare later diagnostics, verify emitted code or establish runtime API support.
 A compiler crash, timeout, unexpected acceptance or different first error fails
 the file. A broken reference project or inventory mismatch stops measurement.
 The suite records the expected and observed outcomes for each checked file.
+
+Document examples run the JavaScript emitted by the pinned checker in a fresh
+Chromium iframe for each case. The only injected module supplies `print`, using
+the same string conversion and line collection as the Node reference. The ZX
+interpreter and native hosts use the HTML provider. The portable host runs the
+compiled image with the browser document attached. All three outputs must agree
+with the independent reference. These cases measure the tested DOM operations,
+not layout, painting or visual equivalence.

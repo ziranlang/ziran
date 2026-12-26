@@ -176,7 +176,7 @@ export function prepareOracle(directory: string, probes: Probes, command: Comman
     const results = {};
     globalThis.Fragment = props => props;
     globalThis.createElement = (tag, props, ...children) => ({tag, props, children});
-    for (const id of ${JSON.stringify(probes.programs.map(({ id }) => id))}) {
+    for (const id of ${JSON.stringify(probes.programs.filter((p) => !p.browser).map(({ id }) => id))}) {
       globalThis.coverageLines = [];
       const fixture = await import("./oracle/" + id + ".js");
       await fixture.main();
@@ -199,6 +199,19 @@ export function oracle(
     throw Error(`Reference runtime failed: ${run.stderr}`);
   }
   const results: Record<string, string> = JSON.parse(run.stdout);
+  const browser = probes.programs.filter((p) => p.browser).map((p) => p.id);
+  if (browser.length) {
+    fs.writeFileSync(path.join(directory, "browser.json"), JSON.stringify(browser));
+    const page = command(
+      process.execPath,
+      [path.join(import.meta.dirname, "browser.ts")],
+      directory
+    );
+    if (!page.ok) {
+      throw Error(`Browser reference failed: ${page.stderr}`);
+    }
+    Object.assign(results, JSON.parse(page.stdout));
+  }
   for (const { id, expected } of probes.programs) {
     if (
       typeof results[id] !== "string" ||

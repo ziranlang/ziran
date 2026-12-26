@@ -5,6 +5,7 @@ export type Program = {
   feature: string;
   source: string;
   expected?: string;
+  browser?: boolean;
   dependency?: string;
   tsx?: boolean;
 };

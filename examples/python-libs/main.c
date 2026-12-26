@@ -6,14 +6,14 @@ static Value add(double a, double b) {
   return zx(a + b);
 }
 
-static Value _callback_76_0(Value context, Value arguments) {
+static Value _callback_83_0(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value key = zx_get(arguments, 0);
   return key;
 }
 
-static Value _callback_76_1(Value context, Value arguments) {
+static Value _callback_83_1(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value stored = zx_get(arguments, 0);
@@ -21,28 +21,28 @@ static Value _callback_76_1(Value context, Value arguments) {
   return zx_bool(zx_equal(stored, query));
 }
 
-static Value _callback_76_2(Value context, Value arguments) {
+static Value _callback_83_2(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value value = zx_get(arguments, 0);
   return zx("value");
 }
 
-static Value _callback_76_3(Value context, Value arguments) {
+static Value _callback_83_3(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value value = zx_get(arguments, 0);
   return value;
 }
 
-static Value _callback_76_4(Value context, Value arguments) {
+static Value _callback_83_4(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value source = zx_get(arguments, 0);
   return source;
 }
 
-static Value _callback_76_5(Value context, Value arguments) {
+static Value _callback_83_5(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value source = zx_get(arguments, 0);
@@ -524,18 +524,6 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_method(zx_call(zx_import("ziran/python-difflib/difflib",
-                                              "SequenceMatcher"),
-                                    zx_null(), "abcd", "abXY"),
-                            "ratio"),
-                  0.5)) {
-      zxv_print(zx("FAIL difflib: assertion"));
-      return 1;
-    };
-    zxv_print(zx("PASS difflib -> modules/python-difflib/difflib.c"));
-  }
-
-  {
     if (!zx_equal(zx_get(zx_call(zx_import("ziran/python-string/formatter",
                                            "formatter_field_name_split"),
                                  "user.name"),
@@ -628,25 +616,6 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_method(zx_call(zx_import("ziran/python-collections/collections",
-                                              "Counter"),
-                                    "banana"),
-                            "total"),
-                  6)) {
-      zxv_print(zx("FAIL _collections: assertion"));
-      return 1;
-    };
-    Value q = zx_call(zx_import("ziran/python-collections/collections", "deque"),
-                      zx_list(1, 2), 2);
-    zx_method(q, "append", 3);
-    if (!zx_equal(zx_method(q, "popleft"), 2)) {
-      zxv_print(zx("FAIL _collections: assertion"));
-      return 1;
-    };
-    zxv_print(zx("PASS _collections -> modules/python-collections/collections.c"));
-  }
-
-  {
     Value rows =
         zx_call(zx_import("ziran/python-csv/csv", "reader"), zx_list("alpha,\"b,c\""));
     if (!zx_equal(zx_get(zx_get(zx_method(rows, "next"), "value"), 1), "b,c")) {
@@ -695,23 +664,6 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_call(zx_import("ziran/python-itertools/operator", "mul"), 6, 7),
-                  42)) {
-      zxv_print(zx("FAIL _operator: assertion"));
-      return 1;
-    };
-    if (!zx_equal(
-            zx_call(
-                zx_call(zx_import("ziran/python-itertools/operator", "itemgetter"), 1),
-                zx_list(3, 7)),
-            7)) {
-      zxv_print(zx("FAIL _operator: assertion"));
-      return 1;
-    };
-    zxv_print(zx("PASS _operator -> modules/python-itertools/operator.c"));
-  }
-
-  {
     if (!zx_equal(
             zx_method(zx_call(zx_import("ziran/python-datetime/datetime", "datetime"),
                               2026, 12, 14, 15, 0, 0),
@@ -756,23 +708,6 @@ int main(void) {
       return 1;
     };
     zxv_print(zx("PASS _struct -> modules/python-struct/struct.c"));
-  }
-
-  {
-    if (!zx_equal(zx_call(zx_import("ziran/python-itertools/operator", "mul"), 6, 7),
-                  42)) {
-      zxv_print(zx("FAIL operator: assertion"));
-      return 1;
-    };
-    if (!zx_equal(
-            zx_call(
-                zx_call(zx_import("ziran/python-itertools/operator", "itemgetter"), 1),
-                zx_list(3, 7)),
-            7)) {
-      zxv_print(zx("FAIL operator: assertion"));
-      return 1;
-    };
-    zxv_print(zx("PASS operator -> modules/python-itertools/operator.c"));
   }
 
   {
@@ -892,25 +827,6 @@ int main(void) {
   }
 
   {
-    if (!zx_equal(zx_method(zx_call(zx_import("ziran/python-collections/collections",
-                                              "Counter"),
-                                    "banana"),
-                            "total"),
-                  6)) {
-      zxv_print(zx("FAIL collections: assertion"));
-      return 1;
-    };
-    Value q = zx_call(zx_import("ziran/python-collections/collections", "deque"),
-                      zx_list(1, 2), 2);
-    zx_method(q, "append", 3);
-    if (!zx_equal(zx_method(q, "popleft"), 2)) {
-      zxv_print(zx("FAIL collections: assertion"));
-      return 1;
-    };
-    zxv_print(zx("PASS collections -> modules/python-collections/collections.c"));
-  }
-
-  {
     Value h = zx_list(4, 1, 3);
     zx_call(zx_import("ziran/python-collections/heapq", "heapify"), h);
     if (!zx_equal(zx_call(zx_import("ziran/python-collections/heapq", "heappop"), h),
@@ -952,6 +868,153 @@ int main(void) {
       return 1;
     };
     zxv_print(zx("PASS datetime -> modules/python-datetime/datetime.c"));
+  }
+
+  {
+    if (!zx_equal(zx_method(zx_method(zx_get(zx_import("ziran/python-datetime/datetime",
+                                                       "_dateutil"),
+                                             "parser"),
+                                      "isoparse", "2024-02-29T23:45:00Z"),
+                            "isoformat"),
+                  "2024-02-29T23:45:00+00:00")) {
+      zxv_print(zx("FAIL dateutil: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS dateutil -> modules/python-datetime/datetime.c"));
+  }
+
+  {
+    Value start =
+        zx_call(zx_import("ziran/python-datetime/datetime", "date"), 2024, 1, 31);
+    Value delta =
+        zx_method(zx_get(zx_import("ziran/python-datetime/datetime", "_dateutil"),
+                         "relativedelta"),
+                  "relativedelta", zx_props("$keywords", zx_props("months", 1)));
+    if (!zx_equal(zx_method(zx_method(start, "__add__", delta), "isoformat"),
+                  "2024-02-29")) {
+      zxv_print(zx("FAIL dateutil.relativedelta: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS dateutil.relativedelta -> modules/python-datetime/datetime.c"));
+  }
+
+  {
+    if (!zx_equal(zx_method(zx_method(zx_get(zx_import("ziran/python-datetime/datetime",
+                                                       "_dateutil"),
+                                             "parser"),
+                                      "parse", "2000-02-29"),
+                            "weekday"),
+                  1)) {
+      zxv_print(zx("FAIL dateutil.parser: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(zx_method(zx_get(zx_import("ziran/python-datetime/datetime",
+                                                       "_dateutil"),
+                                             "parser"),
+                                      "isoparse", "2024-01-01T00:00:00+05:30"),
+                            "isoformat"),
+                  "2024-01-01T00:00:00+05:30")) {
+      zxv_print(zx("FAIL dateutil.parser: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS dateutil.parser -> modules/python-datetime/datetime.c"));
+  }
+
+  {
+    if (!zx_equal(zx_method(zx_method(zx_get(zx_import("ziran/python-datetime/datetime",
+                                                       "_dateutil"),
+                                             "easter"),
+                                      "easter", 2024),
+                            "isoformat"),
+                  "2024-03-31")) {
+      zxv_print(zx("FAIL dateutil.easter: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_method(
+                zx_method(
+                    zx_get(zx_import("ziran/python-datetime/datetime", "_dateutil"),
+                           "easter"),
+                    "easter", 2024,
+                    zx_get(
+                        zx_get(zx_import("ziran/python-datetime/datetime", "_dateutil"),
+                               "easter"),
+                        "EASTER_ORTHODOX")),
+                "isoformat"),
+            "2024-05-05")) {
+      zxv_print(zx("FAIL dateutil.easter: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS dateutil.easter -> modules/python-datetime/datetime.c"));
+  }
+
+  {
+    if (!zx_equal(
+            zx_method(
+                zx_method(zx_method(zx_get(zx_import("ziran/python-datetime/datetime",
+                                                     "_dateutil"),
+                                           "tz"),
+                                    "tzoffset", "NPT", 20700),
+                          "utcoffset", zx_null()),
+                "total_seconds"),
+            20700)) {
+      zxv_print(zx("FAIL dateutil.tz: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(zx_method(zx_get(zx_import("ziran/python-datetime/datetime",
+                                                       "_dateutil"),
+                                             "tz"),
+                                      "tzutc"),
+                            "tzname", zx_null()),
+                  "UTC")) {
+      zxv_print(zx("FAIL dateutil.tz: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS dateutil.tz -> modules/python-datetime/datetime.c"));
+  }
+
+  {
+    if (!zx_equal(
+            zx_method(zx_method(zx_method(zx_import("ziran/python-datetime/datetime",
+                                                    "_pendulum"),
+                                          "date", 2024, 1, 31),
+                                "add", 0, 1),
+                      "to_date_string"),
+            "2024-02-29")) {
+      zxv_print(zx("FAIL pendulum: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_method(zx_method(zx_method(zx_import("ziran/python-datetime/datetime",
+                                                    "_pendulum"),
+                                          "date", 2100, 2, 1),
+                                "end_of", "month"),
+                      "format", "YYYYMMDD"),
+            "21000228")) {
+      zxv_print(zx("FAIL pendulum: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS pendulum -> modules/python-datetime/datetime.c"));
+  }
+
+  {
+    if (!zx_equal(
+            zx_get(zx_call(zx_import("ziran/python-datetime/zoneinfo", "ZoneInfo"),
+                           "Asia/Kathmandu"),
+                   "key"),
+            "Asia/Kathmandu")) {
+      zxv_print(zx("FAIL zoneinfo: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_get(
+                zx_call(zx_import("ziran/python-datetime/zoneinfo", "ZoneInfo"), "UTC"),
+                "key"),
+            "UTC")) {
+      zxv_print(zx("FAIL zoneinfo: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS zoneinfo -> modules/python-datetime/zoneinfo.c"));
   }
 
   {
@@ -1403,6 +1466,90 @@ int main(void) {
   }
 
   {
+    if (!zx_equal(zx_method(zx_call(zx_import("ziran/python-collections/collections",
+                                              "Counter"),
+                                    "banana"),
+                            "total"),
+                  6)) {
+      zxv_print(zx("FAIL collections: assertion"));
+      return 1;
+    };
+    Value q = zx_call(zx_import("ziran/python-collections/collections", "deque"),
+                      zx_list(1, 2), 2);
+    zx_method(q, "append", 3);
+    if (!zx_equal(zx_method(q, "popleft"), 2)) {
+      zxv_print(zx("FAIL collections: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS collections -> modules/python-collections/collections.c"));
+  }
+
+  {
+    if (!zx_equal(zx_method(zx_call(zx_import("ziran/python-collections/collections",
+                                              "Counter"),
+                                    "banana"),
+                            "total"),
+                  6)) {
+      zxv_print(zx("FAIL _collections: assertion"));
+      return 1;
+    };
+    Value q = zx_call(zx_import("ziran/python-collections/collections", "deque"),
+                      zx_list(1, 2), 2);
+    zx_method(q, "append", 3);
+    if (!zx_equal(zx_method(q, "popleft"), 2)) {
+      zxv_print(zx("FAIL _collections: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS _collections -> modules/python-collections/collections.c"));
+  }
+
+  {
+    if (!zx_equal(zx_call(zx_import("ziran/python-itertools/operator", "mul"), 6, 7),
+                  42)) {
+      zxv_print(zx("FAIL operator: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_call(
+                zx_call(zx_import("ziran/python-itertools/operator", "itemgetter"), 1),
+                zx_list(3, 7)),
+            7)) {
+      zxv_print(zx("FAIL operator: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS operator -> modules/python-itertools/operator.c"));
+  }
+
+  {
+    if (!zx_equal(zx_call(zx_import("ziran/python-itertools/operator", "mul"), 6, 7),
+                  42)) {
+      zxv_print(zx("FAIL _operator: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_call(
+                zx_call(zx_import("ziran/python-itertools/operator", "itemgetter"), 1),
+                zx_list(3, 7)),
+            7)) {
+      zxv_print(zx("FAIL _operator: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS _operator -> modules/python-itertools/operator.c"));
+  }
+
+  {
+    if (!zx_equal(zx_method(zx_call(zx_import("ziran/python-difflib/difflib",
+                                              "SequenceMatcher"),
+                                    zx_null(), "abcd", "abXY"),
+                            "ratio"),
+                  0.5)) {
+      zxv_print(zx("FAIL difflib: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS difflib -> modules/python-difflib/difflib.c"));
+  }
+
+  {
     Value buffer = zx_call(zx_import("ziran/python/buffers", "bytearray"), zx_list(65));
     zx_method(buffer, "append", 66);
     Value view = zx_call(zx_import("ziran/python/buffers", "memoryview"), buffer);
@@ -1534,10 +1681,10 @@ int main(void) {
   {
     Value d = zx_call(
         zx_import("ziran/python/dictionary", "create"),
-        zxv_bind(_callback_76_0, zx_object()), zxv_bind(_callback_76_1, zx_object()),
-        zx_null(), zxv_bind(_callback_76_2, zx_object()),
-        zxv_bind(_callback_76_3, zx_object()), zx_null(),
-        zxv_bind(_callback_76_4, zx_object()), zxv_bind(_callback_76_5, zx_object()));
+        zxv_bind(_callback_83_0, zx_object()), zxv_bind(_callback_83_1, zx_object()),
+        zx_null(), zxv_bind(_callback_83_2, zx_object()),
+        zxv_bind(_callback_83_3, zx_object()), zx_null(),
+        zxv_bind(_callback_83_4, zx_object()), zxv_bind(_callback_83_5, zx_object()));
     zx_method(d, "__setitem__", 7, zx_null());
     if (!zx_equal(zx_method(d, "__len__"), 1)) {
       zxv_print(zx("FAIL builtins.dictionary: assertion"));
@@ -1572,12 +1719,12 @@ int main(void) {
     Value mapping = zx_call(zx_import("ziran/python/dictionary", "mapping"), d);
     Value alias = zx_call(zx_import("ziran/python/dictionary", "adopt"),
                           zx_call(zx_import("ziran/python/dictionary", "create"),
-                                  zxv_bind(_callback_76_0, zx_object()),
-                                  zxv_bind(_callback_76_1, zx_object()), zx_null(),
-                                  zxv_bind(_callback_76_2, zx_object()),
-                                  zxv_bind(_callback_76_3, zx_object()), zx_null(),
-                                  zxv_bind(_callback_76_4, zx_object()),
-                                  zxv_bind(_callback_76_5, zx_object())),
+                                  zxv_bind(_callback_83_0, zx_object()),
+                                  zxv_bind(_callback_83_1, zx_object()), zx_null(),
+                                  zxv_bind(_callback_83_2, zx_object()),
+                                  zxv_bind(_callback_83_3, zx_object()), zx_null(),
+                                  zxv_bind(_callback_83_4, zx_object()),
+                                  zxv_bind(_callback_83_5, zx_object())),
                           mapping);
     zx_method(alias, "__setitem__", 7, 41);
     if (!zx_equal(zx_method(d, "get", 7), 41)) {

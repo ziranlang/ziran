@@ -1,6 +1,6 @@
 # Python-compatible SDK libraries in six languages
 
-These runnable examples exercise **72 Python library imports**, including
+These runnable examples exercise **78 Python library imports**, including
 aliases and submodules, plus the nine builtin support entries. Together they
 reach **66 library entries in 28 SDK packages**. The inventory combines separately resolved aliases and builtins with imports from
 `stdlib_module` in `src/compiler/frontends/python/parser.c` and checked against actual
@@ -62,14 +62,14 @@ source files changed after verification. Edit observable operations in `cases.py
 and rendering in `generate.py` / `aggregate.py`; new import-table or package
 entries require explicit examples rather than silently disappearing.
 
-The descriptor constructor and dictionary adapter entries each have a focused
-six-frontend check. Their rows retain their own input hashes in
-`verification.json`. The six earlier aggregate results cover 72 entries and
-were not rerun for either addition. Current aggregate sources include the new
-entries; those complete programs remain unverified at their current hashes.
+The complete programs exercise all 87 entries. The dateutil and Pendulum
+examples check ISO parsing, month-end clamping, Easter dates, offsets and
+formatting. Python imports each library directly. Other frontends access the
+same namespaces through the datetime SDK entry. For a filtered regeneration,
+add `--aggregate` to update the complete programs too.
+
 The dictionary entry exercises the shared C99 factory with frontend callbacks.
-The `_compat_pickle` and `_opcode_metadata` entries each have their own focused
-six-frontend checks. Their complete CPython 3.13.5 tables and mutation behavior
+The complete CPython 3.13.5 `_compat_pickle` and `_opcode_metadata` tables and mutation behavior
 are compared separately by the reference fixtures.
 CPython dictionary behavior is compared separately by the reference fixtures
 under `tests/coverage/python/programs/dict_*.py`.

@@ -393,6 +393,15 @@ the Ziran capybara. Run `python3 tools/linux-desktop.py --mascot` to refresh
 the ZX runner and `.zx` file association icons. This also reconnects a retired
 bootstrap launcher to the current SDK if its original executable is missing.
 
+For an older SDL executable whose window lacks an icon, verify that both
+`WM_CLASS` fields match its executable name. Run `make build/ziran-sdl-icon`
+with the X11 and GDK 3 development libraries installed. Then run
+`python3 tools/linux-desktop.py --legacy-sdl APP_ID` for that installation.
+This updates a matching `X-Kryon-Installed` launcher and leaves the original
+executable in place. On launch, the helper checks the new process ID and
+class before filling a missing X11 icon. It exits after the match or ten
+seconds. Existing windows keep their current state.
+
 For a UI with a service, requests go to the running process while its window is open. A
 background request to a closed window starts the same installed executable
 without a display. That invocation reserves the same per-revision socket

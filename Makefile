@@ -119,9 +119,11 @@ $(BUILD_DIR)/ziran-icons: src/compiler/tools/icons.c
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra $(shell pkg-config --cflags libpng) -o $@ $< $(shell pkg-config --libs libpng)
 
-$(BUILD_DIR)/ziran-android-crypto: src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c src/compiler/tools/android_crypto/profile.h
+# Only this host utility is self-contained. The NDK builds the target libraries.
+ANDROID_PROFILE_CC = $(if $(and $(filter default,$(origin CC)),$(shell command -v ftlc 2>/dev/null)),ftlc -j 1,$(CC))
+$(BUILD_DIR)/ziran-android-crypto: src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c src/compiler/tools/android_crypto/profile.h Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c
+	$(ANDROID_PROFILE_CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c
 
 CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py $(FRONTEND_MAKEFILES)
 # Keep patterns in the compiler so a new header is visible before the next build.

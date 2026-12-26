@@ -261,6 +261,64 @@ export function main() {}`
     "",
     "BigIntLiteral"
   );
+  reject(
+    "mixed-export-alias",
+    "export type A = {}; type A = {};",
+    "TS2395",
+    "TypeAliasDeclaration"
+  );
+  reject(
+    "duplicate-local-alias",
+    "type A = {}; type A = {};",
+    "TS2300",
+    "TypeAliasDeclaration"
+  );
+  reject(
+    "protected-constructor-value",
+    "class A { constructor() {} } class B { protected constructor() {} } let ctor = A; ctor = B;",
+    "TS2322",
+    "Constructor"
+  );
+  reject(
+    "private-constructor-value",
+    "class A { protected constructor() {} } class B { private constructor() {} } let ctor = A; ctor = B;",
+    "TS2322",
+    "Constructor"
+  );
+  run(
+    "conditional-infer-constraint",
+    "const a: Filter<3> = 3; const b: Filter<'x'> = 'no'; print(a, b);",
+    "3 no",
+    "type Filter<T> = T extends infer U extends number ? U : 'no';",
+    "InferType"
+  );
+  reject(
+    "local-before-export-alias",
+    "type A = {}; export type A = {};",
+    "TS2300",
+    "TypeAliasDeclaration"
+  );
+  run(
+    "implicit-constructor-value",
+    "let ctor = A; ctor = B; print(ctor === B);",
+    "true",
+    "class A {} class B { protected constructor() {} }",
+    "ClassDeclaration"
+  );
+  run(
+    "nested-infer-conditional",
+    "const answer: Test<1> = 0; print(answer);",
+    "0",
+    "type Test<T> = T extends (infer U extends number ? 1 : 0) ? 1 : 0;",
+    "InferType"
+  );
+  run(
+    "nested-private-base",
+    "print(Base.create() instanceof Base);",
+    "true",
+    "class Base { private constructor() {} static create() { class Child extends Base {} return new Child(); } }",
+    "ClassDeclaration"
+  );
   run(
     "optional-method-omitted",
     "const obj = new Box(); print(obj.read?.() ?? 3);",

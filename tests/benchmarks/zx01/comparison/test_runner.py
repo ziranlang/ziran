@@ -52,6 +52,8 @@ class Contract(unittest.TestCase):
             stream.write(path.read_bytes())
         self.assertEqual(run.footprint(path)['gzip_9'], len(target.getvalue()))
         self.assertEqual(gzip.decompress(target.getvalue()), path.read_bytes())
+        with unittest.mock.patch.object(run.gzip, 'GzipFile', side_effect=AssertionError):
+            self.assertEqual(run.footprint(path)['gzip_9'], len(target.getvalue()))
 
     def test_timeout_stops_and_preserves_partial_evidence(self):
         # A timeout must never leave samples eligible for a comparison report.

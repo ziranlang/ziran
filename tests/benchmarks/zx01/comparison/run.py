@@ -38,7 +38,16 @@ def sha(path):
     return digest.hexdigest()
 
 
+_compressed_sizes = {}
+
+
 def footprint(path):
+    # The toolchain and runtime closures share executables and libraries.
+    # Recheck every digest, but compress identical bytes only once per run.
+    digest = sha(path)
+    if digest in _compressed_sizes:
+        return dict(path=str(path), bytes=Path(path).stat().st_size,
+                    gzip_9=_compressed_sizes[digest], sha256=digest)
     # Streaming deterministic gzip, including the gzip header/trailer.
     class Counter:
         count = 0
@@ -53,9 +62,15 @@ def footprint(path):
     target = Counter()
     with gzip.GzipFile(filename='', fileobj=target, mode='wb', compresslevel=9,
                        mtime=0) as zipped, Path(path).open('rb') as source:
-        shutil.copyfileobj(source, zipped, 65536)
+        observed = hashlib.sha256()
+        for chunk in iter(lambda: source.read(65536), b''):
+            observed.update(chunk)
+            zipped.write(chunk)
+    if observed.hexdigest() != digest:
+        raise ValueError('File changed while compressing: ' + str(path))
+    _compressed_sizes[digest] = target.count
     return dict(path=str(path), bytes=Path(path).stat().st_size,
-                gzip_9=target.count, sha256=sha(path))
+                gzip_9=target.count, sha256=digest)
 
 
 def completed(command, data=b'', cwd=ROOT):

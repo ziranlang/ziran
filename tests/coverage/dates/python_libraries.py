@@ -1,0 +1,81 @@
+"""Compare real imports on CPython and Linux ZX. Use the README's PYTHONPATH.
+
+Inventory each package's __all__, dateutil's exported submodules and public
+members on exported classes, including inherited methods. dateutil.utils lacks
+__all__, so count the public functions defined there. A pass records only the
+exercise in the named program, never every overload or the whole class.
+"""
+
+from collections import Counter
+from difflib import unified_diff
+from importlib import import_module
+from importlib.metadata import version
+import inspect
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+VERSIONS = {'python-dateutil': '2.9.0', 'pendulum': '3.1.0'}
+CASES = {
+    'python_libraries_cases': {
+        'dateutil': 'relativedelta.relativedelta relativedelta.MO parser.parse parser.isoparse '
+                    'tz.tzutc tz.tzoffset easter.easter',
+        'pendulum': 'date datetime naive parse from_timestamp Date.add Date.subtract '
+                    'Date.format Date.to_date_string Date.days_in_month Date.day_of_year '
+                    'Date.quarter Date.start_of Date.end_of Date.isoformat DateTime.add '
+                    'DateTime.start_of DateTime.end_of DateTime.isoformat',
+    },
+}
+
+
+def inventory():
+    for package in ('dateutil', 'pendulum'):
+        root = import_module(package)
+        modules = [root]
+        if package == 'dateutil':
+            modules.extend(import_module(f'dateutil.{name}') for name in root.__all__)
+        for module in modules:
+            names = getattr(module, '__all__', None)
+            if names is None:
+                assert module.__name__ == 'dateutil.utils'
+                names = [name for name, value in inspect.getmembers(module, inspect.isfunction)
+                         if not name.startswith('_') and value.__module__ == module.__name__]
+            for name in names:
+                path = f'{module.__name__}.{name}'
+                yield path
+                obj = vars(module).get(name)
+                if inspect.isclass(obj):
+                    for member in dir(obj):
+                        if not member.startswith('_'):
+                            yield f'{path}.{member}'
+
+
+def main():
+    for package, pin in VERSIONS.items():
+        if version(package).split('+')[0] != pin:
+            raise SystemExit(f'Requires {package}=={pin}')
+    members = {key: {'status': 'untested', 'cases': []} for key in sorted(set(inventory()))}
+    for case, groups in CASES.items():
+        source = HERE / (case + '.py')
+        expected, actual = [subprocess.check_output([*cmd, source], cwd=ROOT, text=True, timeout=120)
+                            for cmd in ([sys.executable], ['./ziran', 'run'])]
+        if actual != expected:
+            raise SystemExit(''.join(unified_diff(expected.splitlines(True), actual.splitlines(True),
+                                                  'CPython', 'Ziran')))
+        for package, names in groups.items():
+            for name in names.split():
+                record = members[f'{package}.{name}']
+                record['cases'].append(case)
+                record['status'] = 'pass'
+        print(case, len(actual.splitlines()), 'matching lines')
+    for package in ('dateutil', 'pendulum'):
+        print(package, Counter(v['status'] for k, v in members.items() if k.startswith(package + '.')))
+    report = {'versions': VERSIONS, 'members': members}
+    HERE.joinpath('python_libraries.json').write_text(json.dumps(report, indent=2) + '\n')
+
+
+if __name__ == '__main__':
+    main()

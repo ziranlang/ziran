@@ -77,8 +77,9 @@ separate from the warm export calls in [cleverWASM](../cleverwasm/README.md).
 Run `python3 -B tests/benchmarks/typed/constants.py --save "$TMPDIR/before-fold"`
 before changing the compiler. After rebuilding, run
 `python3 -B tests/benchmarks/typed/constants.py --before "$TMPDIR/before-fold"`.
-The two loops exercise unit conversions, bit masks and offsets in JavaScript and
-Lua. Each program runs 250,000 iterations. The script checks every checksum
+The loops exercise unit conversions, bit masks and offsets in JavaScript and
+Lua. The C99 case checks that simplifying integer expressions preserves a counter
+update even when its result is masked by zero. Each program runs 250,000 iterations. The script checks every checksum
 against an independent integer calculation, alternates the two images on the
 same Linux runner and reports median launch-to-exit time over 20 runs after two
 warmups. This measures execution of the images, including startup. It does not

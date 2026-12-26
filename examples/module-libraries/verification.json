@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 316,
+  "library_entries": 317,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -39,26 +39,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 284,
+  "example_entries": 285,
   "unexercised_entries": 32,
   "matrix": {
     "python": {
-      "passed": 284
+      "passed": 285
     },
     "ts": {
-      "passed": 284
+      "passed": 285
     },
     "js": {
-      "passed": 284
+      "passed": 285
     },
     "lua": {
-      "passed": 284
+      "passed": 285
     },
     "c99": {
-      "passed": 284
+      "passed": 285
     },
     "java": {
-      "passed": 284
+      "passed": 285
     }
   },
   "modules": [
@@ -60225,6 +60225,210 @@
       ]
     },
     {
+      "module": "text/standards",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/text_standards/main.c",
+      "source_sha256": "8ae900d8f56eedddb2b8f1925afc7156108171f0695b99faad5c997b85013b30",
+      "runner_entry": "examples/module-libraries/entries/text_standards/main.c",
+      "module_sha256": "2aed050e9a1ccaf97ff3fa0bec21c45c66d4c1d7d119db6c2ecc490306313532",
+      "inputs": {
+        "examples/module-libraries/entries/text_standards/main.c": "8ae900d8f56eedddb2b8f1925afc7156108171f0695b99faad5c997b85013b30",
+        "examples/module-libraries/entries/text_standards/binding.c": "077cde1a757f0102edefa10f7ad1e35bfb2cfac444547d201a4078000237627e",
+        "examples/module-libraries/entries/text_standards/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "ae58234450374ffb693e521263e863a830ccf5ba9acb929bb5106ffc5668057a",
+      "runner_sha256": "7bec7526a56bbcd30f7d1578b7d91ebcaab51771a85acb330e1e4dece748ec38",
+      "prepared_fixture": {},
+      "seconds": 0.523,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:53:49.664267+00:00",
+      "package": "ziran/text",
+      "entry": "standards",
+      "module_source": "modules/text/standards.c",
+      "assertions": 4,
+      "operations": [
+        "m.transform(\"Stra\u00dfe\", 4)",
+        "m.transform(\"A\u030a\", 1)",
+        "breaks = m.boundaries(\"A\u030aB\", 0)",
+        "breaks[1]",
+        "order = m.visualOrder(\"\u05d0\u05d1\", -1)",
+        "order[0]"
+      ]
+    },
+    {
+      "module": "text/standards",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/text_standards/Main.java",
+      "source_sha256": "5f50ac3b8647df5a917afc05d20e019325ca8f57efb234086dbfb0196ff54e6d",
+      "runner_entry": "examples/module-libraries/entries/text_standards/Main.java",
+      "module_sha256": "2aed050e9a1ccaf97ff3fa0bec21c45c66d4c1d7d119db6c2ecc490306313532",
+      "inputs": {
+        "examples/module-libraries/entries/text_standards/Main.java": "5f50ac3b8647df5a917afc05d20e019325ca8f57efb234086dbfb0196ff54e6d",
+        "examples/module-libraries/entries/text_standards/binding.c": "077cde1a757f0102edefa10f7ad1e35bfb2cfac444547d201a4078000237627e",
+        "examples/module-libraries/entries/text_standards/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "ae58234450374ffb693e521263e863a830ccf5ba9acb929bb5106ffc5668057a",
+      "runner_sha256": "7bec7526a56bbcd30f7d1578b7d91ebcaab51771a85acb330e1e4dece748ec38",
+      "prepared_fixture": {},
+      "seconds": 0.472,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:53:49.664666+00:00",
+      "package": "ziran/text",
+      "entry": "standards",
+      "module_source": "modules/text/standards.c",
+      "assertions": 4,
+      "operations": [
+        "m.transform(\"Stra\u00dfe\", 4)",
+        "m.transform(\"A\u030a\", 1)",
+        "breaks = m.boundaries(\"A\u030aB\", 0)",
+        "breaks[1]",
+        "order = m.visualOrder(\"\u05d0\u05d1\", -1)",
+        "order[0]"
+      ]
+    },
+    {
+      "module": "text/standards",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/text_standards/main.js",
+      "source_sha256": "dc6aeedf6852efd165107848a29aaefdee1bf568f1d832c1ba20754f436d1f28",
+      "runner_entry": "examples/module-libraries/entries/text_standards/main.js",
+      "module_sha256": "2aed050e9a1ccaf97ff3fa0bec21c45c66d4c1d7d119db6c2ecc490306313532",
+      "inputs": {
+        "examples/module-libraries/entries/text_standards/main.js": "dc6aeedf6852efd165107848a29aaefdee1bf568f1d832c1ba20754f436d1f28",
+        "examples/module-libraries/entries/text_standards/binding.c": "077cde1a757f0102edefa10f7ad1e35bfb2cfac444547d201a4078000237627e",
+        "examples/module-libraries/entries/text_standards/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "ae58234450374ffb693e521263e863a830ccf5ba9acb929bb5106ffc5668057a",
+      "runner_sha256": "7bec7526a56bbcd30f7d1578b7d91ebcaab51771a85acb330e1e4dece748ec38",
+      "prepared_fixture": {},
+      "seconds": 0.478,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:53:49.664744+00:00",
+      "package": "ziran/text",
+      "entry": "standards",
+      "module_source": "modules/text/standards.c",
+      "assertions": 4,
+      "operations": [
+        "m.transform(\"Stra\u00dfe\", 4)",
+        "m.transform(\"A\u030a\", 1)",
+        "breaks = m.boundaries(\"A\u030aB\", 0)",
+        "breaks[1]",
+        "order = m.visualOrder(\"\u05d0\u05d1\", -1)",
+        "order[0]"
+      ]
+    },
+    {
+      "module": "text/standards",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/text_standards/main.lua",
+      "source_sha256": "857dd32f0f3d9cf05f894e782dea2641f8de667b1956aad60c252418345fcbaa",
+      "runner_entry": "examples/module-libraries/entries/text_standards/main.lua",
+      "module_sha256": "2aed050e9a1ccaf97ff3fa0bec21c45c66d4c1d7d119db6c2ecc490306313532",
+      "inputs": {
+        "examples/module-libraries/entries/text_standards/main.lua": "857dd32f0f3d9cf05f894e782dea2641f8de667b1956aad60c252418345fcbaa",
+        "examples/module-libraries/entries/text_standards/binding.c": "077cde1a757f0102edefa10f7ad1e35bfb2cfac444547d201a4078000237627e",
+        "examples/module-libraries/entries/text_standards/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "ae58234450374ffb693e521263e863a830ccf5ba9acb929bb5106ffc5668057a",
+      "runner_sha256": "7bec7526a56bbcd30f7d1578b7d91ebcaab51771a85acb330e1e4dece748ec38",
+      "prepared_fixture": {},
+      "seconds": 0.671,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:53:49.664808+00:00",
+      "package": "ziran/text",
+      "entry": "standards",
+      "module_source": "modules/text/standards.c",
+      "assertions": 4,
+      "operations": [
+        "m.transform(\"Stra\u00dfe\", 4)",
+        "m.transform(\"A\u030a\", 1)",
+        "breaks = m.boundaries(\"A\u030aB\", 0)",
+        "breaks[1]",
+        "order = m.visualOrder(\"\u05d0\u05d1\", -1)",
+        "order[0]"
+      ]
+    },
+    {
+      "module": "text/standards",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/text_standards/main.py",
+      "source_sha256": "19a394beb54a35f794e2020d04c0cec116e78315da69c78bb33d971b3fc7d6d7",
+      "runner_entry": "examples/module-libraries/entries/text_standards/main.py",
+      "module_sha256": "2aed050e9a1ccaf97ff3fa0bec21c45c66d4c1d7d119db6c2ecc490306313532",
+      "inputs": {
+        "examples/module-libraries/entries/text_standards/main.py": "19a394beb54a35f794e2020d04c0cec116e78315da69c78bb33d971b3fc7d6d7",
+        "examples/module-libraries/entries/text_standards/binding.c": "077cde1a757f0102edefa10f7ad1e35bfb2cfac444547d201a4078000237627e",
+        "examples/module-libraries/entries/text_standards/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "ae58234450374ffb693e521263e863a830ccf5ba9acb929bb5106ffc5668057a",
+      "runner_sha256": "7bec7526a56bbcd30f7d1578b7d91ebcaab51771a85acb330e1e4dece748ec38",
+      "prepared_fixture": {},
+      "seconds": 18.196,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:53:49.664869+00:00",
+      "package": "ziran/text",
+      "entry": "standards",
+      "module_source": "modules/text/standards.c",
+      "assertions": 4,
+      "operations": [
+        "m.transform(\"Stra\u00dfe\", 4)",
+        "m.transform(\"A\u030a\", 1)",
+        "breaks = m.boundaries(\"A\u030aB\", 0)",
+        "breaks[1]",
+        "order = m.visualOrder(\"\u05d0\u05d1\", -1)",
+        "order[0]"
+      ]
+    },
+    {
+      "module": "text/standards",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/text_standards/main.ts",
+      "source_sha256": "28c48af8236fe6f64947d39b301d74ce99cbbabcb4c25590c3ab622074f5364c",
+      "runner_entry": "examples/module-libraries/entries/text_standards/main.ts",
+      "module_sha256": "2aed050e9a1ccaf97ff3fa0bec21c45c66d4c1d7d119db6c2ecc490306313532",
+      "inputs": {
+        "examples/module-libraries/entries/text_standards/main.ts": "28c48af8236fe6f64947d39b301d74ce99cbbabcb4c25590c3ab622074f5364c",
+        "examples/module-libraries/entries/text_standards/binding.c": "077cde1a757f0102edefa10f7ad1e35bfb2cfac444547d201a4078000237627e",
+        "examples/module-libraries/entries/text_standards/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "ae58234450374ffb693e521263e863a830ccf5ba9acb929bb5106ffc5668057a",
+      "runner_sha256": "7bec7526a56bbcd30f7d1578b7d91ebcaab51771a85acb330e1e4dece748ec38",
+      "prepared_fixture": {},
+      "seconds": 0.42,
+      "diagnostic": "",
+      "verified_at": "2026-12-26T02:53:49.664926+00:00",
+      "package": "ziran/text",
+      "entry": "standards",
+      "module_source": "modules/text/standards.c",
+      "assertions": 4,
+      "operations": [
+        "m.transform(\"Stra\u00dfe\", 4)",
+        "m.transform(\"A\u030a\", 1)",
+        "breaks = m.boundaries(\"A\u030aB\", 0)",
+        "breaks[1]",
+        "order = m.visualOrder(\"\u05d0\u05d1\", -1)",
+        "order[0]"
+      ]
+    },
+    {
       "module": "text/utf8",
       "language": "c99",
       "status": "passed",
@@ -67618,9 +67822,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-26T02:45:22.138032+00:00",
+  "updated_at": "2026-12-26T02:53:49.673042+00:00",
   "refreshed_modules": [
-    "ip/wire"
+    "text/standards"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

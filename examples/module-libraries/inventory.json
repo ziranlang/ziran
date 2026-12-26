@@ -1960,6 +1960,13 @@
     "example": true
   },
   {
+    "module": "text/standards",
+    "source": "text/standards.c",
+    "package": "ziran/text",
+    "entry": "standards",
+    "example": true
+  },
+  {
     "module": "text/ascii",
     "source": "text/ascii.c",
     "package": "ziran/text",

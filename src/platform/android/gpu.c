@@ -103,6 +103,7 @@ static void release_window(int lost) {
 }
 
 static void destroy_context(int lost) {
+  gpu.queue.behind = 0;
   if (gpu.context == EGL_NO_CONTEXT) {
     return;
   }

@@ -7,7 +7,13 @@ import kotlinx.coroutines.SupervisorJob
 
 class ProbeApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    var marker = ""
+    var marker = "uninitialized"
+
+    override fun onCreate() {
+        super.onCreate()
+        check(marker == "uninitialized")
+        marker = ""
+    }
 }
 
 fun main() {

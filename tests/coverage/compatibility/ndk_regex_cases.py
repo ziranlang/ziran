@@ -84,6 +84,20 @@ def checks():
         yield match(f'^[[:{name}:]]+$', value, [0, len(value)])
         yield match(f'^[[:{name}:]]+$', value + ('\n' if name in ('graph', 'print') else
                                                 '0' if name == 'punct' else '_'), [])
+    # Bionic resolves the complete match before selecting the last greedy
+    # iteration. Finite copies and an unbounded loop differ for nested groups.
+    yield match('([ab]|aa)*', 'aa', [0, 2, 0, 2])
+    yield match('((a|b)|ba)+', 'aba', [0, 3, 1, 3, -1, -1])
+    yield match('((ab)|a{0,2})*', 'aab', [0, 3, 2, 2, -1, -1])
+    yield match('(a.|(a))+', 'aab', [0, 3, 0, 2, -1, -1])
+    yield match('((ab)|a*){1,2}', 'ab', [0, 2, 2, 2, 0, 2])
+    yield match('((a)|aa){1,2}', 'aaa', [0, 3, 2, 3, 2, 3])
+    yield match('(a+|(a|b)){1,2}', 'aa', [0, 2, 1, 2, -1, -1])
+    yield match('([ab]|a{0,2}){1,2}', 'aa', [0, 2, 2, 2])
+    yield match('(a|(a|b))', 'a', [0, 1, 0, 1, -1, -1])
+    yield match(r"\`a\'", 'a', [0, 1], 'REG_EXTENDED|REG_GNU')
+    yield match(r"\`a\'", 'ab', [], 'REG_EXTENDED|REG_GNU')
+    yield match(r'\+', '+', [0, 1], 'REG_BASIC|REG_GNU')
     yield match('((ab)|(a))*', 'aab', [0, 3, 1, 3, 1, 3, -1, -1])
     yield match(r'\<a\>', 'ab a', [3, 4])
     yield match('^*a', '*abc', [0, 2], 'REG_BASIC')

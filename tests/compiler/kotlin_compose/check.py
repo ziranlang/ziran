@@ -30,7 +30,8 @@ def window_host(directory):
     run('cc', '-std=gnu11', '-Isrc', '-Imodules/host', '-Wl,--export-dynamic',
         '-o', binary, HERE / 'window-host.c', 'tests/zx-image/run-native.c',
         'modules/react/platform.c', 'modules/react/pictures.c', 'modules/scroll/host.c',
-        'modules/host/services.c', 'modules/json/host.c', 'src/zx/context.c', 'src/zx/apps.c',
+        'modules/host/services.c', 'modules/host/activity-lifecycle/native.c',
+        'modules/json/host.c', 'src/zx/context.c', 'src/zx/apps.c',
         'build/zx-view.so', 'build/zx-html.so', '-Wl,--whole-archive', 'build/libzx.a',
         '-Wl,--no-whole-archive', *gtk, '-l:libcurl.so.4', '-lm', '-ldl', '-lpthread')
     return binary
@@ -40,9 +41,36 @@ with tempfile.TemporaryDirectory() as directory:
     image = Path(directory) / 'composition.zx'
     run(COMPILER, 'source', HERE / 'run.ts', '-o', image)
     run(ROOT / 'spec/zx-spec/build/zx01-check', image)
-    output = run(window_host(directory), image)
+    window = window_host(directory)
+    output = run(window, image)
     if output != 'Kotlin composition passed\n':
         raise ValueError(output)
+    for source, expected in [
+        ('permissions.ts', 'Permission launchers passed'),
+        ('audio-lifecycle.ts', 'Audio lifecycle passed'),
+        ('MemberScope.kt', 'Member scope passed'),
+        ('CsvFields.kt', 'CSV fields passed'),
+        ('Filter.kt', 'Filtered stream passed'),
+        ('DiaryStreams.kt', 'Diary streams passed'),
+        ('Journal.kt', 'Diary JSON passed'),
+        ('Events.kt', 'Events passed'),
+        ('StageGroups.kt', 'Stage groups passed'),
+        ('HealthFields.kt', 'Health fields passed'),
+    ]:
+        run(COMPILER, 'source', HERE / source, '-o', image)
+        run(ROOT / 'spec/zx-spec/build/zx01-check', image)
+        output = run(window, image)
+        if output != expected + '\n':
+            raise ValueError((source, output))
+    run(COMPILER, 'source', HERE / 'StageTimes.kt', '-o', image)
+    run(ROOT / 'spec/zx-spec/build/zx01-check', image)
+    output = run(ROOT / 'build/ziran-run', image)
+    if output != 'Time zones passed\n':
+        raise ValueError(('StageTimes.kt', output))
+    # These examples require platform activities and content resolvers to run.
+    for source in ['ActivityContracts.kt', 'CustomDocument.kt', 'UriAccess.kt', 'FlowLifecycle.kt', 'Archive.kt']:
+        run(COMPILER, 'source', HERE / source, '-o', image)
+        run(ROOT / 'spec/zx-spec/build/zx01-check', image)
     # Android Context references require the private storage service.
     host = runpy.run_path(str(HERE.parent / 'kotlin_android_context/check.py'))['host']
     run(COMPILER, 'source', HERE / 'host-context.ts', '-o', image)
@@ -152,4 +180,29 @@ with tempfile.TemporaryDirectory() as directory:
     ]:
         invalid.write_text(layout + source + '\n')
         run(COMPILER, 'check', invalid, diagnostic=message)
-    print('Kotlin composition passed on ZX and rejected seventy-one invalid inputs')
+    activity = ('import androidx.activity.compose.rememberLauncherForActivityResult\n'
+                'import androidx.activity.result.contract.ActivityResultContracts\n'
+                'import androidx.compose.runtime.Composable\n')
+    for source, message in [
+        ('fun outside() { rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {} }',
+         'activity launcher outside composition'),
+        ('@Composable fun bad() { rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) }',
+         'activity launcher requires onResult'),
+        ('@Composable fun bad() { val launcher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}\n launcher.launch(arrayOf("mic")) }',
+         'TS2345'),
+        ('@Composable fun bad() { val launcher=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}\n launcher.launch("mic") }',
+         'TS2345'),
+        ('@Composable fun bad() { rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { val wrong:String = it } }',
+         'TS2322'),
+        ('@Composable fun bad() { val click: () -> Unit = { rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {} } }',
+         'activity launcher outside composition'),
+        ('class Lookalike { fun createIntent(context: android.content.Context, input: Array<String>): android.content.Intent = android.content.Intent("pick") }\n@Composable fun bad() { rememberLauncherForActivityResult(Lookalike()) {} }',
+         'TS2741'),
+    ]:
+        invalid.write_text(activity + source + '\n')
+        run(COMPILER, 'source', invalid, '-o', image, diagnostic=message)
+    invalid.write_text('import androidx.health.connect.client.permission.HealthPermission\n'
+                       'class SleepSessionRecord\n'
+                       'fun bad() = HealthPermission.getReadPermission(SleepSessionRecord::class)\n')
+    run(COMPILER, 'source', invalid, '-o', image, diagnostic='expected a Health Connect record class')
+    print('Kotlin composition passed on ZX and rejected seventy-nine invalid inputs')

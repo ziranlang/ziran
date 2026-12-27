@@ -91,6 +91,7 @@ public class ZxActivity extends ResultActivity {
     private native void runtimeStart();
     private void nativeStart() {
         CheckedRuntime.call(() -> {
+            runtimeWindowState("created");
             runtimeStart();
             return null;
         });
@@ -518,6 +519,7 @@ public class ZxActivity extends ResultActivity {
         createView(layout);
         starting = true;
         CheckedRuntime.post(() -> {
+            runtimeWindowState("created");
             runtimeStart();
             runOnUiThread(this::programStarted);
         });
@@ -533,8 +535,15 @@ public class ZxActivity extends ResultActivity {
         updatePlaybackVisibility();
         updatePlaybackFrame();
         requestFrame();
-        if (!resumed)
+        if (!stopped)
+            nativeWindowState("started");
+        if (resumed)
+            nativeWindowState("active");
+        else {
             nativePause();
+            if (stopped)
+                nativeWindowState("stopped");
+        }
     }
 
     static void applyContentInsets(View content, WindowInsets insets) {
@@ -689,6 +698,7 @@ public class ZxActivity extends ResultActivity {
     protected void onStart() {
         super.onStart();
         stopped = false;
+        nativeWindowState("started");
         updateMotionScale();
         updatePlaybackVisibility();
         updatePlaybackFrame();
@@ -700,6 +710,7 @@ public class ZxActivity extends ResultActivity {
         if (startPicture != null)
             startPicture.stop();
         stopped = true;
+        nativeWindowState("stopped");
         pictureEntering = false;
         updatePlaybackVisibility();
         updatePlaybackFrame();
@@ -1106,6 +1117,7 @@ public class ZxActivity extends ResultActivity {
             updatePlaybackFrame();
             SceneView.RuntimeFrames frames = view.frames;
             CheckedRuntime.call(() -> {
+                runtimeWindowState("destroyed");
                 frames.stop();
                 releaseImages();
                 runtimeStop();

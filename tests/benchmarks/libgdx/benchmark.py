@@ -43,7 +43,7 @@ def collection_or_vector_sources(directory, probes, cases):
         if cases is suite.collections_cases:
             imports.extend((cases.PACKAGE + name, 'collections.c') for name, *_ in cases.MAPS)
             imports.extend((cases.PACKAGE + name, 'arrays.c') for name in ('IntArray', 'FloatArray', 'LongArray'))
-    elif cases is suite.scene_cases:
+    elif cases in (suite.scene_cases, suite.action_cases):
         imports = cases.IMPORTS
     elif cases is suite.records_cases:
         material = ('com.badlogic.gdx.graphics.g3d.model.data.ModelMaterial.MaterialType', 'contracts.c')
@@ -205,6 +205,7 @@ WORKLOADS = {
     'object-array': ('generic arrays', suite.object_array_cases),
     'records': ('records', suite.records_cases),
     'scene': ('Scene2D actors, groups and events', suite.scene_cases),
+    'actions': ('Scene2D actions', suite.action_cases),
     'contracts': ('contracts', suite.contracts_cases),
     'math-extensions': ('interpolation and counters', (curves, counters)),
     'bits': ('Bits', suite.bits_cases),

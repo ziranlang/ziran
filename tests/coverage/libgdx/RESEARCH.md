@@ -623,3 +623,15 @@ mutable output identity and the distinction between freshly constructed and
 reset input events. Every expectation comes from the pinned JVM library.
 Rendering, window focus, event dispatch and Stage ownership are outside these
 probes. The inventory retains those members as untested.
+
+## Scene2D actions
+
+The action adapter follows libGDX 1.14.2 `Action`, `TemporalAction`, `Actions`
+and the actor and group update loops (Apache-2.0). It reuses the portable
+interpolation curves, color operations and snapshot arrays. Each group ticks
+its children from a snapshot so removing a child during a tick preserves the
+order of the remaining updates. Action factories keep separate pools by type
+and reset released instances before reuse. The JVM probes check identity on
+reuse, relative and absolute motion, float rounding, ordering, targeting and
+completion across multiple ticks. They do not exercise rendering or events
+from a window system.

@@ -53,4 +53,20 @@ assert press.getButton() == -1, "press.getButton()"
 assert leaf.remove() == True, "leaf.remove()"
 assert root.getChildren().size == 1, "root.getChildren().size"
 assert leaf.hasParent() == False, "leaf.hasParent()"
+move = m.MoveByAction()
+move.setAmount(8, 4)
+move.setDuration(2)
+leaf.addAction(move)
+leaf.act(1)
+assert leaf.getX() == 9, "leaf.getX()"
+leaf.act(1)
+assert leaf.getX() == 13, "leaf.getX()"
+assert leaf.hasActions() == False, "leaf.hasActions()"
+leaf.addAction(m.Actions.sequence(m.Actions.hide(), m.Actions.show()))
+leaf.act(0)
+assert leaf.isVisible() == False, "leaf.isVisible()"
+assert leaf.hasActions() == True, "leaf.hasActions()"
+leaf.act(0)
+assert leaf.isVisible() == True, "leaf.isVisible()"
+assert leaf.hasActions() == False, "leaf.hasActions()"
 print("PASS gdx/scene -> modules/gdx/scene.c")

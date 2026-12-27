@@ -110,8 +110,8 @@ def measure(directory, scope, rounds):
     else:
         probes = list(suite.cases())
         java, ts = suite.client_sources(directory, probes)
-    suite.lines('javac', '-cp', jar, java)
-    commands = {'libgdx-jvm': ['java', '-cp', f'{directory}:{jar}', 'Reference']}
+    native = scope in {'4x4 matrices', 'all executable probes'}
+    commands = {'libgdx-jvm': suite.jvm_command(jar, java, native=native)}
     images = {}
     for source, frontend in [(java, 'java-zx'), (ts, 'typescript-zx')]:
         image = directory / (frontend + '.zx')
@@ -144,6 +144,7 @@ def measure(directory, scope, rounds):
         raise ValueError(f'Changed inputs: {[p for p in before.keys() | after.keys() if before.get(p) != after.get(p)]}')
     return dict(scope=scope,
                 cases=len(probes), version=suite.VERSION, jar_sha256=suite.SHA,
+                natives_sha256=suite.NATIVES_SHA if native else None,
                 java=suite.lines('java', '--version')[0], inputs=before, images=images,
                 samples_ns=samples, median_ns={k: median(v) for k, v in samples.items()})
 

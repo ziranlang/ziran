@@ -47,6 +47,7 @@ with tempfile.TemporaryDirectory() as directory:
         raise ValueError(output)
     for source, expected in [
         ('permissions.ts', 'Permission launchers passed'),
+        ('state-map.ts', 'State maps passed'),
         ('audio-lifecycle.ts', 'Audio lifecycle passed'),
         ('MemberScope.kt', 'Member scope passed'),
         ('CsvFields.kt', 'CSV fields passed'),

@@ -58,6 +58,9 @@ const inputs = () =>
       compiler,
       runner,
       "build/libzx.a",
+      "modules/math/random.h",
+      "modules/math/ziran_math.h",
+      "modules/math/ziran_vector.h",
       "modules/math/ziran_vector3.h"
     ].map((file) => [file, digest(file)])
   );

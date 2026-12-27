@@ -128,5 +128,17 @@ export function main() {
   if (!(world.getValues()[13] == 6)) {
     throw new Error("world.getValues()[13]");
   }
+  const rng = m.RandomXS128(0);
+  if (!(rng.nextInt() == -1590123911)) {
+    throw new Error("rng.nextInt()");
+  }
+  rng.setState(7, -2);
+  if (!(rng.nextInt() == 58720708)) {
+    throw new Error("rng.nextInt()");
+  }
+  rng.setSeed(42);
+  if (!(rng.nextInt() == -1999104143)) {
+    throw new Error("rng.nextInt()");
+  }
   print("PASS gdx/math -> modules/gdx/math.c");
 }

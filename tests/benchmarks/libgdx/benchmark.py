@@ -22,6 +22,9 @@ def collection_or_vector_sources(directory, probes, cases):
         imports = [('com.badlogic.gdx.utils.Bits', 'collections.c')]
     elif cases is suite.unicode_cases:
         imports = [('com.badlogic.gdx.utils.CharArray', 'arrays.c')]
+    elif cases is suite.random_cases:
+        imports = [(cases.M, 'math.c'), (cases.R, 'math.c'), (cases.V + '2', 'gdx.c'),
+                   (cases.V + '3', 'vector3.c'), (cases.V + '4', 'vector3.c')]
     elif cases is suite.vector4_cases:
         imports = [(cases.V, 'vector3.c'), (cases.V3, 'vector3.c'), (cases.V2, 'gdx.c'), (cases.CURVE, 'math.c')]
     elif cases is suite.quaternion_cases:
@@ -102,7 +105,8 @@ def measure(directory, scope, rounds):
               'CharArray Unicode': suite.unicode_cases, 'Rectangle': suite.rectangle_cases,
               'collision primitives': suite.collision_cases, 'affine transforms': suite.affine_cases,
               '3x3 matrices': suite.matrix_cases, '4x4 matrices': suite.matrix4_cases,
-              'quaternions': suite.quaternion_cases, '4D vectors': suite.vector4_cases}
+              'quaternions': suite.quaternion_cases, '4D vectors': suite.vector4_cases,
+              'seeded streams and directions': suite.random_cases}
     if scope in groups:
         cases = groups[scope]
         probes = list(cases.cases())
@@ -157,6 +161,7 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--math-extensions', dest='scope', action='store_const', const='interpolation and counters')
     group.add_argument('--bits', dest='scope', action='store_const', const='Bits')
+    group.add_argument('--random', dest='scope', action='store_const', const='seeded streams and directions')
     group.add_argument('--vector4', dest='scope', action='store_const', const='4D vectors')
     group.add_argument('--vectors', dest='scope', action='store_const', const='vector extensions')
     group.add_argument('--queue', dest='scope', action='store_const', const='Queue')

@@ -177,6 +177,21 @@ int main(void) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };
+  Value rng = zx_call(zx_import("ziran/gdx/math", "RandomXS128"), 0);
+  if (!zx_equal(zx_method(rng, "nextInt"), -1590123911)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  zx_method(rng, "setState", 7, -2);
+  if (!zx_equal(zx_method(rng, "nextInt"), 58720708)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  zx_method(rng, "setSeed", 42);
+  if (!zx_equal(zx_method(rng, "nextInt"), -1999104143)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/math -> modules/gdx/math.c"));
   return 0;
 }

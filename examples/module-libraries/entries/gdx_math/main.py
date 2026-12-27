@@ -59,4 +59,10 @@ assert world.getValues()[5] == 1, "world.getValues()[5]"
 world.avg(m.Matrix4().setToTranslation(4, 8, 2), 0.25)
 assert world.getValues()[12] == 3, "world.getValues()[12]"
 assert world.getValues()[13] == 6, "world.getValues()[13]"
+rng = m.RandomXS128(0)
+assert rng.nextInt() == -1590123911, "rng.nextInt()"
+rng.setState(7, -2)
+assert rng.nextInt() == 58720708, "rng.nextInt()"
+rng.setSeed(42)
+assert rng.nextInt() == -1999104143, "rng.nextInt()"
 print("PASS gdx/math -> modules/gdx/math.c")

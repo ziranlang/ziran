@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 49 programs cover 20,550 cases and verify 4,336 entries. The two
-x86 ABIs each account for 1,464 entries and ARMv7 accounts for 1,408. The other
-14,117 entries remain unverified. The benchmark stores nine measured samples
+The published 50 programs cover 21,156 cases and verify 4,342 entries. The two
+x86 ABIs each account for 1,466 entries and ARMv7 accounts for 1,410. The other
+14,111 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address

@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 4,336 passed, 0 failing, 14,117 untested
+                Android NDK · 4,342 passed, 0 failing, 14,111 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="64.96132 276.46015"
+                stroke-dasharray="65.05121 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,7 +200,7 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-64.96132"
+                stroke-dashoffset="-65.05121"
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">23.5%</text>
@@ -209,7 +209,7 @@
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >4,336</strong
+                  >4,342</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >14,117</strong
+                  >14,111</strong
                 >
               </li>
             </ul>
@@ -331,6 +331,12 @@
           earns no credit. Calendar parsing on i686-linux-android, x86_64-linux-android,
           arm-linux-androideabi checks both exported entry points, including the first
           unmatched byte and field changes on failure.
+        </p>
+        <p>
+          DNS resource record formatting on i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi compares parsed and separate fields, compressed names,
+          relative owners, service and address records, encoded data, malformed records
+          and short output buffers without sending queries.
         </p>
         <p>
           Regular expressions on i686-linux-android, x86_64-linux-android,
@@ -499,21 +505,21 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>1,408</td>
+                <td>1,410</td>
                 <td>0</td>
-                <td>3,256</td>
+                <td>3,254</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>1,464</td>
+                <td>1,466</td>
                 <td>0</td>
-                <td>3,173</td>
+                <td>3,171</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>1,464</td>
+                <td>1,466</td>
                 <td>0</td>
-                <td>3,112</td>
+                <td>3,110</td>
               </tr>
             </tbody>
           </table>
@@ -799,6 +805,15 @@
                 <td>9.349</td>
                 <td>3.378</td>
                 <td>62.907</td>
+              </tr>
+              <tr>
+                <th scope="row">DNS resource record text</th>
+                <td>606</td>
+                <td>0.501</td>
+                <td>0.452</td>
+                <td>9.048</td>
+                <td>4.254</td>
+                <td>65.229</td>
               </tr>
               <tr>
                 <th scope="row">Basic and extended regular expressions</th>
@@ -1633,6 +1648,184 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__ns_skiprr@@LIBC</th>
                 <td>qd · qd truncated · an · an truncated</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_sprintrr@@LIBC</th>
+                <td>
+                  type 1 class 1 ttl 3600 data c0000207 context None origin None · type
+                  1 class 1 ttl 3600 data c0000207 context WWW.TEST. origin None · type
+                  1 class 1 ttl 3600 data c0000207 context other.test origin test. ·
+                  type 1 class 1 ttl 3600 data c0000207 context None origin TEST · type
+                  1 class 1 ttl 3600 data c0000207 context None origin www.test · type 1
+                  class 1 ttl 3600 data c0000207 context None origin . · type 1 class 1
+                  ttl 3600 data c0000207 context None origin est · type 1 class 1 ttl
+                  3600 data c0000207 context None origin other.test · type 1 class 3 ttl
+                  0 data c0000207 context None origin None · type 1 class 4 ttl 0 data
+                  c0000207 context None origin None · type 1 class 254 ttl 0 data
+                  c0000207 context None origin None · type 1 class 255 ttl 0 data
+                  c0000207 context None origin None · type 1 class 77 ttl 0 data
+                  c0000207 context None origin None · type 1 class 1 ttl 0 data c0000207
+                  context None origin None · type 1 class 1 ttl 60 data c0000207 context
+                  None origin None · type 1 class 1 ttl 61 data c0000207 context None
+                  origin None · type 1 class 1 ttl 86400 data c0000207 context None
+                  origin None · type 1 class 1 ttl 604800 data c0000207 context None
+                  origin None · type 1 class 1 ttl 694861 data c0000207 context None
+                  origin None · type 2 class 1 ttl 3600 data c00c context None origin
+                  test · type 2 class 1 ttl 3600 data 00 context None origin test · type
+                  5 class 1 ttl 3600 data 03667470c010 context None origin test · type 6
+                  class 1 ttl 3600 data c00cc0100000000100000e10000007080001518000000000
+                  context None origin test · type 7 class 1 ttl 3600 data c010 context
+                  None origin test · type 8 class 1 ttl 3600 data c00c context None
+                  origin test · type 9 class 1 ttl 3600 data c00c context None origin
+                  test · type 12 class 1 ttl 3600 data c010 context None origin test ·
+                  type 13 class 1 ttl 3600 data 03637075026f73 context None origin test
+                  · type 14 class 1 ttl 3600 data c00cc010 context None origin test ·
+                  type 15 class 1 ttl 3600 data 000ac00c context None origin test · type
+                  16 class 1 ttl 3600 data context None origin test · type 16 class 1
+                  ttl 3600 data 03416243000678223b5c7a20 context None origin test · type
+                  17 class 1 ttl 3600 data c010c00c context None origin test · type 18
+                  class 1 ttl 3600 data 0001c00c context None origin test · type 19
+                  class 1 ttl 3600 data 03313233 context None origin test · type 20
+                  class 1 ttl 3600 data 01310132 context None origin test · type 21
+                  class 1 ttl 3600 data 0002c010 context None origin test · type 22
+                  class 1 ttl 3600 data 1234abcd context None origin test · type 26
+                  class 1 ttl 3600 data 0005c010c00c context None origin test · type 28
+                  class 1 ttl 3600 data 00000000000000000000000000000000 context None
+                  origin test · type 28 class 1 ttl 3600 data
+                  20010db8000000000000000000000001 context None origin test · type 33
+                  class 1 ttl 3600 data 0001000201bbc00c context None origin test · type
+                  35 class 1 ttl 3600 data 0001000201730000c00c context None origin test
+                  · type 36 class 1 ttl 3600 data 000ac010 context None origin test ·
+                  type 39 class 1 ttl 3600 data c00c context None origin test · type 43
+                  class 1 ttl 3600 data 12340802abcd context None origin test · type 44
+                  class 1 ttl 3600 data 0102abef context None origin test · type 11
+                  class 1 ttl 3600 data c0000205068001 context None origin test · type
+                  20 class 1 ttl 3600 data 0131 context None origin test · type 25 class
+                  1 ttl 3600 data 01010308010203 context None origin test · type 30
+                  class 1 ttl 3600 data c00c40010008 context None origin test · type 37
+                  class 1 ttl 3600 data 01010308010203 context None origin test · type
+                  38 class 1 ttl 3600 data 4020010db800000001c00c context None origin
+                  test · type 41 class 1 ttl 3600 data context None origin test · type
+                  45 class 1 ttl 3600 data 0a0102c0000201010203 context None origin test
+                  · type 47 class 1 ttl 3600 data c00c000440010008 context None origin
+                  test · type 47 class 1 ttl 3600 data c010000140010140 context None
+                  origin test · type 48 class 1 ttl 3600 data
+                  01010308000000000000000000000000 context None origin test · type 49
+                  class 1 ttl 3600 data 010203 context None origin test · type 50 class
+                  1 ttl 3600 data 0101000402abcd050102030405000140 context None origin
+                  test · type 51 class 1 ttl 3600 data 0101000402abcd context None
+                  origin test · type 55 class 1 ttl 3600 data 03020003abcdef010203c00c
+                  context None origin test · type 99 class 1 ttl 3600 data 03616263
+                  context None origin test · type 250 class 1 ttl 3600 data
+                  c00c00000000000500020003010203000200070000 context None origin test ·
+                  type 65001 class 1 ttl 3600 data 61626364656667 context None origin
+                  test · type 1 class 1 ttl 3600 data context None origin test · type 1
+                  class 1 ttl 3600 data 636174 context None origin test · type 65001
+                  class 1 ttl 3600 data context None origin test · type 65001 class 1
+                  ttl 3600 data 61627f00 context None origin test · A buffer capacity 0
+                  · A buffer capacity 1 · A buffer capacity 2 · A buffer capacity 3 · A
+                  buffer capacity 4 · A buffer capacity 5 · A buffer capacity 6 · A
+                  buffer capacity 7 · A buffer capacity 8 · A buffer capacity 9 · A
+                  buffer capacity 10 · A buffer capacity 11 · A buffer capacity 12 · A
+                  buffer capacity 13 · A buffer capacity 14 · A buffer capacity 15 · A
+                  buffer capacity 16 · A buffer capacity 17 · A buffer capacity 18 · A
+                  buffer capacity 19 · A buffer capacity 20 · A buffer capacity 21 · A
+                  buffer capacity 22 · A buffer capacity 23 · A buffer capacity 24 · A
+                  buffer capacity 25 · A buffer capacity 26 · A buffer capacity 27 · A
+                  buffer capacity 28 · A buffer capacity 29 · A buffer capacity 30 · A
+                  buffer capacity 31
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_sprintrrf@@LIBC</th>
+                <td>
+                  type 1 class 1 ttl 3600 data c0000207 context None origin None · type
+                  1 class 1 ttl 3600 data c0000207 context WWW.TEST. origin None · type
+                  1 class 1 ttl 3600 data c0000207 context other.test origin test. ·
+                  type 1 class 1 ttl 3600 data c0000207 context None origin TEST · type
+                  1 class 1 ttl 3600 data c0000207 context None origin www.test · type 1
+                  class 1 ttl 3600 data c0000207 context None origin . · type 1 class 1
+                  ttl 3600 data c0000207 context None origin est · type 1 class 1 ttl
+                  3600 data c0000207 context None origin other.test · type 1 class 3 ttl
+                  0 data c0000207 context None origin None · type 1 class 4 ttl 0 data
+                  c0000207 context None origin None · type 1 class 254 ttl 0 data
+                  c0000207 context None origin None · type 1 class 255 ttl 0 data
+                  c0000207 context None origin None · type 1 class 77 ttl 0 data
+                  c0000207 context None origin None · type 1 class 1 ttl 0 data c0000207
+                  context None origin None · type 1 class 1 ttl 60 data c0000207 context
+                  None origin None · type 1 class 1 ttl 61 data c0000207 context None
+                  origin None · type 1 class 1 ttl 86400 data c0000207 context None
+                  origin None · type 1 class 1 ttl 604800 data c0000207 context None
+                  origin None · type 1 class 1 ttl 694861 data c0000207 context None
+                  origin None · type 2 class 1 ttl 3600 data c00c context None origin
+                  test · type 2 class 1 ttl 3600 data 00 context None origin test · type
+                  5 class 1 ttl 3600 data 03667470c010 context None origin test · type 6
+                  class 1 ttl 3600 data c00cc0100000000100000e10000007080001518000000000
+                  context None origin test · type 7 class 1 ttl 3600 data c010 context
+                  None origin test · type 8 class 1 ttl 3600 data c00c context None
+                  origin test · type 9 class 1 ttl 3600 data c00c context None origin
+                  test · type 12 class 1 ttl 3600 data c010 context None origin test ·
+                  type 13 class 1 ttl 3600 data 03637075026f73 context None origin test
+                  · type 14 class 1 ttl 3600 data c00cc010 context None origin test ·
+                  type 15 class 1 ttl 3600 data 000ac00c context None origin test · type
+                  16 class 1 ttl 3600 data context None origin test · type 16 class 1
+                  ttl 3600 data 03416243000678223b5c7a20 context None origin test · type
+                  17 class 1 ttl 3600 data c010c00c context None origin test · type 18
+                  class 1 ttl 3600 data 0001c00c context None origin test · type 19
+                  class 1 ttl 3600 data 03313233 context None origin test · type 20
+                  class 1 ttl 3600 data 01310132 context None origin test · type 21
+                  class 1 ttl 3600 data 0002c010 context None origin test · type 22
+                  class 1 ttl 3600 data 1234abcd context None origin test · type 26
+                  class 1 ttl 3600 data 0005c010c00c context None origin test · type 28
+                  class 1 ttl 3600 data 00000000000000000000000000000000 context None
+                  origin test · type 28 class 1 ttl 3600 data
+                  20010db8000000000000000000000001 context None origin test · type 33
+                  class 1 ttl 3600 data 0001000201bbc00c context None origin test · type
+                  35 class 1 ttl 3600 data 0001000201730000c00c context None origin test
+                  · type 36 class 1 ttl 3600 data 000ac010 context None origin test ·
+                  type 39 class 1 ttl 3600 data c00c context None origin test · type 43
+                  class 1 ttl 3600 data 12340802abcd context None origin test · type 44
+                  class 1 ttl 3600 data 0102abef context None origin test · type 11
+                  class 1 ttl 3600 data c0000205068001 context None origin test · type
+                  20 class 1 ttl 3600 data 0131 context None origin test · type 25 class
+                  1 ttl 3600 data 01010308010203 context None origin test · type 30
+                  class 1 ttl 3600 data c00c40010008 context None origin test · type 37
+                  class 1 ttl 3600 data 01010308010203 context None origin test · type
+                  38 class 1 ttl 3600 data 4020010db800000001c00c context None origin
+                  test · type 41 class 1 ttl 3600 data context None origin test · type
+                  45 class 1 ttl 3600 data 0a0102c0000201010203 context None origin test
+                  · type 47 class 1 ttl 3600 data c00c000440010008 context None origin
+                  test · type 47 class 1 ttl 3600 data c010000140010140 context None
+                  origin test · type 48 class 1 ttl 3600 data
+                  01010308000000000000000000000000 context None origin test · type 49
+                  class 1 ttl 3600 data 010203 context None origin test · type 50 class
+                  1 ttl 3600 data 0101000402abcd050102030405000140 context None origin
+                  test · type 51 class 1 ttl 3600 data 0101000402abcd context None
+                  origin test · type 55 class 1 ttl 3600 data 03020003abcdef010203c00c
+                  context None origin test · type 99 class 1 ttl 3600 data 03616263
+                  context None origin test · type 250 class 1 ttl 3600 data
+                  c00c00000000000500020003010203000200070000 context None origin test ·
+                  type 65001 class 1 ttl 3600 data 61626364656667 context None origin
+                  test · type 1 class 1 ttl 3600 data context None origin test · type 1
+                  class 1 ttl 3600 data 636174 context None origin test · type 65001
+                  class 1 ttl 3600 data context None origin test · type 65001 class 1
+                  ttl 3600 data 61627f00 context None origin test · A buffer capacity 0
+                  · A buffer capacity 1 · A buffer capacity 2 · A buffer capacity 3 · A
+                  buffer capacity 4 · A buffer capacity 5 · A buffer capacity 6 · A
+                  buffer capacity 7 · A buffer capacity 8 · A buffer capacity 9 · A
+                  buffer capacity 10 · A buffer capacity 11 · A buffer capacity 12 · A
+                  buffer capacity 13 · A buffer capacity 14 · A buffer capacity 15 · A
+                  buffer capacity 16 · A buffer capacity 17 · A buffer capacity 18 · A
+                  buffer capacity 19 · A buffer capacity 20 · A buffer capacity 21 · A
+                  buffer capacity 22 · A buffer capacity 23 · A buffer capacity 24 · A
+                  buffer capacity 25 · A buffer capacity 26 · A buffer capacity 27 · A
+                  buffer capacity 28 · A buffer capacity 29 · A buffer capacity 30 · A
+                  buffer capacity 31
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -13358,6 +13551,184 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:__ns_skiprr@@LIBC</th>
                 <td>qd · qd truncated · an · an truncated</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_sprintrr@@LIBC</th>
+                <td>
+                  type 1 class 1 ttl 3600 data c0000207 context None origin None · type
+                  1 class 1 ttl 3600 data c0000207 context WWW.TEST. origin None · type
+                  1 class 1 ttl 3600 data c0000207 context other.test origin test. ·
+                  type 1 class 1 ttl 3600 data c0000207 context None origin TEST · type
+                  1 class 1 ttl 3600 data c0000207 context None origin www.test · type 1
+                  class 1 ttl 3600 data c0000207 context None origin . · type 1 class 1
+                  ttl 3600 data c0000207 context None origin est · type 1 class 1 ttl
+                  3600 data c0000207 context None origin other.test · type 1 class 3 ttl
+                  0 data c0000207 context None origin None · type 1 class 4 ttl 0 data
+                  c0000207 context None origin None · type 1 class 254 ttl 0 data
+                  c0000207 context None origin None · type 1 class 255 ttl 0 data
+                  c0000207 context None origin None · type 1 class 77 ttl 0 data
+                  c0000207 context None origin None · type 1 class 1 ttl 0 data c0000207
+                  context None origin None · type 1 class 1 ttl 60 data c0000207 context
+                  None origin None · type 1 class 1 ttl 61 data c0000207 context None
+                  origin None · type 1 class 1 ttl 86400 data c0000207 context None
+                  origin None · type 1 class 1 ttl 604800 data c0000207 context None
+                  origin None · type 1 class 1 ttl 694861 data c0000207 context None
+                  origin None · type 2 class 1 ttl 3600 data c00c context None origin
+                  test · type 2 class 1 ttl 3600 data 00 context None origin test · type
+                  5 class 1 ttl 3600 data 03667470c010 context None origin test · type 6
+                  class 1 ttl 3600 data c00cc0100000000100000e10000007080001518000000000
+                  context None origin test · type 7 class 1 ttl 3600 data c010 context
+                  None origin test · type 8 class 1 ttl 3600 data c00c context None
+                  origin test · type 9 class 1 ttl 3600 data c00c context None origin
+                  test · type 12 class 1 ttl 3600 data c010 context None origin test ·
+                  type 13 class 1 ttl 3600 data 03637075026f73 context None origin test
+                  · type 14 class 1 ttl 3600 data c00cc010 context None origin test ·
+                  type 15 class 1 ttl 3600 data 000ac00c context None origin test · type
+                  16 class 1 ttl 3600 data context None origin test · type 16 class 1
+                  ttl 3600 data 03416243000678223b5c7a20 context None origin test · type
+                  17 class 1 ttl 3600 data c010c00c context None origin test · type 18
+                  class 1 ttl 3600 data 0001c00c context None origin test · type 19
+                  class 1 ttl 3600 data 03313233 context None origin test · type 20
+                  class 1 ttl 3600 data 01310132 context None origin test · type 21
+                  class 1 ttl 3600 data 0002c010 context None origin test · type 22
+                  class 1 ttl 3600 data 1234abcd context None origin test · type 26
+                  class 1 ttl 3600 data 0005c010c00c context None origin test · type 28
+                  class 1 ttl 3600 data 00000000000000000000000000000000 context None
+                  origin test · type 28 class 1 ttl 3600 data
+                  20010db8000000000000000000000001 context None origin test · type 33
+                  class 1 ttl 3600 data 0001000201bbc00c context None origin test · type
+                  35 class 1 ttl 3600 data 0001000201730000c00c context None origin test
+                  · type 36 class 1 ttl 3600 data 000ac010 context None origin test ·
+                  type 39 class 1 ttl 3600 data c00c context None origin test · type 43
+                  class 1 ttl 3600 data 12340802abcd context None origin test · type 44
+                  class 1 ttl 3600 data 0102abef context None origin test · type 11
+                  class 1 ttl 3600 data c0000205068001 context None origin test · type
+                  20 class 1 ttl 3600 data 0131 context None origin test · type 25 class
+                  1 ttl 3600 data 01010308010203 context None origin test · type 30
+                  class 1 ttl 3600 data c00c40010008 context None origin test · type 37
+                  class 1 ttl 3600 data 01010308010203 context None origin test · type
+                  38 class 1 ttl 3600 data 4020010db800000001c00c context None origin
+                  test · type 41 class 1 ttl 3600 data context None origin test · type
+                  45 class 1 ttl 3600 data 0a0102c0000201010203 context None origin test
+                  · type 47 class 1 ttl 3600 data c00c000440010008 context None origin
+                  test · type 47 class 1 ttl 3600 data c010000140010140 context None
+                  origin test · type 48 class 1 ttl 3600 data
+                  01010308000000000000000000000000 context None origin test · type 49
+                  class 1 ttl 3600 data 010203 context None origin test · type 50 class
+                  1 ttl 3600 data 0101000402abcd050102030405000140 context None origin
+                  test · type 51 class 1 ttl 3600 data 0101000402abcd context None
+                  origin test · type 55 class 1 ttl 3600 data 03020003abcdef010203c00c
+                  context None origin test · type 99 class 1 ttl 3600 data 03616263
+                  context None origin test · type 250 class 1 ttl 3600 data
+                  c00c00000000000500020003010203000200070000 context None origin test ·
+                  type 65001 class 1 ttl 3600 data 61626364656667 context None origin
+                  test · type 1 class 1 ttl 3600 data context None origin test · type 1
+                  class 1 ttl 3600 data 636174 context None origin test · type 65001
+                  class 1 ttl 3600 data context None origin test · type 65001 class 1
+                  ttl 3600 data 61627f00 context None origin test · A buffer capacity 0
+                  · A buffer capacity 1 · A buffer capacity 2 · A buffer capacity 3 · A
+                  buffer capacity 4 · A buffer capacity 5 · A buffer capacity 6 · A
+                  buffer capacity 7 · A buffer capacity 8 · A buffer capacity 9 · A
+                  buffer capacity 10 · A buffer capacity 11 · A buffer capacity 12 · A
+                  buffer capacity 13 · A buffer capacity 14 · A buffer capacity 15 · A
+                  buffer capacity 16 · A buffer capacity 17 · A buffer capacity 18 · A
+                  buffer capacity 19 · A buffer capacity 20 · A buffer capacity 21 · A
+                  buffer capacity 22 · A buffer capacity 23 · A buffer capacity 24 · A
+                  buffer capacity 25 · A buffer capacity 26 · A buffer capacity 27 · A
+                  buffer capacity 28 · A buffer capacity 29 · A buffer capacity 30 · A
+                  buffer capacity 31
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_sprintrrf@@LIBC</th>
+                <td>
+                  type 1 class 1 ttl 3600 data c0000207 context None origin None · type
+                  1 class 1 ttl 3600 data c0000207 context WWW.TEST. origin None · type
+                  1 class 1 ttl 3600 data c0000207 context other.test origin test. ·
+                  type 1 class 1 ttl 3600 data c0000207 context None origin TEST · type
+                  1 class 1 ttl 3600 data c0000207 context None origin www.test · type 1
+                  class 1 ttl 3600 data c0000207 context None origin . · type 1 class 1
+                  ttl 3600 data c0000207 context None origin est · type 1 class 1 ttl
+                  3600 data c0000207 context None origin other.test · type 1 class 3 ttl
+                  0 data c0000207 context None origin None · type 1 class 4 ttl 0 data
+                  c0000207 context None origin None · type 1 class 254 ttl 0 data
+                  c0000207 context None origin None · type 1 class 255 ttl 0 data
+                  c0000207 context None origin None · type 1 class 77 ttl 0 data
+                  c0000207 context None origin None · type 1 class 1 ttl 0 data c0000207
+                  context None origin None · type 1 class 1 ttl 60 data c0000207 context
+                  None origin None · type 1 class 1 ttl 61 data c0000207 context None
+                  origin None · type 1 class 1 ttl 86400 data c0000207 context None
+                  origin None · type 1 class 1 ttl 604800 data c0000207 context None
+                  origin None · type 1 class 1 ttl 694861 data c0000207 context None
+                  origin None · type 2 class 1 ttl 3600 data c00c context None origin
+                  test · type 2 class 1 ttl 3600 data 00 context None origin test · type
+                  5 class 1 ttl 3600 data 03667470c010 context None origin test · type 6
+                  class 1 ttl 3600 data c00cc0100000000100000e10000007080001518000000000
+                  context None origin test · type 7 class 1 ttl 3600 data c010 context
+                  None origin test · type 8 class 1 ttl 3600 data c00c context None
+                  origin test · type 9 class 1 ttl 3600 data c00c context None origin
+                  test · type 12 class 1 ttl 3600 data c010 context None origin test ·
+                  type 13 class 1 ttl 3600 data 03637075026f73 context None origin test
+                  · type 14 class 1 ttl 3600 data c00cc010 context None origin test ·
+                  type 15 class 1 ttl 3600 data 000ac00c context None origin test · type
+                  16 class 1 ttl 3600 data context None origin test · type 16 class 1
+                  ttl 3600 data 03416243000678223b5c7a20 context None origin test · type
+                  17 class 1 ttl 3600 data c010c00c context None origin test · type 18
+                  class 1 ttl 3600 data 0001c00c context None origin test · type 19
+                  class 1 ttl 3600 data 03313233 context None origin test · type 20
+                  class 1 ttl 3600 data 01310132 context None origin test · type 21
+                  class 1 ttl 3600 data 0002c010 context None origin test · type 22
+                  class 1 ttl 3600 data 1234abcd context None origin test · type 26
+                  class 1 ttl 3600 data 0005c010c00c context None origin test · type 28
+                  class 1 ttl 3600 data 00000000000000000000000000000000 context None
+                  origin test · type 28 class 1 ttl 3600 data
+                  20010db8000000000000000000000001 context None origin test · type 33
+                  class 1 ttl 3600 data 0001000201bbc00c context None origin test · type
+                  35 class 1 ttl 3600 data 0001000201730000c00c context None origin test
+                  · type 36 class 1 ttl 3600 data 000ac010 context None origin test ·
+                  type 39 class 1 ttl 3600 data c00c context None origin test · type 43
+                  class 1 ttl 3600 data 12340802abcd context None origin test · type 44
+                  class 1 ttl 3600 data 0102abef context None origin test · type 11
+                  class 1 ttl 3600 data c0000205068001 context None origin test · type
+                  20 class 1 ttl 3600 data 0131 context None origin test · type 25 class
+                  1 ttl 3600 data 01010308010203 context None origin test · type 30
+                  class 1 ttl 3600 data c00c40010008 context None origin test · type 37
+                  class 1 ttl 3600 data 01010308010203 context None origin test · type
+                  38 class 1 ttl 3600 data 4020010db800000001c00c context None origin
+                  test · type 41 class 1 ttl 3600 data context None origin test · type
+                  45 class 1 ttl 3600 data 0a0102c0000201010203 context None origin test
+                  · type 47 class 1 ttl 3600 data c00c000440010008 context None origin
+                  test · type 47 class 1 ttl 3600 data c010000140010140 context None
+                  origin test · type 48 class 1 ttl 3600 data
+                  01010308000000000000000000000000 context None origin test · type 49
+                  class 1 ttl 3600 data 010203 context None origin test · type 50 class
+                  1 ttl 3600 data 0101000402abcd050102030405000140 context None origin
+                  test · type 51 class 1 ttl 3600 data 0101000402abcd context None
+                  origin test · type 55 class 1 ttl 3600 data 03020003abcdef010203c00c
+                  context None origin test · type 99 class 1 ttl 3600 data 03616263
+                  context None origin test · type 250 class 1 ttl 3600 data
+                  c00c00000000000500020003010203000200070000 context None origin test ·
+                  type 65001 class 1 ttl 3600 data 61626364656667 context None origin
+                  test · type 1 class 1 ttl 3600 data context None origin test · type 1
+                  class 1 ttl 3600 data 636174 context None origin test · type 65001
+                  class 1 ttl 3600 data context None origin test · type 65001 class 1
+                  ttl 3600 data 61627f00 context None origin test · A buffer capacity 0
+                  · A buffer capacity 1 · A buffer capacity 2 · A buffer capacity 3 · A
+                  buffer capacity 4 · A buffer capacity 5 · A buffer capacity 6 · A
+                  buffer capacity 7 · A buffer capacity 8 · A buffer capacity 9 · A
+                  buffer capacity 10 · A buffer capacity 11 · A buffer capacity 12 · A
+                  buffer capacity 13 · A buffer capacity 14 · A buffer capacity 15 · A
+                  buffer capacity 16 · A buffer capacity 17 · A buffer capacity 18 · A
+                  buffer capacity 19 · A buffer capacity 20 · A buffer capacity 21 · A
+                  buffer capacity 22 · A buffer capacity 23 · A buffer capacity 24 · A
+                  buffer capacity 25 · A buffer capacity 26 · A buffer capacity 27 · A
+                  buffer capacity 28 · A buffer capacity 29 · A buffer capacity 30 · A
+                  buffer capacity 31
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -30029,6 +30400,184 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_sprintrr@@LIBC</th>
+                <td>
+                  type 1 class 1 ttl 3600 data c0000207 context None origin None · type
+                  1 class 1 ttl 3600 data c0000207 context WWW.TEST. origin None · type
+                  1 class 1 ttl 3600 data c0000207 context other.test origin test. ·
+                  type 1 class 1 ttl 3600 data c0000207 context None origin TEST · type
+                  1 class 1 ttl 3600 data c0000207 context None origin www.test · type 1
+                  class 1 ttl 3600 data c0000207 context None origin . · type 1 class 1
+                  ttl 3600 data c0000207 context None origin est · type 1 class 1 ttl
+                  3600 data c0000207 context None origin other.test · type 1 class 3 ttl
+                  0 data c0000207 context None origin None · type 1 class 4 ttl 0 data
+                  c0000207 context None origin None · type 1 class 254 ttl 0 data
+                  c0000207 context None origin None · type 1 class 255 ttl 0 data
+                  c0000207 context None origin None · type 1 class 77 ttl 0 data
+                  c0000207 context None origin None · type 1 class 1 ttl 0 data c0000207
+                  context None origin None · type 1 class 1 ttl 60 data c0000207 context
+                  None origin None · type 1 class 1 ttl 61 data c0000207 context None
+                  origin None · type 1 class 1 ttl 86400 data c0000207 context None
+                  origin None · type 1 class 1 ttl 604800 data c0000207 context None
+                  origin None · type 1 class 1 ttl 694861 data c0000207 context None
+                  origin None · type 2 class 1 ttl 3600 data c00c context None origin
+                  test · type 2 class 1 ttl 3600 data 00 context None origin test · type
+                  5 class 1 ttl 3600 data 03667470c010 context None origin test · type 6
+                  class 1 ttl 3600 data c00cc0100000000100000e10000007080001518000000000
+                  context None origin test · type 7 class 1 ttl 3600 data c010 context
+                  None origin test · type 8 class 1 ttl 3600 data c00c context None
+                  origin test · type 9 class 1 ttl 3600 data c00c context None origin
+                  test · type 12 class 1 ttl 3600 data c010 context None origin test ·
+                  type 13 class 1 ttl 3600 data 03637075026f73 context None origin test
+                  · type 14 class 1 ttl 3600 data c00cc010 context None origin test ·
+                  type 15 class 1 ttl 3600 data 000ac00c context None origin test · type
+                  16 class 1 ttl 3600 data context None origin test · type 16 class 1
+                  ttl 3600 data 03416243000678223b5c7a20 context None origin test · type
+                  17 class 1 ttl 3600 data c010c00c context None origin test · type 18
+                  class 1 ttl 3600 data 0001c00c context None origin test · type 19
+                  class 1 ttl 3600 data 03313233 context None origin test · type 20
+                  class 1 ttl 3600 data 01310132 context None origin test · type 21
+                  class 1 ttl 3600 data 0002c010 context None origin test · type 22
+                  class 1 ttl 3600 data 1234abcd context None origin test · type 26
+                  class 1 ttl 3600 data 0005c010c00c context None origin test · type 28
+                  class 1 ttl 3600 data 00000000000000000000000000000000 context None
+                  origin test · type 28 class 1 ttl 3600 data
+                  20010db8000000000000000000000001 context None origin test · type 33
+                  class 1 ttl 3600 data 0001000201bbc00c context None origin test · type
+                  35 class 1 ttl 3600 data 0001000201730000c00c context None origin test
+                  · type 36 class 1 ttl 3600 data 000ac010 context None origin test ·
+                  type 39 class 1 ttl 3600 data c00c context None origin test · type 43
+                  class 1 ttl 3600 data 12340802abcd context None origin test · type 44
+                  class 1 ttl 3600 data 0102abef context None origin test · type 11
+                  class 1 ttl 3600 data c0000205068001 context None origin test · type
+                  20 class 1 ttl 3600 data 0131 context None origin test · type 25 class
+                  1 ttl 3600 data 01010308010203 context None origin test · type 30
+                  class 1 ttl 3600 data c00c40010008 context None origin test · type 37
+                  class 1 ttl 3600 data 01010308010203 context None origin test · type
+                  38 class 1 ttl 3600 data 4020010db800000001c00c context None origin
+                  test · type 41 class 1 ttl 3600 data context None origin test · type
+                  45 class 1 ttl 3600 data 0a0102c0000201010203 context None origin test
+                  · type 47 class 1 ttl 3600 data c00c000440010008 context None origin
+                  test · type 47 class 1 ttl 3600 data c010000140010140 context None
+                  origin test · type 48 class 1 ttl 3600 data
+                  01010308000000000000000000000000 context None origin test · type 49
+                  class 1 ttl 3600 data 010203 context None origin test · type 50 class
+                  1 ttl 3600 data 0101000402abcd050102030405000140 context None origin
+                  test · type 51 class 1 ttl 3600 data 0101000402abcd context None
+                  origin test · type 55 class 1 ttl 3600 data 03020003abcdef010203c00c
+                  context None origin test · type 99 class 1 ttl 3600 data 03616263
+                  context None origin test · type 250 class 1 ttl 3600 data
+                  c00c00000000000500020003010203000200070000 context None origin test ·
+                  type 65001 class 1 ttl 3600 data 61626364656667 context None origin
+                  test · type 1 class 1 ttl 3600 data context None origin test · type 1
+                  class 1 ttl 3600 data 636174 context None origin test · type 65001
+                  class 1 ttl 3600 data context None origin test · type 65001 class 1
+                  ttl 3600 data 61627f00 context None origin test · A buffer capacity 0
+                  · A buffer capacity 1 · A buffer capacity 2 · A buffer capacity 3 · A
+                  buffer capacity 4 · A buffer capacity 5 · A buffer capacity 6 · A
+                  buffer capacity 7 · A buffer capacity 8 · A buffer capacity 9 · A
+                  buffer capacity 10 · A buffer capacity 11 · A buffer capacity 12 · A
+                  buffer capacity 13 · A buffer capacity 14 · A buffer capacity 15 · A
+                  buffer capacity 16 · A buffer capacity 17 · A buffer capacity 18 · A
+                  buffer capacity 19 · A buffer capacity 20 · A buffer capacity 21 · A
+                  buffer capacity 22 · A buffer capacity 23 · A buffer capacity 24 · A
+                  buffer capacity 25 · A buffer capacity 26 · A buffer capacity 27 · A
+                  buffer capacity 28 · A buffer capacity 29 · A buffer capacity 30 · A
+                  buffer capacity 31
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_sprintrrf@@LIBC</th>
+                <td>
+                  type 1 class 1 ttl 3600 data c0000207 context None origin None · type
+                  1 class 1 ttl 3600 data c0000207 context WWW.TEST. origin None · type
+                  1 class 1 ttl 3600 data c0000207 context other.test origin test. ·
+                  type 1 class 1 ttl 3600 data c0000207 context None origin TEST · type
+                  1 class 1 ttl 3600 data c0000207 context None origin www.test · type 1
+                  class 1 ttl 3600 data c0000207 context None origin . · type 1 class 1
+                  ttl 3600 data c0000207 context None origin est · type 1 class 1 ttl
+                  3600 data c0000207 context None origin other.test · type 1 class 3 ttl
+                  0 data c0000207 context None origin None · type 1 class 4 ttl 0 data
+                  c0000207 context None origin None · type 1 class 254 ttl 0 data
+                  c0000207 context None origin None · type 1 class 255 ttl 0 data
+                  c0000207 context None origin None · type 1 class 77 ttl 0 data
+                  c0000207 context None origin None · type 1 class 1 ttl 0 data c0000207
+                  context None origin None · type 1 class 1 ttl 60 data c0000207 context
+                  None origin None · type 1 class 1 ttl 61 data c0000207 context None
+                  origin None · type 1 class 1 ttl 86400 data c0000207 context None
+                  origin None · type 1 class 1 ttl 604800 data c0000207 context None
+                  origin None · type 1 class 1 ttl 694861 data c0000207 context None
+                  origin None · type 2 class 1 ttl 3600 data c00c context None origin
+                  test · type 2 class 1 ttl 3600 data 00 context None origin test · type
+                  5 class 1 ttl 3600 data 03667470c010 context None origin test · type 6
+                  class 1 ttl 3600 data c00cc0100000000100000e10000007080001518000000000
+                  context None origin test · type 7 class 1 ttl 3600 data c010 context
+                  None origin test · type 8 class 1 ttl 3600 data c00c context None
+                  origin test · type 9 class 1 ttl 3600 data c00c context None origin
+                  test · type 12 class 1 ttl 3600 data c010 context None origin test ·
+                  type 13 class 1 ttl 3600 data 03637075026f73 context None origin test
+                  · type 14 class 1 ttl 3600 data c00cc010 context None origin test ·
+                  type 15 class 1 ttl 3600 data 000ac00c context None origin test · type
+                  16 class 1 ttl 3600 data context None origin test · type 16 class 1
+                  ttl 3600 data 03416243000678223b5c7a20 context None origin test · type
+                  17 class 1 ttl 3600 data c010c00c context None origin test · type 18
+                  class 1 ttl 3600 data 0001c00c context None origin test · type 19
+                  class 1 ttl 3600 data 03313233 context None origin test · type 20
+                  class 1 ttl 3600 data 01310132 context None origin test · type 21
+                  class 1 ttl 3600 data 0002c010 context None origin test · type 22
+                  class 1 ttl 3600 data 1234abcd context None origin test · type 26
+                  class 1 ttl 3600 data 0005c010c00c context None origin test · type 28
+                  class 1 ttl 3600 data 00000000000000000000000000000000 context None
+                  origin test · type 28 class 1 ttl 3600 data
+                  20010db8000000000000000000000001 context None origin test · type 33
+                  class 1 ttl 3600 data 0001000201bbc00c context None origin test · type
+                  35 class 1 ttl 3600 data 0001000201730000c00c context None origin test
+                  · type 36 class 1 ttl 3600 data 000ac010 context None origin test ·
+                  type 39 class 1 ttl 3600 data c00c context None origin test · type 43
+                  class 1 ttl 3600 data 12340802abcd context None origin test · type 44
+                  class 1 ttl 3600 data 0102abef context None origin test · type 11
+                  class 1 ttl 3600 data c0000205068001 context None origin test · type
+                  20 class 1 ttl 3600 data 0131 context None origin test · type 25 class
+                  1 ttl 3600 data 01010308010203 context None origin test · type 30
+                  class 1 ttl 3600 data c00c40010008 context None origin test · type 37
+                  class 1 ttl 3600 data 01010308010203 context None origin test · type
+                  38 class 1 ttl 3600 data 4020010db800000001c00c context None origin
+                  test · type 41 class 1 ttl 3600 data context None origin test · type
+                  45 class 1 ttl 3600 data 0a0102c0000201010203 context None origin test
+                  · type 47 class 1 ttl 3600 data c00c000440010008 context None origin
+                  test · type 47 class 1 ttl 3600 data c010000140010140 context None
+                  origin test · type 48 class 1 ttl 3600 data
+                  01010308000000000000000000000000 context None origin test · type 49
+                  class 1 ttl 3600 data 010203 context None origin test · type 50 class
+                  1 ttl 3600 data 0101000402abcd050102030405000140 context None origin
+                  test · type 51 class 1 ttl 3600 data 0101000402abcd context None
+                  origin test · type 55 class 1 ttl 3600 data 03020003abcdef010203c00c
+                  context None origin test · type 99 class 1 ttl 3600 data 03616263
+                  context None origin test · type 250 class 1 ttl 3600 data
+                  c00c00000000000500020003010203000200070000 context None origin test ·
+                  type 65001 class 1 ttl 3600 data 61626364656667 context None origin
+                  test · type 1 class 1 ttl 3600 data context None origin test · type 1
+                  class 1 ttl 3600 data 636174 context None origin test · type 65001
+                  class 1 ttl 3600 data context None origin test · type 65001 class 1
+                  ttl 3600 data 61627f00 context None origin test · A buffer capacity 0
+                  · A buffer capacity 1 · A buffer capacity 2 · A buffer capacity 3 · A
+                  buffer capacity 4 · A buffer capacity 5 · A buffer capacity 6 · A
+                  buffer capacity 7 · A buffer capacity 8 · A buffer capacity 9 · A
+                  buffer capacity 10 · A buffer capacity 11 · A buffer capacity 12 · A
+                  buffer capacity 13 · A buffer capacity 14 · A buffer capacity 15 · A
+                  buffer capacity 16 · A buffer capacity 17 · A buffer capacity 18 · A
+                  buffer capacity 19 · A buffer capacity 20 · A buffer capacity 21 · A
+                  buffer capacity 22 · A buffer capacity 23 · A buffer capacity 24 · A
+                  buffer capacity 25 · A buffer capacity 26 · A buffer capacity 27 · A
+                  buffer capacity 28 · A buffer capacity 29 · A buffer capacity 30 · A
+                  buffer capacity 31
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:ntohl@@LIBC</th>
                 <td>0 · 0x80ff0001U · 0x12345678U</td>
                 <td>Passed</td>
@@ -37392,6 +37941,10 @@
             >Download incremental decompression and recovery measurements</a
           >
           ·
+          <a href="/assets/android-ndk-rrtext.json" download
+            >Download DNS resource record text measurements</a
+          >
+          ·
           <a href="/assets/android-ndk-regex.json" download
             >Download basic and extended regular expressions measurements</a
           >
@@ -37532,6 +38085,8 @@ npm run coverage:android-ndk -- --deflate --moto
 python3 tests/benchmarks/coverage/android_ndk.py --deflate --moto
 npm run coverage:android-ndk -- --inflate --moto
 python3 tests/benchmarks/coverage/android_ndk.py --inflate --moto
+npm run coverage:android-ndk -- --rrtext --moto
+python3 tests/benchmarks/coverage/android_ndk.py --rrtext --moto
 npm run coverage:android-ndk -- --regex --moto
 python3 tests/benchmarks/coverage/android_ndk.py --regex --moto
 npm run coverage:android-ndk -- --numeric --moto

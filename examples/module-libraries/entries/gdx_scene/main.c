@@ -234,6 +234,44 @@ int main(void) {
     zxv_print(zx("FAIL gdx/scene: assertion"));
     return 1;
   };
+  Value grid = zx_call(zx_import("ziran/gdx/scene", "Table"));
+  zx_method(grid, "setSize", 60, 42);
+  Value tileActor = zx_call(zx_import("ziran/gdx/scene", "Actor"));
+  Value tileSlot = zx_method(grid, "add", tileActor);
+  zx_method(tileSlot, "size", 16, 8);
+  zx_method(tileSlot, "pad", 2);
+  zx_method(tileSlot, "row");
+  zx_method(zx_method(grid, "add"), "size", 28, 12);
+  zx_method(grid, "validate");
+  if (!zx_equal(zx_method(grid, "getRows"), 2)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(grid, "getColumnWidth", 0), 28)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(grid, "getPrefHeight"), 24)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(tileActor, "getX"), 22)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(tileActor, "getY"), 23)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(tileSlot, "isEndRow"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(tileSlot, "clearActor");
+  if (!zx_equal(zx_method(tileActor, "hasParent"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
   Value widget = zx_call(zx_import("ziran/gdx/scene", "Widget"));
   Value frame = zx_call(zx_import("ziran/gdx/scene", "WidgetGroup"));
   zx_method(frame, "setSize", 50, 30);

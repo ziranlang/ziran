@@ -665,8 +665,12 @@ by the reference. The core inventory still comes from the original core JAR.
 Reuse the existing float formatter, bound actor accessors and portable records.
 Store each constraint as a value object so a percentage observes later changes
 to the actor. The probes compare identity, cached integer boundaries, sizing,
-spacing, padding, alignment, growth and reset behavior. Table layout and
-rendering remain outside the standalone cell workload.
+spacing, padding, alignment, growth and reset behavior. The separate table
+workload compares actual child bounds with libGDX 1.14.2 `Table` at three
+sizes, including a table smaller than its minimum. It exercises spanning,
+uniform and expanding cells, collapsed spacing, background-derived padding,
+row lookup, integer rounding, actor replacement and implicit row boundaries.
+Debug checks observe settings and colors. Drawing remains unmeasured.
 
 ## Scene2D widgets and containers
 

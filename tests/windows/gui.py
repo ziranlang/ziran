@@ -8,7 +8,7 @@ click outside the button is ignored, the frame survives a resize and a
 cover/uncover round trip, and closing exits cleanly. All input arrives as
 window messages and every pixel is read from the private X server, so the
 real desktop is never touched. Results are Wine-observed (ANGLE over
-Wine's D3D11), never real-Windows rendering.
+Wine's D3D11 and CPU rendering through GDI).
 """
 import argparse
 import os
@@ -41,7 +41,7 @@ def clean_environment():
     environment = os.environ.copy()
     for name in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY",
                  "DBUS_SESSION_BUS_ADDRESS", "BUILD_DIR",
-                 "ZIRAN_RUN_CONFIG", "ZIRAN_RUN_CONFIG_FD"):
+                 "ZIRAN_RUN_CONFIG", "ZIRAN_RUN_CONFIG_FD", "ZIRAN_RENDERER"):
         environment.pop(name, None)
     environment["HARMONY_DESKTOP_RECOVERY"] = "0"
     return environment
@@ -483,6 +483,10 @@ def main():
             warm_up("runner", [winpath(runner_exe), winpath(image)])
             drive_flavor("runner", drive_command(runner_exe, image), work,
                          display, run_environment, checks)
+            # Drive the same portable image through the CPU compositor. In particular,
+            # cover/uncover and resize must repaint the GDI surface correctly.
+            drive_flavor("runner-cpu", drive_command(runner_exe, image), work,
+                         display, run_environment | {"ZIRAN_RENDERER": "cpu"}, checks)
             # The compiler starts the runner itself for `ziran run`. The first
             # app of the guide gives its text no color and must still show it.
             run_environment = dict(environment)

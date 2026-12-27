@@ -65,6 +65,7 @@ import surface_cases
 import bundle_cases
 import mesh_cases
 import tree_cases
+import camera_cases
 import instance_cases
 import json_cases
 import particle_cases
@@ -242,7 +243,7 @@ def probe_blocks():
          contracts_cases, collections_cases, array_extra_cases, color_cases),
         (records_cases, scene_cases, action_cases, layout_cases, asset_cases, light_cases,
          listener_cases, xml_cases, dispatch_cases, input_cases),
-        (material_cases, surface_cases, bundle_cases, mesh_cases, tree_cases, instance_cases,
+        (material_cases, surface_cases, bundle_cases, mesh_cases, tree_cases, instance_cases, camera_cases,
          json_cases, particle_cases, widget_cases, object_array_cases),
         (bits_cases, vector_cases, vector4_cases, random_cases, array_random_cases,
          array_text_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
@@ -550,6 +551,7 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name, entry in mesh_cases.IMPORTS if entry == 'records.c' and name not in (bundle_cases.MAT, bundle_cases.ENV))
     imports += ''.join(f'import {name};\n' for name in (tree_cases.NODE, tree_cases.MODEL, tree_cases.DISP))
     imports += f'import {instance_cases.OWNER};\n'
+    imports += ''.join(f'import {name};\n' for name in (camera_cases.OWNER, camera_cases.ORTHO, camera_cases.PERSP))
     blocks = probe_blocks()
     with upstream.open('w') as java:
         java.write(imports + array_map_cases.java_import(Path(directory)) + layout_cases.java_import(Path(directory))
@@ -606,6 +608,7 @@ def client_sources(directory, probes):
                       + f'import {{ MeshPart, NodeAnimation, NodeKeyframe, Animation, NodePart, Renderable, VertexInfo }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Node, Model, Disposable }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ ModelInstance }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Camera, OrthographicCamera, PerspectiveCamera }} from "{ROOT}/modules/gdx/vector3.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client

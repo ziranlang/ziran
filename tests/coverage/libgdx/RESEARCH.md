@@ -782,3 +782,11 @@ instance and independence from the source model. Animation probes check
 node identity, track arrays, individual keyframes and their values separately.
 `getAnimation` defaults to case-sensitive lookup on instances. The renderable
 probes inspect draw inputs without allocating a GPU mesh or issuing a draw.
+
+## Cameras
+
+The camera probes compare both projection types with the JVM using the
+pinned desktop natives for matrix inversion. They inspect transformed axes,
+viewport coordinates, matrix elements and frustum planes before and after
+`update(false)` and `update()`. Projection uses explicit viewport bounds.
+Screen-dependent overloads that need a graphics backend remain uncovered.

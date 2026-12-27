@@ -101,7 +101,8 @@ export async function buildWeb(
   // Window imports use the built-in C host, with no module initializer.
   const hasNatives =
     cExecutor ||
-    bindings.natives.size > 0 ||
+    // The page's runtime has html.document itself.
+    [...bindings.natives].some((name) => name !== "html.document") ||
     natives.initializers.length > 0 ||
     program.strings.includes("onPinch");
   const nativeAudio =

@@ -11,6 +11,7 @@ import {
   writeState
 } from "ziran/ui/composition";
 import { layers, week, nights, weekdays } from "./Box.kt";
+import { task, effectCount } from "./Effects.kt";
 import { privacy, monitorItem } from "./Surfaces.kt";
 import { destination } from "./Field.kt";
 import { actions } from "./Buttons.kt";
@@ -23,6 +24,32 @@ import { scaffoldRows } from "./Rows.kt";
 import { screen } from "./State.kt";
 
 export function main() {
+  {
+    const values: number[] = [];
+    const key = mutableState(1);
+    const root = createComposition(
+      (scope: any) => {
+        const k = readState(scope, key);
+        task(scope, k, (v: number) => {
+          values.push(v);
+        });
+        return effectCount(scope, k);
+      },
+      () => {}
+    );
+    const view = composeView(root);
+    if (view() !== 0 || view() !== 11) {
+      throw new Error("Initial produced state");
+    }
+    writeState(key, 2);
+    if (view() !== 11 || view() !== 12) {
+      throw new Error("Restarted produced state");
+    }
+    disposeComposition(root);
+    if (values.join() !== "1,20,-1,2,20,-2") {
+      throw new Error("Effect lifetime");
+    }
+  }
   {
     const events: number[] = [];
     const root = createComposition(

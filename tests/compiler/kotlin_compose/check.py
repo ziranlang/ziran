@@ -59,6 +59,10 @@ with tempfile.TemporaryDirectory() as directory:
               'import androidx.compose.foundation.layout.*\n'
               'import androidx.compose.foundation.lazy.LazyColumn\n')
     for source, message in [
+        ('fun outside() = LaunchedEffect(1) {}', 'effect outside composition: LaunchedEffect'),
+        ('fun outside() = produceState(1) {}', 'effect outside composition: produceState'),
+        ('@Composable fun missing() = LaunchedEffect() {}', 'LaunchedEffect requires a key'),
+        ('@Composable fun bad() = LaunchedEffect(1) { remember { 2 } }', 'remember outside composition'),
         ('fun outside() = AlertDialog({}, {})', 'composable call outside composition: AlertDialog'),
         ('@Composable fun event() = AlertDialog({ remember { 1 } }, {})', 'remember outside composition'),
         ('@Composable fun missing() = AlertDialog(onDismissRequest = {})', 'AlertDialog requires'),
@@ -89,4 +93,4 @@ with tempfile.TemporaryDirectory() as directory:
     ]:
         invalid.write_text(layout + source + '\n')
         run(COMPILER, 'check', invalid, diagnostic=message)
-    print('Kotlin composition passed on ZX and rejected thirty-six invalid inputs')
+    print('Kotlin composition passed on ZX and rejected forty invalid inputs')

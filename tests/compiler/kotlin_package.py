@@ -41,6 +41,8 @@ def main():
     args = parser.parse_args()
     sources = [CASES / 'Main.kt', CASES / 'Other.kt']
     check(sources, expected='14\n28\n31\n')
+    check([CASES / "First.kt", CASES / "Second.kt", CASES / "Parent.kt"],
+          expected="true\nfalse\ntrue\n16\n")
     check([CASES / 'Usage.kt', CASES / 'Values.kt', CASES / 'Other.kt'],
           expected='21\n45\n42\n5\n')
     check([*sources, sources[0]], diagnostic='duplicate kotlin source')

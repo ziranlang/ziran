@@ -1040,6 +1040,108 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
   return out;
 }
 
+// Lower simple folds once. Only literal array constructors owned by this
+// reduce may grow in place. Appended values cannot reference the accumulator
+// itself, and foreach must retain independent snapshots for its consumers.
+type FoldValue = (array: any[], value: any) => any;
+
+function foldValue(e: Expr, variable: string): FoldValue | null {
+  if (e.op === "var" && e.value === variable) {
+    return (_: any[], v: any) => v;
+  }
+  if (e.op === "literal") {
+    return () => e.value;
+  }
+  if (e.op === "index" && e.args[0].op === "id") {
+    const key = e.args[1];
+    const offset =
+      key.op === "literal"
+        ? key.value
+        : key.op === "neg" && key.args[0].op === "literal"
+          ? -key.args[0].value
+          : null;
+    if (Number.isInteger(offset)) {
+      return (array: any[]) => index(array, offset);
+    }
+  }
+  if (["+", "-", "*", "/", "%"].includes(e.op)) {
+    const left = foldValue(e.args[0], variable);
+    const right = foldValue(e.args[1], variable);
+    if (left && right) {
+      return (array: any[], v: any) => binary(e.op, left(array, v), right(array, v));
+    }
+  }
+  return null;
+}
+
+// Count the fresh buckets constructed by [[], ..., []]. A dynamic child
+// could alias an input array and must use the copy-on-write path instead.
+function bucketCount(e: Expr): number {
+  if (e.op === "array" && !e.args.length) {
+    return 1;
+  }
+  if (e.op !== ",") {
+    return 0;
+  }
+  const left = bucketCount(e.args[0]);
+  const right = bucketCount(e.args[1]);
+  return left && right ? left + right : 0;
+}
+
+function lowerFold(e: Expr): ((acc: any, v: any) => any) | null {
+  const patterns = e.value;
+  if (patterns.length !== 1 || patterns[0].length !== 1 || patterns[0][0].path.length) {
+    return null;
+  }
+  const variable = patterns[0][0].name;
+  const init = e.args[1];
+  const change = e.args[2];
+  if (change.op !== "+" && change.op !== "+=") {
+    return null;
+  }
+  const target = change.args[0];
+  const rhs = change.args[1];
+  if (target.op === "id" && rhs.op === "var" && rhs.value === variable) {
+    return (acc: any, v: any) =>
+      typeof acc === "number" && typeof v === "number" ? acc + v : binary("+", acc, v);
+  }
+  if (
+    e.op !== "reduce" ||
+    init.op !== "array" ||
+    rhs.op !== "array" ||
+    !rhs.args.length
+  ) {
+    return null;
+  }
+  const value = foldValue(rhs.args[0], variable);
+  if (!value) {
+    return null;
+  }
+  if (target.op === "id" && !init.args.length) {
+    return (acc: any, v: any) => {
+      acc.push(value(acc, v));
+      return acc;
+    };
+  }
+  if (
+    change.op === "+=" &&
+    target.op === "index" &&
+    target.args[0].op === "id" &&
+    target.args[1].op === "literal" &&
+    Number.isInteger(target.args[1].value) &&
+    target.args[1].value >= 0 &&
+    init.args.length &&
+    target.args[1].value < bucketCount(init.args[0]) &&
+    rhs.args[0].op === "var"
+  ) {
+    return (acc: any, v: any) => {
+      acc[target.args[1].value].push(v);
+      return acc;
+    };
+  }
+  return null;
+}
+
 export function emit(expr: Expr, x: any, env: any): any[] {
   const op = expr.op;
   const args = expr.args;
@@ -1095,8 +1197,16 @@ export function emit(expr: Expr, x: any, env: any): any[] {
     return emit(args[1], x, scope);
   }
   if (op === "reduce" || op === "foreach") {
+    const fold = args.length === 3 ? lowerFold(expr) : null;
     for (let acc of emit(args[1], x, env)) {
       visit(args[0], x, env, (v: any) => {
+        if (fold) {
+          acc = fold(acc, v);
+          if (op === "foreach") {
+            out.push(acc);
+          }
+          return true;
+        }
         const next = bindPattern(expr.value, v, x, env, (scope: any) => {
           const values = emit(args[2], acc, scope);
           if (values.length !== 1) {

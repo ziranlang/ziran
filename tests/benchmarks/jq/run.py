@@ -12,6 +12,21 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CASES = [
+    ('reduce .[] as $x ([[],[]]; .[1] += [$x])', [4, -3, 9]),
+    ('reduce .[] as $x ([.]; .[0] += [$x]), .', [4, -3, 9]),
+    ('reduce .[] as $x ([]; . + [$x + .[-1]])', [1, 4, -3, 9]),
+    ('reduce .[] as $x ([[]]; .[0] += [$x])', [1, 4, -3, 9]),
+    ('reduce .[] as $x ([]; . + [.])', [1, 2, 3]),
+    ('[foreach .[] as $x ([]; . + [$x])]', [1, 2, 3]),
+    ('[foreach .[] as $x (0; . + $x)]', [1, -1, 3]),
+    ('del(.[0], .[-2], .[2])', [1, 2, 3, 4, 5]),
+    ('setpath(["a",2]; 4)', None),
+    ('[path(.a[0,1])]', None),
+    ('[.[] as [$a, $b] | {$a, $b}]', [[1], [2, 3]]),
+    ('def twice(f): f | f; twice(.+3)', 5),
+    ('@base64 | @base64d', 'λ foo'),
+    (r'"answer=\(.n+1)"', {'n': 41}),
+    ('[scan("[a-z]+")]', 'a b c'),
     ('[limit(3; range(1000000))]', None),
     ('[nth(2; range(10; -10; -2)), last(range(4))]', None),
     ('[.[] | select(.n >= 2) | {id, twice: (.n * 2)}]', [{'id': 4, 'n': 2}, {'n': 0}]),

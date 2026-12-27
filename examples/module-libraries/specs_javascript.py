@@ -9,6 +9,12 @@ FIXTURES = {name: ['examples/module-libraries/javascript-realm.ts']
 FIXTURES['javascript/console'] = ['examples/module-libraries/javascript-console.ts']
 
 CASES = {
+    'javascript/number-predicates': [
+        ('m.isFinite(" 42 ")', True),
+        ('m.isFinite("Infinity")', False),
+        ('m.isNaN("not a number")', True),
+        ('m.isNaN("0x10")', False),
+    ],
     'javascript/date-fns': [
         ('base = m.parseISO("2024-01-31")', None),
         ('m.format(m.addMonths(base, 1), "yyyy-MM-dd")', '2024-02-29'),

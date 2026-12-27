@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-292 example entries / 325 manifest library entries outside the Python compatibility inventory.
+293 example entries / 326 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -115,6 +115,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/javascript:arguments` | [javascript/arguments.c](../../modules/javascript/arguments.c) | U | U | U | U | U | U |
 | `ziran/javascript:collection-source` | [javascript/collection-source.c](../../modules/javascript/collection-source.c) | U | U | U | U | U | U |
 | `ziran/javascript:collections` | [javascript/collections.c](../../modules/javascript/collections.c) | U | U | U | U | U | U |
+| `ziran/javascript:number-predicates` | [javascript/number-predicates.c](../../modules/javascript/number-predicates.c) | P | P | P | P | P | P |
 | `ziran/javascript:number-methods` | [javascript/number-methods.c](../../modules/javascript/number-methods.c) | U | U | U | U | U | U |
 | `ziran/javascript:string-methods` | [javascript/string-methods.c](../../modules/javascript/string-methods.c) | U | U | U | U | U | U |
 | `ziran/javascript:array-methods` | [javascript/array-methods.c](../../modules/javascript/array-methods.c) | U | U | U | U | U | U |
@@ -332,6 +333,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 292}; ts {'passed': 292}; js {'passed': 292}; lua {'passed': 292}; c99 {'passed': 292}; java {'passed': 292}.
+Per frontend: python {'passed': 293}; ts {'passed': 293}; js {'passed': 293}; lua {'passed': 293}; c99 {'passed': 293}; java {'passed': 293}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

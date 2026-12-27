@@ -79,22 +79,23 @@ static void zx_module_init(void) {
   zxv_export("Module73", zx_import("./entries/_blake2/binding.c", "Library"));
   zxv_export("Module74", zx_import("./entries/hmac/binding.c", "Library"));
   zxv_export("Module75", zx_import("./entries/secrets/binding.c", "Library"));
-  zxv_export("Module76", zx_import("./entries/collections/binding.c", "Library"));
-  zxv_export("Module77", zx_import("./entries/_collections/binding.c", "Library"));
-  zxv_export("Module78", zx_import("./entries/operator/binding.c", "Library"));
-  zxv_export("Module79", zx_import("./entries/_operator/binding.c", "Library"));
-  zxv_export("Module80", zx_import("./entries/difflib/binding.c", "Library"));
-  zxv_export("Module81", zx_import("./entries/builtins_buffers/binding.c", "Library"));
-  zxv_export("Module82", zx_import("./entries/builtins_io/binding.c", "Library"));
-  zxv_export("Module83",
+  zxv_export("Module76", zx_import("./entries/os/binding.c", "Library"));
+  zxv_export("Module77", zx_import("./entries/collections/binding.c", "Library"));
+  zxv_export("Module78", zx_import("./entries/_collections/binding.c", "Library"));
+  zxv_export("Module79", zx_import("./entries/operator/binding.c", "Library"));
+  zxv_export("Module80", zx_import("./entries/_operator/binding.c", "Library"));
+  zxv_export("Module81", zx_import("./entries/difflib/binding.c", "Library"));
+  zxv_export("Module82", zx_import("./entries/builtins_buffers/binding.c", "Library"));
+  zxv_export("Module83", zx_import("./entries/builtins_io/binding.c", "Library"));
+  zxv_export("Module84",
              zx_import("./entries/builtins_exceptions/binding.c", "Library"));
-  zxv_export("Module84", zx_import("./entries/builtins_slices/binding.c", "Library"));
-  zxv_export("Module85",
-             zx_import("./entries/builtins_descriptors/binding.c", "Library"));
+  zxv_export("Module85", zx_import("./entries/builtins_slices/binding.c", "Library"));
   zxv_export("Module86",
+             zx_import("./entries/builtins_descriptors/binding.c", "Library"));
+  zxv_export("Module87",
              zx_import("./entries/builtins_dictionary/binding.c", "Library"));
-  zxv_export("Module87", zx_import("./entries/builtins_floats/binding.c", "Library"));
-  zxv_export("Module88", zx_import("./entries/builtins_system/binding.c", "Library"));
-  zxv_export("Module89",
+  zxv_export("Module88", zx_import("./entries/builtins_floats/binding.c", "Library"));
+  zxv_export("Module89", zx_import("./entries/builtins_system/binding.c", "Library"));
+  zxv_export("Module90",
              zx_import("./entries/builtins_string_methods/binding.c", "Library"));
 }

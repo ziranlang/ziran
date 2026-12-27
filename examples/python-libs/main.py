@@ -76,20 +76,21 @@ import mimetypes as m72
 import _blake2 as m73
 import hmac as m74
 import secrets as m75
-import collections as m76
-import _collections as m77
-import operator as m78
-import _operator as m79
-import difflib as m80
-import builtins as m81
+import os as m76
+import collections as m77
+import _collections as m78
+import operator as m79
+import _operator as m80
+import difflib as m81
 import builtins as m82
 import builtins as m83
 import builtins as m84
 import builtins as m85
-from bridge import Module86 as m86
-import builtins as m87
-from bridge import Module88 as m88
+import builtins as m86
+from bridge import Module87 as m87
+import builtins as m88
 from bridge import Module89 as m89
+from bridge import Module90 as m90
 import tkinter as tk
 def add(a, b):
     return a + b
@@ -161,6 +162,12 @@ def example_9():
 def example_10():
     assert m10.S_ISDIR(16877) == True, "m10.S_ISDIR(16877)"
     assert m10.S_IMODE(16877) == 493, "m10.S_IMODE(16877)"
+    assert m10.S_ISFIFO(4512) == True, "m10.S_ISFIFO(4512)"
+    assert m10.S_ISFIFO(16877) == False, "m10.S_ISFIFO(16877)"
+    assert m10.filemode(4512) == "prw-r-----", "m10.filemode(4512)"
+    assert m10.ST_SIZE == 6, "m10.ST_SIZE"
+    assert m10.UF_HIDDEN == 32768, "m10.UF_HIDDEN"
+    assert m10.SF_ARCHIVED == 65536, "m10.SF_ARCHIVED"
     print("PASS _stat -> modules/python-pathlib/stat.c")
 
 def example_11():
@@ -171,6 +178,14 @@ def example_11():
 def example_12():
     assert m12.S_ISDIR(16877) == True, "m12.S_ISDIR(16877)"
     assert m12.S_IMODE(16877) == 493, "m12.S_IMODE(16877)"
+    assert m12.S_ISFIFO(4512) == True, "m12.S_ISFIFO(4512)"
+    assert m12.S_ISFIFO(16877) == False, "m12.S_ISFIFO(16877)"
+    assert m12.filemode(4512) == "prw-r-----", "m12.filemode(4512)"
+    assert m12.ST_SIZE == 6, "m12.ST_SIZE"
+    assert m12.UF_HIDDEN == 32768, "m12.UF_HIDDEN"
+    assert m12.SF_ARCHIVED == 65536, "m12.SF_ARCHIVED"
+    assert m12.FILE_ATTRIBUTE_DIRECTORY == 16, "m12.FILE_ATTRIBUTE_DIRECTORY"
+    assert m12.SF_RESTRICTED == 524288, "m12.SF_RESTRICTED"
     print("PASS stat -> modules/python-pathlib/stat.c")
 
 def example_13():
@@ -574,78 +589,86 @@ def example_75():
     print("PASS secrets -> modules/python-random/secrets.c")
 
 def example_76():
-    assert m76.Counter("banana").total() == 6, "m76.Counter(\"banana\").total()"
-    q = m76.deque([1, 2], 2)
-    q.append(3)
-    assert q.popleft() == 2, "q.popleft()"
-    print("PASS collections -> modules/python-collections/collections.c")
+    assert m76.WIFEXITED(1792) == True, "m76.WIFEXITED(1792)"
+    assert m76.WEXITSTATUS(1792) == 7, "m76.WEXITSTATUS(1792)"
+    assert m76.waitstatus_to_exitcode(9) == -9, "m76.waitstatus_to_exitcode(9)"
+    assert m76.fspath("dir/data") == "dir/data", "m76.fspath(\"dir/data\")"
+    assert m76.O_RDWR == 2, "m76.O_RDWR"
+    print("PASS os -> modules/python/os.c")
 
 def example_77():
     assert m77.Counter("banana").total() == 6, "m77.Counter(\"banana\").total()"
     q = m77.deque([1, 2], 2)
     q.append(3)
     assert q.popleft() == 2, "q.popleft()"
-    print("PASS _collections -> modules/python-collections/collections.c")
+    print("PASS collections -> modules/python-collections/collections.c")
 
 def example_78():
-    assert m78.mul(6, 7) == 42, "m78.mul(6, 7)"
-    assert m78.itemgetter(1)([3, 7]) == 7, "m78.itemgetter(1)([3, 7])"
-    print("PASS operator -> modules/python-itertools/operator.c")
+    assert m78.Counter("banana").total() == 6, "m78.Counter(\"banana\").total()"
+    q = m78.deque([1, 2], 2)
+    q.append(3)
+    assert q.popleft() == 2, "q.popleft()"
+    print("PASS _collections -> modules/python-collections/collections.c")
 
 def example_79():
     assert m79.mul(6, 7) == 42, "m79.mul(6, 7)"
     assert m79.itemgetter(1)([3, 7]) == 7, "m79.itemgetter(1)([3, 7])"
-    print("PASS _operator -> modules/python-itertools/operator.c")
+    print("PASS operator -> modules/python-itertools/operator.c")
 
 def example_80():
-    assert m80.SequenceMatcher(None, "abcd", "abXY").ratio() == 0.5, "m80.SequenceMatcher(None, \"abcd\", \"abXY\").ratio()"
-    print("PASS difflib -> modules/python-difflib/difflib.c")
+    assert m80.mul(6, 7) == 42, "m80.mul(6, 7)"
+    assert m80.itemgetter(1)([3, 7]) == 7, "m80.itemgetter(1)([3, 7])"
+    print("PASS _operator -> modules/python-itertools/operator.c")
 
 def example_81():
-    buffer = m81.bytearray([65])
+    assert m81.SequenceMatcher(None, "abcd", "abXY").ratio() == 0.5, "m81.SequenceMatcher(None, \"abcd\", \"abXY\").ratio()"
+    print("PASS difflib -> modules/python-difflib/difflib.c")
+
+def example_82():
+    buffer = m82.bytearray([65])
     buffer.append(66)
-    view = m81.memoryview(buffer)
+    view = m82.memoryview(buffer)
     assert view.__getitem__(1) == 66, "view.__getitem__(1)"
     view.release()
     print("PASS builtins.buffers -> modules/python/buffers.c")
 
-def example_82():
-    stream = m82.open("sdk-example.txt", "w+")
+def example_83():
+    stream = m83.open("sdk-example.txt", "w+")
     assert stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")"
     assert stream.seek(0) == 0, "stream.seek(0)"
     assert stream.read() == "ZX shared file example\n", "stream.read()"
     stream.close()
     print("PASS builtins.io -> modules/python/builtin_io.c")
 
-def example_83():
-    assert m83.ValueError("example").args[0] == "example", "m83.types.ValueError(\"example\").args[0]"
+def example_84():
+    assert m84.ValueError("example").args[0] == "example", "m84.types.ValueError(\"example\").args[0]"
     print("PASS builtins.exceptions -> modules/python/exceptions.c")
 
-def example_84():
-    s = m84.slice(1, 7, 2)
+def example_85():
+    s = m85.slice(1, 7, 2)
     assert s.start == 1, "s.start"
     assert s.stop == 7, "s.stop"
     assert s.step == 2, "s.step"
     assert s.indices(8)[1] == 7, "s.indices(8)[1]"
     assert s.indices(4)[1] == 4, "s.indices(4)[1]"
-    assert (m84.slice(5).start is None) == True, "m84.slice(5).start is None"
-    assert m84.slice(5).stop == 5, "m84.slice(5).stop"
-    assert m84.slice(None, None, -1).indices(5)[0] == 4, "m84.slice(None, None, -1).indices(5)[0]"
-    assert m84.slice("café 😀").stop == "café 😀", "m84.slice(\"café 😀\").stop"
+    assert (m85.slice(5).start is None) == True, "m85.slice(5).start is None"
+    assert m85.slice(5).stop == 5, "m85.slice(5).stop"
+    assert m85.slice(None, None, -1).indices(5)[0] == 4, "m85.slice(None, None, -1).indices(5)[0]"
+    assert m85.slice("café 😀").stop == "café 😀", "m85.slice(\"café 😀\").stop"
     print("PASS builtins.slices -> modules/python/slices.c")
 
-def example_85():
-    p = m85.property(add)
+def example_86():
+    p = m86.property(add)
     assert p.fget(6, 7) == 13, "p.fget(6, 7)"
     q = p.setter(add)
     assert q.fset(7, 8) == 15, "q.fset(7, 8)"
     assert (p.fset is None) == True, "p.fset is None"
-    assert m85.staticmethod(add).__func__(3, 4) == 7, "m85.staticmethod(add).__func__(3, 4)"
-    assert m85.classmethod(add).__func__(4, 5) == 9, "m85.classmethod(add).__func__(4, 5)"
+    assert m86.staticmethod(add).__func__(3, 4) == 7, "m86.staticmethod(add).__func__(3, 4)"
+    assert m86.classmethod(add).__func__(4, 5) == 9, "m86.classmethod(add).__func__(4, 5)"
     print("PASS builtins.descriptors -> modules/python/descriptors.c")
 
-def example_86():
-    d = m86.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key]))
+def example_87():
+    d = m87.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key]))
     d.__setitem__(7, None)
     assert d.__len__() == 1, "d.__len__()"
     assert d.__contains__(7) == True, "d.__contains__(7)"
@@ -658,8 +681,8 @@ def example_86():
     copy = d.copy()
     d.__setitem__(7, 19)
     assert (copy.get(7) is None) == True, "copy.get(7) is None"
-    mapping = m86.mapping(d)
-    alias = m86.adopt(m86.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key])), mapping)
+    mapping = m87.mapping(d)
+    alias = m87.adopt(m87.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key])), mapping)
     alias.__setitem__(7, 41)
     assert d.get(7) == 41, "d.get(7)"
     assert d.pop(7) == 41, "d.pop(7)"
@@ -668,39 +691,39 @@ def example_86():
     assert d.__len__() == 0, "d.__len__()"
     print("PASS builtins.dictionary -> modules/python/dictionary.c")
 
-def example_87():
-    assert m87.repr(0.1) == "0.1", "m87.repr(0.1)"
-    assert m87.repr(123.0) == "123.0", "m87.repr(123.0)"
-    assert m87.repr(1e+16) == "1e+16", "m87.repr(1e16)"
-    assert m87.repr(1.5e-05) == "1.5e-05", "m87.repr(1.5e-05)"
-    assert m87.repr(-0.0) == "-0.0", "m87.repr(-0.0)"
-    assert m87.repr(2.2250738585072014e-308) == "2.2250738585072014e-308", "m87.repr(2.2250738585072014e-308)"
+def example_88():
+    assert m88.repr(0.1) == "0.1", "m88.repr(0.1)"
+    assert m88.repr(123.0) == "123.0", "m88.repr(123.0)"
+    assert m88.repr(1e+16) == "1e+16", "m88.repr(1e16)"
+    assert m88.repr(1.5e-05) == "1.5e-05", "m88.repr(1.5e-05)"
+    assert m88.repr(-0.0) == "-0.0", "m88.repr(-0.0)"
+    assert m88.repr(2.2250738585072014e-308) == "2.2250738585072014e-308", "m88.repr(2.2250738585072014e-308)"
     print("PASS builtins.floats -> modules/python/floats.c")
 
-def example_88():
-    assert m88.write_error("") == 0, "m88.write_error(\"\")"
-    assert m88.write_error("café\n") == 5, "m88.write_error(\"café\\n\")"
+def example_89():
+    assert m89.write_error("") == 0, "m89.write_error(\"\")"
+    assert m89.write_error("café\n") == 5, "m89.write_error(\"café\\n\")"
     print("PASS builtins.system -> modules/python/system.c")
 
-def example_89():
-    high = m89.character(55296)
-    low = m89.character(56320)
-    assert m89.ordinal(high) == 55296, "m89.ordinal(high)"
-    assert m89.ordinal(low) == 56320, "m89.ordinal(low)"
-    assert m89.ordinal(m89.character(65536)) == 65536, "m89.ordinal(m89.character(65536))"
-    assert m89.compare(high, m89.character(65536)) == -1, "m89.compare(high, m89.character(65536))"
-    assert m89.scalarLength("😀a") == 2, "m89.scalarLength(\"😀a\")"
-    assert m89.compare("😀", "Ａ") == 1, "m89.compare(\"😀\", \"Ａ\")"
-    points = m89.characters("😀b")
+def example_90():
+    high = m90.character(55296)
+    low = m90.character(56320)
+    assert m90.ordinal(high) == 55296, "m90.ordinal(high)"
+    assert m90.ordinal(low) == 56320, "m90.ordinal(low)"
+    assert m90.ordinal(m90.character(65536)) == 65536, "m90.ordinal(m90.character(65536))"
+    assert m90.compare(high, m90.character(65536)) == -1, "m90.compare(high, m90.character(65536))"
+    assert m90.scalarLength("😀a") == 2, "m90.scalarLength(\"😀a\")"
+    assert m90.compare("😀", "Ａ") == 1, "m90.compare(\"😀\", \"Ａ\")"
+    points = m90.characters("😀b")
     assert points[0] == "😀", "points[0]"
     assert points[1] == "b", "points[1]"
-    assert m89.method(" \u001ca  ", "strip", []) == "a", "m89.method(\" \\u001ca\\u2000 \", \"strip\", [])"
-    parts = m89.method(" a  b c ", "split", [None, 1])
+    assert m90.method(" \u001ca  ", "strip", []) == "a", "m90.method(\" \\u001ca\\u2000 \", \"strip\", [])"
+    parts = m90.method(" a  b c ", "split", [None, 1])
     assert parts[0] == "a", "parts[0]"
     assert parts[1] == "b c ", "parts[1]"
-    assert m89.method("😀abc", "find", ["b", 1]) == 2, "m89.method(\"😀abc\", \"find\", [\"b\", 1])"
-    assert m89.method("😀abc", "startswith", ["a", 1]) == True, "m89.method(\"😀abc\", \"startswith\", [\"a\", 1])"
-    assert m89.method("😀abc", "endswith", ["bc"]) == True, "m89.method(\"😀abc\", \"endswith\", [\"bc\"])"
+    assert m90.method("😀abc", "find", ["b", 1]) == 2, "m90.method(\"😀abc\", \"find\", [\"b\", 1])"
+    assert m90.method("😀abc", "startswith", ["a", 1]) == True, "m90.method(\"😀abc\", \"startswith\", [\"a\", 1])"
+    assert m90.method("😀abc", "endswith", ["bc"]) == True, "m90.method(\"😀abc\", \"endswith\", [\"bc\"])"
     print("PASS builtins.string_methods -> modules/python/string_methods.c")
 
 example_0()
@@ -793,3 +816,4 @@ example_86()
 example_87()
 example_88()
 example_89()
+example_90()

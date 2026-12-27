@@ -6,14 +6,14 @@ static Value add(double a, double b) {
   return zx(a + b);
 }
 
-static Value _callback_86_0(Value context, Value arguments) {
+static Value _callback_87_0(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value key = zx_get(arguments, 0);
   return key;
 }
 
-static Value _callback_86_1(Value context, Value arguments) {
+static Value _callback_87_1(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value stored = zx_get(arguments, 0);
@@ -21,28 +21,28 @@ static Value _callback_86_1(Value context, Value arguments) {
   return zx_bool(zx_equal(stored, query));
 }
 
-static Value _callback_86_2(Value context, Value arguments) {
+static Value _callback_87_2(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value value = zx_get(arguments, 0);
   return zx("value");
 }
 
-static Value _callback_86_3(Value context, Value arguments) {
+static Value _callback_87_3(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value value = zx_get(arguments, 0);
   return value;
 }
 
-static Value _callback_86_4(Value context, Value arguments) {
+static Value _callback_87_4(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value source = zx_get(arguments, 0);
   return source;
 }
 
-static Value _callback_86_5(Value context, Value arguments) {
+static Value _callback_87_5(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value source = zx_get(arguments, 0);
@@ -205,6 +205,33 @@ int main(void) {
       zxv_print(zx("FAIL _stat: assertion"));
       return 1;
     };
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_ISFIFO"), 4512),
+                  zx_bool(1))) {
+      zxv_print(zx("FAIL _stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_ISFIFO"), 16877),
+                  zx_bool(0))) {
+      zxv_print(zx("FAIL _stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "filemode"), 4512),
+                  "prw-r-----")) {
+      zxv_print(zx("FAIL _stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_import("ziran/python-pathlib/stat", "ST_SIZE"), 6)) {
+      zxv_print(zx("FAIL _stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_import("ziran/python-pathlib/stat", "UF_HIDDEN"), 32768)) {
+      zxv_print(zx("FAIL _stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_import("ziran/python-pathlib/stat", "SF_ARCHIVED"), 65536)) {
+      zxv_print(zx("FAIL _stat: assertion"));
+      return 1;
+    };
     zxv_print(zx("PASS _stat -> modules/python-pathlib/stat.c"));
   }
 
@@ -231,6 +258,42 @@ int main(void) {
     };
     if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_IMODE"), 16877),
                   493)) {
+      zxv_print(zx("FAIL stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_ISFIFO"), 4512),
+                  zx_bool(1))) {
+      zxv_print(zx("FAIL stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "S_ISFIFO"), 16877),
+                  zx_bool(0))) {
+      zxv_print(zx("FAIL stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python-pathlib/stat", "filemode"), 4512),
+                  "prw-r-----")) {
+      zxv_print(zx("FAIL stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_import("ziran/python-pathlib/stat", "ST_SIZE"), 6)) {
+      zxv_print(zx("FAIL stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_import("ziran/python-pathlib/stat", "UF_HIDDEN"), 32768)) {
+      zxv_print(zx("FAIL stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_import("ziran/python-pathlib/stat", "SF_ARCHIVED"), 65536)) {
+      zxv_print(zx("FAIL stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_import("ziran/python-pathlib/stat", "FILE_ATTRIBUTE_DIRECTORY"),
+                  16)) {
+      zxv_print(zx("FAIL stat: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_import("ziran/python-pathlib/stat", "SF_RESTRICTED"), 524288)) {
       zxv_print(zx("FAIL stat: assertion"));
       return 1;
     };
@@ -1531,6 +1594,33 @@ int main(void) {
   }
 
   {
+    if (!zx_equal(zx_call(zx_import("ziran/python/os", "WIFEXITED"), 1792),
+                  zx_bool(1))) {
+      zxv_print(zx("FAIL os: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/os", "WEXITSTATUS"), 1792), 7)) {
+      zxv_print(zx("FAIL os: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/os", "waitstatus_to_exitcode"), 9),
+                  -9)) {
+      zxv_print(zx("FAIL os: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("ziran/python/os", "fspath"), "dir/data"),
+                  "dir/data")) {
+      zxv_print(zx("FAIL os: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_import("ziran/python/os", "O_RDWR"), 2)) {
+      zxv_print(zx("FAIL os: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS os -> modules/python/os.c"));
+  }
+
+  {
     if (!zx_equal(zx_method(zx_call(zx_import("ziran/python-collections/collections",
                                               "Counter"),
                                     "banana"),
@@ -1746,10 +1836,10 @@ int main(void) {
   {
     Value d = zx_call(
         zx_import("ziran/python/dictionary", "create"),
-        zxv_bind(_callback_86_0, zx_object()), zxv_bind(_callback_86_1, zx_object()),
-        zx_null(), zxv_bind(_callback_86_2, zx_object()),
-        zxv_bind(_callback_86_3, zx_object()), zx_null(),
-        zxv_bind(_callback_86_4, zx_object()), zxv_bind(_callback_86_5, zx_object()));
+        zxv_bind(_callback_87_0, zx_object()), zxv_bind(_callback_87_1, zx_object()),
+        zx_null(), zxv_bind(_callback_87_2, zx_object()),
+        zxv_bind(_callback_87_3, zx_object()), zx_null(),
+        zxv_bind(_callback_87_4, zx_object()), zxv_bind(_callback_87_5, zx_object()));
     zx_method(d, "__setitem__", 7, zx_null());
     if (!zx_equal(zx_method(d, "__len__"), 1)) {
       zxv_print(zx("FAIL builtins.dictionary: assertion"));
@@ -1784,12 +1874,12 @@ int main(void) {
     Value mapping = zx_call(zx_import("ziran/python/dictionary", "mapping"), d);
     Value alias = zx_call(zx_import("ziran/python/dictionary", "adopt"),
                           zx_call(zx_import("ziran/python/dictionary", "create"),
-                                  zxv_bind(_callback_86_0, zx_object()),
-                                  zxv_bind(_callback_86_1, zx_object()), zx_null(),
-                                  zxv_bind(_callback_86_2, zx_object()),
-                                  zxv_bind(_callback_86_3, zx_object()), zx_null(),
-                                  zxv_bind(_callback_86_4, zx_object()),
-                                  zxv_bind(_callback_86_5, zx_object())),
+                                  zxv_bind(_callback_87_0, zx_object()),
+                                  zxv_bind(_callback_87_1, zx_object()), zx_null(),
+                                  zxv_bind(_callback_87_2, zx_object()),
+                                  zxv_bind(_callback_87_3, zx_object()), zx_null(),
+                                  zxv_bind(_callback_87_4, zx_object()),
+                                  zxv_bind(_callback_87_5, zx_object())),
                           mapping);
     zx_method(alias, "__setitem__", 7, 41);
     if (!zx_equal(zx_method(d, "get", 7), 41)) {

@@ -98,10 +98,8 @@ P = asserted behavior passed; C = limited checks only; F = failed.
 | `dateutil.zoneinfo` | [python-datetime/datetime.c](../../modules/python-datetime/datetime.c) | P | P | P | P | P | P |
 | `os` | [python/os.c](../../modules/python/os.c) | P | P | P | P | P | P |
 
-The six complete entry points: python passed (90 entries), ts passed (90 entries), js passed (90 entries), lua passed (90 entries), c99 passed (90 entries), java passed (90 entries).
+The six complete entry points: python passed (91 entries), ts passed (91 entries), js passed (91 entries), lua passed (91 entries), c99 passed (91 entries), java passed (91 entries).
 
 The Tk examples verify No and Cancel responses from real dialogs on a private display.
 
 The descriptor row comes from a separate focused six-frontend run. Earlier individual rows retain their original hashes and run scope.
-
-The complete entry-point results above retain their earlier input hashes. The current inventory contains 91 entries. This focused update did not rerun the aggregate programs.

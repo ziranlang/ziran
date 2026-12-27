@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 2,034 passed, 0 failing, 16,419 untested
+                Android NDK · 2,379 passed, 0 failing, 16,074 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="30.47309 276.46015"
+                stroke-dasharray="35.64183 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-30.47309"
+                stroke-dashoffset="-35.64183"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">11%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">12.9%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >2,034</strong
+                  >2,379</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >16,419</strong
+                  >16,074</strong
                 >
               </li>
             </ul>
@@ -242,6 +242,13 @@
           measured targets are i686-linux-android, x86_64-linux-android,
           arm-linux-androideabi. Each result counts once.
         </p>
+        <p>
+          The POSIX program checks thread, lock and process attributes, CPU sets,
+          checked libc calls, floating-point classification and resolver data. It does
+          not start threads or processes, change host scheduling or send DNS queries.
+          Its measured targets are i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi.
+        </p>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -261,21 +268,21 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>678</td>
+                <td>793</td>
                 <td>0</td>
-                <td>3,986</td>
+                <td>3,871</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>678</td>
+                <td>793</td>
                 <td>0</td>
-                <td>3,959</td>
+                <td>3,844</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>678</td>
+                <td>793</td>
                 <td>0</td>
-                <td>3,898</td>
+                <td>3,783</td>
               </tr>
             </tbody>
           </table>
@@ -293,6 +300,62 @@
             </thead>
             <tbody>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__errno@@LIBC</th>
+                <td>read and write the same error object</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fgets_chk@@LIBC</th>
+                <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fpclassify@@LIBC</th>
+                <td>-0.0 · -2.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fpclassifyd@@LIBC</th>
+                <td>-0.0 · -2.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fpclassifyf@@LIBC</th>
+                <td>
+                  -0.0 · -2.5 · INFINITY · -INFINITY · NAN · least positive binary32
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fpclassifyl@@LIBC</th>
+                <td>-0.0 · -2.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fread_chk@@LIBC_N</th>
+                <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fwrite_chk@@LIBC_N</th>
+                <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__get_h_errno@@LIBC</th>
+                <td>resolver error independent of errno</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__gnu_basename@@LIBC</th>
                 <td>
                   &#x27;&#x27; · &#x27;a&#x27; · &#x27;//&#x27; · &#x27;/x&#x27; ·
@@ -306,6 +369,283 @@
                   arm-linux-androideabi/libc.so:__gnu_strerror_r@@LIBC
                 </th>
                 <td>0, capacity 0 · 0, capacity 1 · 0, capacity 5 · 0, capacity 8</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__isfinite@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__isfinitef@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__isfinitel@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__isinf@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__isinff@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__isinfl@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__isnan@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__isnanf@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__isnanl@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__isnormal@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__isnormalf@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__isnormall@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__memchr_chk@@LIBC</th>
+                <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__memcpy_chk@@LIBC</th>
+                <td>embedded NUL and exact capacity · zero capacity</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__memmove_chk@@LIBC</th>
+                <td>overlap toward higher addresses</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__mempcpy_chk@@LIBC_R</th>
+                <td>embedded NUL and exact capacity · zero capacity</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__memrchr_chk@@LIBC</th>
+                <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__memset_chk@@LIBC</th>
+                <td>truncate byte and preserve ends</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__putlong@@LIBC</th>
+                <td>unaligned with sentinels</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__putshort@@LIBC</th>
+                <td>unaligned with sentinels</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__sched_cpualloc@@LIBC
+                </th>
+                <td>
+                  1 CPUs, set, clear and cross boundary · 65 CPUs, set, clear and cross
+                  boundary · 1537 CPUs, set, clear and cross boundary
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__sched_cpucount@@LIBC
+                </th>
+                <td>
+                  1 CPUs, set, clear and cross boundary · 65 CPUs, set, clear and cross
+                  boundary · 1537 CPUs, set, clear and cross boundary
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__sched_cpufree@@LIBC</th>
+                <td>
+                  1 CPUs, set, clear and cross boundary · 65 CPUs, set, clear and cross
+                  boundary · 1537 CPUs, set, clear and cross boundary
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__snprintf_chk@@LIBC</th>
+                <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__sprintf_chk@@LIBC</th>
+                <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__stpcpy_chk@@LIBC</th>
+                <td>copy through NUL, return pointer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__stpncpy_chk2@@LIBC</th>
+                <td>ab, count 4 · abcde, count 3</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__stpncpy_chk@@LIBC</th>
+                <td>ab, count 4 · abcde, count 3</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__strcat_chk@@LIBC</th>
+                <td>append through last available byte</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__strchr_chk@@LIBC</th>
+                <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__strcpy_chk@@LIBC</th>
+                <td>copy through NUL, return pointer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__strlcat_chk@@LIBC</th>
+                <td>truncation and required length</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__strlcpy_chk@@LIBC</th>
+                <td>truncation and required length</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__strlen_chk@@LIBC</th>
+                <td>including final NUL</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__strncat_chk@@LIBC</th>
+                <td>append through last available byte</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__strncpy_chk2@@LIBC</th>
+                <td>ab, count 4 · abcde, count 3</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__strncpy_chk@@LIBC</th>
+                <td>ab, count 4 · abcde, count 3</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__strrchr_chk@@LIBC</th>
+                <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__vsnprintf_chk@@LIBC</th>
+                <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__vsprintf_chk@@LIBC</th>
+                <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:_getlong@@LIBC</th>
+                <td>unaligned, high bit set</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:_getshort@@LIBC</th>
+                <td>unaligned, high bit set</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:_tolower@@LIBC</th>
+                <td>all 26 ASCII letters of the required case</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:_toupper@@LIBC</th>
+                <td>all 26 ASCII letters of the required case</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -952,6 +1292,20 @@
                   imaxdiv(-17, 3).quot · imaxdiv(-17, 3).rem · imaxdiv(19, -4).quot ·
                   imaxdiv(19, -4).rem · imaxdiv(6, 2).quot · imaxdiv(6, 2).rem
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:in6addr_any@@LIBC_N</th>
+                <td>all 16 address bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:in6addr_loopback@@LIBC_N
+                </th>
+                <td>all 16 address bytes</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1832,8 +2186,567 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_destroy@@LIBC_P
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_getflags@@LIBC_P
+                </th>
+                <td>
+                  default, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGDEF |
+                  POSIX_SPAWN_SETSIGMASK, independent object and write initial value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_getpgroup@@LIBC_P
+                </th>
+                <td>default, 315, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_getschedparam@@LIBC_P
+                </th>
+                <td>copy priority independently of policy</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_getschedpolicy@@LIBC_P
+                </th>
+                <td>default, SCHED_FIFO, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_getsigdefault64@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_getsigdefault@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_getsigmask64@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_getsigmask@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_init@@LIBC_P
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_setflags@@LIBC_P
+                </th>
+                <td>
+                  default, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGDEF |
+                  POSIX_SPAWN_SETSIGMASK, independent object and write initial value ·
+                  reject 512 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_setpgroup@@LIBC_P
+                </th>
+                <td>default, 315, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_setschedparam@@LIBC_P
+                </th>
+                <td>copy priority independently of policy</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_setschedpolicy@@LIBC_P
+                </th>
+                <td>default, SCHED_FIFO, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_setsigdefault64@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_setsigdefault@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_setsigmask64@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawnattr_setsigmask@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:printf@@LIBC</th>
                 <td>zero-padded decimal and text, exact stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_destroy@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_getdetachstate@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_CREATE_DETACHED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_getguardsize@@LIBC
+                </th>
+                <td>default, 7, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_getinheritsched@@LIBC_P
+                </th>
+                <td>
+                  default, PTHREAD_EXPLICIT_SCHED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_getschedparam@@LIBC
+                </th>
+                <td>copy priority independently of policy</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_getschedpolicy@@LIBC
+                </th>
+                <td>default, SCHED_RR, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_getscope@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_SCOPE_SYSTEM, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_getstack@@LIBC
+                </th>
+                <td>aligned region, reject misaligned address and length</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_getstacksize@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_STACK_MIN + 1, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_init@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_setdetachstate@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_CREATE_DETACHED, independent object and write initial
+                  value · reject 2 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_setguardsize@@LIBC
+                </th>
+                <td>default, 7, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_setinheritsched@@LIBC_P
+                </th>
+                <td>
+                  default, PTHREAD_EXPLICIT_SCHED, independent object and write initial
+                  value · reject -1 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_setschedparam@@LIBC
+                </th>
+                <td>copy priority independently of policy</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_setschedpolicy@@LIBC
+                </th>
+                <td>default, SCHED_RR, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_setscope@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_SCOPE_SYSTEM, independent object and write initial
+                  value · reject 2 without changing state · process scope unsupported
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_setstack@@LIBC
+                </th>
+                <td>aligned region, reject misaligned address and length</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_attr_setstacksize@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_STACK_MIN + 1, independent object and write initial
+                  value · reject PTHREAD_STACK_MIN - 1 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_barrierattr_destroy@@LIBC_N
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_barrierattr_getpshared@@LIBC_N
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_barrierattr_init@@LIBC_N
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_barrierattr_setpshared@@LIBC_N
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value · value other than shared resets to private
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_condattr_destroy@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_condattr_getclock@@LIBC
+                </th>
+                <td>
+                  default, CLOCK_MONOTONIC, independent object and write initial value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_condattr_getpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_condattr_init@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_condattr_setclock@@LIBC
+                </th>
+                <td>
+                  default, CLOCK_MONOTONIC, independent object and write initial value ·
+                  reject 2 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_condattr_setpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value · reject -1 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutexattr_destroy@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutexattr_getprotocol@@LIBC_P
+                </th>
+                <td>
+                  default, PTHREAD_PRIO_INHERIT, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutexattr_getpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutexattr_gettype@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_MUTEX_RECURSIVE, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutexattr_init@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutexattr_setprotocol@@LIBC_P
+                </th>
+                <td>
+                  default, PTHREAD_PRIO_INHERIT, independent object and write initial
+                  value · reject -1 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutexattr_setpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value · reject 2 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutexattr_settype@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_MUTEX_RECURSIVE, independent object and write initial
+                  value · reject 3 without changing state · preserve shared and protocol
+                  settings
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlockattr_destroy@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlockattr_getkind_np@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP, independent
+                  object and write initial value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlockattr_getpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlockattr_init@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlockattr_setkind_np@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP, independent
+                  object and write initial value · reject 2 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlockattr_setpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value · reject 2 without changing state
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -5177,6 +6090,62 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:__errno@@LIBC</th>
+                <td>read and write the same error object</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fgets_chk@@LIBC</th>
+                <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fpclassify@@LIBC</th>
+                <td>-0.0 · -2.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fpclassifyd@@LIBC</th>
+                <td>-0.0 · -2.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fpclassifyf@@LIBC</th>
+                <td>
+                  -0.0 · -2.5 · INFINITY · -INFINITY · NAN · least positive binary32
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fpclassifyl@@LIBC</th>
+                <td>-0.0 · -2.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fread_chk@@LIBC_N</th>
+                <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fwrite_chk@@LIBC_N</th>
+                <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__get_h_errno@@LIBC</th>
+                <td>resolver error independent of errno</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__gnu_basename@@LIBC</th>
                 <td>
                   &#x27;&#x27; · &#x27;a&#x27; · &#x27;//&#x27; · &#x27;/x&#x27; ·
@@ -5188,6 +6157,279 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:__gnu_strerror_r@@LIBC</th>
                 <td>0, capacity 0 · 0, capacity 1 · 0, capacity 5 · 0, capacity 8</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__isfinite@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__isfinitef@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__isfinitel@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__isinf@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__isinff@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__isinfl@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__isnan@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__isnanf@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__isnanl@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__isnormal@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__isnormalf@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__isnormall@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__memchr_chk@@LIBC</th>
+                <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__memcpy_chk@@LIBC</th>
+                <td>embedded NUL and exact capacity · zero capacity</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__memmove_chk@@LIBC</th>
+                <td>overlap toward higher addresses</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__mempcpy_chk@@LIBC_R</th>
+                <td>embedded NUL and exact capacity · zero capacity</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__memrchr_chk@@LIBC</th>
+                <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__memset_chk@@LIBC</th>
+                <td>truncate byte and preserve ends</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__putlong@@LIBC</th>
+                <td>unaligned with sentinels</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__putshort@@LIBC</th>
+                <td>unaligned with sentinels</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__sched_cpualloc@@LIBC</th>
+                <td>
+                  1 CPUs, set, clear and cross boundary · 65 CPUs, set, clear and cross
+                  boundary · 1537 CPUs, set, clear and cross boundary
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__sched_cpucount@@LIBC</th>
+                <td>
+                  1 CPUs, set, clear and cross boundary · 65 CPUs, set, clear and cross
+                  boundary · 1537 CPUs, set, clear and cross boundary
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__sched_cpufree@@LIBC</th>
+                <td>
+                  1 CPUs, set, clear and cross boundary · 65 CPUs, set, clear and cross
+                  boundary · 1537 CPUs, set, clear and cross boundary
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__snprintf_chk@@LIBC</th>
+                <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__sprintf_chk@@LIBC</th>
+                <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__stpcpy_chk@@LIBC</th>
+                <td>copy through NUL, return pointer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__stpncpy_chk2@@LIBC</th>
+                <td>ab, count 4 · abcde, count 3</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__stpncpy_chk@@LIBC</th>
+                <td>ab, count 4 · abcde, count 3</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__strcat_chk@@LIBC</th>
+                <td>append through last available byte</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__strchr_chk@@LIBC</th>
+                <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__strcpy_chk@@LIBC</th>
+                <td>copy through NUL, return pointer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__strlcat_chk@@LIBC</th>
+                <td>truncation and required length</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__strlcpy_chk@@LIBC</th>
+                <td>truncation and required length</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__strlen_chk@@LIBC</th>
+                <td>including final NUL</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__strncat_chk@@LIBC</th>
+                <td>append through last available byte</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__strncpy_chk2@@LIBC</th>
+                <td>ab, count 4 · abcde, count 3</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__strncpy_chk@@LIBC</th>
+                <td>ab, count 4 · abcde, count 3</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__strrchr_chk@@LIBC</th>
+                <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__vsnprintf_chk@@LIBC</th>
+                <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__vsprintf_chk@@LIBC</th>
+                <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:_getlong@@LIBC</th>
+                <td>unaligned, high bit set</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:_getshort@@LIBC</th>
+                <td>unaligned, high bit set</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:_tolower@@LIBC</th>
+                <td>all 26 ASCII letters of the required case</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:_toupper@@LIBC</th>
+                <td>all 26 ASCII letters of the required case</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -5816,6 +7058,18 @@
                   imaxdiv(-17, 3).quot · imaxdiv(-17, 3).rem · imaxdiv(19, -4).quot ·
                   imaxdiv(19, -4).rem · imaxdiv(6, 2).quot · imaxdiv(6, 2).rem
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:in6addr_any@@LIBC_N</th>
+                <td>all 16 address bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:in6addr_loopback@@LIBC_N</th>
+                <td>all 16 address bytes</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6694,8 +7948,565 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_destroy@@LIBC_P
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_getflags@@LIBC_P
+                </th>
+                <td>
+                  default, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGDEF |
+                  POSIX_SPAWN_SETSIGMASK, independent object and write initial value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_getpgroup@@LIBC_P
+                </th>
+                <td>default, 315, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_getschedparam@@LIBC_P
+                </th>
+                <td>copy priority independently of policy</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_getschedpolicy@@LIBC_P
+                </th>
+                <td>default, SCHED_FIFO, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_getsigdefault64@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_getsigdefault@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_getsigmask64@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_getsigmask@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_init@@LIBC_P
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_setflags@@LIBC_P
+                </th>
+                <td>
+                  default, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGDEF |
+                  POSIX_SPAWN_SETSIGMASK, independent object and write initial value ·
+                  reject 512 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_setpgroup@@LIBC_P
+                </th>
+                <td>default, 315, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_setschedparam@@LIBC_P
+                </th>
+                <td>copy priority independently of policy</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_setschedpolicy@@LIBC_P
+                </th>
+                <td>default, SCHED_FIFO, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_setsigdefault64@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_setsigdefault@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_setsigmask64@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawnattr_setsigmask@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:printf@@LIBC</th>
                 <td>zero-padded decimal and text, exact stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_destroy@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_getdetachstate@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_CREATE_DETACHED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_getguardsize@@LIBC
+                </th>
+                <td>default, 7, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_getinheritsched@@LIBC_P
+                </th>
+                <td>
+                  default, PTHREAD_EXPLICIT_SCHED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_getschedparam@@LIBC
+                </th>
+                <td>copy priority independently of policy</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_getschedpolicy@@LIBC
+                </th>
+                <td>default, SCHED_RR, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_getscope@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_SCOPE_SYSTEM, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_getstack@@LIBC
+                </th>
+                <td>aligned region, reject misaligned address and length</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_getstacksize@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_STACK_MIN + 1, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pthread_attr_init@@LIBC</th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_setdetachstate@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_CREATE_DETACHED, independent object and write initial
+                  value · reject 2 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_setguardsize@@LIBC
+                </th>
+                <td>default, 7, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_setinheritsched@@LIBC_P
+                </th>
+                <td>
+                  default, PTHREAD_EXPLICIT_SCHED, independent object and write initial
+                  value · reject -1 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_setschedparam@@LIBC
+                </th>
+                <td>copy priority independently of policy</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_setschedpolicy@@LIBC
+                </th>
+                <td>default, SCHED_RR, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_setscope@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_SCOPE_SYSTEM, independent object and write initial
+                  value · reject 2 without changing state · process scope unsupported
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_setstack@@LIBC
+                </th>
+                <td>aligned region, reject misaligned address and length</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_attr_setstacksize@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_STACK_MIN + 1, independent object and write initial
+                  value · reject PTHREAD_STACK_MIN - 1 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_barrierattr_destroy@@LIBC_N
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_barrierattr_getpshared@@LIBC_N
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_barrierattr_init@@LIBC_N
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_barrierattr_setpshared@@LIBC_N
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value · value other than shared resets to private
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_condattr_destroy@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_condattr_getclock@@LIBC
+                </th>
+                <td>
+                  default, CLOCK_MONOTONIC, independent object and write initial value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_condattr_getpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_condattr_init@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_condattr_setclock@@LIBC
+                </th>
+                <td>
+                  default, CLOCK_MONOTONIC, independent object and write initial value ·
+                  reject 2 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_condattr_setpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value · reject -1 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutexattr_destroy@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutexattr_getprotocol@@LIBC_P
+                </th>
+                <td>
+                  default, PTHREAD_PRIO_INHERIT, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutexattr_getpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutexattr_gettype@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_MUTEX_RECURSIVE, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutexattr_init@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutexattr_setprotocol@@LIBC_P
+                </th>
+                <td>
+                  default, PTHREAD_PRIO_INHERIT, independent object and write initial
+                  value · reject -1 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutexattr_setpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value · reject 2 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutexattr_settype@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_MUTEX_RECURSIVE, independent object and write initial
+                  value · reject 3 without changing state · preserve shared and protocol
+                  settings
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlockattr_destroy@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlockattr_getkind_np@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP, independent
+                  object and write initial value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlockattr_getpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlockattr_init@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlockattr_setkind_np@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP, independent
+                  object and write initial value · reject 2 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlockattr_setpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value · reject 2 without changing state
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -10035,6 +11846,62 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__errno@@LIBC</th>
+                <td>read and write the same error object</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fgets_chk@@LIBC</th>
+                <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fpclassify@@LIBC</th>
+                <td>-0.0 · -2.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fpclassifyd@@LIBC</th>
+                <td>-0.0 · -2.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fpclassifyf@@LIBC</th>
+                <td>
+                  -0.0 · -2.5 · INFINITY · -INFINITY · NAN · least positive binary32
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fpclassifyl@@LIBC</th>
+                <td>-0.0 · -2.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fread_chk@@LIBC_N</th>
+                <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fwrite_chk@@LIBC_N</th>
+                <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__get_h_errno@@LIBC</th>
+                <td>resolver error independent of errno</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__gnu_basename@@LIBC</th>
                 <td>
                   &#x27;&#x27; · &#x27;a&#x27; · &#x27;//&#x27; · &#x27;/x&#x27; ·
@@ -10046,6 +11913,279 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__gnu_strerror_r@@LIBC</th>
                 <td>0, capacity 0 · 0, capacity 1 · 0, capacity 5 · 0, capacity 8</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__isfinite@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__isfinitef@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__isfinitel@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__isinf@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__isinff@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__isinfl@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__isnan@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__isnanf@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__isnanl@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__isnormal@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__isnormalf@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__isnormall@@LIBC</th>
+                <td>-0.0 · 2.5 · -3.5 · INFINITY · -INFINITY · NAN</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__memchr_chk@@LIBC</th>
+                <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__memcpy_chk@@LIBC</th>
+                <td>embedded NUL and exact capacity · zero capacity</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__memmove_chk@@LIBC</th>
+                <td>overlap toward higher addresses</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__mempcpy_chk@@LIBC_R</th>
+                <td>embedded NUL and exact capacity · zero capacity</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__memrchr_chk@@LIBC</th>
+                <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__memset_chk@@LIBC</th>
+                <td>truncate byte and preserve ends</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__putlong@@LIBC</th>
+                <td>unaligned with sentinels</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__putshort@@LIBC</th>
+                <td>unaligned with sentinels</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__sched_cpualloc@@LIBC</th>
+                <td>
+                  1 CPUs, set, clear and cross boundary · 65 CPUs, set, clear and cross
+                  boundary · 1537 CPUs, set, clear and cross boundary
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__sched_cpucount@@LIBC</th>
+                <td>
+                  1 CPUs, set, clear and cross boundary · 65 CPUs, set, clear and cross
+                  boundary · 1537 CPUs, set, clear and cross boundary
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__sched_cpufree@@LIBC</th>
+                <td>
+                  1 CPUs, set, clear and cross boundary · 65 CPUs, set, clear and cross
+                  boundary · 1537 CPUs, set, clear and cross boundary
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__snprintf_chk@@LIBC</th>
+                <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__sprintf_chk@@LIBC</th>
+                <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__stpcpy_chk@@LIBC</th>
+                <td>copy through NUL, return pointer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__stpncpy_chk2@@LIBC</th>
+                <td>ab, count 4 · abcde, count 3</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__stpncpy_chk@@LIBC</th>
+                <td>ab, count 4 · abcde, count 3</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__strcat_chk@@LIBC</th>
+                <td>append through last available byte</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__strchr_chk@@LIBC</th>
+                <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__strcpy_chk@@LIBC</th>
+                <td>copy through NUL, return pointer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__strlcat_chk@@LIBC</th>
+                <td>truncation and required length</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__strlcpy_chk@@LIBC</th>
+                <td>truncation and required length</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__strlen_chk@@LIBC</th>
+                <td>including final NUL</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__strncat_chk@@LIBC</th>
+                <td>append through last available byte</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__strncpy_chk2@@LIBC</th>
+                <td>ab, count 4 · abcde, count 3</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__strncpy_chk@@LIBC</th>
+                <td>ab, count 4 · abcde, count 3</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__strrchr_chk@@LIBC</th>
+                <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__vsnprintf_chk@@LIBC</th>
+                <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__vsprintf_chk@@LIBC</th>
+                <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:_getlong@@LIBC</th>
+                <td>unaligned, high bit set</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:_getshort@@LIBC</th>
+                <td>unaligned, high bit set</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:_tolower@@LIBC</th>
+                <td>all 26 ASCII letters of the required case</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:_toupper@@LIBC</th>
+                <td>all 26 ASCII letters of the required case</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -10680,6 +12820,20 @@
                   imaxdiv(-17, 3).quot · imaxdiv(-17, 3).rem · imaxdiv(19, -4).quot ·
                   imaxdiv(19, -4).rem · imaxdiv(6, 2).quot · imaxdiv(6, 2).rem
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:in6addr_any@@LIBC_N</th>
+                <td>all 16 address bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:in6addr_loopback@@LIBC_N
+                </th>
+                <td>all 16 address bytes</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -11560,8 +13714,567 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_destroy@@LIBC_P
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_getflags@@LIBC_P
+                </th>
+                <td>
+                  default, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGDEF |
+                  POSIX_SPAWN_SETSIGMASK, independent object and write initial value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_getpgroup@@LIBC_P
+                </th>
+                <td>default, 315, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_getschedparam@@LIBC_P
+                </th>
+                <td>copy priority independently of policy</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_getschedpolicy@@LIBC_P
+                </th>
+                <td>default, SCHED_FIFO, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_getsigdefault64@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_getsigdefault@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_getsigmask64@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_getsigmask@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_init@@LIBC_P
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_setflags@@LIBC_P
+                </th>
+                <td>
+                  default, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGDEF |
+                  POSIX_SPAWN_SETSIGMASK, independent object and write initial value ·
+                  reject 512 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_setpgroup@@LIBC_P
+                </th>
+                <td>default, 315, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_setschedparam@@LIBC_P
+                </th>
+                <td>copy priority independently of policy</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_setschedpolicy@@LIBC_P
+                </th>
+                <td>default, SCHED_FIFO, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_setsigdefault64@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_setsigdefault@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_setsigmask64@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawnattr_setsigmask@@LIBC_P
+                </th>
+                <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:printf@@LIBC</th>
                 <td>zero-padded decimal and text, exact stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_destroy@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_getdetachstate@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_CREATE_DETACHED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_getguardsize@@LIBC
+                </th>
+                <td>default, 7, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_getinheritsched@@LIBC_P
+                </th>
+                <td>
+                  default, PTHREAD_EXPLICIT_SCHED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_getschedparam@@LIBC
+                </th>
+                <td>copy priority independently of policy</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_getschedpolicy@@LIBC
+                </th>
+                <td>default, SCHED_RR, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_getscope@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_SCOPE_SYSTEM, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_getstack@@LIBC
+                </th>
+                <td>aligned region, reject misaligned address and length</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_getstacksize@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_STACK_MIN + 1, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_init@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_setdetachstate@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_CREATE_DETACHED, independent object and write initial
+                  value · reject 2 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_setguardsize@@LIBC
+                </th>
+                <td>default, 7, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_setinheritsched@@LIBC_P
+                </th>
+                <td>
+                  default, PTHREAD_EXPLICIT_SCHED, independent object and write initial
+                  value · reject -1 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_setschedparam@@LIBC
+                </th>
+                <td>copy priority independently of policy</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_setschedpolicy@@LIBC
+                </th>
+                <td>default, SCHED_RR, independent object and write initial value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_setscope@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_SCOPE_SYSTEM, independent object and write initial
+                  value · reject 2 without changing state · process scope unsupported
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_setstack@@LIBC
+                </th>
+                <td>aligned region, reject misaligned address and length</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_attr_setstacksize@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_STACK_MIN + 1, independent object and write initial
+                  value · reject PTHREAD_STACK_MIN - 1 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_barrierattr_destroy@@LIBC_N
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_barrierattr_getpshared@@LIBC_N
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_barrierattr_init@@LIBC_N
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_barrierattr_setpshared@@LIBC_N
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value · value other than shared resets to private
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_condattr_destroy@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_condattr_getclock@@LIBC
+                </th>
+                <td>
+                  default, CLOCK_MONOTONIC, independent object and write initial value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_condattr_getpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_condattr_init@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_condattr_setclock@@LIBC
+                </th>
+                <td>
+                  default, CLOCK_MONOTONIC, independent object and write initial value ·
+                  reject 2 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_condattr_setpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value · reject -1 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutexattr_destroy@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutexattr_getprotocol@@LIBC_P
+                </th>
+                <td>
+                  default, PTHREAD_PRIO_INHERIT, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutexattr_getpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutexattr_gettype@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_MUTEX_RECURSIVE, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutexattr_init@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutexattr_setprotocol@@LIBC_P
+                </th>
+                <td>
+                  default, PTHREAD_PRIO_INHERIT, independent object and write initial
+                  value · reject -1 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutexattr_setpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value · reject 2 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutexattr_settype@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_MUTEX_RECURSIVE, independent object and write initial
+                  value · reject 3 without changing state · preserve shared and protocol
+                  settings
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlockattr_destroy@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlockattr_getkind_np@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP, independent
+                  object and write initial value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlockattr_getpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlockattr_init@@LIBC
+                </th>
+                <td>initialize, change, destroy and initialize again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlockattr_setkind_np@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP, independent
+                  object and write initial value · reject 2 without changing state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlockattr_setpshared@@LIBC
+                </th>
+                <td>
+                  default, PTHREAD_PROCESS_SHARED, independent object and write initial
+                  value · reject 2 without changing state
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -14913,13 +17626,19 @@
           <a href="/assets/android-ndk-extensions.json" download
             >Download extension measurements</a
           >
+          ·
+          <a href="/assets/android-ndk-posix.json" download
+            >Download POSIX measurements</a
+          >
         </p>
         <details>
           <summary>Reproduce</summary>
           <pre><code>npm run coverage:android-ndk -- --moto
 python3 tests/benchmarks/coverage/android_ndk.py --moto
 npm run coverage:android-ndk -- --extensions --moto
-python3 tests/benchmarks/coverage/android_ndk.py --extensions --moto</code></pre>
+python3 tests/benchmarks/coverage/android_ndk.py --extensions --moto
+npm run coverage:android-ndk -- --posix --moto
+python3 tests/benchmarks/coverage/android_ndk.py --posix --moto</code></pre>
         </details>
       </section>
     </main>

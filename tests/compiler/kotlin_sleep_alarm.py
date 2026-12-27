@@ -11,7 +11,18 @@ from kotlin_sleep import ROOT, run_jvm
 TRACE = '''
 data class Note(val id: Int, val label: String? = "old", val count: Int = 0)
 fun record(value: Int): Int { println(value); return value }
+fun checkDays(valid: Boolean): Long {
+    if (valid) return 42L
+    error("Invalid repeat days")
+}
+fun serializable(value: Any?): Boolean = value is java.io.Serializable
+fun marked(wake: Wake): java.io.Serializable = wake
 fun main() {
+    try {
+        println(checkDays(false))
+    } catch (e: IllegalStateException) {
+        println(e.message)
+    }
     val note = Note(count = record(2), id = record(1))
     val changed = note.copy(count = record(4), label = null, id = record(3))
     println(changed.id)
@@ -19,6 +30,10 @@ fun main() {
     println(changed.count)
     println(note.label)
     val wake = Wake(7, 480, checkMinutes = 3, halveSnooze = true, snoozeBudgetMinutes = 14)
+    println(marked(wake) === wake)
+    println(serializable(wake))
+    println(serializable(note))
+    println(serializable(null))
     val used = wake.consumed(200L, 199L)
     println(used.enabled)
     println(used.skipUntil)
@@ -42,7 +57,7 @@ def program(app):
     # Isolate the pure alarm transitions from Room and calendar scheduling.
     start = text.index('data class Wake(')
     wake = text[start:text.index('    val time\n', start)]
-    wake = re.sub(r'@PrimaryKey |@ColumnInfo\([^)]*\) | : java.io.Serializable', '', wake)
+    wake = re.sub(r'@PrimaryKey |@ColumnInfo\([^)]*\) ', '', wake)
     wake += text[text.index('    fun consumed(', start):text.index('    fun accepts(', start)]
     wake += text[text.index('    fun snoozed(', start):text.index('    fun next(', start)]
     return 'package xyz.waozi.sleep\n' + wake + '}\n' + TRACE

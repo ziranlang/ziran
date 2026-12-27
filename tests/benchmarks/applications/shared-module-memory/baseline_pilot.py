@@ -166,6 +166,16 @@ def checkpoint(run, active, label, ledger):
     run['pss'][label] = total
 
 
+def launch_pss(pid):
+    total = 0
+    for child in tree(pid):
+        memory = rollup(child)
+        if memory['SwapPss']:
+            raise RuntimeError('swap before first frame')
+        total += memory['Pss']
+    return total
+
+
 def opened(conn, app, previous):
     root = conn.screen().root
     proc = app['proc']
@@ -174,7 +184,7 @@ def opened(conn, app, previous):
         if proc.poll() is not None:
             raise RuntimeError(f'exited {proc.returncode} before frame')
         try:
-            peak = max(peak, sum(rollup(pid)['Pss'] for pid in tree(proc.pid)))
+            peak = max(peak, launch_pss(proc.pid))
         except (FileNotFoundError, ProcessLookupError, PermissionError):
             pass
         for window in root.query_tree().children:

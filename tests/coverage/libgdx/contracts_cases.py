@@ -24,6 +24,22 @@ def fixtures():
             yield owner, 'valueOf(java.lang.String)', f'try {{ {name}.valueOf({value}); return -1; }} catch (Exception e) {{ return 7; }}'
         # Inherited Enum methods are exercised, but add no inventory signatures.
         yield owner, 'values()', f'return {name}.values()[0].compareTo({name}.{last});'
+    owner = 'com.badlogic.gdx.graphics.Cubemap$CubemapSide'
+    for face in inventory()['enums'][owner]:
+        for field, getter in (('up', 'getUp'), ('direction', 'getDirection')):
+            source = f'CubemapSide.{face}.{field}'
+            call = f'CubemapSide.{face}.{getter}'
+            signature = getter + '(Vector3)'
+            yield owner, field, f'return {source} == CubemapSide.valueOf("{face}").{field} ? 1 : 0;'
+            yield owner, field, f'return {source}.len2();'
+            for axis in 'xyz':
+                yield owner, field, f'return {source}.{axis};'
+                yield owner, signature, f'return {call}(new Vector3(4,5,6)).{axis};'
+            yield owner, signature, f'var out = new Vector3(); return {call}(out) == out ? 1 : 0;'
+            yield owner, signature, f'var out = new Vector3(); {call}(out).setZero(); return {source}.len2();'
+            yield owner, signature, f'Vector3[] empty = new Vector3[1]; try {{ {call}(empty[0]); return -1; }} catch (Exception e) {{ return 7; }}'
+            yield owner, signature, (f'var saved = {source}.cpy(); {source}.set(7,8,9); '
+                                     f'var copy = {call}(new Vector3()); {source}.set(saved); return copy.y;')
     owner = 'com.badlogic.gdx.Input$Keys'
     for value in [-1, 256]:
         yield owner, 'toString(int)', f'try {{ Keys.toString({value}); return -1; }} catch (Exception e) {{ return 7; }}'
@@ -96,8 +112,9 @@ def helpers(language):
         if language == 'java':
             output.append(f'static double contractCase{index}() {{ {body} }}')
         else:
+            body = body.replace('Vector3[] empty = new Vector3[1]', 'const empty: any = [null]')
             body = re.sub(r'\b[A-Z]\w*\[\] (\w+) =', r'const \1 =', body)
-            body = body.replace('catch (Exception e)', 'catch (e)').replace('(null)', '(null as any)')
+            body = body.replace('var ', 'const ').replace('catch (Exception e)', 'catch (e)').replace('(null)', '(null as any)')
             output.append(f'function contractCase{index}(): number {{ {body} }}')
     return '\n'.join(output) + '\n'
 

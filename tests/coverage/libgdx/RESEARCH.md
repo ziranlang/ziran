@@ -498,3 +498,12 @@ Use the existing enum factory for identity, ordering, lookup and cloned arrays.
 Match numeric constants against `gl.c` and check every variant against the JVM.
 These operations require no graphics context. Face vectors and their accessors
 remain separate from face indices and GL targets.
+
+### Cubemap face vectors
+
+`Cubemap.java` in the same source JAR gives each face distinct mutable `up`
+and `direction` Vector3 instances. Its getters call `out.set(source)`. Use
+the existing Vector3 constructor and preserve reference identity. Exercise
+all six orientations, null output, mutation through an alias and independent
+copies. Share the Vector3 value implementation through a C99 header. Importing
+the vector module from contracts would create a cycle via PlaneSide.

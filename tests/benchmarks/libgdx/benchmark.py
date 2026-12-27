@@ -48,7 +48,8 @@ def collection_or_vector_sources(directory, probes, cases):
                    (suite.PACKAGE + 'Vector2', 'gdx.c'), (suite.PACKAGE + 'Vector3', 'vector3.c'),
                    (suite.PACKAGE + 'Quaternion', 'math.c')]
     elif cases is suite.contracts_cases:
-        imports = [('com.badlogic.gdx.graphics.g3d.model.data.ModelTexture', 'records.c')]
+        imports = [('com.badlogic.gdx.graphics.g3d.model.data.ModelTexture', 'records.c'),
+                   (suite.PACKAGE + 'Vector3', 'vector3.c')]
     elif cases is suite.bits_cases:
         imports = [('com.badlogic.gdx.utils.Bits', 'collections.c')]
     elif cases is suite.unicode_cases:

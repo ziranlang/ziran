@@ -32,6 +32,39 @@ export function main() {
   if (!(model.nodes.size == 1)) {
     throw new Error("model.nodes.size");
   }
+  drawable.setPadding(2, 3, 4, 5);
+  if (!(drawable.getLeftWidth() == 3)) {
+    throw new Error("drawable.getLeftWidth()");
+  }
+  drawable.setMinSize(24, 12);
+  if (!(drawable.getMinHeight() == 12)) {
+    throw new Error("drawable.getMinHeight()");
+  }
+  const keyboard = m.NativeInputConfiguration();
+  keyboard.setMaskInput(true);
+  if (!(keyboard.isMaskInput() == true)) {
+    throw new Error("keyboard.isMaskInput()");
+  }
+  if (!(keyboard.isMultiLine() == false)) {
+    throw new Error("keyboard.isMultiLine()");
+  }
+  const surface = m.ColorAttribute.createDiffuse(1, 0.5, 0, 1);
+  const paint = surface.copy();
+  surface.color.set(0, 0, 0, 1);
+  if (!(paint.color.g == 0.5)) {
+    throw new Error("paint.color.g");
+  }
+  if (!(paint.toString() == "diffuseColor")) {
+    throw new Error("paint.toString()");
+  }
+  const blend = m.BlendingAttribute(false, 0.25);
+  if (!(blend.opacity == 0.25)) {
+    throw new Error("blend.opacity");
+  }
+  const depth = m.DepthTestAttribute(false);
+  if (!(depth.depthMask == false)) {
+    throw new Error("depth.depthMask");
+  }
   const mesh = m.ModelMesh();
   model.addMesh(mesh);
   if (!(model.meshes.size == 1)) {

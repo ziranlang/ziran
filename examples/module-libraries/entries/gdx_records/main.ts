@@ -32,6 +32,39 @@ export function main() {
   if (!(((model as any).nodes as any).size == 1)) {
     throw new Error("model.nodes.size");
   }
+  (drawable as any).setPadding(2, 3, 4, 5);
+  if (!((drawable as any).getLeftWidth() == 3)) {
+    throw new Error("drawable.getLeftWidth()");
+  }
+  (drawable as any).setMinSize(24, 12);
+  if (!((drawable as any).getMinHeight() == 12)) {
+    throw new Error("drawable.getMinHeight()");
+  }
+  const keyboard: any = new m.NativeInputConfiguration();
+  (keyboard as any).setMaskInput(true);
+  if (!((keyboard as any).isMaskInput() == true)) {
+    throw new Error("keyboard.isMaskInput()");
+  }
+  if (!((keyboard as any).isMultiLine() == false)) {
+    throw new Error("keyboard.isMultiLine()");
+  }
+  const surface: any = (m.ColorAttribute as any).createDiffuse(1, 0.5, 0, 1);
+  const paint: any = (surface as any).copy();
+  ((surface as any).color as any).set(0, 0, 0, 1);
+  if (!(((paint as any).color as any).g == 0.5)) {
+    throw new Error("paint.color.g");
+  }
+  if (!((paint as any).toString() == "diffuseColor")) {
+    throw new Error("paint.toString()");
+  }
+  const blend: any = new m.BlendingAttribute(false, 0.25);
+  if (!((blend as any).opacity == 0.25)) {
+    throw new Error("blend.opacity");
+  }
+  const depth: any = new m.DepthTestAttribute(false);
+  if (!((depth as any).depthMask == false)) {
+    throw new Error("depth.depthMask");
+  }
   const mesh: any = new m.ModelMesh();
   (model as any).addMesh(mesh);
   if (!(((model as any).meshes as any).size == 1)) {

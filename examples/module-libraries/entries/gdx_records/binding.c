@@ -13,12 +13,21 @@ static void zx_module_init(void) {
   Value v_BaseDrawable = zx_import("ziran/gdx/records", "BaseDrawable");
   zx_set(api, "BaseDrawable", v_BaseDrawable);
   zxv_export("BaseDrawable", v_BaseDrawable);
+  Value v_BlendingAttribute = zx_import("ziran/gdx/records", "BlendingAttribute");
+  zx_set(api, "BlendingAttribute", v_BlendingAttribute);
+  zxv_export("BlendingAttribute", v_BlendingAttribute);
   Value v_Bounds = zx_import("ziran/gdx/records", "Bounds");
   zx_set(api, "Bounds", v_Bounds);
   zxv_export("Bounds", v_Bounds);
   Value v_ButtonStyle = zx_import("ziran/gdx/records", "ButtonStyle");
   zx_set(api, "ButtonStyle", v_ButtonStyle);
   zxv_export("ButtonStyle", v_ButtonStyle);
+  Value v_ColorAttribute = zx_import("ziran/gdx/records", "ColorAttribute");
+  zx_set(api, "ColorAttribute", v_ColorAttribute);
+  zxv_export("ColorAttribute", v_ColorAttribute);
+  Value v_DepthTestAttribute = zx_import("ziran/gdx/records", "DepthTestAttribute");
+  zx_set(api, "DepthTestAttribute", v_DepthTestAttribute);
+  zxv_export("DepthTestAttribute", v_DepthTestAttribute);
   Value v_Element = zx_import("ziran/gdx/records", "Element");
   zx_set(api, "Element", v_Element);
   zxv_export("Element", v_Element);
@@ -46,6 +55,10 @@ static void zx_module_init(void) {
   Value v_ModelParameters = zx_import("ziran/gdx/records", "ModelParameters");
   zx_set(api, "ModelParameters", v_ModelParameters);
   zxv_export("ModelParameters", v_ModelParameters);
+  Value v_NativeInputConfiguration =
+      zx_import("ziran/gdx/records", "NativeInputConfiguration");
+  zx_set(api, "NativeInputConfiguration", v_NativeInputConfiguration);
+  zxv_export("NativeInputConfiguration", v_NativeInputConfiguration);
   Value v_ParticleEmitter = zx_import("ziran/gdx/records", "ParticleEmitter");
   zx_set(api, "ParticleEmitter", v_ParticleEmitter);
   zxv_export("ParticleEmitter", v_ParticleEmitter);

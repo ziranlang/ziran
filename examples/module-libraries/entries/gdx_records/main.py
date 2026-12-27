@@ -21,6 +21,23 @@ assert buttonCopy.up.getMinWidth() == 42, "buttonCopy.up.getMinWidth()"
 model = m.ModelData()
 model.nodes.add(m.ModelNode())
 assert model.nodes.size == 1, "model.nodes.size"
+drawable.setPadding(2, 3, 4, 5)
+assert drawable.getLeftWidth() == 3, "drawable.getLeftWidth()"
+drawable.setMinSize(24, 12)
+assert drawable.getMinHeight() == 12, "drawable.getMinHeight()"
+keyboard = m.NativeInputConfiguration()
+keyboard.setMaskInput(True)
+assert keyboard.isMaskInput() == True, "keyboard.isMaskInput()"
+assert keyboard.isMultiLine() == False, "keyboard.isMultiLine()"
+surface = m.ColorAttribute.createDiffuse(1, 0.5, 0, 1)
+paint = surface.copy()
+surface.color.set(0, 0, 0, 1)
+assert paint.color.g == 0.5, "paint.color.g"
+assert paint.toString() == "diffuseColor", "paint.toString()"
+blend = m.BlendingAttribute(False, 0.25)
+assert blend.opacity == 0.25, "blend.opacity"
+depth = m.DepthTestAttribute(False)
+assert depth.depthMask == False, "depth.depthMask"
 mesh = m.ModelMesh()
 model.addMesh(mesh)
 assert model.meshes.size == 1, "model.meshes.size"

@@ -32,6 +32,39 @@ public class Main {
         if (!(Values.equal(model.nodes.size, 1))) {
             throw new RuntimeException("model.nodes.size");
         };
+        drawable.setPadding(2, 3, 4, 5);
+        if (!(Values.equal(drawable.getLeftWidth(), 3))) {
+            throw new RuntimeException("drawable.getLeftWidth()");
+        };
+        drawable.setMinSize(24, 12);
+        if (!(Values.equal(drawable.getMinHeight(), 12))) {
+            throw new RuntimeException("drawable.getMinHeight()");
+        };
+        var keyboard = Library.NativeInputConfiguration();
+        keyboard.setMaskInput(true);
+        if (!(Values.equal(keyboard.isMaskInput(), true))) {
+            throw new RuntimeException("keyboard.isMaskInput()");
+        };
+        if (!(Values.equal(keyboard.isMultiLine(), false))) {
+            throw new RuntimeException("keyboard.isMultiLine()");
+        };
+        var surface = Library.ColorAttribute.createDiffuse(1, 0.5, 0, 1);
+        var paint = surface.copy();
+        surface.color.set(0, 0, 0, 1);
+        if (!(Values.equal(paint.color.g, 0.5))) {
+            throw new RuntimeException("paint.color.g");
+        };
+        if (!(Values.equal(paint.toString(), "diffuseColor"))) {
+            throw new RuntimeException("paint.toString()");
+        };
+        var blend = Library.BlendingAttribute(false, 0.25);
+        if (!(Values.equal(blend.opacity, 0.25))) {
+            throw new RuntimeException("blend.opacity");
+        };
+        var depth = Library.DepthTestAttribute(false);
+        if (!(Values.equal(depth.depthMask, false))) {
+            throw new RuntimeException("depth.depthMask");
+        };
         var mesh = Library.ModelMesh();
         model.addMesh(mesh);
         if (!(Values.equal(model.meshes.size, 1))) {

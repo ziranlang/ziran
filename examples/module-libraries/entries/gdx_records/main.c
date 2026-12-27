@@ -44,6 +44,50 @@ int main(void) {
     zxv_print(zx("FAIL gdx/records: assertion"));
     return 1;
   };
+  zx_method(drawable, "setPadding", 2, 3, 4, 5);
+  if (!zx_equal(zx_method(drawable, "getLeftWidth"), 3)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  zx_method(drawable, "setMinSize", 24, 12);
+  if (!zx_equal(zx_method(drawable, "getMinHeight"), 12)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  Value keyboard = zx_call(zx_import("ziran/gdx/records", "NativeInputConfiguration"));
+  zx_method(keyboard, "setMaskInput", zx_bool(1));
+  if (!zx_equal(zx_method(keyboard, "isMaskInput"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(keyboard, "isMultiLine"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  Value surface = zx_method(zx_import("ziran/gdx/records", "ColorAttribute"),
+                            "createDiffuse", 1, 0.5, 0, 1);
+  Value paint = zx_method(surface, "copy");
+  zx_method(zx_get(surface, "color"), "set", 0, 0, 0, 1);
+  if (!zx_equal(zx_get(zx_get(paint, "color"), "g"), 0.5)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(paint, "toString"), "diffuseColor")) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  Value blend =
+      zx_call(zx_import("ziran/gdx/records", "BlendingAttribute"), zx_bool(0), 0.25);
+  if (!zx_equal(zx_get(blend, "opacity"), 0.25)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  Value depth =
+      zx_call(zx_import("ziran/gdx/records", "DepthTestAttribute"), zx_bool(0));
+  if (!zx_equal(zx_get(depth, "depthMask"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
   Value mesh = zx_call(zx_import("ziran/gdx/records", "ModelMesh"));
   zx_method(model, "addMesh", mesh);
   if (!zx_equal(zx_get(zx_get(model, "meshes"), "size"), 1)) {

@@ -8,6 +8,7 @@ import tempfile
 from native import inventory
 import ndk_behavior as behavior
 import ndk_channel_cases
+import ndk_clock_cases
 import ndk_epoll_cases
 from ndk_children import observe
 import ndk_io
@@ -15,7 +16,7 @@ import ndk_checked_failures as checked
 import ndk_poll_cases
 import ndk_targets as targets
 
-SUITES = (ndk_channel_cases, ndk_poll_cases, ndk_epoll_cases)
+SUITES = (ndk_channel_cases, ndk_poll_cases, ndk_epoll_cases, ndk_clock_cases)
 
 
 def main():

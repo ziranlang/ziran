@@ -18,8 +18,11 @@ operations and reads and writes of both state types. `Invalid.kt` must produce
 four Compose errors at three call sites. Passing by rejecting the annotation
 itself would miss the distinction between a render and an event callback.
 
-This checks the Kotlin compiler contract only. Runtime parity also requires
-calling the saved handler between frames, observing the counter increment on
-the first click and stay unchanged on the second, then changing the key and
-checking that only the keyed state resets. Run the UI module's composition
-checks separately. The whole app gate is `tests/compiler/kotlin_sleep_app.py`.
+Run `python3 -B tests/compiler/kotlin_compose/check.py` with the built SDK.
+The ZX host imports the same Kotlin source and passes its rendering scope to
+`screen`. It checks updates after clicks, changes the key while the handler
+is disabled, verifies independent state retention, then disposes the root.
+The check rejects each invalid call in both source orders, an unrelated
+annotation and a call to a later composable declared via an import alias.
+It does not exercise Android widgets, lazy list receivers or frame scheduling
+on a device. The whole app gate is `tests/compiler/kotlin_sleep_app.py`.

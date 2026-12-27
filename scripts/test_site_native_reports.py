@@ -175,13 +175,15 @@ class NativeReports(unittest.TestCase):
 
     def test_ndk_special_inputs_and_trap_targets_are_required(self):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
-        for key in ('special', 'traps', 'objects', 'signals', 'fileops', 'linkmeta', 'zlib', 'gzip'):
+        for key in ('special', 'traps', 'objects', 'signals', 'console', 'fileops', 'linkmeta', 'zlib', 'gzip'):
             path, probe, _ = site_ndk.CAPTURES[key]
             report = json.loads(path.read_text())
             headers = ['modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h']
             if key == 'objects':
                 headers.extend(['modules/text/ziran_text.h', 'iconv.h', 'nl_types.h', 'spawn.h', 'fcntl.h',
                                 'stdlib.h', '__random.h', 'errno.h'])
+            if key == 'console':
+                headers.extend(['wchar.h', '__wide_io.h', '__format.h', 'locale.h', 'stdarg.h', 'errno.h', '__filesystem.h'])
             if key == 'signals':
                 headers.extend(['signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'])
             if key in ('fileops', 'linkmeta', 'gzip'):

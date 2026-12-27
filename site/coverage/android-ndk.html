@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 3,310 passed, 0 failing, 15,143 untested
+                Android NDK · 3,322 passed, 0 failing, 15,131 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="49.58994 276.46015"
+                stroke-dasharray="49.76972 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-49.58994"
+                stroke-dashoffset="-49.76972"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">17.9%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">18%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >3,310</strong
+                  >3,322</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >15,143</strong
+                  >15,131</strong
                 >
               </li>
             </ul>
@@ -254,6 +254,12 @@
           terminal settings, descriptor sets and owner tags, and resolver error
           messages. Its measured targets are i686-linux-android, x86_64-linux-android,
           arm-linux-androideabi.
+        </p>
+        <p>
+          The standard stream checks on i686-linux-android, x86_64-linux-android compare
+          exact wide output and return counts, error messages and line reads from fixed
+          input files. Normal exit must run both handlers in reverse registration order
+          and return status zero.
         </p>
         <p>
           The DNS and generator program checks names, compression pointers, message
@@ -331,15 +337,15 @@
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>1,107</td>
+                <td>1,113</td>
                 <td>0</td>
-                <td>3,530</td>
+                <td>3,524</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>1,107</td>
+                <td>1,113</td>
                 <td>0</td>
-                <td>3,469</td>
+                <td>3,463</td>
               </tr>
             </tbody>
           </table>
@@ -400,6 +406,15 @@
                 <td>6.042</td>
                 <td>3.919</td>
                 <td>79.891</td>
+              </tr>
+              <tr>
+                <th scope="row">Standard streams and exit</th>
+                <td>38</td>
+                <td>1.455</td>
+                <td>1.446</td>
+                <td>3.301</td>
+                <td>2.594</td>
+                <td>Untested</td>
               </tr>
               <tr>
                 <th scope="row">DNS and generator</th>
@@ -10613,6 +10628,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:exit@@LIBC</th>
+                <td>zero status and two handlers in reverse order</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:faccessat@@LIBC</th>
                 <td>
                   access via link F_OK · access via link R_OK · access via link X_OK
@@ -11256,6 +11277,14 @@
                 <td>
                   permutation, flag, abbreviated name and terminator · ambiguous prefix,
                   exact match, optional and missing argument
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:gets@@LIBC</th>
+                <td>
+                  two lines · empty line · final line without newline · empty file
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -12700,6 +12729,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:perror@@LIBC</th>
+                <td>
+                  ENOENT with prefix &quot;file&quot; · EACCES with prefix &quot;&quot;
+                  · EINVAL with prefix NULL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   i686-linux-android/libc.so:posix_spawn_file_actions_addchdir_np@@LIBC_U
                 </th>
@@ -13428,6 +13466,12 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:putwc@@LIBC</th>
                 <td>wide character 65 · wide character 90</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:putwchar@@LIBC</th>
+                <td>U+0021 · U+03BB · U+1F642</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -14923,6 +14967,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:vwprintf@@LIBC</th>
+                <td>
+                  signed padding and hex · wide text and literal percent · wide
+                  character and field width · precision and left alignment
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:vwscanf@@LIBC</th>
                 <td>redirected stdin, two conversions and trailing delimiter</td>
                 <td>Passed</td>
@@ -15496,6 +15549,15 @@
                 <th scope="row">i686-linux-android/libc.so:wmemset@@LIBC</th>
                 <td>
                   wmemset(wide, 937, 0) · wmemset(wide, 937, 1) · wmemset(wide, 937, 4)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:wprintf@@LIBC</th>
+                <td>
+                  signed padding and hex · wide text and literal percent · wide
+                  character and field width · precision and left alignment
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -19144,6 +19206,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:exit@@LIBC</th>
+                <td>zero status and two handlers in reverse order</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:faccessat@@LIBC</th>
                 <td>
                   access via link F_OK · access via link R_OK · access via link X_OK
@@ -19791,6 +19859,14 @@
                 <td>
                   permutation, flag, abbreviated name and terminator · ambiguous prefix,
                   exact match, optional and missing argument
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:gets@@LIBC</th>
+                <td>
+                  two lines · empty line · final line without newline · empty file
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -21398,6 +21474,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:perror@@LIBC</th>
+                <td>
+                  ENOENT with prefix &quot;file&quot; · EACCES with prefix &quot;&quot;
+                  · EINVAL with prefix NULL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   x86_64-linux-android/libc.so:posix_spawn_file_actions_addchdir_np@@LIBC_U
                 </th>
@@ -22128,6 +22213,12 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:putwc@@LIBC</th>
                 <td>wide character 65 · wide character 90</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:putwchar@@LIBC</th>
+                <td>U+0021 · U+03BB · U+1F642</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -23625,6 +23716,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:vwprintf@@LIBC</th>
+                <td>
+                  signed padding and hex · wide text and literal percent · wide
+                  character and field width · precision and left alignment
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:vwscanf@@LIBC</th>
                 <td>redirected stdin, two conversions and trailing delimiter</td>
                 <td>Passed</td>
@@ -24198,6 +24298,15 @@
                 <th scope="row">x86_64-linux-android/libc.so:wmemset@@LIBC</th>
                 <td>
                   wmemset(wide, 937, 0) · wmemset(wide, 937, 1) · wmemset(wide, 937, 4)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:wprintf@@LIBC</th>
+                <td>
+                  signed padding and hex · wide text and literal percent · wide
+                  character and field width · precision and left alignment
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -26533,6 +26642,10 @@
           >
           ·
           <a href="/assets/android-ndk-io.json" download>Download I/O measurements</a> ·
+          <a href="/assets/android-ndk-console.json" download
+            >Download standard streams and exit measurements</a
+          >
+          ·
           <a href="/assets/android-ndk-records.json" download
             >Download DNS and generator measurements</a
           >
@@ -26579,6 +26692,8 @@ npm run coverage:android-ndk -- --posix --moto
 python3 tests/benchmarks/coverage/android_ndk.py --posix --moto
 npm run coverage:android-ndk -- --io --moto
 python3 tests/benchmarks/coverage/android_ndk.py --io --moto
+npm run coverage:android-ndk -- --console
+python3 tests/benchmarks/coverage/android_ndk.py --console
 npm run coverage:android-ndk -- --records --moto
 python3 tests/benchmarks/coverage/android_ndk.py --records --moto
 npm run coverage:android-ndk -- --special --moto

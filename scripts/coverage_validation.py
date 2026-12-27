@@ -260,6 +260,14 @@ def validate_scores(suite):
                 required = {'c99/spreadsheet'}
             elif row['feature'] not in portable:
                 required = {'c99/native'}
+        if name == 'javascript' and row['id'].startswith('test/') and row['status'] == 'pass':
+            # A timeout can leave a partial set of counts. Backend labels alone
+            # cannot prove that all three completed the reference assertions.
+            counts = row.get('assertions')
+            if (not isinstance(counts, dict) or set(counts) != required
+                    or any(type(n) is not int or not 0 <= n < 2**53 or str(n) != row.get('expected')
+                           for n in counts.values())):
+                raise ValueError(f"Inconsistent Test262 assertion counts for {row['id']}")
         if row['status'] == 'pass' and set(targets) != required:
             raise ValueError(f'{name}: missing or unexpected execution targets')
         if (row['status'] not in {'pass', 'fail', 'unresolved'} or

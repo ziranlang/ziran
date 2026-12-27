@@ -10,16 +10,23 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 # Bytes of the image, and whether it can need the shared objects of plain values.
 APPS = {'tests/compiler/app_sizes/counter.tsx': (11_500, False),
-        # The counter that docs/python.md compares: it mounts its component itself.
-        'tests/compiler/app_sizes/root.tsx': (48_600, False),
+        # The counter that docs/python.md compares: it mounts its component itself. React's
+        # shortcuts for unchanged parts and repeated styles brought it to 50,660 bytes.
+        'tests/compiler/app_sizes/root.tsx': (52_000, False),
         'tests/compiler/app_sizes/counter.py': (15_000, True),
         'tests/compiler/app_sizes/fields.ts': (2_400, False),
         'tests/compiler/app_sizes/lists.ts': (35_000, True),
+        # A list's method calls its callback, which needs no methods of functions.
+        'tests/compiler/app_sizes/callback.js': (1_000, False),
+        # A value of unknown type can be a function, whose text needs them.
+        'tests/compiler/app_sizes/function_text.js': (40_000, True),
         # It asks JavaScript for nothing else.
         'tests/compiler/app_sizes/json.ts': (108_000, True),
         'examples/react/main.tsx': (165_000, False)}
 OUTPUT = {'tests/compiler/app_sizes/fields.ts': '1 x\n2 5 true\n',
           'tests/compiler/app_sizes/lists.ts': '2,4\n',
+          'tests/compiler/app_sizes/callback.js': '1 4\n',
+          'tests/compiler/app_sizes/function_text.js': 'function f() { [native code] }|2\n',
           'tests/compiler/app_sizes/json.ts': '{"a":[1,"b"]} 2\n'}
 
 

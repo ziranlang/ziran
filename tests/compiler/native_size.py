@@ -14,7 +14,8 @@ COMPILER = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'build/ziran-compi
 # Pieces of split functions, and bytes of optimized x86-64 code.
 PIECES, CODE = 60, 190_000
 # The same Lua program took 1.2 MB when every call site had its own fast path.
-LUA = 500_000
+# It takes 504,956 bytes since registers are emptied when their variables end.
+LUA = 510_000
 
 
 def source(calls):

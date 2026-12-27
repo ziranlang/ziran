@@ -155,8 +155,8 @@ python3 scripts/site_coverage.py update --report /tmp/python-report.json
 
 ## Java
 
-`npm run coverage:java` compares Java source programs with a JDK that supports
-`javac --release 21`. Each case names one leaf section in chapters 3–18 of the
+`npm run coverage:java` compares Java source programs with JDK 21. Each case
+targets one exported JDK declaration or one leaf section in chapters 3–18 of the
 [Java SE 21 Language Specification](https://docs.oracle.com/javase/specs/jls/se21/html/index.html).
 Chapters 1, 2 and 19 cover introductory material, grammar notation and the
 collected grammar. Run `python3 tests/coverage/java/refresh.py` to regenerate the
@@ -168,13 +168,16 @@ offline.
 
 The runner freezes the compiler, interpreters, native headers and runtime inputs
 before comparing programs and records their hashes in the report.
-The JDK compiles all examples and runs each in its own process. A reference
-failure stops the measurement. Ziran compiles the same files to ZX. A case passes
+The JDK runs each program in a fresh JVM. A program can batch up to 128
+checks, each with its own output line and result. `ZIRAN_COVERAGE_JOBS`
+sets the number of parallel comparisons and defaults to one. The report
+preserves [fixture order](java/README.md) across workers. A reference failure
+stops the measurement. Ziran compiles the same files to ZX. A case passes
 when the ZX interpreter, portable JavaScript interpreter and native executable
 all exit successfully with the same output as the JDK. A rejected program or
-output mismatch counts as a failure. Untested sections stay in the denominator.
-These examples measure selected language behaviors. The JDK library and the
-[libGDX API](#libgdx) have no weight in the language score.
+output mismatch counts as a failure. The score counts each JLS section and
+JDK declaration once, including untested entries in the denominator. The
+[libGDX API](#libgdx) has its own inventory and score.
 
 ```sh
 npm run coverage:java -- --output /tmp/java-report.json

@@ -1,6 +1,10 @@
 package probe
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,4 +53,18 @@ fun movementPlot(id: Int, select: (Float, Int) -> Unit) {
         .semantics { contentDescription = "Movement chart" }) {
         drawCircle(Color(0xFFFFFFFF), 2.dp.toPx(), center)
     }
+}
+
+@Composable
+fun cachedPlot(key: Int, built: (Int) -> Unit) {
+    val cursor = remember { mutableIntStateOf(0) }
+    Spacer(Modifier.fillMaxWidth().height(100.dp)
+        .pointerInput(key) { detectTapGestures { tap -> cursor.value = tap.x.toInt() } }
+        .drawWithCache {
+            built(key)
+            val middle = size.height / 2
+            onDrawBehind {
+                drawCircle(Color(0xFF6750A4), 2.dp.toPx(), Offset(cursor.value.toFloat(), middle))
+            }
+        })
 }

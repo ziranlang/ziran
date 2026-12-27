@@ -37,8 +37,8 @@ includes recorder construction, profiler installation, argument checking,
 listener dispatch and removal. It performs no rendering.
 `--viewports` includes camera updates, projections, picking, display scaling,
 clipping and the recording of GL calls. It does not measure GPU rendering.
-`--runtime-types` measures typed dispatch and reflection with enum and map
-values, including class mismatches and mutations through aliases.
+`--runtime-types` measures typed dispatch and reflection with enums, maps,
+model records, socket hints, glyphs and styles, including class mismatches and mutations through aliases.
 Timing grants no coverage credit. Untested API entries and language controls
 are outside these timings.
 

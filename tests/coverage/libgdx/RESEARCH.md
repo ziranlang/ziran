@@ -17,7 +17,10 @@ The enum probes widen a typed value to an object, reject an unrelated enum,
 modify the returned constants array and check fresh identity and ordering.
 The map probes widen values to their base class, reject foreign types and check
 mutations through both aliases. Java uses `instanceof` and TypeScript calls
-`ClassReflection.isInstance`. Reflection operations have their own comparisons
+`ClassReflection.isInstance`. Model, glyph, socket and UI style probes also
+recover each typed record from an object reference, mutate an alias and
+check the resulting state. Styles use live drawables and exercise inheritance
+across button and slider hierarchies. Reflection operations have their own comparisons
 against libGDX 1.14.2 `utils/reflect/ClassReflection.java`.
 
 Reference sources reviewed (Apache-2.0):

@@ -1,6 +1,7 @@
 """Runtime type contracts independent from the ordinary API member probes."""
 import re
 import contracts_cases as contracts
+import records_cases as records
 
 REFLECT = 'com.badlogic.gdx.utils.reflect.ClassReflection'
 CLASS = 'java.lang.Class'
@@ -8,6 +9,9 @@ ENUMS = contracts.inventory()['enums']
 LAYER, TILED, _, _, _, OBJECT, _, _, GROUP = contracts.MAP_CLASSES
 MAPS = (OBJECT, *contracts.OBJECT_CLASSES, LAYER, GROUP, TILED)
 IMPORTS = [(name.replace('$', '.'), 'contracts.c') for name in [REFLECT, *ENUMS, *MAPS]]
+RECORDS = records.inventory()['fields']
+IMPORTS += [(name.replace('$','.'), 'records.c') for name in RECORDS]
+IMPORTS.append(('com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable','records.c'))
 TYPE = '@type'
 
 
@@ -43,6 +47,28 @@ def reflection():
         yield f'newInstance({CLASS})',f'try {{ var a=ClassReflection.newInstance({name}.class); var b=ClassReflection.newInstance({name}.class); return a!=b && ClassReflection.isInstance({name}.class,a); }} catch(Exception e) {{ return false; }}'
 
 
+    for owner in RECORDS:
+        name = short(owner)
+        yield f'newInstance({CLASS})',f'try {{ var a=ClassReflection.newInstance({name}.class); return ClassReflection.isInstance({name}.class,a); }} catch(Exception e) {{ return false; }}'
+    for base,sub in [('ButtonStyle','TextButtonStyle'), ('ButtonStyle','ImageTextButtonStyle'),
+                     ('TextButtonStyle','CheckBoxStyle'), ('TextButtonStyle','ImageButtonStyle'),
+                     ('ProgressBarStyle','SliderStyle'), ('SliderStyle','ProgressBarStyle')]:
+        yield f'isInstance({CLASS},java.lang.Object)',f'return ClassReflection.isInstance({base}.class,new {sub}());'
+        yield f'isAssignableFrom({CLASS},{CLASS})',f'return ClassReflection.isAssignableFrom({base}.class,{sub}.class);'
+
+
+def record_body(owner):
+    name = short(owner)
+    if name.endswith('Style'):
+        field = next(f for f,t in RECORDS[owner] if t.endswith('.Drawable'))
+        return (f'var d=new BaseDrawable(); value.{field}=d; d.setMinWidth(seed); '
+                f'var actual=alias.{field}; if(actual==null || actual!=d) return -2; return actual.getMinWidth();')
+    field, kind = next((f,t) for f,t in RECORDS[owner] if t in ('int','float','java.lang.String'))
+    if kind=='java.lang.String':
+        return f'value.{field}="id-"+seed; return alias.{field};'
+    return f'value.{field}=seed; return alias.{field};'
+
+
 def cases():
     for i,(owner,value,foreign) in enumerate(tokens()):
         if owner in ENUMS:
@@ -53,6 +79,11 @@ def cases():
         else:
             for label in ('first', 'second'):
                 yield owner,TYPE,f'mapIdentity{i}({value},{foreign},"{label}")'
+    for i,owner in enumerate(RECORDS):
+        name = short(owner)
+        other = 'ModelMaterial' if name=='ModelMesh' else 'ModelMesh'
+        for seed in (7,103):
+            yield owner,TYPE,f'recordIdentity{i}(new {name}(),new {other}(),{seed})'
     for i,(method,_) in enumerate(reflection()):
         yield REFLECT,method,f'reflectCase{i}()'
 
@@ -86,6 +117,18 @@ def helpers(language):
         if not java:
             body = body.replace('var ','const ').replace('0.5f','0.5')
         yield f'{header} {{ {body} }}\n'
+    for i,owner in enumerate(RECORDS):
+        name = short(owner)
+        body = record_body(owner)
+        if java:
+            yield (f'static Object recordIdentity{i}({name} value,Object other,int seed) {{ '
+                   f'Object wide=value; if(!(wide instanceof {name}) || other instanceof {name}) return -1; '
+                   f'{name} alias=({name})wide; {body} }}\n')
+        else:
+            body = body.replace('var ','const ')
+            yield (f'function recordIdentity{i}(value:{name},other:unknown,seed:number) {{ '
+                   f'const wide:unknown=value; if(!ClassReflection.isInstance({name},wide) || ClassReflection.isInstance({name},other)) return -1; '
+                   f'const alias=wide as {name}; {body} }}\n')
     for i,(_,body) in enumerate(reflection()):
         if java:
             yield f'static Object reflectCase{i}() {{ {body} }}\n'

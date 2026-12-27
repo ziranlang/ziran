@@ -33,6 +33,58 @@ public class Main {
             throw new RuntimeException(("equal(Library.Touchable.values()[0],"
                 + " Library.Touchable.enabled)"));
         };
+        var parentLayer = Library.MapLayer();
+        parentLayer.setOffsetX(8);
+        var tiles = Library.TiledMapTileLayer(3, 2, 16, 24);
+        tiles.setParent(parentLayer);
+        tiles.setOffsetX(3);
+        if (!(Values.equal(tiles.getRenderOffsetX(), 11))) {
+            throw new RuntimeException("tiles.getRenderOffsetX()");
+        };
+        parentLayer.setOffsetX(16);
+        if (!(Values.equal(tiles.getRenderOffsetX(), 11))) {
+            throw new RuntimeException("tiles.getRenderOffsetX()");
+        };
+        tiles.invalidateRenderOffset();
+        if (!(Values.equal(tiles.getRenderOffsetX(), 19))) {
+            throw new RuntimeException("tiles.getRenderOffsetX()");
+        };
+        if (!(Values.equal(tiles.getWidth(), 3))) {
+            throw new RuntimeException("tiles.getWidth()");
+        };
+        if (!(Values.equal(tiles.getTileHeight(), 24))) {
+            throw new RuntimeException("tiles.getTileHeight()");
+        };
+        var tileCell = Library.Cell();
+        if (!(Values.equal(Values.equal(tileCell.setTile(null), tileCell), true))) {
+            throw new RuntimeException(("equal(tileCell.setTile(None), "
+                + "tileCell)"));
+        };
+        if (!(Values.equal(Values.equal(tileCell.getTile(), null), true))) {
+            throw new RuntimeException(("equal(tileCell.getTile(), None"
+                + ")"));
+        };
+        if (!(Values.equal(
+                Values.equal(tileCell.setRotation(Library.Cell.ROTATE_270), tileCell),
+                true))) {
+            throw new RuntimeException(("equal(tileCell.setRotation(Library.C"
+                + "ell.ROTATE_270), tileCell)"));
+        };
+        tileCell.setFlipHorizontally(true);
+        tiles.setCell(2, 1, tileCell);
+        var placed = tiles.getCell(2, 1);
+        if (!(Values.equal(Values.equal(placed, tileCell), true))) {
+            throw new RuntimeException("equal(placed, tileCell)");
+        };
+        if (!(Values.equal(placed.getRotation(), 3))) {
+            throw new RuntimeException("placed.getRotation()");
+        };
+        if (!(Values.equal(placed.getFlipHorizontally(), true))) {
+            throw new RuntimeException("placed.getFlipHorizontally()");
+        };
+        if (!(Values.equal(placed.getFlipVertically(), false))) {
+            throw new RuntimeException("placed.getFlipVertically()");
+        };
         var status = Library.HttpStatus(Library.HttpStatus.SC_CREATED);
         if (!(Values.equal(status.getStatusCode(), 201))) {
             throw new RuntimeException("status.getStatusCode()");

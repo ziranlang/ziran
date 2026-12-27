@@ -37,6 +37,55 @@ export function main() {
   ) {
     throw new Error("equal(m.Touchable.values()[0], m.Touchable.enabled)");
   }
+  const parentLayer: any = new m.MapLayer();
+  (parentLayer as any).setOffsetX(8);
+  const tiles: any = new m.TiledMapTileLayer(3, 2, 16, 24);
+  (tiles as any).setParent(parentLayer);
+  (tiles as any).setOffsetX(3);
+  if (!((tiles as any).getRenderOffsetX() == 11)) {
+    throw new Error("tiles.getRenderOffsetX()");
+  }
+  (parentLayer as any).setOffsetX(16);
+  if (!((tiles as any).getRenderOffsetX() == 11)) {
+    throw new Error("tiles.getRenderOffsetX()");
+  }
+  (tiles as any).invalidateRenderOffset();
+  if (!((tiles as any).getRenderOffsetX() == 19)) {
+    throw new Error("tiles.getRenderOffsetX()");
+  }
+  if (!((tiles as any).getWidth() == 3)) {
+    throw new Error("tiles.getWidth()");
+  }
+  if (!((tiles as any).getTileHeight() == 24)) {
+    throw new Error("tiles.getTileHeight()");
+  }
+  const tileCell: any = new m.Cell();
+  if (!(((tileCell as any).setTile(null) == tileCell) == true)) {
+    throw new Error("equal(tileCell.setTile(None), tileCell)");
+  }
+  if (!(((tileCell as any).getTile() == null) == true)) {
+    throw new Error("equal(tileCell.getTile(), None)");
+  }
+  if (
+    !(((tileCell as any).setRotation((m.Cell as any).ROTATE_270) == tileCell) == true)
+  ) {
+    throw new Error("equal(tileCell.setRotation(m.Cell.ROTATE_270), tileCell)");
+  }
+  (tileCell as any).setFlipHorizontally(true);
+  (tiles as any).setCell(2, 1, tileCell);
+  const placed: any = (tiles as any).getCell(2, 1);
+  if (!((placed == tileCell) == true)) {
+    throw new Error("equal(placed, tileCell)");
+  }
+  if (!((placed as any).getRotation() == 3)) {
+    throw new Error("placed.getRotation()");
+  }
+  if (!((placed as any).getFlipHorizontally() == true)) {
+    throw new Error("placed.getFlipHorizontally()");
+  }
+  if (!((placed as any).getFlipVertically() == false)) {
+    throw new Error("placed.getFlipVertically()");
+  }
   const status: any = new m.HttpStatus((m.HttpStatus as any).SC_CREATED);
   if (!((status as any).getStatusCode() == 201)) {
     throw new Error("status.getStatusCode()");

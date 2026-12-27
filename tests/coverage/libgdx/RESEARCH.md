@@ -526,3 +526,14 @@ the UTF-16 glyph ID. A font renderer would obscure page allocation and aliasing.
 `ModelData.java` compares the current IDs of existing meshes in insertion order.
 Use the existing libGDX Array and retain the actual mesh. An index keyed at
 insertion would miss ID edits through the caller's reference.
+
+### Map layers and tiled cells
+
+The Apache-2.0 sources `MapLayer.java` and `TiledMapTileLayer.java` in
+libGDX 1.14.2 define layer state without a renderer. Reuse `color.c` for tint
+copies and multiplication, portable value references for cells and parents,
+and the existing enum constants for rotations. Store only occupied columns
+and cells. Both negative and upper bounds are checked before indexing.
+Opacity and combined tint follow parents immediately. Render offsets instead
+refresh both axes together on invalidation, recomputing ancestors even when
+an ancestor has cached its previous position. No host tile loader is involved.

@@ -54,6 +54,73 @@ int main(void) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
+  Value parentLayer = zx_call(zx_import("ziran/gdx/contracts", "MapLayer"));
+  zx_method(parentLayer, "setOffsetX", 8);
+  Value tiles =
+      zx_call(zx_import("ziran/gdx/contracts", "TiledMapTileLayer"), 3, 2, 16, 24);
+  zx_method(tiles, "setParent", parentLayer);
+  zx_method(tiles, "setOffsetX", 3);
+  if (!zx_equal(zx_method(tiles, "getRenderOffsetX"), 11)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(parentLayer, "setOffsetX", 16);
+  if (!zx_equal(zx_method(tiles, "getRenderOffsetX"), 11)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(tiles, "invalidateRenderOffset");
+  if (!zx_equal(zx_method(tiles, "getRenderOffsetX"), 19)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(tiles, "getWidth"), 3)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(tiles, "getTileHeight"), 24)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value tileCell = zx_call(zx_import("ziran/gdx/contracts", "Cell"));
+  if (!zx_equal(zx_bool(zx_equal(zx_method(tileCell, "setTile", zx_null()), tileCell)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(zx_method(tileCell, "getTile"), zx_null())),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(
+              zx_method(tileCell, "setRotation",
+                        zx_get(zx_import("ziran/gdx/contracts", "Cell"), "ROTATE_270")),
+              tileCell)),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(tileCell, "setFlipHorizontally", zx_bool(1));
+  zx_method(tiles, "setCell", 2, 1, tileCell);
+  Value placed = zx_method(tiles, "getCell", 2, 1);
+  if (!zx_equal(zx_bool(zx_equal(placed, tileCell)), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(placed, "getRotation"), 3)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(placed, "getFlipHorizontally"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(placed, "getFlipVertically"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   Value status =
       zx_call(zx_import("ziran/gdx/contracts", "HttpStatus"),
               zx_get(zx_import("ziran/gdx/contracts", "HttpStatus"), "SC_CREATED"));

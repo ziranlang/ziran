@@ -11,7 +11,84 @@ def inventory():
     return json.loads(Path(__file__).with_name('contracts_inventory.json').read_text())
 
 
+MAP_CLASSES = ('com.badlogic.gdx.maps.MapLayer', 'com.badlogic.gdx.maps.tiled.TiledMapTileLayer')
+
+
+def map_cases():
+    layer, tiled = MAP_CLASSES
+    cell = tiled + '$Cell'
+    base = 'var a = new MapLayer(); '
+    parents = base+'var b = new MapLayer(); var c = new MapLayer(); a.setParent(b); b.setParent(c); '
+    for expr in ['a.getParent() == null ? 1 : 0', 'a.getOpacity()', 'a.isVisible() ? 1 : 0', 'a.getTintColor().a']:
+        yield layer, '<init>()', base+'return '+expr+';'
+    yield layer, 'getName()', base+'return "".equals(a.getName()) ? 1 : 0;'
+    yield layer, 'setName(java.lang.String)', base+'a.setName("layer"); return "layer".equals(a.getName()) ? 1 : 0;'
+    yield layer, 'setName(java.lang.String)', base+'a.setName(null); return a.getName() == null ? 1 : 0;'
+    yield layer, 'isVisible()', parents+'b.setVisible(false); return a.isVisible() ? 1 : 0;'
+    yield layer, 'setVisible(boolean)', base+'a.setVisible(false); return a.isVisible() ? 1 : 0;'
+    yield layer, 'getParent()', parents+'return a.getParent() == b ? 1 : 0;'
+    parent_sig = 'setParent('+layer+')'
+    yield layer, parent_sig, parents+'a.setParent(null); return a.getParent() == null ? 1 : 0;'
+    yield layer, parent_sig, parents+'try { a.setParent(a); return -1; } catch (Exception e) { return a.getParent() == b ? 1 : 0; }'
+    for prop in ['OffsetX', 'OffsetY', 'ParallaxX', 'ParallaxY', 'Opacity']:
+        getter = 'get'+prop+'()'
+        yield layer, getter, base+'return a.'+getter+';'
+        for value in ['-3.125', '0', '1.123456789']:
+            yield layer, 'set'+prop+'(float)', base+f'a.set{prop}({value}f); return a.{getter};'
+    opacity = parents+'a.setOpacity(0.5f); b.setOpacity(0.75f); c.setOpacity(2); '
+    yield layer, 'getOpacity()', opacity+'return a.getOpacity();'
+    yield layer, 'getOpacity()', opacity+'a.getOpacity(); c.setOpacity(-2); return a.getOpacity();'
+    tint = parents+'a.getTintColor().set(0.5f,1,0.25f,1); b.getTintColor().set(1,0.5f,0.5f,1); c.getTintColor().set(1,0.25f,1,0.5f); '
+    for channel in 'rgba':
+        yield layer, 'getCombinedTintColor()', tint+f'return a.getCombinedTintColor().{channel};'
+        yield layer, 'getTintColor()', tint+f'a.getCombinedTintColor(); return a.getTintColor().{channel};'
+    yield layer, 'getCombinedTintColor()', tint+'var color = a.getCombinedTintColor(); b.getTintColor().g = 0; return color == a.getCombinedTintColor() ? color.g : -1;'
+    tint_sig = 'setTintColor(com.badlogic.gdx.graphics.Color)'
+    yield layer, tint_sig, tint+'var color = a.getTintColor(); a.setTintColor(b.getTintColor()); b.getTintColor().g = 0; return color == a.getTintColor() ? color.g : -1;'
+    offsets = parents+'a.setOffsetX(3); b.setOffsetX(5); c.setOffsetX(-2); a.setOffsetY(-4); b.setOffsetY(7); c.setOffsetY(12); '
+    for axis in 'XY':
+        getter = 'getRenderOffset'+axis+'()'
+        yield layer, getter, offsets+'return a.'+getter+';'
+        cached = offsets+'a.getRenderOffsetX(); c.setOffsetX(17); c.setOffsetY(-27); '
+        yield layer, getter, cached+'return a.'+getter+';'
+        yield layer, 'invalidateRenderOffset()', cached+'a.invalidateRenderOffset(); return a.'+getter+';'
+        yield layer, getter, cached+'a.setOffsetY(8); return a.'+getter+';'
+        yield layer, parent_sig, cached+'a.setParent(null); return a.'+getter+';'
+    grid = 'var grid = new TiledMapTileLayer(3,2,16,24); '
+    ctor = '<init>(int,int,int,int)'
+    for prop in ['Width', 'Height', 'TileWidth', 'TileHeight']:
+        yield tiled, 'get'+prop+'()', grid+'return grid.get'+prop+'();'
+        yield tiled, ctor, 'return new TiledMapTileLayer(0,1,-7,0).get'+prop+'();'
+    for dims in ['-1,3', '0,-1', '3,-1']:
+        yield tiled, ctor, 'try { new TiledMapTileLayer('+dims+',1,1); return -1; } catch (Exception e) { return 1; }'
+    read = 'getCell(int,int)'
+    write = 'setCell(int,int,'+cell+')'
+    placed = grid+'var item = new Cell(); grid.setCell(2,1,item); '
+    yield tiled, read, placed+'return grid.getCell(2,1) == item ? 1 : 0;'
+    yield tiled, write, placed+'grid.setCell(2,1,null); return grid.getCell(2,1) == null ? 1 : 0;'
+    yield tiled, write, placed+'grid.setCell(0,0,item); item.setRotation(7); var other = grid.getCell(0,0); if (other == null) return -1; return other.getRotation();'
+    for xy in ['-1,1', '1,-1', '3,0', '0,2', '2147483647,1', '1,0', '2,0']:
+        yield tiled, read, placed+'return grid.getCell('+xy+') == null ? 1 : 0;'
+        yield tiled, write, placed+'grid.setCell('+xy+',new Cell()); return grid.getCell(2,1) == item ? 1 : 0;'
+    for xy in ['-1,1', '1,-1', '3,0', '0,2']:
+        yield tiled, write, grid+'grid.setCell('+xy+',new Cell()); return grid.getCell('+xy+') == null ? 1 : 0;'
+    yield tiled, write, placed+'var other = new Cell(); grid.setCell(2,1,other); return grid.getCell(2,1) == other ? 1 : 0;'
+    yield tiled, read, grid+'var other = new TiledMapTileLayer(3,2,8,8); other.setCell(0,0,new Cell()); return grid.getCell(0,0) == null ? 1 : 0;'
+    item = 'var a = new Cell(); '
+    for expr in ['a.getRotation()', 'a.getFlipHorizontally() ? 1 : 0', 'a.getFlipVertically() ? 1 : 0', 'a.getTile() == null ? 1 : 0']:
+        yield cell, '<init>()', item+'return '+expr+';'
+    for axis, other in [('Horizontally','Vertically'),('Vertically','Horizontally')]:
+        setup = item+f'a.setFlip{other}(true); '
+        yield cell, 'getFlip'+axis+'()', setup+f'return a.getFlip{axis}() ? 1 : 0;'
+        for value in ['true','false']:
+            yield cell, 'setFlip'+axis+'(boolean)', setup+f'var result = a.setFlip{axis}(true).setFlip{axis}({value}); return result == a ? (a.getFlip{axis}() ? 1 : 0) : -1;'
+    for value in ['Cell.ROTATE_90', 'Cell.ROTATE_270', '-7', '2147483647']:
+        yield cell, 'getRotation()', item+f'a.setRotation({value}).setFlipVertically(true); return a.getRotation();'
+        yield cell, 'setRotation(int)', item+f'return a.setRotation({value}) == a ? a.getRotation() : -1;'
+
+
 def fixtures():
+    yield from map_cases()
     for owner, names in inventory()['enums'].items():
         name = owner.rsplit('.', 1)[1].rsplit('$', 1)[-1]
         first, last = names[0], names[-1]
@@ -137,6 +214,8 @@ def helpers(language):
         if language == 'java':
             output.append(f'static double contractCase{index}() {{ {body} }}')
         else:
+            body = re.sub(r'(?<=\d)f\b', '', body)
+            body = re.sub(r'("[^"]*")\.equals\(a.getName\(\)\)', r'\1 === a.getName()', body)
             body = body.replace('Vector3[] empty = new Vector3[1]', 'const empty: any = [null]')
             body = re.sub(r'\b[A-Z]\w*\[\] (\w+) =', r'const \1 =', body)
             body = body.replace('var ', 'const ').replace('catch (Exception e)', 'catch (e)').replace('(null)', '(null as any)')
@@ -146,9 +225,9 @@ def helpers(language):
 
 def java_imports():
     data = inventory()
-    return ''.join('import ' + owner.replace('$', '.') + '; ' for owner in list(data['constants']) + list(data['enums']) if not owner.endswith('.ModelTexture'))
+    return ''.join('import ' + owner.replace('$', '.') + '; ' for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES) if not owner.endswith('.ModelTexture'))
 
 
 def exports():
     data = inventory()
-    return ', '.join(owner.rsplit('.', 1)[1].rsplit('$', 1)[-1] for owner in list(data['constants']) + list(data['enums']) if not owner.endswith('.ModelTexture'))
+    return ', '.join(owner.rsplit('.', 1)[1].rsplit('$', 1)[-1] for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES) if not owner.endswith('.ModelTexture'))

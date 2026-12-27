@@ -40,6 +40,10 @@ export function main() {
   if (!(limited.epsilonEquals(2, 0) == true)) {
     throw new Error("limited.epsilonEquals(2, 0)");
   }
+  limited.fromString("(2.5,-4)");
+  if (!(limited.toString() == "(2.5,-4.0)")) {
+    throw new Error("limited.toString()");
+  }
   rectangle.merge(-2, 12);
   if (!(rectangle.x == -2)) {
     throw new Error("rectangle.x");

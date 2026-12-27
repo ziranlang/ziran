@@ -55,6 +55,11 @@ int main(void) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));
     return 1;
   };
+  zx_method(limited, "fromString", "(2.5,-4)");
+  if (!zx_equal(zx_method(limited, "toString"), "(2.5,-4.0)")) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
   zx_method(rectangle, "merge", -2, 12);
   if (!zx_equal(zx_get(rectangle, "x"), -2)) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));

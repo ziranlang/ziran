@@ -70,6 +70,23 @@ public class Main {
         if (!(Values.equal(origin.z, 15))) {
             throw new RuntimeException("origin.z");
         };
+        origin.fromString("(1.25,-2,3)");
+        if (!(Values.equal(origin.toString(), "(1.25,-2.0,3.0)"))) {
+            throw new RuntimeException("origin.toString()");
+        };
+        origin.setFromSpherical(0, 0);
+        if (!(Values.equal(origin.z, 1))) {
+            throw new RuntimeException("origin.z");
+        };
+        origin.slerp(Library.Vector3(0, 0, -1), 0.5);
+        if (!(Values.equal(origin.isZero(), true))) {
+            throw new RuntimeException("origin.isZero()");
+        };
+        if (!(Values.equal(ray.toString(),
+                ("ray [(1.0,2.0,3.0):(0.0,0.6,0."
+                    + "8)]")))) {
+            throw new RuntimeException("ray.toString()");
+        };
         System.out.println(("PASS gdx/vector3 -> modules/gd"
             + "x/vector3.c"));
     }

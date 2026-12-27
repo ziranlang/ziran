@@ -95,6 +95,26 @@ int main(void) {
     zxv_print(zx("FAIL gdx/vector3: assertion"));
     return 1;
   };
+  zx_method(origin, "fromString", "(1.25,-2,3)");
+  if (!zx_equal(zx_method(origin, "toString"), "(1.25,-2.0,3.0)")) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  zx_method(origin, "setFromSpherical", 0, 0);
+  if (!zx_equal(zx_get(origin, "z"), 1)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  zx_method(origin, "slerp",
+            zx_call(zx_import("ziran/gdx/vector3", "Vector3"), 0, 0, -1), 0.5);
+  if (!zx_equal(zx_method(origin, "isZero"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(ray, "toString"), "ray [(1.0,2.0,3.0):(0.0,0.6,0.8)]")) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/vector3 -> modules/gdx/vector3.c"));
   return 0;
 }

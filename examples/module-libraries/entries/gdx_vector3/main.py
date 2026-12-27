@@ -33,4 +33,11 @@ origin.mul4x3([1, 0, 0, 0, 2, 0, 0, 0, 3, 4, 5, 6])
 assert origin.x == 5, "origin.x"
 assert origin.y == 9, "origin.y"
 assert origin.z == 15, "origin.z"
+origin.fromString("(1.25,-2,3)")
+assert origin.toString() == "(1.25,-2.0,3.0)", "origin.toString()"
+origin.setFromSpherical(0, 0)
+assert origin.z == 1, "origin.z"
+origin.slerp(m.Vector3(0, 0, -1), 0.5)
+assert origin.isZero() == True, "origin.isZero()"
+assert ray.toString() == "ray [(1.0,2.0,3.0):(0.0,0.6,0.8)]", "ray.toString()"
 print("PASS gdx/vector3 -> modules/gdx/vector3.c")

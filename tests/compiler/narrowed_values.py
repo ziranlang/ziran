@@ -43,7 +43,7 @@ def compare(folder, number, body):
     source, image = folder / f'line{number}.ts', folder / f'line{number}.zx'
     source.write_text(('' if quiet else START)
                       + f'{"async " if wait else ""}function test() {{ {body} }}\n'
-                      + f'console.log({"await " if wait else ""}test());\n')
+                      + (f'console.log(await test());\nexport {{}};\n' if wait else 'console.log(test());\n'))
     built = build(source, image)
     if built.returncode:
         return f'refused: {built.stderr[:300]}'

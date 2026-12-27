@@ -34,6 +34,18 @@ private fun checkDispatch(context: Context) {
 
 fun main() {
     val context: Context = ProbeApp()
+    require(context.packageName == "org.ziranlang.kotlincontext.test")
+    val explicit = EventIntent(context, ProbeApp::class.java).putExtra("id", 7)
+    require(explicit.component!!.packageName == context.packageName)
+    require(explicit.component!!.className == "xyz.waozi.sleep.ProbeApp")
+    require(explicit.action == null && explicit.getIntExtra("id", 0) == 7)
+    require(explicit.getStringExtra("sequence").orEmpty() == "")
+    explicit.putExtra("sequence", "024")
+    require(explicit.getStringExtra("sequence").orEmpty() == "024")
+    var conflictRejected = false
+    try { context.sendBroadcast(explicit.setPackage("org.ziranlang.invalid")) }
+    catch (e: IllegalArgumentException) { conflictRejected = true }
+    require(conflictRejected)
     checkDispatch(context)
     checkBluetooth(context)
     checkAudio(context)

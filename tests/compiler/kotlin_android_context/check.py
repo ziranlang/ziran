@@ -113,7 +113,7 @@ def check(app, device):
             run('build/ziran-compile', 'source', *sources, '-o', image)
             actual = run(runner, image, capture_output=True, text=True).stdout.splitlines()
             expected = ['true', '0', 'private mode', 'read failed', 'apply failed',
-                        'commit failed', 'database failed', 'files unavailable', '1', '-1', 'false',
+                        'commit failed', 'database failed', 'package unavailable', 'files unavailable', '1', '-1', 'false',
                         'broadcast unavailable', 'package required', 'Bluetooth unavailable',
                         'clock unavailable', 'heart chart', 'binary output']
             if actual != expected:

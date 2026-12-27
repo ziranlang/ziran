@@ -24,6 +24,8 @@ fun main() {
     catch (e: IllegalStateException) { println("commit failed") }
     try { context.getDatabasePath("probe.db") }
     catch (e: IllegalStateException) { println("database failed") }
+    try { Intent(context, ProbeApp::class.java) }
+    catch (e: IllegalStateException) { println("package unavailable") }
     try { context.noBackupFilesDir }
     catch (e: IOException) { println("files unavailable") }
     val intent = Intent("org.ziranlang.kotlincontext.TYPES").putExtra("smallLong", 1L)

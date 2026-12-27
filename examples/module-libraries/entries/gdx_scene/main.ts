@@ -180,5 +180,34 @@ export function main() {
   if (!((cell as any).getFillX() == 0)) {
     throw new Error("cell.getFillX()");
   }
+  const widget: any = new m.Widget();
+  const frame: any = new m.WidgetGroup();
+  (frame as any).setSize(50, 30);
+  (frame as any).addActor(widget);
+  (widget as any).setFillParent(true);
+  (widget as any).validate();
+  if (!((widget as any).getWidth() == 50)) {
+    throw new Error("widget.getWidth()");
+  }
+  if (!((widget as any).needsLayout() == false)) {
+    throw new Error("widget.needsLayout()");
+  }
+  const box: any = new m.Container(leaf);
+  (box as any).setSize(80, 50);
+  (box as any).pad(1, 2, 3, 4);
+  (box as any).fill();
+  (box as any).validate();
+  if (!((leaf as any).getWidth() == 74)) {
+    throw new Error("leaf.getWidth()");
+  }
+  if (!((leaf as any).getX() == 2)) {
+    throw new Error("leaf.getX()");
+  }
+  if (!((leaf as any).getHeight() == 46)) {
+    throw new Error("leaf.getHeight()");
+  }
+  if (!((leaf as any).getY() == 3)) {
+    throw new Error("leaf.getY()");
+  }
   print("PASS gdx/scene -> modules/gdx/scene.c");
 }

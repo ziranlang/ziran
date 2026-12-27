@@ -87,4 +87,21 @@ assert cell.getMinHeight() == 11, "cell.getMinHeight()"
 cell.reset()
 assert cell.getPadX() == 0, "cell.getPadX()"
 assert cell.getFillX() == 0, "cell.getFillX()"
+widget = m.Widget()
+frame = m.WidgetGroup()
+frame.setSize(50, 30)
+frame.addActor(widget)
+widget.setFillParent(True)
+widget.validate()
+assert widget.getWidth() == 50, "widget.getWidth()"
+assert widget.needsLayout() == False, "widget.needsLayout()"
+box = m.Container(leaf)
+box.setSize(80, 50)
+box.pad(1, 2, 3, 4)
+box.fill()
+box.validate()
+assert leaf.getWidth() == 74, "leaf.getWidth()"
+assert leaf.getX() == 2, "leaf.getX()"
+assert leaf.getHeight() == 46, "leaf.getHeight()"
+assert leaf.getY() == 3, "leaf.getY()"
 print("PASS gdx/scene -> modules/gdx/scene.c")

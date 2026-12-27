@@ -178,5 +178,34 @@ export function main() {
   if (!(cell.getFillX() == 0)) {
     throw new Error("cell.getFillX()");
   }
+  const widget = m.Widget();
+  const frame = m.WidgetGroup();
+  frame.setSize(50, 30);
+  frame.addActor(widget);
+  widget.setFillParent(true);
+  widget.validate();
+  if (!(widget.getWidth() == 50)) {
+    throw new Error("widget.getWidth()");
+  }
+  if (!(widget.needsLayout() == false)) {
+    throw new Error("widget.needsLayout()");
+  }
+  const box = m.Container(leaf);
+  box.setSize(80, 50);
+  box.pad(1, 2, 3, 4);
+  box.fill();
+  box.validate();
+  if (!(leaf.getWidth() == 74)) {
+    throw new Error("leaf.getWidth()");
+  }
+  if (!(leaf.getX() == 2)) {
+    throw new Error("leaf.getX()");
+  }
+  if (!(leaf.getHeight() == 46)) {
+    throw new Error("leaf.getHeight()");
+  }
+  if (!(leaf.getY() == 3)) {
+    throw new Error("leaf.getY()");
+  }
   print("PASS gdx/scene -> modules/gdx/scene.c");
 }

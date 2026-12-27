@@ -42,10 +42,10 @@ class NativeReports(unittest.TestCase):
         self.assertEqual(seen, adapters.keys())
 
     def test_ndk_timings_match_the_reported_program_and_cases(self):
-        for asset, name in [(site_ndk.REPORT, 'android-ndk'), (site_ndk.EXTENSIONS, 'android-ndk-extensions'),
-                            (site_ndk.POSIX, 'android-ndk-posix')]:
-            with self.subTest(capture=name):
-                self.check_capture(json.loads(asset.read_text()), name)
+        self.check_capture(json.loads(site_ndk.REPORT.read_text()), 'android-ndk')
+        for key, (asset, _, _) in site_ndk.CAPTURES.items():
+            with self.subTest(capture=key):
+                self.check_capture(json.loads(asset.read_text()), 'android-ndk-' + key)
 
     def check_capture(self, report, name):
         path = site_ndk.ROOT / 'tests/benchmarks/coverage' / (name + '.json')
@@ -89,25 +89,25 @@ class NativeReports(unittest.TestCase):
 
     def test_extensions_do_not_reassign_or_drop_any_original_measurements(self):
         base = json.loads(site_ndk.REPORT.read_text())
-        extra = json.loads(site_ndk.EXTENSIONS.read_text())
-        posix = json.loads(site_ndk.POSIX.read_text())
-        result = site_ndk.combine(base, extra, posix)
-        self.assertEqual(result['verified'], base['verified'] + extra['verified'] + posix['verified'])
-        expected = {row['id']: row for report in (extra, posix) for row in report['results']}
+        captures = {key: json.loads(path.read_text()) for key, (path, _, _) in site_ndk.CAPTURES.items()}
+        result = site_ndk.combine(base, captures)
+        self.assertEqual(result['verified'], base['verified'] + sum(r['verified'] for r in captures.values()))
+        expected = {row['id']: row for report in captures.values() for row in report['results']}
         for old, current in zip(base['results'], result['results'], strict=True):
             self.assertEqual(current, expected.get(old['id'], old))
-        for report, probe in [(extra, site_ndk.extensions), (posix, site_ndk.posix)]:
+        for key, report in captures.items():
+            probe = site_ndk.CAPTURES[key][1]
             for abi in report['abis']:
                 self.assertEqual(sum(row['id'].startswith(abi + '/') for row in report['results']),
                                  len(probe.groups()))
+        del captures['io']
+        with self.assertRaisesRegex(ValueError, 'Missing'):
+            site_ndk.combine(base, captures)
 
     def test_extensions_reject_missing_or_relabelled_evidence(self):
-        base = json.loads(site_ndk.REPORT.read_text())
-        extra = json.loads(site_ndk.EXTENSIONS.read_text())
-        posix = json.loads(site_ndk.POSIX.read_text())
-        merged = site_ndk.merge_capture(base['results'], extra, site_ndk.extensions)
-        for prior, report, probe in [(base['results'], extra, site_ndk.extensions),
-                                     (merged, posix, site_ndk.posix)]:
+        prior = json.loads(site_ndk.REPORT.read_text())['results']
+        for path, probe, _ in site_ndk.CAPTURES.values():
+            report = json.loads(path.read_text())
             rows = report['results']
             original = next(r for r in prior if r['status'] == 'pass')
             for invalid in [rows[:-1], rows + rows[:1], rows + [original],
@@ -115,11 +115,14 @@ class NativeReports(unittest.TestCase):
                             [dict(rows[0], reference=[0] * len(rows[0]['reference'])), *rows[1:]]]:
                 with self.assertRaises(ValueError):
                     site_ndk.merge_capture(prior, dict(report, results=invalid), probe)
+            merged = site_ndk.merge_capture(prior, report, probe)
+            with self.assertRaisesRegex(ValueError, 'Overlapping'):
+                site_ndk.merge_capture(merged, report, probe)
             rows[0]['executors']['zx']['values'][0] = 0
             with self.assertRaises(ValueError):
                 site_ndk.merge_capture(prior, report, probe)
-        with self.assertRaisesRegex(ValueError, 'Overlapping'):
-            site_ndk.merge_capture(merged, extra, site_ndk.extensions)
+            rows[0]['executors']['zx']['values'][0] = 1
+            prior = merged
 
     def test_posix_measurements_require_the_complete_program(self):
         base = json.loads(site_ndk.REPORT.read_text())

@@ -11,6 +11,14 @@ fun task(id: Int, log: (Int) -> Unit) {
     }
 }
 @Composable
+fun registration(id: Int, token: Int, log: (Int) -> Unit) {
+    DisposableEffect(id, token) {
+        val key = id * 100 + token
+        log(key)
+        onDispose { log(-key) }
+    }
+}
+@Composable
 fun effectCount(id: Int): Int {
     val count by produceState<Int>(0, id) { value = id + 10 }
     return count

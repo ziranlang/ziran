@@ -154,6 +154,26 @@ def verify_trend_layout(output):
             raise ValueError(f'missing or out-of-order trend layout operation {operation}')
 
 
+def verify_registration(output, effects):
+    registration = re.search(r'void registration\(int, int, .*?\n\n', effects, re.S)
+    descriptor = ('androidx/compose/runtime/EffectsKt.DisposableEffect:(Ljava/lang/Object;'
+                  'Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V')
+    if not registration or descriptor not in registration.group():
+        raise ValueError('registration missing two-key DisposableEffect')
+
+    # Kotlin inlines onDispose into a generated DisposableEffectResult implementation.
+    cleanup = re.search(r'new +#\d+ +// class (probe/EffectsKt\$registration\$\S+onDispose\S+)', effects)
+    if not cleanup:
+        raise ValueError('registration missing onDispose result')
+    code = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, cleanup[1].replace('/', '.')], text=True, timeout=30)
+    dispose = code.partition('void dispose();')[2].split('\n\n')[0]
+    if not re.search(r'getfield .*\$log\$inlined:.*\s+\d+: aload_0\s+\d+: getfield .*\$key\$inlined:I'
+                     r'\s+\d+: ineg\s+\d+: invokestatic .*Integer\.valueOf:.*'
+                     r'\s+\d+: invokeinterface .*Function1\.invoke:', dispose):
+        raise ValueError(f'registration cleanup must log the negated captured key\n{dispose}')
+
+
 def verify(paths, output):
     compiler = [
         'java', '-XX:ActiveProcessorCount=1', '-Xmx512m', '-cp', paths['compiler'],
@@ -230,6 +250,7 @@ def verify(paths, output):
     for operation in ('LaunchedEffect:', 'produceState:'):
         if operation not in effects:
             raise ValueError(f'missing Compose effect {operation}')
+    verify_registration(output, effects)
     icons = subprocess.check_output(
         ['javap', '-p', '-c', '-classpath', output, 'probe.IconsKt'], text=True, timeout=30)
     names = re.findall(r'Icons\.Rounded\.(\w+)', (HERE / 'Icons.kt').read_text())

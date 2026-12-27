@@ -138,6 +138,13 @@ $(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS))
 	chmod u+x "$$output"; \
 	mv -f "$$output" "$@"
 
+# Optional clean build with FTLC (https://github.com/rysana-os/ftlc). It compiles every
+# source at once into a static compiler, without the frontend archives or the cache.
+FTLC ?= ftlc
+$(BUILD_DIR)/ziran-compile-ftlc: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) src/platform/posix/ftlc.h
+	@mkdir -p $(BUILD_DIR)
+	@$(STEADY) $(FTLC) $(COMPILER_FLAGS) -w -include src/platform/posix/ftlc.h $(CLI_CHECK_FLAGS) $(sort $(COMPILER_SRCS) $(ZX_CORE)) -lm -o "$(PARTIAL)" && $(PUBLISH)
+
 # Its programs overwrite a record or an array where they would otherwise use its memory
 # again, for tests/zx-image/record_shapes.py --spoil.
 $(BUILD_DIR)/ziran-compile-spoil: $(BUILD_DIR)/ziran-compile

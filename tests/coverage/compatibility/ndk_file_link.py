@@ -31,6 +31,8 @@ FIRST = '''
     if (!shared_stream || !memory_stream) return zxv_number(-31);
     stream_id=fileno(shared_stream);
     if (stream_id<3 || fputs("bytes",memory_stream)<0 || dprintf(stream_id,"abc")!=3) return zxv_number(-32);
+    if (setenv("ZX_SHARED","shared",1)) return zxv_number(-36);
+    setprogname("dir/app");
     opterr=0;
     if (mkdir("base",0700) || chdir("base")) return zxv_number(-2);
     FILE *f=fopen("data","w");
@@ -62,6 +64,10 @@ SECOND = '''
         return zxv_number(-33);
     }
     free(growing);
+    if (!getprogname() || strcmp(getprogname(),"app") || !getenv("ZX_SHARED") ||
+        strcmp(getenv("ZX_SHARED"),"shared") || unsetenv("ZX_SHARED") || getenv("ZX_SHARED")) {
+        return zxv_number(-37);
+    }
     struct stat s;
     char buf[64];
     if (!getcwd(buf,sizeof buf) || strcmp(buf,"/base")) return zxv_number(-8);
@@ -120,7 +126,7 @@ export function main() {
             actual = behavior.command(*command).split()
             if actual != ['1', '2']:
                 raise ValueError(f'{command[0].name} returned {actual}')
-            print(command[0].name, 'shared file, pipe, lock, stream, signal, option and compression state passed')
+            print(command[0].name, 'shared file, pipe, lock, stream, environment, signal, option and compression state passed')
 
 
 if __name__ == '__main__':

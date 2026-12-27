@@ -478,3 +478,14 @@ exact byte sequence produced by reentrant finalization, new registrations
 and mixed callback types. `_Exit` must override the pending exit status,
 skip the oldest handler and leave pending output unflushed. No library is
 loaded or unloaded in this test.
+
+## Process names and environment changes
+
+Run `python3 tests/coverage/compatibility/ndk_environment_reference.py` for
+32 checks on seven exports on i686 and x86_64 and an ARMv7 link check. Use
+`npm run coverage:android-ndk -- --environment` for ZX and native and
+`python3 tests/benchmarks/coverage/android_ndk.py --environment --report site/assets/android-ndk-environment.json`
+for timings. The program changes the process name and checks the exported
+name pointer directly. It checks owned and borrowed storage, overwrite
+rules, invalid keys, removal and reuse after clearing. It does not measure
+enumeration of the host environment or propagation into subprocesses.

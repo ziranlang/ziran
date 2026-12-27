@@ -817,3 +817,12 @@ Java's string conversion. `JsonString` and `JsonWriter` use `OutputType` for
 quoting and exercise nesting, raw fragments, sink replacement and errors.
 Java numeric subtype information is unavailable for `setQuoteLongValues`,
 so neither overload is claimed. No external implementation was vendored.
+
+The profiling cases use the Apache-2.0 libGDX 1.14.2 `GLInterceptor` and
+`GL20Interceptor` through `GL32Interceptor` as the reference. `gl_calls.json`
+records the method signatures of the four GL interfaces independently of the
+C implementation. A caller-supplied driver records arguments, return values
+and error queries. The JVM compiles the Java recorder with the reference
+client. ZX uses the typed recorder in the test-only `probes` namespace.
+The comparison covers forwarding, errors, resets and `FloatCounter` vertex
+statistics. It assigns no credit for GL interface declarations or rendering.

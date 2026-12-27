@@ -18,6 +18,7 @@ public class Main {
         if (!(Values.equal(Library.GL30.GL_TIMEOUT_IGNORED, -1))) {
             throw new RuntimeException("Library.GL30.GL_TIMEOUT_IGNORED");
         };
-        System.out.println("PASS gdx/gl -> modules/gdx/gl.c");
+        System.out.println(("PASS gdx/gl -> modules/gdx/gl."
+            + "c"));
     }
 }

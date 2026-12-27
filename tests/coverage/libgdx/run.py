@@ -73,6 +73,7 @@ import processor_cases
 import encoding_cases
 import writer_cases
 import control_cases
+import profile_cases
 import json_cases
 import particle_cases
 import widget_cases
@@ -115,6 +116,9 @@ def jvm_command(jar, source, *, native, headless=False):
     directory = source.parent
     libraries = [str(jar)]
     sources = [source]
+    recorder = directory / 'fixture/ProfileTrace.java'
+    if recorder.is_file():
+        sources.append(recorder)
     if native or headless:
         sources.append(HERE / 'NativeReference.java')
     if headless:
@@ -256,6 +260,7 @@ def probe_blocks():
          matrix_cases, matrix4_cases, quaternion_cases),
         (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
+        (profile_cases,),
     )
 
 
@@ -564,6 +569,8 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name, _ in encoding_cases.IMPORTS if name.split('.')[-1] in ['Base64Coder', 'CharMap'])
     imports += ''.join(f'import {name};\n' for name, _ in writer_cases.IMPORTS if name.split('.')[-1] in ['JsonWriter', 'JsonString'])
     imports += ''.join(f'import {name};\n' for name, _ in control_cases.IMPORTS if name.split('.')[-1] in ['Stack', 'ProgressBar'])
+    imports += ''.join(f'import {name};\n' for name, _ in profile_cases.IMPORTS if name != 'com.badlogic.gdx.graphics.GL32')
+    imports += profile_cases.java_import(Path(directory))
     blocks = probe_blocks()
     with upstream.open('w') as java:
         java.write(imports + array_map_cases.java_import(Path(directory)) + layout_cases.java_import(Path(directory))
@@ -627,6 +634,7 @@ def client_sources(directory, probes):
                       + f'import {{ Base64Coder, CharMap }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ JsonWriter, JsonString }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Stack, ProgressBar }} from "{ROOT}/modules/gdx/scene.c";\n'
+                      + f'import {{ GL20Interceptor, GL30Interceptor, GL31Interceptor, GL32Interceptor, GLInterceptor, GL32Calls }} from "{ROOT}/modules/gdx/gl.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client

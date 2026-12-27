@@ -180,6 +180,37 @@ export function main() {
   if (!((cell as any).getFillX() == 0)) {
     throw new Error("cell.getFillX()");
   }
+  const grid: any = new m.Table();
+  (grid as any).setSize(60, 42);
+  const tileActor: any = new m.Actor();
+  const tileSlot: any = (grid as any).add(tileActor);
+  (tileSlot as any).size(16, 8);
+  (tileSlot as any).pad(2);
+  (tileSlot as any).row();
+  ((grid as any).add() as any).size(28, 12);
+  (grid as any).validate();
+  if (!((grid as any).getRows() == 2)) {
+    throw new Error("grid.getRows()");
+  }
+  if (!((grid as any).getColumnWidth(0) == 28)) {
+    throw new Error("grid.getColumnWidth(0)");
+  }
+  if (!((grid as any).getPrefHeight() == 24)) {
+    throw new Error("grid.getPrefHeight()");
+  }
+  if (!((tileActor as any).getX() == 22)) {
+    throw new Error("tileActor.getX()");
+  }
+  if (!((tileActor as any).getY() == 23)) {
+    throw new Error("tileActor.getY()");
+  }
+  if (!((tileSlot as any).isEndRow() == true)) {
+    throw new Error("tileSlot.isEndRow()");
+  }
+  (tileSlot as any).clearActor();
+  if (!((tileActor as any).hasParent() == false)) {
+    throw new Error("tileActor.hasParent()");
+  }
   const widget: any = new m.Widget();
   const frame: any = new m.WidgetGroup();
   (frame as any).setSize(50, 30);

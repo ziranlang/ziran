@@ -180,6 +180,37 @@ public class Main {
         if (!(Values.equal(cell.getFillX(), 0))) {
             throw new RuntimeException("cell.getFillX()");
         };
+        var grid = Library.Table();
+        grid.setSize(60, 42);
+        var tileActor = Library.Actor();
+        var tileSlot = grid.add(tileActor);
+        tileSlot.size(16, 8);
+        tileSlot.pad(2);
+        tileSlot.row();
+        grid.add().size(28, 12);
+        grid.validate();
+        if (!(Values.equal(grid.getRows(), 2))) {
+            throw new RuntimeException("grid.getRows()");
+        };
+        if (!(Values.equal(grid.getColumnWidth(0), 28))) {
+            throw new RuntimeException("grid.getColumnWidth(0)");
+        };
+        if (!(Values.equal(grid.getPrefHeight(), 24))) {
+            throw new RuntimeException("grid.getPrefHeight()");
+        };
+        if (!(Values.equal(tileActor.getX(), 22))) {
+            throw new RuntimeException("tileActor.getX()");
+        };
+        if (!(Values.equal(tileActor.getY(), 23))) {
+            throw new RuntimeException("tileActor.getY()");
+        };
+        if (!(Values.equal(tileSlot.isEndRow(), true))) {
+            throw new RuntimeException("tileSlot.isEndRow()");
+        };
+        tileSlot.clearActor();
+        if (!(Values.equal(tileActor.hasParent(), false))) {
+            throw new RuntimeException("tileActor.hasParent()");
+        };
         var widget = Library.Widget();
         var frame = Library.WidgetGroup();
         frame.setSize(50, 30);

@@ -178,6 +178,37 @@ export function main() {
   if (!(cell.getFillX() == 0)) {
     throw new Error("cell.getFillX()");
   }
+  const grid = m.Table();
+  grid.setSize(60, 42);
+  const tileActor = m.Actor();
+  const tileSlot = grid.add(tileActor);
+  tileSlot.size(16, 8);
+  tileSlot.pad(2);
+  tileSlot.row();
+  grid.add().size(28, 12);
+  grid.validate();
+  if (!(grid.getRows() == 2)) {
+    throw new Error("grid.getRows()");
+  }
+  if (!(grid.getColumnWidth(0) == 28)) {
+    throw new Error("grid.getColumnWidth(0)");
+  }
+  if (!(grid.getPrefHeight() == 24)) {
+    throw new Error("grid.getPrefHeight()");
+  }
+  if (!(tileActor.getX() == 22)) {
+    throw new Error("tileActor.getX()");
+  }
+  if (!(tileActor.getY() == 23)) {
+    throw new Error("tileActor.getY()");
+  }
+  if (!(tileSlot.isEndRow() == true)) {
+    throw new Error("tileSlot.isEndRow()");
+  }
+  tileSlot.clearActor();
+  if (!(tileActor.hasParent() == false)) {
+    throw new Error("tileActor.hasParent()");
+  }
   const widget = m.Widget();
   const frame = m.WidgetGroup();
   frame.setSize(50, 30);

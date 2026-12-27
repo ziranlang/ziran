@@ -43,6 +43,9 @@ static void zx_module_init(void) {
   Value v_MoveByAction = zx_import("ziran/gdx/scene", "MoveByAction");
   zx_set(api, "MoveByAction", v_MoveByAction);
   zxv_export("MoveByAction", v_MoveByAction);
+  Value v_Table = zx_import("ziran/gdx/scene", "Table");
+  zx_set(api, "Table", v_Table);
+  zxv_export("Table", v_Table);
   Value v_Type = zx_import("ziran/gdx/scene", "Type");
   zx_set(api, "Type", v_Type);
   zxv_export("Type", v_Type);

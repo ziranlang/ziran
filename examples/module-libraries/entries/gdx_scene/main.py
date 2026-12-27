@@ -87,6 +87,23 @@ assert cell.getMinHeight() == 11, "cell.getMinHeight()"
 cell.reset()
 assert cell.getPadX() == 0, "cell.getPadX()"
 assert cell.getFillX() == 0, "cell.getFillX()"
+grid = m.Table()
+grid.setSize(60, 42)
+tileActor = m.Actor()
+tileSlot = grid.add(tileActor)
+tileSlot.size(16, 8)
+tileSlot.pad(2)
+tileSlot.row()
+grid.add().size(28, 12)
+grid.validate()
+assert grid.getRows() == 2, "grid.getRows()"
+assert grid.getColumnWidth(0) == 28, "grid.getColumnWidth(0)"
+assert grid.getPrefHeight() == 24, "grid.getPrefHeight()"
+assert tileActor.getX() == 22, "tileActor.getX()"
+assert tileActor.getY() == 23, "tileActor.getY()"
+assert tileSlot.isEndRow() == True, "tileSlot.isEndRow()"
+tileSlot.clearActor()
+assert tileActor.hasParent() == False, "tileActor.hasParent()"
 widget = m.Widget()
 frame = m.WidgetGroup()
 frame.setSize(50, 30)

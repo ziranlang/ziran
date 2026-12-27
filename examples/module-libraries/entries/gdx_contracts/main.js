@@ -27,6 +27,53 @@ export function main() {
   if (!((m.Touchable.values()[0] == m.Touchable.enabled) == true)) {
     throw new Error("equal(m.Touchable.values()[0], m.Touchable.enabled)");
   }
+  const parentLayer = m.MapLayer();
+  parentLayer.setOffsetX(8);
+  const tiles = m.TiledMapTileLayer(3, 2, 16, 24);
+  tiles.setParent(parentLayer);
+  tiles.setOffsetX(3);
+  if (!(tiles.getRenderOffsetX() == 11)) {
+    throw new Error("tiles.getRenderOffsetX()");
+  }
+  parentLayer.setOffsetX(16);
+  if (!(tiles.getRenderOffsetX() == 11)) {
+    throw new Error("tiles.getRenderOffsetX()");
+  }
+  tiles.invalidateRenderOffset();
+  if (!(tiles.getRenderOffsetX() == 19)) {
+    throw new Error("tiles.getRenderOffsetX()");
+  }
+  if (!(tiles.getWidth() == 3)) {
+    throw new Error("tiles.getWidth()");
+  }
+  if (!(tiles.getTileHeight() == 24)) {
+    throw new Error("tiles.getTileHeight()");
+  }
+  const tileCell = m.Cell();
+  if (!((tileCell.setTile(null) == tileCell) == true)) {
+    throw new Error("equal(tileCell.setTile(None), tileCell)");
+  }
+  if (!((tileCell.getTile() == null) == true)) {
+    throw new Error("equal(tileCell.getTile(), None)");
+  }
+  if (!((tileCell.setRotation(m.Cell.ROTATE_270) == tileCell) == true)) {
+    throw new Error("equal(tileCell.setRotation(m.Cell.ROTATE_270), tileCell)");
+  }
+  tileCell.setFlipHorizontally(true);
+  tiles.setCell(2, 1, tileCell);
+  const placed = tiles.getCell(2, 1);
+  if (!((placed == tileCell) == true)) {
+    throw new Error("equal(placed, tileCell)");
+  }
+  if (!(placed.getRotation() == 3)) {
+    throw new Error("placed.getRotation()");
+  }
+  if (!(placed.getFlipHorizontally() == true)) {
+    throw new Error("placed.getFlipHorizontally()");
+  }
+  if (!(placed.getFlipVertically() == false)) {
+    throw new Error("placed.getFlipVertically()");
+  }
   const status = m.HttpStatus(m.HttpStatus.SC_CREATED);
   if (!(status.getStatusCode() == 201)) {
     throw new Error("status.getStatusCode()");

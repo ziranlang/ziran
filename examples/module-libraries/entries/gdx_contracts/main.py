@@ -12,6 +12,29 @@ assert (m.Touchable.valueOf("disabled") == m.Touchable.disabled) == True, "equal
 tokens = m.Touchable.values()
 assert len(tokens) == 3, "length(tokens)"
 assert (m.Touchable.values()[0] == m.Touchable.enabled) == True, "equal(m.Touchable.values()[0], m.Touchable.enabled)"
+parentLayer = m.MapLayer()
+parentLayer.setOffsetX(8)
+tiles = m.TiledMapTileLayer(3, 2, 16, 24)
+tiles.setParent(parentLayer)
+tiles.setOffsetX(3)
+assert tiles.getRenderOffsetX() == 11, "tiles.getRenderOffsetX()"
+parentLayer.setOffsetX(16)
+assert tiles.getRenderOffsetX() == 11, "tiles.getRenderOffsetX()"
+tiles.invalidateRenderOffset()
+assert tiles.getRenderOffsetX() == 19, "tiles.getRenderOffsetX()"
+assert tiles.getWidth() == 3, "tiles.getWidth()"
+assert tiles.getTileHeight() == 24, "tiles.getTileHeight()"
+tileCell = m.Cell()
+assert (tileCell.setTile(None) == tileCell) == True, "equal(tileCell.setTile(None), tileCell)"
+assert (tileCell.getTile() == None) == True, "equal(tileCell.getTile(), None)"
+assert (tileCell.setRotation(m.Cell.ROTATE_270) == tileCell) == True, "equal(tileCell.setRotation(m.Cell.ROTATE_270), tileCell)"
+tileCell.setFlipHorizontally(True)
+tiles.setCell(2, 1, tileCell)
+placed = tiles.getCell(2, 1)
+assert (placed == tileCell) == True, "equal(placed, tileCell)"
+assert placed.getRotation() == 3, "placed.getRotation()"
+assert placed.getFlipHorizontally() == True, "placed.getFlipHorizontally()"
+assert placed.getFlipVertically() == False, "placed.getFlipVertically()"
 status = m.HttpStatus(m.HttpStatus.SC_CREATED)
 assert status.getStatusCode() == 201, "status.getStatusCode()"
 assert m.Format.toGdx2DPixmapFormat(m.Format.Intensity) == 1, "m.Format.toGdx2DPixmapFormat(m.Format.Intensity)"

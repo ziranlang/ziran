@@ -10,6 +10,9 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_Cell = zx_import("ziran/gdx/contracts", "Cell");
+  zx_set(api, "Cell", v_Cell);
+  zxv_export("Cell", v_Cell);
   Value v_CubemapSide = zx_import("ziran/gdx/contracts", "CubemapSide");
   zx_set(api, "CubemapSide", v_CubemapSide);
   zxv_export("CubemapSide", v_CubemapSide);
@@ -31,6 +34,9 @@ static void zx_module_init(void) {
   Value v_Keys = zx_import("ziran/gdx/contracts", "Keys");
   zx_set(api, "Keys", v_Keys);
   zxv_export("Keys", v_Keys);
+  Value v_MapLayer = zx_import("ziran/gdx/contracts", "MapLayer");
+  zx_set(api, "MapLayer", v_MapLayer);
+  zxv_export("MapLayer", v_MapLayer);
   Value v_OutputType = zx_import("ziran/gdx/contracts", "OutputType");
   zx_set(api, "OutputType", v_OutputType);
   zxv_export("OutputType", v_OutputType);
@@ -43,6 +49,9 @@ static void zx_module_init(void) {
   Value v_TextureWrap = zx_import("ziran/gdx/contracts", "TextureWrap");
   zx_set(api, "TextureWrap", v_TextureWrap);
   zxv_export("TextureWrap", v_TextureWrap);
+  Value v_TiledMapTileLayer = zx_import("ziran/gdx/contracts", "TiledMapTileLayer");
+  zx_set(api, "TiledMapTileLayer", v_TiledMapTileLayer);
+  zxv_export("TiledMapTileLayer", v_TiledMapTileLayer);
   Value v_Touchable = zx_import("ziran/gdx/contracts", "Touchable");
   zx_set(api, "Touchable", v_Touchable);
   zxv_export("Touchable", v_Touchable);

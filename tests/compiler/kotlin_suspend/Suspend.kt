@@ -1,0 +1,75 @@
+package xyz.waozi.sleep
+
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.coroutines.startCoroutine
+import kotlin.coroutines.suspendCoroutine
+
+private var pending: Continuation<Int>? = null
+
+private suspend fun awaitValue(): Int = suspendCoroutine { continuation ->
+    check(pending == null)
+    pending = continuation
+    println("suspended")
+}
+
+// Like Automation.test -> dispatch, the caller observes errors from suspended work.
+private suspend fun dispatch(): Int {
+    val first = awaitValue()
+    println("first $first")
+    val second = awaitValue()
+    println("second $second")
+    return first - second
+}
+
+private suspend fun test(): Int {
+    try {
+        val value = dispatch()
+        println("returned $value")
+        return value * 2
+    } catch (error: IllegalArgumentException) {
+        println("caught ${error.message}")
+        throw error
+    } finally {
+        println("cleanup")
+    }
+}
+
+private fun takePending(): Continuation<Int> {
+    val continuation = checkNotNull(pending)
+    pending = null
+    return continuation
+}
+
+private fun runCase(failure: IllegalArgumentException?) {
+    val work: suspend () -> Int = ::test
+    work.startCoroutine(object : Continuation<Int> {
+        override val context = EmptyCoroutineContext
+
+        override fun resumeWith(result: Result<Int>) {
+            if (failure == null) {
+                println("completed ${result.getOrThrow()}")
+            } else {
+                check(result.exceptionOrNull() === failure)
+                println("failed ${failure.message}")
+            }
+        }
+    })
+    println("back after start")
+    takePending().resume(7)
+    println("back after first")
+    val continuation = takePending()
+    if (failure == null) {
+        continuation.resume(3)
+    } else {
+        continuation.resumeWithException(failure)
+    }
+    println("back after second")
+}
+
+fun main() {
+    runCase(null)
+    runCase(IllegalArgumentException("invalid destination"))
+}

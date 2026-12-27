@@ -1,5 +1,44 @@
 # LÖVE 11.5 and ZX on Omega and the Moto e6 play, 27 December 2026
 
+## Fourth round
+
+This follow-up uses [direct circle bounds and translation](https://git.waozi.xyz/ziran/math/commit/176fc4408ca845712a25acb90edc974b742ddfe0) and [contiguous image transfers](https://git.waozi.xyz/ziran/love/commit/a6475187108e1366620646237ec2a2c1f07e1e81). It uses the same workload code and protocol as the [third round](#third-round-across-three-targets). In this section, both change columns compare with that round on the same platform. Times are in milliseconds. The input receipts also identify the original 26 December baselines.
+
+### Linux follow-up
+
+ZX won **24 of 24 workloads**. The geometric mean of stock time divided by ZX time was **3.331×**, or **2.919×** excluding the numeric loop. Contact detection took 4.88% less time than stock. It won three of four pairs, with its median falling 4.30% while stock rose 5.31%. The other 23 workloads won all four pairs each.
+
+Compared with round three, 19 ZX medians and 21 stock medians rose. The median percentage changes were +3.46% and +4.18%, respectively. Scrolling was the largest ZX regression at +11.21%, with stock up 10.10%. Attribution is limited by shared host load and other SDK changes. All ZX medians stayed below the 26 December measurements.
+
+All 960 [Linux samples](love-linux-4.json) were valid and all 2,673 [input hashes](love-linux-4-inputs.json) matched. The same managed command continued to Android, where `modules/host/tests/gatt/check.sh` changed during measurement. The Android guard rejected that run. No Android result from that command is included.
+
+| Workload | Prior ZX | ZX | Stock | Stock / ZX | ZX change | Stock change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Numeric loop | 0.001120 | 0.001130 | 0.078690 | 69.638× | +0.89% | +1.09% |
+| Entity updates | 0.049085 | 0.051415 | 0.066740 | 1.298× | +4.75% | +12.14% |
+| Draw order | 0.145051 | 0.145450 | 0.669785 | 4.605× | +0.28% | -1.60% |
+| Dialogue assembly | 0.017480 | 0.016630 | 0.024980 | 1.502× | -4.86% | +0.93% |
+| Camera transform | 0.029015 | 0.030030 | 0.192259 | 6.402× | +3.50% | -0.04% |
+| Path sampling | 0.045890 | 0.047915 | 0.210120 | 4.385× | +4.41% | +2.90% |
+| Rigid bodies | 0.493836 | 0.475931 | 0.788375 | 1.656× | -3.63% | +4.19% |
+| Contact detection | 0.231691 | 0.221726 | 0.233100 | 1.051× | -4.30% | +5.31% |
+| Event dispatch | 0.163621 | 0.170535 | 0.265695 | 1.558× | +4.23% | +6.99% |
+| SHA-256 | 0.411981 | 0.430821 | 2.781930 | 6.457× | +4.57% | +4.18% |
+| Base64 | 0.463267 | 0.480651 | 1.442650 | 3.001× | +3.75% | +7.99% |
+| zlib compression | 0.326766 | 0.334651 | 1.247505 | 3.728× | +2.41% | +3.96% |
+| lz4 compression | 0.039675 | 0.040355 | 0.066790 | 1.655× | +1.71% | +4.38% |
+| Packet encoding | 0.055210 | 0.056370 | 0.222295 | 3.943× | +2.10% | +1.10% |
+| Save and reload | 0.186265 | 0.188131 | 10.992455 | 58.430× | +1.00% | +14.58% |
+| PCM samples | 0.006425 | 0.006150 | 0.013720 | 2.231× | -4.28% | -25.54% |
+| Pixel shading | 0.054411 | 0.056290 | 0.231980 | 4.121× | +3.45% | +4.15% |
+| Image copying | 0.194265 | 0.206470 | 0.262810 | 1.273× | +6.28% | +15.69% |
+| PNG round trip | 0.061945 | 0.065325 | 0.265795 | 4.069× | +5.46% | +2.66% |
+| Pixel callbacks | 0.024695 | 0.025551 | 0.067485 | 2.641× | +3.46% | +0.22% |
+| Tiled geometry | 0.301411 | 0.325260 | 0.588125 | 1.808× | +7.91% | +13.80% |
+| Sprite draws | 0.328931 | 0.314706 | 0.652425 | 2.073× | -4.32% | +6.53% |
+| Sprite batch | 0.254201 | 0.275295 | 0.704695 | 2.560× | +8.30% | +14.61% |
+| Scrolling scene | 1.535105 | 1.707163 | 3.758830 | 2.202× | +11.21% | +10.10% |
+
 ## Third round across three targets
 
 ZX won 69 of 72 workload comparisons. All 72 ZX medians fell against the corresponding [26 December suite](../omega-20261226/README.md). The table gives the geometric mean of the stock median divided by the ZX median, with equal weight per workload. A ratio above 1 favors ZX. The numeric loop reduces exact periodic arithmetic to a short calculation and takes as little as 0.3 µs on Wine. The last column excludes it to show how much it affects the result.

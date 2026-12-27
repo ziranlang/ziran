@@ -63,4 +63,14 @@ assert item.isNull() == True, "item.isNull()"
 assert record.nameEquals("score") == True, "record.nameEquals(\"score\")"
 assert record.asString() == "45", "record.asString()"
 assert record.asInt() == 45, "record.asInt()"
+root = m.Element("level", None)
+leaf = m.Element("score", None)
+leaf.setText("42")
+root.addChild(leaf)
+assert root.getInt("score") == 42, "root.getInt(\"score\")"
+root.setAttribute("score", "77")
+assert root.getInt("score") == 77, "root.getInt(\"score\")"
+leaf.remove()
+assert root.getChildCount() == 0, "root.getChildCount()"
+assert (leaf.getParent() == None) == True, "equal(leaf.getParent(), None)"
 print("PASS gdx/records -> modules/gdx/records.c")

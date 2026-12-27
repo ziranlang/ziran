@@ -666,3 +666,49 @@ The 1.14.2 `HorizontalGroup` and `VerticalGroup` sources use the same sizing
 rules with different line origins and directions. Both adapters share line
 measurement and placement. The JVM probes compare cached sizes, line breaks,
 reverse ordering, per-line alignment, sizing limits and child validation.
+
+## Scene2D event dispatch
+
+`Actor`, `Group`, `InputListener`, `ClickListener` and `DragListener` in the
+1.14.2 core JAR define the capture order, listener identity, pointer ownership,
+tap square boundaries and stage-to-local coordinate changes. The tests send
+real `InputEvent` instances with touch focus disabled when no Stage is present.
+Click checks use negative and long intervals to keep the results independent of
+the speed of the runner. No window input or drawing is inferred.
+
+## Asset parameters and environment lighting
+
+The loader parameter classes in `assets.loaders`, `TextureAtlas.TextureAtlasData`,
+`PixmapPacker`, `DefaultShader.Config` and `Graphics.BufferFormat` are the sources
+for configuration defaults and field ownership. Atlas lookups exercise duplicate
+names, UTF-8 strings, missing entries and mismatched arrays. The checks never
+load textures or award credit for GPU objects.
+
+The 1.14.2 `graphics.g3d.environment` classes define light setters, direction
+normalization, target vectors, directional accumulation and attenuation. The
+reference also checks the partial write when `SphericalHarmonics.set` receives
+an `AmbientCubemap` with only 18 coefficients.
+
+## Particle editor settings
+
+`graphics.g2d.ParticleEmitter` and its nested value classes define the curve
+interpolation and copying rules. Tests compare seeded ranges, shared gradient
+storage, in-place edits, independent emitter copies, size and motion transforms,
+axis flipping and completion flags. These probes do not simulate or draw sprites.
+
+## JSON values
+
+The reference is `utils.JsonValue` from 1.14.2. Probes inspect both ends of
+linked child lists after edits, parent identity, copy ownership, iterator state,
+name lookup, default values and serialization in all three output modes.
+The upstream boolean array conversion treats numeric zero as true, while
+scalar conversion treats zero as false. Both paths run against the JAR.
+Field probes cover the fields alone, leaving the same-named methods uncredited.
+
+## XML elements
+
+`utils.XmlReader.Element` defines lazy collection allocation, child replacement,
+parent links and depth-first searches. The reference distinguishes a never-used
+child collection from one emptied by removal. It also checks attribute precedence,
+text conversion errors and indentation. The cases build trees in memory and
+claim no XML parser or file I/O coverage.

@@ -19,6 +19,9 @@ static void zx_module_init(void) {
   Value v_ButtonStyle = zx_import("ziran/gdx/records", "ButtonStyle");
   zx_set(api, "ButtonStyle", v_ButtonStyle);
   zxv_export("ButtonStyle", v_ButtonStyle);
+  Value v_Element = zx_import("ziran/gdx/records", "Element");
+  zx_set(api, "Element", v_Element);
+  zxv_export("Element", v_Element);
   Value v_Glyph = zx_import("ziran/gdx/records", "Glyph");
   zx_set(api, "Glyph", v_Glyph);
   zxv_export("Glyph", v_Glyph);

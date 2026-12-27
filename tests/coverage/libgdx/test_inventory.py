@@ -39,6 +39,15 @@ class InventoryTests(unittest.TestCase):
                 self.assertTrue(suite.probe_equal(owner, '1.6777216e7', '16777216', method))
         self.assertTrue(suite.probe_equal('Vector2', '1.0000001', '1.0', 'len()'))
 
+    def test_numeric_text_retains_its_spelling(self):
+        for owner, method in [(suite.json_cases.OWNER, 'asString()'),
+                              (suite.json_cases.OWNER, 'set(long,java.lang.String)'),
+                              (suite.xml_cases.OWNER, 'get(java.lang.String)'),
+                              (suite.xml_cases.OWNER, 'getAttribute(java.lang.String)')]:
+            with self.subTest(method=method):
+                self.assertFalse(suite.probe_equal(owner, '42', '0042', method))
+                self.assertFalse(suite.probe_equal(owner, '1.25', '1.2500', method))
+
     def test_exact_text_and_long_comparisons(self):
         self.assertFalse(suite.probe_equal(suite.queue_cases.LONG, '4294967298', '4294967299', 'first()'))
         for method in ('quoteName(java.lang.String)', 'quoteValue(java.lang.Object)'):

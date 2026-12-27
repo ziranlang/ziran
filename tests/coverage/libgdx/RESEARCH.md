@@ -560,3 +560,13 @@ whereas a layer copies it. Tile copies duplicate existing properties shallowly
 and share an existing object collection, but preserve lazy allocation when a
 collection has never been requested. Group invalidation visits children.
 Recomputing a child's offsets must not invalidate its siblings.
+
+### Shape, text and texture map objects
+
+The Apache-2.0 `maps/objects` classes in libGDX 1.14.2 own geometry or
+retain caller-provided references. Construct the existing portable Rectangle,
+Vector2, Polygon, Polyline, Circle and Ellipse values. Text bounds read through
+the same Rectangle that callers can mutate. Forward the empty vertex arrays
+used by the two default path constructors to the existing minimum-point checks.
+Keep text formatting and texture placement in the adapter. These classes do
+not render fonts or decode images.

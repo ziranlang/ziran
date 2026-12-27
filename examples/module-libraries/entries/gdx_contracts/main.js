@@ -87,6 +87,55 @@ export function main() {
   if (!((groupLayers.get(0) == tiles) == true)) {
     throw new Error("equal(groupLayers.get(0), tiles)");
   }
+  const caption = m.TextMapObject(3, 5, 7, 9, "Oak");
+  if (!(caption.getText() == "Oak")) {
+    throw new Error("caption.getText()");
+  }
+  if (!(caption.getPixelSize() == 16)) {
+    throw new Error("caption.getPixelSize()");
+  }
+  caption.setBold(true);
+  if (!(caption.isBold() == true)) {
+    throw new Error("caption.isBold()");
+  }
+  if (!(caption.getRectangle().width == 7)) {
+    throw new Error("caption.getRectangle().width");
+  }
+  if (!(caption.getVerticalAlign() == "top")) {
+    throw new Error("caption.getVerticalAlign()");
+  }
+  const textureObject = m.TextureMapObject(region);
+  if (!(textureObject.getScaleX() == 1)) {
+    throw new Error("textureObject.getScaleX()");
+  }
+  textureObject.setOriginX(4);
+  if (!(textureObject.getOriginX() == 4)) {
+    throw new Error("textureObject.getOriginX()");
+  }
+  const marker = m.PointMapObject(4, 5);
+  if (!(marker.getPoint().y == 5)) {
+    throw new Error("marker.getPoint().y");
+  }
+  const zone = m.RectangleMapObject(1, 2, 6, 7);
+  if (!(zone.getRectangle().height == 7)) {
+    throw new Error("zone.getRectangle().height");
+  }
+  const lake = m.EllipseMapObject(2, 3, 4, 5);
+  if (!(lake.getEllipse().width == 4)) {
+    throw new Error("lake.getEllipse().width");
+  }
+  const ring = m.CircleMapObject(3, 4, 5);
+  if (!(ring.getCircle().radius == 5)) {
+    throw new Error("ring.getCircle().radius");
+  }
+  const outline = m.PolygonMapObject([0, 0, 3, 0, 3, 4]);
+  if (!(outline.getPolygon().area() == 6)) {
+    throw new Error("outline.getPolygon().area()");
+  }
+  const pathObject = m.PolylineMapObject([0, 0, 3, 0, 3, 4]);
+  if (!(pathObject.getPolyline().getLength() == 7)) {
+    throw new Error("pathObject.getPolyline().getLength()");
+  }
   tile.setBlendMode(m.BlendMode.NONE);
   const duplicate = m.StaticTiledMapTile(tile);
   props.clear();

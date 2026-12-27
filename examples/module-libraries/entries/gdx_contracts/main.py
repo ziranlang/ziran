@@ -46,6 +46,29 @@ groupLayers = group.getLayers()
 groupLayers.add(tiles)
 assert groupLayers.size() == 1, "groupLayers.size()"
 assert (groupLayers.get(0) == tiles) == True, "equal(groupLayers.get(0), tiles)"
+caption = m.TextMapObject(3, 5, 7, 9, "Oak")
+assert caption.getText() == "Oak", "caption.getText()"
+assert caption.getPixelSize() == 16, "caption.getPixelSize()"
+caption.setBold(True)
+assert caption.isBold() == True, "caption.isBold()"
+assert caption.getRectangle().width == 7, "caption.getRectangle().width"
+assert caption.getVerticalAlign() == "top", "caption.getVerticalAlign()"
+textureObject = m.TextureMapObject(region)
+assert textureObject.getScaleX() == 1, "textureObject.getScaleX()"
+textureObject.setOriginX(4)
+assert textureObject.getOriginX() == 4, "textureObject.getOriginX()"
+marker = m.PointMapObject(4, 5)
+assert marker.getPoint().y == 5, "marker.getPoint().y"
+zone = m.RectangleMapObject(1, 2, 6, 7)
+assert zone.getRectangle().height == 7, "zone.getRectangle().height"
+lake = m.EllipseMapObject(2, 3, 4, 5)
+assert lake.getEllipse().width == 4, "lake.getEllipse().width"
+ring = m.CircleMapObject(3, 4, 5)
+assert ring.getCircle().radius == 5, "ring.getCircle().radius"
+outline = m.PolygonMapObject([0, 0, 3, 0, 3, 4])
+assert outline.getPolygon().area() == 6, "outline.getPolygon().area()"
+pathObject = m.PolylineMapObject([0, 0, 3, 0, 3, 4])
+assert pathObject.getPolyline().getLength() == 7, "pathObject.getPolyline().getLength()"
 tile.setBlendMode(m.BlendMode.NONE)
 duplicate = m.StaticTiledMapTile(tile)
 props.clear()

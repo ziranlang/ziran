@@ -97,6 +97,55 @@ export function main() {
   if (!(((groupLayers as any).get(0) == tiles) == true)) {
     throw new Error("equal(groupLayers.get(0), tiles)");
   }
+  const caption: any = new m.TextMapObject(3, 5, 7, 9, "Oak");
+  if (!((caption as any).getText() == "Oak")) {
+    throw new Error("caption.getText()");
+  }
+  if (!((caption as any).getPixelSize() == 16)) {
+    throw new Error("caption.getPixelSize()");
+  }
+  (caption as any).setBold(true);
+  if (!((caption as any).isBold() == true)) {
+    throw new Error("caption.isBold()");
+  }
+  if (!(((caption as any).getRectangle() as any).width == 7)) {
+    throw new Error("caption.getRectangle().width");
+  }
+  if (!((caption as any).getVerticalAlign() == "top")) {
+    throw new Error("caption.getVerticalAlign()");
+  }
+  const textureObject: any = new m.TextureMapObject(region);
+  if (!((textureObject as any).getScaleX() == 1)) {
+    throw new Error("textureObject.getScaleX()");
+  }
+  (textureObject as any).setOriginX(4);
+  if (!((textureObject as any).getOriginX() == 4)) {
+    throw new Error("textureObject.getOriginX()");
+  }
+  const marker: any = new m.PointMapObject(4, 5);
+  if (!(((marker as any).getPoint() as any).y == 5)) {
+    throw new Error("marker.getPoint().y");
+  }
+  const zone: any = new m.RectangleMapObject(1, 2, 6, 7);
+  if (!(((zone as any).getRectangle() as any).height == 7)) {
+    throw new Error("zone.getRectangle().height");
+  }
+  const lake: any = new m.EllipseMapObject(2, 3, 4, 5);
+  if (!(((lake as any).getEllipse() as any).width == 4)) {
+    throw new Error("lake.getEllipse().width");
+  }
+  const ring: any = new m.CircleMapObject(3, 4, 5);
+  if (!(((ring as any).getCircle() as any).radius == 5)) {
+    throw new Error("ring.getCircle().radius");
+  }
+  const outline: any = new m.PolygonMapObject([0, 0, 3, 0, 3, 4]);
+  if (!(((outline as any).getPolygon() as any).area() == 6)) {
+    throw new Error("outline.getPolygon().area()");
+  }
+  const pathObject: any = new m.PolylineMapObject([0, 0, 3, 0, 3, 4]);
+  if (!(((pathObject as any).getPolyline() as any).getLength() == 7)) {
+    throw new Error("pathObject.getPolyline().getLength()");
+  }
   (tile as any).setBlendMode((m.BlendMode as any).NONE);
   const duplicate: any = new m.StaticTiledMapTile(tile);
   (props as any).clear();

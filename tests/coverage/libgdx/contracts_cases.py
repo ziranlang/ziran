@@ -17,6 +17,10 @@ MAP_CLASSES = ('com.badlogic.gdx.maps.MapLayer', 'com.badlogic.gdx.maps.tiled.Ti
                'com.badlogic.gdx.maps.MapObjects', 'com.badlogic.gdx.maps.MapLayers', 'com.badlogic.gdx.maps.MapGroupLayer')
 
 
+OBJECT_SHAPES = ('Rectangle', 'Circle', 'Ellipse', 'Point', 'Polygon', 'Polyline', 'Text', 'Texture')
+OBJECT_CLASSES = tuple('com.badlogic.gdx.maps.objects.'+shape+'MapObject' for shape in OBJECT_SHAPES)
+
+
 def map_cases():
     layer, tiled = MAP_CLASSES[:2]
     cell = tiled + '$Cell'
@@ -232,7 +236,70 @@ def metadata_cases():
     yield group, 'getLayers()', tree+'var other = new MapLayer(); other.setParent(g); g.getLayers().add(other); other.getRenderOffsetX(); return a.getRenderOffsetX();'
 
 
+def object_cases():
+    for shape, owner in zip(OBJECT_SHAPES[:4], OBJECT_CLASSES[:4]):
+        name = shape+'MapObject'
+        fields = ['x','y'] + (['radius'] if shape=='Circle' else [] if shape=='Point' else ['width','height'])
+        values = ['-2.25f','5.75f','8.5f','-11.25f'][:len(fields)]
+        signature = '<init>('+','.join('float' for _ in fields)+')'
+        getter = 'get'+shape+'()'
+        default = 'var a = new '+name+'(); '
+        custom = 'var a = new '+name+'('+','.join(values)+'); '
+        for field in fields:
+            yield owner, '<init>()', default+f'return a.{getter}.{field};'
+            yield owner, signature, custom+f'return a.{getter}.{field};'
+            yield owner, getter, custom+f'var v = a.{getter}; v.{field} = -9; return a.{getter}.{field};'
+        yield owner, getter, default+f'return a.{getter} == new {name}().{getter} ? 1 : 0;'
+    for shape, owner in zip(OBJECT_SHAPES[4:6], OBJECT_CLASSES[4:6]):
+        name = shape+'MapObject'
+        getter = 'get'+shape+'()'
+        param = '(com.badlogic.gdx.math.'+shape+')'
+        vertices = 'new float[]{0,0,3,0,3,4}'
+        base = f'var vertices = {vertices}; var a = new {name}(vertices); '
+        path = base+f'var path = a.{getter}; if (path == null) return -1; '
+        yield owner, '<init>()', f'try {{ new {name}(); return -1; }} catch (Exception e) {{ return 1; }}'
+        yield owner, '<init>(float[])', path+'vertices[2] = 12; return path.getVertices()[2];'
+        yield owner, '<init>(float[])', f'try {{ new {name}(new float[]{{0,1}}); return -1; }} catch (Exception e) {{ return 1; }}'
+        yield owner, '<init>'+param, path+f'var b = new {name}(path); return b.{getter} == path ? 1 : 0;'
+        yield owner, getter, path+('return path.area();' if shape=='Polygon' else 'return path.getLength();')
+        yield owner, 'set'+shape+param, path+f'var b = new {name}({vertices}); b.set{shape}(path); return b.{getter} == path ? 1 : 0;'
+        yield owner, 'set'+shape+param, base+f'a.set{shape}(null); return a.{getter} == null ? 1 : 0;'
+    text, texture = OBJECT_CLASSES[-2:]
+    label = 'var a = new TextMapObject(); '
+    bounds = 'var a = new TextMapObject(-3,5,8,11,"North"); '
+    ctor = '<init>(float,float,float,float,java.lang.String)'
+    yield text, ctor, bounds+'return "North".equals(a.getText()) ? 1 : 0;'
+    for prop in ['X','Y','Width','Height']:
+        yield text, '<init>()', label+'return a.get'+prop+'();'
+        yield text, ctor, bounds+'return a.get'+prop+'();'
+        yield text, 'get'+prop+'()', bounds+'a.getRectangle().'+prop.lower()+' = 17; return a.get'+prop+'();'
+    yield text, 'getRectangle()', bounds+'return a.getRectangle() == a.getRectangle() ? 1 : 0;'
+    for prop, value in [('Text','Árbol 🌱'),('FontFamily','Sans Bold'),('HorizontalAlign','right'),('VerticalAlign','bottom')]:
+        yield text, 'get'+prop+'()', label+'return a.get'+prop+'();'
+        for arg in ['"'+value+'"', 'null']:
+            yield text, 'set'+prop+'(java.lang.String)', label+f'a.set{prop}({arg}); return a.get{prop}();'
+    for prop in ['Bold','Italic','Underline','Strikeout','Kerning','Wrap']:
+        yield text, 'is'+prop+'()', label+f'return a.is{prop}() ? 1 : 0;'
+        for value in ['true','false']:
+            yield text, 'set'+prop+'(boolean)', label+f'a.set{prop}({value}); return a.is{prop}() ? 1 : 0;'
+    yield text, 'getPixelSize()', label+'return a.getPixelSize();'
+    yield text, 'setPixelSize(int)', label+'a.setPixelSize(-7); return a.getPixelSize();'
+    image = 'var a = new TextureMapObject(); '
+    region = 'var r = new TextureRegion(); var a = new TextureMapObject(r); '
+    yield texture, '<init>()', image+'return a.getTextureRegion() == null ? 1 : 0;'
+    yield texture, '<init>('+MAP_CLASSES[2]+')', region+'return a.getTextureRegion() == r ? 1 : 0;'
+    yield texture, 'getTextureRegion()', region+'return a.getTextureRegion() == r ? 1 : 0;'
+    yield texture, 'setTextureRegion('+MAP_CLASSES[2]+')', region+'a.setTextureRegion(null); return a.getTextureRegion() == null ? 1 : 0;'
+    yield texture, 'setTextureRegion('+MAP_CLASSES[2]+')', image+'var r = new TextureRegion(); a.setTextureRegion(r); return a.getTextureRegion() == r ? 1 : 0;'
+    for owner, start, fields in [(text,label,['Rotation']), (texture,image,['X','Y','OriginX','OriginY','ScaleX','ScaleY','Rotation'])]:
+        for prop in fields:
+            yield owner, 'get'+prop+'()', start+f'return a.get{prop}();'
+            for value in ['-4.125f', '123.456789f']:
+                yield owner, 'set'+prop+'(float)', start+f'a.set{prop}({value}); return a.get{prop}();'
+
+
 def fixtures():
+    yield from object_cases()
     yield from metadata_cases()
     yield from tile_cases()
     yield from map_cases()
@@ -357,27 +424,30 @@ def cases():
 def helpers(language):
     import re
     output = []
-    for index, (_, sig, body) in enumerate(fixtures()):
+    for index, (owner, sig, body) in enumerate(fixtures()):
+        string_result = sig == 'toString()' or (owner.endswith('.TextMapObject') and sig.split('(')[0][3:] in ('Text', 'FontFamily', 'HorizontalAlign', 'VerticalAlign'))
         if language == 'java':
-            result = 'String' if sig == 'toString()' else 'double'
+            result = 'Object' if string_result else 'double'
             output.append(f'static {result} contractCase{index}() {{ {body} }}')
         else:
             body = re.sub(r'(?<=\d)f\b', '', body)
             body = re.sub(r'("[^"]*")\.equals\(a.getName\(\)\)', r'\1 === a.getName()', body)
+            body = re.sub(r'new float\[\]\{([^}]*)\}', r'[\1]', body)
+            body = body.replace('"North".equals(a.getText())', '"North" === a.getText()')
             body = body.replace('MapObject.class', 'MapObject')
             body = body.replace('Vector3[] empty = new Vector3[1]', 'const empty: any = [null]')
             body = re.sub(r'\b[A-Z]\w*\[\] (\w+) =', r'const \1 =', body)
             body = body.replace('var ', 'const ').replace('catch (Exception e)', 'catch (e)').replace('(null)', '(null as any)')
-            result = 'string' if sig == 'toString()' else 'number'
+            result = 'string | null' if string_result else 'number'
             output.append(f'function contractCase{index}(): {result} {{ {body} }}')
     return '\n'.join(output) + '\n'
 
 
 def java_imports():
     data = inventory()
-    return ''.join('import ' + owner.replace('$', '.') + '; ' for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES) if not owner.endswith('.ModelTexture'))
+    return ''.join('import ' + owner.replace('$', '.') + '; ' for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES) if not owner.endswith('.ModelTexture'))
 
 
 def exports():
     data = inventory()
-    return ', '.join(owner.rsplit('.', 1)[1].rsplit('$', 1)[-1] for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES) if not owner.endswith('.ModelTexture'))
+    return ', '.join(owner.rsplit('.', 1)[1].rsplit('$', 1)[-1] for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES) if not owner.endswith('.ModelTexture'))

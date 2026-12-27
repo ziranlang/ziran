@@ -91,7 +91,7 @@ def recording_sources(package, directory):
     rows = directory / 'RecordingRows.kt'
     rows.write_text('package xyz.waozi.sleep\n' + now + '\n' + night + '\n')
     return [rows, package / 'Heart.kt', package / 'NoiseLog.kt', package / 'RecordingLog.kt',
-            HERE / 'Recordings.kt']
+            package / 'SnoreCandidates.kt', HERE / 'Recordings.kt']
 
 
 def check(app, device):

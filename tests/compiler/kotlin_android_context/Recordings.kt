@@ -47,4 +47,27 @@ internal fun checkRecordings(context: Context) {
     require(clips.clips().single().length() == 6444L)
     require(!clips.resolve("2000.part").exists())
     require(clips.levels() == listOf(SoundLevel(2000L, 0)))
+    checkSnoreClip(File(context.noBackupFilesDir, "snore"))
+}
+
+private fun checkSnoreClip(dir: File) {
+    val start = 1700000000123L
+    val noise = NoiseLog(dir, -35)
+    // A 100 Hz square wave has odd harmonics. One silent frame bridges the burst.
+    val wave = ShortArray(frameSamples) { if (it % 160 < 80) 8000 else -8000 }
+    val silent = ShortArray(frameSamples)
+    val high = ShortArray(frameSamples) { if (it % 2 == 0) 8000 else -8000 }
+    noise.add(start, high)
+    for (i in 1..7) {
+        noise.add(start + i * 100L, if (i == 3 || i > 5) silent else wave)
+    }
+    noise.close()
+    val file = dir.clips().single()
+    require(file.length() == 25644L)
+    require(file.snoreCandidates() == listOf(SnoreCandidate(start + 100, 500)))
+    file.writeText("RIFF")
+    var rejected = false
+    try { file.snoreCandidates() } catch (e: IOException) { rejected = true }
+    require(rejected)
+    require(file.delete())
 }

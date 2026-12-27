@@ -202,7 +202,33 @@ try {
     await page.locator("#game-replay, #replay-link, #replay-raw").count(),
     0
   );
-  assert.match(await page.textContent("#game-result"), /Launch to exit/);
+  const headline = page.locator("#game-result figure");
+  assert.equal(await headline.count(), 2);
+  assert.match(await headline.nth(0).textContent(), /Rendered game · Launch to exit/);
+  assert.match(await headline.nth(1).textContent(), /176-board replay · No drawing/);
+  assert.match(await page.textContent("#game-profile h2"), /Rendered game/);
+  for (const [i, times] of [
+    game.performance.median_us,
+    Object.fromEntries(
+      ["zx", "love"].map((side) => [
+        side,
+        median(game.campaign_replay.runs[side].map((run) => run.elapsed_us))
+      ])
+    )
+  ].entries()) {
+    const winner = times.zx < times.love ? "Ziran" : "LÖVE";
+    const ratio = Math.max(times.zx, times.love) / Math.min(times.zx, times.love);
+    assert.equal(
+      await headline.nth(i).locator("b").textContent(),
+      times.zx === times.love ? "Tie" : `${winner} ${ratio.toFixed(2)}× faster`
+    );
+    for (const side of ["zx", "love"]) {
+      assert.equal(
+        await headline.nth(i).locator(`.${side} strong`).textContent(),
+        `${(times[side] / 1e6).toFixed(3)} s`
+      );
+    }
+  }
   const details = await page.textContent("#machine");
   assert.ok(details.includes(`Shovey ${game.application.version}`));
   assert.ok(

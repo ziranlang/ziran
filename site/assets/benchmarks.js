@@ -1503,16 +1503,17 @@ function gameScore(data, metrics) {
 
 const gameNames = { zx: "Ziran", love: "LÖVE" };
 
-function raceBars(title, values, format, showWinner = true) {
+function raceBars(title, values, format, showRatio = false) {
   const chart = element("figure", "", "race");
   const heading = element("figcaption", title);
   const winner =
     values.zx === values.love ? null : values.zx < values.love ? "zx" : "love";
-  if (showWinner) {
-    heading.append(
-      element("b", winner ? `${gameNames[winner]} wins` : "Tie", winner || "muted")
-    );
+  let verdict = winner ? `${gameNames[winner]} wins` : "Tie";
+  if (showRatio && winner) {
+    const ratio = Math.max(values.zx, values.love) / Math.min(values.zx, values.love);
+    verdict = `${gameNames[winner]} ${ratio.toFixed(2)}× faster`;
   }
+  heading.append(element("b", verdict, winner || "muted"));
   chart.append(heading);
   const maximum = Math.max(values.zx, values.love);
   for (const key of ["zx", "love"]) {
@@ -1883,20 +1884,18 @@ function showGameProfile(data) {
   }
   const times = gameScore(data, metrics);
   byId("suite").textContent = "Shovey · ZX01";
-  showCampaign(data.campaign_replay, pairs);
-  const winner = times.zx === times.love ? null : times.zx < times.love ? "zx" : "love";
-  const ratio = Math.max(times.zx, times.love) / Math.min(times.zx, times.love);
-  const verdict = element(
-    "strong",
-    winner ? `${gameNames[winner]} is ${ratio.toFixed(2)}× faster` : "Same median time",
-    winner || "muted"
-  );
+  const [campaignZx, campaignLove] = showCampaign(data.campaign_replay, pairs);
   const result = byId("game-result");
   const seconds = (us) => `${(us / 1e6).toFixed(3)} s`;
   const samples = metrics.get("process_ms");
   result.replaceChildren(
-    verdict,
-    raceBars("Launch to exit · median", times, seconds, false)
+    raceBars("Rendered game · Launch to exit", times, seconds, true),
+    raceBars(
+      "176-board replay · No drawing",
+      { zx: campaignZx, love: campaignLove },
+      seconds,
+      true
+    )
   );
   const graph = byId("game-profile");
   const ceiling = Math.max(...samples.zx, ...samples.love);
@@ -1944,7 +1943,7 @@ function showGameProfile(data) {
   }
   const wins = samples.zx.filter((v, i) => v < samples.love[i]).length;
   const losses = samples.zx.filter((v, i) => v > samples.love[i]).length;
-  const heading = element("h2", "Paired runs");
+  const heading = element("h2", `Rendered game · Classic ${game.level}`);
   heading.append(element("small", `Wins · Ziran ${wins} · LÖVE ${losses}`));
   graph.replaceChildren(heading, bars, note);
   const drawTimeline = gameTimeline(runs, selectPair);
@@ -2004,7 +2003,7 @@ function showGameProfile(data) {
     }
   }
   byId("intro").textContent =
-    `Rendered game · Classic ${game.level} · ${game.moves} moves · Lower time wins`;
+    `Linux · Median of ${pairs} runs per player · Lower time wins`;
   const stock = data.participants.love;
   const version = stock.version.replace(/^LOVE /, "LÖVE ").split(" (")[0];
   byId("platform-note").textContent =

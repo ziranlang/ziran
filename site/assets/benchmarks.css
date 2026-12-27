@@ -522,12 +522,8 @@ dd {
 [data-comparison="shovey"] h1 {
   margin-bottom: 0.4rem;
 }
-#game-result > strong {
-  display: block;
-  font-size: clamp(1.4rem, 3.2vw, 2.35rem);
-  letter-spacing: -0.035em;
-  margin: 1.2rem 0;
-  line-height: 1.12;
+#game-result .race figcaption b {
+  font-size: 0.95rem;
 }
 #game-result .race + .race {
   border-top: 1px solid var(--line);

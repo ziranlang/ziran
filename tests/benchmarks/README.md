@@ -15,7 +15,9 @@ The [full sweep](suites/omega-20261226/README.md) covers all 12 runnable groups.
 See the [input inventory](suites/omega-20261226/inventory.md) for hardware,
 baselines and missing platform pairs. The later [LÖVE and Shovey runs](suites/omega-20261227/README.md)
 measure the updated SDK, including every web and Win64 under Wine workload.
-These are pre-d19 diagnostics. The public page is unchanged.
+The [locked Shovey comparison](suites/omega-locked-20261227/README.md) uses the
+app’s installed packages. See the [physics and lookup diagnostics](suites/omega-refresh-20261227/diagnostics.md)
+for the costs measured inside the simulation and Lua table operations.
 
 ## Measurements
 

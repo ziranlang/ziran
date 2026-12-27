@@ -92,7 +92,7 @@ def verify(paths, output):
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'],
         '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
         HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt', HERE / 'Box.kt', HERE / 'Flow.kt', HERE / 'Buttons.kt', HERE / 'Field.kt', HERE / 'Surfaces.kt', HERE / 'Effects.kt',
-        HERE / 'TextStyles.kt', HERE / 'Destinations.kt', HERE / 'Dimensions.kt',
+        HERE / 'TextStyles.kt', HERE / 'Destinations.kt', HERE / 'Dimensions.kt', HERE / 'Settings.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -168,7 +168,7 @@ def verify(paths, output):
     if result.stderr.count("error:") != 6 or errors != [('6', 'COMPOSABLE_EXPECTED'), ('6', 'COMPOSABLE_INVOCATION'),
                   ('9', 'COMPOSABLE_INVOCATION'), ('12', 'COMPOSABLE_INVOCATION')]:
         raise ValueError(result.stderr)
-    print('Kotlin Compose reference passed: state, saved fields, columns, boxes, wrapping rows, styled text, buttons, password fields, movable groups, content, scaffold, dialog, lazy items and five invalid call sites')
+    print('Kotlin Compose reference passed: state, saved fields, columns, boxes, dimensions, navigation, settings, wrapping rows, styled text, buttons, password fields, movable groups, content, scaffold, dialog, lazy items and five invalid call sites')
 
 
 if __name__ == '__main__':

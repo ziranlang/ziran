@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 4,324 passed, 0 failing, 14,129 untested
+                Android NDK · 4,336 passed, 0 failing, 14,117 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="64.78154 276.46015"
+                stroke-dasharray="64.96132 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-64.78154"
+                stroke-dashoffset="-64.96132"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">23.4%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">23.5%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >4,324</strong
+                  >4,336</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >14,129</strong
+                  >14,117</strong
                 >
               </li>
             </ul>
@@ -331,6 +331,12 @@
           earns no credit. Calendar parsing on i686-linux-android, x86_64-linux-android,
           arm-linux-androideabi checks both exported entry points, including the first
           unmatched byte and field changes on failure.
+        </p>
+        <p>
+          Regular expressions on i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi compare byte ranges, longest matches, nested and
+          repeated captures, C locale classes, bounded inputs with embedded zeros, error
+          messages, short buffers and reuse after release.
         </p>
         <p>
           Numeric address checks on i686-linux-android, x86_64-linux-android,
@@ -493,21 +499,21 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>1,404</td>
+                <td>1,408</td>
                 <td>0</td>
-                <td>3,260</td>
+                <td>3,256</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>1,460</td>
+                <td>1,464</td>
                 <td>0</td>
-                <td>3,177</td>
+                <td>3,173</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>1,460</td>
+                <td>1,464</td>
                 <td>0</td>
-                <td>3,116</td>
+                <td>3,112</td>
               </tr>
             </tbody>
           </table>
@@ -793,6 +799,15 @@
                 <td>9.349</td>
                 <td>3.378</td>
                 <td>62.907</td>
+              </tr>
+              <tr>
+                <th scope="row">Basic and extended regular expressions</th>
+                <td>354</td>
+                <td>0.557</td>
+                <td>0.579</td>
+                <td>6.799</td>
+                <td>2.743</td>
+                <td>65.550</td>
               </tr>
               <tr>
                 <th scope="row">Numeric address and service conversion</th>
@@ -7363,6 +7378,134 @@
                   via/one into out · via/one into NULL · invalid · invalid missing ·
                   invalid missing/.. · invalid a/one/ · invalid dangling · invalid loop
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:regcomp@@LIBC</th>
+                <td>
+                  REG_EXTENDED a(b(c))|d(e) · REG_BASIC a\(bc\)\1 ·
+                  REG_EXTENDED|REG_NOSUB (x)(y) · REG_NOSPEC (x)(y) · REG_EXTENDED () ·
+                  extended error &#x27;&#x27; · extended error &#x27;a||b&#x27; ·
+                  extended error &#x27;(a|)&#x27; · extended error &#x27;a{0}&#x27; ·
+                  extended error &#x27;(&#x27; · extended error &#x27;[x&#x27; ·
+                  extended error &#x27;[]&#x27; · extended error &#x27;[z-a]&#x27; ·
+                  extended error &#x27;[a-b-c]&#x27; · extended error
+                  &#x27;[[:bad:]]&#x27; · extended error &#x27;[[.ab.]]&#x27; · extended
+                  error &#x27;a{2&#x27; · extended error &#x27;a{256}&#x27; · extended
+                  error &#x27;a{4,2}&#x27; · extended error &#x27;a{1,2,3}&#x27; ·
+                  extended error &#x27;a**&#x27; · extended error &#x27;*x&#x27; ·
+                  extended error &#x27;a+?&#x27; · extended error &#x27;\\&#x27; ·
+                  extended error &#x27;\\d+&#x27; · missing basic backreference ·
+                  incompatible literal and extended flags · explicit pattern end
+                  including NUL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:regerror@@LIBC</th>
+                <td>
+                  NOMATCH · ECTYPE · EESCAPE · ESUBREG · EPAREN · ERANGE · BADBR · EMPTY
+                  · symbol and number
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:regexec@@LIBC</th>
+                <td>
+                  &quot;a|aa&quot;, REG_EXTENDED, &quot;baa&quot;, 0, 13, 17 ·
+                  &quot;b|ab&quot;, REG_EXTENDED, &quot;ab&quot;, 0, 13, 17 ·
+                  &quot;(a|aa)(a?)&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13, 17 ·
+                  &quot;(a|aa)(a|aa)&quot;, REG_EXTENDED, &quot;aaa&quot;, 0, 13, 17 ·
+                  &quot;(a?)*&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13, 17 ·
+                  &quot;(a|b)*&quot;, REG_EXTENDED, &quot;aab!&quot;, 0, 13, 17 ·
+                  &quot;(a)?(b)&quot;, REG_EXTENDED, &quot;b&quot;, 0, 13, 17 ·
+                  &quot;(a(b))&quot;, REG_EXTENDED, &quot;zab&quot;, 0, 13, 17 ·
+                  &quot;(ab){2,3}&quot;, REG_EXTENDED, &quot;!ababab&quot;, 0, 13, 17 ·
+                  &quot;a{2,}&quot;, REG_EXTENDED, &quot;baaaa&quot;, 0, 13, 17 ·
+                  &quot;a{0}b&quot;, REG_EXTENDED, &quot;aab&quot;, 0, 13, 17 ·
+                  &quot;^$&quot;, REG_EXTENDED, &quot;&quot;, 0, 13, 17 ·
+                  &quot;a*&quot;, REG_EXTENDED, &quot;baaa&quot;, 0, 13, 17 ·
+                  &quot;a.b&quot;, REG_EXTENDED, &quot;a\nb&quot;, 0, 13, 17 ·
+                  &quot;a$&quot;, REG_EXTENDED, &quot;a\n&quot;, 0, 13, 17 ·
+                  &quot;[^0-9]+&quot;, REG_EXTENDED, &quot;2\na3&quot;, 0, 13, 17 ·
+                  &quot;[[:&lt;:]]a[[:&gt;:]]&quot;, REG_EXTENDED, &quot;ba a.&quot;, 0,
+                  13, 17 · &quot;[[.a.][=b=]]+&quot;, REG_EXTENDED, &quot;!bab&quot;, 0,
+                  13, 17 · &quot;[]-]+&quot;, REG_EXTENDED, &quot;z-]a&quot;, 0, 13, 17
+                  · &quot;(a)\\1&quot;, REG_EXTENDED, &quot;aa a1&quot;, 0, 13, 17 ·
+                  &quot;\\(a\\)&quot;, REG_EXTENDED, &quot;(a)&quot;, 0, 13, 17 ·
+                  &quot;^[[:alnum:]]+$&quot;, REG_EXTENDED, &quot;9Z&quot;, 0, 13, 17 ·
+                  &quot;^[[:alnum:]]+$&quot;, REG_EXTENDED, &quot;9Z_&quot;, 0, 13, 17 ·
+                  &quot;^[[:alpha:]]+$&quot;, REG_EXTENDED, &quot;zX&quot;, 0, 13, 17 ·
+                  &quot;^[[:alpha:]]+$&quot;, REG_EXTENDED, &quot;zX_&quot;, 0, 13, 17 ·
+                  &quot;^[[:blank:]]+$&quot;, REG_EXTENDED, &quot; \t&quot;, 0, 13, 17 ·
+                  &quot;^[[:blank:]]+$&quot;, REG_EXTENDED, &quot; \t_&quot;, 0, 13, 17
+                  · &quot;^[[:cntrl:]]+$&quot;, REG_EXTENDED, &quot;\n\t&quot;, 0, 13,
+                  17 · &quot;^[[:cntrl:]]+$&quot;, REG_EXTENDED, &quot;\n\t_&quot;, 0,
+                  13, 17 · &quot;^[[:digit:]]+$&quot;, REG_EXTENDED, &quot;09&quot;, 0,
+                  13, 17 · &quot;^[[:digit:]]+$&quot;, REG_EXTENDED, &quot;09_&quot;, 0,
+                  13, 17 · &quot;^[[:graph:]]+$&quot;, REG_EXTENDED, &quot;!A&quot;, 0,
+                  13, 17 · &quot;^[[:graph:]]+$&quot;, REG_EXTENDED, &quot;!A\n&quot;,
+                  0, 13, 17 · &quot;^[[:lower:]]+$&quot;, REG_EXTENDED, &quot;ab&quot;,
+                  0, 13, 17 · &quot;^[[:lower:]]+$&quot;, REG_EXTENDED, &quot;ab_&quot;,
+                  0, 13, 17 · &quot;^[[:print:]]+$&quot;, REG_EXTENDED, &quot; A&quot;,
+                  0, 13, 17 · &quot;^[[:print:]]+$&quot;, REG_EXTENDED, &quot;
+                  A\n&quot;, 0, 13, 17 · &quot;^[[:punct:]]+$&quot;, REG_EXTENDED,
+                  &quot;!?&quot;, 0, 13, 17 · &quot;^[[:punct:]]+$&quot;, REG_EXTENDED,
+                  &quot;!?0&quot;, 0, 13, 17 · &quot;^[[:space:]]+$&quot;, REG_EXTENDED,
+                  &quot;\t\n&quot;, 0, 13, 17 · &quot;^[[:space:]]+$&quot;,
+                  REG_EXTENDED, &quot;\t\n_&quot;, 0, 13, 17 ·
+                  &quot;^[[:upper:]]+$&quot;, REG_EXTENDED, &quot;AZ&quot;, 0, 13, 17 ·
+                  &quot;^[[:upper:]]+$&quot;, REG_EXTENDED, &quot;AZ_&quot;, 0, 13, 17 ·
+                  &quot;^[[:xdigit:]]+$&quot;, REG_EXTENDED, &quot;af09F&quot;, 0, 13,
+                  17 · &quot;^[[:xdigit:]]+$&quot;, REG_EXTENDED, &quot;af09F_&quot;, 0,
+                  13, 17 · &quot;([ab]|aa)*&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13,
+                  17 · &quot;((a|b)|ba)+&quot;, REG_EXTENDED, &quot;aba&quot;, 0, 13, 17
+                  · &quot;((ab)|a{0,2})*&quot;, REG_EXTENDED, &quot;aab&quot;, 0, 13, 17
+                  · &quot;(a.|(a))+&quot;, REG_EXTENDED, &quot;aab&quot;, 0, 13, 17 ·
+                  &quot;((ab)|a*){1,2}&quot;, REG_EXTENDED, &quot;ab&quot;, 0, 13, 17 ·
+                  &quot;((a)|aa){1,2}&quot;, REG_EXTENDED, &quot;aaa&quot;, 0, 13, 17 ·
+                  &quot;(a+|(a|b)){1,2}&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13, 17 ·
+                  &quot;([ab]|a{0,2}){1,2}&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13,
+                  17 · &quot;(a|(a|b))&quot;, REG_EXTENDED, &quot;a&quot;, 0, 13, 17 ·
+                  &quot;\\`a\\&#x27;&quot;, REG_EXTENDED|REG_GNU, &quot;a&quot;, 0, 13,
+                  17 · &quot;\\`a\\&#x27;&quot;, REG_EXTENDED|REG_GNU, &quot;ab&quot;,
+                  0, 13, 17 · &quot;\\+&quot;, REG_BASIC|REG_GNU, &quot;+&quot;, 0, 13,
+                  17 · &quot;((ab)|(a))*&quot;, REG_EXTENDED, &quot;aab&quot;, 0, 13, 17
+                  · &quot;\\&lt;a\\&gt;&quot;, REG_EXTENDED, &quot;ab a&quot;, 0, 13, 17
+                  · &quot;^*a&quot;, REG_BASIC, &quot;*abc&quot;, 0, 13, 17 ·
+                  &quot;\\(ab\\)\\1&quot;, REG_BASIC, &quot;xabab&quot;, 0, 13, 17 ·
+                  &quot;a\\{2,3\\}&quot;, REG_BASIC, &quot;baaaa&quot;, 0, 13, 17 ·
+                  &quot;a+b&quot;, REG_BASIC, &quot;xa+b&quot;, 0, 13, 17 ·
+                  &quot;a+b[&quot;, REG_NOSPEC, &quot;xa+b[&quot;, 0, 13, 17 ·
+                  &quot;\\b\\w+\\b&quot;, REG_EXTENDED|REG_GNU, &quot; a_2!&quot;, 0,
+                  13, 17 · &quot;\\b\\w+\\b&quot;, REG_EXTENDED|REG_GNU, &quot;
+                  a2!&quot;, 0, 13, 17 · &quot;\\w+&quot;, REG_EXTENDED|REG_GNU, &quot;
+                  a_2!&quot;, 0, 13, 17 · &quot;\\b[a_z0-9]+\\b&quot;,
+                  REG_EXTENDED|REG_GNU, &quot; a_2!&quot;, 0, 13, 17 ·
+                  &quot;a\\+\\|b&quot;, REG_BASIC|REG_GNU, &quot;zaaa&quot;, 0, 13, 17 ·
+                  &quot;(a)bc&quot;, REG_EXTENDED|REG_ICASE, &quot;zAbC&quot;, 0, 13, 17
+                  · &quot;^[A-C]+$&quot;, REG_EXTENDED|REG_ICASE, &quot;abc&quot;, 0,
+                  13, 17 · &quot;^ab$&quot;, REG_EXTENDED|REG_NEWLINE,
+                  &quot;x\nab\nz&quot;, REG_NOTBOL|REG_NOTEOL, 13, 17 ·
+                  &quot;[^x]+&quot;, REG_EXTENDED|REG_NEWLINE, &quot;x\nay&quot;, 0, 13,
+                  17 · &quot;a.b&quot;, REG_EXTENDED|REG_NEWLINE, &quot;a\nb&quot;, 0,
+                  13, 17 · &quot;^ab$&quot;, REG_EXTENDED, &quot;xabz&quot;,
+                  REG_STARTEND, 1, 3 · &quot;^ab$&quot;, REG_EXTENDED, &quot;xabz&quot;,
+                  REG_STARTEND|REG_NOTBOL, 1, 3 · &quot;^ab$&quot;, REG_EXTENDED,
+                  &quot;xabz&quot;, REG_STARTEND|REG_NOTEOL, 1, 3 · &quot;ab&quot;,
+                  REG_EXTENDED|REG_NOSUB, &quot;zabz&quot;, 0, 13, 17 · &quot;ab&quot;,
+                  REG_EXTENDED|REG_NOSUB, &quot;zacz&quot;, 0, 13, 17 · reuse without
+                  match storage
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:regfree@@LIBC</th>
+                <td>invalidate and reuse the expression object</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -19289,6 +19432,134 @@
                   readv does not discard vector suffix · too many vectors · named sender
                   and scatter receive
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:regcomp@@LIBC</th>
+                <td>
+                  REG_EXTENDED a(b(c))|d(e) · REG_BASIC a\(bc\)\1 ·
+                  REG_EXTENDED|REG_NOSUB (x)(y) · REG_NOSPEC (x)(y) · REG_EXTENDED () ·
+                  extended error &#x27;&#x27; · extended error &#x27;a||b&#x27; ·
+                  extended error &#x27;(a|)&#x27; · extended error &#x27;a{0}&#x27; ·
+                  extended error &#x27;(&#x27; · extended error &#x27;[x&#x27; ·
+                  extended error &#x27;[]&#x27; · extended error &#x27;[z-a]&#x27; ·
+                  extended error &#x27;[a-b-c]&#x27; · extended error
+                  &#x27;[[:bad:]]&#x27; · extended error &#x27;[[.ab.]]&#x27; · extended
+                  error &#x27;a{2&#x27; · extended error &#x27;a{256}&#x27; · extended
+                  error &#x27;a{4,2}&#x27; · extended error &#x27;a{1,2,3}&#x27; ·
+                  extended error &#x27;a**&#x27; · extended error &#x27;*x&#x27; ·
+                  extended error &#x27;a+?&#x27; · extended error &#x27;\\&#x27; ·
+                  extended error &#x27;\\d+&#x27; · missing basic backreference ·
+                  incompatible literal and extended flags · explicit pattern end
+                  including NUL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:regerror@@LIBC</th>
+                <td>
+                  NOMATCH · ECTYPE · EESCAPE · ESUBREG · EPAREN · ERANGE · BADBR · EMPTY
+                  · symbol and number
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:regexec@@LIBC</th>
+                <td>
+                  &quot;a|aa&quot;, REG_EXTENDED, &quot;baa&quot;, 0, 13, 17 ·
+                  &quot;b|ab&quot;, REG_EXTENDED, &quot;ab&quot;, 0, 13, 17 ·
+                  &quot;(a|aa)(a?)&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13, 17 ·
+                  &quot;(a|aa)(a|aa)&quot;, REG_EXTENDED, &quot;aaa&quot;, 0, 13, 17 ·
+                  &quot;(a?)*&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13, 17 ·
+                  &quot;(a|b)*&quot;, REG_EXTENDED, &quot;aab!&quot;, 0, 13, 17 ·
+                  &quot;(a)?(b)&quot;, REG_EXTENDED, &quot;b&quot;, 0, 13, 17 ·
+                  &quot;(a(b))&quot;, REG_EXTENDED, &quot;zab&quot;, 0, 13, 17 ·
+                  &quot;(ab){2,3}&quot;, REG_EXTENDED, &quot;!ababab&quot;, 0, 13, 17 ·
+                  &quot;a{2,}&quot;, REG_EXTENDED, &quot;baaaa&quot;, 0, 13, 17 ·
+                  &quot;a{0}b&quot;, REG_EXTENDED, &quot;aab&quot;, 0, 13, 17 ·
+                  &quot;^$&quot;, REG_EXTENDED, &quot;&quot;, 0, 13, 17 ·
+                  &quot;a*&quot;, REG_EXTENDED, &quot;baaa&quot;, 0, 13, 17 ·
+                  &quot;a.b&quot;, REG_EXTENDED, &quot;a\nb&quot;, 0, 13, 17 ·
+                  &quot;a$&quot;, REG_EXTENDED, &quot;a\n&quot;, 0, 13, 17 ·
+                  &quot;[^0-9]+&quot;, REG_EXTENDED, &quot;2\na3&quot;, 0, 13, 17 ·
+                  &quot;[[:&lt;:]]a[[:&gt;:]]&quot;, REG_EXTENDED, &quot;ba a.&quot;, 0,
+                  13, 17 · &quot;[[.a.][=b=]]+&quot;, REG_EXTENDED, &quot;!bab&quot;, 0,
+                  13, 17 · &quot;[]-]+&quot;, REG_EXTENDED, &quot;z-]a&quot;, 0, 13, 17
+                  · &quot;(a)\\1&quot;, REG_EXTENDED, &quot;aa a1&quot;, 0, 13, 17 ·
+                  &quot;\\(a\\)&quot;, REG_EXTENDED, &quot;(a)&quot;, 0, 13, 17 ·
+                  &quot;^[[:alnum:]]+$&quot;, REG_EXTENDED, &quot;9Z&quot;, 0, 13, 17 ·
+                  &quot;^[[:alnum:]]+$&quot;, REG_EXTENDED, &quot;9Z_&quot;, 0, 13, 17 ·
+                  &quot;^[[:alpha:]]+$&quot;, REG_EXTENDED, &quot;zX&quot;, 0, 13, 17 ·
+                  &quot;^[[:alpha:]]+$&quot;, REG_EXTENDED, &quot;zX_&quot;, 0, 13, 17 ·
+                  &quot;^[[:blank:]]+$&quot;, REG_EXTENDED, &quot; \t&quot;, 0, 13, 17 ·
+                  &quot;^[[:blank:]]+$&quot;, REG_EXTENDED, &quot; \t_&quot;, 0, 13, 17
+                  · &quot;^[[:cntrl:]]+$&quot;, REG_EXTENDED, &quot;\n\t&quot;, 0, 13,
+                  17 · &quot;^[[:cntrl:]]+$&quot;, REG_EXTENDED, &quot;\n\t_&quot;, 0,
+                  13, 17 · &quot;^[[:digit:]]+$&quot;, REG_EXTENDED, &quot;09&quot;, 0,
+                  13, 17 · &quot;^[[:digit:]]+$&quot;, REG_EXTENDED, &quot;09_&quot;, 0,
+                  13, 17 · &quot;^[[:graph:]]+$&quot;, REG_EXTENDED, &quot;!A&quot;, 0,
+                  13, 17 · &quot;^[[:graph:]]+$&quot;, REG_EXTENDED, &quot;!A\n&quot;,
+                  0, 13, 17 · &quot;^[[:lower:]]+$&quot;, REG_EXTENDED, &quot;ab&quot;,
+                  0, 13, 17 · &quot;^[[:lower:]]+$&quot;, REG_EXTENDED, &quot;ab_&quot;,
+                  0, 13, 17 · &quot;^[[:print:]]+$&quot;, REG_EXTENDED, &quot; A&quot;,
+                  0, 13, 17 · &quot;^[[:print:]]+$&quot;, REG_EXTENDED, &quot;
+                  A\n&quot;, 0, 13, 17 · &quot;^[[:punct:]]+$&quot;, REG_EXTENDED,
+                  &quot;!?&quot;, 0, 13, 17 · &quot;^[[:punct:]]+$&quot;, REG_EXTENDED,
+                  &quot;!?0&quot;, 0, 13, 17 · &quot;^[[:space:]]+$&quot;, REG_EXTENDED,
+                  &quot;\t\n&quot;, 0, 13, 17 · &quot;^[[:space:]]+$&quot;,
+                  REG_EXTENDED, &quot;\t\n_&quot;, 0, 13, 17 ·
+                  &quot;^[[:upper:]]+$&quot;, REG_EXTENDED, &quot;AZ&quot;, 0, 13, 17 ·
+                  &quot;^[[:upper:]]+$&quot;, REG_EXTENDED, &quot;AZ_&quot;, 0, 13, 17 ·
+                  &quot;^[[:xdigit:]]+$&quot;, REG_EXTENDED, &quot;af09F&quot;, 0, 13,
+                  17 · &quot;^[[:xdigit:]]+$&quot;, REG_EXTENDED, &quot;af09F_&quot;, 0,
+                  13, 17 · &quot;([ab]|aa)*&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13,
+                  17 · &quot;((a|b)|ba)+&quot;, REG_EXTENDED, &quot;aba&quot;, 0, 13, 17
+                  · &quot;((ab)|a{0,2})*&quot;, REG_EXTENDED, &quot;aab&quot;, 0, 13, 17
+                  · &quot;(a.|(a))+&quot;, REG_EXTENDED, &quot;aab&quot;, 0, 13, 17 ·
+                  &quot;((ab)|a*){1,2}&quot;, REG_EXTENDED, &quot;ab&quot;, 0, 13, 17 ·
+                  &quot;((a)|aa){1,2}&quot;, REG_EXTENDED, &quot;aaa&quot;, 0, 13, 17 ·
+                  &quot;(a+|(a|b)){1,2}&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13, 17 ·
+                  &quot;([ab]|a{0,2}){1,2}&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13,
+                  17 · &quot;(a|(a|b))&quot;, REG_EXTENDED, &quot;a&quot;, 0, 13, 17 ·
+                  &quot;\\`a\\&#x27;&quot;, REG_EXTENDED|REG_GNU, &quot;a&quot;, 0, 13,
+                  17 · &quot;\\`a\\&#x27;&quot;, REG_EXTENDED|REG_GNU, &quot;ab&quot;,
+                  0, 13, 17 · &quot;\\+&quot;, REG_BASIC|REG_GNU, &quot;+&quot;, 0, 13,
+                  17 · &quot;((ab)|(a))*&quot;, REG_EXTENDED, &quot;aab&quot;, 0, 13, 17
+                  · &quot;\\&lt;a\\&gt;&quot;, REG_EXTENDED, &quot;ab a&quot;, 0, 13, 17
+                  · &quot;^*a&quot;, REG_BASIC, &quot;*abc&quot;, 0, 13, 17 ·
+                  &quot;\\(ab\\)\\1&quot;, REG_BASIC, &quot;xabab&quot;, 0, 13, 17 ·
+                  &quot;a\\{2,3\\}&quot;, REG_BASIC, &quot;baaaa&quot;, 0, 13, 17 ·
+                  &quot;a+b&quot;, REG_BASIC, &quot;xa+b&quot;, 0, 13, 17 ·
+                  &quot;a+b[&quot;, REG_NOSPEC, &quot;xa+b[&quot;, 0, 13, 17 ·
+                  &quot;\\b\\w+\\b&quot;, REG_EXTENDED|REG_GNU, &quot; a_2!&quot;, 0,
+                  13, 17 · &quot;\\b\\w+\\b&quot;, REG_EXTENDED|REG_GNU, &quot;
+                  a2!&quot;, 0, 13, 17 · &quot;\\w+&quot;, REG_EXTENDED|REG_GNU, &quot;
+                  a_2!&quot;, 0, 13, 17 · &quot;\\b[a_z0-9]+\\b&quot;,
+                  REG_EXTENDED|REG_GNU, &quot; a_2!&quot;, 0, 13, 17 ·
+                  &quot;a\\+\\|b&quot;, REG_BASIC|REG_GNU, &quot;zaaa&quot;, 0, 13, 17 ·
+                  &quot;(a)bc&quot;, REG_EXTENDED|REG_ICASE, &quot;zAbC&quot;, 0, 13, 17
+                  · &quot;^[A-C]+$&quot;, REG_EXTENDED|REG_ICASE, &quot;abc&quot;, 0,
+                  13, 17 · &quot;^ab$&quot;, REG_EXTENDED|REG_NEWLINE,
+                  &quot;x\nab\nz&quot;, REG_NOTBOL|REG_NOTEOL, 13, 17 ·
+                  &quot;[^x]+&quot;, REG_EXTENDED|REG_NEWLINE, &quot;x\nay&quot;, 0, 13,
+                  17 · &quot;a.b&quot;, REG_EXTENDED|REG_NEWLINE, &quot;a\nb&quot;, 0,
+                  13, 17 · &quot;^ab$&quot;, REG_EXTENDED, &quot;xabz&quot;,
+                  REG_STARTEND, 1, 3 · &quot;^ab$&quot;, REG_EXTENDED, &quot;xabz&quot;,
+                  REG_STARTEND|REG_NOTBOL, 1, 3 · &quot;^ab$&quot;, REG_EXTENDED,
+                  &quot;xabz&quot;, REG_STARTEND|REG_NOTEOL, 1, 3 · &quot;ab&quot;,
+                  REG_EXTENDED|REG_NOSUB, &quot;zabz&quot;, 0, 13, 17 · &quot;ab&quot;,
+                  REG_EXTENDED|REG_NOSUB, &quot;zacz&quot;, 0, 13, 17 · reuse without
+                  match storage
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:regfree@@LIBC</th>
+                <td>invalidate and reuse the expression object</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -31459,6 +31730,134 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:regcomp@@LIBC</th>
+                <td>
+                  REG_EXTENDED a(b(c))|d(e) · REG_BASIC a\(bc\)\1 ·
+                  REG_EXTENDED|REG_NOSUB (x)(y) · REG_NOSPEC (x)(y) · REG_EXTENDED () ·
+                  extended error &#x27;&#x27; · extended error &#x27;a||b&#x27; ·
+                  extended error &#x27;(a|)&#x27; · extended error &#x27;a{0}&#x27; ·
+                  extended error &#x27;(&#x27; · extended error &#x27;[x&#x27; ·
+                  extended error &#x27;[]&#x27; · extended error &#x27;[z-a]&#x27; ·
+                  extended error &#x27;[a-b-c]&#x27; · extended error
+                  &#x27;[[:bad:]]&#x27; · extended error &#x27;[[.ab.]]&#x27; · extended
+                  error &#x27;a{2&#x27; · extended error &#x27;a{256}&#x27; · extended
+                  error &#x27;a{4,2}&#x27; · extended error &#x27;a{1,2,3}&#x27; ·
+                  extended error &#x27;a**&#x27; · extended error &#x27;*x&#x27; ·
+                  extended error &#x27;a+?&#x27; · extended error &#x27;\\&#x27; ·
+                  extended error &#x27;\\d+&#x27; · missing basic backreference ·
+                  incompatible literal and extended flags · explicit pattern end
+                  including NUL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:regerror@@LIBC</th>
+                <td>
+                  NOMATCH · ECTYPE · EESCAPE · ESUBREG · EPAREN · ERANGE · BADBR · EMPTY
+                  · symbol and number
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:regexec@@LIBC</th>
+                <td>
+                  &quot;a|aa&quot;, REG_EXTENDED, &quot;baa&quot;, 0, 13, 17 ·
+                  &quot;b|ab&quot;, REG_EXTENDED, &quot;ab&quot;, 0, 13, 17 ·
+                  &quot;(a|aa)(a?)&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13, 17 ·
+                  &quot;(a|aa)(a|aa)&quot;, REG_EXTENDED, &quot;aaa&quot;, 0, 13, 17 ·
+                  &quot;(a?)*&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13, 17 ·
+                  &quot;(a|b)*&quot;, REG_EXTENDED, &quot;aab!&quot;, 0, 13, 17 ·
+                  &quot;(a)?(b)&quot;, REG_EXTENDED, &quot;b&quot;, 0, 13, 17 ·
+                  &quot;(a(b))&quot;, REG_EXTENDED, &quot;zab&quot;, 0, 13, 17 ·
+                  &quot;(ab){2,3}&quot;, REG_EXTENDED, &quot;!ababab&quot;, 0, 13, 17 ·
+                  &quot;a{2,}&quot;, REG_EXTENDED, &quot;baaaa&quot;, 0, 13, 17 ·
+                  &quot;a{0}b&quot;, REG_EXTENDED, &quot;aab&quot;, 0, 13, 17 ·
+                  &quot;^$&quot;, REG_EXTENDED, &quot;&quot;, 0, 13, 17 ·
+                  &quot;a*&quot;, REG_EXTENDED, &quot;baaa&quot;, 0, 13, 17 ·
+                  &quot;a.b&quot;, REG_EXTENDED, &quot;a\nb&quot;, 0, 13, 17 ·
+                  &quot;a$&quot;, REG_EXTENDED, &quot;a\n&quot;, 0, 13, 17 ·
+                  &quot;[^0-9]+&quot;, REG_EXTENDED, &quot;2\na3&quot;, 0, 13, 17 ·
+                  &quot;[[:&lt;:]]a[[:&gt;:]]&quot;, REG_EXTENDED, &quot;ba a.&quot;, 0,
+                  13, 17 · &quot;[[.a.][=b=]]+&quot;, REG_EXTENDED, &quot;!bab&quot;, 0,
+                  13, 17 · &quot;[]-]+&quot;, REG_EXTENDED, &quot;z-]a&quot;, 0, 13, 17
+                  · &quot;(a)\\1&quot;, REG_EXTENDED, &quot;aa a1&quot;, 0, 13, 17 ·
+                  &quot;\\(a\\)&quot;, REG_EXTENDED, &quot;(a)&quot;, 0, 13, 17 ·
+                  &quot;^[[:alnum:]]+$&quot;, REG_EXTENDED, &quot;9Z&quot;, 0, 13, 17 ·
+                  &quot;^[[:alnum:]]+$&quot;, REG_EXTENDED, &quot;9Z_&quot;, 0, 13, 17 ·
+                  &quot;^[[:alpha:]]+$&quot;, REG_EXTENDED, &quot;zX&quot;, 0, 13, 17 ·
+                  &quot;^[[:alpha:]]+$&quot;, REG_EXTENDED, &quot;zX_&quot;, 0, 13, 17 ·
+                  &quot;^[[:blank:]]+$&quot;, REG_EXTENDED, &quot; \t&quot;, 0, 13, 17 ·
+                  &quot;^[[:blank:]]+$&quot;, REG_EXTENDED, &quot; \t_&quot;, 0, 13, 17
+                  · &quot;^[[:cntrl:]]+$&quot;, REG_EXTENDED, &quot;\n\t&quot;, 0, 13,
+                  17 · &quot;^[[:cntrl:]]+$&quot;, REG_EXTENDED, &quot;\n\t_&quot;, 0,
+                  13, 17 · &quot;^[[:digit:]]+$&quot;, REG_EXTENDED, &quot;09&quot;, 0,
+                  13, 17 · &quot;^[[:digit:]]+$&quot;, REG_EXTENDED, &quot;09_&quot;, 0,
+                  13, 17 · &quot;^[[:graph:]]+$&quot;, REG_EXTENDED, &quot;!A&quot;, 0,
+                  13, 17 · &quot;^[[:graph:]]+$&quot;, REG_EXTENDED, &quot;!A\n&quot;,
+                  0, 13, 17 · &quot;^[[:lower:]]+$&quot;, REG_EXTENDED, &quot;ab&quot;,
+                  0, 13, 17 · &quot;^[[:lower:]]+$&quot;, REG_EXTENDED, &quot;ab_&quot;,
+                  0, 13, 17 · &quot;^[[:print:]]+$&quot;, REG_EXTENDED, &quot; A&quot;,
+                  0, 13, 17 · &quot;^[[:print:]]+$&quot;, REG_EXTENDED, &quot;
+                  A\n&quot;, 0, 13, 17 · &quot;^[[:punct:]]+$&quot;, REG_EXTENDED,
+                  &quot;!?&quot;, 0, 13, 17 · &quot;^[[:punct:]]+$&quot;, REG_EXTENDED,
+                  &quot;!?0&quot;, 0, 13, 17 · &quot;^[[:space:]]+$&quot;, REG_EXTENDED,
+                  &quot;\t\n&quot;, 0, 13, 17 · &quot;^[[:space:]]+$&quot;,
+                  REG_EXTENDED, &quot;\t\n_&quot;, 0, 13, 17 ·
+                  &quot;^[[:upper:]]+$&quot;, REG_EXTENDED, &quot;AZ&quot;, 0, 13, 17 ·
+                  &quot;^[[:upper:]]+$&quot;, REG_EXTENDED, &quot;AZ_&quot;, 0, 13, 17 ·
+                  &quot;^[[:xdigit:]]+$&quot;, REG_EXTENDED, &quot;af09F&quot;, 0, 13,
+                  17 · &quot;^[[:xdigit:]]+$&quot;, REG_EXTENDED, &quot;af09F_&quot;, 0,
+                  13, 17 · &quot;([ab]|aa)*&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13,
+                  17 · &quot;((a|b)|ba)+&quot;, REG_EXTENDED, &quot;aba&quot;, 0, 13, 17
+                  · &quot;((ab)|a{0,2})*&quot;, REG_EXTENDED, &quot;aab&quot;, 0, 13, 17
+                  · &quot;(a.|(a))+&quot;, REG_EXTENDED, &quot;aab&quot;, 0, 13, 17 ·
+                  &quot;((ab)|a*){1,2}&quot;, REG_EXTENDED, &quot;ab&quot;, 0, 13, 17 ·
+                  &quot;((a)|aa){1,2}&quot;, REG_EXTENDED, &quot;aaa&quot;, 0, 13, 17 ·
+                  &quot;(a+|(a|b)){1,2}&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13, 17 ·
+                  &quot;([ab]|a{0,2}){1,2}&quot;, REG_EXTENDED, &quot;aa&quot;, 0, 13,
+                  17 · &quot;(a|(a|b))&quot;, REG_EXTENDED, &quot;a&quot;, 0, 13, 17 ·
+                  &quot;\\`a\\&#x27;&quot;, REG_EXTENDED|REG_GNU, &quot;a&quot;, 0, 13,
+                  17 · &quot;\\`a\\&#x27;&quot;, REG_EXTENDED|REG_GNU, &quot;ab&quot;,
+                  0, 13, 17 · &quot;\\+&quot;, REG_BASIC|REG_GNU, &quot;+&quot;, 0, 13,
+                  17 · &quot;((ab)|(a))*&quot;, REG_EXTENDED, &quot;aab&quot;, 0, 13, 17
+                  · &quot;\\&lt;a\\&gt;&quot;, REG_EXTENDED, &quot;ab a&quot;, 0, 13, 17
+                  · &quot;^*a&quot;, REG_BASIC, &quot;*abc&quot;, 0, 13, 17 ·
+                  &quot;\\(ab\\)\\1&quot;, REG_BASIC, &quot;xabab&quot;, 0, 13, 17 ·
+                  &quot;a\\{2,3\\}&quot;, REG_BASIC, &quot;baaaa&quot;, 0, 13, 17 ·
+                  &quot;a+b&quot;, REG_BASIC, &quot;xa+b&quot;, 0, 13, 17 ·
+                  &quot;a+b[&quot;, REG_NOSPEC, &quot;xa+b[&quot;, 0, 13, 17 ·
+                  &quot;\\b\\w+\\b&quot;, REG_EXTENDED|REG_GNU, &quot; a_2!&quot;, 0,
+                  13, 17 · &quot;\\b\\w+\\b&quot;, REG_EXTENDED|REG_GNU, &quot;
+                  a2!&quot;, 0, 13, 17 · &quot;\\w+&quot;, REG_EXTENDED|REG_GNU, &quot;
+                  a_2!&quot;, 0, 13, 17 · &quot;\\b[a_z0-9]+\\b&quot;,
+                  REG_EXTENDED|REG_GNU, &quot; a_2!&quot;, 0, 13, 17 ·
+                  &quot;a\\+\\|b&quot;, REG_BASIC|REG_GNU, &quot;zaaa&quot;, 0, 13, 17 ·
+                  &quot;(a)bc&quot;, REG_EXTENDED|REG_ICASE, &quot;zAbC&quot;, 0, 13, 17
+                  · &quot;^[A-C]+$&quot;, REG_EXTENDED|REG_ICASE, &quot;abc&quot;, 0,
+                  13, 17 · &quot;^ab$&quot;, REG_EXTENDED|REG_NEWLINE,
+                  &quot;x\nab\nz&quot;, REG_NOTBOL|REG_NOTEOL, 13, 17 ·
+                  &quot;[^x]+&quot;, REG_EXTENDED|REG_NEWLINE, &quot;x\nay&quot;, 0, 13,
+                  17 · &quot;a.b&quot;, REG_EXTENDED|REG_NEWLINE, &quot;a\nb&quot;, 0,
+                  13, 17 · &quot;^ab$&quot;, REG_EXTENDED, &quot;xabz&quot;,
+                  REG_STARTEND, 1, 3 · &quot;^ab$&quot;, REG_EXTENDED, &quot;xabz&quot;,
+                  REG_STARTEND|REG_NOTBOL, 1, 3 · &quot;^ab$&quot;, REG_EXTENDED,
+                  &quot;xabz&quot;, REG_STARTEND|REG_NOTEOL, 1, 3 · &quot;ab&quot;,
+                  REG_EXTENDED|REG_NOSUB, &quot;zabz&quot;, 0, 13, 17 · &quot;ab&quot;,
+                  REG_EXTENDED|REG_NOSUB, &quot;zacz&quot;, 0, 13, 17 · reuse without
+                  match storage
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:regfree@@LIBC</th>
+                <td>invalidate and reuse the expression object</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:remove@@LIBC</th>
                 <td>reopen, append, rename and unlink while open</td>
                 <td>Passed</td>
@@ -36993,6 +37392,10 @@
             >Download incremental decompression and recovery measurements</a
           >
           ·
+          <a href="/assets/android-ndk-regex.json" download
+            >Download basic and extended regular expressions measurements</a
+          >
+          ·
           <a href="/assets/android-ndk-numeric.json" download
             >Download numeric address and service conversion measurements</a
           >
@@ -37129,6 +37532,8 @@ npm run coverage:android-ndk -- --deflate --moto
 python3 tests/benchmarks/coverage/android_ndk.py --deflate --moto
 npm run coverage:android-ndk -- --inflate --moto
 python3 tests/benchmarks/coverage/android_ndk.py --inflate --moto
+npm run coverage:android-ndk -- --regex --moto
+python3 tests/benchmarks/coverage/android_ndk.py --regex --moto
 npm run coverage:android-ndk -- --numeric --moto
 python3 tests/benchmarks/coverage/android_ndk.py --numeric --moto
 npm run coverage:android-ndk -- --accounts --moto

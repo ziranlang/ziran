@@ -73,9 +73,9 @@
     },
     "tk": {
       "report": "tests/benchmarks/suites/tk.json",
-      "sha256": "a8cef965fc63db7630b43c116fc8eed6029bff365591f4722841fc0e5d9ef29b",
-      "measured": "2026-12-16T13:24:57.784768+00:00",
-      "runtimes": ["CPython", "Cython", "ZX04", "ZX04 AOT"]
+      "sha256": "17d25807d0decb414e8333c9898f47610c63f143ae332dfa80793988891270bd",
+      "measured": "2026-12-27T03:09:58.386142+00:00",
+      "runtimes": ["CPython", "Cython", "ZX01", "ZX01 AOT"]
     },
     "modules": {
       "report": "tests/benchmarks/suites/modules.json",

@@ -50,6 +50,7 @@ with tempfile.TemporaryDirectory() as directory:
     for source, expected in [
         ('permissions.ts', 'Permission launchers passed'),
         ('flag.ts', 'Shared modifiers passed'),
+        ('images.ts', 'Bundled images passed'),
         ('toggle.ts', 'Toggle rows passed'),
         ('progress.ts', 'Progress passed'),
         ('steps.ts', 'Kotlin progress passed'),

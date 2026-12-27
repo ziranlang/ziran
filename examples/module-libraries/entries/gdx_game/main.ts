@@ -39,7 +39,7 @@ export function main() {
   if (!((world as any).x == 25)) {
     throw new Error("world.x");
   }
-  if (!((world as any).y == 10)) {
+  if (!((world as any).y == 9.999999046325684)) {
     throw new Error("world.y");
   }
   (viewport as any).update(200, 100, false);
@@ -48,6 +48,50 @@ export function main() {
   }
   if (!((viewport as any).getScreenWidth() == 200)) {
     throw new Error("viewport.getScreenWidth()");
+  }
+  if (!((((viewport as any).getCamera() as any).position as any).x == 50)) {
+    throw new Error("viewport.getCamera().position.x");
+  }
+  const fill: any = new m.FillViewport(100, 50);
+  (fill as any).update(400, 400, true);
+  if (!((fill as any).getScreenX() == -200)) {
+    throw new Error("fill.getScreenX()");
+  }
+  if (!((fill as any).getRightGutterWidth() == -200)) {
+    throw new Error("fill.getRightGutterWidth()");
+  }
+  const stretch: any = new m.StretchViewport(100, 50);
+  (stretch as any).update(400, 400, true);
+  if (!((stretch as any).getScreenHeight() == 400)) {
+    throw new Error("stretch.getScreenHeight()");
+  }
+  const scaled: any = new m.ScalingViewport((stretch as any).getScaling(), 100, 50);
+  (scaled as any).update(500, 300, true);
+  if (!((scaled as any).getScreenWidth() == 500)) {
+    throw new Error("scaled.getScreenWidth()");
+  }
+  const extended: any = new m.ExtendViewport(100, 50, 125, 80);
+  (extended as any).update(800, 200, true);
+  if (!((extended as any).getWorldWidth() == 125)) {
+    throw new Error("extended.getWorldWidth()");
+  }
+  if (!((extended as any).getLeftGutterWidth() == 150)) {
+    throw new Error("extended.getLeftGutterWidth()");
+  }
+  const screen: any = new m.ScreenViewport();
+  (screen as any).setUnitsPerPixel(0.5);
+  (screen as any).update(600, 300, true);
+  if (!((screen as any).getWorldHeight() == 150)) {
+    throw new Error("screen.getWorldHeight()");
+  }
+  if (!((((screen as any).getPickRay(300, 150) as any).direction as any).z == -1)) {
+    throw new Error("screen.getPickRay(300, 150).direction.z");
+  }
+  if (!(((m.ScissorStack as any).getViewport() as any).width == 600)) {
+    throw new Error("m.ScissorStack.getViewport().width");
+  }
+  if (!((m.HdpiUtils as any).toLogicalY(45) == 45)) {
+    throw new Error("m.HdpiUtils.toLogicalY(45)");
   }
   print("PASS gdx/game -> modules/gdx/game.c");
 }

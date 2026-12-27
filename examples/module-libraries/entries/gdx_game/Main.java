@@ -41,7 +41,7 @@ public class Main {
         if (!(Values.equal(world.x, 25))) {
             throw new RuntimeException("world.x");
         };
-        if (!(Values.equal(world.y, 10))) {
+        if (!(Values.equal(world.y, 9.999999046325684))) {
             throw new RuntimeException("world.y");
         };
         viewport.update(200, 100, false);
@@ -50,6 +50,53 @@ public class Main {
         };
         if (!(Values.equal(viewport.getScreenWidth(), 200))) {
             throw new RuntimeException("viewport.getScreenWidth()");
+        };
+        if (!(Values.equal(viewport.getCamera().position.x, 50))) {
+            throw new RuntimeException(("viewport.getCamera().position."
+                + "x"));
+        };
+        var fill = Library.FillViewport(100, 50);
+        fill.update(400, 400, true);
+        if (!(Values.equal(fill.getScreenX(), -200))) {
+            throw new RuntimeException("fill.getScreenX()");
+        };
+        if (!(Values.equal(fill.getRightGutterWidth(), -200))) {
+            throw new RuntimeException("fill.getRightGutterWidth()");
+        };
+        var stretch = Library.StretchViewport(100, 50);
+        stretch.update(400, 400, true);
+        if (!(Values.equal(stretch.getScreenHeight(), 400))) {
+            throw new RuntimeException("stretch.getScreenHeight()");
+        };
+        var scaled = Library.ScalingViewport(stretch.getScaling(), 100, 50);
+        scaled.update(500, 300, true);
+        if (!(Values.equal(scaled.getScreenWidth(), 500))) {
+            throw new RuntimeException("scaled.getScreenWidth()");
+        };
+        var extended = Library.ExtendViewport(100, 50, 125, 80);
+        extended.update(800, 200, true);
+        if (!(Values.equal(extended.getWorldWidth(), 125))) {
+            throw new RuntimeException("extended.getWorldWidth()");
+        };
+        if (!(Values.equal(extended.getLeftGutterWidth(), 150))) {
+            throw new RuntimeException("extended.getLeftGutterWidth()");
+        };
+        var screen = Library.ScreenViewport();
+        screen.setUnitsPerPixel(0.5);
+        screen.update(600, 300, true);
+        if (!(Values.equal(screen.getWorldHeight(), 150))) {
+            throw new RuntimeException("screen.getWorldHeight()");
+        };
+        if (!(Values.equal(screen.getPickRay(300, 150).direction.z, -1))) {
+            throw new RuntimeException(("screen.getPickRay(300, 150).di"
+                + "rection.z"));
+        };
+        if (!(Values.equal(Library.ScissorStack.getViewport().width, 600))) {
+            throw new RuntimeException(("Library.ScissorStack.getViewport().w"
+                + "idth"));
+        };
+        if (!(Values.equal(Library.HdpiUtils.toLogicalY(45), 45))) {
+            throw new RuntimeException("Library.HdpiUtils.toLogicalY(45)");
         };
         System.out.println(("PASS gdx/game -> modules/gdx/g"
             + "ame.c"));

@@ -7,7 +7,7 @@ Run from the Ziran checkout with the coverage suite's JDK, pinned libGDX
 export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=2 -Xmx768m'
 python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/executable-probes.json"
 python3 -B tests/benchmarks/libgdx/benchmark.py --replay --output "$TMPDIR/replay.json"
-for scope in particle-spawn geometry polygon gl gl-profile color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances paths requests processors base64 json-output controls panels selection sprites quadtree binary-heap vertex-layouts intersections json-values records scene listeners actions layout tables scroll assets lighting particles widgets contracts \
+for scope in particle-spawn geometry polygon gl gl-profile color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances paths requests processors base64 json-output controls panels selection sprites quadtree binary-heap vertex-layouts intersections json-values records scene listeners actions layout tables scroll viewports assets lighting particles widgets contracts \
     math-utils math-extensions distribution bits vectors vector4 rectangle queue iterators array-map pooled-list ordered sets array-iteration ranking sorted-list unicode \
     collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
 do
@@ -21,10 +21,10 @@ and pinned references. It rejects missing or stale groups, changed inputs,
 missing engines, incomplete rounds and medians that disagree with the samples.
 The results below describe the inputs recorded in each report.
 
-The `--layout`, `--tables`, `--scroll`, `--gl-profile` and aggregate workloads
+The `--layout`, `--tables`, `--scroll`, `--viewports`, `--gl-profile` and aggregate workloads
 use the pinned 1.14.2 headless backend and record its SHA-256. The reference
-for `--scroll` and the aggregate initializes a headless application without a
-render loop so Scene2D gesture timers have an application. Both also record
+for `--scroll`, `--viewports` and the aggregate initializes a headless application without a
+render loop so Scene2D gesture timers have an application. These workloads also record
 the pinned desktop JNI archive used for that application.
 
 The default workload runs every executable API probe from `tests/coverage/libgdx`.
@@ -35,6 +35,8 @@ It rejects any missing or extra probes. `--gl` checks token values only.
 `--gl-profile` measures interception with a call recorder as the driver. It
 includes recorder construction, profiler installation, argument checking,
 listener dispatch and removal. It performs no rendering.
+`--viewports` includes camera updates, projections, picking, display scaling,
+clipping and the recording of GL calls. It does not measure GPU rendering.
 Timing grants no coverage credit. Untested API entries and language controls
 are outside these timings.
 

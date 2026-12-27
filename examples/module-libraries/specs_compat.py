@@ -32,6 +32,9 @@ CASES = {
         ('canvas.props.flat()', True), ('canvas.props.onFrame(16)', True),
     ],
     'gdx/game': [
+        ('m.Gdx.graphics.isGL30Available()', False),
+        ('m.Gdx.graphics.isGL31Available()', False),
+        ('m.Gdx.graphics.isGL32Available()', False),
         ('viewport = construct(m.FitViewport, 100, 50)', None),
         ('viewport.update(400, 400, True)', None),
         ('viewport.getScreenX()', 0), ('viewport.getScreenY()', 100),

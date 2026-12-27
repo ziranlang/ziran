@@ -347,7 +347,7 @@ def measure(directory, workload, rounds):
             java, ts = focused_sources(directory, probes)
         else:
             java, ts = collection_or_vector_sources(directory, probes, cases)
-    headless = workload in ('layout', None)
+    headless = workload in ('layout', 'gl-profile', None)
     native = workload in ('frustum', 'matrix4', 'cameras', None)
     if workload != 'replay':
         reference = suite.jvm_command(jar, java, native=native, headless=headless)

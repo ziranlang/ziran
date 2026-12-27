@@ -1,7 +1,7 @@
 """Observe libGDX profiler forwarding, argument order, counters and return values.
 
-The terminal call recorder never renders. Each case exercises the interceptor
-it names. The GL interface signatures used for the recorder earn no credit.
+The terminal recorder never renders. Separate interface probes call through
+the driver installed by GLProfiler and inspect its side effects after removal.
 """
 import json
 from pathlib import Path
@@ -12,7 +12,7 @@ G='com.badlogic.gdx.graphics.'
 P=G+'profiling.'
 BASE=P+'GLInterceptor'
 LEVELS=(20,30,31,32)
-IMPORTS=[(P+'GL'+str(n)+'Interceptor','gl.c') for n in LEVELS]+[(BASE,'gl.c'),(G+'GL32','gl.c')]
+IMPORTS=[(P+'GL'+str(n)+'Interceptor','gl.c') for n in LEVELS]+[(BASE,'gl.c'),(P+'GLProfiler','gl.c'),(P+'GLErrorListener','gl.c'),('com.badlogic.gdx.Gdx','game.c'),('com.badlogic.gdx.Graphics','game.c')]+[(G+f'GL{n}','gl.c') for n in LEVELS]
 
 
 
@@ -51,6 +51,7 @@ def result_value(result,java):
 
 def recorder(java):
     yield 'public final class ProfileTrace implements GL32 { public int trace=0; public int checks=0; public int error=0; public GL32 driver(){return this;}\n' if java else 'class ProfileTrace implements GL32Calls { trace=0; checks=0; error=0; driver():GL32Calls{return this;}\n'
+    yield from graphics_fixture(java)
     fields={'returnBuffer':'java.nio.Buffer'}
     by_name=defaultdict(list)
     for index,(_,name,types,result) in enumerate(METHODS,1):
@@ -70,7 +71,7 @@ def recorder(java):
             if java:
                 params=','.join(t.replace('$','.')+f' v{i}' for i,t in enumerate(types))
                 yield f'public {result} {name}({params}) {{ '
-            if name=='glGetError': yield 'this.checks++; return this.error; }\n';continue
+            if name=='glGetError': yield 'this.checks++; ' + ('int' if java else 'const') + ' code=this.error; this.error=0; return code; }\n';continue
             tests=[] if java else [f'p.length=={len(types)}']
             for i,t in enumerate(types):
                 param=f'v{i}' if java else f'p[{i}]'
@@ -81,6 +82,95 @@ def recorder(java):
             if java: yield 'throw new RuntimeException("wrong arguments"); }\n'
         if not java and name!='glGetError': yield 'throw new Error("wrong arguments"); }\n'
     yield '}\n'
+
+
+PROFILER = P + 'GLProfiler'
+LISTENER = P + 'GLErrorListener'
+GDX = 'com.badlogic.gdx.Gdx'
+GRAPHICS = 'com.badlogic.gdx.Graphics'
+
+
+def graphics_fixture(java):
+    # The JDK needs a Graphics implementation. Supply only the GL service slots
+    # used by the test. ZX uses its own game.c service slots directly.
+    if java:
+        yield 'public String log=""; public void prepare(){ Gdx.graphics=new Slots(); Gdx.app=(Application)java.lang.reflect.Proxy.newProxyInstance(Application.class.getClassLoader(),new Class<?>[]{Application.class},(p,m,a)->{ if(!m.getName().equals("error")) throw new AssertionError(m); log=a[0]+"/"+a[1];return null;}); }\n'
+        yield 'static class Slots extends com.badlogic.gdx.backends.headless.mock.graphics.MockGraphics {\n'
+        for level in LEVELS:
+            yield f'GL{level} slot{level}; public GL{level} getGL{level}(){{return slot{level};}} public void setGL{level}(GL{level} value){{slot{level}=value;}}\n'
+            if level > 20:
+                yield f'public boolean isGL{level}Available(){{return slot{level}!=null;}}\n'
+        yield '}\n'
+    else:
+        yield 'log=""; prepare(){const trace=this; Gdx.app={error(tag:string,msg:string){ trace.log=tag+"/"+msg; }};}\n'
+
+
+def installed_calls(java):
+    # glVertexAttribPointer(Buffer) is redeclared in GL30 as well as GL20.
+    for declared, name, types, result in METHODS:
+        levels = [declared]
+        if name == 'glVertexAttribPointer' and types[-1] == 'java.nio.Buffer':
+            levels.append(30)
+        for level in levels:
+            setup = f'var d=new ProfileTrace(); var p=beginProfile(d,{level}); p.enable(); '
+            setup += f'GL{level} gl=Gdx.gl{level}; ' if java else f'const gl:GL{level}=Gdx.gl{level}; '
+            call = 'gl.'+name+'('+','.join(arg(t,i,java,'d') for i,t in enumerate(types))+')'
+            value = ''
+            if result != 'void':
+                call = 'var out='+call
+                value = ' + "/" + '+('(out==d.returnBuffer ? 1 : 0)' if result=='java.nio.Buffer' else 'out')
+            # Dispatch a second, distinct call through the inherited GL20 slot.
+            # This distinguishes a detached recorder from the installed chain.
+            body = setup+call+'; gl.glBindTexture(17,20); p.disable(); '
+            body += ('return "dispatch/"+d.trace+"/"+d.checks+"/"+p.getCalls()+"/"+p.getTextureBindings()'
+                     '+"/"+p.getDrawCalls()+"/"+p.getShaderSwitches()+"/"+(int)p.getVertexCount().total'
+                     f'+"/"+(Gdx.gl{level}==d.driver()?1:0)'+value+';')
+            yield G+f'GL{level}', signature(name,types), body
+
+
+def lifecycle(java):
+    for level in LEVELS:
+        base = f'var d=new ProfileTrace(); var p=beginProfile(d,{level}); '
+        start = base+'p.enable(); p.enable(); '
+        draw = start+('Gdx.gl.glDrawArrays(17,20,23); Gdx.gl.glUseProgram(17); Gdx.gl.glBindTexture(17,20); ' if java else
+                      'const gl:GL20=Gdx.gl; gl.glDrawArrays(17,20,23); gl.glUseProgram(17); gl.glBindTexture(17,20); ')
+        yield PROFILER,'<init>('+GRAPHICS+')',base+'return p.getListener()==GLErrorListener.LOGGING_LISTENER && !p.isEnabled();'
+        yield PROFILER,'enable()',start+f'return Gdx.gl{level}!=d.driver() && Gdx.gl{level}==Gdx.gl;'
+        yield PROFILER,'disable()',draw+'p.disable(); p.disable(); return "off/"+p.isEnabled()+"/"+(Gdx.gl20==d.driver()?1:0)+"/"+p.getCalls();'
+        yield PROFILER,'isEnabled()',draw+'p.disable(); p.enable(); return p.isEnabled();'
+        for stat in ['getCalls()', 'getTextureBindings()', 'getDrawCalls()', 'getShaderSwitches()', 'getVertexCount().total']:
+            yield PROFILER,stat.split('.')[0],draw+'return p.'+stat+';'
+            yield PROFILER,'reset()',draw+'p.reset(); return p.'+stat+';'
+        for key in ['gl','gl'+str(level)]:
+            yield GDX,key,start+f'return Gdx.{key}==Gdx.graphics.getGL{level}() && Gdx.{key}!=null;'
+        yield GDX,'graphics',start+f'return Gdx.graphics.getGL{level}()!=d.driver();'
+        for n in LEVELS:
+            yield GRAPHICS,f'getGL{n}()',base+f'return Gdx.graphics.getGL{n}()==d.driver();'
+            yield GRAPHICS,f'setGL{n}({G}GL{n})',base+f'Gdx.graphics.setGL{n}(null); return Gdx.graphics.getGL{n}()==null;'
+            if n>20:
+                yield GRAPHICS,f'isGL{n}Available()',base+f'return Gdx.graphics.isGL{n}Available();'
+    yield PROFILER,'getListener()',base+'p.setListener(null); return p.getListener()==null;'
+    yield PROFILER,'setListener('+LISTENER+')',base+'p.setListener(GLErrorListener.THROWING_LISTENER); return p.getListener()==GLErrorListener.THROWING_LISTENER;'
+    for code in (1280,1282,1285,8899):
+        call = 'Gdx.gl.glClear(17);'
+        error = start+f'd.error={code}; '
+        yield LISTENER,'LOGGING_LISTENER',error+call+' return d.log;'
+        catch = 'catch(Exception e)' if java else 'catch(e)'
+        message = 'e.getMessage()' if java else '(e as Error).message'
+        yield LISTENER,'THROWING_LISTENER',error+'p.setListener(GLErrorListener.THROWING_LISTENER); try { '+call+' return "accepted"; } '+catch+' { return d.checks+"/"+'+message+'; }'
+        yield GDX,'app',base+f'GLErrorListener.LOGGING_LISTENER.onError({code}); return d.log;'
+        yield PROFILER,'setListener('+LISTENER+')',error+'p.setListener(null); try { '+call+' return -1; } '+catch+' { return d.checks; }'
+        yield LISTENER,'onError(int)',base+f'try {{ GLErrorListener.THROWING_LISTENER.onError({code}); return "accepted"; }} '+catch+' { return '+message+'; }'
+
+
+def begin_profile(java):
+    yield ('static GLProfiler beginProfile(ProfileTrace d,int level) {' if java else
+           'function beginProfile(d:ProfileTrace,level:number):GLProfiler {')
+    yield 'd.prepare();\n'
+    for level in LEVELS:
+        yield f'Gdx.graphics.setGL{level}(level>={level}?d.driver():null);\n'
+    yield ('Graphics service=Gdx.graphics;' if java else 'const service:Graphics=Gdx.graphics;')
+    yield 'return new GLProfiler(service);}\n'
 
 
 def fixtures(java=True):
@@ -108,6 +198,9 @@ def fixtures(java=True):
     for error in [0,1280,1281,1282,1285,1286,9999]:
         yield BASE,'resolveErrorNumber(int)',f'return GLInterceptor.resolveErrorNumber({error});'
 
+    yield from installed_calls(java)
+    yield from lifecycle(java)
+
 
 def cases():
     for i,(owner,sig,_) in enumerate(fixtures()): yield owner,sig,f'profileCase{i}()'
@@ -115,6 +208,7 @@ def cases():
 
 def helpers(language):
     java=language=='java'
+    yield from begin_profile(java)
     if java: yield "static class Trace20 extends GL20Interceptor { Trace20(ProfileTrace trace){super(null,trace);} }\n"
     else:
         yield from recorder(False)
@@ -129,7 +223,7 @@ def java_import(directory):
     # from the pinned JAR and the production gl.c entry respectively.
     fixture=directory/'fixture'
     fixture.mkdir(exist_ok=True)
-    (fixture/'ProfileTrace.java').write_text('package probes;\nimport com.badlogic.gdx.graphics.GL32;\n'+''.join(recorder(True)))
-    (directory/'trace.ts').write_text(f'import {{GL32Calls}} from "{ROOT}/modules/gdx/gl.c";\nexport '+''.join(recorder(False)))
+    (fixture/'ProfileTrace.java').write_text('package probes;\nimport com.badlogic.gdx.graphics.*; import com.badlogic.gdx.Gdx; import com.badlogic.gdx.Application;\n'+''.join(recorder(True)))
+    (directory/'trace.ts').write_text(f'import {{Gdx}} from "{ROOT}/modules/gdx/game.c"; import {{GL32Calls}} from "{ROOT}/modules/gdx/gl.c";\nexport '+''.join(recorder(False)))
     (directory/'java.bindings').write_text('probes.ProfileTrace trace.ts\n')
     return 'import probes.ProfileTrace;\n'

@@ -2,6 +2,9 @@
 local m = require("ziran/gdx/game")
 local values = require("../../../python-libs/values.c")
 local function add(a, b) return a + b end
+assert(m.Gdx.graphics.isGL30Available() == false, "m.Gdx.graphics.isGL30Available()")
+assert(m.Gdx.graphics.isGL31Available() == false, "m.Gdx.graphics.isGL31Available()")
+assert(m.Gdx.graphics.isGL32Available() == false, "m.Gdx.graphics.isGL32Available()")
 local viewport = m.FitViewport(100, 50)
 viewport.update(400, 400, true)
 assert(viewport.getScreenX() == 0, "viewport.getScreenX()")

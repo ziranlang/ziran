@@ -843,7 +843,19 @@ C implementation. A caller-supplied driver records arguments, return values
 and error queries. The JVM compiles the Java recorder with the reference
 client. ZX uses the typed recorder in the test-only `probes` namespace.
 The comparison covers forwarding, errors, resets and `FloatCounter` vertex
-statistics. It assigns no credit for GL interface declarations or rendering.
+statistics. The separate `GLProfiler` cases invoke each interface overload
+through the installed `Gdx.gl20` to `Gdx.gl32` aliases, then check a second
+call, state after removal, receiver identity and return values. No rendering,
+GPU context or declaration credit is inferred.
+
+The 1.14.2 `GLProfiler` and `GLErrorListener` sources define version selection,
+slot updates and error reporting. The JVM uses a subclass of the pinned
+headless `MockGraphics` with independent GL slots. The ZX client exercises the
+portable `game.c` service, including null slots and availability changes.
+`GL30Interceptor` inherits directly from `GLInterceptor`, so disabling a GL30
+or later profiler on this provider leaves its GL20 slot unchanged. The adapter
+reuses the existing interception table and `FloatCounter` and passes the GL
+method name directly to the logging listener. No driver was vendored.
 
 The Scene2D `Image` and `SplitPane` cases measure layout on real actors and
 containers, including minimum size conflicts and input events sent through

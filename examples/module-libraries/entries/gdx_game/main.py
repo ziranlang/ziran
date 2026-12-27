@@ -4,6 +4,9 @@ from binding import _record
 def add(a, b):
     return a + b
 
+assert m.Gdx.graphics.isGL30Available() == False, "m.Gdx.graphics.isGL30Available()"
+assert m.Gdx.graphics.isGL31Available() == False, "m.Gdx.graphics.isGL31Available()"
+assert m.Gdx.graphics.isGL32Available() == False, "m.Gdx.graphics.isGL32Available()"
 viewport = m.FitViewport(100, 50)
 viewport.update(400, 400, True)
 assert viewport.getScreenX() == 0, "viewport.getScreenX()"

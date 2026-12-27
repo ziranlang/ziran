@@ -577,7 +577,7 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name, _ in encoding_cases.IMPORTS if name.split('.')[-1] in ['Base64Coder', 'CharMap'])
     imports += ''.join(f'import {name};\n' for name, _ in writer_cases.IMPORTS if name.split('.')[-1] in ['JsonWriter', 'JsonString'])
     imports += ''.join(f'import {name};\n' for name, _ in control_cases.IMPORTS if name.split('.')[-1] in ['Stack', 'ProgressBar'])
-    imports += ''.join(f'import {name};\n' for name, _ in profile_cases.IMPORTS if name != 'com.badlogic.gdx.graphics.GL32')
+    imports += ''.join(f'import {name};\n' for name, _ in profile_cases.IMPORTS if name not in {profile_cases.G+f'GL{n}' for n in profile_cases.LEVELS})
     imports += profile_cases.java_import(Path(directory))
     imports += selection_cases.java_import(Path(directory))
     imports += heap_cases.java_import(Path(directory))
@@ -649,7 +649,8 @@ def client_sources(directory, probes):
                       + f'import {{ Base64Coder, CharMap }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ JsonWriter, JsonString }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Stack, ProgressBar }} from "{ROOT}/modules/gdx/scene.c";\n'
-                      + f'import {{ GL20Interceptor, GL30Interceptor, GL31Interceptor, GL32Interceptor, GLInterceptor, GL32Calls }} from "{ROOT}/modules/gdx/gl.c";\n'
+                      + f'import {{ Gdx, Graphics }} from "{ROOT}/modules/gdx/game.c";\n'
+                      + f'import {{ GL20Interceptor, GL30Interceptor, GL31Interceptor, GL32Interceptor, GLInterceptor, GLProfiler, GLErrorListener, GL32Calls }} from "{ROOT}/modules/gdx/gl.c";\n'
                       + f'import {{ Image, SplitPane }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + f'import {{ Selection }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + f'import {{ Sprite }} from "{ROOT}/modules/gdx/contracts.c";\n'

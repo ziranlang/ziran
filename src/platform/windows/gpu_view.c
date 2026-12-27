@@ -1,4 +1,5 @@
 #include "gpu_view.h"
+#include "gpu_capture.h"
 #include "../../runtime/threading.h"
 #include "../gpu/pace.h"
 #include "../gpu/raster.h"
@@ -309,7 +310,7 @@ int windows_gpu_view_draw(WindowsGpuView *view, const App *app, int exposed,
   view->moving = moving;
   GpuScene *next = NULL;
   if (changed) {
-    next = gpu_scene_capture(app, view->capture, error, capacity);
+    next = windows_gpu_capture_scene(app, view->capture, error, capacity);
     if (!next) {
       view->damage.valid = 0;
       return -1;

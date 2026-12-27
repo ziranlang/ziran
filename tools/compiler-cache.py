@@ -386,18 +386,19 @@ def native_units(cache, plan):
             receipt = obj.with_suffix('.sha256')
             with ExitStack() as stack:
                 lock_file(stack, obj.with_suffix('.lock'))
-                if (obj.is_file() and receipt.is_file() and
-                        receipt.read_text() == checksum(obj)):
+                digest = checksum(obj) if obj.is_file() else None
+                if digest and receipt.is_file() and receipt.read_bytes() == digest.encode():
                     os.utime(obj, None)
-                    return position, str(obj), True
+                    return position, str(obj), True, digest
                 staged = tmp / (str(position) + '.o')
                 run([*compiler, '-flto=thin', '-c', str(source), '-o', str(staged)],
                     check=True, env=env)
                 stamp = staged.with_suffix('.sha256')
-                stamp.write_text(checksum(staged))
+                digest = checksum(staged)
+                stamp.write_text(digest)
                 os.replace(staged, obj)
                 os.replace(stamp, receipt)
-            return position, str(obj), False
+            return position, str(obj), False, digest
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
             ordered = sorted(enumerate(files),
@@ -405,24 +406,44 @@ def native_units(cache, plan):
                              reverse=True)
             compiled = sorted(pool.map(compile_one, ordered))
         prepared = time.monotonic()
-        # Key backend storage by the actual linker binary. LLVM also hashes all
-        # imported definitions/options; cached objects never replace that check.
-        lto = cache / ('thinlto-' + checksum(linker))
+        # Cache the relocatable link, never the final executable. The host,
+        # providers and application metadata are still linked independently.
+        linker_digest = checksum(linker)
+        lto = cache / ('thinlto-' + linker_digest)
         lto.mkdir(exist_ok=True)
-        # The output can live on another filesystem than the cache.
-        with tempfile.TemporaryDirectory(dir=Path(output).parent) as linked:
-            staged = Path(linked) / 'app.o'
-            run([*compiler, '-flto=thin', '-fuse-ld=' + str(linker), '-nostdlib', '-r',
-                 '-Wl,--threads=' + str(workers),
-                 '-Wl,--thinlto-jobs=' + str(workers),
-                 '-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
-                 '-Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h',
-                 *[obj for _, obj, _ in compiled], '-o', str(staged)], check=True, env=env)
-            os.replace(staged, output)
+        objects = [obj for _, obj, _, _ in compiled]
+        command = [*compiler, '-flto=thin', '-fuse-ld=' + str(linker), '-nostdlib', '-r',
+                   '-Wl,--threads=' + str(workers), '-Wl,--thinlto-jobs=' + str(workers),
+                   '-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
+                   '-Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h',
+                   *objects]
+        # Preserve link order and include actual bitcode bytes, even when a
+        # compiler regenerates different output for the same source key.
+        key = hashlib.sha256(json.dumps(['relocatable-1', command, linker_digest,
+                                         [digest for _, _, _, digest in compiled]]).encode())
+        combined = cache / 'links' / (key.hexdigest() + '.o')
+        stamp = combined.with_suffix('.sha256')
+        with ExitStack() as stack:
+            lock_file(stack, combined.with_suffix('.lock'))
+            hit = (combined.is_file() and stamp.is_file() and
+                   stamp.read_bytes() == checksum(combined).encode())
+            if not hit:
+                staged = tmp / 'linked.o'
+                run([*command, '-o', str(staged)], check=True, env=env)
+                receipt = tmp / 'linked.sha256'
+                receipt.write_text(checksum(staged))
+                os.replace(staged, combined)
+                os.replace(receipt, stamp)
+            # Publish independently across filesystems. Editing an output must
+            # never change the cache, so do not hard-link it.
+            with tempfile.TemporaryDirectory(dir=Path(output).parent) as linked:
+                staged = Path(linked) / 'app.o'
+                shutil.copyfile(combined, staged)
+                os.replace(staged, output)
         if os.environ.get('ZIRAN_BUILD_TIMINGS') == '1':
-            print(f'native-llvm: units={len(files)} reused={sum(hit for _, _, hit in compiled)} '
+            print(f'native-llvm: units={len(files)} reused={sum(reused for _, _, reused, _ in compiled)} '
                   f'jobs={workers} compile={prepared - started:.3f}s '
-                  f'link={time.monotonic() - prepared:.3f}s', file=sys.stderr)
+                  f'link={time.monotonic() - prepared:.3f}s link_reused={int(hit)}', file=sys.stderr)
 
 
 def newer(file, start):

@@ -164,6 +164,9 @@ class NdkProbes(unittest.TestCase):
     def test_host_records_are_distinct_and_require_every_result(self):
         self.check_complete_probe('hostnames', 4, 66)
 
+    def test_record_text_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('rrtext', 2, 202)
+
     def test_regex_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('regex', 4, 118)
 

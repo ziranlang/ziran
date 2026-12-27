@@ -744,6 +744,27 @@ launches produced inconsistent results. Only the two x86 ABIs receive
 `getrandom` credit and timings. Neither program changes any inputs or
 assertions. Coordinate Moto use before adding `--moto`.
 
+## DNS resource record presentation
+
+`python3 tests/coverage/compatibility/ndk_rrtext_reference.py` runs 202 checks
+on both pinned x86 Bionic archives and verifies the ARMv7 link. Use
+`npm run coverage:android-ndk -- --rrtext` for the executor comparison and
+`python3 tests/benchmarks/coverage/android_ndk.py --rrtext --report site/assets/android-ndk-rrtext.json`
+for the nine timed samples. Coordinate Moto use before adding `--moto`.
+
+Both `ns_sprintrr` and `ns_sprintrrf` format the same answer from a local
+packet. Checks cover owner suppression, relative and compressed names,
+TTL and class labels, quoted strings, address and mail records, service
+locations, type bitmaps, encoded data and dumps for malformed and unknown
+records. Every IPv4 buffer size from 0 through 31 checks the result, errno
+and the write boundary. A short address field can return the length of the
+prefix with `ENOSPC`. No query is sent and no signature is verified.
+
+Separate exploratory runs matched return values and output bytes on 286
+records. Bionic sometimes changed errno on the first successful LOC or SIG
+format in a process, including an ABI difference for LOC. ZX does not
+reproduce those initialization side effects. These runs give no credit.
+
 ## Offline DNS questions
 
 `python3 tests/coverage/compatibility/ndk_questions_reference.py` runs 58

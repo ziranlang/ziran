@@ -190,3 +190,9 @@ A separate glibc check linked `tests/undo-memory.c` with `-Wl,--wrap=g_memdup2`.
 | 8 versions of 4,097 rows | 37,336 | 102,880 | 364,232 | 524,352 |
 
 All sizes are bytes. The first snapshot costs more during the copy. With the full histories above, even the largest observed overlap used less buffer space than retaining the original streams. Serializer internals, allocator fragmentation, other editor allocations and process peak remain outside this check.
+
+## Compact undo in both Linux editors
+
+Rebuilt Workbook `52c4c0f` with `../../ziran/ziran build .`. Both standalone and guest images matched the previous images byte for byte. After comparing `guest.zx` with `build/workbook.zx.bin`, rebuilt Werkzeug `87af85a` from `linux.tsx` and `tests/workbook-grants.ts` with the native target and compiler `0e3d0cbc`. The [grant receipt](results/compact-grants.json) identifies all outputs. Both native executables contained exactly one matching guest. `method_snapshot` in both the standalone mapped library `28b93180` and the new native host `82171ff7` calls `g_memdup2`, confirming compact snapshot storage from Gnumeric `985d9a4` in each.
+
+`python3 -B editor_grants.py` passed on private Xvfb. The probe denied arbitrary path access and the other document ID, then replaced its own file twice, once with standalone live and once after exit. The standalone file retained its digest. The surviving Werkzeug guest saved 7890 and the recalculated value passed independent readback. This establishes broker behavior for these builds and does not qualify the cross-process memory or latency gates.

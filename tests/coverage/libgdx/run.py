@@ -58,6 +58,9 @@ import asset_cases
 import light_cases
 import listener_cases
 import xml_cases
+import dispatch_cases
+import input_cases
+import material_cases
 import json_cases
 import particle_cases
 import widget_cases
@@ -248,6 +251,9 @@ def cases():
     yield from light_cases.cases()
     yield from listener_cases.cases()
     yield from xml_cases.cases()
+    yield from dispatch_cases.cases()
+    yield from input_cases.cases()
+    yield from material_cases.cases()
     yield from json_cases.cases()
     yield from particle_cases.cases()
     yield from widget_cases.cases()
@@ -522,7 +528,8 @@ def client_helpers(language):
               matrix_cases, matrix4_cases, quaternion_cases, queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases, ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases, counter_cases, distribution_cases, interpolation_cases,
               arrays_cases, geometry_cases, polygon_cases, contracts_cases, collections_cases,
               array_extra_cases, color_cases, records_cases, scene_cases, action_cases, layout_cases,
-              asset_cases, light_cases, listener_cases, xml_cases, json_cases, particle_cases, widget_cases, object_array_cases)
+              asset_cases, light_cases, listener_cases, xml_cases, dispatch_cases, input_cases, material_cases,
+              json_cases, particle_cases, widget_cases, object_array_cases)
     for group in groups:
         source = group.helpers(language)
         yield source if isinstance(source, str) else ''.join(source)
@@ -551,6 +558,9 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name, entry in particle_cases.IMPORTS if entry == 'records.c')
     imports += ''.join(f'import {name.replace("$", ".")};\n' for name in listener_cases.OWNERS)
     imports += ''.join(f'import {name};\n' for name, _ in xml_cases.IMPORTS)
+    imports += ''.join(f'import {name};\n' for name in (dispatch_cases.VECTOR, dispatch_cases.LAYOUT, dispatch_cases.DRAWABLE))
+    imports += ''.join(f'import {name};\n' for name, entry in input_cases.IMPORTS if entry == 'records.c')
+    imports += ''.join(f'import {name};\n' for name, entry in material_cases.IMPORTS if entry == 'records.c')
     # Keep the reference's main method below the JVM bytecode limit.
     batches = range(0, len(probes), 200)
     with upstream.open('w') as java:
@@ -582,6 +592,11 @@ def client_sources(directory, probes):
                       + f'import {{ {", ".join(light_cases.CLASSES)} }} from "{ROOT}/modules/gdx/vector3.c";\n'
                       + f'import {{ {", ".join(particle_cases.CLASSES)} }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Element }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Vector }} from "{ROOT}/modules/gdx/gdx.c";\n'
+                      + f'import {{ Drawable }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Layout }} from "{ROOT}/modules/gdx/scene.c";\n'
+                      + f'import {{ NativeInputConfiguration, TextInputWrapper, InputStringValidator, NativeInputCloseCallback }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Attribute, ColorAttribute, FloatAttribute, IntAttribute, BlendingAttribute, DepthTestAttribute }} from "{ROOT}/modules/gdx/records.c";\n'
                       + ''.join(client_helpers('typescript'))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client

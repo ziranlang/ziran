@@ -43,7 +43,7 @@ def collection_or_vector_sources(directory, probes, cases):
         if cases is suite.collections_cases:
             imports.extend((cases.PACKAGE + name, 'collections.c') for name, *_ in cases.MAPS)
             imports.extend((cases.PACKAGE + name, 'arrays.c') for name in ('IntArray', 'FloatArray', 'LongArray'))
-    elif cases in (suite.scene_cases, suite.listener_cases, suite.xml_cases, suite.json_cases, suite.action_cases, suite.layout_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
+    elif cases in (suite.scene_cases, suite.listener_cases, suite.xml_cases, suite.dispatch_cases, suite.input_cases, suite.material_cases, suite.json_cases, suite.action_cases, suite.layout_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
         imports = cases.IMPORTS
     elif cases is suite.records_cases:
         material = ('com.badlogic.gdx.graphics.g3d.model.data.ModelMaterial.MaterialType', 'contracts.c')
@@ -207,6 +207,9 @@ WORKLOADS = {
     'maps': ('maps', suite.collections_cases),
     'object-array': ('generic arrays', suite.object_array_cases),
     'xml-elements': ('XML elements, attributes and descendant lookup', suite.xml_cases),
+    'interfaces': ('Vector, Drawable and Layout dispatch', suite.dispatch_cases),
+    'input-config': ('Onscreen keyboard configuration and validation', suite.input_cases),
+    'materials': ('3D color, scalar, blend and depth attributes', suite.material_cases),
     'json-values': ('JSON values, trees and iterators', suite.json_cases),
     'records': ('records', suite.records_cases),
     'scene': ('Scene2D actors, groups and events', suite.scene_cases),

@@ -712,3 +712,28 @@ parent links and depth-first searches. The reference distinguishes a never-used
 child collection from one emptied by removal. It also checks attribute precedence,
 text conversion errors and indentation. The cases build trees in memory and
 claim no XML parser or file I/O coverage.
+
+## Interface calls
+
+The JVM and TypeScript clients hold `Vector2` and `Vector3` instances through
+`Vector<T>` references. Mutating calls check the returned identity and each
+component. Scene2D probes use a `Container` through `Layout` and a `BaseDrawable`
+through `Drawable`, observing child bounds, invalidation, padding and minimum
+size. Interface declarations and drawing receive no credit from these tests.
+
+## Native input configuration
+
+`input.NativeInputConfiguration` supplies the defaults, fluent setters and
+validation conditions. The clients attach their own text buffer, validator and
+close callback. Only the default callback supplied by libGDX earns a callback
+method probe. Invalid configurations check the exception class and message.
+These cases do not launch a software keyboard.
+
+## 3D material attributes
+
+`graphics.g3d.Attribute` registers aliases in class initialization order. The
+clients look up constant aliases both before and after the first type access,
+then check single and mixed masks. Color factories and copy constructors check
+channel ownership. Scalar, blending and depth cases cover constructor defaults,
+field mutation, hash codes and ordering, including the float tolerance and
+reverse opacity order. The probes exercise material data without a GL context.

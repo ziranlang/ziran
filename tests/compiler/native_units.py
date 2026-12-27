@@ -160,17 +160,31 @@ def main():
                         plan = [[cc, '-Os', '-fPIC', '-Wno-override-module'],
                                 str(output), str(output / 'app.o')]
 
-                        def cached_build(arguments, expected_hits):
+                        def cached_build(arguments, expected_hits, link_hit=None):
                             stream = io.StringIO()
                             with redirect_stderr(stream):
                                 cache_helper.native_units(llvm_cache, arguments)
                             assert f'reused={expected_hits}' in stream.getvalue(), stream.getvalue()
 
-                        cached_build(plan, len(files))
+                            if link_hit is not None:
+                                assert f'link_reused={link_hit}' in stream.getvalue(), stream.getvalue()
+
+                        linked = output / 'app.o'
+                        original = linked.read_bytes()
+                        linked.write_bytes(b'edited output')
+                        cached_build(plan, len(files), 1)
+                        assert linked.read_bytes() == original
+                        combined = next((llvm_cache / 'links').glob('*.o'))
+                        combined.write_bytes(b'corrupt link')
+                        cached_build(plan, len(files), 0)
+                        assert linked.read_bytes() == original
+                        combined.with_suffix('.sha256').write_bytes(b'\xff')
+                        cached_build(plan, len(files), 0)
+                        cached_build(plan, len(files), 1)
                         corrupt = next(llvm_cache.glob('*.o'))
                         corrupt.write_bytes(b'corrupt bitcode')
                         cached_build(plan, len(files) - 1)
-                        cached_build([[*plan[0], '-fno-unroll-loops'], *plan[1:]], 0)
+                        cached_build([[*plan[0], '-fno-unroll-loops'], *plan[1:]], 0, 0)
                         previous = (output / 'app.o').read_bytes()
                         binding = output / 'app.ll'
                         contents = binding.read_bytes()

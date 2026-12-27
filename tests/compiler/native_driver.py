@@ -38,7 +38,7 @@ def main():
         build()
         execute(42)
         warm = build()
-        assert 'native-llvm:' in warm.stderr and 'reused=' in warm.stderr, warm.stderr
+        assert 'native-llvm:' in warm.stderr and 'link_reused=1' in warm.stderr, warm.stderr
         execute(42)
         source.write_text(source.read_text().replace('zxv_number(42)', 'zxv_number(43)'))
         build()

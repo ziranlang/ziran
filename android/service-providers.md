@@ -80,6 +80,16 @@ Paths are relative to the SDK root or absolute. This invokes Ziran's Kotlin
 frontend directly. Gradle dependencies and KSP plugins do not run. Unsupported
 source constructs stop packaging before native compilation.
 
+## Android application startup
+
+Set `ZIRAN_ANDROID_ZX_APPLICATION` to the fully qualified application class
+from the manifest. Android runs the generated class once per process before
+creating activities and broadcast receivers. The packaged root module must
+export `AndroidApplicationService(name: string): string`. Check the supplied
+class name, initialize shared state and return `ready`. Any other response
+fails startup. The image stays alive when the last activity closes. Keep
+startup short because Android waits for this call to finish.
+
 ## Private ZX broadcast receivers
 
 Set `ZIRAN_ANDROID_ZX_RECEIVERS` to comma-separated fully qualified classes

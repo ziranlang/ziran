@@ -7,6 +7,7 @@ for fmt, value in [('b', -128), ('B', 255), ('c', b'Z'), ('?', True), ('h', -200
     raw = memoryview(bytearray(8))
     view = raw.cast(format=fmt)
     view[-1] = value
+    print(bytes(view), bytes(view[::-1]))
     print(view.format, view.shape, view.strides, view.tolist(), raw.tobytes())
     print(view[::-1].tolist(), view[::-1].tobytes(), view.cast('B').tolist())
 scalar = memoryview(bytearray(4)).cast('i', [])

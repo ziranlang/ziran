@@ -1,6 +1,8 @@
-# Omega benchmark diagnostics, 26 December 2026
+# Omega benchmark diagnostics, 26–27 December 2026
 
-These pre-d19 measurements used the shared AMD Ryzen 9 9950X Linux host for desktop tests and builds, and a physical Moto e6 play for Android. The folder date uses Asunción local time. The input receipts use UTC. The GUI capture records local time with its offset. The SDK was modified. No release candidate was selected. The measurements are independent of the website and no app locks were changed. The SDK build compiler was byte-identical across the three groups in the first table. The before and after source manifests matched for each run. All times are milliseconds.
+All 12 runnable benchmark groups were measured serially. The [input inventory](inventory.md) identifies the missing historical Shovey CPU replay tools and unavailable platforms. The final cleverWASM run crossed local midnight.
+
+These pre-d19 measurements used the shared AMD Ryzen 9 9950X Linux host for desktop tests and builds, and a physical Moto e6 play for Android. The folder date uses Asunción local time. The input receipts use UTC. The GUI capture records local time with its offset. The SDK was modified. No release candidate was selected. The measurements are independent of the website and no app locks were changed. The SDK build compiler was byte-identical across Linux LÖVE, CUI and WASM-4. The before and after source manifests matched for each run. All times are milliseconds.
 
 Each row of that table compares two fresh processes or browser visits per pair across four alternating pairs, two warmups and five timed samples per side per pair. The change is the relative difference between the current ZX median and the earlier ZX median. Reference time changes are shown separately. Shared host load, browser changes and SDK changes limit attribution. The percentages describe observations, without significance estimates.
 
@@ -9,8 +11,17 @@ Each row of that table compares two fresh processes or browser visits per pair a
 | [Linux LÖVE](love-linux.json) | 0 / 24 | 3 / 24 | +1554.6% | -42.6% |
 | [CUI](cui.json) | 8 / 0 | 5 / 8 | -41.8% | -38.5% |
 | [WASM-4](wasm4.json) | 0 / 9 | 0 / 9 | +198.9% | +0.0% |
+| [Android LÖVE](love-android.json) | 1 / 23 | 2 / 24 | +263.8% | -0.4% |
+| [Web LÖVE](love-web.json) | 6 / 18 | 1 / 24 | +409.2% | -46.6% |
+| [Win64 LÖVE under Wine](love-wine.json) | 4 / 20 | 3 / 24 | +182.3% | -35.7% |
+| [React Native](react-native.json) | — | 8 / 8 | — | — |
+| [Material UI](mui.json) | 0 / 24 | 2 / 30 | +55.1% | -44.7% |
 
-The [receipts](inputs.json) record the managed commands, load averages, revisions, baseline and output checksums and matching digests of the sorted path-to-hash maps from `page_inputs.py`. Recompute the tables with [compare_workloads.py](../../compare_workloads.py) against the recorded baseline hashes. No original measurement was replaced.
+The React Native readback probe and six Material UI showcase cases changed. Their new pairs count toward current wins only. The eight groups above contain 151 paired workloads and 6,040 timed samples.
+
+The [receipts for the first three rows](inputs.json) record the managed commands, load averages, revisions, baseline and output checksums and matching digests of the sorted path-to-hash maps from `page_inputs.py`. Recompute the tables with [compare_workloads.py](../../compare_workloads.py) against the recorded baseline hashes. No original measurement was replaced.
+
+The [cleverWASM comparison](cleverwasm.md) covers all 162 inputs. The two engines produced 159 complete pairs, eight gained and one lost since 17 December. ZX medians fell on 150 of 151 common pairs, but only Fibonacci and CRC32 beat the current JIT.
 
 See the separate [ZX01 comparison](zx01.md) for 59 runtime and workload combinations, including five new measurements. The runtime comparison has its own SDK build and sampling protocol.
 

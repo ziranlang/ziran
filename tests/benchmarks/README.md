@@ -85,7 +85,7 @@ all archived identities and checks the recorded CPU affinity.
 sh "$b/cleverwasm/prepare.sh" "$inputs" --inputs-only
 sh "$b/cleverwasm/reference.sh" "$inputs"
 python3 -B "$b/cleverwasm/refresh.py" --inputs "$inputs" --work "$out/cleverwasm" \
-  --cpu 31 --memory-mib 4096 --all --external-calls --adapter-transition
+  --cpu 31 --memory-mib 7168 --all --external-calls --adapter-transition
 ```
 
 ## Comparing results offline

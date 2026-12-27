@@ -124,8 +124,11 @@ Without this explicit option the adapter refuses external-call fixtures.
 
 Run through the managed project command service and shared performance lock,
 with `MAKEFLAGS=-j1` and `JOBS=1`. The refresh preserves the pinned CPU and
-experiment settings. It requires a 4 GiB task memory allowance plus 2 GiB of
-available host headroom, and 4 GiB of free scratch storage. `--memory-mib`
+experiment settings. The default task memory allowance is 4 GiB. Admission
+requires 2 GiB of available host headroom beyond the selected allowance and
+4 GiB of free scratch storage. For the full corpus, allow `--memory-mib 7168`
+when resources permit. The [December capture](../suites/omega-20261226/cleverwasm.md)
+needed more than 4 GiB to package the SQL parser. `--memory-mib`
 also enforces a sampled aggregate RSS allowance for the refresh driver and its
 managed compiler/runner descendants, including simultaneous descendants. A
 procfs watchdog runs on another permitted CPU; children retain the caller's

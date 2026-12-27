@@ -108,5 +108,37 @@ export function main() {
   if (!((leaf as any).hasParent() == false)) {
     throw new Error("leaf.hasParent()");
   }
+  const move: any = new m.MoveByAction();
+  (move as any).setAmount(8, 4);
+  (move as any).setDuration(2);
+  (leaf as any).addAction(move);
+  (leaf as any).act(1);
+  if (!((leaf as any).getX() == 9)) {
+    throw new Error("leaf.getX()");
+  }
+  (leaf as any).act(1);
+  if (!((leaf as any).getX() == 13)) {
+    throw new Error("leaf.getX()");
+  }
+  if (!((leaf as any).hasActions() == false)) {
+    throw new Error("leaf.hasActions()");
+  }
+  (leaf as any).addAction(
+    (m.Actions as any).sequence((m.Actions as any).hide(), (m.Actions as any).show())
+  );
+  (leaf as any).act(0);
+  if (!((leaf as any).isVisible() == false)) {
+    throw new Error("leaf.isVisible()");
+  }
+  if (!((leaf as any).hasActions() == true)) {
+    throw new Error("leaf.hasActions()");
+  }
+  (leaf as any).act(0);
+  if (!((leaf as any).isVisible() == true)) {
+    throw new Error("leaf.isVisible()");
+  }
+  if (!((leaf as any).hasActions() == false)) {
+    throw new Error("leaf.hasActions()");
+  }
   print("PASS gdx/scene -> modules/gdx/scene.c");
 }

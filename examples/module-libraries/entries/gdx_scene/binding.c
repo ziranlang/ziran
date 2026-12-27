@@ -10,6 +10,9 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_Actions = zx_import("ziran/gdx/scene", "Actions");
+  zx_set(api, "Actions", v_Actions);
+  zxv_export("Actions", v_Actions);
   Value v_Actor = zx_import("ziran/gdx/scene", "Actor");
   zx_set(api, "Actor", v_Actor);
   zxv_export("Actor", v_Actor);
@@ -22,6 +25,9 @@ static void zx_module_init(void) {
   Value v_InputEvent = zx_import("ziran/gdx/scene", "InputEvent");
   zx_set(api, "InputEvent", v_InputEvent);
   zxv_export("InputEvent", v_InputEvent);
+  Value v_MoveByAction = zx_import("ziran/gdx/scene", "MoveByAction");
+  zx_set(api, "MoveByAction", v_MoveByAction);
+  zxv_export("MoveByAction", v_MoveByAction);
   Value v_Type = zx_import("ziran/gdx/scene", "Type");
   zx_set(api, "Type", v_Type);
   zxv_export("Type", v_Type);

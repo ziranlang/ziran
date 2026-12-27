@@ -140,6 +140,46 @@ int main(void) {
     zxv_print(zx("FAIL gdx/scene: assertion"));
     return 1;
   };
+  Value move = zx_call(zx_import("ziran/gdx/scene", "MoveByAction"));
+  zx_method(move, "setAmount", 8, 4);
+  zx_method(move, "setDuration", 2);
+  zx_method(leaf, "addAction", move);
+  zx_method(leaf, "act", 1);
+  if (!zx_equal(zx_method(leaf, "getX"), 9)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(leaf, "act", 1);
+  if (!zx_equal(zx_method(leaf, "getX"), 13)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(leaf, "hasActions"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(leaf, "addAction",
+            zx_method(zx_import("ziran/gdx/scene", "Actions"), "sequence",
+                      zx_method(zx_import("ziran/gdx/scene", "Actions"), "hide"),
+                      zx_method(zx_import("ziran/gdx/scene", "Actions"), "show")));
+  zx_method(leaf, "act", 0);
+  if (!zx_equal(zx_method(leaf, "isVisible"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(leaf, "hasActions"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(leaf, "act", 0);
+  if (!zx_equal(zx_method(leaf, "isVisible"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(leaf, "hasActions"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/scene -> modules/gdx/scene.c"));
   return 0;
 }

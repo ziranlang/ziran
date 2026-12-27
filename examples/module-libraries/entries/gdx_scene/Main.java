@@ -109,6 +109,37 @@ public class Main {
         if (!(Values.equal(leaf.hasParent(), false))) {
             throw new RuntimeException("leaf.hasParent()");
         };
+        var move = Library.MoveByAction();
+        move.setAmount(8, 4);
+        move.setDuration(2);
+        leaf.addAction(move);
+        leaf.act(1);
+        if (!(Values.equal(leaf.getX(), 9))) {
+            throw new RuntimeException("leaf.getX()");
+        };
+        leaf.act(1);
+        if (!(Values.equal(leaf.getX(), 13))) {
+            throw new RuntimeException("leaf.getX()");
+        };
+        if (!(Values.equal(leaf.hasActions(), false))) {
+            throw new RuntimeException("leaf.hasActions()");
+        };
+        leaf.addAction(
+            Library.Actions.sequence(Library.Actions.hide(), Library.Actions.show()));
+        leaf.act(0);
+        if (!(Values.equal(leaf.isVisible(), false))) {
+            throw new RuntimeException("leaf.isVisible()");
+        };
+        if (!(Values.equal(leaf.hasActions(), true))) {
+            throw new RuntimeException("leaf.hasActions()");
+        };
+        leaf.act(0);
+        if (!(Values.equal(leaf.isVisible(), true))) {
+            throw new RuntimeException("leaf.isVisible()");
+        };
+        if (!(Values.equal(leaf.hasActions(), false))) {
+            throw new RuntimeException("leaf.hasActions()");
+        };
         System.out.println(("PASS gdx/scene -> modules/gdx/"
             + "scene.c"));
     }

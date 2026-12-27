@@ -2,11 +2,15 @@
 from contextlib import redirect_stdout
 from io import StringIO
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
 
-from editor_lifetime import report
+from editor_lifetime import report, reject_swap
+from editor_stress import sample_tree
 
 
 class LifetimeTest(unittest.TestCase):
@@ -42,6 +46,34 @@ class LifetimeTest(unittest.TestCase):
         self.rows[9]['ticks']['B'] = 20
         del self.rows[9]['pss']
         with self.assertRaisesRegex(ValueError, 'PSS'):
+            self.replay()
+
+    def test_tree_accounting(self):
+        app = {'proc': SimpleNamespace(pid=os.getpid())}
+        resources, dirty, pss, swap = sample_tree(app)
+        self.assertGreaterEqual(resources[-1], dirty)
+        self.assertGreater(pss, 0)
+        self.assertGreaterEqual(swap, 0)
+        readings = [dict(Private_Clean=3, Private_Dirty=7, Pss=12, SwapPss=0),
+                    dict(Private_Clean=2, Private_Dirty=5, Pss=8, SwapPss=1)]
+        with patch('editor_stress.pilot.tree', return_value=[os.getpid(), os.getppid()]), \
+                patch('editor_stress.pilot.rollup', side_effect=readings) as rollup:
+            resources, dirty, pss, swap = sample_tree(app)
+        self.assertEqual(rollup.call_count, 2)
+        self.assertEqual((resources[-1], dirty, pss, swap), (17, 12, 20, 1))
+        with self.assertRaisesRegex(ValueError, 'swapped B at startup'):
+            reject_swap({'A': 0, 'B': swap}, 'startup')
+
+    def test_dirty(self):
+        for r in self.rows:
+            r['dirty'] = {'A': r['round'] if r['round'] % 20 else 900, 'B': 0}
+        self.assertIn(' 20.0 900 900', self.replay())
+        for bad in [-1, self.rows[3]['resources']['A'][-1]+1, True, None]:
+            self.rows[3]['dirty']['A'] = bad
+            with self.assertRaisesRegex(ValueError, 'private dirty'):
+                self.replay()
+        del self.rows[3]['dirty']
+        with self.assertRaisesRegex(ValueError, 'private dirty'):
             self.replay()
 
     def test_rejections(self):

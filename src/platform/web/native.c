@@ -29,12 +29,13 @@ EM_JS(int, host_value, (int kind, unsigned id, const ZxValue *args, size_t count
 #ifdef ZIRAN_WEB_HOST_SUSPENSION
 EM_ASYNC_JS(int, host_service, (const ZxValue *args, size_t count),
             { return await Module.zxHostService(args, count); });
+EM_ASYNC_JS(int, resume_host_value, (), { return await Module.zxResumeHostValue(); });
 EM_JS(void, host_service_finished, (), { Module.zxHostServiceFinished(); });
 #endif
 EM_JS(void, host_release, (unsigned id), { Module.zxHostRelease(id); });
 EM_JS(double, host_now, (), { return Module.zxHostNow(); });
 /* A worker has no page. */
-EM_JS(int, host_page, (), { return typeof document !== "undefined"; });
+EM_JS(int, host_page, (), { return typeof document != "undefined"; });
 EM_JS(void, host_started, (int success, int error),
       { Module.zxHostStarted(success, error); });
 #ifndef ZX_NO_ASYNC
@@ -442,25 +443,28 @@ EMSCRIPTEN_KEEPALIVE int zx_web_argument(const ZxValue *args, size_t index) {
   return put(args[index]);
 }
 
-static ZxValue receive(int handle) {
-  if (handle < 0) {
-    zx_throw(&runtime, get(-handle));
-  }
-  return get(handle);
-}
-
 static ZxValue call_host(int kind, unsigned id, const ZxValue *args, size_t count) {
   ZX_MAKES(ZX_PART_HOSTED);
-  if (scopes) {
-    return receive(host_value(kind, id, args, count));
-  }
   /* The C executor can call the browser directly, including after resuming
      a fiber. Keep its temporary handles live through any reentry into Wasm. */
   size_t checkpoint = transient.roots.count;
+  unsigned parent_scopes = scopes;
   scopes++;
   int handle = host_value(kind, id, args, count);
+  /* Handles are one-based. A zero means the provider has already started a
+     suspended value request. Resume that request without calling it again. */
+  if (!handle) {
+#ifdef ZIRAN_WEB_HOST_SUSPENSION
+    handle = resume_host_value();
+    host_service_finished();
+#else
+    zx_error("this value service needs host suspension");
+#endif
+  }
   ZxValue result = get(handle < 0 ? -handle : handle);
-  transient.roots.count = checkpoint;
+  if (!parent_scopes) {
+    transient.roots.count = checkpoint;
+  }
   scopes--;
   if (handle < 0) {
     zx_throw(&runtime, result);

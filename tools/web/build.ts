@@ -78,6 +78,10 @@ export async function buildWeb(
             (feature !== "no-patterns" || (cExecutor && !runner && !preview))
         ),
         ...nativeServices.flatMap((s) => s.native!.features),
+        // The browser window provider can wait for input and clipboard data.
+        ...(cExecutor && selected.some((s) => s.name === "host" && s.file)
+          ? ["host-suspension"]
+          : []),
         // An engine that receives images later needs the scheduler for any of them.
         ...(cExecutor ? ["c-executor"] : []),
         ...(cExecutor && (opens || usesAsync(program, bindings)) ? ["async"] : []),

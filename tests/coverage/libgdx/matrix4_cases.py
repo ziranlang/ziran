@@ -105,7 +105,7 @@ def fixtures():
         yield M, 'toString()', BASE + f'return a.toString().split("\\n")[{i}];'
     yield M, 'toString()', BASE + 'return a.toString().endsWith("\\n");'
     for signature, expr in [(f'avg({M}[])', 'Matrix4[] empty = new Matrix4[0]; a.avg(empty)'),
-                            (f'avg({M}[],float[])', 'a.avg(new Matrix4[]{a},new float[]{})')]:
+                            (f'avg({M}[],float[])', 'float[] weights = new float[0]; a.avg(new Matrix4[]{a},weights)')]:
         yield M, signature, BASE + f'try {{ {expr}; return 0; }} catch (Exception e) {{ return a.val[2]; }}'
     for op in ('mulVec', 'prj', 'rot'):
         for args in ('', ',1,2,5', ',0,3,3', ',2,0,4'):
@@ -186,6 +186,7 @@ def helpers(language):
         else:
             body = re.sub(r'(?<=[0-9])f\b', '', body.replace('var ', 'const ').replace('catch (Exception e)', 'catch (e)'))
             body = body.replace('Matrix4[] empty = new Matrix4[0]', 'const empty: Matrix4[] = []')
+            body = body.replace('float[] weights = new float[0]', 'const weights: number[] = []')
             body = re.sub(r'new (?:float|Matrix4)\[\]\{([^}]*)\}', r'[\1]', body)
             body = re.sub(r'new float\[(\d+)\]', r'new Array<number>(\1)', body)
             yield f'function matrix4Case{i}(): any {{ {body} }}\n'

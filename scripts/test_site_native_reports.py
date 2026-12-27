@@ -111,6 +111,40 @@ class NativeReports(unittest.TestCase):
                 with self.subTest(name=name, change=change), self.assertRaises(ValueError):
                     site_ndk.check_benchmark(evidence, dict(saved, **change))
 
+    def test_ndk_base_requires_build_and_execution_inputs(self):
+        report = json.loads(site_ndk.REPORT.read_text())
+        for name in ('ziran-compile', 'ziran-run', 'native.py', 'ndk_targets.py', 'ndk_behavior.py',
+                     'ndk_process.py', 'ndk_stdio.py', 'ndk_conversions.py', 'math.h', 'stdio.h'):
+            inputs = report['inputs'].copy()
+            del inputs[name]
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'fingerprint'):
+                site_ndk.validate(dict(report, inputs=inputs))
+
+    def test_ndk_requires_consistent_physical_device_metadata(self):
+        base = json.loads(site_ndk.REPORT.read_text())
+        device = base['device']
+        for api in (None, False, '28', 0, -1):
+            with self.subTest(api=api), self.assertRaisesRegex(ValueError, 'physical ARM'):
+                site_ndk.validate(dict(base, device=dict(device, api=api)))
+        captures = {key: json.loads(path.read_text()) for key, (path, _, _) in site_ndk.CAPTURES.items()}
+        captures['extensions']['device'] = dict(device, api=device['api'] + 1)
+        with self.assertRaisesRegex(ValueError, 'physical ARM'):
+            site_ndk.combine(base, captures)
+
+    def test_ndk_timing_metadata_preserves_integer_counts(self):
+        evidence = json.loads(site_ndk.REPORT.read_text())
+        path = site_ndk.ROOT / 'tests/benchmarks/coverage/android-ndk.json'
+        saved = json.loads(path.read_text())
+        timing = saved['benchmark']
+        medians = timing['median_ns'].copy()
+        medians['zx'] = float(medians['zx'])
+        with self.assertRaisesRegex(ValueError, 'totals'):
+            site_ndk.validate(dict(evidence, failed=False))
+        for change in (dict(failed=False), dict(device=dict(saved['device'], api=28.0)),
+                       dict(benchmark=dict(timing, median_ns=medians))):
+            with self.assertRaises(ValueError):
+                site_ndk.check_benchmark(evidence, dict(saved, **change))
+
     def test_ndk_table_reports_whole_program_medians_by_executor(self):
         report = site_ndk.read_report()
         table = site_ndk.benchmark_table(report['timings'])

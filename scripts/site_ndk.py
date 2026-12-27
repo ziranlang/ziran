@@ -48,26 +48,31 @@ def validate(report, *, probe=None):
     if probe is ndk_traps and abis != list(targets.HOST):
         raise ValueError('Explicit traps require x86 references')
     device = report['device']
-    if ((targets.ARM in abis) != bool(device) or
-            (device and (device['abi'] != 'armeabi-v7a' or device['model'] != 'Moto e6 play'))):
+    if targets.ARM in abis:
+        if (not isinstance(device, dict) or device.get('abi') != 'armeabi-v7a' or
+                device.get('model') != 'Moto e6 play' or type(device.get('api')) is not int or device['api'] <= 0):
+            raise ValueError('Missing or inconsistent physical ARM reference')
+    elif device is not None:
         raise ValueError('Missing or inconsistent physical ARM reference')
     program = probe.program() if probe else behavior.program()
     if (any(report['inputs'][abi] != targets.ARCHIVES[abi] for abi in abis)
             or report['artifacts']['calls.c'] != sha256(program.encode()).hexdigest()
             or any(not re.fullmatch('[0-9a-f]{64}', report['artifacts'][key]) for key in [*abis, 'calls.zx', 'calls'])):
         raise ValueError('NDK reference archives or probes changed')
+    expected = {'ziran-compile', 'ziran-run', 'native.py', 'ndk_behavior.py', 'ndk_targets.py',
+                'ndk_conversions.py', 'ndk_process.py', 'ndk_stdio.py', 'stdio.h', 'stdlib.h', 'string.h', 'math.h'}
     if probe:
         modules = getattr(probe, 'INPUTS', probe.SUITES)
-        expected = {'ziran-compile', 'ziran-run', 'android_ndk.py', 'android-ndk.json',
-                    'ndk_behavior.py', 'ndk_targets.py', Path(probe.__file__).name, 'native.py',
-                    *(Path(module.__file__).name for module in modules)}
+        expected.update(('android_ndk.py', 'android-ndk.json', Path(probe.__file__).name))
+        expected.update(Path(module.__file__).name for module in modules)
         if probe in (ndk_special, ndk_traps, ndk_objects):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
             expected.update(('modules/text/ziran_text.h', 'iconv.h', 'nl_types.h', 'spawn.h', 'fcntl.h',
                              'stdlib.h', '__random.h', 'errno.h'))
-        if any(not re.fullmatch('[0-9a-f]{64}', report['inputs'].get(key, '')) for key in expected):
-            raise ValueError('Missing NDK extension input fingerprint')
+    if any(not isinstance(report['inputs'].get(key), str) or
+           not re.fullmatch('[0-9a-f]{64}', report['inputs'][key]) for key in expected):
+        raise ValueError('Missing NDK input fingerprint')
     names = set(probe.groups()) if probe else {name for name, _, _ in behavior.cases()}
     public = {abi: targets.exported_names(abi, names) for abi in abis}
     outputs = {key: {} for key in [*abis, 'zx', 'native']}
@@ -103,8 +108,9 @@ def validate(report, *, probe=None):
     if json.dumps(reconstructed, sort_keys=True) != json.dumps(rows, sort_keys=True):
         raise ValueError('NDK outcomes disagree with the measured calls')
     totals = Counter(row['status'] for row in rows)
-    if (totals['pass'], totals['fail'], totals['untested'], len(rows) - totals['pass']) != (
-            report['verified'], report['failed'], report['untested'], report['missing']):
+    counts = (report['verified'], report['failed'], report['untested'], report['missing'])
+    if (any(type(n) is not int for n in counts) or
+            counts != (totals['pass'], totals['fail'], totals['untested'], len(rows) - totals['pass'])):
         raise ValueError('NDK totals disagree with the measured calls')
 
 
@@ -144,15 +150,21 @@ def combine(base, captures):
     if captures.keys() != CAPTURES.keys():
         raise ValueError('Missing or unexpected NDK capture')
     combined = base['results']
+    device = base['device']
     targets_by_probe = {}
     for name, (_, probe, _) in CAPTURES.items():
         capture = captures[name]
         combined = merge_capture(combined, capture, probe)
+        # The page labels all ARM runs with one physical model and API level.
+        if capture['device'] is not None:
+            if device is not None and device != capture['device']:
+                raise ValueError('Inconsistent physical ARM references across NDK captures')
+            device = capture['device']
         targets_by_probe[name] = capture['abis']
     totals = Counter(row['status'] for row in combined)
     return dict(results=combined, total=base['total'], verified=totals['pass'], failed=totals['fail'],
                 untested=totals['untested'], missing=len(combined) - totals['pass'],
-                abis=base['abis'], device=base['device'], targets_by_probe=targets_by_probe)
+                abis=base['abis'], device=device, targets_by_probe=targets_by_probe)
 
 
 def check_benchmark(evidence, recorded):
@@ -164,8 +176,10 @@ def check_benchmark(evidence, recorded):
     if (recorded.get('metric') != metric or not isinstance(recorded.get('host'), str)
             or not recorded['host'].strip()):
         raise ValueError('Missing NDK benchmark host or incorrect measurement method')
+    metadata = {key: value for key, value in evidence.items() if key != 'results'}
+    measured = {key: recorded[key] for key in metadata if key in recorded}
     if (not cases or type(recorded.get('cases')) is not int or recorded['cases'] != cases or
-            any(recorded.get(key) != value for key, value in evidence.items() if key != 'results')):
+            json.dumps(measured, sort_keys=True) != json.dumps(metadata, sort_keys=True)):
         raise ValueError('NDK timings disagree with the measured program or case count')
     benchmark = recorded.get('benchmark', {})
     samples = benchmark.get('samples_ns', {})
@@ -174,7 +188,7 @@ def check_benchmark(evidence, recorded):
                 for values in samples.values())):
         raise ValueError('Incomplete NDK benchmark samples')
     medians = {key: median(values) for key, values in samples.items()}
-    if benchmark.get('median_ns') != medians:
+    if benchmark.get('median_ns') != medians or any(type(n) is not int for n in benchmark['median_ns'].values()):
         raise ValueError('Incorrect NDK benchmark medians')
     return cases, medians
 

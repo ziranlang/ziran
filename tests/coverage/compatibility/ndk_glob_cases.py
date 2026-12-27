@@ -51,6 +51,22 @@ def matches():
         yield pat, text, 'FNM_PATHNAME|FNM_PERIOD', False
     yield 'a/*', 'a/b/c', 'FNM_FILE_NAME|FNM_LEADING_DIR', True
     yield '*.c/*.*', 'a.c/b.c', 'FNM_PATHNAME', True
+    yield '', '/', 'FNM_LEADING_DIR', False
+    yield '*', '/', 'FNM_PATHNAME|FNM_LEADING_DIR', True
+    yield '*a', 'a/b', 'FNM_LEADING_DIR', False
+    yield '*a', 'a/b', 'FNM_PATHNAME|FNM_LEADING_DIR', True
+    yield 'a[!/]', 'ab', 'FNM_PATHNAME', False
+    yield r'[\/a]', 'a', 'FNM_PATHNAME', False
+    yield '[[:unknown:]]', '[]', '0', True
+    yield '[[:alpha:]0]', '0', '0', True
+    yield '[![:digit:]]', '8', '0', False
+    yield '[[:lower:]]', 'A', 'FNM_CASEFOLD', False
+    yield '[[:upper:]]', 'A', 'FNM_CASEFOLD', False
+    yield '[[:upper:]]', 'a', 'FNM_CASEFOLD', True
+    for kind, value in [('alpha', 'Z'), ('alnum', '0'), ('blank', '\t'), ('cntrl', '\r'),
+                        ('digit', '4'), ('graph', '@'), ('lower', 'a'), ('print', ' '),
+                        ('punct', '!'), ('space', '\n'), ('upper', 'Y'), ('xdigit', 'b')]:
+        yield f'[[:{kind}:]]', value, '0', True
 
 
 def checks():

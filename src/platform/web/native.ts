@@ -2,7 +2,7 @@ import { explained, ProgramEnd } from "./explained.ts";
 import { rgbaCanvas } from "./images.ts";
 import { collation, localeData } from "./locale.ts";
 import type { PageHost } from "./page-host.ts";
-import type { Runtime } from "./runtime.ts";
+import type { HostPause, Runtime } from "./runtime.ts";
 import { mountScene, sceneSize, type SceneModule, type SceneView } from "./ui.ts";
 
 // These tags are the ZX value tags in runtime.h.
@@ -67,8 +67,8 @@ type NativeModule = Record<`_zx_web_${string}`, (...args: number[]) => number> &
   IDBFS?: unknown;
 };
 type ModuleFactory = (options: Record<string, unknown>) => Promise<NativeModule>;
-// Only the TypeScript runner can suspend its program for a service.
-type Host = PageHost & Partial<Pick<Runtime, "suspendHostV1">>;
+// Pages with script providers can return a versioned host suspension to either executor.
+type Host = PageHost & Partial<Pick<Runtime, "suspendHostV1" | "hostPaused">>;
 type ResourceData = {
   mime: string;
   bytes: Uint8Array;
@@ -104,6 +104,7 @@ export async function prepareNatives(
   let disposed = false;
   let entryActive = false;
   let hostSuspensions = 0;
+  let pendingValue: { current: Transfer; pause: HostPause } | undefined;
   let pumpQueued = false;
   let progressed = false;
   let resumed: (() => void) | undefined;
@@ -400,7 +401,13 @@ export async function prepareNatives(
             );
           }
         } else if (kind === 2) {
-          result = activeHost().callValueService?.(args[0] as string, args[1]);
+          const owner = activeHost();
+          result = owner.callValueService?.(args[0] as string, args[1]);
+          // Ordinary values (including promises) are not suspension requests.
+          if (owner.hostPaused?.(result)) {
+            pendingValue = { current, pause: result };
+            return 0;
+          }
         } else if (kind === 3) {
           const callback = activeHost().viewport;
           if (!callback) {
@@ -448,6 +455,21 @@ export async function prepareNatives(
       const text = (start: number, length: number) =>
         unitsText(start / 2, start / 2 + length);
       return compareTexts!(text(a, aLength), text(b, bLength));
+    },
+    async zxResumeHostValue() {
+      hostSuspensions++;
+      const { current, pause } = pendingValue!;
+      pendingValue = undefined;
+      try {
+        const value = await pause.wait;
+        if (closed) {
+          throw Error("native module runtime is closed");
+        }
+        current.refresh();
+        return current.write(value);
+      } catch (error) {
+        return -current.string(explained(error).message);
+      }
     },
     async zxHostService(argv: number, count: number) {
       hostSuspensions++;
@@ -992,7 +1014,9 @@ export async function prepareNatives(
         const mime = this.string(data.mime);
         const buffer = wasm._zx_web_alloc(data.bytes.length);
         wasm.HEAPU8.set(data.bytes, buffer);
-        if (data.imageBlob) imageSources.set(buffer, data.imageBlob);
+        if (data.imageBlob) {
+          imageSources.set(buffer, data.imageBlob);
+        }
         // The C resource table owns this buffer until native runtime disposal.
         native = wasm._zx_web_resource_add(mime, buffer, data.bytes.length);
         resourceIndexes.set(data, native);
@@ -1557,7 +1581,9 @@ export async function prepareNatives(
         const data = resources[at];
         const buffer = wasm._zx_web_alloc(data.bytes.length);
         wasm.HEAPU8.set(data.bytes, buffer);
-        if (data.imageBlob) imageSources.set(buffer, data.imageBlob);
+        if (data.imageBlob) {
+          imageSources.set(buffer, data.imageBlob);
+        }
         // The C resource table owns this buffer until native runtime disposal.
         const index = scope((current) =>
           wasm._zx_web_resource_add(

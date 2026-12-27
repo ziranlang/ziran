@@ -40,6 +40,9 @@ try:
     import ndk_memfd
     import ndk_sockets
     import ndk_accounts
+    import ndk_interfaces
+    import ndk_ttypairs
+    import ndk_ttycontrols
     import ndk_alignment
     import ndk_machine
     import ndk_printq
@@ -125,7 +128,7 @@ def validate(report, *, probe=None):
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
             ndk_calendar, ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
-            ndk_inflate, ndk_alignment, ndk_machine, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
+            ndk_inflate, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols, ndk_alignment, ndk_machine, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
         ):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
@@ -165,6 +168,13 @@ def validate(report, *, probe=None):
                              '__timespec.h', 'errno.h', *probe.MODULE_INPUTS))
         if probe is ndk_calendar:
             expected.update(('__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'))
+        if probe is ndk_interfaces:
+            expected.update(('compiled_main.c', '__host_info.h', 'net/if.h', 'ifaddrs.h', 'netdb.h',
+                             'arpa/inet.h', 'netinet/in.h', 'sys/socket.h', 'errno.h', *probe.MODULE_INPUTS))
+        if probe in (ndk_ttypairs, ndk_ttycontrols):
+            expected.update(('compiled_main.c', '__host_info.h', 'pty.h', 'sys/ioctl.h', 'termios.h',
+                             '__terminal.h', '__descriptors.h', '__pathconf.h', '__fd_io.h', '__fd_space.h',
+                             'unistd.h', 'fcntl.h', 'stdlib.h', 'errno.h', *probe.MODULE_INPUTS))
         if probe is ndk_alignment:
             expected.update(('compiled_main.c', '__aligned.h', 'malloc.h', 'stdint.h', 'errno.h'))
         if probe is ndk_machine:
@@ -327,6 +337,9 @@ CAPTURES = {
     'hostnames': (REPORT.with_name('android-ndk-hostnames.json'), ndk_hostnames, 'numeric host records and caller buffers'),
     'deflate': (REPORT.with_name('android-ndk-deflate.json'), ndk_deflate, 'streaming compression and dictionaries'),
     'inflate': (REPORT.with_name('android-ndk-inflate.json'), ndk_inflate, 'incremental decompression and recovery'),
+    'interfaces': (REPORT.with_name('android-ndk-interfaces.json'), ndk_interfaces, 'local network interfaces'),
+    'ttypairs': (REPORT.with_name('android-ndk-ttypairs.json'), ndk_ttypairs, 'private terminal pairs'),
+    'ttycontrols': (REPORT.with_name('android-ndk-ttycontrols.json'), ndk_ttycontrols, 'terminal controls'),
     'alignment': (REPORT.with_name('android-ndk-alignment.json'), ndk_alignment, 'aligned allocation'),
     'machine': (REPORT.with_name('android-ndk-machine.json'), ndk_machine, 'system, resource and thread queries'),
     'printq': (REPORT.with_name('android-ndk-printq.json'), ndk_printq, 'DNS message diagnostics'),
@@ -525,6 +538,11 @@ def content(report, scorecard):
             'summer conversion for an explicit US daylight rule. That separate comparison earns '
             f'no credit. Calendar parsing on {measured["calendar"]} checks both exported entry points, '
             'including the first unmatched byte and field changes on failure.</p>'
+            f'<p>Local interface checks on {measured["interfaces"]} compare loopback names, addresses, masks '
+            'and Android network database lookups without network traffic.</p>'
+            f'<p>Private pseudoterminals on {measured["ttypairs"]} check names, modes, input queues and window sizes. '
+            f'The remaining controls on {measured["ttycontrols"]} include bidirectional bytes and flow control. '
+            'The Moto denied several slave-side operations. All seven affected exports remain unverified on ARMv7.</p>'
             f'<p>Aligned allocations on {measured["alignment"]} check pointer alignment, invalid inputs, '
             'data preservation during resizing and release with ordinary heap allocations.</p>'
             f'<p>System and thread calls on {measured["machine"]} check live CPU, memory and process data, '

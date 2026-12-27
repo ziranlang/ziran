@@ -5,6 +5,7 @@ import ndk_prop_setup
 
 def declarations():
     yield from ndk_prop_setup.declarations()
+    yield '#include <android/api-level.h>'
     yield '''
 static unsigned order[]={3,5,6,4,1,2,7,0,8};
 struct expected { unsigned index,calls,matched; };
@@ -122,3 +123,18 @@ def checks():
         uint32_t s=__system_property_area_serial();
         if(__system_property_add("key",3,"value",5) || __system_property_area_serial()==s)return 93;
         ok=__system_property_wait_any(s)==s+1 && __system_property_find("key")!=NULL;'''
+    yield 'android_get_device_api_level', 'absent version property', '''
+        ok=!__system_property_find("ro.build.version.sdk") && android_get_device_api_level()==-1;'''
+    yield 'android_get_device_api_level', 'empty version property', '''
+        const char *key="ro.build.version.sdk";
+        if(__system_property_add(key,strlen(key),"",0))return 94;
+        ok=__system_property_find(key) && android_get_device_api_level()==-1;'''
+    for text, expected in [('0', -1), ('-1', -1), ('-13', -1), ('API', -1), ('28', 28), ('35', 35),
+                           ('+31', 31), (' 32', 32), ('36abc', 36), ('10000', 10000), ('', -1)]:
+        yield 'android_get_device_api_level', f'updated SDK value {text!r}', f'''
+            const char *key="ro.build.version.sdk",*value="{text}";
+            prop_info *item=(prop_info *)__system_property_find(key);
+            if(!item || __system_property_update(item,value,strlen(value)))return 95;
+            char actual[PROP_VALUE_MAX];
+            if(__system_property_get(key,actual)!=(int)strlen(value) || strcmp(actual,value))return 96;
+            errno=71;ok=android_get_device_api_level()=={expected} && errno==71;'''

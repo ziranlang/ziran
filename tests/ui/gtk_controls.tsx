@@ -12,7 +12,7 @@ const frames = signal(0);
 function frame(time: number): boolean {
   const changed = appearance.frame(time);
   if (++frames.value === 8) {
-    for (const id of ["switch", "slider", "progress", "field", "error"]) {
+    for (const id of ["switch", "slider", "progress", "meter", "field", "error"]) {
       const box = bounds(id)!;
       print(`sample ${id}=${box.x},${box.y},${box.width},${box.height}`);
     }
@@ -44,6 +44,7 @@ export default (
       />
       <p>
         <progress id="progress" value={40} max={100} style="width:200px" />
+        <meter id="meter" value={40} max={100} style="width:64px" />
       </p>
       <p>
         <input id="field" placeholder="MMMMMMMM" />

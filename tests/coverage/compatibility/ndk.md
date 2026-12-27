@@ -206,3 +206,32 @@ The generator tests compare four consecutive draws for each seed, including
 negative seeds, and check explicit state words, custom parameters and reset.
 They check exact multiples of 2⁻⁴⁸ for floating-point results. They make no
 claim about entropy or statistical quality.
+
+## Special functions, locale and resolver behavior
+
+Run `npm run coverage:android-ndk -- --special` and
+`python3 tests/benchmarks/coverage/android_ndk.py --special --report site/assets/android-ndk-special.json`
+for the Bessel, locale, signal and resolver program. Use its own coordinated
+`--record-moto` and `--use-moto` files for the ARMv7 reference. The harness
+fingerprints both the shared Bessel and byte conversion headers.
+
+Bessel checks use independent high-precision values, order parity, signs,
+zeros, infinities and domain errors. The locale checks cover all 55 language
+items, active and duplicated handles, invalid selections and column counts.
+Signal tables are read directly, including their empty slots. Resolver tests
+cover syntax, aliases, ordered lookup, Base64 padding, exact printed bytes
+and truncated names. DNS timestamps check the 2038 boundary using each
+target's `time_t` width. The exported resolver interfaces absent from public
+NDK headers use the signatures in [Bionic's resolver declarations](https://android.googlesource.com/platform/bionic/+/android-15.0.0_r1/libc/dns/include/resolv_private.h).
+The program still needs an object reference, a linked definition and passing
+execution for every inventory entry it claims.
+
+## Explicit floating-point exceptions
+
+Run `npm run coverage:android-ndk -- --traps` and
+`python3 tests/benchmarks/coverage/android_ndk.py --traps --report site/assets/android-ndk-traps.json`
+on x86. These checks exercise mask changes, repeated calls, saved and held
+environments, `SIGFPE` delivery and return via `longjmp`. They use explicit
+raises. They do not test implicit arithmetic exceptions. The pinned ARMv7
+library rejects trap enablement. This program rejects phone options and leaves
+the corresponding ARM entries untested in the full inventory.

@@ -326,9 +326,35 @@ def compare_checks(inventory, outputs, abis, checks, libraries):
     return rows
 
 
-def extra_program(extensions, posix, io, records=False):
-    if sum((extensions, posix, io, records)) > 1:
+PROBES = {
+    'extensions': 'Compare the Bionic extension probe',
+    'posix': 'Check POSIX attributes, checked calls and resolver data',
+    'io': 'Compare streams, option parsing and descriptor settings',
+    'records': 'Check DNS records and seeded generators',
+    'special': 'Check Bessel functions, locale, signals and DNS presentation',
+    'traps': 'Check explicit floating-point exceptions on x86 only',
+}
+
+
+def add_probes(parser):
+    choices = parser.add_mutually_exclusive_group()
+    for name, description in PROBES.items():
+        choices.add_argument('--' + name, action='store_true', help=description)
+
+
+def probe_options(args):
+    return {name: getattr(args, name) for name in PROBES}
+
+
+def extra_program(extensions, posix, io, records=False, special=False, traps=False):
+    if sum((extensions, posix, io, records, special, traps)) > 1:
         raise ValueError('Choose one NDK probe per capture')
+    if traps:
+        import ndk_traps
+        return ndk_traps
+    if special:
+        import ndk_special
+        return ndk_special
     if records:
         import ndk_records
         return ndk_records
@@ -344,11 +370,14 @@ def extra_program(extensions, posix, io, records=False):
     return None
 
 
-def record_moto(inventory, destination, samples, *, extensions=False, posix=False, io=False, records=False):
+def record_moto(inventory, destination, samples, *, extensions=False, posix=False, io=False,
+                records=False, special=False, traps=False):
     """Collect the physical reference when device and host timing slots differ."""
+    if traps:
+        raise ValueError('Floating-point trap delivery requires an x86 reference')
     if destination.exists():
         raise FileExistsError(destination)
-    probe = extra_program(extensions, posix, io, records)
+    probe = extra_program(extensions, posix, io, records, special, traps)
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / inventory['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
     abi = targets.ARM
@@ -393,13 +422,15 @@ def read_moto(path, expected, samples):
 
 
 def measure(inventory, samples=0, moto=False, extensions=False, posix=False, moto_capture=None,
-            io=False, records=False):
+            io=False, records=False, special=False, traps=False):
     if platform.system() != 'Linux' or platform.machine() != 'x86_64':
         raise RuntimeError('NDK behavior requires a Linux x86-64 host with IA32 execution')
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     release = inventory['version'].split()[0]
     tools = sdk / 'ndk' / release / 'toolchains/llvm/prebuilt/linux-x86_64'
     abis = [*targets.HOST]
+    if traps and (moto or moto_capture):
+        raise ValueError('Floating-point trap delivery requires an x86 reference')
     if moto and moto_capture:
         raise ValueError('Choose one ARM reference')
     if moto or moto_capture:
@@ -410,7 +441,7 @@ def measure(inventory, samples=0, moto=False, extensions=False, posix=False, mot
               HERE / 'ndk_conversions.py', HERE / 'ndk_stdio.py', HERE / 'ndk_process.py',
               ROOT / 'tests/benchmarks/coverage/android_ndk.py', HERE / 'android-ndk.json']
 
-    probe = extra_program(extensions, posix, io, records)
+    probe = extra_program(extensions, posix, io, records, special, traps)
     if probe:
         dependencies = getattr(probe, 'INPUTS', probe.SUITES)
         inputs.extend(Path(module.__file__) for module in (probe, *dependencies))
@@ -418,6 +449,8 @@ def measure(inventory, samples=0, moto=False, extensions=False, posix=False, mot
 
     def fingerprint():
         hashes = {p.name: digest(p) for p in inputs}
+        for path in ('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'):
+            hashes[path] = digest(ROOT / path)
         hashes.update({str(p.relative_to(headers)): digest(p) for p in sorted(headers.rglob('*.h'))})
         for abi in abis:
             archives = {p.name: digest(p) for p in targets.archives(tools, abi)}

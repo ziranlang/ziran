@@ -1,0 +1,55 @@
+"""Check NDK probe selection and rejection of incomplete execution evidence."""
+
+import argparse
+from contextlib import redirect_stderr
+import io
+import json
+from itertools import combinations
+from pathlib import Path
+import unittest
+
+import ndk_behavior as behavior
+
+
+class NdkProbes(unittest.TestCase):
+    def setUp(self):
+        self.parser = argparse.ArgumentParser()
+        behavior.add_probes(self.parser)
+
+    def test_each_option_selects_exactly_one_program(self):
+        for name in [None, *behavior.PROBES]:
+            with self.subTest(name=name):
+                args = self.parser.parse_args(['--' + name] if name else [])
+                selected = behavior.extra_program(**behavior.probe_options(args))
+                self.assertEqual(selected.__name__ if selected else None, 'ndk_' + name if name else None)
+
+    def test_conflicting_options_are_rejected_before_execution(self):
+        for one, two in combinations(behavior.PROBES, 2):
+            with self.subTest(one=one, two=two), redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    self.parser.parse_args(['--' + one, '--' + two])
+                self.assertEqual(error.exception.code, 2)
+                with self.assertRaisesRegex(ValueError, 'Choose one'):
+                    behavior.extra_program(**{k: k in (one, two) for k in behavior.PROBES})
+
+    def test_traps_never_use_an_arm_capture(self):
+        pin = json.loads((behavior.HERE / 'android-ndk.json').read_text())
+        with self.assertRaisesRegex(ValueError, 'x86'):
+            behavior.record_moto(pin, Path(__file__), 9, traps=True)
+        with self.assertRaisesRegex(ValueError, 'x86'):
+            behavior.measure(pin, moto_capture=Path(__file__), traps=True)
+        with self.assertRaisesRegex(ValueError, 'x86'):
+            behavior.measure(pin, moto=True, traps=True)
+
+    def test_invalid_rows_never_count_as_evidence(self):
+        for name in ('records', 'special', 'traps'):
+            args = self.parser.parse_args(['--' + name])
+            probe = behavior.extra_program(**behavior.probe_options(args))
+            with self.subTest(name=name):
+                for text in ('', 'unrelated 1\n', next(iter(probe.groups())) + ' 2\n'):
+                    with self.assertRaises(ValueError):
+                        probe.parse(text)
+
+
+if __name__ == '__main__':
+    unittest.main()

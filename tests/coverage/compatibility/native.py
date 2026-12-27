@@ -146,20 +146,20 @@ if __name__ == "__main__":
     parser.add_argument("--refresh-pin", action="store_true")
     parser.add_argument("--inventory-only", action="store_true")
     parser.add_argument("--report", type=Path)
-    probes = parser.add_mutually_exclusive_group()
-    probes.add_argument('--records', action='store_true', help='Check DNS records and seeded generators')
-    probes.add_argument('--io', action='store_true', help='Compare streams, option parsing and descriptor settings')
-    probes.add_argument('--posix', action='store_true', help='Run the separate POSIX and libc probe')
-    probes.add_argument('--extensions', action='store_true', help='Run the Bionic extension probe separately')
+    from ndk_behavior import add_probes, probe_options
+    add_probes(parser)
     parser.add_argument('--moto', action='store_true', help='Also run the static ARMv7 reference on the shared Moto')
     parser.add_argument('--windows-samples', type=int, default=0,
                         help='Time this many validated launches of each Windows probe executor')
     parser.add_argument("--linux-guest", action="store_true", help="Run all x86 ABIs in a diskless KVM guest")
     parser.add_argument("--generate-linux-table", action="store_true")
     args = parser.parse_args()
-    if (args.moto or args.extensions or args.posix or args.io or args.records) and (
+    options = probe_options(args)
+    if args.traps and args.moto:
+        parser.error('--traps requires x86 references')
+    if (args.moto or any(options.values())) and (
             args.suite != 'android-ndk' or args.inventory_only or args.refresh_pin):
-        parser.error('--moto, --extensions, --posix, --io and --records require an Android NDK behavior run')
+        parser.error('Device and probe options require an Android NDK behavior run')
     if args.windows_samples and (args.windows_samples < 0 or args.suite != 'windows' or
                                  args.inventory_only or args.refresh_pin):
         parser.error('--windows-samples requires a Windows behavior run and a positive count')
@@ -179,8 +179,7 @@ if __name__ == "__main__":
         result = measure(result, guest=args.linux_guest)
     elif args.suite == 'android-ndk' and not args.inventory_only and not args.refresh_pin:
         from ndk_behavior import measure
-        result = measure(result, moto=args.moto, extensions=args.extensions, posix=args.posix,
-                         io=args.io, records=args.records)
+        result = measure(result, moto=args.moto, **options)
     elif args.suite == 'windows' and not args.inventory_only and not args.refresh_pin:
         from windows_behavior import measure
         result = measure(result, samples=args.windows_samples)

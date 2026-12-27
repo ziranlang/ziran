@@ -93,7 +93,7 @@ def collection_or_vector_sources(directory, probes, cases):
                  'Queue.QueueIterable', *(name for name, *_ in cases.MAPS))
         imports = [(cases.PACKAGE + name, 'collections.c') for name in names]
     elif cases is suite.queue_cases:
-        imports = [('com.badlogic.gdx.utils.Queue', 'collections.c'),
+        imports = [(cases.LONG, 'collections.c'), ('com.badlogic.gdx.utils.Queue', 'collections.c'),
                    ('com.badlogic.gdx.utils.Queue.QueueIterator', 'collections.c'),
                    ('com.badlogic.gdx.utils.Queue.QueueIterable', 'collections.c'),
                    ('com.badlogic.gdx.math.GridPoint2', 'geometry.c')]
@@ -189,7 +189,7 @@ WORKLOADS = {
     'sorted-list': ('sorted integer lists', suite.sorted_list_cases),
     'ranking': ('sorting and ranked selection', suite.ranking_cases),
     'iterators': ('collection iterators', suite.iterator_cases),
-    'queue': ('Queue', suite.queue_cases),
+    'queue': ('Queue and LongQueue', suite.queue_cases),
     'unicode': ('CharArray Unicode', suite.unicode_cases),
     'rectangle': ('Rectangle', suite.rectangle_cases),
     'matrix': ('3x3 matrices', suite.matrix_cases),

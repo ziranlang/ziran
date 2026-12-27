@@ -19,6 +19,9 @@ static void zx_module_init(void) {
   Value v_ArrayIterator = zx_import("ziran/gdx/collections", "ArrayIterator");
   zx_set(api, "ArrayIterator", v_ArrayIterator);
   zxv_export("ArrayIterator", v_ArrayIterator);
+  Value v_LongQueue = zx_import("ziran/gdx/collections", "LongQueue");
+  zx_set(api, "LongQueue", v_LongQueue);
+  zxv_export("LongQueue", v_LongQueue);
   Value v_ObjectIntMap = zx_import("ziran/gdx/collections", "ObjectIntMap");
   zx_set(api, "ObjectIntMap", v_ObjectIntMap);
   zxv_export("ObjectIntMap", v_ObjectIntMap);

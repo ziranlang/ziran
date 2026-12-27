@@ -1,5 +1,8 @@
 """Compare logical order after wrapping, resizing, removal and iterator reuse."""
 
+import re
+
+LONG = 'com.badlogic.gdx.utils.LongQueue'
 QUEUE = 'com.badlogic.gdx.utils.Queue'
 ITERATOR = QUEUE + '$QueueIterator'
 ITERABLE = QUEUE + '$QueueIterable'
@@ -81,6 +84,54 @@ def fixtures():
     yield ITERATOR, 'remove()', it + 'it.next(); it.next(); it.remove(); return it.next() + a.toString();'
     yield ITERATOR, 'remove()', it + 'try { it.remove(); return "bad"; } catch (Exception e) { return a.toString(); }'
 
+    for signature, body in long_fixtures():
+        yield LONG, signature, body
+
+
+def long_fixtures():
+    empty = 'var a = new LongQueue(); '
+    full = ('var a = new LongQueue(4); a.addLast(-4294967297L); a.addLast(4294967297L); '
+            'a.addLast(1L); a.addLast(0L); ')
+    wrapped = full + 'a.removeFirst(); a.removeFirst(); a.addLast(4294967297L); a.addLast(1L); '
+    grown = wrapped + 'a.addFirst(-9007199254740991L); a.addLast(9007199254740991L); '
+    yield '<init>()', empty + 'return a.size;'
+    for capacity in (-1, 0, 1, 7):
+        yield '<init>(int)', (f'try {{ var a = new LongQueue({capacity}); a.addLast(1L); return a.first(); }} '
+                              'catch (Exception e) { return "error"; }')
+    for state, size in ((empty, 0), (full, 4), (wrapped, 4), (grown, 6), (grown + 'a.clear(); ', 0)):
+        yield 'size', state + 'return a.size;'
+        for method in ('isEmpty', 'notEmpty', 'toString', 'hashCode'):
+            yield method + '()', state + f'return a.{method}();'
+        for sep in ('""', '"|"', '" and "'):
+            yield 'toString(java.lang.String)', state + f'return a.toString({sep});'
+        for method in ('addFirst', 'addLast'):
+            for value in (0, -1, 4294967297, -4294967297, 9007199254740991):
+                yield method + '(long)', state + f'a.{method}({value}L); return a.toString();'
+        for method in ('first', 'last', 'removeFirst', 'removeLast'):
+            yield method + '()', state + 'try { return a.' + method + '(); } catch (Exception e) { return "error"; }'
+            if size:
+                yield method + '()', state + f'a.{method}(); return a.toString();'
+        for method in ('get', 'removeIndex'):
+            for i in range(-1, size + 1):
+                yield method + '(int)', state + f'try {{ return a.{method}({i}); }} catch (Exception e) {{ return "error"; }}'
+                if method == 'removeIndex' and 0 <= i < size:
+                    yield 'removeIndex(int)', state + f'a.removeIndex({i}); a.addFirst(8L); a.addLast(-9L); return a.toString();'
+        for value in (-1, 0, 1, 4294967297, -4294967297, 9007199254740991):
+            yield 'indexOf(long)', state + f'return a.indexOf({value}L);'
+            yield 'removeValue(long)', state + f'return a.removeValue({value}L);'
+            yield 'removeValue(long)', state + f'a.removeValue({value}L); return a.toString();'
+        for additional in (-1, 0, 1, 8):
+            yield 'ensureCapacity(int)', state + f'a.ensureCapacity({additional}); a.addLast(9L); return a.toString();'
+        yield 'clear()', state + 'a.clear(); a.addFirst(42L); return a.toString();'
+        yield 'equals(java.lang.Object)', state + 'return a.equals(a);'
+        yield 'equals(java.lang.Object)', state + 'return a.equals(null);'
+        yield 'equals(java.lang.Object)', state + 'return a.equals(new Queue<String>());'
+    for sequence in ((1, 0, 4294967297, 1), (1, 0, 1, 1), (1, 4294967297, 0, 1), (1,)):
+        other = 'var b = new LongQueue(8); ' + ''.join(f'b.addLast({n}L); ' for n in sequence)
+        yield 'equals(java.lang.Object)', wrapped + other + 'return a.equals(b);'
+        yield 'hashCode()', wrapped + other + 'return a.hashCode() == b.hashCode();'
+    yield 'ensureCapacity(int)', 'var a = new LongQueue(0); a.ensureCapacity(1); a.addFirst(-7L); return a.first();'
+
 
 def cases():
     for i, (owner, signature, _) in enumerate(fixtures()):
@@ -92,6 +143,7 @@ def helpers(language):
         if language == 'java':
             yield f'static Object queueCase{i}() {{ {body} }}\n'
         else:
+            body = re.sub(r'(?<=\d)L\b', '', body)
             body = body.replace('<String>', '<string>').replace('var ', 'let ')
             body = body.replace('catch (Exception e)', 'catch (e)').replace('int i =', 'let i =')
             yield f'function queueCase{i}(): any {{ {body} }}\n'

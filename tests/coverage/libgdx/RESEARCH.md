@@ -384,3 +384,13 @@ out of the pool. Check signed extremes, insertion before and between nodes,
 replacements returning null, direct writes to node fields and cursor identity
 under both allocation policies. The Java inner iterator constructor and its
 explicit reset are outside the measured cases.
+
+## Primitive long queues
+
+The 1.14.2 [LongQueue](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/LongQueue.java)
+uses the same circular storage and logical index operations as `Queue`.
+Reuse the adapter's queue and the portable core's array moves, plus the
+`LongArray` exact input conversion and upper/lower word fold. The Apache-2.0
+reference adds each folded word times 31 to the hash, so reordering affects
+equality but leaves the hash unchanged. Check wrapped, full and resized queues,
+repeated keys, empty-state errors, exact large integers and numeric text.

@@ -50,4 +50,14 @@ assert ordered.size() == 2, "ordered.size()"
 assert nodes.next().value == "last", "nodes.next().value"
 ordered.clear()
 assert ordered.isEmpty() == True, "ordered.isEmpty()"
+deque = m.LongQueue(2)
+deque.addFirst(-9)
+deque.addLast(4)
+assert deque.removeFirst() == -9, "deque.removeFirst()"
+deque.addLast(7)
+deque.addFirst(3)
+assert deque.toString("|") == "3|4|7", "deque.toString(\"|\")"
+assert deque.removeValue(4) == True, "deque.removeValue(4)"
+assert deque.removeLast() == 7, "deque.removeLast()"
+assert deque.first() == 3, "deque.first()"
 print("PASS gdx/collections -> modules/gdx/collections.c")

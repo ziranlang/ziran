@@ -28,6 +28,7 @@ class InventoryTests(unittest.TestCase):
             suite.core_inventory([changed, *self.rows[1:]])
 
     def test_exact_text_and_long_comparisons(self):
+        self.assertFalse(suite.probe_equal(suite.queue_cases.LONG, '4294967298', '4294967299', 'first()'))
         owner = 'com.badlogic.gdx.utils.LongArray'
         self.assertFalse(suite.probe_equal(owner, '9007199254740991', '9007199254740990', 'get(int)'))
         self.assertTrue(suite.probe_equal(owner, '4294967299', '4.294967299E9', 'get(int)'))

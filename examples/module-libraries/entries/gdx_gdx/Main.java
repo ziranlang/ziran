@@ -20,7 +20,8 @@ public class Main {
         };
         var limited = Library.Vector2(0, 4);
         if (!(Values.equal(Values.equal(limited.limit(2), limited), true))) {
-            throw new RuntimeException("equal(limited.limit(2), limited)");
+            throw new RuntimeException(("equal(limited.limit(2), limite"
+                + "d)"));
         };
         if (!(Values.equal(limited.y, 2))) {
             throw new RuntimeException("limited.y");
@@ -33,11 +34,15 @@ public class Main {
             throw new RuntimeException("limited.y");
         };
         if (!(Values.equal(limited.isPerpendicular(Library.Vector2(0, 3)), true))) {
-            throw new RuntimeException(
-                "limited.isPerpendicular(construct(Library.Vector2, 0, 3))");
+            throw new RuntimeException(("limited.isPerpendicular(constr"
+                + "uct(Library.Vector2, 0, 3))"));
         };
         if (!(Values.equal(limited.epsilonEquals(2, 0), true))) {
             throw new RuntimeException("limited.epsilonEquals(2, 0)");
+        };
+        limited.fromString("(2.5,-4)");
+        if (!(Values.equal(limited.toString(), "(2.5,-4.0)"))) {
+            throw new RuntimeException("limited.toString()");
         };
         rectangle.merge(-2, 12);
         if (!(Values.equal(rectangle.x, -2))) {
@@ -48,7 +53,8 @@ public class Main {
         };
         var out = Library.Vector2();
         if (!(Values.equal(Values.equal(rectangle.getSize(out), out), true))) {
-            throw new RuntimeException("equal(rectangle.getSize(out), out)");
+            throw new RuntimeException(("equal(rectangle.getSize(out), "
+                + "out)"));
         };
         if (!(Values.equal(out.x, 9))) {
             throw new RuntimeException("out.x");
@@ -56,6 +62,7 @@ public class Main {
         if (!(Values.equal(out.y, 10))) {
             throw new RuntimeException("out.y");
         };
-        System.out.println("PASS gdx/gdx -> modules/gdx/gdx.c");
+        System.out.println(("PASS gdx/gdx -> modules/gdx/gd"
+            + "x.c"));
     }
 }

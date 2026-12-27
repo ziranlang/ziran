@@ -233,3 +233,13 @@ transforms. `toNormalMatrix()` clears translation even if the inverse fails.
 The string probes compare individual rows to keep the line-oriented harness
 unambiguous. `Matrix4` alone adds a final newline. The pinned `Affine2` prints
 `[0.0|0.0|0.1]` as its last row, independently of its mathematical action.
+
+## Vector directions and text
+
+`Vector3.rotate` takes the angle first for scalar arguments and the axis first
+for vector arguments. Both paths use the same axis-angle rotation as `Matrix4`.
+Spherical coordinates use the indexed sine approximation in `MathUtils`.
+The interpolation probes include antipodal inputs, zero length and extrapolation.
+`Vector2` and `Vector3` parse all coordinates before mutating the receiver.
+The reference tests cover decimal and hexadecimal exponents, Java suffixes,
+signed zero, special values and malformed final coordinates.

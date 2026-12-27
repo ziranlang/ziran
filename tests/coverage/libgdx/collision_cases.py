@@ -15,6 +15,10 @@ BOX_EXPR = 'new BoundingBox(new Vector3(3,-1,8),new Vector3(-5,7,2))'
 
 
 def fixtures():
+    yield RAY, 'toString()', f'return new Ray({A},{B}).toString();'
+    yield BOX, 'toString()', f'return {BOX_EXPR}.toString();'
+    yield BOX, 'toString()', 'return new BoundingBox().inf().toString();'
+    yield PLANE, 'toString()', f'return new Plane({B},-2.5f).toString();'
     for radius in ('0', '1', '-2', '0.25f', '123.5f', '-0.0f'):
         start = f'var c = {A}; var s = new Sphere(c,{radius}); '
         yield SPHERE, f'<init>({V},float)', start + 'c.setZero(); return s.center.y;'

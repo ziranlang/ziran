@@ -68,5 +68,20 @@ export function main() {
   if (!((origin as any).z == 15)) {
     throw new Error("origin.z");
   }
+  (origin as any).fromString("(1.25,-2,3)");
+  if (!((origin as any).toString() == "(1.25,-2.0,3.0)")) {
+    throw new Error("origin.toString()");
+  }
+  (origin as any).setFromSpherical(0, 0);
+  if (!((origin as any).z == 1)) {
+    throw new Error("origin.z");
+  }
+  (origin as any).slerp(new m.Vector3(0, 0, -1), 0.5);
+  if (!((origin as any).isZero() == true)) {
+    throw new Error("origin.isZero()");
+  }
+  if (!((ray as any).toString() == "ray [(1.0,2.0,3.0):(0.0,0.6,0.8)]")) {
+    throw new Error("ray.toString()");
+  }
   print("PASS gdx/vector3 -> modules/gdx/vector3.c");
 }

@@ -2294,6 +2294,7 @@ int main(void) {
   header_mesh();
   header_textures();
   header_layouts();
+  header_patches();
   CloseWindow();
   printf("CloseWindow %d\n", IsWindowReady());
   header_flags();

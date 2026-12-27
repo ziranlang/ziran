@@ -715,3 +715,57 @@ static void header_flags(void) {
   HEADER(FLAG_MSAA_4X_HINT, config_flag(FLAG_MSAA_4X_HINT));
   HEADER(FLAG_INTERLACED_HINT, config_flag(FLAG_INTERLACED_HINT));
 }
+
+// Read the actual rendered patch. Weight colors by position to distinguish an
+// incorrectly stretched edge from an equally sized region on the opposite edge.
+static int patch_sample(RenderTexture buffer, Texture texture, NPatchInfo patch) {
+  BeginTextureMode(buffer);
+  ClearBackground(BLANK);
+  DrawTextureNPatch(texture, patch, (Rectangle){0, 0, 16, 14}, (Vector2){0}, 0, WHITE);
+  EndTextureMode();
+  Image image = LoadImageFromTexture(buffer.texture);
+  int sum = 0;
+  for (int y = 0; y < image.height; y++) {
+    for (int x = 0; x < image.width; x++) {
+      Color c = GetImageColor(image, x, y);
+      sum += (x + 1) * c.r + (y + 1) * c.b + c.a;
+    }
+  }
+  UnloadImage(image);
+  return sum;
+}
+
+static int patch_layout(RenderTexture buffer, Texture texture, NPatchLayout layout) {
+  NPatchInfo patch = {{0, 0, 8, 8}, 2, 2, 2, 2, layout};
+  return patch_sample(buffer, texture, patch);
+}
+
+static void header_patches(void) {
+  Image grid = GenImageChecked(8, 8, 2, 2, RED, BLUE);
+  Texture texture = LoadTextureFromImage(grid);
+  RenderTexture buffer = LoadRenderTexture(16, 14);
+  NPatchInfo patch = {{0, 0, 8, 8}, 2, 2, 2, 2, NPATCH_NINE_PATCH};
+  HEADER(NPatchInfo, patch_sample(buffer, texture, patch));
+  patch.source.x = 2;
+  patch.source.width = 6;
+  HEADER(NPatchInfo.source, patch_sample(buffer, texture, patch));
+  patch.left = 1;
+  HEADER(NPatchInfo.left, patch_sample(buffer, texture, patch));
+  patch.top = 1;
+  HEADER(NPatchInfo.top, patch_sample(buffer, texture, patch));
+  patch.right = 1;
+  HEADER(NPatchInfo.right, patch_sample(buffer, texture, patch));
+  patch.bottom = 1;
+  HEADER(NPatchInfo.bottom, patch_sample(buffer, texture, patch));
+  patch.layout = NPATCH_THREE_PATCH_VERTICAL;
+  HEADER(NPatchInfo.layout, patch_sample(buffer, texture, patch));
+  HEADER(NPatchLayout, patch_layout(buffer, texture, (NPatchLayout)patch.layout));
+  HEADER(NPATCH_NINE_PATCH, patch_layout(buffer, texture, NPATCH_NINE_PATCH));
+  HEADER(NPATCH_THREE_PATCH_HORIZONTAL,
+         patch_layout(buffer, texture, NPATCH_THREE_PATCH_HORIZONTAL));
+  HEADER(NPATCH_THREE_PATCH_VERTICAL,
+         patch_layout(buffer, texture, NPATCH_THREE_PATCH_VERTICAL));
+  UnloadRenderTexture(buffer);
+  UnloadTexture(texture);
+  UnloadImage(grid);
+}

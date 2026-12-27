@@ -505,6 +505,20 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_frame(double time, int unchanged, int hidden,
   return ok;
 }
 
+static void release_pointer(int kind, int x, int y, int type) {
+  /* A mouse stays over the page after release. A consumed click can replace
+   * its target, so allow hover on the new hit path even without another move.
+   * Touch releases still clear their hover in the shared pointer code. */
+  if (type == 0 && kind != 3) {
+    zx_ui.pointer.moved = 1;
+  }
+  if (kind == 8) {
+    zx_ui_pointer_tap(x, y);
+  } else {
+    zx_ui_pointer_up(x, y, kind == 3);
+  }
+}
+
 static ZxValue pointer(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
   (void)r;
   (void)self;
@@ -517,8 +531,8 @@ static ZxValue pointer(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t c
   }
   if (kind == 1) {
     zx_ui_pointer_move(x, y);
-  } else if (kind == 2 || kind == 3) {
-    zx_ui_pointer_up(x, y, kind == 3);
+  } else if (kind == 2 || kind == 3 || kind == 8) {
+    release_pointer(kind, x, y, type);
   } else if (kind == 4) {
     zx_ui_pointer_leave();
   } else if (kind == 5) {
@@ -527,8 +541,6 @@ static ZxValue pointer(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t c
     zx_ui_middle_press(x, y);
   } else if (kind == 7) {
     zx_ui_middle_release(x, y);
-  } else if (kind == 8) {
-    zx_ui_pointer_tap(x, y);
   } else if (kind == 9) {
     zx_ui_secondary_release(x, y);
   }

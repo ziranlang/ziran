@@ -65,6 +65,9 @@ const selectable = new Set(["text", "search", "url", "tel", "password", ""]);
 
 const style = `[data-ziran-semantics]{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}
 [data-ziran-node],[data-ziran-node] *{all:unset;position:absolute;display:block;box-sizing:border-box;white-space:pre;touch-action:none;opacity:0;z-index:1}
+/* Let the surface receive motion across disabled native controls. ZX still
+   hit-tests the disabled node and chooses the cursor at these coordinates. */
+[data-ziran-node]:disabled,[data-ziran-node]:disabled *{pointer-events:none}
 [data-ziran-node] input,[data-ziran-node] textarea{font-size:16px}`;
 
 interface Entry {

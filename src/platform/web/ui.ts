@@ -582,6 +582,16 @@ export function mountScene(
     ],
     [
       surface,
+      "pointerenter",
+      (event: PointerEvent) => {
+        if (!press && event.pointerType === "mouse") {
+          const [x, y] = point(event);
+          input(() => pointerCall(1, x, y, 0, event));
+        }
+      }
+    ],
+    [
+      surface,
       "pointermove",
       (event: PointerEvent) => {
         const [x, y] = point(event);

@@ -11,13 +11,17 @@ trap 'unlink "$paths"' EXIT
 python3 -B tests/compiler/kotlin_compose/reference.py "$paths"
 python3 -B tests/compiler/kotlin_compose/activity_reference.py "$paths"
 python3 -B tests/compiler/kotlin_compose/uri_reference.py "$paths"
+python3 -B tests/compiler/kotlin_compose/heart_reference.py "$paths"
 ```
 
 `ActivityContracts.kt` and `Permissions.kt` check six AndroidX contracts, including
 how the alarm picker passes a default or saved tone and reads the selected URI.
 `UriAccess.kt` checks persisted grants, document trees, backup stream modes and the
-restore picker's initial folder. These checks inspect Kotlin/JVM bytecode and
-compiler errors. Opening the picker and persisting access require device tests.
+restore picker's initial folder. The same command runs `DiaryStreams.kt` on the
+JVM with Unicode text, blank rows, mixed line endings and an invalid header.
+`HeartLaunch.kt` checks the Bluetooth enable callback and permission rechecks
+in JVM bytecode. Opening the picker, retaining access and connecting a heart
+monitor still require device tests.
 
 `State.kt` exercises a nested composable call, keyed and unkeyed `remember`,
 delegated integer state, explicit state access and mutation inside a callback.

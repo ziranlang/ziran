@@ -46,7 +46,7 @@ class NdkProbes(unittest.TestCase):
             behavior.measure(pin, moto=True, traps=True)
 
     def test_invalid_rows_never_count_as_evidence(self):
-        for name in ('records', 'special', 'traps', 'objects'):
+        for name in ('records', 'special', 'traps', 'objects', 'signals'):
             args = self.parser.parse_args(['--' + name])
             probe = behavior.extra_program(**behavior.probe_options(args))
             with self.subTest(name=name):

@@ -335,6 +335,7 @@ PROBES = {
     'special': 'Check Bessel functions, locale, signals and DNS presentation',
     'traps': 'Check explicit floating-point exceptions on x86 only',
     'objects': 'Check spawn file actions, catalogs, iconv and saved random state',
+    'signals': 'Check Bionic signal delivery, pending masks and jump restoration',
 }
 
 

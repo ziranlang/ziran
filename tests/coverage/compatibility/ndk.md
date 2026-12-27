@@ -273,3 +273,21 @@ offsets, positioned and vector I/O, timestamps, error codes and cleanup. Each
 invalid bounds, mode or creation call runs separately and must match the
 reference abort control. These reference checks produce no coverage entries
 or benchmark samples. ARMv7 and executor measurements require separate runs.
+
+## Signal masks and nonlocal jumps
+
+Run `npm run coverage:android-ndk -- --signals` for the behavior checks and
+`python3 tests/benchmarks/coverage/android_ndk.py --signals --report site/assets/android-ndk-signals.json`
+for the timed capture. Use the same `--signals` program with a separate
+`--record-moto` file and pass that file to `--use-moto` for ARMv7.
+
+The checks compare saved and pending masks, reserved bits, coalesced standard
+signals, queued real-time signals, handler masks and recursive delivery. They
+also check which nonlocal jumps restore a saved mask, including a jump from a
+handler. Delivery is synchronous within one image. These checks do not cover
+external signals, host threads or default process termination.
+
+Run `python3 tests/coverage/compatibility/ndk_jump_invalid.py` separately to
+check normal returns and rejection of invalid `sigsetjmp` flags at the save
+site on both x86 references, ZX and native. This adds no timing samples or
+inventory entries.

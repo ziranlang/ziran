@@ -2280,6 +2280,8 @@ int main(void) {
   SetTargetFPS(0);
   header_inputs();
   header_formats();
+  header_cameras();
+  header_stereo();
   CloseWindow();
   printf("CloseWindow %d\n", IsWindowReady());
   return 0;

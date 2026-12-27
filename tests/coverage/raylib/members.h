@@ -340,3 +340,137 @@ static void header_formats(void) {
   UnloadTexture(texture);
   UnloadImage(stamp);
 }
+
+static void header_cameras(void) {
+  Camera3D camera = {{3, 4, 7}, {1, 0, 0}, {0, 1, 0}, 52, CAMERA_PERSPECTIVE};
+  Matrix view = GetCameraMatrix(camera);
+  HEADER(Matrix, scaled(view.m0 * view.m5 - view.m1 * view.m4));
+  HEADER(Matrix.m0, scaled(view.m0));
+  HEADER(Matrix.m1, scaled(view.m1));
+  HEADER(Matrix.m2, scaled(view.m2));
+  HEADER(Matrix.m3, scaled(view.m3));
+  HEADER(Matrix.m4, scaled(view.m4));
+  HEADER(Matrix.m5, scaled(view.m5));
+  HEADER(Matrix.m6, scaled(view.m6));
+  HEADER(Matrix.m7, scaled(view.m7));
+  HEADER(Matrix.m8, scaled(view.m8));
+  HEADER(Matrix.m9, scaled(view.m9));
+  HEADER(Matrix.m10, scaled(view.m10));
+  HEADER(Matrix.m11, scaled(view.m11));
+  HEADER(Matrix.m12, scaled(view.m12));
+  HEADER(Matrix.m13, scaled(view.m13));
+  HEADER(Matrix.m14, scaled(view.m14));
+  HEADER(Matrix.m15, scaled(view.m15));
+  Vector2 center = GetWorldToScreenEx(camera.target, camera, 130, 90);
+  HEADER(Camera3D, scaled(center.x + center.y));
+  HEADER(Camera3D.target, scaled(center.x));
+  Ray pick = GetScreenToWorldRayEx(center, camera, 130, 90);
+  HEADER(Camera3D.position, scaled(pick.position.z - camera.position.z));
+  HEADER(Camera3D.up, scaled(GetWorldToScreenEx(camera.up, camera, 130, 90).y));
+  camera.fovy += 11;
+  HEADER(Camera3D.fovy,
+         scaled(GetWorldToScreenEx((Vector3){2, 1, 3}, camera, 130, 90).x));
+  CameraProjection projection = CAMERA_ORTHOGRAPHIC;
+  camera.projection = projection;
+  HEADER(CameraProjection,
+         scaled(GetScreenToWorldRayEx((Vector2){25, 50}, camera, 130, 90).position.x));
+  HEADER(Camera3D.projection, scaled(GetWorldToScreenEx(camera.up, camera, 130, 90).x));
+  camera.projection = CAMERA_PERSPECTIVE;
+  HEADER(CAMERA_PERSPECTIVE,
+         scaled(GetScreenToWorldRayEx((Vector2){23, 11}, camera, 130, 90).direction.y));
+  camera.projection = CAMERA_ORTHOGRAPHIC;
+  HEADER(CAMERA_ORTHOGRAPHIC,
+         scaled(GetScreenToWorldRayEx((Vector2){23, 11}, camera, 130, 90).direction.y));
+  Camera2D flat = {{20, 8}, {3, 9}, 30, 1.5f};
+  Vector2 point = GetWorldToScreen2D((Vector2){8, 10}, flat);
+  HEADER(Camera2D, scaled(GetScreenToWorld2D(point, flat).y));
+  HEADER(Camera2D.offset, scaled(GetScreenToWorld2D(flat.offset, flat).x));
+  HEADER(Camera2D.target, scaled(GetWorldToScreen2D(flat.target, flat).y));
+  flat.rotation += 15;
+  HEADER(Camera2D.rotation, scaled(GetCameraMatrix2D(flat).m1));
+  flat.zoom *= 2;
+  HEADER(Camera2D.zoom, scaled(GetCameraMatrix2D(flat).m5));
+  HEADER(Vector2, scaled(point.x + point.y));
+  HEADER(Vector2.x, scaled(point.x));
+  HEADER(Vector2.y, scaled(point.y));
+  Vector3 direction = pick.direction;
+  HEADER(Vector3, scaled(direction.x + direction.y + direction.z));
+  HEADER(Vector3.x, scaled(direction.x));
+  HEADER(Vector3.y, scaled(direction.y));
+  HEADER(Vector3.z, scaled(direction.z));
+  BoundingBox box = {{-2, -3, -1}, {2, 3, 2}};
+  RayCollision hit = GetRayCollisionBox(pick, box);
+  HEADER(BoundingBox, CheckCollisionBoxSphere(box, camera.target, 0.5f));
+  HEADER(BoundingBox.min, CheckCollisionBoxSphere(box, box.min, 1));
+  HEADER(BoundingBox.max, scaled(GetWorldToScreenEx(box.max, camera, 130, 90).x));
+  HEADER(Ray, GetRayCollisionSphere(pick, camera.target, 1).hit);
+  HEADER(Ray.position, scaled(pick.position.x));
+  HEADER(Ray.direction, scaled(pick.direction.z));
+  HEADER(RayCollision, CheckCollisionBoxSphere(box, hit.point, 0.5f));
+  HEADER(RayCollision.hit, hit.hit);
+  HEADER(RayCollision.distance, scaled(hit.distance));
+  HEADER(RayCollision.point, scaled(hit.point.z));
+  HEADER(RayCollision.normal, scaled(hit.normal.z));
+  bool collided = CheckCollisionBoxes(box, box);
+  HEADER(bool, collided);
+  HEADER(true, collided == true);
+  HEADER(false, CheckCollisionBoxSphere(box, pick.position, 0.25f) == false);
+  Rectangle overlap =
+      GetCollisionRec((Rectangle){5, 3, 9, 12}, (Rectangle){7, 8, 11, 6});
+  HEADER(Rectangle, CheckCollisionPointRec((Vector2){10, 11}, overlap));
+  HEADER(Rectangle.x, scaled(overlap.x));
+  HEADER(Rectangle.y, scaled(overlap.y));
+  HEADER(Rectangle.width, scaled(overlap.width));
+  HEADER(Rectangle.height, scaled(overlap.height));
+  Color color = GetColor(0x21549ace);
+  Vector4 normalized = ColorNormalize(color);
+  HEADER(Vector4, ColorToInt(ColorFromNormalized(normalized)));
+  HEADER(Vector4.x, scaled(normalized.x));
+  HEADER(Vector4.y, scaled(normalized.y));
+  HEADER(Vector4.z, scaled(normalized.z));
+  HEADER(Vector4.w, scaled(normalized.w));
+  HEADER(Color, ColorToInt(color));
+  HEADER(Color.r, color.r);
+  HEADER(Color.g, color.g);
+  HEADER(Color.b, color.b);
+  HEADER(Color.a, color.a);
+}
+
+static void header_stereo(void) {
+  VrDeviceInfo headset = {2160,        1200,   0.133f, 0.074f,
+                          0.041f,      0.064f, 0.065f, {1, 0.22f, 0.24f, 0},
+                          {1, 0, 1, 0}};
+  VrStereoConfig stereo = LoadVrStereoConfig(headset);
+  HEADER(VrStereoConfig, scaled(stereo.projection[0].m14));
+  HEADER(VrStereoConfig.projection, scaled(stereo.projection[1].m8));
+  HEADER(VrStereoConfig.viewOffset, scaled(stereo.viewOffset[1].m12));
+  HEADER(VrStereoConfig.leftLensCenter, scaled(stereo.leftLensCenter[0]));
+  HEADER(VrStereoConfig.rightLensCenter, scaled(stereo.rightLensCenter[0]));
+  HEADER(VrStereoConfig.leftScreenCenter, scaled(stereo.leftScreenCenter[0]));
+  HEADER(VrStereoConfig.rightScreenCenter, scaled(stereo.rightScreenCenter[0]));
+  HEADER(VrStereoConfig.scale, scaled(stereo.scale[1]));
+  HEADER(VrStereoConfig.scaleIn, scaled(stereo.scaleIn[1]));
+  HEADER(VrDeviceInfo, scaled(LoadVrStereoConfig(headset).projection[0].m0));
+  headset.hResolution += 80;
+  HEADER(VrDeviceInfo.hResolution, scaled(LoadVrStereoConfig(headset).scaleIn[1]));
+  headset.vResolution -= 90;
+  HEADER(VrDeviceInfo.vResolution, scaled(LoadVrStereoConfig(headset).scale[1]));
+  headset.hScreenSize *= 1.1f;
+  HEADER(VrDeviceInfo.hScreenSize,
+         scaled(LoadVrStereoConfig(headset).leftLensCenter[0]));
+  headset.vScreenSize *= 1.2f;
+  HEADER(VrDeviceInfo.vScreenSize,
+         scaled(LoadVrStereoConfig(headset).projection[0].m5));
+  headset.eyeToScreenDistance *= 1.3f;
+  HEADER(VrDeviceInfo.eyeToScreenDistance,
+         scaled(LoadVrStereoConfig(headset).projection[0].m5));
+  headset.lensSeparationDistance *= 0.95f;
+  HEADER(VrDeviceInfo.lensSeparationDistance,
+         scaled(LoadVrStereoConfig(headset).rightLensCenter[0]));
+  headset.interpupillaryDistance *= 1.5f;
+  HEADER(VrDeviceInfo.interpupillaryDistance,
+         scaled(LoadVrStereoConfig(headset).viewOffset[0].m12));
+  headset.lensDistortionValues[2] *= 1.4f;
+  HEADER(VrDeviceInfo.lensDistortionValues,
+         scaled(LoadVrStereoConfig(headset).scale[0]));
+}

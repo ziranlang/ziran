@@ -1,0 +1,42 @@
+{
+  "command_id": "e93a23f607fddf523322807c0ca691ec8295",
+  "baseline": "../omega-20261226/love-android.json",
+  "baseline_sha256": "c54259b9a1aa4ad709ed215fae8fc904b8ffa3da1ff2ff894f89f0e65c635f99",
+  "report_sha256": "6804cbf922618485ac098b607113ae85513ec60e3af2e238e189004045023a69",
+  "before": {
+    "utc": "2026-12-27T07:58:26.506235+00:00",
+    "host": "omega",
+    "load": [
+      8.09814453125,
+      8.208984375,
+      8.771484375
+    ],
+    "revisions": {
+      ".": "3c168e00f2ea838df05b0c76d5e17dc5fa931ecc",
+      "src/compiler": "4a451d0add3d424742e3d3d77429a27a0aa9c342",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "a7985d13f48c60a428f412b62e9bbbc4d06e228a"
+    },
+    "source_files": 2696,
+    "sources_sha256": "89db0ca43ee633f07172a2f74c1ccf14b3e51aee6bfb2efc57ef9e54671f985c"
+  },
+  "after": {
+    "utc": "2026-12-27T07:59:42.385250+00:00",
+    "host": "omega",
+    "load": [
+      6.97119140625,
+      7.8583984375,
+      8.60498046875
+    ],
+    "revisions": {
+      ".": "3c168e00f2ea838df05b0c76d5e17dc5fa931ecc",
+      "src/compiler": "4a451d0add3d424742e3d3d77429a27a0aa9c342",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "a7985d13f48c60a428f412b62e9bbbc4d06e228a"
+    },
+    "source_files": 2696,
+    "sources_sha256": "89db0ca43ee633f07172a2f74c1ccf14b3e51aee6bfb2efc57ef9e54671f985c"
+  },
+  "changed": [],
+  "environment_changes": {}
+}

@@ -63,6 +63,18 @@ export function providers() {
     renderer.info.render.calls,
     renderer.info.render.triangles
   ];
+  const frame = renderer.info.render.frame;
+  scene.children[0].visible = false;
+  renderer.render(scene, camera);
+  const hidden = [renderer.info.render.calls, renderer.info.render.triangles];
+  scene.children[0].visible = true;
+  renderer.render(scene, camera);
+  result["WebGLRenderer.instance.render"] = [
+    hidden,
+    renderer.info.render.calls,
+    renderer.info.render.triangles,
+    renderer.info.render.frame - frame
+  ];
   const pixels: number[] = [];
   for (let i = 0; i < 64 * 32; i++) {
     pixels.push(0.25);
@@ -103,8 +115,72 @@ export function providers() {
     observed,
     blurred > 0.125 && blurred < 0.5
   ];
+  const block = new THREE.Uint16BufferAttribute(
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4],
+    4
+  ).array;
+  const regions: number[][] = [];
+  for (let i = 0; i < 2; i++) {
+    renderer.readRenderTargetPixels(target, 24, 8 + 16 * i, 2, 2, block);
+    const region: number[] = [];
+    for (let j = 0; j < block.length; j++) {
+      region.push(block[j]);
+    }
+    regions.push(region);
+  }
+  result["WebGLRenderer.instance.readRenderTargetPixels"] = regions;
   target.dispose();
   pmrem.dispose();
+  // r180 sets this flag in the constructor, but @types/three omits it.
+  result["WebGLRenderer.instance.isWebGLRenderer"] = (
+    renderer as THREE.WebGLRenderer & { readonly isWebGLRenderer: boolean }
+  ).isWebGLRenderer;
+  result["WebGLRenderer.prototype.coordinateSystem"] = [
+    renderer.coordinateSystem,
+    renderer.coordinateSystem === THREE.WebGLCoordinateSystem
+  ];
+  renderer.setSize(101, 77, true);
+  result["WebGLRenderer.instance.setSize"] = [
+    canvas.width,
+    canvas.height,
+    canvas.style.width,
+    canvas.style.height
+  ];
+  const firstRatio = renderer.getPixelRatio();
+  renderer.setPixelRatio(1.25);
+  result["WebGLRenderer.instance.setPixelRatio"] = [
+    canvas.width,
+    canvas.height,
+    canvas.style.width,
+    canvas.style.height
+  ];
+  const secondRatio = renderer.getPixelRatio();
+  renderer.setDrawingBufferSize(43, 27, 1.75);
+  result["WebGLRenderer.instance.getPixelRatio"] = [
+    firstRatio,
+    secondRatio,
+    renderer.getPixelRatio()
+  ];
+  result["WebGLRenderer.instance.setDrawingBufferSize"] = [
+    canvas.width,
+    canvas.height,
+    canvas.style.width,
+    canvas.style.height
+  ];
+  result["WebGLRenderer.instance.getSize"] = [
+    renderer.getSize(size) === size,
+    size.toArray()
+  ];
+  canvas.width = 99;
+  result["WebGLRenderer.instance.domElement"] = [
+    renderer.domElement === canvas,
+    renderer.domElement.width,
+    renderer.domElement.height
+  ];
+  result["WebGLRenderer.instance.getDrawingBufferSize"] = [
+    renderer.getDrawingBufferSize(size) === size,
+    size.toArray()
+  ];
   renderer.dispose();
   const chunk = THREE.ShaderChunk;
   result.ShaderChunk = [

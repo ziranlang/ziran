@@ -317,17 +317,23 @@ def vector3_cases():
         yield 'Vector3', 'epsilonEquals(float,float,float,float)', f'{v}.epsilonEquals({x}f,3,6,0.2f)'
 
 
-def lines(*command):
-    return subprocess.check_output(command, cwd=ROOT, text=True, timeout=300).splitlines()
+def lines(*command, timeout=300):
+    return subprocess.check_output(command, cwd=ROOT, text=True, timeout=timeout).splitlines()
 
 
 def ts_expression(expression):
     return re.sub(r'\((?:byte|short|float|int|char)\)', '', re.sub(r'(?<=[0-9])[fL]\b', '', expression))
 
 
+def build_client(source, image):
+    # The aggregate Java client contains more than 20,000 probe methods.
+    # Keep the execution limit separate from the cost of compiling that source.
+    lines(ROOT / 'ziran', 'build', source, '-o', image, timeout=900)
+
+
 def client_image(directory, source):
     image = directory / (source.stem + '.zx')
-    lines(ROOT / 'ziran', 'build', source, '-o', image)
+    build_client(source, image)
     return image
 
 

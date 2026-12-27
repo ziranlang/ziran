@@ -329,7 +329,7 @@ def measure(directory, workload, rounds):
     for source, frontend in [(java, 'java-zx'), (ts, 'typescript-zx')]:
         image = directory / (frontend + '.zx')
         start = perf_counter_ns()
-        suite.lines(ROOT / 'ziran', 'build', source, '-o', image)
+        suite.build_client(source, image)
         images[frontend] = dict(build_ns=perf_counter_ns() - start, bytes=image.stat().st_size,
                                 sha256=digest(image))
         commands[frontend] = [ROOT / 'build/ziran-run', image]

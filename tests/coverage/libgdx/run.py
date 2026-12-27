@@ -65,6 +65,7 @@ import surface_cases
 import bundle_cases
 import mesh_cases
 import tree_cases
+import instance_cases
 import json_cases
 import particle_cases
 import widget_cases
@@ -262,6 +263,7 @@ def cases():
     yield from bundle_cases.cases()
     yield from mesh_cases.cases()
     yield from tree_cases.cases()
+    yield from instance_cases.cases()
     yield from json_cases.cases()
     yield from particle_cases.cases()
     yield from widget_cases.cases()
@@ -537,8 +539,8 @@ def client_helpers(language):
               arrays_cases, geometry_cases, polygon_cases, contracts_cases, collections_cases,
               array_extra_cases, color_cases, records_cases, scene_cases, action_cases, layout_cases,
               asset_cases, light_cases, listener_cases, xml_cases, dispatch_cases, input_cases, material_cases,
-              surface_cases, bundle_cases, mesh_cases,
-              tree_cases, json_cases, particle_cases, widget_cases, object_array_cases)
+              surface_cases, bundle_cases, mesh_cases, tree_cases, instance_cases,
+              json_cases, particle_cases, widget_cases, object_array_cases)
     for group in groups:
         source = group.helpers(language)
         yield source if isinstance(source, str) else ''.join(source)
@@ -574,6 +576,7 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name in (bundle_cases.SET, bundle_cases.MAT, bundle_cases.ENV, bundle_cases.BASE))
     imports += ''.join(f'import {name};\n' for name, entry in mesh_cases.IMPORTS if entry == 'records.c' and name not in (bundle_cases.MAT, bundle_cases.ENV))
     imports += ''.join(f'import {name};\n' for name in (tree_cases.NODE, tree_cases.MODEL, tree_cases.DISP))
+    imports += f'import {instance_cases.OWNER};\n'
     # Keep the reference's main method below the JVM bytecode limit.
     batches = range(0, len(probes), 200)
     with upstream.open('w') as java:
@@ -615,6 +618,7 @@ def client_sources(directory, probes):
                       + f'import {{ Attributes, Material, Environment, BaseLight }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ MeshPart, NodeAnimation, NodeKeyframe, Animation, NodePart, Renderable, VertexInfo }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Node, Model, Disposable }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ ModelInstance }} from "{ROOT}/modules/gdx/records.c";\n'
                       + ''.join(client_helpers('typescript'))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client

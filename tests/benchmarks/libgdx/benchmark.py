@@ -44,7 +44,8 @@ def collection_or_vector_sources(directory, probes, cases):
             imports.extend((cases.PACKAGE + name, 'collections.c') for name, *_ in cases.MAPS)
             imports.extend((cases.PACKAGE + name, 'arrays.c') for name in ('IntArray', 'FloatArray', 'LongArray'))
     elif cases in (suite.scene_cases, suite.listener_cases, suite.xml_cases, suite.dispatch_cases, suite.input_cases,
-                   suite.material_cases, suite.surface_cases, suite.bundle_cases, suite.mesh_cases, suite.tree_cases, suite.json_cases, suite.action_cases,
+                   suite.material_cases, suite.surface_cases, suite.bundle_cases, suite.mesh_cases, suite.tree_cases,
+                   suite.instance_cases, suite.json_cases, suite.action_cases,
                    suite.layout_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
         imports = cases.IMPORTS
     elif cases is suite.records_cases:
@@ -219,6 +220,7 @@ WORKLOADS = {
     'attribute-sets': ('Sorted attributes, material copies and environment lights', suite.bundle_cases),
     'mesh-parts': ('Vertex interpolation, mesh parts, renderables and keyframes', suite.mesh_cases),
     'model-nodes': ('Model hierarchy, transforms, bones and lifecycle', suite.tree_cases),
+    'model-instances': ('Model instance selection, animation and material ownership', suite.instance_cases),
     'json-values': ('JSON values, trees and iterators', suite.json_cases),
     'records': ('records', suite.records_cases),
     'scene': ('Scene2D actors, groups and events', suite.scene_cases),

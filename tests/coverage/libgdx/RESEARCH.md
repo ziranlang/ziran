@@ -772,3 +772,13 @@ and bone transforms after scaling and translation. Bounds checks use disabled
 parts and empty models. They do not count mesh geometry. The model manages
 one client disposable twice and checks that each disposal visits it once.
 `probes.SortedNodes` isolates the other `Node` import used by `SortedIntList`.
+
+## Model instances
+
+`ModelInstance` selects roots by ID or extracts a subtree. The constructor
+probes compare local and global translations when merging the parent or
+node transform. Two parts with the same material test sharing inside an
+instance and independence from the source model. Animation probes check
+node identity, track arrays, individual keyframes and their values separately.
+`getAnimation` defaults to case-sensitive lookup on instances. The renderable
+probes inspect draw inputs without allocating a GPU mesh or issuing a draw.

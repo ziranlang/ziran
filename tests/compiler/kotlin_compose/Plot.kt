@@ -1,0 +1,35 @@
+package probe
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun plot() {
+    Canvas(Modifier.fillMaxWidth().height(90.dp)) {
+        val color = Color(0xFF6750A4)
+        val end = Offset(size.width * .9f, size.height * .25f)
+        drawLine(
+            color = color.copy(alpha = .5f),
+            start = Offset(size.width * .1f, size.height * .75f),
+            end = end,
+            strokeWidth = 1.5.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawCircle(color = color, radius = 3.dp.toPx(), center = end)
+        drawRect(
+            color = color,
+            topLeft = Offset(size.width * .05f, size.height * .1f),
+            size = Size(size.width * .9f, size.height * .8f),
+            style = Stroke(width = 1.dp.toPx())
+        )
+    }
+}

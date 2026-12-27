@@ -181,7 +181,7 @@ public final class Probe extends Instrumentation {
             .put("onlyAlertOnce", true).put("content", "open #1").put("fullScreen", "wake://2")
             .put("highPriority", true).put("timeout", 60000).put("when", when).put("chronometer", true)
             .put("countDown", true).put("actions", new JSONArray().put(new JSONObject()
-                .put("title", "Dismiss").put("intent", "dismiss:3")));
+                .put("title", "Dismiss").put("intent", "dismiss:3").put("icon", icon)));
         JSONObject post = new JSONObject().put("op", "notify").put("tag", "wake").put("id", 42);
         for (Object invalid : new Object[]{"42", 1.5, 4294967296L})
             reject(app, post.put("id", invalid).put("notice", minimal));
@@ -202,6 +202,7 @@ public final class Probe extends Instrumentation {
                 || !n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)
                 || !intents[0].equals(n.contentIntent) || !intents[1].equals(n.fullScreenIntent)
                 || n.actions.length != 1 || !"Dismiss".contentEquals(n.actions[0].title)
+                || n.actions[0].getIcon() == null || n.actions[0].getIcon().getResId() != icon
                 || !intents[2].equals(n.actions[0].actionIntent))
             throw new AssertionError("wrong wake check: " + n + " " + n.extras);
         ZxNotifications.dispatch(app, new JSONObject().put("op", "cancelNotification")

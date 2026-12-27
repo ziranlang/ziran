@@ -7,6 +7,9 @@ let calls = 0;
 let marker = "";
 let first = "";
 let expired = false;
+let released = false;
+let fast = false;
+let slow = false;
 
 export function AndroidBroadcastService(request: string): string {
     const intent = JSON.parse(request);
@@ -50,16 +53,37 @@ export function AndroidBroadcastService(request: string): string {
     }
     if (calls === 6 && intent.action === "EXPIRE") {
         expired = true;
-        return "pending";
+        return "pending:6";
     }
-    if (calls === 7 && expired && intent.action === "RECOVER") {
+    if (calls === 7 && released && intent.action === "RECOVER") {
         console.log(marker + " recovered");
         return "done";
+    }
+    if (intent.action === "FAST") {
+        schedule(() => { fast = true; }, 100);
+        return "pending:8";
+    }
+    if (intent.action === "SLOW") {
+        schedule(() => { slow = true; }, 1500);
+        return "pending:9";
     }
     return "error";
 }
 
+export function AndroidBroadcastResultService(request: string): string {
+    if (request === "expire:6") {
+        released = true;
+        expired = false;
+        return "done";
+    }
+    if (request === "poll:6" && expired) return "pending";
+    if (request === "poll:8") return fast ? "done" : "pending";
+    if (request === "poll:9") return slow ? "done" : "pending";
+    return "error";
+}
+
 export function AndroidBroadcastServiceFrame(): boolean {
+    if (calls >= 8) return !slow || !fast;
     if (calls === 2 && !resumed) return true;
     if (calls === 4 || expired) return true;
     frames--;

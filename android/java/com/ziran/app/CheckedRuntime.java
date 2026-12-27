@@ -136,12 +136,14 @@ final class CheckedRuntime {
     // changes and PendingResult ownership stay on the main looper. The image
     // runs on the runtime thread, behind its initialization command.
     private static final String BROADCAST = "android-broadcast";
+    private static final String RESULT = "android-broadcast-result";
     private static final ArrayList<Delivery> waiting = new ArrayList<>();
     private static boolean frameScheduled;
     private static final Runnable broadcastFrame = CheckedRuntime::advanceBroadcast;
 
     private static final class Delivery implements Runnable {
         private PendingResult result;
+        private String token;
 
         Delivery(PendingResult result) {
             this.result = result;
@@ -151,6 +153,11 @@ final class CheckedRuntime {
         public void run() {
             Log.e("Ziran", "Android broadcast exceeded its execution deadline");
             finish();
+            expireToken();
+        }
+
+        void expireToken() {
+            if (token != null) post(() -> runtimeInstalledService(RESULT, "expire:" + token, false));
         }
 
         void finish() {
@@ -162,8 +169,13 @@ final class CheckedRuntime {
         }
 
         void accepted(String reply) {
-            if (result == null) return;
-            if ("pending".equals(reply)) {
+            if (reply != null && reply.matches("pending:[0-9]{1,16}"))
+                token = reply.substring(8);
+            if (result == null) {
+                expireToken();
+                return;
+            }
+            if (token != null || "pending".equals(reply)) {
                 waiting.add(this);
                 if (!frameScheduled) {
                     frameScheduled = true;
@@ -203,10 +215,19 @@ final class CheckedRuntime {
         ArrayList<Delivery> batch = new ArrayList<>(waiting);
         post(() -> {
             int delay = runtimeServiceFrame(BROADCAST, SERVICE_FRAME_INTERVAL_MS);
-            dispatcher.post(() -> {
-                if (delay < 0) {
-                    for (Delivery delivery : batch) delivery.finish();
+            ArrayList<Delivery> completed = new ArrayList<>();
+            for (Delivery delivery : batch) {
+                if (delivery.token == null) {
+                    if (delay < 0) completed.add(delivery);
+                    continue;
                 }
+                String status = runtimeInstalledService(RESULT, "poll:" + delivery.token, false);
+                if ("pending".equals(status) && delay >= 0) continue;
+                if (!"done".equals(status)) Log.e("Ziran", "Invalid broadcast result state");
+                completed.add(delivery);
+            }
+            dispatcher.post(() -> {
+                for (Delivery delivery : completed) delivery.finish();
                 frameScheduled = !waiting.isEmpty();
                 if (frameScheduled)
                     dispatcher.postDelayed(broadcastFrame, Math.max(0, delay));

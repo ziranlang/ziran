@@ -15,10 +15,12 @@ import java.util.concurrent.TimeUnit;
 
 public final class Probe extends Instrumentation {
     private String marker;
+    private boolean independent;
 
     @Override
     public void onCreate(Bundle args) {
         marker = args.getString("marker");
+        independent = "true".equals(args.getString("independent"));
         start();
     }
 
@@ -35,7 +37,7 @@ public final class Probe extends Instrumentation {
     private Intent message(String name, String action) {
         Context app = getTargetContext();
         return new Intent(action).setClassName(app, app.getPackageName() + "." + name)
-            .putExtra("due", Long.MAX_VALUE).putExtra("id", 9).putExtra("marker", marker);
+            .putExtra("at", 1777000555000L).putExtra("due", Long.MAX_VALUE).putExtra("id", 9).putExtra("marker", marker);
     }
 
     private long coldAlarm() throws InterruptedException {
@@ -104,6 +106,16 @@ public final class Probe extends Instrumentation {
             if (expiry < 8500 || expiry >= 10000) throw new AssertionError("deadline " + expiry);
             result.putLong("expiryMs", expiry);
             result.putLong("recoveryMs", send("AlarmReceiver", "RECOVER"));
+            if (independent) {
+                CountDownLatch slow = new CountDownLatch(1);
+                CountDownLatch fast = new CountDownLatch(1);
+                dispatch(message("AlarmReceiver", "SLOW"), slow);
+                dispatch(message("HueReceiver", "FAST").addFlags(Intent.FLAG_RECEIVER_FOREGROUND), fast);
+                if (!fast.await(3, TimeUnit.SECONDS) || slow.getCount() == 0)
+                    throw new AssertionError("short handler held by longer delivery");
+                if (!slow.await(3, TimeUnit.SECONDS)) throw new AssertionError("slow delivery timeout");
+                result.putString("independent", "PASS");
+            }
             if (receiverPid() != pid) throw new AssertionError("receiver process restarted");
             code = Activity.RESULT_OK;
         } catch (Throwable error) {

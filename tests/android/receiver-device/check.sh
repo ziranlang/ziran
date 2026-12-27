@@ -45,8 +45,9 @@ installed+=("$app")
 "${moto[@]}" install -t signed.apk
 installed+=("$driver")
 marker=zxBroadcast$(date +%s%N)
-timeout 45 "${moto[@]}" shell am instrument -w -r -e marker "$marker" "$driver/.Probe" | tee result
+timeout 45 "${moto[@]}" shell am instrument -w -r -e independent true -e marker "$marker" "$driver/.Probe" | tee result
 grep -Fqx 'INSTRUMENTATION_CODE: -1' result
+grep -Fqx 'INSTRUMENTATION_RESULT: independent=PASS' result
 pid=$(sed -n 's/^INSTRUMENTATION_RESULT: receiverPid=\([0-9]*\)$/\1/p' result)
 [[ $pid =~ ^[1-9][0-9]*$ ]]
 "${moto[@]}" logcat -d --pid="$pid" -v raw Ziran:I '*:S' | grep -F "$marker " > events

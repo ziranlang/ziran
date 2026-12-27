@@ -233,64 +233,36 @@ def vector_rectangle_cases():
         yield 'Rectangle', 'merge(float,float)', f'{r}.merge(12,-2).{component}'
 
 
+def probe_blocks():
+    # Keep related helpers and their calls in one class. Each class has a
+    # separate JVM constant pool, limited to 65,535 entries.
+    return (
+        (vector_rectangle_cases, arrays_cases, vector3_cases, gl_cases, geometry_cases,
+         polygon_cases, math_cases, interpolation_cases, counter_cases, distribution_cases,
+         contracts_cases, collections_cases, array_extra_cases, color_cases),
+        (records_cases, scene_cases, action_cases, layout_cases, asset_cases, light_cases,
+         listener_cases, xml_cases, dispatch_cases, input_cases),
+        (material_cases, surface_cases, bundle_cases, mesh_cases, tree_cases, instance_cases,
+         json_cases, particle_cases, widget_cases, object_array_cases),
+        (bits_cases, vector_cases, vector4_cases, random_cases, array_random_cases,
+         array_text_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
+         matrix_cases, matrix4_cases, quaternion_cases),
+        (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
+         ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
+    )
+
+
+def block_cases(block):
+    for group in block:
+        if group in (vector_rectangle_cases, vector3_cases):
+            yield from group()
+        else:
+            yield from group.cases()
+
+
 def cases():
-    yield from vector_rectangle_cases()
-    yield from arrays_cases.cases()
-    yield from vector3_cases()
-    yield from gl_cases.cases()
-    yield from geometry_cases.cases()
-    yield from polygon_cases.cases()
-    yield from math_cases.cases()
-    yield from interpolation_cases.cases()
-    yield from counter_cases.cases()
-    yield from distribution_cases.cases()
-    yield from contracts_cases.cases()
-    yield from collections_cases.cases()
-    yield from array_extra_cases.cases()
-    yield from color_cases.cases()
-    yield from records_cases.cases()
-    yield from scene_cases.cases()
-    yield from action_cases.cases()
-    yield from layout_cases.cases()
-    yield from asset_cases.cases()
-    yield from light_cases.cases()
-    yield from listener_cases.cases()
-    yield from xml_cases.cases()
-    yield from dispatch_cases.cases()
-    yield from input_cases.cases()
-    yield from material_cases.cases()
-    yield from surface_cases.cases()
-    yield from bundle_cases.cases()
-    yield from mesh_cases.cases()
-    yield from tree_cases.cases()
-    yield from instance_cases.cases()
-    yield from json_cases.cases()
-    yield from particle_cases.cases()
-    yield from widget_cases.cases()
-    yield from object_array_cases.cases()
-    yield from bits_cases.cases()
-    yield from vector_cases.cases()
-    yield from vector4_cases.cases()
-    yield from random_cases.cases()
-    yield from array_random_cases.cases()
-    yield from array_text_cases.cases()
-    yield from rectangle_cases.cases()
-    yield from collision_cases.cases()
-    yield from frustum_cases.cases()
-    yield from affine_cases.cases()
-    yield from matrix_cases.cases()
-    yield from matrix4_cases.cases()
-    yield from quaternion_cases.cases()
-    yield from queue_cases.cases()
-    yield from iterator_cases.cases()
-    yield from ranking_cases.cases()
-    yield from array_iteration_cases.cases()
-    yield from set_cases.cases()
-    yield from ordered_cases.cases()
-    yield from pooled_list_cases.cases()
-    yield from array_map_cases.cases()
-    yield from sorted_list_cases.cases()
-    yield from unicode_cases.cases()
+    for block in probe_blocks():
+        yield from block_cases(block)
 
 
 def vector3_cases():
@@ -533,15 +505,10 @@ def suite_data(api, game):
                 results=results, replay=game)
 
 
-def client_helpers(language):
-    groups = (bits_cases, vector_cases, vector4_cases, random_cases, array_random_cases, array_text_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
-              matrix_cases, matrix4_cases, quaternion_cases, queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases, ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases, counter_cases, distribution_cases, interpolation_cases,
-              arrays_cases, geometry_cases, polygon_cases, contracts_cases, collections_cases,
-              array_extra_cases, color_cases, records_cases, scene_cases, action_cases, layout_cases,
-              asset_cases, light_cases, listener_cases, xml_cases, dispatch_cases, input_cases, material_cases,
-              surface_cases, bundle_cases, mesh_cases, tree_cases, instance_cases,
-              json_cases, particle_cases, widget_cases, object_array_cases)
+def client_helpers(language, groups):
     for group in groups:
+        if group in (vector_rectangle_cases, vector3_cases, gl_cases, math_cases):
+            continue
         source = group.helpers(language)
         yield source if isinstance(source, str) else ''.join(source)
 
@@ -577,22 +544,36 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name, entry in mesh_cases.IMPORTS if entry == 'records.c' and name not in (bundle_cases.MAT, bundle_cases.ENV))
     imports += ''.join(f'import {name};\n' for name in (tree_cases.NODE, tree_cases.MODEL, tree_cases.DISP))
     imports += f'import {instance_cases.OWNER};\n'
-    # Keep the reference's main method below the JVM bytecode limit.
-    batches = range(0, len(probes), 200)
+    blocks = probe_blocks()
     with upstream.open('w') as java:
         java.write(imports + array_map_cases.java_import(Path(directory)) + layout_cases.java_import(Path(directory))
                    + sorted_list_cases.java_import(Path(directory))
                    + interpolation_cases.java_imports() + contracts_cases.java_imports()
                    + records_cases.java_imports() + 'class Reference {\n')
-        java.writelines(client_helpers('java'))
         java.write('public static void main(String[] args) {\n')
-        java.writelines(f'probeBatch{i}();\n' for i in batches)
-        java.write('}\n')
-        for i in batches:
-            java.write(f'static void probeBatch{i}() {{\n')
-            java.writelines(f'System.out.println({expr});\n' for _, _, expr in probes[i:i + 200])
+        java.writelines(f'ProbeBlock{i}.run();\n' for i in range(len(blocks)))
+        java.write('}\n}\n')
+        offset = 0
+        for i, block in enumerate(blocks):
+            expressions = [expr for _, _, expr in block_cases(block)]
+            end = offset + len(expressions)
+            if expressions != [expr for _, _, expr in probes[offset:end]]:
+                raise ValueError(f'Java probe order changed in block {i}')
+            offset = end
+            java.write(f'class ProbeBlock{i} {{\n')
+            java.writelines(client_helpers('java', block))
+            # Bound each method's bytecode as well as the class constant pool.
+            batches = range(0, len(expressions), 200)
+            java.write('static void run() {\n')
+            java.writelines(f'probeBatch{j}();\n' for j in batches)
             java.write('}\n')
-        java.write('}\n')
+            for j in batches:
+                java.write(f'static void probeBatch{j}() {{\n')
+                java.writelines(f'System.out.println({expr});\n' for expr in expressions[j:j + 200])
+                java.write('}\n')
+            java.write('}\n')
+        if offset != len(probes):
+            raise ValueError('Extra probes after the final Java block')
     client.write_text('import {print} from "ziran";\n'
                       + f'import {{Vector2, Rectangle, Polygon, Polyline, GeometryUtils, Scaling}} from "{ROOT}/modules/gdx/gdx.c";\n'
                       + f'import {{Vector3, Vector4, Frustum, Plane, OrientedBoundingBox, {", ".join(collision_cases.CLASSES)}}} from "{ROOT}/modules/gdx/vector3.c";\n'
@@ -619,7 +600,7 @@ def client_sources(directory, probes):
                       + f'import {{ MeshPart, NodeAnimation, NodeKeyframe, Animation, NodePart, Renderable, VertexInfo }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Node, Model, Disposable }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ ModelInstance }} from "{ROOT}/modules/gdx/records.c";\n'
-                      + ''.join(client_helpers('typescript'))
+                      + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client
 

@@ -1,5 +1,6 @@
 """Integrity checks for the fixed libGDX inventory and the comparison rules."""
 
+from tempfile import TemporaryDirectory
 import unittest
 
 import run as suite
@@ -17,6 +18,21 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual([expr for _, _, expr in resolved], [expr for _, _, expr in suite.cases()])
         self.assertTrue(all(item['status'] == 'untested' for item in api.values()))
         self.assertEqual(suite.suite_data(api, {})['results'], [])
+
+    def test_aggregate_clients_keep_every_expression_in_order(self):
+        probes = list(suite.cases())
+        with TemporaryDirectory() as directory:
+            java, ts = suite.client_sources(directory, probes)
+            for source, prefix, convert in [(java, 'System.out.println(', str),
+                                            (ts, 'print(', suite.ts_expression)]:
+                with self.subTest(source=source.name):
+                    with source.open() as lines:
+                        calls = [line.rstrip() for line in lines if line.startswith(prefix)]
+                    self.assertEqual(len(calls), len(probes))
+                    for call, (_, _, expr) in zip(calls, probes, strict=True):
+                        self.assertEqual(call, f'{prefix}{convert(expr)});')
+            with self.assertRaisesRegex(ValueError, 'probe order'):
+                suite.client_sources(directory, probes[1:])
 
     def test_rejects_missing_duplicate_and_replaced_ids(self):
         with self.assertRaisesRegex(ValueError, 'expected 14986'):

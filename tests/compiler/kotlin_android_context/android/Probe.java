@@ -150,6 +150,7 @@ public final class Probe extends Instrumentation {
                 app.getSharedPreferences("dispatch", Context.MODE_PRIVATE);
             check(dispatch.getBoolean("resumed", false), "timer resumed");
             check(dispatch.getBoolean("posted", false), "main dispatcher");
+            check(dispatch.getBoolean("timeout", false), "deferred timeout cleanup");
             result.putString("dispatch", "PASS");
             SharedPreferences audio =
                 app.getSharedPreferences("audio_probe", Context.MODE_PRIVATE);

@@ -20,6 +20,16 @@ private fun checkDispatch(context: Context) {
         require(prefs.edit().putBoolean("posted", true).commit())
     }
     require(!posted)
+    val waiting = CompletableDeferred<Boolean>()
+    scope.launch {
+        var cleaned = false
+        val result = withTimeoutOrNull(10L) {
+            try { waiting.await() } finally { cleaned = !isActive }
+        }
+        require(result == null && cleaned && isActive && waiting.isActive)
+        require(waiting.complete(true))
+        require(prefs.edit().putBoolean("timeout", waiting.await()).commit())
+    }
 }
 
 fun main() {

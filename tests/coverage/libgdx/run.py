@@ -80,6 +80,7 @@ import math_type_cases
 import decal_cases
 import texture_cases
 import region_cases
+import tiled_cases
 import polygon_sprite_cases
 import nine_patch_cases
 import drawable_cases
@@ -295,7 +296,7 @@ def probe_blocks():
          ordered_cases, pool_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, ray_cases, clip_cases, point_set_cases, spawn_cases, table_cases),
-        (type_cases, math_type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases),
+        (type_cases, math_type_cases, decal_cases, texture_cases, region_cases, tiled_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases),
     )
 
 
@@ -651,6 +652,7 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {builder_cases.SHAPE_PACKAGE}{name};\n' for name in builder_cases.SHAPES)
     shader_java, shader_ts = shader_cases.imports(directory)
     imports += shader_java
+    imports += ''.join(f'import {name};\n' for name in tiled_cases.NEW_TYPES)
     texture_java, texture_ts = texture_cases.imports(directory)
     imports += texture_java + ''.join(f'import {name};\n' for name in texture_cases.GAME if name != surface_cases.TEX)
     view_java, view_ts = viewport_cases.imports(directory)
@@ -738,6 +740,7 @@ def client_sources(directory, probes):
                       + f'import {{ GlyphRun, GlyphLayout, BitmapFontData, BitmapFont, BitmapFontCache, Colors, Mesh, VertexAttributes }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Intersector, MinimumTranslationVector, SplitTriangle }} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{ClassReflection}} from "{ROOT}/modules/gdx/contracts.c";\n'
+                      + f'import {{ TiledMapImageLayer, TiledMapTileMapObject, TiledMapTile }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + spawn_ts + view_ts + texture_ts + shader_ts
                       + f'import {{ {", ".join(name.split(".")[-1] for name in viewport_cases.GAME + texture_cases.GAME)} }} from "{ROOT}/modules/gdx/game.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
@@ -783,7 +786,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (math_type_cases, clip_cases, pool_cases, point_set_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
+    for group in (math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

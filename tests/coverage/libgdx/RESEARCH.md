@@ -1133,3 +1133,16 @@ against the candidate triangle. The `point-sets` workload compares complete
 ordered outputs for raw arrays, primitive collections and slices, including
 concave, collinear and repeated vertices. It checks instance-local buffer
 reuse and the index-count limit against the pinned JVM.
+
+### Tiled image layers and tile objects
+
+The Apache-2.0 libGDX 1.14.2 classes `TiledMapImageLayer` and
+`TiledMapTileMapObject` reuse `MapLayer` and `TextureMapObject`. The C99
+adapter reuses those constructors, `TextureRegion` copying and flipping,
+map property accessors and the shared type registry. No new image loader or
+host dependency is needed. The layer recognizes Alpha, LuminanceAlpha,
+RGBA4444 and RGBA8888 on construction. The tests use a real GL-only texture
+with the existing headless GL recorder, replace its region and check that
+transparency stays cached. Tile tests observe raw UVs, source isolation,
+superclass filtering, typed interface calls and mutation through aliases.
+Rendering and file loading remain unmeasured.

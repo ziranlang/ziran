@@ -205,6 +205,34 @@ export function main() {
   const tile: any = new m.StaticTiledMapTile(region);
   (tile as any).setId(17);
   (tile as any).setOffsetY(4);
+  if (!((m.ClassReflection as any).isInstance(m.TiledMapTile, tile) == true)) {
+    throw new Error("m.ClassReflection.isInstance(m.TiledMapTile, tile)");
+  }
+  if (!((m.ClassReflection as any).isInstance(m.TiledMapTile, region) == false)) {
+    throw new Error("m.ClassReflection.isInstance(m.TiledMapTile, region)");
+  }
+  if (
+    !(
+      (m.ClassReflection as any).isAssignableFrom(m.MapLayer, m.TiledMapImageLayer) ==
+      true
+    )
+  ) {
+    throw new Error(
+      "m.ClassReflection.isAssignableFrom(m.MapLayer, m.TiledMapImageLayer)"
+    );
+  }
+  if (
+    !(
+      (m.ClassReflection as any).isAssignableFrom(
+        m.TextureMapObject,
+        m.TiledMapTileMapObject
+      ) == true
+    )
+  ) {
+    throw new Error(
+      "m.ClassReflection.isAssignableFrom(m.TextureMapObject, m.TiledMapTileMapObject)"
+    );
+  }
   const props: any = (tile as any).getProperties();
   (props as any).put("name", "ground");
   if (!((props as any).containsKey("name") == true)) {

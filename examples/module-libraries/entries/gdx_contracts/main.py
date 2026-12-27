@@ -81,6 +81,10 @@ assert (polySprite.getRegion() == shape) == True, "equal(polySprite.getRegion(),
 tile = m.StaticTiledMapTile(region)
 tile.setId(17)
 tile.setOffsetY(4)
+assert m.ClassReflection.isInstance(m.TiledMapTile, tile) == True, "m.ClassReflection.isInstance(m.TiledMapTile, tile)"
+assert m.ClassReflection.isInstance(m.TiledMapTile, region) == False, "m.ClassReflection.isInstance(m.TiledMapTile, region)"
+assert m.ClassReflection.isAssignableFrom(m.MapLayer, m.TiledMapImageLayer) == True, "m.ClassReflection.isAssignableFrom(m.MapLayer, m.TiledMapImageLayer)"
+assert m.ClassReflection.isAssignableFrom(m.TextureMapObject, m.TiledMapTileMapObject) == True, "m.ClassReflection.isAssignableFrom(m.TextureMapObject, m.TiledMapTileMapObject)"
 props = tile.getProperties()
 props.put("name", "ground")
 assert props.containsKey("name") == True, "props.containsKey(\"name\")"

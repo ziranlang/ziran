@@ -1415,6 +1415,7 @@ static void models(void) {
          pos != uv && uv != col && pos != col, GetShaderLocationAttrib(shader, "mvp"),
          GetShaderLocationAttrib(shader, "vertexNormal"),
          shader.locs[SHADER_LOC_VERTEX_NORMAL]);
+  header_attributes(mesh, mat, identity, camera, col);
   mat.maps[MATERIAL_MAP_ALBEDO].color = ORANGE;
   target = LoadRenderTexture(96, 48);
   VrDeviceInfo device = {2160,        1200,   0.133f, 0.074f,

@@ -1055,3 +1055,38 @@ static void header_rig(Model model, ModelAnimation clip) {
     abort();
   }
 }
+
+static int attribute_pixel(Mesh mesh, Material material, Matrix identity, Camera camera,
+                           int slot, ShaderAttributeDataType type, int count) {
+  float v[] = {0.2f, 0.4f, 0.6f, 0.8f};
+  RenderTexture buffer = LoadRenderTexture(24, 24);
+  BeginTextureMode(buffer);
+  ClearBackground(BLANK);
+  BeginMode3D(camera);
+  rlSetVertexAttributeDefault(slot, v, type, count);
+  DrawMesh(mesh, material, identity);
+  EndMode3D();
+  EndTextureMode();
+  Image image = LoadImageFromTexture(buffer.texture);
+  Color pixel = GetImageColor(image, 12, 12);
+  UnloadImage(image);
+  UnloadRenderTexture(buffer);
+  return ColorToInt(pixel);
+}
+
+static void header_attributes(Mesh mesh, Material material, Matrix identity,
+                              Camera camera, int slot) {
+  HEADER(ShaderAttributeDataType,
+         attribute_pixel(mesh, material, identity, camera, slot,
+                         (ShaderAttributeDataType)SHADER_ATTRIB_VEC3, 3));
+  HEADER(SHADER_ATTRIB_FLOAT, attribute_pixel(mesh, material, identity, camera, slot,
+                                              SHADER_ATTRIB_FLOAT, 1));
+  HEADER(SHADER_ATTRIB_VEC2, attribute_pixel(mesh, material, identity, camera, slot,
+                                             SHADER_ATTRIB_VEC2, 2));
+  HEADER(SHADER_ATTRIB_VEC3, attribute_pixel(mesh, material, identity, camera, slot,
+                                             SHADER_ATTRIB_VEC3, 3));
+  HEADER(SHADER_ATTRIB_VEC4, attribute_pixel(mesh, material, identity, camera, slot,
+                                             SHADER_ATTRIB_VEC4, 4));
+  float white[] = {1, 1, 1, 1};
+  rlSetVertexAttributeDefault(slot, white, SHADER_ATTRIB_VEC4, 4);
+}

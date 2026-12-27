@@ -24,6 +24,23 @@ parsed outputs against jq on every run, preserving array order and JSON types.
 Each workload gets one untimed check, then rotating launch order. Medians
 include process startup, file input, evaluation and output capture.
 
+## Keyed operations
+
+`min_by` and `max_by` scan once and retain the first minimum and last maximum.
+`group_by`, `unique_by` and `sort_by` collect repeated scalar keys in input
+order and sort the distinct keys. Composite and exact decimal keys use stable
+comparison. Simple projections and arithmetic produce one key per row without
+allocating a stream array.
+
+Local launch-to-exit medians in milliseconds with `--rows 20000 --rounds 5`
+and jq 1.7. The baseline used the same two generated inputs and five timed
+runs before each optimization. Host load varied between runs.
+
+| Filter | Previous fused | Fused | Materialized | jq |
+| --- | ---: | ---: | ---: | ---: |
+| `min_by(.n), max_by(.n)` | 750.690 | 59.285 | 58.198 | 27.509 |
+| `group_by(.n % 2) \| map(length)` | 366.372 | 46.608 | 46.762 | 34.565 |
+
 ## Historical sample before the stream evaluator
 
 Linux x86-64, jq 1.7, [kjq 0.1.1](https://github.com/kovalang-org/kjq/releases/tag/v0.1.1),

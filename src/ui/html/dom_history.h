@@ -122,7 +122,7 @@ static void set_current_entry(ZxRuntime *r, Node *doc, ZxValue entry) {
 static ZxValue history_entry(ZxRuntime *r, Node *doc, ZxValue url, ZxValue state,
                              int replace) {
   ZxValue entries = doc->entries;
-  if (!replace && entries.heap->length) {
+  if (!replace && !doc->initial_blank && entries.heap->length) {
     entries.heap->length = ++doc->index;
   }
   ZxValue entry = zx_object(r, NULL, NULL, 0), initial = zx_void();
@@ -162,13 +162,13 @@ static void hash_change(ZxRuntime *r, Node *doc, ZxValue old, ZxValue url) {
   dispatch_event(r, doc->window, event);
 }
 
-static void navigate_fragment(ZxRuntime *r, Node *doc, ZxValue url) {
+static void navigate_fragment(ZxRuntime *r, Node *doc, ZxValue url, int replace) {
   check_same_document(r, doc, url);
   ZxValue old = doc->address;
   if (zx_same_value(old, url)) {
     return;
   }
-  history_entry(r, doc, url, zx_null(), 0);
+  history_entry(r, doc, url, zx_null(), replace);
   scroll_fragment(r, doc);
   hash_change(r, doc, old, url);
 }

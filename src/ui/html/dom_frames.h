@@ -19,7 +19,12 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
     child = parse_html_document(r, zx_utf8(r, srcdoc));
     child->address = zx_utf8(r, "about:srcdoc");
   } else if (!src || !*src || !strcmp(src, "about:blank")) {
-    child = new_html_document(r);
+    /* The initial about:blank document inherits the owner's compatibility
+     * mode. It has no doctype of its own. */
+    child =
+        parse_html_document(r, zx_utf8(r, "<html><head></head><body></body></html>"));
+    child->initial_blank = frame->content.type == ZX_VOID;
+    child->inherited_standards = standard_document(owner);
     child->address = zx_utf8(r, "about:blank");
   } else if (!strncasecmp(src, "data:text/html,", 15)) {
     char *body = strdup(src + 15);

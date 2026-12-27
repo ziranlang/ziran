@@ -185,7 +185,7 @@ static int send_click(ZxRuntime *r, Node *clicked, ZxValue event) {
     if (owner->window.type == ZX_USERDATA) {
       ZxValue url =
           resolve_url(r, zx_utf8(r, attribute(node, "href")), document_base(r, owner));
-      navigate_fragment(r, owner, url);
+      navigate_fragment(r, owner, url, 0);
     }
   } else if (element_in(node, "a area") && attribute(node, "href") &&
              attribute(node, "ping") && tree_root(node)->window.type == ZX_USERDATA) {

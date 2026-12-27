@@ -15,11 +15,12 @@ from ndk_children import observe
 import ndk_io
 import ndk_checked_failures as checked
 import ndk_poll_cases
+import ndk_sigwait_cases
 import ndk_targets as targets
 import ndk_wait_cases
 
 SUITES = (ndk_channel_cases, ndk_poll_cases, ndk_epoll_cases, ndk_clock_cases, ndk_wait_cases,
-          ndk_identity_cases)
+          ndk_identity_cases, ndk_sigwait_cases)
 
 
 def main():

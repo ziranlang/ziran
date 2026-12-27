@@ -9,7 +9,8 @@ import org.json.JSONObject;
 
 /** Private started services share the process image and its async queue. */
 public abstract class ZxService extends Service {
-    // Android lifecycle callbacks and stop requests are serialized on the main looper.
+    // Android lifecycle callbacks and service requests are serialized on the main
+    // looper.
     private static final HashMap<String, ZxService> live = new HashMap<>();
 
     public static boolean stop(String component, int startId, boolean result) {
@@ -23,6 +24,24 @@ public abstract class ZxService extends Service {
                 service.stopSelf();
             else
                 service.stopSelf(startId);
+            return true;
+        });
+    }
+
+    public static boolean foreground(
+        String component, int id, android.app.Notification notification, int types) {
+        return CheckedRuntime.uiCall(() -> {
+            ZxService service = live.get(component);
+            if (service == null) {
+                return false;
+            }
+            if (types == -1) {
+                service.startForeground(id, notification);
+            } else if (android.os.Build.VERSION.SDK_INT >= 29) {
+                service.startForeground(id, notification, types);
+            } else {
+                return false;
+            }
             return true;
         });
     }

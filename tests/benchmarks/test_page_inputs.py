@@ -1,9 +1,11 @@
 """Check capture rejection without running a timing suite."""
 import os
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
+from love.toolchain import windows_tools
 from page_inputs import changes, files, linked_inputs, windows_inputs
 
 
@@ -45,6 +47,14 @@ class InputChecks(unittest.TestCase):
     def test_windows_capture_requires_windows(self):
         with self.assertRaisesRegex(ValueError, 'Windows host'):
             windows_inputs()
+
+    def test_windows_build_checks_each_driver_tool(self):
+        keys = ('ZIRAN_CLANG', 'ZIRAN_WINDOWS_CC', 'ZIRAN_WINDOWS_PKG_CONFIG')
+        env = dict.fromkeys(keys, sys.executable)
+        self.assertEqual(windows_tools(env), dict.fromkeys(keys, Path(sys.executable).absolute()))
+        for key in keys:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                windows_tools({**env, key: ''})
 
     def test_windows_and_wine_are_separate(self):
         native = dict(self.before, target='windows', load=None)

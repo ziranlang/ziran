@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path
 import platform
-import shutil
 import subprocess
 import tomllib
 
@@ -80,12 +79,8 @@ def linked_inputs(project, root=ROOT):
 def windows_inputs():
     if os.name != 'nt':
         raise ValueError('Native Windows capture requires a Windows host')
-    tools = {'ziran-compile.exe': ROOT / 'build/ziran-compile.exe'}
-    for key in ('ZIRAN_WINDOWS_CC', 'ZIRAN_WINDOWS_PKG_CONFIG'):
-        tool = shutil.which(os.environ[key]) if os.environ.get(key) else None
-        if not tool:
-            raise ValueError(f'Set {key} to the executable used by the Windows build')
-        tools[key] = Path(tool)
+    from love.toolchain import windows_tools
+    tools = {'ziran-compile.exe': ROOT / 'build/ziran-compile.exe', **windows_tools(os.environ)}
     return {'toolchain/' + key: digest(path) for key, path in tools.items()}
 
 

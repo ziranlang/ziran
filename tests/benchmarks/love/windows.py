@@ -11,9 +11,15 @@ import subprocess
 import zipfile
 
 from lib.platform import host_cpu, metadata
+from love.toolchain import windows_tools
 from upstream import artifact
 
 ROOT = Path(__file__).resolve().parents[3]
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').digest()
 
 
 def build(folder, source, wine):
@@ -26,22 +32,30 @@ def build(folder, source, wine):
         sysroot, resolver = tools['prepare']()
         cc, objdump = tools['prepare_compiler']()
         env.update(ZIRAN_WINDOWS_CC=str(cc), ZIRAN_WINDOWS_PKG_CONFIG=str(resolver))
+        # The POSIX driver invokes clang from PATH unless explicitly configured.
+        env['ZIRAN_CLANG'] = env.get('ZIRAN_CLANG') or 'clang'
+    toolchain = windows_tools(env)
+    env.update({name: str(path) for name, path in toolchain.items()})
+    before_tools = {name: digest(path) for name, path in toolchain.items()}
     image = folder / 'comparison.zx'
     exe = folder / 'comparison.exe'
     subprocess.run([compiler, 'build', source, '--target', 'zx', '-o', image],
                    cwd=ROOT, check=True, env=env, timeout=180)
     binary = ROOT / os.environ.get('BUILD_DIR', 'build') / 'ziran-compile' if wine else compiler
-    before = hashlib.sha256(binary.read_bytes()).digest()
+    before = digest(binary)
     subprocess.run([compiler, 'build', image, '--sdk-from', source, '--target', 'windows', '-o', exe],
                    cwd=ROOT, check=True, env=env, timeout=900)
-    if hashlib.sha256(binary.read_bytes()).digest() != before:
+    if digest(binary) != before:
         raise ValueError('The Windows build compiler changed during linking')
     if wine:
         for path, relative in tools['runtime_files'](exe, sysroot, str(objdump)):
             destination = folder / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, destination)
-    return image, exe, binary
+    for name, path in toolchain.items():
+        if digest(path) != before_tools[name]:
+            raise ValueError(f'{name} changed during the Windows build')
+    return image, exe, binary, toolchain
 
 
 @contextmanager
@@ -56,7 +70,7 @@ def prepare(folder, source, archive, args):
     with zipfile.ZipFile(win64) as release:
         release.extractall(folder)
     love = folder / 'love-11.5-win64/lovec.exe'
-    image, zx, compiler = build(folder, source, wine)
+    image, zx, compiler, toolchain = build(folder, source, wine)
     env = dict(os.environ, ALSOFT_DRIVERS='null')
     details = {'platform': metadata('windows', execution='wine' if wine else 'native'),
                'cpu': host_cpu(), 'system': platform.platform(), 'filesystem': 'Windows AppData'}
@@ -79,7 +93,8 @@ def prepare(folder, source, archive, args):
 
     try:
         yield details, {'love-win64.zip': win64, 'lovec.exe': love, compiler.name: compiler,
-                        'comparison.zx': image, 'comparison.exe': zx}, launch
+                        'comparison.zx': image, 'comparison.exe': zx,
+                        'toolchain.py': Path(__file__).with_name('toolchain.py'), **toolchain}, launch
     finally:
         if wine:
             # The prefix belongs exclusively to this run. Wait for its services

@@ -61,8 +61,34 @@ class LaunchPairsTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'swap before first frame'):
                 pairs.pilot.launch_pss(7)
 
+    def test_checkpoint_retry(self):
+        app = {'proc': SimpleNamespace(pid=7, poll=lambda: None)}
+        with patch.object(pairs, 'read_checkpoint', side_effect=[ProcessLookupError(), [42]]):
+            self.assertEqual(pairs.checkpoint([app], False), [42])
+        with patch.object(pairs, 'measure', side_effect=FileNotFoundError()) as read, \
+                self.assertRaises(FileNotFoundError):
+            pairs.checkpoint([app], False)
+        self.assertEqual(read.call_count, 4)
+        with patch.object(pairs, 'measure', side_effect=ProcessLookupError()), \
+                patch.object(app['proc'], 'poll', side_effect=[None, 9]), \
+                self.assertRaisesRegex(RuntimeError, 'editor exited with 9'):
+            pairs.checkpoint([app], False)
+        with patch.object(pairs, 'measure', side_effect=RuntimeError('swapped sample')) as read, \
+                self.assertRaisesRegex(RuntimeError, 'swapped sample'):
+            pairs.checkpoint([app], False)
+        read.assert_called_once()
+
+    def test_missing_mapping(self):
+        apps = [{'proc': SimpleNamespace(pid=pid, poll=lambda: None)} for pid in (7, 8)]
+        with patch.object(pairs, 'read_checkpoint', side_effect=[pairs.MissingImage(8), [42]]):
+            self.assertEqual(pairs.checkpoint(apps, False), [42])
+        with patch.object(pairs, 'measure', side_effect=pairs.MissingImage(7)) as read, \
+                self.assertRaises(pairs.MissingImage):
+            pairs.checkpoint(apps, False)
+        read.assert_called_once()
+
     def test_swapped_helper(self):
-        app = {'proc': SimpleNamespace(pid=7)}
+        app = {'proc': SimpleNamespace(pid=7, poll=lambda: None)}
         stop = Event()
         stop.wait = lambda delay: stop.set()
         with patch.object(pairs, 'tree', return_value=[7, 8]), \

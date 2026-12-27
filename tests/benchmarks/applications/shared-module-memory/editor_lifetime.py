@@ -13,7 +13,7 @@ import time
 from baseline_proc import stat
 from editor_cycles import (backing, check_replacement, finish_editor, guest_range,
                            pilot, save, spreadsheet_provider, start_editor)
-from editor_stress import sample_tree
+from editor_stress import focus_editor, require_alive, sample_tree
 
 
 def identity(app):
@@ -22,13 +22,13 @@ def identity(app):
 
 
 def edit(conn, app, value):
-    pilot.focus(conn, app['window'])
+    focus_editor(conn, app)
     env, path = app['env'], app['path']
     keys = ['ctrl+Home', *str(value)]
     if value == 6165:
         with path.open('rb') as old:
             pilot.keys(env, 'ctrl+Home', '6', '1', '6')
-            check_replacement(app, os.fstat(old.fileno()).st_ino, 616, timeout=30)
+            check_replacement(app, os.fstat(old.fileno()), 616, timeout=30)
         keys = ['5']
     # Pin every observed generation until the edit completes. An autosave
     # followed by Ctrl+S can otherwise recycle the original inode.
@@ -38,8 +38,11 @@ def edit(conn, app, value):
                        env=env, check=True, timeout=30)
         deadline = time.monotonic()+30
         prefixes = []
-        while time.monotonic() < deadline:
+        while True:
+            require_alive(app)
             if os.path.samestat(os.fstat(old.fileno()), path.stat()):
+                if time.monotonic() >= deadline:
+                    break
                 time.sleep(.02)
                 continue
             old = files.enter_context(path.open('rb'))

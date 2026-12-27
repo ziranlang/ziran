@@ -5,11 +5,10 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-import time
 
 from chart_import import chart_fixture, check_chart
 import document_check
-from editor_cycles import backing, guest_range, pilot, spreadsheet_provider
+from editor_cycles import backing, guest_range, pilot, spreadsheet_provider, wait_replacement
 from editor_stress import close, enter, open_editor
 
 
@@ -52,11 +51,7 @@ def run(order):
             other = pilot.digest(paths[1-i])
             with paths[i].open('rb') as previous:
                 enter(conn, live[i], value)
-                deadline = time.monotonic() + 10
-                while os.path.samestat(os.fstat(previous.fileno()), paths[i].stat()):
-                    if time.monotonic() > deadline:
-                        raise TimeoutError('no replacement')
-                    time.sleep(.02)
+                wait_replacement(live[i], os.fstat(previous.fileno()))
             values[i] = value
             verify(i)
             assert pilot.digest(paths[1-i]) == other, 'peer file changed'

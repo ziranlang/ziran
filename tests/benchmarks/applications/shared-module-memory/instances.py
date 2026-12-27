@@ -13,6 +13,12 @@ import documents
 from editor_stress import enter, close
 
 
+class MissingImage(RuntimeError):
+    def __init__(self, pid):
+        super().__init__('missing launcher image')
+        self.pid = pid
+
+
 def measure(apps):
     seen = set()
     rows = []
@@ -36,7 +42,7 @@ def measure(apps):
                     images.add((dev, inode))
                     image_pss += region['Pss']
         if not images:
-            raise RuntimeError('missing launcher image')
+            raise MissingImage(app['proc'].pid)
         rows.append(dict(pid=app['proc'].pid, pss=pss, private=private, rss=rss,
                          image_pss=image_pss, images=sorted(images)))
     return rows

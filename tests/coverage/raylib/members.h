@@ -1016,3 +1016,42 @@ static int sampler_units(ShaderUniformDataType type) {
   }
   return result;
 }
+
+// Resolve the animated joint by name, follow its parent to the root, and
+// observe both the world-space transforms and the skinned triangle.
+static void header_rig(Model model, ModelAnimation clip) {
+  ModelSkeleton skeleton = model.skeleton;
+  if (!IsModelValid(model) || model.meshCount != 1 || !skeleton.bones ||
+      skeleton.boneCount != 2 || !IsModelAnimationValid(model, clip)) {
+    abort();
+  }
+  UpdateModelAnimation(model, clip, 1);
+  Mesh mesh = model.meshes[0];
+  if (!mesh.animVertices || !mesh.boneIndices || mesh.vertexCount != 3) {
+    abort();
+  }
+  int child = -1;
+  for (int i = 0; i < 2; i++) {
+    if (TextIsEqual(skeleton.bones[i].name, "child")) {
+      child = i;
+    }
+  }
+  if (child < 0) {
+    abort();
+  }
+  BoneInfo joint = skeleton.bones[child];
+  if (joint.parent < 0 || joint.parent >= 2) {
+    abort();
+  }
+  HEADER(BoneInfo, scaled(model.currentPose[child].translation.y -
+                          model.currentPose[joint.parent].translation.y));
+  HEADER(BoneInfo.name, TextIsEqual(skeleton.bones[joint.parent].name, "root"));
+  HEADER(BoneInfo.parent, scaled(model.boneMatrices[joint.parent].m12));
+  HEADER(ModelSkeleton.bones, skeleton.bones[mesh.boneIndices[8]].parent);
+  // The 6.2 IQM loader only fills the count on the model skeleton.
+  HEADER(Mesh.boneCount, mesh.boneCount);
+  if (scaled(mesh.animVertices[0]) != 2000 || scaled(mesh.animVertices[6]) != 4000 ||
+      scaled(mesh.animVertices[7]) != 5000) {
+    abort();
+  }
+}

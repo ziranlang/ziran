@@ -1618,10 +1618,11 @@ static void mesh_forms(void) {
 
 static void animation_file(void) {
   /* Two IQM poses. The parent moves along X. The child translates along Y. */
-  unsigned char data[456] = {0};
+  unsigned char data[712] = {0};
   memcpy(data, "INTERQUAKEMODEL", 16);
-  unsigned header[] = {2, sizeof(data), 0, 32,  124, 0, 0,   0, 0, 0, 0, 0, 0, 2, 156,
-                       2, 252,          1, 428, 2,   2, 448, 0, 0, 0, 0, 0};
+  unsigned header[] = {2, sizeof(data), 0, 32, 124, 1, 456, 5, 3,   480,
+                       1, 580,          0, 2,  156, 2, 252, 1, 428, 2,
+                       2, 448,          0, 0,  0,   0, 0};
   memcpy(data + 16, header, sizeof(header));
   memcpy(data + 124, "walk", 5);
   int parent = -1;
@@ -1644,11 +1645,34 @@ static void animation_file(void) {
   data[450] = 4;
   data[452] = 8;
   data[454] = 6;
+  /* The same file includes a triangle skinned to both joints. IQM stores
+   * mesh ranges and indices in file-wide vertex coordinates. */
+  unsigned mesh[] = {16, 21, 0, 3, 0, 1};
+  unsigned arrays[] = {0, 0,   7, 3, 592, 1, 0,   7, 2, 628, 2, 0,  7,
+                       3, 652, 4, 0, 1,   4, 688, 5, 0, 1,   4, 700};
+  unsigned triangle[] = {0, 1, 2};
+  float vertices[] = {-2, -1, 0, 2, -1, 0, 0, 2, 0};
+  float uv[] = {0, 0, 1, 0, 0.5f, 1};
+  float normals[] = {0, 0, 1, 0, 0, 1, 0, 0, 1};
+  memcpy(data + 129, "root\0child\0body\0paint", 22);
+  data[156] = 5;
+  data[204] = 10;
+  memcpy(data + 456, mesh, sizeof(mesh));
+  memcpy(data + 480, arrays, sizeof(arrays));
+  memcpy(data + 580, triangle, sizeof(triangle));
+  memcpy(data + 592, vertices, sizeof(vertices));
+  memcpy(data + 628, uv, sizeof(uv));
+  memcpy(data + 652, normals, sizeof(normals));
+  data[696] = 1;
+  data[700] = data[704] = data[708] = 255;
   SaveFileData("walk.iqm", data, sizeof(data));
   int count = 0;
   ModelAnimation *a = LoadModelAnimations("walk.iqm", &count);
   if (a && count) {
     header_keyframes(a[0]);
+    Model rig = LoadModel("walk.iqm");
+    header_rig(rig, a[0]);
+    UnloadModel(rig);
     printf("LoadModelAnimations %d %s %d %d %d %d %d\n", count, a->name,
            (int)a->boneCount, a->keyframeCount,
            scaled(a->keyframePoses[0][0].translation.x),

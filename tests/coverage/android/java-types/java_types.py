@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import run
 
-# Patch only packages independent of JVM startup and the verification code.
+# Packages that do not need individual bootstrap exclusions.
 PACKAGES = {
     'java.base': ('java/security/cert', 'java/security/interfaces', 'java/security/spec',
                   'java/time/chrono', 'java/time/temporal', 'java/time/zone', 'java/time/format',
@@ -48,12 +48,15 @@ def prepare(directory, owners=None):
             data = sdk.read(entry)
             info = {}
             access, owner, _, _ = run.parse_class(data, entry, type_info=info)
-            if not run.visible(access) or info.get('binary_only'):
+            if not run.visible(access):
                 continue
             target = modules / module / entry
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-            rows.append(dict(id=owner, module=module, modifiers=info['modifiers']))
+            row = dict(id=owner, module=module, modifiers=info['modifiers'])
+            if info.get('binary_only'):
+                row['binary_only'] = True
+            rows.append(row)
     if not rows or (owners is not None and {row['id'] for row in rows} != set(owners)):
         raise ValueError('Missing or unsupported Android type')
     return jar, rows
@@ -69,6 +72,10 @@ def source(rows, probe='JavaTypes'):
             lines.extend(['  }', f'  static void group{index}() throws Exception {{'])
         binary = row['id'].replace('/', '.')
         literal = binary.replace('$', '.') + '.class'
+        if row.get('binary_only'):
+            # Protected nested classes cannot be named in a source literal.
+            literal = f'loaded{index}'
+            lines.append(f'    Class<?> {literal} = {probe}.class.getClassLoader().loadClass("{binary}");')
         lines.append(f'    System.out.println("{index}:" + ('
                      f'{probe}.class.getClassLoader().loadClass("{binary}") == {literal} && '
                      f'{literal}.getName().equals("{binary}") && '

@@ -140,5 +140,26 @@ export function main() {
   if (!(rng.nextInt() == -1999104143)) {
     throw new Error("rng.nextInt()");
   }
+  const choices = m.CumulativeDistribution();
+  choices.add("oak", 1);
+  choices.add("pine", 3);
+  choices.generateNormalized();
+  if (!(choices.value(0.125) == "oak")) {
+    throw new Error("choices.value(0.125)");
+  }
+  if (!(choices.value(0.375) == "pine")) {
+    throw new Error("choices.value(0.375)");
+  }
+  choices.generateUniform();
+  if (!(choices.value(0.375) == "oak")) {
+    throw new Error("choices.value(0.375)");
+  }
+  if (!(choices.getInterval(1) == 0.5)) {
+    throw new Error("choices.getInterval(1)");
+  }
+  choices.clear();
+  if (!(choices.size() == 0)) {
+    throw new Error("choices.size()");
+  }
   print("PASS gdx/math -> modules/gdx/math.c");
 }

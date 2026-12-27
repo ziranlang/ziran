@@ -13,6 +13,10 @@ static void zx_module_init(void) {
   Value v_Affine2 = zx_import("ziran/gdx/math", "Affine2");
   zx_set(api, "Affine2", v_Affine2);
   zxv_export("Affine2", v_Affine2);
+  Value v_CumulativeDistribution =
+      zx_import("ziran/gdx/math", "CumulativeDistribution");
+  zx_set(api, "CumulativeDistribution", v_CumulativeDistribution);
+  zxv_export("CumulativeDistribution", v_CumulativeDistribution);
   Value v_MathUtils = zx_import("ziran/gdx/math", "MathUtils");
   zx_set(api, "MathUtils", v_MathUtils);
   zxv_export("MathUtils", v_MathUtils);

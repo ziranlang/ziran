@@ -192,6 +192,32 @@ int main(void) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };
+  Value choices = zx_call(zx_import("ziran/gdx/math", "CumulativeDistribution"));
+  zx_method(choices, "add", "oak", 1);
+  zx_method(choices, "add", "pine", 3);
+  zx_method(choices, "generateNormalized");
+  if (!zx_equal(zx_method(choices, "value", 0.125), "oak")) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(choices, "value", 0.375), "pine")) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  zx_method(choices, "generateUniform");
+  if (!zx_equal(zx_method(choices, "value", 0.375), "oak")) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(choices, "getInterval", 1), 0.5)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  zx_method(choices, "clear");
+  if (!zx_equal(zx_method(choices, "size"), 0)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/math -> modules/gdx/math.c"));
   return 0;
 }

@@ -37,6 +37,7 @@ private fun record(context: Context, name: String, intent: Intent) {
 class HueReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         check(intent.action == null)
+        checkHueResponses()
         record(context, "hue", intent)
     }
 }

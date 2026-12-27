@@ -134,6 +134,7 @@ with tempfile.TemporaryDirectory() as directory:
     for source, message in [
         ('@Composable fun bad() = Column(Modifier.safeDrawingPadding(1)) {}', 'safeDrawingPadding takes no arguments'),
         ('@Composable fun bad() = Column(Modifier.imePadding(1)) {}', 'imePadding takes no arguments'),
+        ('@Composable fun bad() = LazyColumn(contentPadding = PaddingValues(horizontal = 3, horizontal = 4)) {}', 'duplicate list padding dimension'),
         ('fun outside() = Checkbox(true, null)', 'composable call outside composition: Checkbox'),
         ('@Composable fun missing() = Checkbox(false)', 'Checkbox requires checked and onCheckedChange'),
         ('fun outside() = Icon(1, null)', 'composable call outside composition: Icon'),
@@ -231,4 +232,4 @@ with tempfile.TemporaryDirectory() as directory:
     invalid.write_text('import androidx.activity.compose.LocalActivity\n'
                        'fun outside() = LocalActivity.current\n')
     run(COMPILER, 'check', invalid, diagnostic='LocalActivity.current outside composition')
-    print('Kotlin composition passed on ZX and rejected eighty-five invalid inputs')
+    print('Kotlin composition passed on ZX and rejected eighty-six invalid inputs')

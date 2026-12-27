@@ -53,8 +53,9 @@ def csv_roundtrip(stack, conn, profiles):
     print('CSV save, reopen and second save passed with independent guest', flush=True)
 
 
-def sample(app):
-    fds = threads = maps = private = 0
+def sample_tree(app):
+    """Read each process once so private, dirty, PSS and swap describe the same pages."""
+    fds = threads = maps = private = dirty = pss = swap = 0
     for pid in pilot.tree(app['proc'].pid):
         root = Path('/proc') / str(pid)
         fds += len(list((root / 'fd').iterdir()))
@@ -62,7 +63,14 @@ def sample(app):
         maps += len((root / 'maps').read_text().splitlines())
         memory = pilot.rollup(pid)
         private += memory['Private_Clean'] + memory['Private_Dirty']
-    return fds, threads, maps, private
+        dirty += memory['Private_Dirty']
+        pss += memory['Pss']
+        swap += memory['SwapPss']
+    return (fds, threads, maps, private), dirty, pss, swap
+
+
+def sample(app):
+    return sample_tree(app)[0]
 
 
 def sustained(stack, conn, profiles):

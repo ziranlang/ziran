@@ -225,3 +225,9 @@ Werkzeug `84f1fa5` embeds the guest from Workbook `ecb183c`. The guest matched `
 - `python3 -B tests/workbook-interactions.py` from Werkzeug passed both launch orders with sharing off and on. The checks covered concurrent recalculation, clipboard paste at A51, undo and redo, intermediate autosave, interruption before rename, survivor save and peer relaunch.
 
 The [first grant check](results/release-grants-initial.json) and [first AB run](results/release-chart-AB-initial.json) used `b2ed926d`. The [first BA attempt](results/release-exclusions.jsonl) detected a provider change on relaunch and was excluded. All three checks were repeated. These are Linux correctness results. The [allocator checks](https://git.waozi.xyz/waozi/werkzeug/commit/abb2048043a72b7a310bcb7de8e930a37d1083e5) exercised four edits per editor. The longer standalone attempt encountered swap at edit 320 and cannot establish sustained memory use or latency.
+
+## Interpreting changes in mixed private memory
+
+`editor_lifetime.py --run` samples each process's `smaps_rollup` once per round for private memory, private dirty memory, PSS and swap. A helper with swap disqualifies its editor. Checks at startup and after each round stop a swapped run early, leaving an incomplete ledger. The report rejects missing or inconsistent dirty readings in new traces. Older traces remain readable without those columns.
+
+The final three columns for each editor show the active median and two idle samples of private dirty KiB in each 40-round window. Compare them with total private memory at the same checkpoints. Clean file pages can become private when another process exits. Dirty pages include more than live heap objects. Use the separate allocator traces to investigate retained allocations.

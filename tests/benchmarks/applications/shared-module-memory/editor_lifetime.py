@@ -12,7 +12,8 @@ import time
 
 from baseline_proc import stat
 from editor_cycles import (backing, check_replacement, finish_editor, guest_range,
-                           pilot, sample, save, spreadsheet_provider, start_editor)
+                           pilot, save, spreadsheet_provider, start_editor)
+from editor_stress import sample_tree
 
 
 def identity(app):
@@ -53,6 +54,12 @@ def edit(conn, app, value):
         raise TimeoutError(f"{app['kind']} save {value}, final cells {pilot.values(env, path)}")
 
 
+def reject_swap(swap, checkpoint):
+    for k in 'AB':
+        if type(swap.get(k)) is not int or swap[k] != 0:
+            raise ValueError(f'unknown or swapped {k} at {checkpoint}, exclude from memory comparison')
+
+
 def exercise(out):
     if not __debug__:
         raise RuntimeError('enable assertions')
@@ -77,6 +84,7 @@ def exercise(out):
         if any(app['exe'] != hashes['ziran-ui'] for app in (producers['A'], live['A'])):
             raise RuntimeError('renderer changed at launch, warm the current build first')
         print(json.dumps(dict(hashes=hashes, provider=provider, images=images, ids=ids)), file=out, flush=True)
+        reject_swap({k: sample_tree(app)[3] for k, app in live.items()}, 'startup')
         for i in range(1, 241):
             elapsed, prefixes = {}, {}
             for k in ('AB' if i % 2 else 'BA'):
@@ -88,17 +96,15 @@ def exercise(out):
                 for k, app in live.items():
                     assert identity(app) == ids[k] and backing(app, hashes, guest) == images[k]
                     pilot.check(app['env'], app['path'], app['value'])
-            resources = {k: sample(a) for k, a in live.items()}
-            swap, pss, ticks = {}, {}, {}
+            resources, dirty, swap, pss, ticks = {}, {}, {}, {}, {}
             for k, app in live.items():
                 pid = app['proc'].pid
-                memory = [pilot.rollup(child) for child in pilot.tree(pid)]
-                swap[k] = sum(m['SwapPss'] for m in memory)
-                pss[k] = sum(m['Pss'] for m in memory)
+                resources[k], dirty[k], pss[k], swap[k] = sample_tree(app)
                 info = stat(pid)
                 ticks[k] = info['user_ticks'] + info['system_ticks']
             print(json.dumps(dict(round=i, resources=resources, swap=swap, seconds=elapsed,
-                                  prefixes=prefixes, pss=pss, ticks=ticks)), file=out, flush=True)
+                                  prefixes=prefixes, pss=pss, dirty=dirty, ticks=ticks)), file=out, flush=True)
+            reject_swap(swap, f'round {i}')
         if spreadsheet_provider(live['A']) != provider:
             raise RuntimeError('spreadsheet provider changed during editing')
         finish_editor(conn, live['A'])
@@ -120,8 +126,10 @@ def report(path):
     if header['ids']['A'] == header['ids']['B'] or header['images']['A'][:2] == header['images']['B'][:2]:
         raise ValueError('expected distinct editors and images')
     extended = any('pss' in row or 'ticks' in row for row in rows)
+    has_dirty = any('dirty' in row for row in rows)
     previous = dict.fromkeys('AB', 0)
     for row in rows:
+        reject_swap(row['swap'], f"round {row['round']}")
         for k in 'AB':
             values = row['resources'][k]
             if len(values) != 4 or any(type(x) is not int or x <= 0 for x in values):
@@ -135,8 +143,10 @@ def report(path):
                 if type(pss) is not int or pss <= 0 or type(ticks) is not int or ticks < previous[k]:
                     raise ValueError('invalid PSS or CPU sample')
                 previous[k] = ticks
-            if row['swap'][k]:
-                raise ValueError(f"swapped {k} at round {row['round']}, exclude from memory comparison")
+            if has_dirty:
+                dirty = row.get('dirty', {}).get(k)
+                if type(dirty) is not int or not 0 <= dirty <= values[-1]:
+                    raise ValueError('invalid private dirty sample')
     if extended:
         combined = [row['pss']['A'] + row['pss']['B'] for row in rows]
         print('combined sampled PSS KiB median and maximum', median(combined), max(combined))
@@ -147,11 +157,16 @@ def report(path):
         if extended:
             print(k, 'main process CPU ticks between first and last sample',
                   rows[-1]['ticks'][k] - rows[0]['ticks'][k])
-        print(k, header['ids'][k], 'rounds, median descriptors, threads, maps, active private KiB, idle private KiB')
+        print(k, header['ids'][k], 'rounds, median descriptors, threads, maps, active private KiB, idle private KiB',
+              'and active and idle private dirty KiB' if has_dirty else '')
         for i in range(0, len(rows), 40):
             block = [row['resources'][k] for row in rows[i:i+40]]
             active = [r[-1] for j, r in enumerate(block, 1) if j % 20]
-            print(i+1, i+40, *list(map(median, zip(*block)))[:3], median(active), block[19][-1], block[39][-1])
+            extra = []
+            if has_dirty:
+                dirty = [row['dirty'][k] for row in rows[i:i+40]]
+                extra = [median(v for j, v in enumerate(dirty, 1) if j % 20), dirty[19], dirty[39]]
+            print(i+1, i+40, *list(map(median, zip(*block)))[:3], median(active), block[19][-1], block[39][-1], *extra)
 
 
 if __name__ == '__main__':

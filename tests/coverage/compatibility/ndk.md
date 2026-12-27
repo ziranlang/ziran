@@ -14,6 +14,17 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
+The published 29 programs cover 17,447 cases and verify 4,043 entries. The two
+x86 ABIs each account for 1,366 entries and ARMv7 accounts for 1,311. The other
+14,410 entries remain unverified. The benchmark stores nine measured samples
+per executor after one warmup. The separate ARMv7 timings include USB ADB.
+
+The Moto passed the timer, finalizer, environment, account and numeric address
+programs. It disagreed on invalid flags for `splice`, `tee` and `vmsplice`,
+`listen` on a datagram socket, and four `memfd_create` checks covering future
+writes and executable modes. The entire pipe, socket and anonymous file
+programs therefore contribute no ARMv7 timings or credit for their 30 exports.
+
 The reference uses r28c Clang targeting API 35 with builtins disabled. The harness
 checks each unresolved call in the original object and its definition after linking
 against the pinned static NDK archives. Bionic provides `ldexp` in libc and the

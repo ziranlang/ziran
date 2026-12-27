@@ -53,74 +53,84 @@ module or probe inputs invalidate the measurement.
 
 ## Six-round results
 
-These measurements predate the paths, requests, processors, Base64, JSON
-output, controls, GL profiling, panels, selection, sprites, quadtree, binary heap,
-vertex layout and intersection groups. The commands above include the new workloads.
-
-All 24,926 aggregate observations matched the upstream JVM before timing.
-The 55 focused workloads below contain the same probes, including repetitions.
+All 29,114 aggregate observations matched the upstream JVM before timing.
+The 69 focused workloads below contain the same probes, including repetitions.
 The final row measures the game replay in checkpoints. Medians include process
 startup on a shared Linux host using `openjdk 21.0.13.1 2026-11-17` with two active processors and
 a 768 MiB maximum Java heap. The aggregate Java and TypeScript ZX processes took
-5.97 and 6.74 times the reference median, respectively. These results measure
+7.24 and 7.50 times the reference median, respectively. These results measure
 whole processes and do not isolate individual API calls.
 
 | Workload | Cases | Upstream JVM (ms) | Java on ZX (ms) | TypeScript on ZX (ms) |
 | --- | ---: | ---: | ---: | ---: |
-| [all executable probes](executable-probes.json) | 24,926 | 268.26 | 1602.32 | 1808.34 |
-| [geometry and base vectors](geometry.json) | 882 | 29.91 | 25.86 | 25.71 |
-| [polygons, polylines and geometry utilities](polygon.json) | 949 | 30.26 | 21.84 | 21.25 |
-| [GL constants](gl.json) | 993 | 28.54 | 3.84 | 3.89 |
-| [Color](color.json) | 351 | 27.48 | 9.33 | 7.93 |
-| [BooleanArray and CharArray](array-extra.json) | 99 | 30.87 | 5.69 | 5.70 |
-| [maps](maps.json) | 503 | 37.75 | 13.66 | 13.48 |
-| [generic arrays](object-array.json) | 80 | 32.74 | 4.96 | 4.78 |
-| [XML elements, attributes and descendant lookup](xml-elements.json) | 222 | 32.82 | 24.33 | 24.24 |
-| [Vector, Drawable and Layout dispatch](interfaces.json) | 553 | 49.27 | 33.43 | 32.49 |
-| [Onscreen keyboard configuration and validation](input-config.json) | 94 | 25.17 | 10.29 | 9.99 |
-| [3D color, scalar, blend and depth attributes](materials.json) | 327 | 29.59 | 13.35 | 13.13 |
-| [3D light lists, texture descriptors, UVs and cubemaps](surfaces.json) | 225 | 29.80 | 15.87 | 15.62 |
-| [Sorted attributes, material copies and environment lights](attribute-sets.json) | 175 | 29.84 | 23.60 | 22.09 |
-| [Vertex interpolation, mesh parts, renderables and keyframes](mesh-parts.json) | 248 | 30.49 | 37.19 | 35.06 |
-| [Model hierarchy, transforms, bones and lifecycle](model-nodes.json) | 177 | 33.92 | 76.22 | 76.98 |
-| [Orthographic and perspective camera transforms](cameras.json) | 273 | 32.31 | 139.77 | 138.18 |
-| [Model instance selection, animation and material ownership](model-instances.json) | 218 | 35.30 | 218.99 | 204.71 |
-| [JSON values, trees and iterators](json-values.json) | 551 | 37.52 | 35.26 | 36.71 |
-| [records](records.json) | 732 | 38.33 | 65.11 | 63.73 |
-| [Scene2D actors, groups and events](scene.json) | 455 | 41.62 | 49.40 | 50.85 |
-| [Scene2D event dispatch and pointer gestures](listeners.json) | 185 | 34.90 | 29.70 | 30.41 |
-| [Scene2D actions](actions.json) | 352 | 43.13 | 30.53 | 31.41 |
-| [Scene2D values and cell constraints](layout.json) | 305 | 33.94 | 17.08 | 16.13 |
-| [Loader and atlas settings](assets.json) | 281 | 29.75 | 12.20 | 11.89 |
-| [Environment lights and ambient lighting](lighting.json) | 239 | 27.01 | 18.52 | 17.58 |
-| [Particle editor settings and curves](particles.json) | 624 | 48.12 | 97.22 | 91.74 |
-| [Scene2D widgets and containers](widgets.json) | 561 | 54.51 | 112.68 | 108.51 |
-| [contracts](contracts.json) | 3,080 | 75.43 | 58.67 | 55.67 |
-| [interpolation and counters](math-extensions.json) | 404 | 31.14 | 8.55 | 8.21 |
-| [Bits](bits.json) | 198 | 19.31 | 6.67 | 6.42 |
-| [array strings](array-text.json) | 98 | 25.75 | 5.54 | 5.75 |
-| [weighted sampling](distribution.json) | 351 | 30.67 | 7.49 | 7.97 |
-| [MathUtils](math-utils.json) | 257 | 22.40 | 2.46 | 2.27 |
-| [primitive arrays](arrays.json) | 499 | 29.65 | 14.78 | 12.83 |
-| [array sampling](array-random.json) | 264 | 36.82 | 10.57 | 11.36 |
-| [seeded streams and directions](random.json) | 270 | 35.42 | 10.12 | 9.55 |
-| [4D vectors](vector4.json) | 448 | 37.15 | 18.94 | 17.22 |
-| [vector extensions](vectors.json) | 306 | 34.91 | 14.77 | 13.58 |
-| [sorted integer lists](sorted-list.json) | 246 | 35.68 | 5.86 | 5.16 |
-| [array-backed maps](array-map.json) | 409 | 57.13 | 22.61 | 23.47 |
-| [pooled linked lists](pooled-list.json) | 156 | 42.93 | 4.35 | 3.87 |
-| [OrderedMap and OrderedSet](ordered.json) | 246 | 37.33 | 12.81 | 12.70 |
-| [ObjectSet, IntSet and LongSet](sets.json) | 465 | 49.93 | 12.93 | 12.82 |
-| [SnapshotArray and DelayedRemovalArray](array-iteration.json) | 111 | 38.91 | 6.38 | 6.14 |
-| [sorting and ranked selection](ranking.json) | 152 | 51.49 | 6.55 | 5.21 |
-| [collection iterators](iterators.json) | 155 | 39.47 | 7.57 | 7.58 |
-| [Queue and LongQueue](queue.json) | 559 | 37.91 | 12.98 | 12.54 |
-| [CharArray Unicode](unicode.json) | 750 | 40.74 | 25.86 | 25.36 |
-| [Rectangle](rectangle.json) | 94 | 26.33 | 7.47 | 6.79 |
-| [3x3 matrices](matrix.json) | 500 | 36.36 | 15.33 | 16.73 |
-| [quaternions](quaternion.json) | 806 | 36.14 | 37.58 | 36.00 |
-| [4x4 matrices](matrix4.json) | 1,857 | 39.91 | 92.01 | 87.64 |
-| [affine transforms](affine.json) | 469 | 30.72 | 19.48 | 18.98 |
-| [frustum](frustum.json) | 375 | 30.23 | 166.21 | 172.90 |
-| [collision primitives](collision.json) | 747 | 32.93 | 72.36 | 72.28 |
-| [Petal Catch checkpoints](replay.json) | 54 | 22.42 | 5.13 | 4.93 |
+| [all executable probes](executable-probes.json) | 29,114 | 291.44 | 2108.63 | 2185.22 |
+| [geometry and base vectors](geometry.json) | 882 | 40.27 | 27.66 | 25.26 |
+| [polygons, polylines and geometry utilities](polygon.json) | 949 | 31.67 | 23.92 | 20.88 |
+| [GL constants](gl.json) | 993 | 20.52 | 4.03 | 4.01 |
+| [GL profiling interceptors](gl-profile.json) | 549 | 72.98 | 50.24 | 49.34 |
+| [Color](color.json) | 351 | 27.55 | 8.61 | 8.11 |
+| [BooleanArray and CharArray](array-extra.json) | 99 | 29.88 | 5.76 | 5.73 |
+| [maps](maps.json) | 503 | 40.58 | 14.31 | 15.39 |
+| [generic arrays](object-array.json) | 80 | 33.59 | 5.57 | 5.12 |
+| [XML elements, attributes and descendant lookup](xml-elements.json) | 222 | 29.97 | 23.47 | 23.10 |
+| [Vector, Drawable and Layout dispatch](interfaces.json) | 553 | 49.56 | 33.87 | 35.85 |
+| [Onscreen keyboard configuration and validation](input-config.json) | 94 | 25.96 | 10.43 | 9.95 |
+| [3D color, scalar, blend and depth attributes](materials.json) | 327 | 31.29 | 13.68 | 13.70 |
+| [3D light lists, texture descriptors, UVs and cubemaps](surfaces.json) | 225 | 31.01 | 15.24 | 15.00 |
+| [Sorted attributes, material copies and environment lights](attribute-sets.json) | 175 | 31.72 | 22.85 | 23.21 |
+| [Vertex interpolation, mesh parts, renderables and keyframes](mesh-parts.json) | 248 | 30.47 | 35.79 | 34.13 |
+| [Model hierarchy, transforms, bones and lifecycle](model-nodes.json) | 177 | 33.83 | 67.83 | 67.56 |
+| [Orthographic and perspective camera transforms](cameras.json) | 273 | 31.24 | 127.68 | 124.49 |
+| [Model instance selection, animation and material ownership](model-instances.json) | 218 | 35.83 | 223.36 | 215.97 |
+| [Bezier and spline paths](paths.json) | 724 | 34.76 | 130.53 | 129.97 |
+| [HTTP requests and builders](requests.json) | 64 | 29.35 | 10.48 | 10.10 |
+| [Input processors and event queues](processors.json) | 207 | 32.48 | 15.70 | 14.92 |
+| [Base64 maps and UTF-8 strings](base64.json) | 164 | 30.35 | 12.20 | 12.46 |
+| [JSON string and writer output](json-output.json) | 71 | 29.91 | 11.57 | 10.52 |
+| [Scene2D stacks and progress bars](controls.json) | 211 | 39.70 | 36.92 | 36.70 |
+| [Image and SplitPane layout and input](panels.json) | 379 | 40.04 | 74.17 | 76.98 |
+| [Scene2D ordered selection and cancellation](selection.json) | 230 | 35.28 | 22.63 | 22.48 |
+| [Sprite geometry, color and UV coordinates](sprites.json) | 432 | 28.28 | 29.90 | 29.50 |
+| [Float quadtree subdivision and searches](quadtree.json) | 217 | 27.43 | 20.13 | 19.55 |
+| [Binary heaps and node priorities](binary-heap.json) | 395 | 23.54 | 9.20 | 9.20 |
+| [Vertex layouts and read-only iteration](vertex-layouts.json) | 193 | 22.57 | 19.43 | 18.38 |
+| [2D intersections, distances and overlaps](intersections.json) | 352 | 33.89 | 19.62 | 20.22 |
+| [JSON values, trees and iterators](json-values.json) | 551 | 37.44 | 35.75 | 36.24 |
+| [records](records.json) | 732 | 39.38 | 61.05 | 59.69 |
+| [Scene2D actors, groups and events](scene.json) | 455 | 36.12 | 45.31 | 45.48 |
+| [Scene2D event dispatch and pointer gestures](listeners.json) | 185 | 34.23 | 28.70 | 28.77 |
+| [Scene2D actions](actions.json) | 352 | 45.19 | 29.70 | 29.53 |
+| [Scene2D values and cell constraints](layout.json) | 305 | 34.72 | 17.97 | 16.45 |
+| [Loader and atlas settings](assets.json) | 281 | 27.99 | 12.11 | 11.68 |
+| [Environment lights and ambient lighting](lighting.json) | 239 | 24.35 | 17.49 | 16.73 |
+| [Particle editor settings and curves](particles.json) | 624 | 38.32 | 94.40 | 90.70 |
+| [Scene2D widgets and containers](widgets.json) | 561 | 46.26 | 105.55 | 103.75 |
+| [contracts](contracts.json) | 3,080 | 73.08 | 55.30 | 53.56 |
+| [interpolation and counters](math-extensions.json) | 404 | 29.13 | 7.99 | 7.67 |
+| [Bits](bits.json) | 198 | 19.85 | 6.40 | 6.06 |
+| [array strings](array-text.json) | 98 | 27.14 | 5.62 | 5.43 |
+| [weighted sampling](distribution.json) | 351 | 29.56 | 7.21 | 6.73 |
+| [MathUtils](math-utils.json) | 257 | 23.28 | 2.35 | 2.03 |
+| [primitive arrays](arrays.json) | 499 | 26.35 | 12.69 | 12.01 |
+| [array sampling](array-random.json) | 264 | 36.59 | 9.38 | 10.00 |
+| [seeded streams and directions](random.json) | 270 | 29.99 | 8.33 | 7.84 |
+| [4D vectors](vector4.json) | 448 | 33.95 | 15.51 | 15.38 |
+| [vector extensions](vectors.json) | 306 | 30.30 | 12.38 | 12.08 |
+| [sorted integer lists](sorted-list.json) | 246 | 33.61 | 5.40 | 5.34 |
+| [array-backed maps](array-map.json) | 409 | 53.60 | 20.67 | 22.69 |
+| [pooled linked lists](pooled-list.json) | 156 | 38.96 | 4.03 | 3.68 |
+| [OrderedMap and OrderedSet](ordered.json) | 246 | 38.02 | 12.52 | 12.17 |
+| [ObjectSet, IntSet and LongSet](sets.json) | 465 | 43.11 | 12.07 | 10.91 |
+| [SnapshotArray and DelayedRemovalArray](array-iteration.json) | 111 | 37.33 | 6.38 | 6.08 |
+| [sorting and ranked selection](ranking.json) | 152 | 58.92 | 6.29 | 5.34 |
+| [collection iterators](iterators.json) | 155 | 38.07 | 7.11 | 7.48 |
+| [Queue and LongQueue](queue.json) | 559 | 36.46 | 12.31 | 12.38 |
+| [CharArray Unicode](unicode.json) | 750 | 40.91 | 25.59 | 24.94 |
+| [Rectangle](rectangle.json) | 94 | 24.66 | 7.66 | 7.04 |
+| [3x3 matrices](matrix.json) | 500 | 28.88 | 14.34 | 14.32 |
+| [quaternions](quaternion.json) | 806 | 31.77 | 34.38 | 33.45 |
+| [4x4 matrices](matrix4.json) | 1,857 | 39.36 | 92.17 | 85.86 |
+| [affine transforms](affine.json) | 469 | 27.25 | 18.99 | 18.23 |
+| [frustum](frustum.json) | 375 | 33.24 | 160.46 | 164.54 |
+| [collision primitives](collision.json) | 747 | 36.96 | 76.06 | 74.22 |
+| [Petal Catch checkpoints](replay.json) | 54 | 24.17 | 5.80 | 5.76 |

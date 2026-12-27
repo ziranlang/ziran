@@ -12,6 +12,8 @@ ZX beat stock LÖVE in **72 of 72 workload medians** and 477 of 480 process pair
 
 [Shovey with local SDK modules](shovey.md) reached 1.896× stock from launch to exit on Linux. The separate campaign took 92.31% longer than stock. The original locked provider could not launch with the current compiler. No app pins changed.
 
+The separate [web run](web.md) won 21 of 24 against LÖVE.js. Rigid bodies, contact detection and SHA-256 were slower. Together the four targets won 93 of 96 workload comparisons.
+
 ## Eighth round
 
 ZX had the lower median in **72 of 72 workload comparisons** in round eight. It won 471 of 480 individual process pairs. The [Win64 runs under Wine](#eighth-round-under-wine) on Linux satisfy the Windows verification requirement for Waozi apps.

@@ -232,8 +232,9 @@ def remade():
         run(loop_shapes.COMPILER, 'build', source, '--target', 'native', '-o', program, timeout=300)
         dropped, stored = map(float, run(program, timeout=300).split())
         print(f'record_shapes: dropped {dropped} ms, retained {stored} ms')
-        if not 0 < dropped * 5 < stored:
-            sys.exit('record_shapes: expected dropped records to take less than a fifth of retained time')
+        # Without reuse both take the same time. Keeping one costs about 4.5 times as much.
+        if not 0 < dropped * 3 < stored:
+            sys.exit('record_shapes: expected dropped records to take less than a third of retained time')
 
 
 def main():

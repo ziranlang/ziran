@@ -12,12 +12,14 @@ See [upstream case coverage](coverage.md) and the [38 Kova workloads](kova.md).
 The native benchmark parses a filter once per invocation and accepts a single
 JSON document or `--jsonl` before the mode for one document per nonblank line.
 It supports ordered streams, paths, maps, selection, expressions, object and
-array construction, grouping, reductions, updates, bounded recursion and a
-subset of jq builtins. General expressions retain their inputs for reuse.
+array construction, grouping, reductions, updates, destructuring, joins,
+interpolation, regular expressions, UTC dates and bounded recursion. General expressions retain their inputs for reuse.
 For simple maps, the evaluator builds a plan from the parsed expression and
 can combine adjacent projections and a terminal reduction in one pass.
-It uses Ziran's
-JSON and process support. No external jq code is linked. The harness compares
+Simple reductions over a stream reuse the accumulator when a fresh array
+cannot escape. Expressions that expose earlier snapshots keep separate arrays.
+The benchmark uses Ziran's JSON reader, byte buffers and process support.
+No external jq code is linked. The harness compares
 parsed outputs against jq on every run, preserving array order and JSON types.
 Each workload gets one untimed check, then rotating launch order. Medians
 include process startup, file input, evaluation and output capture.

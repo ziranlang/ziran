@@ -20,7 +20,13 @@ function digit(c: string): boolean {
 }
 
 // Nested strings inside interpolation have their own escapes and parentheses.
-function quoted(text: string, start: number, parts?: Expr[], style = "text"): number {
+function quoted(
+  text: string,
+  start: number,
+  parts?: Expr[],
+  style = "text",
+  line = 1
+): number {
   let from = start + 1;
   for (let i = from; i < text.length; i++) {
     const c = text.charAt(i);
@@ -57,7 +63,10 @@ function quoted(text: string, start: number, parts?: Expr[], style = "text"): nu
     if (parts) {
       parts.push(
         node("|", [
-          compile(text.slice(begin, i)),
+          compile(
+            text.slice(begin, i),
+            line + text.slice(0, begin).split("\n").length - 1
+          ),
           node("call", [literal(style)], "format")
         ])
       );
@@ -67,12 +76,12 @@ function quoted(text: string, start: number, parts?: Expr[], style = "text"): nu
   return unsupported();
 }
 
-function stringExpr(text: string, style = "text"): Expr {
+function stringExpr(text: string, line: number, style = "text"): Expr {
   if (!text.includes("\\(")) {
     return literal(JSON.parse(text));
   }
   const parts: Expr[] = [];
-  quoted(text, 0, parts, style);
+  quoted(text, 0, parts, style, line);
   let result = parts[0];
   for (let i = 1; i < parts.length; i++) {
     result = node("+", [result, parts[i]]);
@@ -80,13 +89,16 @@ function stringExpr(text: string, style = "text"): Expr {
   return result;
 }
 
-function tokens(text: string): string[] {
+function tokens(text: string, lines: number[], line: number): string[] {
   const out: string[] = [];
   let i = 0;
   while (i < text.length) {
     const start = i;
     const c = text.charAt(i++);
     if (c.trim() === "") {
+      if (c === "\n") {
+        line++;
+      }
       continue;
     }
     if (c === "#") {
@@ -129,6 +141,10 @@ function tokens(text: string): string[] {
     ) {
       i++;
     }
+    lines.push(line);
+    if (c === '"') {
+      line += text.slice(start, i).split("\n").length - 1;
+    }
     out.push(text.slice(start, i));
   }
   return out;
@@ -159,7 +175,13 @@ function binding(t: string): number {
   return 0;
 }
 
-type Cursor = { list: string[]; i: number };
+type Cursor = { list: string[]; i: number; lines: number[] };
+
+function variable(name: string, line: number): Expr {
+  return name === "$__loc__"
+    ? literal({ file: "<top-level>", line })
+    : node("var", [], name);
+}
 
 function peek(c: Cursor): string {
   return c.list[c.i] ?? "";
@@ -187,7 +209,7 @@ function field(c: Cursor): Expr {
   const key = peek(c);
   c.i++;
   if (key.startsWith('"')) {
-    return stringExpr(key);
+    return stringExpr(key, c.lines[c.i - 1]);
   }
   if (!letter(key.charAt(0))) {
     unsupported();
@@ -201,9 +223,9 @@ function object(c: Cursor): Expr {
     if (peek(c).startsWith("$")) {
       const v = c.list[c.i++];
       if (eat(c, ":")) {
-        args.push(node("var", [], v), parse(c, 3));
+        args.push(variable(v, c.lines[c.i - 1]), parse(c, 3));
       } else {
-        args.push(literal(v.slice(1)), node("var", [], v));
+        args.push(literal(v.slice(1)), variable(v, c.lines[c.i - 1]));
       }
       if (eat(c, ",")) {
         continue;
@@ -395,12 +417,13 @@ function primary(c: Cursor): Expr {
     }
     c.i++;
     if (peek(c).startsWith('"')) {
-      return stringExpr(c.list[c.i++], style);
+      const line = c.lines[c.i];
+      return stringExpr(c.list[c.i++], line, style);
     }
     return node("call", [literal(style)], "format");
   }
   if (t.startsWith('"')) {
-    return stringExpr(t);
+    return stringExpr(t, c.lines[c.i - 1]);
   }
   if (t === "true" || t === "false" || t === "null") {
     return literal(JSON.parse(t));
@@ -409,7 +432,7 @@ function primary(c: Cursor): Expr {
     return literal(numberToken(t));
   }
   if (t.startsWith("$")) {
-    return node("var", [], t);
+    return variable(t, c.lines[c.i - 1]);
   }
   if (!letter(t.charAt(0))) {
     unsupported();
@@ -470,8 +493,9 @@ function parse(c: Cursor, min: number): Expr {
   return x;
 }
 
-export function compile(text: string): Expr {
-  const c = { list: tokens(text), i: 0 };
+export function compile(text: string, line = 1): Expr {
+  const lines: number[] = [];
+  const c = { list: tokens(text, lines, line), i: 0, lines };
   const result = parse(c, 1);
   if (c.i !== c.list.length) {
     unsupported();

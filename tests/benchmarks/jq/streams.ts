@@ -423,7 +423,26 @@ function readPath(x: any, path: any[]): any {
   return x;
 }
 
-function locations(e: Expr, x: any, env: any): any[][] {
+// A computed value loses the location of its input. Report the attempted
+// access at the point where a path consumer needs that location.
+function invalidLocation(e: Expr, x: any, env: any, next?: Expr): never {
+  const values = emit(e, x, env);
+  if (!values.length) {
+    unsupported();
+  }
+  const value = serialize(values[0]);
+  const message = "Invalid path expression ";
+  if (next?.op === "iterate") {
+    fail(message + "near attempt to iterate through " + value);
+  }
+  if (next?.op === "index") {
+    const key = emit(next.args[1], values[0], env)[0];
+    fail(message + "near attempt to access element " + serialize(key) + " of " + value);
+  }
+  return fail(message + "with result " + value);
+}
+
+function locations(e: Expr, x: any, env: any, next?: Expr): any[][] {
   const a = e.args;
   const out: any[][] = [];
   if (e.op === "id") {
@@ -460,12 +479,12 @@ function locations(e: Expr, x: any, env: any): any[][] {
     ) {
       return emit(e, x, env).length ? [[]] : [];
     }
-    return unsupported();
+    return invalidLocation(e, x, env, next);
   }
   if (!["|", "index", "iterate", "slice"].includes(e.op)) {
     return unsupported();
   }
-  for (const prefix of locations(a[0], x, env)) {
+  for (const prefix of locations(a[0], x, env, e.op === "|" ? a[1] : e)) {
     const v = readPath(x, prefix);
     if (e.op === "|") {
       for (const suffix of locations(a[1], v, env)) {
@@ -493,7 +512,7 @@ function locations(e: Expr, x: any, env: any): any[][] {
 
 // Copy only containers along the selected path. The original input remains
 // available to sibling expressions and to variables bound before the update.
-function update(e: Expr, x: any, env: any, change: (v: any) => any): any {
+function update(e: Expr, x: any, env: any, change: (v: any) => any, next?: Expr): any {
   const a = e.args;
   if (e.op === "bind") {
     const values = emit(a[0], x, env);
@@ -519,6 +538,9 @@ function update(e: Expr, x: any, env: any, change: (v: any) => any): any {
   }
   if (e.op === "slice") {
     return update(a[0], x, env, (v: any) => {
+      if (typeof v === "string") {
+        fail("Cannot update string slices");
+      }
       if (!Array.isArray(v)) {
         unsupported();
       }
@@ -565,50 +587,65 @@ function update(e: Expr, x: any, env: any, change: (v: any) => any): any {
     return copy;
   }
   if (e.op === "index" || e.op === "iterate") {
-    return update(a[0], x, env, (v: any) => {
-      const list = e.op === "index" ? emit(a[1], x, env) : keys(v);
-      if (!list.length) {
-        return v;
-      }
-      const array = Array.isArray(v) || (v === null && typeof list[0] === "number");
-      if (!array && v !== null && !record(v)) {
-        return index(v, list[0]);
-      }
-      const copy: any = array ? (v === null ? [] : v.slice()) : { ...v };
-      for (let k of list) {
-        if (array) {
-          if (!Number.isInteger(k)) {
-            unsupported();
-          }
-          if (k < 0) {
-            k += copy.length;
-          }
-          if (k < 0) {
-            fail("Out of bounds negative array index");
-          }
-          if (k > copy.length + 100000) {
-            unsupported();
-          }
-          while (copy.length < k) {
-            copy.push(null);
-          }
-        } else if (typeof k !== "string") {
-          if (v === null) {
-            fail("Cannot use " + arrayFilter("type", k) + " as object key");
-          }
-          return index(v, k);
+    return update(
+      a[0],
+      x,
+      env,
+      (v: any) => {
+        const list = e.op === "index" ? emit(a[1], x, env) : keys(v);
+        if (!list.length) {
+          return v;
         }
-        const changed = change(index(copy, k));
-        if (changed === removed && !array) {
-          delete copy[k];
-        } else {
-          copy[k] = changed;
+        const array = Array.isArray(v) || (v === null && typeof list[0] === "number");
+        if (!array && v !== null && !record(v)) {
+          return index(v, list[0]);
         }
-      }
-      return array && copy.includes(removed)
-        ? copy.filter((item: any) => item !== removed)
-        : copy;
-    });
+        const copy: any = array ? (v === null ? [] : v.slice()) : { ...v };
+        for (let k of list) {
+          if (array) {
+            if (Number.isNaN(k)) {
+              fail("Cannot set array element at NaN index");
+            }
+            if (typeof k === "number") {
+              k = Math.trunc(k);
+            }
+            if (!Number.isInteger(k)) {
+              unsupported();
+            }
+            if (k < 0) {
+              k += copy.length;
+            }
+            if (k < 0) {
+              fail("Out of bounds negative array index");
+            }
+            if (k > copy.length + 100000) {
+              unsupported();
+            }
+            while (copy.length < k) {
+              copy.push(null);
+            }
+          } else if (typeof k !== "string") {
+            if (v === null) {
+              fail("Cannot use " + arrayFilter("type", k) + " as object key");
+            }
+            return index(v, k);
+          }
+          const changed = change(index(copy, k));
+          if (changed === removed && !array) {
+            delete copy[k];
+          } else {
+            copy[k] = changed;
+          }
+        }
+        return array && copy.includes(removed)
+          ? copy.filter((item: any) => item !== removed)
+          : copy;
+      },
+      e
+    );
+  }
+  if (e.op === "call") {
+    return invalidLocation(e, x, env, next);
   }
   return unsupported();
 }

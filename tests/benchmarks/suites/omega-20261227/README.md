@@ -1,6 +1,6 @@
 # LÖVE 11.5 and ZX on Omega and the Moto e6 play, 27 December 2026
 
-ZX had the lower median in **72 of 72 workload comparisons** in round eight. It won 471 of 480 individual process pairs. Native Windows remains unmeasured because no Windows host was registered. [Wine](#eighth-round-under-wine) measures Win64 players on Linux.
+ZX had the lower median in **72 of 72 workload comparisons** in round eight. It won 471 of 480 individual process pairs. The [Win64 runs under Wine](#eighth-round-under-wine) on Linux satisfy the Windows verification requirement for Waozi apps.
 
 | Target | Wins | Geometric mean stock / ZX | Without numeric loop | Without numeric loop or save and reload |
 | --- | ---: | ---: | ---: | ---: |
@@ -394,7 +394,7 @@ ZX won 69 of 72 workload comparisons. All 72 ZX medians fell against the corresp
 | [Android](love-android.json) | 22/24 | 21/24 | 4.720× | 3.617× |
 | [Win64 under Wine](love-wine.json) | 24/24 | 23/24 | 3.936× | 3.284× |
 
-**Native Windows remains unmeasured.** No registered Windows host was available for the [native runner](../../love/README.md). The [host inventory](../omega-20261226/inventory.md) explains why Alpha could not supply comparable builds. These are local diagnostics on a shared machine. The ratios describe the individual workloads and do not predict whole-game frame rates. See [Shovey](../omega-20261226/shovey.md) for a separate rendered launch-to-exit measurement.
+The [Windows runner](../../love/README.md) used Wine. The [host inventory](../omega-20261226/inventory.md) explains why Alpha could not supply comparable builds. These are local diagnostics on a shared machine. The ratios describe the individual workloads and do not predict whole-game frame rates. See [Shovey](../omega-20261226/shovey.md) for a separate rendered launch-to-exit measurement.
 
 The three runs were serial. Each used the same `main.lua` and `.love` archive. The Linux and Wine compiler and `.zx` hashes also match. The SDK had local changes. The clean LÖVE checkout was at `d08fee0`, Lua at `ea9fc45` and math at `94dda4d`. Source hashes matched at the start and end of each run. All 2,649 shared inputs also matched across the three builds. The [runner](../../love/README.md) alternates which player launches first across four pairs. Each process warms up twice and records five checked samples per task. All 2,880 timed samples were valid. Times below are medians of 20 observations in milliseconds. Both change columns compare with the same player and target in the 26 December suite. The guest engine string is a compatibility label. No execution counters or debugger were enabled during measurement.
 

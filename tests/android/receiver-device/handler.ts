@@ -1,6 +1,13 @@
 // Exercise the root exports in a packaged image with no Activity or window.
 import { schedule } from "ziran/process/schedule";
 
+let started = false;
+export function AndroidApplicationService(name: string): string {
+    if (started || name !== "org.ziranlang.receiverprobe.ProbeApp") return "error";
+    started = true;
+    return "ready";
+}
+
 let frames = 0;
 let resumed = false;
 let calls = 0;
@@ -12,6 +19,7 @@ let fast = false;
 let slow = false;
 
 export function AndroidBroadcastService(request: string): string {
+    if (!started) return "error";
     const intent = JSON.parse(request);
     const extras = intent.extras;
     const name = intent.component.className;

@@ -105,6 +105,15 @@ final class CheckedRuntime {
         }
     }
 
+    static void startApplication(Context context, String className) {
+        initialize(context, null);
+        String reply = nativeInstalledService("android-application", className, false);
+        if (!"ready".equals(reply))
+            throw new IllegalStateException("ZX application failed to start " + className);
+        // The application owns the image even after the last window closes.
+        ownedByService = true;
+    }
+
     static void attach(ZxActivity activity, ByteBuffer image) {
         ZxActivity previous = (ZxActivity) window.get();
         if (previous != null) {

@@ -247,7 +247,7 @@ def verify(paths, output):
             raise ValueError(f'missing Material surface operation {operation}')
     effects = subprocess.check_output(
         ['javap', '-p', '-c', '-classpath', output, 'probe.EffectsKt'], text=True, timeout=30)
-    for operation in ('LaunchedEffect:', 'produceState:'):
+    for operation in ('LaunchedEffect:', 'produceState:', 'LifecycleResumeEffect:'):
         if operation not in effects:
             raise ValueError(f'missing Compose effect {operation}')
     verify_registration(output, effects)

@@ -470,7 +470,9 @@ export function main() {
       !row.props.style.includes("align-items:center;gap:" + (met ? 8 : 2) + "px") ||
       track.props["aria-label"] !== "Wednesday" ||
       !track.props.style.includes(
-        "background:rgba(103,80,164,0.12156862745098039);border-radius:9999px"
+        "background:rgba(103,80,164," +
+          (met ? "0.12156862745098039" : "0.2") +
+          ");border-radius:9999px"
       ) ||
       !bar.props.style.includes(
         "height:75%;background:" + (met ? "rgba(255,255,255,1)" : "rgba(0,0,0,1)")

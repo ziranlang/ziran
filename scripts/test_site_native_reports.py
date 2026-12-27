@@ -61,6 +61,32 @@ class NativeReports(unittest.TestCase):
         self.assertEqual({key: median(values) for key, values in samples.items()},
                          benchmark['benchmark']['median_ns'])
 
+    def test_ndk_benchmarks_reject_stale_or_incomplete_timings(self):
+        evidence = json.loads(site_ndk.REPORT.read_text())
+        path = site_ndk.ROOT / 'tests/benchmarks/coverage/android-ndk.json'
+        saved = json.loads(path.read_text())
+        timing = saved['benchmark']
+        samples = timing['samples_ns']
+        for change in (dict(cases=saved['cases'] - 1), dict(inputs={}), dict(artifacts={}),
+                       dict(benchmark=dict(timing, median_ns={})),
+                       dict(benchmark=dict(timing, samples_ns={'zx': samples['zx']})),
+                       *(dict(benchmark=dict(timing, samples_ns=dict(samples, zx=values)))
+                         for values in (samples['zx'][:-1], [0] * 9, [True] * 9))):
+            with self.assertRaises(ValueError):
+                site_ndk.check_benchmark(evidence, dict(saved, **change))
+
+    def test_ndk_table_reports_whole_program_medians_by_executor(self):
+        report = site_ndk.read_report()
+        table = site_ndk.benchmark_table(report['timings'])
+        self.assertEqual(table.count('<th scope="row">'), 1 + len(site_ndk.CAPTURES))
+        self.assertEqual(table.count('Untested'), sum(site_ndk.targets.ARM not in medians
+                                                      for _, medians in report['timings'].values()))
+        for cases, medians in report['timings'].values():
+            self.assertIn(f'<td>{cases:,}</td>', table)
+            for ns in medians.values():
+                self.assertIn(f'<td>{ns / 1_000_000:.3f}</td>', table)
+        self.assertEqual(site_ndk.benchmark_table({}), '')
+
     def test_ndk_special_inputs_and_trap_targets_are_required(self):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
         for key in ('special', 'traps'):

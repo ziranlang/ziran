@@ -7,6 +7,7 @@ import re
 import sys
 import json
 from pathlib import Path
+from statistics import median
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / 'tests/coverage/compatibility'
@@ -140,9 +141,56 @@ def combine(base, captures):
                 abis=base['abis'], device=base['device'], targets_by_probe=targets_by_probe)
 
 
+def check_benchmark(evidence, recorded):
+    """Bind launch timings to the exact programs and checks used for coverage."""
+    cases = sum(len(row.get('arguments', ())) for row in evidence['results'])
+    if (not cases or recorded.get('cases') != cases or
+            any(recorded.get(key) != value for key, value in evidence.items() if key != 'results')):
+        raise ValueError('NDK timings disagree with the measured program or case count')
+    benchmark = recorded.get('benchmark', {})
+    samples = benchmark.get('samples_ns', {})
+    if (set(samples) != {*evidence['abis'], 'zx', 'native'} or
+            any(len(values) != 9 or any(type(n) is not int or n <= 0 for n in values)
+                for values in samples.values())):
+        raise ValueError('Incomplete NDK benchmark samples')
+    medians = {key: median(values) for key, values in samples.items()}
+    if benchmark.get('median_ns') != medians:
+        raise ValueError('Incorrect NDK benchmark medians')
+    return cases, medians
+
+
 def read_report():
+    base = json.loads(REPORT.read_text())
     captures = {key: json.loads(path.read_text()) for key, (path, _, _) in CAPTURES.items()}
-    return combine(json.loads(REPORT.read_text()), captures)
+    report = combine(base, captures)
+    timings = {}
+    for key, evidence in [('', base), *captures.items()]:
+        if evidence['failed']:
+            continue
+        suffix = '-' + key if key else ''
+        path = ROOT / 'tests/benchmarks/coverage' / f'android-ndk{suffix}.json'
+        timings[key] = check_benchmark(evidence, json.loads(path.read_text()))
+    return dict(report, timings=timings)
+
+
+def benchmark_table(timings):
+    if not timings:
+        return ''
+    rows = []
+    for key, (cases, medians) in timings.items():
+        label = CAPTURES[key][2] if key else 'Math and libc'
+        cells = ''.join(f'<td>{medians[k] / 1_000_000:.3f}</td>' if k in medians else '<td>Untested</td>'
+                        for k in (*targets.HOST, 'zx', 'native', targets.ARM))
+        rows.append(f'<tr><th scope="row">{escape(label[0].upper() + label[1:])}</th>'
+                    f'<td>{cases:,}</td>{cells}</tr>')
+    return ('<h2 id="android-ndk-benchmarks">Program benchmarks</h2>'
+            '<p>Times are median milliseconds from launch to exit, including output, over nine runs '
+            'after one warmup. Each row times a complete passing program. Cases count each input '
+            'once per measured reference ABI. ZX and native run on the Linux x86-64 host. '
+            'Moto times include USB transport and are measured separately.</p>'
+            '<div class="table-wrap"><table class="inventory"><thead><tr><th>Program</th>'
+            '<th>Cases</th><th>x86</th><th>x86-64</th><th>ZX</th><th>Native</th><th>Moto ARMv7</th>'
+            f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
 
 
 def content(report, scorecard):
@@ -209,6 +257,7 @@ def content(report, scorecard):
             f'Its measured targets are {measured["traps"]}.</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th>ABI</th><th>Passed</th>'
             f'<th>Failing</th><th>Untested</th></tr></thead><tbody>{summary}</tbody></table></div>'
+            f'{benchmark_table(report["timings"])}'
             '<h2 id="android-ndk-features">Measured symbols</h2><div class="table-wrap">'
             '<table class="inventory"><thead><tr><th>ABI, library and symbol</th><th>Inputs</th>'
             f'<th>ZX</th><th>Native</th></tr></thead><tbody>{"".join(details)}</tbody></table></div>'

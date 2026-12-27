@@ -191,5 +191,174 @@ export function nodes() {
   spot.distance = 8;
   beam.update();
   result.SpotLightHelper = [beam.cone.scale.z, Math.round(beam.cone.scale.x * 1000)];
+  result["SkinnedMesh.prototype.normalizeSkinWeights"] = [
+    weights.getZ(0),
+    weights.getX(1),
+    weights.getY(1)
+  ];
+  result["SkinnedMesh.instance.type"] = skin.type;
+  result["SkinnedMesh.instance.isSkinnedMesh"] = skin.isSkinnedMesh;
+  result["Skeleton.instance.bones"] = [rig.bones.length, rig.bones[1] === child];
+  result["Skeleton.instance.uuid"] = [rig.uuid.length, rig.uuid !== shared.uuid];
+  result["Skeleton.prototype.getBoneByName"] = [
+    rig.getBoneByName("tip") === child,
+    rig.getBoneByName("missing") === undefined
+  ];
+  result["Skeleton.prototype.clone"] = [
+    shared.bones !== rig.bones,
+    shared.bones[0] === bone,
+    shared.boneInverses === rig.boneInverses,
+    shared.boneMatrices !== rig.boneMatrices
+  ];
+  result["Skeleton.instance.boneMatrices"] = [
+    rig.boneMatrices.length,
+    rig.boneMatrices[29]
+  ];
+  const initialMatrices = shared.boneMatrices;
+  shared.init();
+  result["Skeleton.prototype.init"] = [
+    initialMatrices !== shared.boneMatrices,
+    shared.boneMatrices.length,
+    shared.boneMatrices[29]
+  ];
+  rig.calculateInverses();
+  result["Skeleton.prototype.calculateInverses"] = [
+    rig.boneInverses.length,
+    rig.boneInverses[1].elements[13]
+  ];
+  result["Skeleton.instance.boneInverses"] = rig.boneInverses[1].elements
+    .slice(12, 16)
+    .map((v: number) => v + 0);
+  const serial: any = rig.toJSON();
+  serial.boneInverses[1][13] = 500;
+  result["Skeleton.prototype.toJSON"] = [
+    serial.metadata,
+    serial.uuid === rig.uuid,
+    serial.bones[0] === bone.uuid,
+    serial.bones[1] === child.uuid,
+    rig.boneInverses[1].elements[13]
+  ];
+  const jointIndices = new THREE.Uint16BufferAttribute([0, 1, 1, 0, 1, 0, 0, 0], 4);
+  skin.geometry.setAttribute("skinIndex", jointIndices);
+  skin.geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute([1, 0, 0, 1, 4, 0], 3)
+  );
+  skin.position.x = 2;
+  skin.bind(rig);
+  result["SkinnedMesh.prototype.bind"] = [
+    skin.skeleton === rig,
+    skin.bindMatrix.elements[12],
+    skin.bindMatrixInverse.elements[12]
+  ];
+  result["SkinnedMesh.instance.bindMatrix"] = skin.bindMatrix.elements[12];
+  result["SkinnedMesh.instance.bindMode"] = skin.bindMode;
+  child.position.y += 4;
+  bone.position.x = 3;
+  bone.updateMatrixWorld(true);
+  rig.update();
+  result["Skeleton.prototype.update"] = [
+    rig.boneMatrices[12],
+    rig.boneMatrices[28],
+    rig.boneMatrices[29]
+  ];
+  const vertex = new THREE.Vector3(10, 0, 3);
+  result["SkinnedMesh.prototype.applyBoneTransform"] = [
+    skin.applyBoneTransform(0, vertex) === vertex,
+    vertex.toArray()
+  ];
+  result["SkinnedMesh.prototype.getVertexPosition"] = [
+    skin.getVertexPosition(0, vertex).toArray(),
+    skin.getVertexPosition(1, vertex).toArray()
+  ];
+  skin.position.x = 6;
+  skin.updateMatrixWorld(true);
+  result["SkinnedMesh.instance.bindMatrixInverse"] =
+    skin.bindMatrixInverse.elements[12];
+  const attached = skin.getVertexPosition(0, vertex).toArray();
+  skin.bindMode = THREE.DetachedBindMode;
+  skin.updateMatrixWorld(true);
+  result["SkinnedMesh.prototype.updateMatrixWorld"] = [
+    attached,
+    skin.getVertexPosition(0, vertex).toArray(),
+    skin.matrixWorld.elements[12],
+    skin.bindMatrixInverse.elements[12]
+  ];
+  skin.computeBoundingBox();
+  skin.computeBoundingSphere();
+  const boxBefore = skin.boundingBox,
+    sphereBefore = skin.boundingSphere;
+  result["SkinnedMesh.instance.boundingBox"] = [
+    boxBefore?.min.toArray(),
+    boxBefore?.max.toArray()
+  ];
+  result["SkinnedMesh.instance.boundingSphere"] = [
+    sphereBefore?.center.toArray(),
+    sphereBefore?.radius
+  ];
+  child.position.y -= 2;
+  bone.updateMatrixWorld(true);
+  skin.computeBoundingBox();
+  skin.computeBoundingSphere();
+  result["SkinnedMesh.prototype.computeBoundingBox"] = [
+    skin.boundingBox === boxBefore,
+    skin.boundingBox?.max.toArray()
+  ];
+  result["SkinnedMesh.prototype.computeBoundingSphere"] = [
+    skin.boundingSphere === sphereBefore,
+    skin.boundingSphere?.center.toArray(),
+    skin.boundingSphere?.radius
+  ];
+  const packed = rig.computeBoneTexture();
+  const tex: any = rig.boneTexture;
+  result["Skeleton.prototype.computeBoneTexture"] = [
+    packed === rig,
+    tex.image.width,
+    tex.image.height,
+    tex.image.data === rig.boneMatrices,
+    tex.image.data.length,
+    tex.image.data[29],
+    tex.type,
+    tex.format,
+    tex.version
+  ];
+  rig.update();
+  result["Skeleton.instance.boneTexture"] = [
+    tex.image.data[29],
+    tex.version,
+    tex.image.data[63]
+  ];
+  let releases = 0;
+  tex.addEventListener("dispose", () => {
+    releases++;
+  });
+  rig.dispose();
+  rig.dispose();
+  result["Skeleton.prototype.dispose"] = [releases, rig.boneTexture === null];
+  skin.pose();
+  result["SkinnedMesh.prototype.pose"] = [
+    bone.position.x,
+    child.position.y,
+    skin.getVertexPosition(1, vertex).toArray()
+  ];
+  bone.position.set(7, 8, 9);
+  bone.rotation.z = 0.5;
+  child.scale.set(-2, 3, 4);
+  child.rotation.x = -0.25;
+  bone.updateMatrixWorld(true);
+  const reordered = new THREE.Skeleton([child, bone]);
+  bone.position.setScalar(0);
+  child.scale.setScalar(1);
+  bone.rotation.z = 0;
+  child.rotation.x = 0;
+  bone.updateMatrixWorld(true);
+  reordered.pose();
+  result["Skeleton.prototype.pose"] = [
+    Math.round(bone.position.x * 1000),
+    Math.round(bone.rotation.z * 1000),
+    Math.round(child.position.y * 1000),
+    Math.round(child.scale.x * 1000),
+    Math.round(child.rotation.x * 1000)
+  ];
   return result;
 }

@@ -27,6 +27,8 @@ android {
 }
 
 dependencies {
+    def zxing = providers.environmentVariable('ZXING_JAR').orNull
+    if (zxing) implementation files(zxing)
     implementation 'com.android.billingclient:billing:9.1.0'
     implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
 }

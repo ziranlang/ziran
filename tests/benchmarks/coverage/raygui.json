@@ -1,0 +1,91 @@
+{
+  "suite": "raygui",
+  "measured": "2026-12-27T15:36:56.254Z",
+  "scope": "Each fixture runs in a fresh process through exit, including output, service setup, private display and browser startup where required. Fixture builds and comparisons are excluded. The window input driver includes its X11 drop helper setup.",
+  "warmups": 1,
+  "rotation": "Each timed round starts one target later. Each target runs once in every position.",
+  "features": 484,
+  "inventory": 484,
+  "capture_sha256": "37b07d9afff73a10f7d455c5594b2eb4467c1bf762001828dcf1fbc1b6354e23",
+  "artifacts": {
+    "compiler": "bddc8e14a7d9b35e98f0296b2cec72d80aa235ef24ef2e5fc35941201238226a",
+    "runner": "6741dbffe31a4dd2bc078f87f32afa114232c388e4a803d490c093884b78396b",
+    "worker": "44aa398e34ad4fff9b7efb8239edee99142a1fe95eb1e7f1a90fe5494aa1c700",
+    "native_runtime": "0c89e90ae2d0ffb0a46fcbb11397c14b0f30ae9cbd462ed1423a87a8e254bc18",
+    "native_headers": "fbe753944a39384a7f3f421e7093704d18debc9ecf6321661083aadfcc76c308",
+    "browser_worker": "a37ea1b904d7b9865952878eec4d54d5e34d5ec5df86b0bab48f6b36caaebd01",
+    "controls_image": "e821aaf84e5da6bc1a365725834231f10993bb93bd6eabf4544125b651f1ea13",
+    "controls_web_html": "46432da432c5918ad3f8ed4958f4584e52e27d2f452f3c66f6b0a38c506954c3",
+    "controls_web_js": "ea7324d9e54e899475624c78ffb61863a7ab46c36a938cb8eb377d930c09dbcb",
+    "controls_web_image": "e821aaf84e5da6bc1a365725834231f10993bb93bd6eabf4544125b651f1ea13",
+    "reference": "73242a1b530f10490f5332e89b9354c86061b35d94368f81b66d4491fc30e712"
+  },
+  "web_engines": {
+    "controls-native-module.mjs": "dd629be2ff2d95ee1e69a267ba690b84ea631957c1b09d279260b41dc901f2d1",
+    "controls.wasm": "22fb73883a774e1ef04b675a24b9184cb085443903970533449687b9d1c744b8"
+  },
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "platform": "linux 7.2.12+deb13-amd64 x64",
+  "node": "v22.24.0",
+  "fixtures": [
+    {
+      "source": "tests/coverage/raygui/cases.c",
+      "features": 484,
+      "feature_sha256": "d0c26e26a6e2aa89ecee74b04f3bad0d189724b5b454ab61be6b74260ab94666",
+      "observations_sha256": "c447c96fd875476c59672c46e3c0ce0bb71533e56b9b6fb076fe9ded19551915",
+      "reference_sha256": "3628b4808e4628d2b16e83db637f5b6b67c5a918e380e35f87041c49a77c8bae",
+      "native_sha256": "72a19eca3a406915a064e83b9bab6804ee27d7133efa489af1e575f293bc428c",
+      "order": [
+        "reference",
+        "zx",
+        "portable",
+        "browser",
+        "native"
+      ],
+      "samples_ms": {
+        "reference": [
+          116.778614,
+          83.041512,
+          96.056726,
+          87.778568,
+          90.040545
+        ],
+        "zx": [
+          112.851101,
+          111.894178,
+          113.755454,
+          112.295378,
+          113.846414
+        ],
+        "portable": [
+          3246.219496,
+          3135.391519,
+          3152.784915,
+          3371.360689,
+          3275.536732
+        ],
+        "browser": [
+          701.876426,
+          884.939766,
+          729.563955,
+          862.390421,
+          724.354259
+        ],
+        "native": [
+          41.098016,
+          39.77291,
+          41.579916,
+          40.944295,
+          41.317396
+        ]
+      },
+      "median_ms": {
+        "reference": 90.040545,
+        "zx": 112.851101,
+        "portable": 3246.219496,
+        "browser": 729.563955,
+        "native": 41.098016
+      }
+    }
+  ]
+}

@@ -29,8 +29,8 @@ REJECTED = {
     '@print\ndef h():\n    return go()': PLACE,
     'def h():\n    yield go()': PLACE,
     'print(globals()["go"])': 'globals() cannot hand out',
-    'asyncio.shield(later())': 'asyncio.shield is not supported',
-    'from asyncio import Semaphore': 'asyncio.Semaphore is not supported',
+    'asyncio.no_such_method(later())': 'asyncio.no_such_method is not supported',
+    'from asyncio import NoSuchClass': 'asyncio.NoSuchClass is not supported',
 }
 
 
@@ -43,7 +43,7 @@ def run(*args):
 def main():
     compiler = 'build/ziran-compile'
     with tempfile.TemporaryDirectory(prefix='python-async-') as temp:
-        for name in ('forms', 'values', 'runner', 'uncaught', 'lost'):
+        for name in ('forms', 'values', 'runner', 'synchronization', 'uncaught', 'lost'):
             source, program = PROGRAMS / (name + '.py'), Path(temp) / name
             expected = run(sys.executable, '-I', '-B', source)[:2]
             built = run(compiler, 'build', source, '--target', 'native', '-o', program)

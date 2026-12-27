@@ -170,3 +170,38 @@ Across 24 comparable rows, ZX improved on 6 and slowed on 18. Median row time ch
 | Sprite draws | 4.797500 | 3.647500 | -24.0% | 6.780000 | 2.245000 | -66.9% |
 | Sprite batch | 5.867500 | 4.532500 | -22.8% | 10.162500 | 2.170000 | -78.6% |
 | Scrolling scene | 46.402500 | 14.095000 | -69.6% | 52.900000 | 17.825000 | -66.3% |
+
+## Win64 LÖVE under Wine
+
+Both Win64 binaries ran under Wine 10.0 on Linux in one temporary prefix. This measures the compatibility layer. Native Windows remains unmeasured. Rigid bodies, contact detection and save and reload were the three current ZX wins. The last comparison also reflects a large increase in stock I/O time. The web and Wine builds used the same compiler digest recorded in the Wine report. Neither harness counts executed native bodies.
+
+[Earlier report](../../../../site/assets/love-benchmarks-windows-wine.json) measured 2026-12-16. [Raw samples](love-wine.json) measured 2026-12-27T00:17:25+00:00. [Input checks](love-wine-inputs.json) cover 2,478 files. All 960 samples passed validation. ZX was faster than the current reference in 3 of 24 workloads.
+
+Across 24 comparable rows, ZX improved on 4 and slowed on 20. Median row time changed by +182.3% on ZX and -35.7% on the reference.
+
+| Workload | Earlier ZX | Current ZX | Change | Earlier reference | Current reference | Change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Numeric loop | 2.036300 | 0.890150 | -56.3% | 0.110850 | 0.079500 | -28.3% |
+| Entity updates | 5.276400 | 2.484300 | -52.9% | 0.113850 | 0.068150 | -40.1% |
+| Draw order | 0.371050 | 0.676050 | +82.2% | 0.628400 | 0.398450 | -36.6% |
+| Dialogue assembly | 0.248700 | 1.586350 | +537.9% | 0.051800 | 0.029650 | -42.8% |
+| Camera transform | 2.144500 | 18.145750 | +746.2% | 0.417700 | 0.236800 | -43.3% |
+| Path sampling | 1.885850 | 14.943700 | +692.4% | 0.742250 | 0.487150 | -34.4% |
+| Rigid bodies | 0.353950 | 0.571100 | +61.4% | 3.089350 | 2.163700 | -30.0% |
+| Contact detection | 0.319850 | 0.381000 | +19.1% | 0.797350 | 0.587350 | -26.3% |
+| Event dispatch | 0.801150 | 5.301850 | +561.8% | 0.639600 | 0.473500 | -26.0% |
+| SHA-256 | 0.463100 | 3.174000 | +585.4% | 4.292050 | 2.804650 | -34.7% |
+| Base64 | 1.031850 | 3.629950 | +251.8% | 3.580800 | 1.747200 | -51.2% |
+| zlib compression | 0.671000 | 1.824250 | +171.9% | 2.239600 | 1.565700 | -30.1% |
+| lz4 compression | 0.079350 | 1.440950 | +1,715.9% | 0.118000 | 0.074750 | -36.7% |
+| Packet encoding | 1.852800 | 5.423750 | +192.7% | 0.425100 | 0.209650 | -50.7% |
+| Save and reload | 5.672050 | 4.070150 | -28.2% | 30.012550 | 101.574250 | +238.4% |
+| PCM samples | 3.499300 | 24.986050 | +614.0% | 0.027000 | 0.014750 | -45.4% |
+| Pixel shading | 3.866650 | 36.250150 | +837.5% | 0.625400 | 0.580650 | -7.2% |
+| Image copying | 0.434650 | 0.539000 | +24.0% | 0.463200 | 0.306700 | -33.8% |
+| PNG round trip | 0.131300 | 0.596300 | +354.2% | 0.401750 | 0.261550 | -34.9% |
+| Pixel callbacks | 3.457800 | 74.385250 | +2,051.2% | 0.104750 | 0.082300 | -21.4% |
+| Tiled geometry | 0.754850 | 1.183550 | +56.8% | 0.967400 | 0.611100 | -36.8% |
+| Sprite draws | 0.767550 | 1.299600 | +69.3% | 1.242900 | 0.722950 | -41.8% |
+| Sprite batch | 0.944250 | 1.719450 | +82.1% | 1.270800 | 0.656450 | -48.3% |
+| Scrolling scene | 6.650800 | 3.919250 | -41.1% | 6.251650 | 3.201850 | -48.8% |

@@ -1,0 +1,126 @@
+{
+  "command_id": "f27e02abf6c8ff63fe04007b5743ffc4cc52",
+  "baseline": "assets/love-benchmarks-windows-wine.json",
+  "baseline_sha256": "df39e31f52cea6bdef9e9ba83c75a2be750c81b20fbe1965b752feea85d580c1",
+  "report_sha256": "af81946f023dfa4c0990ee1566bf74f7a3f6d6ff552a85c5d29cb5c65e14adb1",
+  "before": {
+    "utc": "2026-12-27T00:17:25.065462+00:00",
+    "load": [
+      12.869140625,
+      17.984375,
+      20.4384765625
+    ],
+    "revisions": {
+      ".": "f00a4dac3d0e6490a58fc9e4e4a70bc6b710cf94",
+      "src/compiler": "f029839a7edd1ee236ddf16b6e20b77d060dc3a7",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "source_files": 2478,
+    "sources_sha256": "f62a3386fa7b8378a31b5f61c84563bf80ca6638c46f6f46579d409476c5d7ea"
+  },
+  "after": {
+    "utc": "2026-12-27T00:18:59.034139+00:00",
+    "load": [
+      17.96044921875,
+      17.71142578125,
+      20.06298828125
+    ],
+    "revisions": {
+      ".": "95fd55b48c99c95982c943ae50667d64d13ff2cc",
+      "src/compiler": "f029839a7edd1ee236ddf16b6e20b77d060dc3a7",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "source_files": 2478,
+    "sources_sha256": "f62a3386fa7b8378a31b5f61c84563bf80ca6638c46f6f46579d409476c5d7ea"
+  },
+  "reviewed_changes": [
+    "WebGL batching added, native single-call timer unchanged"
+  ],
+  "environment_changes": {
+    "runtimes": [
+      {
+        "love": {
+          "renderer": [
+            "OpenGL",
+            "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+            "Mesa",
+            "llvmpipe (LLVM 19.1.7, 256 bits)"
+          ],
+          "version": [
+            "11",
+            "5",
+            "0",
+            "Mysterious Mysteries"
+          ],
+          "engine": [
+            "LuaJIT 2.1.1700008891"
+          ]
+        },
+        "zx": {
+          "renderer": [
+            "OpenGL",
+            "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+            "Mesa",
+            "llvmpipe (LLVM 19.1.7, 256 bits)"
+          ],
+          "version": [
+            "11",
+            "5",
+            "0",
+            "Mysterious Mysteries"
+          ],
+          "engine": [
+            "Lua 5.1"
+          ]
+        }
+      },
+      {
+        "love": {
+          "renderer": [
+            "OpenGL",
+            "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+            "Mesa",
+            "llvmpipe (LLVM 19.1.7, 256 bits)"
+          ],
+          "version": [
+            "11",
+            "5",
+            "0",
+            "Mysterious Mysteries"
+          ],
+          "engine": [
+            "LuaJIT 2.1.1700008891"
+          ]
+        },
+        "zx": {
+          "renderer": [
+            "OpenGL",
+            "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+            "Mesa",
+            "llvmpipe (LLVM 19.1.7, 256 bits)"
+          ],
+          "version": [
+            "11",
+            "5",
+            "0",
+            "Mysterious Mysteries"
+          ],
+          "engine": [
+            "LuaJIT 2.1.1737090214"
+          ]
+        }
+      }
+    ]
+  },
+  "counts": {
+    "faster": 4,
+    "slower": 20
+  },
+  "zx_faster_than_reference": 3,
+  "median_change_pct": {
+    "zx": 182.30148392947342,
+    "reference": -35.745129321630344
+  }
+}

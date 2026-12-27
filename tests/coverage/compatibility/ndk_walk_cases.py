@@ -4,7 +4,12 @@
 def declarations():
     yield '#include <ftw.h>'
     yield '''static int visits, visited, walk_flags, stop_walk;
+    static int absolute_walk;
     static int record_visit(const char *name,int mode,int kind,struct FTW *info) {
+        if (absolute_walk) {
+            if (*name!='/') return 20;
+            name+=absolute_walk;
+        }
         int bit=0,depth=1,base=5;
         int directory=walk_flags&FTW_DEPTH ? FTW_DP : FTW_D;
         if (!strcmp(name,"tree") && kind==directory && S_ISDIR(mode)) {
@@ -23,7 +28,11 @@ def declarations():
             } else if (kind==FTW_F && S_ISREG(mode)) bit=32;
         }
         if (!bit || (visited&bit)) return 23;
-        if (info && (info->level!=depth || info->base!=base)) return 24;
+        if (info && (info->level!=depth || info->base!=base+absolute_walk)) return 24;
+        if (walk_flags&FTW_CHDIR) {
+            struct stat current;
+            if (lstat(name+base,&current) || current.st_mode!=mode) return 25;
+        }
         visited |= bit;
         visits++;
         return visits==stop_walk ? 37 : 0;
@@ -46,15 +55,35 @@ def checks():
             cb = ('inspect' if extended else 'visit') + suffix
             flags = ['0']
             if extended:
-                flags += ['FTW_PHYS', 'FTW_DEPTH', 'FTW_PHYS|FTW_DEPTH|FTW_MOUNT']
+                flags += ['FTW_PHYS', 'FTW_DEPTH', 'FTW_PHYS|FTW_DEPTH|FTW_MOUNT',
+                          'FTW_PHYS|FTW_CHDIR', 'FTW_PHYS|FTW_CHDIR|FTW_DEPTH']
             for mode in flags:
                 extra = ',' + mode if extended else ''
                 for limit, stop in [(1, 0), (3, 2)]:
                     call = f'{op}{suffix}("tree",{cb},{limit}{extra})'
-                    test = '==37 && visits==2' if stop else '==0 && visits==6 && visited==63'
+                    # With FTW_PHYS the pinned implementation looks up a preorder
+                    # directory by its entire path from the callback's current directory.
+                    # tree/sub is absent relative to tree. Its child is still visited.
+                    all_entries = ('==0 && visits==5 && visited==61' if mode == 'FTW_PHYS|FTW_CHDIR'
+                                   else '==0 && visits==6 && visited==63')
+                    test = '==37 && visits==2' if stop else all_entries
                     yield op + suffix, f'{mode}, max descriptors {limit}, stop {stop}', start + f'''
                         walk_flags={mode}; stop_walk={stop};
-                        ok={call}{test};''' + finish
+                        char before[4096], after[4096];
+                        ok=getcwd(before,sizeof before) && {call}{test} &&
+                           getcwd(after,sizeof after) && !strcmp(before,after);''' + finish
+            if extended:
+                yield op + suffix, 'physical chdir on absolute path', start + f'''
+                    walk_flags=FTW_PHYS|FTW_CHDIR; stop_walk=0;
+                    char before[4096], after[4096], path[4096];
+                    if (!getcwd(before,sizeof before) || strlen(before)>sizeof path-7) return 95;
+                    strcpy(path,before);
+                    if (path[strlen(path)-1]!='/') strcat(path,"/");
+                    absolute_walk=strlen(path);
+                    strcat(path,"tree");
+                    ok=!{op}{suffix}(path,{cb},1,walk_flags) && visits==6 && visited==63 &&
+                       getcwd(after,sizeof after) && !strcmp(before,after);
+                    absolute_walk=0;''' + finish
             extra = ',0' if extended else ''
             yield op + suffix, 'reject zero descriptor budget', start + f'''
                 errno=0;

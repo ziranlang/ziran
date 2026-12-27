@@ -12,6 +12,8 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CASES = [
+    ('[limit(3; range(1000000))]', None),
+    ('[nth(2; range(10; -10; -2)), last(range(4))]', None),
     ('[.[] | select(.n >= 2) | {id, twice: (.n * 2)}]', [{'id': 4, 'n': 2}, {'n': 0}]),
     ('[limit(4; 0 | recurse(. + 1))]', None),
     ('[foreach .[] as $x (0; . + $x; $x, .)]', [1, 4, -2]),

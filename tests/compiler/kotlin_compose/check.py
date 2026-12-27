@@ -223,4 +223,7 @@ with tempfile.TemporaryDirectory() as directory:
                        'class SleepSessionRecord\n'
                        'fun bad() = HealthPermission.getReadPermission(SleepSessionRecord::class)\n')
     run(COMPILER, 'source', invalid, '-o', image, diagnostic='expected a Health Connect record class')
-    print('Kotlin composition passed on ZX and rejected eighty invalid inputs')
+    invalid.write_text('import androidx.activity.compose.LocalActivity\n'
+                       'fun outside() = LocalActivity.current\n')
+    run(COMPILER, 'check', invalid, diagnostic='LocalActivity.current outside composition')
+    print('Kotlin composition passed on ZX and rejected eighty-one invalid inputs')

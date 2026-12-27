@@ -619,3 +619,16 @@ check the output buffer address, every emitted byte and each chunk length
 through the output callback. The Android fast decoder also uses `avail_out`
 as internal scratch space. Callback callers receive unused input through
 `next_in` and `avail_in` and output through their callback.
+
+## Temporary names, IPC keys and priority limits
+
+Run `python3 tests/coverage/compatibility/ndk_filenames_reference.py` to check
+`mktemp`, `tempnam`, `ftok`, `sched_get_priority_min` and `sched_get_priority_max`
+against both pinned x86 Bionic archives. The test checks the ARMv7 link only.
+It awards no coverage credit.
+
+Name checks validate the prefix, randomized suffix length and alphabet, error
+codes, directory selection and absence of a created file. They never open a
+randomly generated path. IPC key checks derive expectations from the file's
+own device and inode numbers and compare a symbolic link with its target.
+Priority checks read policy limits without changing the scheduler.

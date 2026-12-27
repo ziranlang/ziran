@@ -1437,7 +1437,7 @@ try {
                 0
               ),
               metric:
-                "Strict SameValue sample within the full Test262 and global API inventory"
+                "Test262 behavior and syntax checks within the full file and API inventory"
             }
           }
         : {}),

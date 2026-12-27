@@ -74,7 +74,7 @@ platform parity, diagnostics and additional JavaScript profiles, see
 [behavior checks](behavior/README.md). Those results are scored separately.
 
 For upstream samples, boundary cases and generated comparisons, see the separate
-[conformance runner](conformance/README.md). Its standalone results do not alter inventory counts. The JavaScript inventory suite reuses its strict SameValue Test262 adapter.
+[conformance runner](conformance/README.md). Its standalone results do not alter inventory counts. The JavaScript inventory suite shares its reference engines and adds Test262 helpers, modules, async and negative cases.
 
 ```sh
 npm run coverage:html
@@ -454,17 +454,32 @@ to rerun an eligible file outside the sample. Separate multiple IDs with commas.
 Set `ZIRAN_COVERAGE_JOBS` to run cases in
 parallel (default 1). Workers share frozen compiler and runtime artifacts and
 use separate directories for generated programs. The HTML provider stays beside
-the frozen runner for scripts that access the document. The compiler checks
-Test262 cases as strict JavaScript scripts (`.js`) inside `main`. The shared [conformance adapter](conformance/README.md)
-runs a pinned reference engine, then compares its completed assertion count
-with the C ZX interpreter, generated native executable and portable ZX
-interpreter. V8 in the pinned Node judges every file first. Where V8 lacks a
-proposal or fails the file's own assertions, JavaScriptCore in the pinned Bun
-and then the pinned engine262 establish the count. A compiler rejection or any
-backend mismatch fails the case. A file no reference engine completes is
-unresolved, never a Ziran failure or pass. Such files stay untested in the
-inventory. A file may complete without reaching an assertion. It passes when
-the reference and all three backends complete with that same zero count.
+the frozen runner for scripts that access the document. Each selected runtime file uses the pinned harness for its
+assertions. The original strict SameValue subset retains its direct SameValue
+check on Ziran. Other tests load the helpers listed in the metadata and count
+successful boolean, SameValue, notSameValue, throws and compareArray checks.
+Scripts use a function body with the requested strictness. This wrapper does
+not reproduce full global Script semantics. Modules keep their relative imports
+in isolated directories. Async files must complete with one successful `$DONE`.
+
+The [shared adapter](conformance/README.md) compares completed counts on ZX,
+native and portable web. V8 runs first. Synchronous scripts also support the
+pinned JavaScriptCore and engine262 references. Async scripts require V8 or
+JavaScriptCore. Only V8 loads the pinned module graphs. A reference that
+completes without an assertion requires a matching zero from all three targets.
+A missing reference leaves the file untested. Runtime failures and rejected
+positive cases fail when a reference result is available.
+
+Parse negatives run unwrapped. They require a SyntaxError from the pinned
+Node parser and a matching class of early diagnostic at a location in the
+input file from the Ziran compiler. An unrelated error, crash, missing file or
+timeout cannot pass. These cases have no runtime observations.
+
+The limit also bounds the separate API programs. To select just one, use
+`-- --only api/array-map`. The pinned reference checker emits JavaScript from
+shared behavior fixtures. Node or Chromium supplies the expected output.
+Only those emitted JavaScript modules run through Ziran for this suite.
+The TypeScript suite's results and type checks supply no JavaScript credit.
 
 The Python, JavaScript, TypeScript and Lua suites run their web programs on one engine
 with every part. `ZIRAN_COVERAGE_CUT=1` gives each program the engine of its own web
@@ -472,8 +487,9 @@ build instead, with only the parts that it needs. That takes a little longer and
 parts that a build leaves out by mistake.
 
 The denominator includes **all 54,293 pinned Test262 files** and **13,313
-ECMAScript and DOM entries**. Of the files, 6,633 are eligible for strict SameValue
-execution. The remaining 47,660 retain searchable rows with no passing credit.
+ECMAScript and DOM entries**. The adapter selects from 53,743 files. The other 550
+include helper modules, specialized hosts, raw scripts, non-JavaScript imports
+and negative module cases. Every excluded file stays searchable and untested.
 ECMA-262 edition 16 supplies intrinsic globals and standard call spellings alongside the pinned ESNext and DOM declarations. File assertions never cover a global API implicitly. JavaScript and TypeScript
 share `library/` IDs, including `library/console` and its 20 declared methods.
 Each language requires its own runtime evidence for those IDs. A type-only
@@ -499,7 +515,7 @@ local measurement in `site/coverage/javascript.html`’s
 To measure all eligible files in this revision, run the following commands.
 
 ```sh
-npm run coverage:javascript -- --limit 6633 --seed 262 --output /tmp/javascript-report.json
+npm run coverage:javascript -- --limit 54293 --seed 262 --output /tmp/javascript-report.json
 python3 scripts/site_coverage.py update --report /tmp/javascript-report.json
 ```
 

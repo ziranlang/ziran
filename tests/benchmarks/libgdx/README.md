@@ -26,7 +26,7 @@ nine-patch, atlas, bitmap font, drawable, mesh data, shader, GL profiler and agg
 pinned 1.14.2 headless backend and record its SHA-256. Scrolling, viewport,
 mesh data, shader and aggregate references also start a headless application without
 a render loop and record the desktop JNI archive used by that application.
-Matrix4, frustum and camera references load the same archive directly.
+Clipping, ray queries, Matrix4, frustum and camera references load the same archive directly.
 
 The default workload runs every executable API probe from `tests/coverage/libgdx`.
 The focused workloads split the same cases across the math, graphics,

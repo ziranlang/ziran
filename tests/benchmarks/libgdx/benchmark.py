@@ -359,6 +359,15 @@ def validate_outputs(probes, outputs):
     return dict(cases=len(probes))
 
 
+def reference_requirements(workload):
+    """Use the same pinned JVM libraries for measurement and archive verification."""
+    if workload is None:
+        workload = 'executable-probes'
+    headless = workload in ('layout', 'tables', 'scroll', 'viewports', 'textures', 'regions', 'polygon-sprites', 'nine-patch', 'bitmap-fonts', 'texture-atlas', 'drawables', 'mesh-data', 'shaders', 'gl-profile', 'executable-probes')
+    native = workload in ('clipping', 'ray-queries', 'frustum', 'matrix4', 'cameras', 'scroll', 'viewports', 'mesh-data', 'shaders', 'executable-probes')
+    return native, headless
+
+
 def measure(directory, workload, rounds):
     jar = suite.reference()
     before = inputs()
@@ -377,8 +386,7 @@ def measure(directory, workload, rounds):
             java, ts = focused_sources(directory, probes)
         else:
             java, ts = collection_or_vector_sources(directory, probes, cases)
-    headless = workload in ('layout', 'tables', 'scroll', 'viewports', 'textures', 'regions', 'polygon-sprites', 'nine-patch', 'bitmap-fonts', 'texture-atlas', 'drawables', 'mesh-data', 'shaders', 'gl-profile', None)
-    native = workload in ('clipping', 'ray-queries', 'frustum', 'matrix4', 'cameras', 'scroll', 'viewports', 'mesh-data', 'shaders', None)
+    native, headless = reference_requirements(workload)
     if workload != 'replay':
         reference = suite.jvm_command(jar, java, native=native, headless=headless)
     commands = {'libgdx-jvm': reference}

@@ -110,6 +110,38 @@ int main(void) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
+  Value face = zx_get(zx_import("ziran/gdx/contracts", "CubemapSide"), "NegativeY");
+  if (!zx_equal(zx_get(zx_get(face, "up"), "z"), -1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(face, "direction"), "y"), -1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value axis = zx_method(zx_get(face, "up"), "cpy");
+  if (!zx_equal(zx_bool(zx_equal(zx_method(face, "getDirection", axis), axis)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(axis, "y"), -1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(axis, "z"), 0)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(face, "up"), "z"), -1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(face, "getUp", axis);
+  if (!zx_equal(zx_get(axis, "z"), -1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   if (!zx_equal(
           zx_method(zx_get(zx_import("ziran/gdx/contracts", "ImageFormat"), "PNG"),
                     "getExtension"),

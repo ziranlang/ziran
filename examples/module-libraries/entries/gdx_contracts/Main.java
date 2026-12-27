@@ -62,6 +62,31 @@ public class Main {
         if (!(Values.equal(Library.ShapeType.Filled.getGlType(), 4))) {
             throw new RuntimeException("Library.ShapeType.Filled.getGlType()");
         };
+        var face = Library.CubemapSide.NegativeY;
+        if (!(Values.equal(face.up.z, -1))) {
+            throw new RuntimeException("face.up.z");
+        };
+        if (!(Values.equal(face.direction.y, -1))) {
+            throw new RuntimeException("face.direction.y");
+        };
+        var axis = face.up.cpy();
+        if (!(Values.equal(Values.equal(face.getDirection(axis), axis), true))) {
+            throw new RuntimeException(("equal(face.getDirection(axis),"
+                + " axis)"));
+        };
+        if (!(Values.equal(axis.y, -1))) {
+            throw new RuntimeException("axis.y");
+        };
+        if (!(Values.equal(axis.z, 0))) {
+            throw new RuntimeException("axis.z");
+        };
+        if (!(Values.equal(face.up.z, -1))) {
+            throw new RuntimeException("face.up.z");
+        };
+        face.getUp(axis);
+        if (!(Values.equal(axis.z, -1))) {
+            throw new RuntimeException("axis.z");
+        };
         if (!(Values.equal(Library.ImageFormat.PNG.getExtension(), ".png"))) {
             throw new RuntimeException(("Library.ImageFormat.PNG.getExtension"
                 + "()"));

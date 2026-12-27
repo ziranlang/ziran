@@ -20,6 +20,16 @@ assert m.CubemapSide.NegativeZ.index == 5, "m.CubemapSide.NegativeZ.index"
 assert m.CubemapSide.PositiveX.glEnum == 34069, "m.CubemapSide.PositiveX.glEnum"
 assert m.CubemapSide.NegativeZ.getGLEnum() == 34074, "m.CubemapSide.NegativeZ.getGLEnum()"
 assert m.ShapeType.Filled.getGlType() == 4, "m.ShapeType.Filled.getGlType()"
+face = m.CubemapSide.NegativeY
+assert face.up.z == -1, "face.up.z"
+assert face.direction.y == -1, "face.direction.y"
+axis = face.up.cpy()
+assert (face.getDirection(axis) == axis) == True, "equal(face.getDirection(axis), axis)"
+assert axis.y == -1, "axis.y"
+assert axis.z == 0, "axis.z"
+assert face.up.z == -1, "face.up.z"
+face.getUp(axis)
+assert axis.z == -1, "axis.z"
 assert m.ImageFormat.PNG.getExtension() == ".png", "m.ImageFormat.PNG.getExtension()"
 assert m.Justify.ParagraphBySpace.matchChar(32) == True, "m.Justify.ParagraphBySpace.matchChar(32)"
 assert m.Justify.ParagraphBySpace.matchChar(9) == False, "m.Justify.ParagraphBySpace.matchChar(9)"

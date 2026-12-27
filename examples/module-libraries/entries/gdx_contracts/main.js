@@ -51,6 +51,30 @@ export function main() {
   if (!(m.ShapeType.Filled.getGlType() == 4)) {
     throw new Error("m.ShapeType.Filled.getGlType()");
   }
+  const face = m.CubemapSide.NegativeY;
+  if (!(face.up.z == -1)) {
+    throw new Error("face.up.z");
+  }
+  if (!(face.direction.y == -1)) {
+    throw new Error("face.direction.y");
+  }
+  const axis = face.up.cpy();
+  if (!((face.getDirection(axis) == axis) == true)) {
+    throw new Error("equal(face.getDirection(axis), axis)");
+  }
+  if (!(axis.y == -1)) {
+    throw new Error("axis.y");
+  }
+  if (!(axis.z == 0)) {
+    throw new Error("axis.z");
+  }
+  if (!(face.up.z == -1)) {
+    throw new Error("face.up.z");
+  }
+  face.getUp(axis);
+  if (!(axis.z == -1)) {
+    throw new Error("axis.z");
+  }
   if (!(m.ImageFormat.PNG.getExtension() == ".png")) {
     throw new Error("m.ImageFormat.PNG.getExtension()");
   }

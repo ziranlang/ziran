@@ -2,6 +2,25 @@ import * as THREE from "three";
 
 export function providers() {
   const result: any = {};
+  // Source.getSize in r180 uses the browser VideoFrame constructor even for
+  // plain data images. Exercise it in the same offline browser as the renderer.
+  const sizedImage: any = new THREE.Texture();
+  const dimensions = new THREE.Vector3(1, 2, 3);
+  const empty = sizedImage.source.getSize(dimensions).toArray();
+  sizedImage.image = { width: 17, height: 11, depth: 5 };
+  const measured = sizedImage.source.getSize(dimensions);
+  result["Source.prototype.getSize"] = [
+    empty,
+    measured === dimensions,
+    dimensions.toArray()
+  ];
+  const w = sizedImage.width,
+    h = sizedImage.height,
+    d = sizedImage.depth;
+  sizedImage.image = { width: 32, height: 8 };
+  result["Texture.prototype.width"] = [w, sizedImage.width];
+  result["Texture.prototype.height"] = [h, sizedImage.height];
+  result["Texture.prototype.depth"] = [d, sizedImage.depth];
   const canvas = THREE.createCanvasElement();
   const width = canvas.width;
   const height = canvas.height;

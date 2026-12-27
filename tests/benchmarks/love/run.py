@@ -105,14 +105,14 @@ def linux(folder, source, archive, args):
            'system': platform.system() + ' ' + platform.release()}, files, launch
 
 
-def measure(folder, prepare, args):
+def measure(folder, prepare, args, *, source=SOURCE):
     archive = folder / 'comparison.love'
     with zipfile.ZipFile(archive, 'w') as game:
-        game.writestr(zipfile.ZipInfo('main.lua'), SOURCE.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+        game.writestr(zipfile.ZipInfo('main.lua'), source.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
     machines = {}
     rows = {}
-    with prepare(folder, SOURCE, archive, args) as (details, files, launch):
-        files.update({'comparison.love': archive, 'main.lua': SOURCE, 'run.py': Path(__file__),
+    with prepare(folder, source, archive, args) as (details, files, launch):
+        files.update({'comparison.love': archive, 'main.lua': source, 'run.py': Path(__file__),
                       'platform.py': HERE.parent / 'lib/platform.py'})
         if args.platform != 'linux':
             adapter = Path(sys.modules[prepare.__module__].__file__)

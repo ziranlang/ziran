@@ -5,6 +5,31 @@ import * as m from "ziran/gdx/contracts";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  const decalRegion: any = new m.TextureRegion();
+  const decal: any = (m.Decal as any).newDecal(8, 6, decalRegion, true);
+  (decal as any).setPosition(5, 3, 7);
+  (decal as any).setScale(2, 1);
+  const decalPoints: any = (decal as any).getVertices();
+  if (!((decalPoints as any)[0] == -3)) {
+    throw new Error("decalPoints[0]");
+  }
+  if (!((decalPoints as any)[1] == 6)) {
+    throw new Error("decalPoints[1]");
+  }
+  if (!((decalPoints as any)[2] == 7)) {
+    throw new Error("decalPoints[2]");
+  }
+  (decal as any).translateX(2);
+  if (!(((decal as any).getVertices() as any)[0] == -1)) {
+    throw new Error("decal.getVertices()[0]");
+  }
+  if (!(((decal as any).getMaterial() as any).getSrcBlendFactor() == 770)) {
+    throw new Error("decal.getMaterial().getSrcBlendFactor()");
+  }
+  (decal as any).setBlending(-1, -1);
+  if (!(((decal as any).getMaterial() as any).isOpaque() == true)) {
+    throw new Error("decal.getMaterial().isOpaque()");
+  }
   const spawn: any = new m.PointSpawnShapeValue();
   (spawn as any).setDimensions(3, 4, 5);
   ((spawn as any).xOffsetValue as any).setLow(2);

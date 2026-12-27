@@ -52,7 +52,7 @@ def collection_or_vector_sources(directory, probes, cases):
                    suite.profile_cases, suite.panel_cases, suite.selection_cases, suite.sprite_cases,
                    suite.spatial_cases, suite.heap_cases, suite.vertex_cases, suite.intersect_cases,
                    suite.json_cases, suite.action_cases,
-                   suite.layout_cases, suite.table_cases, suite.scroll_cases, suite.viewport_cases, suite.type_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
+                   suite.layout_cases, suite.table_cases, suite.scroll_cases, suite.viewport_cases, suite.type_cases, suite.decal_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
         imports = cases.IMPORTS
     elif cases is suite.records_cases:
         material = ('com.badlogic.gdx.graphics.g3d.model.data.ModelMaterial.MaterialType', 'contracts.c')
@@ -257,6 +257,7 @@ WORKLOADS = {
     'scene': ('Scene2D actors, groups and events', suite.scene_cases),
     'listeners': ('Scene2D event dispatch and pointer gestures', suite.listener_cases),
     'actions': ('Scene2D actions', suite.action_cases),
+    'decals': ('Decal transforms, texture regions and blending', suite.decal_cases),
     'runtime-types': ('Runtime type identity and reflection', suite.type_cases),
     'viewports': ('Viewport, picking and scissor transforms', suite.viewport_cases),
     'scroll': ('Scene2D scrolling, gestures and fling motion', suite.scroll_cases),

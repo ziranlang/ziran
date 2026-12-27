@@ -4,6 +4,32 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        var decalRegion = Library.TextureRegion();
+        var decal = Library.Decal.newDecal(8, 6, decalRegion, true);
+        decal.setPosition(5, 3, 7);
+        decal.setScale(2, 1);
+        var decalPoints = decal.getVertices();
+        if (!(Values.equal(Values.get(decalPoints, 0), -3))) {
+            throw new RuntimeException("decalPoints[0]");
+        };
+        if (!(Values.equal(Values.get(decalPoints, 1), 6))) {
+            throw new RuntimeException("decalPoints[1]");
+        };
+        if (!(Values.equal(Values.get(decalPoints, 2), 7))) {
+            throw new RuntimeException("decalPoints[2]");
+        };
+        decal.translateX(2);
+        if (!(Values.equal(Values.get(decal.getVertices(), 0), -1))) {
+            throw new RuntimeException("decal.getVertices()[0]");
+        };
+        if (!(Values.equal(decal.getMaterial().getSrcBlendFactor(), 770))) {
+            throw new RuntimeException(("decal.getMaterial().getSrcBlen"
+                + "dFactor()"));
+        };
+        decal.setBlending(-1, -1);
+        if (!(Values.equal(decal.getMaterial().isOpaque(), true))) {
+            throw new RuntimeException("decal.getMaterial().isOpaque()");
+        };
         var spawn = Library.PointSpawnShapeValue();
         spawn.setDimensions(3, 4, 5);
         spawn.xOffsetValue.setLow(2);

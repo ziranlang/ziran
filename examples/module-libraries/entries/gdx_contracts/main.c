@@ -8,6 +8,38 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  Value decalRegion = zx_call(zx_import("ziran/gdx/contracts", "TextureRegion"));
+  Value decal = zx_method(zx_import("ziran/gdx/contracts", "Decal"), "newDecal", 8, 6,
+                          decalRegion, zx_bool(1));
+  zx_method(decal, "setPosition", 5, 3, 7);
+  zx_method(decal, "setScale", 2, 1);
+  Value decalPoints = zx_method(decal, "getVertices");
+  if (!zx_equal(zx_get(decalPoints, 0), -3)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(decalPoints, 1), 6)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(decalPoints, 2), 7)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(decal, "translateX", 2);
+  if (!zx_equal(zx_get(zx_method(decal, "getVertices"), 0), -1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_method(decal, "getMaterial"), "getSrcBlendFactor"), 770)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(decal, "setBlending", -1, -1);
+  if (!zx_equal(zx_method(zx_method(decal, "getMaterial"), "isOpaque"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   Value spawn = zx_call(zx_import("ziran/gdx/contracts", "PointSpawnShapeValue"));
   zx_method(spawn, "setDimensions", 3, 4, 5);
   zx_method(zx_get(spawn, "xOffsetValue"), "setLow", 2);

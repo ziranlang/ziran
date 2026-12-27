@@ -51,7 +51,7 @@ def collection_or_vector_sources(directory, probes, cases):
                    suite.instance_cases, suite.camera_cases, suite.curve_cases, suite.http_cases,
                    suite.processor_cases, suite.encoding_cases, suite.writer_cases, suite.control_cases,
                    suite.profile_cases, suite.panel_cases, suite.selection_cases, suite.sprite_cases,
-                   suite.spatial_cases, suite.heap_cases, suite.vertex_cases, suite.intersect_cases, suite.ray_cases,
+                   suite.spatial_cases, suite.heap_cases, suite.vertex_cases, suite.intersect_cases, suite.ray_cases, suite.clip_cases,
                    suite.json_cases, suite.action_cases,
                    suite.layout_cases, suite.table_cases, suite.scroll_cases, suite.viewport_cases, suite.type_cases, suite.math_type_cases, suite.decal_cases, suite.texture_cases, suite.region_cases, suite.polygon_sprite_cases, suite.nine_patch_cases, suite.drawable_cases, suite.shader_cases, suite.font_cases, suite.bitmap_cases, suite.atlas_cases, suite.mesh_data_cases, suite.builder_cases, suite.uniform_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
         imports = cases.IMPORTS
@@ -252,6 +252,7 @@ WORKLOADS = {
     'quadtree': ('Float quadtree subdivision and searches', suite.spatial_cases),
     'binary-heap': ('Binary heaps and node priorities', suite.heap_cases),
     'vertex-layouts': ('Vertex layouts and read-only iteration', suite.vertex_cases),
+    'clipping': ('Polygon clipping, triangle splitting and separation vectors', suite.clip_cases),
     'ray-queries': ('3D intersections, ray hits, bounds and separating axes', suite.ray_cases),
     'intersections': ('2D intersections, distances and overlaps', suite.intersect_cases),
     'json-values': ('JSON values, tree layout and iterators', suite.json_cases),
@@ -375,7 +376,7 @@ def measure(directory, workload, rounds):
         else:
             java, ts = collection_or_vector_sources(directory, probes, cases)
     headless = workload in ('layout', 'tables', 'scroll', 'viewports', 'textures', 'regions', 'polygon-sprites', 'nine-patch', 'bitmap-fonts', 'texture-atlas', 'drawables', 'mesh-data', 'shaders', 'gl-profile', None)
-    native = workload in ('ray-queries', 'frustum', 'matrix4', 'cameras', 'scroll', 'viewports', 'mesh-data', 'shaders', None)
+    native = workload in ('clipping', 'ray-queries', 'frustum', 'matrix4', 'cameras', 'scroll', 'viewports', 'mesh-data', 'shaders', None)
     if workload != 'replay':
         reference = suite.jvm_command(jar, java, native=native, headless=headless)
     commands = {'libgdx-jvm': reference}

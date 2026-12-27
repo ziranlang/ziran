@@ -1,7 +1,7 @@
-"""Exercise Sleep's preference calls with ZX and Android's SDK declarations.
+"""Exercise Sleep's preference and broadcast calls with ZX and Android's SDK declarations.
 
 The Linux run must reject Android reads and writes. The device image uses
-only the test application's preference file, never the installed Sleep APK.
+only the test application's preference file and package-scoped receiver.
 """
 import argparse
 import os
@@ -50,7 +50,10 @@ def declarations(package):
     automation = (package / 'Automation.kt').read_text()
     start = automation.index('    private fun prefs(')
     end = automation.index('    fun emit(', start)
-    return '''package xyz.waozi.sleep
+    action = next(line for line in automation.splitlines() if 'private const val action =' in line)
+    send = automation.index('context.sendBroadcast(', end)
+    submitted = automation.index('\n', automation.index('message.timestamp))', send))
+    settings = '''package xyz.waozi.sleep
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
@@ -64,6 +67,18 @@ fun SharedPreferences.gain() = getFloat("Rain", 0f)
 object Automation {
     internal val results = MutableStateFlow<Map<AutomationChannel, String>>(emptyMap())
 ''' + automation[start:end] + '}\n'
+    broadcast = '''package xyz.waozi.sleep
+import android.content.Context
+import android.content.Intent
+
+object Events {
+''' + action + '''
+    internal fun broadcast(context: Context, rule: AutomationRule, message: AutomationMessage) {
+        ''' + automation[send:submitted] + '''
+    }
+}
+'''
+    return settings, broadcast
 
 
 def check(app, device):
@@ -72,22 +87,27 @@ def check(app, device):
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
         shared = directory / 'Settings.kt'
-        shared.write_text(declarations(package))
-        android_compile(directory, shared, rules, HERE / 'Device.kt', HERE / 'Unavailable.kt')
+        events = directory / 'Events.kt'
+        settings, broadcast = declarations(package)
+        shared.write_text(settings)
+        events.write_text(broadcast)
+        android_compile(directory, shared, events, rules, HERE / 'Device.kt', HERE / 'Unavailable.kt')
         runner = host(directory)
         image = directory / 'settings.zx'
-        for sources in ([shared, rules, HERE / 'Unavailable.kt'],
-                        [HERE / 'Unavailable.kt', rules, shared]):
+        for sources in ([shared, rules, events, HERE / 'Unavailable.kt'],
+                        [HERE / 'Unavailable.kt', events, rules, shared]):
             run('build/ziran-compile', 'source', *sources, '-o', image)
             actual = run(runner, image, capture_output=True, text=True).stdout.splitlines()
             expected = ['true', '0', 'private mode', 'read failed', 'apply failed',
-                        'commit failed', 'database failed']
+                        'commit failed', 'database failed', '1', '-1', 'false',
+                        'broadcast unavailable', 'package required']
             if actual != expected:
                 raise RuntimeError(f'Unexpected host output {actual!r}')
-        print('PASS application identity and unavailable storage in both source orders')
-        run('build/ziran-compile', 'source', shared, rules, HERE / 'Device.kt',
-            '-o', device or image)
-        print('PASS compiled Android preference round trip (device execution separate)')
+        print('PASS Android identity, types and unavailable services in both source orders')
+        sources = [shared, rules, events, HERE / 'Device.kt']
+        for order in (sources[::-1], sources):
+            run('build/ziran-compile', 'source', *order, '-o', device or image)
+        print('PASS compiled Android preferences and broadcasts (device execution separate)')
 
 
 if __name__ == '__main__':

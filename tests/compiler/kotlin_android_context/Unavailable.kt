@@ -1,6 +1,7 @@
 package xyz.waozi.sleep
 
 import android.content.Context as AndroidContext
+import android.content.Intent
 
 fun main() {
     val context: AndroidContext = ProbeApp()
@@ -16,4 +17,15 @@ fun main() {
     catch (e: IllegalStateException) { println("commit failed") }
     try { context.getDatabasePath("probe.db") }
     catch (e: IllegalStateException) { println("database failed") }
+    val intent = Intent("org.ziranlang.kotlincontext.TYPES").putExtra("smallLong", 1L)
+    println(intent.getLongExtra("smallLong", -1L))
+    println(intent.getIntExtra("smallLong", -1))
+    intent.removeExtra("smallLong")
+    println(intent.hasExtra("smallLong"))
+    try {
+        val rule = AutomationRule(AutomationChannel.BROADCAST, "org.ziranlang.kotlincontext.test")
+        Events.broadcast(context, rule, AutomationMessage(null, 1L))
+    } catch (e: IllegalStateException) { println("broadcast unavailable") }
+    try { context.sendBroadcast(android.content.Intent("org.ziranlang.kotlincontext.TYPES")) }
+    catch (e: IllegalArgumentException) { println("package required") }
 }

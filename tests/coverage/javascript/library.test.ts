@@ -21,7 +21,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 5451);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 5496);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -30,6 +30,8 @@ test("exact selection separates library, console and Test262 cases", () => {
     "api/array-map",
     "api/run-HTMLDivElement",
     "api/run-HTMLLinkElement.relList",
+    "api/run-StorageEventInit.oldValue",
+    "api/run-HTMLDialogElement.requestClose",
     "api/run-CanvasImageData.putImageData",
     "console/log",
     "api/type-Array.map"
@@ -41,6 +43,8 @@ test("exact selection separates library, console and Test262 cases", () => {
       ["array-map", false],
       ["run-HTMLDivElement", true],
       ["run-HTMLLinkElement.relList", true],
+      ["run-StorageEventInit.oldValue", true],
+      ["run-HTMLDialogElement.requestClose", true],
       ["run-CanvasImageData.putImageData", true]
     ]
   );

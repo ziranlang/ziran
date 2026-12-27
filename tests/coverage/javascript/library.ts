@@ -12,6 +12,7 @@ import { forms } from "./forms.ts";
 import { trees } from "./trees.ts";
 import { xml, xpath } from "./xml.ts";
 import { listeners } from "./listeners.ts";
+import { events } from "./events.ts";
 import { cssom } from "./cssom.ts";
 import { media } from "./media.ts";
 import { viewport } from "./viewport.ts";
@@ -32,6 +33,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   trees(probes);
   xml(probes);
   listeners(probes);
+  events(probes);
   cssom(probes);
   media(probes);
   viewport(probes);

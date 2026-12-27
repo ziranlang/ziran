@@ -9,7 +9,7 @@ from openpyxl.chart import BarChart, Reference
 from openpyxl.drawing.spreadsheet_drawing import TwoCellAnchor, AnchorMarker
 
 
-def fixture(env, kind, seed):
+def fixture(env, kind, seed, *, chart_namespaces=False):
     home = Path(env['HOME'])
     path = home/('werk/apps/workbook/documents/workbook.gnumeric' if kind == 'B' else 'a.ods')
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -26,7 +26,24 @@ def fixture(env, kind, seed):
     chart.anchor = TwoCellAnchor(_from=AnchorMarker(col=6, row=2), to=AnchorMarker(col=12, row=12))
     sheet.add_chart(chart)
     book.create_sheet('Second')['A1'] = 'isolated-'+home.name
-    book.save(source)
+    if chart_namespaces:
+        # ssconvert 1.12.57 misses drawing namespaces first declared on a
+        # child. Declare them at the part root. Preserve the historical
+        # workbook generator unchanged for replay of the timed experiments.
+        from io import BytesIO
+        from xml.etree import ElementTree as ET
+        from zipfile import ZipFile
+
+        raw = BytesIO()
+        book.save(raw)
+        with ZipFile(raw) as src, ZipFile(source, 'w') as dest:
+            for part in src.infolist():
+                data = src.read(part)
+                if part.filename in ('xl/drawings/drawing1.xml', 'xl/charts/chart1.xml'):
+                    data = ET.tostring(ET.fromstring(data))
+                dest.writestr(part, data)
+    else:
+        book.save(source)
     subprocess.run(['ssconvert', source, path], env=env, check=True, timeout=20)
     check(env, path, seed)
     return path

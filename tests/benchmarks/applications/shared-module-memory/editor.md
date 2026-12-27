@@ -63,7 +63,7 @@ Standalone opened a two-row CSV, changed A1 from 17 to 51, saved and closed. A f
 
 In [100 rounds](results/ordinary-edits.log), two continuously open Gnumeric documents alternated AB and BA edit order. Each save replaced the file and passed independent ssconvert readback of A1 and the doubled result in B1. Final checks after clean closes found 199/398 and 599/1198. Process-tree samples sum private clean and dirty KiB. From round 50 to 100, A went from 93,328 to 93,400 and B from 139,960 to 141,444. Descriptor counts stayed at 20 and 34. This single run covers sustained editing only. Launch cycling and leak qualification remain open.
 
-`python3 -B chart_import.py` exits 1 on ssconvert 1.12.57. Each source has one anchored bar chart. The converter reports an unexpected `a:graphic` and drops the object. ODS and Gnumeric each contain zero charts before either editor opens them. The first failure belongs to Gnumeric's XLSX import path in the external conversion step. `ziran/modules/gnumeric/gnumeric.c` owns native chart access through libspreadsheet, `waozi/werkzeug/host/workbook.ts` brokers guest calls and `kryon/workbook/src/charts.ts` renders them. Chart retention in those consumers remains unverified.
+The original chart diagnostic failed on ssconvert 1.12.57. Each source has one anchored bar chart. The converter reports an unexpected `a:graphic` and drops the object. ODS and Gnumeric each contain zero charts before either editor opens them. The first failure belongs to Gnumeric's XLSX import path in the external conversion step. `ziran/modules/gnumeric/gnumeric.c` owns native chart access through libspreadsheet, `waozi/werkzeug/host/workbook.ts` brokers guest calls and `kryon/workbook/src/charts.ts` renders them. Chart retention in those consumers remains unverified.
 
 ## Repeated Linux launches with both editors open
 
@@ -128,3 +128,9 @@ The [completed run](results/editor-lifetime.jsonl) passed 485 explicit edits and
 | Werkzeug | 28 | 75 | 1,252 | 141,420 | 141,976 | 129,986 |
 
 Neither editor showed sustained growth across these three windows. This single run measures lifetime with sharing enabled. It cannot establish a sharing benefit or exclude slower leaks. Repeat independently before rollout.
+
+## Independent chart fixture
+
+`python3 -B chart_import.py` generates the same data and drawing with the drawing and chart namespaces declared at their respective XML roots. This lets ssconvert 1.12.57 read the embedded graphic. The default timed generator retains the original serialization. Earlier runs only verified cells and sheets.
+
+`python3 -B document_check_test.py` verifies the bar plot and its First!A2:A5 range in the persisted ODS object and Gnumeric graph after another conversion. Changing the range alone to A2:A6 must fail both checks. This covers the fixture and independent readback. A real editor save still needs separate verification.

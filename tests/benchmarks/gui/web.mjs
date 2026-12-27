@@ -109,7 +109,7 @@ function stepsFor(app) {
     case "diary":
       return [
         ...Array.from({ length: 6 }, () => [
-          { op: "wheel", dy: -400 },
+          { op: "wheel", dy: -48 },
           { op: "sleep", ms: 350 }
         ]).flat(),
         { op: "click", x: cx, y: cy },

@@ -175,7 +175,7 @@ class NativeReports(unittest.TestCase):
 
     def test_ndk_special_inputs_and_trap_targets_are_required(self):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
-        for key in ('special', 'traps', 'objects', 'signals', 'console', 'fileops', 'linkmeta', 'zlib', 'gzip'):
+        for key in ('special', 'traps', 'objects', 'signals', 'console', 'quick', 'storage', 'fileops', 'linkmeta', 'zlib', 'gzip'):
             path, probe, _ = site_ndk.CAPTURES[key]
             report = json.loads(path.read_text())
             headers = ['modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h']
@@ -184,9 +184,14 @@ class NativeReports(unittest.TestCase):
                                 'stdlib.h', '__random.h', 'errno.h'])
             if key == 'console':
                 headers.extend(['wchar.h', '__wide_io.h', '__format.h', 'locale.h', 'stdarg.h', 'errno.h', '__filesystem.h'])
+            if key == 'quick':
+                headers.extend(['compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h'])
+            if key == 'storage':
+                headers.extend(['compiled_main.c', 'sys/stat.h', '__fd_space.h', '__temp.h', '__fd_transfer.h',
+                                'sys/sendfile.h', 'sys/uio.h', 'linux/close_range.h', 'linux/fs.h', 'android/fdsan.h', 'linux/xattr.h', 'sys/xattr.h'])
             if key == 'signals':
                 headers.extend(['signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'])
-            if key in ('fileops', 'linkmeta', 'gzip'):
+            if key in ('fileops', 'linkmeta', 'storage', 'gzip'):
                 headers.extend(['__filesystem.h', '__descriptors.h', '__fd_io.h'])
             if key in ('zlib', 'gzip'):
                 headers.extend(['zlib.h', '__gzfile.h', *probe.MODULE_INPUTS])

@@ -24,6 +24,8 @@ try:
     import ndk_posix as posix
     import ndk_io
     import ndk_console
+    import ndk_quick
+    import ndk_storage
     import ndk_objects
     import ndk_records
     import ndk_signals
@@ -75,16 +77,21 @@ def validate(report, *, probe=None):
         modules = getattr(probe, 'INPUTS', probe.SUITES)
         expected.update(('android_ndk.py', 'android-ndk.json', Path(probe.__file__).name))
         expected.update(Path(module.__file__).name for module in modules)
-        if probe in (ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, *FILE_PROBES, ndk_zlib, ndk_gzip):
+        if probe in (ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick, ndk_storage, *FILE_PROBES, ndk_zlib, ndk_gzip):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
             expected.update(('modules/text/ziran_text.h', 'iconv.h', 'nl_types.h', 'spawn.h', 'fcntl.h',
                              'stdlib.h', '__random.h', 'errno.h'))
         if probe is ndk_console:
             expected.update(('wchar.h', '__wide_io.h', '__format.h', 'locale.h', 'stdarg.h', 'errno.h', '__filesystem.h'))
+        if probe is ndk_quick:
+            expected.update(('compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h'))
+        if probe is ndk_storage:
+            expected.update(('compiled_main.c', 'sys/stat.h', '__fd_space.h', '__temp.h', '__fd_transfer.h',
+                             'sys/sendfile.h', 'sys/uio.h', 'linux/close_range.h', 'linux/fs.h', 'android/fdsan.h', 'linux/xattr.h', 'sys/xattr.h'))
         if probe is ndk_signals:
             expected.update(('signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'))
-        if probe in (*FILE_PROBES, ndk_gzip):
+        if probe in (*FILE_PROBES, ndk_storage, ndk_gzip):
             expected.update(('fcntl.h', 'unistd.h', 'stdio.h', '__filesystem.h', '__paths.h', '__file_types.h',
                              '__descriptors.h', '__fd_io.h', '__at_ops.h', 'errno.h'))
         if probe in FILE_PROBES:
@@ -164,6 +171,8 @@ CAPTURES = {
     'special': (REPORT.with_name('android-ndk-special.json'), ndk_special, 'special functions and locale'),
     'objects': (REPORT.with_name('android-ndk-objects.json'), ndk_objects, 'file actions and conversion'),
     'fileops': (REPORT.with_name('android-ndk-fileops.json'), ndk_fileops, 'files and directories'),
+    'quick': (REPORT.with_name('android-ndk-quick.json'), ndk_quick, 'quick exit and descriptor output'),
+    'storage': (REPORT.with_name('android-ndk-storage.json'), ndk_storage, 'ranges, transfers and ownership'),
     'linkmeta': (REPORT.with_name('android-ndk-linkmeta.json'), ndk_linkmeta, 'links and file metadata'),
     'zlib': (REPORT.with_name('android-ndk-zlib.json'), ndk_zlib, 'zlib compression and checksums'),
     'gzip': (REPORT.with_name('android-ndk-gzip.json'), ndk_gzip, 'gzip files'),
@@ -306,6 +315,14 @@ def content(report, scorecard):
             '<p>The I/O program checks explicit stream buffers, option parsing, mount records, '
             'terminal settings, descriptor sets and owner tags, and resolver error messages. '
             f'Its measured targets are {measured["io"]}.</p>'
+            f'<p>File range and transfer checks on {measured["storage"]} compare readback, size and '
+            'offsets after allocation, hole punching, vector I/O and same-file copies. Temporary files '
+            'and directories must preserve permissions and suffixes. Descriptor ownership checks cover '
+            'tag changes, duplication and reuse. Binary user attributes follow the inode across renames and unlinking. The image keeps file data in memory. Host disk '
+            'persistence and Android warning delivery are outside these measurements.</p>'
+            f'<p>The quick exit program on {measured["quick"]} checks the exact order of repeated callbacks. '
+            'A callback terminates the process with a new status. Descriptor writes must survive while '
+            'pending stream output and older handlers stay silent.</p>'
             f'<p>The standard stream checks on {measured["console"]} compare exact wide output and '
             'return counts, error messages and line reads from fixed input files. Normal exit must '
             'run both handlers in reverse registration order and return status zero.</p>'

@@ -13,6 +13,7 @@ output=$9
 shift 9
 package=$1
 bundle=$2
+minimum=${3:-21}
 gradle=${ZIRAN_ANDROID_GRADLE:-gradle}
 project=$build/gplay
 mkdir -p "$project/src/main/res" "$project/src/main/java" "$(dirname "$output")"
@@ -67,7 +68,8 @@ else
 fi
 export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
 "$gradle" -p "$project" --no-daemon --max-workers=2 "$task" \
-    -Pandroid.useAndroidX=true "-PappId=$package" "-PtargetSdkVersion=$target" "-PappVersionCode=$version_code" \
+    -Pandroid.useAndroidX=true "-PappId=$package" "-PsourceNamespace=${ZIRAN_ANDROID_NAMESPACE:-$package}" \
+    "-PminSdkVersion=$minimum" "-PtargetSdkVersion=$target" "-PappVersionCode=$version_code" \
     "-PappVersionName=$version_name" >&2
 cp "$project/build/outputs/$artifact" "$output"
 printf '%s\n' "$package"

@@ -10,6 +10,7 @@ minimum = int(sys.argv[5]) if len(sys.argv) > 5 else 21
 providers = Path(sys.argv[6]) if len(sys.argv) > 6 else None
 application_id = sys.argv[7] if len(sys.argv) > 7 else ''
 receivers = Path(sys.argv[8]) if len(sys.argv) > 8 else None
+namespace = sys.argv[9] if len(sys.argv) > 9 else ''
 android = 'http://schemas.android.com/apk/res/android'
 tools = 'http://schemas.android.com/tools'
 ET.register_namespace('android', android)
@@ -44,6 +45,42 @@ for permission in Path(permissions).read_text().splitlines():
 
 CLASS = r'[a-zA-Z_$][a-zA-Z0-9_$]*(?:\.[a-zA-Z_$][a-zA-Z0-9_$]*)+'
 application = root.find('application')
+if namespace:
+    # AGP manifests can omit package. Component names are relative to the
+    # source namespace, even when a variant adds an application ID suffix.
+    if not re.fullmatch(r'[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+', namespace):
+        raise ValueError('invalid Android source namespace')
+    if root.get('package', namespace) != namespace:
+        raise ValueError('Android source namespace conflicts with manifest package')
+    root.set('package', namespace)
+    if application is None:
+        raise ValueError('Android source namespace requires an application')
+
+    def qualify(element, attribute):
+        key = f'{{{android}}}{attribute}'
+        value = element.get(key)
+        if value is None:
+            return
+        if value.startswith('.'):
+            value = namespace + value
+        elif '.' not in value:
+            value = namespace + '.' + value
+        if not re.fullmatch(CLASS, value):
+            raise ValueError('invalid Android component class ' + value)
+        element.set(key, value)
+
+    for attribute in ('name', 'backupAgent', 'appComponentFactory', 'manageSpaceActivity', 'zygotePreloadName'):
+        qualify(application, attribute)
+    for component in application:
+        if component.tag in ('activity', 'activity-alias', 'service', 'receiver', 'provider'):
+            qualify(component, 'name')
+        if component.tag in ('activity', 'activity-alias'):
+            qualify(component, 'parentActivityName')
+        if component.tag == 'activity-alias':
+            qualify(component, 'targetActivity')
+    for instrumentation in root.findall('instrumentation'):
+        qualify(instrumentation, 'name')
+
 if providers is not None and providers.exists():
     for line in providers.read_text().splitlines():
         if not line.strip():

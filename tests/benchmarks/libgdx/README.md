@@ -7,7 +7,7 @@ Run from the Ziran checkout with the coverage suite's JDK, pinned libGDX
 export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=2 -Xmx768m'
 python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/executable-probes.json"
 python3 -B tests/benchmarks/libgdx/benchmark.py --replay --output "$TMPDIR/replay.json"
-for scope in particle-spawn geometry polygon gl gl-profile color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances paths requests processors base64 json-output controls panels selection sprites quadtree binary-heap vertex-layouts intersections json-values records scene listeners actions layout tables scroll viewports runtime-types decals textures assets lighting particles widgets contracts \
+for scope in particle-spawn geometry polygon gl gl-profile color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances paths requests processors base64 json-output controls panels selection sprites quadtree binary-heap vertex-layouts intersections json-values records scene listeners actions layout tables scroll viewports runtime-types decals textures regions assets lighting particles widgets contracts \
     math-utils math-extensions distribution bits vectors vector4 rectangle queue iterators array-map pooled-list ordered sets array-iteration ranking sorted-list unicode \
     collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
 do
@@ -37,6 +37,8 @@ includes recorder construction, profiler installation, argument checking,
 listener dispatch and removal. It performs no rendering.
 `--viewports` includes camera updates, projections, picking, display scaling,
 clipping and the recording of GL calls. It does not measure GPU rendering.
+`--regions` measures pixel rectangles, sprite coordinates, scrolling and
+splitting. It includes texture initialization against the same GL recorder.
 `--textures` measures unmanaged GL storage, lifecycle and parameter changes,
 including recording the GL calls. It measures no GPU time or pixel transfers.
 `--decals` measures cached quad updates, rotation, tint packing, UV assignment,

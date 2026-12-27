@@ -139,3 +139,26 @@ export function xml(p: Probes) {
     }
   );
 }
+
+// Select results from the live tree, including mutations after an evaluation.
+export function xpath(p: Probes) {
+  const { run, group } = browserProbes(p);
+  const setup = `const d=new DOMParser().parseFromString("<items><i>A</i><i>B</i></items>","text/xml");
+    const root=d.documentElement;
+    function query(expr:string,type:number) {return d.evaluate(expr,root,null,type,null);}`;
+  run(
+    "XPathEvaluatorBase.evaluate",
+    setup +
+      `print(query("count(i)",1).numberValue);root.removeChild(root.firstChild!);print(query("count(i)",1).numberValue);`
+  );
+  group("XPathResult", setup, {
+    ANY_TYPE: `print(XPathResult.ANY_TYPE,query("string(i)",XPathResult.ANY_TYPE).resultType);`,
+    NUMBER_TYPE: `print(XPathResult.NUMBER_TYPE,query("'42'",XPathResult.NUMBER_TYPE).numberValue);`,
+    STRING_TYPE: `print(XPathResult.STRING_TYPE,query("count(i)",XPathResult.STRING_TYPE).stringValue);`,
+    BOOLEAN_TYPE: `print(XPathResult.BOOLEAN_TYPE,query("i",XPathResult.BOOLEAN_TYPE).booleanValue);`,
+    numberValue: `print(query("count(i)",1).numberValue,query("count(unknown)",1).numberValue);`,
+    stringValue: `print(query("string(i[2])",2).stringValue,query("string(.)",2).stringValue);`,
+    booleanValue: `print(query("boolean(i)",3).booleanValue,query("boolean(b)",3).booleanValue);`,
+    resultType: `print(query("1",0).resultType,query("'x'",0).resultType,query("true()",0).resultType);`
+  });
+}

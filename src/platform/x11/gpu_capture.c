@@ -55,6 +55,9 @@ GpuScene *x11_gpu_capture_scene(const App *app, const GpuCapture *capture, char 
     host.images.begin(app);
   }
   GpuScene *scene = gpu_scene_capture(app, capture, error, capacity);
+  if (scene) {
+    x11_gpu_text_end_frame();
+  }
   if (host.images.end) {
     host.images.end(app);
   }

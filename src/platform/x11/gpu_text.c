@@ -5,7 +5,13 @@
 #include <string.h>
 
 /* An image has at most 16384 pixels a side. */
-enum { TEXT_SETS = 1024, TEXT_WAYS = 4, TEXT_BYTES = 32 << 20, LINE_PIXELS = 12000 };
+enum {
+  TEXT_SETS = 1024,
+  TEXT_SLICES = 32,
+  TEXT_WAYS = 4,
+  TEXT_BYTES = 32 << 20,
+  LINE_PIXELS = 12000
+};
 
 /* A mask holds device pixels. LEFT and TOP lead there from the start of the baseline;
  * WIDTH is the text's advance in layout units. COLORS has the emoji, if any. */
@@ -20,7 +26,8 @@ typedef struct {
 static struct {
   TextMask entries[TEXT_SETS][TEXT_WAYS];
   size_t bytes;
-  uint64_t clock;
+  uint64_t clock, checked[TEXT_SLICES];
+  unsigned slice;
 } cache;
 
 static size_t text_bytes(const TextMask *entry) {
@@ -36,13 +43,33 @@ static void text_discard(TextMask *entry) {
   memset(entry, 0, sizeof *entry);
 }
 
+/* A changing field can fill thousands of otherwise cold slots. Check one
+ * slice per completed capture and drop masks unused since its previous visit.
+ * Each scene holds its own references, including scenes still being drawn. */
+void x11_gpu_text_end_frame(void) {
+  unsigned slice = cache.slice;
+  unsigned first = slice * TEXT_SETS / TEXT_SLICES;
+  unsigned end = (slice + 1) * TEXT_SETS / TEXT_SLICES;
+  for (unsigned set = first; set < end; set++) {
+    for (int way = 0; way < TEXT_WAYS; way++) {
+      TextMask *entry = &cache.entries[set][way];
+      if (entry->text && entry->used <= cache.checked[slice]) {
+        text_discard(entry);
+      }
+    }
+  }
+  cache.checked[slice] = cache.clock;
+  cache.slice = (slice + 1) % TEXT_SLICES;
+}
+
 void x11_gpu_text_close(void) {
   for (int set = 0; set < TEXT_SETS; set++) {
     for (int way = 0; way < TEXT_WAYS; way++) {
       text_discard(&cache.entries[set][way]);
     }
   }
-  cache.clock = 0;
+  cache.clock = cache.slice = 0;
+  memset(cache.checked, 0, sizeof cache.checked);
 }
 
 static uint64_t text_hash(const X11TextFont *font, const char *value, float spacing,

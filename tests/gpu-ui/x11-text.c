@@ -1,4 +1,5 @@
-#include "platform/x11/gpu_text.h"
+#include "platform/x11/gpu_text.c"
+#include "platform/x11/gpu_capture.h"
 #include "platform/gpu/internal.h"
 #include <assert.h>
 #include <math.h>
@@ -110,6 +111,43 @@ static int color_emoji_installed(void) {
   return installed;
 }
 
+/* One label changes on every capture. Hold the original scene through cache
+ * eviction and check that the unchanged label keeps its original mask. */
+static void check_edits(App *app) {
+  x11_gpu_text_close();
+  scale = 1;
+  char value[16], error[256];
+  app->text[0].text = value;
+  const GpuCapture capture = {.text = text};
+  GpuScene *first = NULL;
+  uint64_t stable = 0;
+  for (int i = 0; i < 600; i++) {
+    snprintf(value, sizeof value, "%d", 4001 + i);
+    GpuScene *scene = x11_gpu_capture_scene(app, &capture, error, sizeof error);
+    assert(scene && scene->texture_count == 1);
+    if (!i) {
+      first = scene;
+    } else {
+      gpu_scene_destroy(scene);
+    }
+    TextMask *label = text_raster(font, app->text[1].text, 0, 0, 1);
+    assert(label && (!i || label->mask->id == stable));
+    stable = label->mask->id;
+  }
+  size_t live = 0;
+  for (int set = 0; set < TEXT_SETS; set++) {
+    for (int way = 0; way < TEXT_WAYS; way++) {
+      live += cache.entries[set][way].text != NULL;
+    }
+  }
+  printf("600 edits: %zu cached runs, %zu pixel bytes\n", live, cache.bytes);
+  fflush(stdout);
+  assert(live > 1 && live <= 65);
+  x11_gpu_text_close();
+  assert(!cache.bytes && first->textures[0].image->pixels);
+  gpu_scene_destroy(first);
+}
+
 int main(void) {
   font = x11_text_font_open("sans-serif", 18, 400, 0);
   App *app = calloc(1, sizeof *app);
@@ -182,6 +220,7 @@ int main(void) {
   check_enlarged(app, height);
   gpu_scene_destroy(again);
   memset(value, 0, sizeof value);
+  check_edits(app);
   free(app);
   assert(scene->textures[0].image && scene->textures[0].image->pixels);
   gpu_scene_destroy(scene);
@@ -200,5 +239,8 @@ int main(void) {
   }
   x11_gpu_text_close();
   x11_text_font_close(font);
+  pango_cairo_font_map_set_default(NULL);
+  cairo_debug_reset_static_data();
+  FcFini();
   puts("Pango shaped-run atlas ownership, clipping and emoji passed");
 }

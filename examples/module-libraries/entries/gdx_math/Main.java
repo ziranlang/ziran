@@ -63,6 +63,29 @@ public class Main {
         if (!(Values.equal(affine.m12, 11))) {
             throw new RuntimeException("affine.m12");
         };
+        var rotation = Library.Quaternion(0.5, 0.5, 0.5, 0.5);
+        if (!(Values.equal(rotation.len2(), 1))) {
+            throw new RuntimeException("rotation.len2()");
+        };
+        if (!(Values.equal(rotation.toString(), "[0.5|0.5|0.5|0.5]"))) {
+            throw new RuntimeException("rotation.toString()");
+        };
+        world.set(rotation);
+        if (!(Values.equal(Values.get(world.getValues(), 1), 1))) {
+            throw new RuntimeException("world.getValues()[1]");
+        };
+        rotation.idt();
+        if (!(Values.equal(rotation.isIdentity(), true))) {
+            throw new RuntimeException("rotation.isIdentity()");
+        };
+        world.getRotation(rotation);
+        if (!(Values.equal(rotation.w, 0.5))) {
+            throw new RuntimeException("rotation.w");
+        };
+        rotation.mul(rotation);
+        if (!(Values.equal(rotation.w, -0.5))) {
+            throw new RuntimeException("rotation.w");
+        };
         System.out.println(("PASS gdx/math -> modules/gdx/m"
             + "ath.c"));
     }

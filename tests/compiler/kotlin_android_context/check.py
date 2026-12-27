@@ -1,10 +1,11 @@
-"""Exercise Sleep's recording, preference and broadcast calls with ZX and Android's SDK declarations.
+"""Exercise Sleep's Bluetooth, recording, preference and broadcast calls with ZX and Android's SDK declarations.
 
 The Linux run must reject Android reads and writes. The device image uses
-only the test application's own private files, preferences and receiver.
+private files, preferences, the test receiver and read-only Bluetooth state.
 """
 import argparse
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -82,14 +83,15 @@ object Events {
 
 
 def recording_sources(package, directory):
-    heart = (package / 'Heart.kt').read_text()
-    noise = (package / 'NoiseLog.kt').read_text()
+    model = (package / 'Model.kt').read_text()
+    start = model.index('data class Night(')
+    night = model[start:model.index('\n}', start) + 2]
+    night = re.sub(r'@PrimaryKey |@ColumnInfo\([^)]*\) ', '', night)
+    now = next(line for line in model.splitlines() if line.startswith('fun now('))
     rows = directory / 'RecordingRows.kt'
-    rows.write_text('package xyz.waozi.sleep\nimport java.io.File\n'
-                    + heart[heart.index('internal data class HeartMeasurement'):heart.index('// 0x2A37')]
-                    + heart[heart.index('internal class HeartStream'):heart.index('@SuppressLint("MissingPermission")')]
-                    + noise[noise.index('internal data class SoundLevel'):noise.index('/** Each frame')])
-    return [rows, package / 'RecordingLog.kt', HERE / 'Recordings.kt']
+    rows.write_text('package xyz.waozi.sleep\n' + now + '\n' + night + '\n')
+    return [rows, package / 'Heart.kt', package / 'NoiseLog.kt', package / 'RecordingLog.kt',
+            HERE / 'Recordings.kt']
 
 
 def check(app, device):
@@ -102,24 +104,25 @@ def check(app, device):
         settings, broadcast = declarations(package)
         shared.write_text(settings)
         events.write_text(broadcast)
-        files = recording_sources(package, directory)
+        files = [*recording_sources(package, directory), HERE / 'Bluetooth.kt', HERE / 'Audio.kt']
         android_compile(directory, shared, events, rules, *files, HERE / 'Device.kt', HERE / 'Unavailable.kt')
         runner = host(directory)
         image = directory / 'settings.zx'
-        for sources in ([shared, rules, events, HERE / 'Unavailable.kt'],
-                        [HERE / 'Unavailable.kt', events, rules, shared]):
+        desktop = [shared, rules, events, *files, HERE / 'Unavailable.kt']
+        for sources in (desktop, desktop[::-1]):
             run('build/ziran-compile', 'source', *sources, '-o', image)
             actual = run(runner, image, capture_output=True, text=True).stdout.splitlines()
             expected = ['true', '0', 'private mode', 'read failed', 'apply failed',
                         'commit failed', 'database failed', 'files unavailable', '1', '-1', 'false',
-                        'broadcast unavailable', 'package required']
+                        'broadcast unavailable', 'package required', 'Bluetooth unavailable',
+                        'clock unavailable', 'heart chart', 'binary output']
             if actual != expected:
                 raise RuntimeError(f'Unexpected host output {actual!r}')
         print('PASS Android identity, types and unavailable services in both source orders')
         sources = [shared, rules, events, *files, HERE / 'Device.kt']
         for order in (sources[::-1], sources):
             run('build/ziran-compile', 'source', *order, '-o', device or image)
-        print('PASS compiled Android preferences and broadcasts (device execution separate)')
+        print('PASS compiled Android preferences, Bluetooth and broadcasts (device execution separate)')
 
 
 if __name__ == '__main__':

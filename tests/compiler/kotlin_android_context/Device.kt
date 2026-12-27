@@ -2,9 +2,31 @@ package xyz.waozi.sleep
 
 import android.content.Context
 import android.content.Intent as EventIntent
+import kotlinx.coroutines.*
+
+private fun checkDispatch(context: Context) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val prefs = context.getSharedPreferences("dispatch", Context.MODE_PRIVATE)
+    var entered = false
+    scope.launch {
+        entered = true
+        delay(10L)
+        require(prefs.edit().putBoolean("resumed", isActive).commit())
+    }
+    require(entered)
+    var posted = false
+    scope.launch(Dispatchers.Main) {
+        posted = true
+        require(prefs.edit().putBoolean("posted", true).commit())
+    }
+    require(!posted)
+}
 
 fun main() {
     val context: Context = ProbeApp()
+    checkDispatch(context)
+    checkBluetooth(context)
+    checkAudio(context)
     checkRecordings(context)
     val channel = AutomationChannel.BROADCAST
     val events = setOf(AutomationEvent.ALARM_ALERT_START, AutomationEvent.ALARM_ALERT_DISMISS)

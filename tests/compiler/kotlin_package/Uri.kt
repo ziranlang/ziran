@@ -31,6 +31,11 @@ fun main() {
     var calls = 0
     fun next(): Int { calls++; return calls }
     val result = runCatching { next() }
+    println(result.getOrNull())
+    println(result.isSuccess)
+    val failure = runCatching { URI("%invalid").port }
+    println(failure.getOrNull())
+    println(failure.isFailure)
     println(result.getOrDefault(next()))
     println(calls)
 }

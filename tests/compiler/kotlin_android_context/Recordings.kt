@@ -34,4 +34,17 @@ internal fun checkRecordings(context: Context) {
     }
     require(dir.resolve("10.wav").delete())
     require(levels.delete())
+    val night = Heart.read(context, Night(42L, 4042L))
+    require(night.points == listOf(HeartPoint(1000L, 67), HeartPoint(3000L, 71)))
+    require(night.startsSegment(1))
+    require(chartIndices(night, 4000L, 1) == listOf(0, 1))
+    val clips = File(context.noBackupFilesDir, "noise")
+    val noise = NoiseLog(clips, -40)
+    val samples = ShortArray(frameSamples) { if (it % 2 == 0) Short.MIN_VALUE else Short.MAX_VALUE }
+    noise.add(2000L, samples)
+    noise.add(2100L, ShortArray(frameSamples))
+    noise.close()
+    require(clips.clips().single().length() == 6444L)
+    require(!clips.resolve("2000.part").exists())
+    require(clips.levels() == listOf(SoundLevel(2000L, 0)))
 }

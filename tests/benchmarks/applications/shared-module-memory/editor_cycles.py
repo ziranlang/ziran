@@ -25,28 +25,51 @@ def guest_range(executable=pilot.HOST):
 
 
 def spreadsheet_provider(app):
-    """Identify the actual standalone adapter, which is outside the ZX and UI binaries."""
-    cache = (Path(app['env']['XDG_CACHE_HOME'])/'ziran/native').resolve()
-    maps = Path('/proc')/str(app['proc'].pid)/'maps'
-    found = []
-    for line in maps.read_text().splitlines():
-        _, perms, _, dev, inode, *paths = line.split(maxsplit=5)
-        if 'x' not in perms or not paths:
+    """Identify the actual standalone adapter.
+
+    The shared Spreadsheet engine lives inside the ZX image, so the adapter
+    is the image backing itself: a sealed memfd when the launch opts in, a
+    private workbook image file otherwise. Digest the mapped contents and
+    refuse ambiguity or a replaced file.
+    """
+    root = Path('/proc')/str(app['proc'].pid)
+    found = set()
+    for line in (root/'maps').read_text().splitlines():
+        _, _, offset, dev, inode, *paths = line.split(maxsplit=5)
+        if not paths:
             continue
-        path = Path(paths[0])
-        if path.parent != cache or path.suffix != '.so':
-            continue
-        with path.open('rb') as stream:
-            st = os.fstat(stream.fileno())
+        target = paths[0]
+        if target == '/memfd:ziran-image (deleted)':
+            if int(offset, 16):
+                continue
+            data = None
+            for fd in (root/'fd').iterdir():
+                if os.readlink(fd) != target:
+                    continue
+                with fd.open('rb') as stream:
+                    st = os.fstat(stream.fileno())
+                    if st.st_ino != int(inode):
+                        continue
+                    if fcntl.fcntl(stream, fcntl.F_GET_SEALS) & SEALS != SEALS:
+                        raise RuntimeError('standalone image lost its seals')
+                    data = stream.read()
+                    break
+            if data is None:
+                continue
+        else:
+            path = Path(target)
+            if path.name != 'workbook.zx':
+                continue
+            st = os.stat(target)
             device = tuple(int(x, 16) for x in dev.split(':'))
             if int(inode) != st.st_ino or device != (os.major(st.st_dev), os.minor(st.st_dev)):
-                raise RuntimeError('standalone native provider was replaced')
-            with mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
-                if data.find(b'sheet_object_graph_get_gog\0') >= 0 and data.find(b'workbook_recalc_all\0') >= 0:
-                    found.append(dict(key=path.stem, sha256=hashlib.sha256(data).hexdigest()))
+                raise RuntimeError('standalone image was replaced')
+            with path.open('rb') as stream:
+                data = stream.read()
+        found.add(hashlib.sha256(data).hexdigest())
     if len(found) != 1:
-        raise RuntimeError(f'expected one standalone spreadsheet provider, found {len(found)}')
-    return found[0]
+        raise RuntimeError(f'expected one standalone spreadsheet image, found {len(found)}')
+    return dict(image=found.pop())
 
 
 def backing(app, hashes, guest):

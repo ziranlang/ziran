@@ -37,6 +37,22 @@ objects.add("zero", "alpha")
 sorter = m.Sort()
 sorter.sort(objects)
 assert objects.toString("|") == "alpha|three|zero", "objects.toString(\"|\")"
+routes = m.OrderedMap()
+routes.put("red", "east")
+routes.put("blue", "west")
+routes.orderedKeys().reverse()
+assert routes.keys().next() == "blue", "routes.keys().next()"
+assert routes.alterIndex(1, "green") == True, "routes.alterIndex(1, \"green\")"
+assert routes.toString("|") == "blue=west|green=east", "routes.toString(\"|\")"
+assert routes.removeIndex(0) == "west", "routes.removeIndex(0)"
+names = m.OrderedSet()
+assert names.add("red") == True, "names.add(\"red\")"
+assert names.add("blue", 0) == True, "names.add(\"blue\", 0)"
+assert names.first() == "blue", "names.first()"
+assert names.add("red", 0) == False, "names.add(\"red\", 0)"
+assert names.toString("|") == "red|blue", "names.toString(\"|\")"
+assert names.alter("blue", "green") == True, "names.alter(\"blue\", \"green\")"
+assert names.orderedItems().get(1) == "green", "names.orderedItems().get(1)"
 labels = m.ObjectSet()
 assert labels.add("red") == True, "labels.add(\"red\")"
 assert labels.add("red") == False, "labels.add(\"red\")"

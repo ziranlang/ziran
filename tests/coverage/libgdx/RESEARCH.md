@@ -443,3 +443,13 @@ Java equality and each class's distinct hash and bulk-add return contract.
 Compare unordered results by membership or sorted contents. Explicit table
 resizing and the object iterator's same-named `hasNext` field need separate
 support and remain outside the executable comparisons.
+
+### Insertion order
+
+[OrderedMap](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/OrderedMap.java)
+and [OrderedSet](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/OrderedSet.java)
+expose a live `Array` for reordering. Reuse the existing object map, set,
+array and cached cursor implementations. The adapter must read keys from that
+array during traversal even when a caller reverses the array or updates a
+value after acquiring a cursor. Check iterator removal at each position and
+compare map formatting through the inherited ObjectMap overloads.

@@ -75,6 +75,46 @@ public class Main {
         if (!(Values.equal(objects.toString("|"), "alpha|three|zero"))) {
             throw new RuntimeException("objects.toString(\"|\")");
         };
+        var routes = Library.OrderedMap();
+        routes.put("red", "east");
+        routes.put("blue", "west");
+        routes.orderedKeys().reverse();
+        if (!(Values.equal(routes.keys().next(), "blue"))) {
+            throw new RuntimeException("routes.keys().next()");
+        };
+        if (!(Values.equal(routes.alterIndex(1, "green"), true))) {
+            throw new RuntimeException(("routes.alterIndex(1, \"green\""
+                + ")"));
+        };
+        if (!(Values.equal(routes.toString("|"), "blue=west|green=east"))) {
+            throw new RuntimeException("routes.toString(\"|\")");
+        };
+        if (!(Values.equal(routes.removeIndex(0), "west"))) {
+            throw new RuntimeException("routes.removeIndex(0)");
+        };
+        var names = Library.OrderedSet();
+        if (!(Values.equal(names.add("red"), true))) {
+            throw new RuntimeException("names.add(\"red\")");
+        };
+        if (!(Values.equal(names.add("blue", 0), true))) {
+            throw new RuntimeException("names.add(\"blue\", 0)");
+        };
+        if (!(Values.equal(names.first(), "blue"))) {
+            throw new RuntimeException("names.first()");
+        };
+        if (!(Values.equal(names.add("red", 0), false))) {
+            throw new RuntimeException("names.add(\"red\", 0)");
+        };
+        if (!(Values.equal(names.toString("|"), "red|blue"))) {
+            throw new RuntimeException("names.toString(\"|\")");
+        };
+        if (!(Values.equal(names.alter("blue", "green"), true))) {
+            throw new RuntimeException(("names.alter(\"blue\", \"green"
+                + "\")"));
+        };
+        if (!(Values.equal(names.orderedItems().get(1), "green"))) {
+            throw new RuntimeException("names.orderedItems().get(1)");
+        };
         var labels = Library.ObjectSet();
         if (!(Values.equal(labels.add("red"), true))) {
             throw new RuntimeException("labels.add(\"red\")");

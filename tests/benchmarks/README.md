@@ -29,7 +29,7 @@ through `tools/private-display`.
 | [React Native](react-native/README.md) | `python3 -B "$b/react-native/run.py" --output "$out/react-native.json"` | 8 selection patterns on Android |
 | LÖVE Android | `tests/benchmarks/love/run --platform android --serial "$ANDROID_SERIAL" --output "$out/love-android.json"` | 24 on Android |
 | [cleverWASM](cleverwasm/README.md) | Use the full 162-input procedure below | Linux x86-64, 65 original ZX01 pairs and 11 additional fixed cases are separate subsets |
-| [Linux / Web](gui/README.md) | `make -j1 build/ziran-ui` then `python3 -B "$b/gui/run.py" --sessions 8 --variants current,web --output "$out/gui.json"` | 6 apps in the runner. Counter and Account forms have earlier complete pairs |
+| [Linux / Web](gui/README.md) | `python3 -B "$b/page_inputs.py" gui --output "$out/gui-before.json"` then `make -j1 build/ziran-ui` then `python3 -B "$b/gui/run.py" --inputs "$out/gui-before.json" --work "$out/gui-artifacts" --sessions 8 --variants current,web --output "$out/gui.json"` | 6 apps in the runner. Counter and Account forms have earlier complete pairs |
 | [Shovey](applications/shovey/README.md) | `python3 -B "$b/applications/shovey/capture.py" "$out/shovey" --lock "$lock" --memory-mib 8192 --headroom-mib 2048 --scratch-mib 4096` | 7 alternating rendered pairs, campaign, separate phases |
 
 For both Android runs, export `ANDROID_SERIAL` from the verified physical
@@ -46,8 +46,10 @@ launch-to-exit medians from the same verified rendered run.
 
 ## Input identity
 
-Use `page_inputs.py` before building and immediately after the last measured
-process. The optional target is required only for LÖVE (`linux`, `web`, `wine`,
+For GUI, verify the sources through packaging with `--inputs`, then verify the
+packaged files through the last session as described in the [runner notes](gui/README.md).
+For suites consuming SDK sources throughout, use `page_inputs.py` before
+building and immediately after the last measured process. The optional target is required only for LÖVE (`linux`, `web`, `wine`,
 `android`). The manifests record source bytes including nested SDK repositories,
 load, host and revisions. They complement the runner's artifact and output
 checks. For example, run these three commands in order.

@@ -1,9 +1,10 @@
 """Check GUI capture isolation and fingerprints without starting a display."""
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from run import launch_inputs, workspace
+from run import check_build_inputs, launch_inputs, workspace
 
 
 class CaptureTest(unittest.TestCase):
@@ -20,6 +21,16 @@ class CaptureTest(unittest.TestCase):
         with workspace(None) as folder:
             self.assertTrue(Path(folder).is_dir())
         self.assertFalse(Path(folder).exists())
+
+    def test_reject_linked_module_edit_before_sampling(self):
+        name = 'modules/three/curves.c'
+        before = dict(suite='gui', target=None, host='host', files={name: 'a'})
+        with TemporaryDirectory() as tmp:
+            output = Path(tmp) / 'built.json'
+            with self.assertRaisesRegex(ValueError, name):
+                check_build_inputs(before, dict(before, files={name: 'b'}), output)
+            self.assertEqual(json.loads(output.read_bytes())['changed'], [name])
+            check_build_inputs(before, dict(before), Path(tmp) / 'stable.json')
 
     def test_native_and_web_drift(self):
         with workspace(None) as tmp:

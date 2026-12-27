@@ -88,6 +88,19 @@ def parse(text):
     return frames
 
 
+@contextmanager
+def instrumented_game():
+    # android/build.sh resolves its owner from the entry path. Generate the
+    # diagnostic entry in the SDK's existing build directory so the normal
+    # Android build and its lock belong to that same project.
+    build = run.ROOT / 'build'
+    build.mkdir(exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=build, prefix='render-phases-', suffix='.lua') as game:
+        game.write(instrument(run.SOURCE.read_text(encoding='utf-8')).encode('utf-8'))
+        game.flush()
+        yield Path(game.name)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial', required=True)
@@ -112,11 +125,8 @@ def main():
 
             yield details, files, collect
 
-    with tempfile.TemporaryDirectory() as tmp:
-        folder = Path(tmp)
-        source = folder / 'main.lua'
-        source.write_text(instrument(run.SOURCE.read_text(encoding='utf-8')), encoding='utf-8')
-        report = run.measure(folder, profile, args, source=source)
+    with tempfile.TemporaryDirectory() as tmp, instrumented_game() as source:
+        report = run.measure(Path(tmp), profile, args, source=source)
     for row in report.pop('workloads'):
         if any('error' in batch for side in samples for batch in row[side]):
             raise ValueError(f"Failed workload: {row['name']}")

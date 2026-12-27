@@ -50,26 +50,28 @@ def validate(report, *, probe=None):
             or any(not re.fullmatch('[0-9a-f]{64}', report['artifacts'][key]) for key in [*abis, 'calls.zx', 'calls'])):
         raise ValueError('NDK reference archives or probes changed')
     if probe:
-        modules = probe.INPUTS if probe is posix else probe.SUITES
+        modules = getattr(probe, 'INPUTS', probe.SUITES)
         expected = {'ziran-compile', 'ziran-run', 'android_ndk.py', 'android-ndk.json',
                     'ndk_behavior.py', 'ndk_targets.py', Path(probe.__file__).name, 'native.py',
                     *(Path(module.__file__).name for module in modules)}
         if any(not re.fullmatch('[0-9a-f]{64}', report['inputs'].get(key, '')) for key in expected):
             raise ValueError('Missing NDK extension input fingerprint')
+    names = set(probe.groups()) if probe else {name for name, _, _ in behavior.cases()}
+    public = {abi: targets.exported_names(abi, names) for abi in abis}
     outputs = {key: {} for key in [*abis, 'zx', 'native']}
     for row in rows:
         if row['status'] == 'untested':
             continue
         abi = row['id'].split('/')[0]
-        name = row['id'].split(':')[1].split('@@')[0]
-        if abi not in abis or name in outputs[abi] or set(row['executors']) != {'zx', 'native'}:
+        export = row['id'].split(':')[1].split('@@')[0]
+        name = public.get(abi, {}).get(export)
+        if not name or name in outputs[abi] or set(row['executors']) != {'zx', 'native'}:
             raise ValueError(f'Inconsistent NDK measurements for {abi}/{name}')
         outputs[abi][name] = row['reference']
         for backend, result in row['executors'].items():
             values = result['values'] if probe else list(map(float, result['values']))
             if outputs[backend].setdefault(name, values) != values:
                 raise ValueError(f'Inconsistent {backend} output for {name}')
-    names = set(probe.groups()) if probe else {name for name, _, _ in behavior.cases()}
     if any(set(table) != names for table in outputs.values()):
         raise ValueError('Incomplete NDK calls')
     inventory = dict(symbols=entries, total=len(entries))

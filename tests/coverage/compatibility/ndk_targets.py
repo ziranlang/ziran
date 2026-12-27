@@ -39,6 +39,22 @@ def archives(tools, abi):
         yield base / name
 
 
+def exported_name(abi, name):
+    # The LP32 NDK arpa/nameser.h redirects the ns_* functions to __ns_*.
+    # Keep public spellings in the shared C program and only use the exact
+    # ABI spelling for ELF validation and the library inventory.
+    if abi in (X86, ARM) and name.startswith('ns_'):
+        return '__' + name
+    return name
+
+
+def exported_names(abi, names):
+    exports = {exported_name(abi, name): name for name in names}
+    if len(exports) != len(names):
+        raise ValueError(f'Ambiguous NDK symbol for {abi}')
+    return exports
+
+
 def build(tools, abi, source, names):
     """Require real calls before linking, and their definitions in the static ELF."""
     target = 'armv7a-linux-androideabi' if abi == ARM else abi
@@ -52,7 +68,7 @@ def build(tools, abi, source, names):
         return set(subprocess.check_output([tools / 'bin/llvm-nm', '--format=just-symbols', flag, file],
                                            text=True).splitlines())
 
-    missing = names - (symbols(obj, '--undefined-only') & symbols(binary, '--defined-only'))
+    missing = exported_names(abi, names).keys() - (symbols(obj, '--undefined-only') & symbols(binary, '--defined-only'))
     if missing:
         raise ValueError(f'{abi} missing NDK calls: {sorted(missing)}')
     headers = subprocess.check_output([tools / 'bin/llvm-readelf', '-l', binary], text=True)

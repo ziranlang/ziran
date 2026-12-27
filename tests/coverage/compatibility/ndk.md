@@ -187,3 +187,22 @@ for matching evidence and timings. Use the same coordinated ARM options as
 above with a separate capture file. The invalid-bound checks in
 `ndk_checked_failures.py` also exercise negative descriptors, the upper limit
 and short set sizes separately from these measurements.
+
+## DNS records and seeded sequences
+
+Run `npm run coverage:android-ndk -- --records` for the offline checks and
+`python3 tests/benchmarks/coverage/android_ndk.py --records --report site/assets/android-ndk-records.json`
+for their timings. Use a separate `--record-moto` file and the corresponding
+`--use-moto` command when the phone and host windows are separate.
+
+The DNS program exercises compressed and uncompressed names, escaped labels,
+the 255-byte limit, packet flags, question and answer records, malformed
+pointers and truncated sections. It makes no network requests. The 32-bit
+NDK headers redirect `ns_*` calls to `__ns_*` exports. Each reference must
+contain a call to the exact symbol for that ABI and a linked definition.
+The report checks that spelling again when mapping results to inventory IDs.
+
+The generator tests compare four consecutive draws for each seed, including
+negative seeds, and check explicit state words, custom parameters and reset.
+They check exact multiples of 2⁻⁴⁸ for floating-point results. They make no
+claim about entropy or statistical quality.

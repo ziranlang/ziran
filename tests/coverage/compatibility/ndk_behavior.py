@@ -296,7 +296,8 @@ def compare_checks(inventory, outputs, abis, checks, libraries):
     """Only credit an exact library, ABI and symbol with all postconditions."""
     if set(outputs) != {*abis, 'zx', 'native'} or any(set(row) != set(checks) for row in outputs.values()):
         raise ValueError('Incomplete NDK extension calls')
-    pending = {(abi, libraries.get(name, 'libc.so'), name) for abi in abis for name in checks}
+    pending = {(abi, libraries.get(name, 'libc.so'), export): name
+               for abi in abis for export, name in targets.exported_names(abi, checks).items()}
     rows = []
     for entry in inventory['symbols']:
         abi, symbol = entry.split('/', 1)
@@ -306,7 +307,7 @@ def compare_checks(inventory, outputs, abis, checks, libraries):
         if key not in pending:
             rows.append(dict(id=entry, status='untested'))
             continue
-        pending.remove(key)
+        name = pending.pop(key)
         arguments = list(checks[name])
         expected = outputs[abi][name]
         if not arguments or expected != [1] * len(arguments):
@@ -325,9 +326,12 @@ def compare_checks(inventory, outputs, abis, checks, libraries):
     return rows
 
 
-def extra_program(extensions, posix, io):
-    if sum((extensions, posix, io)) > 1:
+def extra_program(extensions, posix, io, records=False):
+    if sum((extensions, posix, io, records)) > 1:
         raise ValueError('Choose one NDK probe per capture')
+    if records:
+        import ndk_records
+        return ndk_records
     if io:
         import ndk_io
         return ndk_io
@@ -340,11 +344,11 @@ def extra_program(extensions, posix, io):
     return None
 
 
-def record_moto(inventory, destination, samples, *, extensions=False, posix=False, io=False):
+def record_moto(inventory, destination, samples, *, extensions=False, posix=False, io=False, records=False):
     """Collect the physical reference when device and host timing slots differ."""
     if destination.exists():
         raise FileExistsError(destination)
-    probe = extra_program(extensions, posix, io)
+    probe = extra_program(extensions, posix, io, records)
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / inventory['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
     abi = targets.ARM
@@ -388,7 +392,8 @@ def read_moto(path, expected, samples):
     return {targets.ARM: saved['output']}, {targets.ARM: times}, device
 
 
-def measure(inventory, samples=0, moto=False, extensions=False, posix=False, moto_capture=None, io=False):
+def measure(inventory, samples=0, moto=False, extensions=False, posix=False, moto_capture=None,
+            io=False, records=False):
     if platform.system() != 'Linux' or platform.machine() != 'x86_64':
         raise RuntimeError('NDK behavior requires a Linux x86-64 host with IA32 execution')
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
@@ -405,9 +410,9 @@ def measure(inventory, samples=0, moto=False, extensions=False, posix=False, mot
               HERE / 'ndk_conversions.py', HERE / 'ndk_stdio.py', HERE / 'ndk_process.py',
               ROOT / 'tests/benchmarks/coverage/android_ndk.py', HERE / 'android-ndk.json']
 
-    probe = extra_program(extensions, posix, io)
+    probe = extra_program(extensions, posix, io, records)
     if probe:
-        dependencies = probe.INPUTS if posix else probe.SUITES
+        dependencies = getattr(probe, 'INPUTS', probe.SUITES)
         inputs.extend(Path(module.__file__) for module in (probe, *dependencies))
         checks = probe.groups()
 

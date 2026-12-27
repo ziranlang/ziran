@@ -83,6 +83,50 @@ int main(void) {
     return 1;
   };
   Value tileCell = zx_call(zx_import("ziran/gdx/contracts", "Cell"));
+  Value region = zx_call(zx_import("ziran/gdx/contracts", "TextureRegion"));
+  if (!zx_equal(zx_method(region, "getRegionWidth"), 0)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(region, "isFlipY"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value tile = zx_call(zx_import("ziran/gdx/contracts", "StaticTiledMapTile"), region);
+  zx_method(tile, "setId", 17);
+  zx_method(tile, "setOffsetY", 4);
+  zx_method(tile, "setBlendMode",
+            zx_get(zx_import("ziran/gdx/contracts", "BlendMode"), "NONE"));
+  Value duplicate =
+      zx_call(zx_import("ziran/gdx/contracts", "StaticTiledMapTile"), tile);
+  if (!zx_equal(zx_method(duplicate, "getId"), 17)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(duplicate, "getOffsetY"), 0)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_method(duplicate, "getBlendMode"), "name"), "ALPHA")) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(zx_method(duplicate, "getTextureRegion"), region)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(tileCell, "setTile", duplicate);
+  if (!zx_equal(zx_bool(zx_equal(zx_method(tileCell, "getTile"), duplicate)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(duplicate, "setId", 25);
+  if (!zx_equal(zx_method(zx_method(tileCell, "getTile"), "getId"), 25)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_bool(zx_equal(zx_method(tileCell, "setTile", zx_null()), tileCell)),
                 zx_bool(1))) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));

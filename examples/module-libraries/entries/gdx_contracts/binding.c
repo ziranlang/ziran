@@ -10,6 +10,9 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_BlendMode = zx_import("ziran/gdx/contracts", "BlendMode");
+  zx_set(api, "BlendMode", v_BlendMode);
+  zxv_export("BlendMode", v_BlendMode);
   Value v_Cell = zx_import("ziran/gdx/contracts", "Cell");
   zx_set(api, "Cell", v_Cell);
   zxv_export("Cell", v_Cell);
@@ -43,9 +46,15 @@ static void zx_module_init(void) {
   Value v_ShapeType = zx_import("ziran/gdx/contracts", "ShapeType");
   zx_set(api, "ShapeType", v_ShapeType);
   zxv_export("ShapeType", v_ShapeType);
+  Value v_StaticTiledMapTile = zx_import("ziran/gdx/contracts", "StaticTiledMapTile");
+  zx_set(api, "StaticTiledMapTile", v_StaticTiledMapTile);
+  zxv_export("StaticTiledMapTile", v_StaticTiledMapTile);
   Value v_TextureFilter = zx_import("ziran/gdx/contracts", "TextureFilter");
   zx_set(api, "TextureFilter", v_TextureFilter);
   zxv_export("TextureFilter", v_TextureFilter);
+  Value v_TextureRegion = zx_import("ziran/gdx/contracts", "TextureRegion");
+  zx_set(api, "TextureRegion", v_TextureRegion);
+  zxv_export("TextureRegion", v_TextureRegion);
   Value v_TextureWrap = zx_import("ziran/gdx/contracts", "TextureWrap");
   zx_set(api, "TextureWrap", v_TextureWrap);
   zxv_export("TextureWrap", v_TextureWrap);

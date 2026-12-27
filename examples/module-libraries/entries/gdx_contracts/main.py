@@ -25,6 +25,22 @@ assert tiles.getRenderOffsetX() == 19, "tiles.getRenderOffsetX()"
 assert tiles.getWidth() == 3, "tiles.getWidth()"
 assert tiles.getTileHeight() == 24, "tiles.getTileHeight()"
 tileCell = m.Cell()
+region = m.TextureRegion()
+assert region.getRegionWidth() == 0, "region.getRegionWidth()"
+assert region.isFlipY() == False, "region.isFlipY()"
+tile = m.StaticTiledMapTile(region)
+tile.setId(17)
+tile.setOffsetY(4)
+tile.setBlendMode(m.BlendMode.NONE)
+duplicate = m.StaticTiledMapTile(tile)
+assert duplicate.getId() == 17, "duplicate.getId()"
+assert duplicate.getOffsetY() == 0, "duplicate.getOffsetY()"
+assert duplicate.getBlendMode().name() == "ALPHA", "duplicate.getBlendMode().name()"
+assert (duplicate.getTextureRegion() == region) == True, "equal(duplicate.getTextureRegion(), region)"
+tileCell.setTile(duplicate)
+assert (tileCell.getTile() == duplicate) == True, "equal(tileCell.getTile(), duplicate)"
+duplicate.setId(25)
+assert tileCell.getTile().getId() == 25, "tileCell.getTile().getId()"
 assert (tileCell.setTile(None) == tileCell) == True, "equal(tileCell.setTile(None), tileCell)"
 assert (tileCell.getTile() == None) == True, "equal(tileCell.getTile(), None)"
 assert (tileCell.setRotation(m.Cell.ROTATE_270) == tileCell) == True, "equal(tileCell.setRotation(m.Cell.ROTATE_270), tileCell)"

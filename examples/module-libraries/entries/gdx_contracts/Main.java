@@ -56,6 +56,41 @@ public class Main {
             throw new RuntimeException("tiles.getTileHeight()");
         };
         var tileCell = Library.Cell();
+        var region = Library.TextureRegion();
+        if (!(Values.equal(region.getRegionWidth(), 0))) {
+            throw new RuntimeException("region.getRegionWidth()");
+        };
+        if (!(Values.equal(region.isFlipY(), false))) {
+            throw new RuntimeException("region.isFlipY()");
+        };
+        var tile = Library.StaticTiledMapTile(region);
+        tile.setId(17);
+        tile.setOffsetY(4);
+        tile.setBlendMode(Library.BlendMode.NONE);
+        var duplicate = Library.StaticTiledMapTile(tile);
+        if (!(Values.equal(duplicate.getId(), 17))) {
+            throw new RuntimeException("duplicate.getId()");
+        };
+        if (!(Values.equal(duplicate.getOffsetY(), 0))) {
+            throw new RuntimeException("duplicate.getOffsetY()");
+        };
+        if (!(Values.equal(duplicate.getBlendMode().name(), "ALPHA"))) {
+            throw new RuntimeException(("duplicate.getBlendMode().name("
+                + ")"));
+        };
+        if (!(Values.equal(Values.equal(duplicate.getTextureRegion(), region), true))) {
+            throw new RuntimeException(("equal(duplicate.getTextureRegi"
+                + "on(), region)"));
+        };
+        tileCell.setTile(duplicate);
+        if (!(Values.equal(Values.equal(tileCell.getTile(), duplicate), true))) {
+            throw new RuntimeException(("equal(tileCell.getTile(), dupl"
+                + "icate)"));
+        };
+        duplicate.setId(25);
+        if (!(Values.equal(tileCell.getTile().getId(), 25))) {
+            throw new RuntimeException("tileCell.getTile().getId()");
+        };
         if (!(Values.equal(Values.equal(tileCell.setTile(null), tileCell), true))) {
             throw new RuntimeException(("equal(tileCell.setTile(None), "
                 + "tileCell)"));

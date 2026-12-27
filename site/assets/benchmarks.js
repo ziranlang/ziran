@@ -1099,10 +1099,21 @@ function show(data, other) {
     ) {
       throw new Error("Expected 24 distinct LÖVE workloads");
     }
-    byId("love-source").href =
-      `https://git.waozi.xyz/ziran/ziran/src/commit/${data.ziran.base}/tests/benchmarks/love`;
-    byId("love-module").href =
-      `https://git.waozi.xyz/ziran/love/src/commit/${data.module.base}`;
+  }
+  if (other !== "clever") {
+    const suite = other === "react" ? "react-native" : other;
+    byId(`${suite}-source`).href =
+      `https://git.waozi.xyz/ziran/ziran/src/commit/${data.ziran.base}/tests/benchmarks/${suite}`;
+    if (other !== "react") {
+      byId(`${suite}-module`).href =
+        `https://git.waozi.xyz/ziran/${suite}/src/commit/${data.module.base}`;
+    }
+  }
+  if (other === "wasm4") {
+    const exec = data.execution;
+    byId("wasm4-execution").textContent =
+      `Ziran compiled ${exec.javascript_compiled_bodies} of ${exec.image_bodies} image bodies to JavaScript and linked ${exec.numeric_linked_roots} numeric roots into WebAssembly. ` +
+      `The diagnostic recorded ${exec.numeric_success.toLocaleString("en-US")} successful numeric entries, ${exec.numeric_guard_rejections} guard rejections and ${exec.interpreted_entries} interpreter entries.`;
   }
   if (other === "mui") {
     showBundles(data.bundles);

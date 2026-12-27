@@ -136,6 +136,29 @@ try {
         await page.getAttribute("#raw", "href"),
         record.report || record.compatibility.wine.report
       );
+      if (id !== "cleverwasm") {
+        const report = JSON.parse(
+          readFileSync(join(site, record.report || record.compatibility.wine.report))
+        );
+        assert.equal(
+          await page.getAttribute(`#${id}-source`, "href"),
+          `https://git.waozi.xyz/ziran/ziran/src/commit/${report.ziran.base}/tests/benchmarks/${id}`
+        );
+        if (id !== "react-native") {
+          assert.equal(
+            await page.getAttribute(`#${id}-module`, "href"),
+            `https://git.waozi.xyz/ziran/${id}/src/commit/${report.module.base}`
+          );
+        }
+        if (id === "wasm4") {
+          const text = await page.textContent("#wasm4-execution");
+          assert.ok(
+            text.includes(
+              `${report.execution.numeric_success.toLocaleString("en-US")} successful numeric entries`
+            )
+          );
+        }
+      }
       for (const group of await choices("group")) {
         await page.selectOption("#group", group);
         for (const result of await choices("result")) {

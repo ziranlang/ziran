@@ -52,13 +52,29 @@ def verify(paths, directory):
         '-jvm-target', '17', '-Xrender-internal-diagnostic-names',
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'], '-d', directory,
     ]
-    subprocess.run([*compiler, SOURCE], check=True, timeout=120)
+    subprocess.run([*compiler, SOURCE, SOURCE.with_name('AudioLifecycle.kt')], check=True, timeout=120)
     code = subprocess.check_output(
         ['javap', '-J-XX:ActiveProcessorCount=1', '-p', '-c', '-classpath', directory,
          'probe.FlowLifecycleKt'], text=True, timeout=30)
     verify_bytecode(code)
+    audio = subprocess.check_output(
+        ['javap', '-J-XX:ActiveProcessorCount=1', '-p', '-c', '-classpath', directory,
+         'probe.AudioLifecycleKt'], text=True, timeout=30)
+    body = audio.split(' audioLifecycle(', 1)[1].split('\n\n', 1)[0]
+    if body.count('.collectAsState:(Lkotlinx/coroutines/flow/StateFlow;') != 2:
+        raise ValueError('audio status requires two StateFlow collections')
+    calls = re.findall(r'\.LifecycleStartEffect:\((.*?)Landroidx/lifecycle/LifecycleOwner;', body)
+    if calls != ['Ljava/lang/Object;' * 2, 'Ljava/lang/Object;']:
+        raise ValueError(f'unexpected audio start effect keys: {calls}')
+    names = sorted(path.stem for path in (directory / 'probe').glob('AudioLifecycleKt$*.class'))
+    cleanup = subprocess.check_output(
+        ['javap', '-J-XX:ActiveProcessorCount=1', '-p', '-c', '-classpath', directory,
+         *['probe.' + name for name in names]], text=True, timeout=30)
+    methods = [part for part in cleanup.split('\n\n') if 'void runStopOrDisposeEffect()' in part]
+    if len(methods) != 2 or sum('Function1.invoke:' in part for part in methods) != 1:
+        raise ValueError(f'expected two cleanup methods and one stop callback: {names}')
     verify_invalid(compiler, directory)
-    print('Lifecycle Flow reference passed for four collections, four delegated reads and eight diagnostics')
+    print('Lifecycle Flow reference passed for six collections, two audio start effects and eight diagnostics')
 
 
 def verify_bytecode(code):

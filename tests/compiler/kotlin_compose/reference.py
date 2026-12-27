@@ -52,7 +52,7 @@ def verify(paths, output):
         '-jvm-target', '17', '-Xrender-internal-diagnostic-names',
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'],
         '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
-        HERE / 'Saved.kt', HERE / 'Columns.kt',
+        HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -76,6 +76,10 @@ def verify(paths, output):
             raise ValueError(f'missing lazy list operation {operation}')
     if not re.search(r'androidx/compose/material3/ScaffoldKt\."Scaffold-[\w-]+":', rows):
         raise ValueError('missing Material 3 scaffold call')
+    dialog = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.DialogKt'], text=True, timeout=30)
+    if not re.search(r'androidx/compose/material3/\w+\."?AlertDialog[-\w]*"?:', dialog):
+        raise ValueError('missing Material 3 alert dialog call')
     verify_saved(output)
     verify_columns(output)
     result = subprocess.run([*compiler, HERE / 'Invalid.kt', HERE / 'InvalidRows.kt'],
@@ -89,7 +93,7 @@ def verify(paths, output):
     if result.stderr.count("error:") != 6 or errors != [('6', 'COMPOSABLE_EXPECTED'), ('6', 'COMPOSABLE_INVOCATION'),
                   ('9', 'COMPOSABLE_INVOCATION'), ('12', 'COMPOSABLE_INVOCATION')]:
         raise ValueError(result.stderr)
-    print('Kotlin Compose reference passed: state, saved fields, columns, content, scaffold, lazy items and five invalid call sites')
+    print('Kotlin Compose reference passed: state, saved fields, columns, content, scaffold, dialog, lazy items and five invalid call sites')
 
 
 if __name__ == '__main__':

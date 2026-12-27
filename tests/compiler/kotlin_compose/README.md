@@ -6,7 +6,7 @@ From the SDK root with Sleep's smooth dependencies available locally, run
 paths=$(mktemp "$TMPDIR/sleep-compose.XXXXXX")
 trap 'unlink "$paths"' EXIT
 (cd ../../kryon/sleep && ./gradlew --offline --max-workers=1 \
-  -I ../../ziran/tests/compiler/kotlin_compose/classpath.gradle \
+  -I ../../ziran/ziran/tests/compiler/kotlin_compose/classpath.gradle \
   -PcomposePaths="$paths" sleepComposeClasspath)
 python3 -B tests/compiler/kotlin_compose/reference.py "$paths"
 ```
@@ -48,3 +48,8 @@ Kotlin inlines both columns. The check looks for the outer measure policy
 and receiver invocation, then the remembered slot and two `tick` calls with
 the inner measure policy between them. These bytecode checks do not exercise
 process restoration or measure a rendered layout.
+
+`Dialog.kt` imports Material 3 `AlertDialog` under an alias. Its title, body
+and two action slots each use `remember`. The ZX test checks composition order
+and dispatches a cancel event after rendering. Negative cases reject missing
+or duplicate arguments and composable calls in the dismissal callback.

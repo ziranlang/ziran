@@ -10,6 +10,7 @@ import {
   readState,
   writeState
 } from "ziran/ui/composition";
+import { goalDialog } from "./Dialog.kt";
 import { cards } from "./Columns.kt";
 import { savedFields } from "./Saved.kt";
 import { displayed } from "./Content.kt";
@@ -17,6 +18,23 @@ import { scaffoldRows } from "./Rows.kt";
 import { screen } from "./State.kt";
 
 export function main() {
+  const slots: number[] = [];
+  const prompt = createComposition(
+    (scope: any) =>
+      goalDialog(scope, (value: number) => {
+        slots.push(value);
+      }),
+    () => {}
+  );
+  const dialog = composeView(prompt)();
+  if (slots.join() !== "1,2,3,4") {
+    throw new Error("AlertDialog content order or eager dismissal");
+  }
+  dialog.props.onCancel();
+  if (slots.join() !== "1,2,3,4,0") {
+    throw new Error("AlertDialog dismissal");
+  }
+  disposeComposition(prompt);
   const events: number[] = [];
   const card = createComposition(
     (scope: any) =>

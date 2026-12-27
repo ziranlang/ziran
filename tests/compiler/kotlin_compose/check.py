@@ -55,9 +55,16 @@ with tempfile.TemporaryDirectory() as directory:
         run(COMPILER, 'check', invalid, diagnostic='remember outside composition')
     layout = ('import androidx.compose.runtime.*\n'
               'import androidx.compose.runtime.saveable.rememberSaveable\n'
+              'import androidx.compose.material3.*\n'
               'import androidx.compose.foundation.layout.*\n'
               'import androidx.compose.foundation.lazy.LazyColumn\n')
     for source, message in [
+        ('fun outside() = AlertDialog({}, {})', 'composable call outside composition: AlertDialog'),
+        ('@Composable fun event() = AlertDialog({ remember { 1 } }, {})', 'remember outside composition'),
+        ('@Composable fun missing() = AlertDialog(onDismissRequest = {})', 'AlertDialog requires'),
+        ('@Composable fun missing() = AlertDialog(confirmButton = {})', 'AlertDialog requires'),
+        ('@Composable fun duplicate() = AlertDialog({}, {}, text = {}, text = {})',
+         'unexpected or duplicate composition argument'),
         ('fun outside() = remember { 1 }', 'remember outside composition'),
         ('fun outside() = rememberSaveable { mutableIntStateOf(1) }',
          'rememberSaveable outside composition'),
@@ -68,4 +75,4 @@ with tempfile.TemporaryDirectory() as directory:
     ]:
         invalid.write_text(layout + source + '\n')
         run(COMPILER, 'check', invalid, diagnostic=message)
-    print('Kotlin composition passed on ZX and rejected seventeen invalid inputs')
+    print('Kotlin composition passed on ZX and rejected twenty-two invalid inputs')

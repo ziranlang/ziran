@@ -41,6 +41,25 @@ try:
     import ndk_sockets
     import ndk_accounts
     import ndk_numeric
+    import ndk_services
+    import ndk_diagnostics
+    import ndk_err
+    import ndk_errx
+    import ndk_verr
+    import ndk_verrx
+    import ndk_zones
+    import ndk_calendar
+    import ndk_back
+    import ndk_filenames
+    import ndk_priorities
+    import ndk_randomdraws
+    import ndk_randomflags
+    import ndk_questions
+    import ndk_loc
+    import ndk_pathlimits
+    import ndk_hostnames
+    import ndk_deflate
+    import ndk_inflate
     import ndk_objects
     import ndk_records
     import ndk_signals
@@ -94,7 +113,15 @@ def validate(report, *, probe=None):
         modules = getattr(probe, 'INPUTS', probe.SUITES)
         expected.update(('android_ndk.py', 'android-ndk.json', Path(probe.__file__).name))
         expected.update(Path(module.__file__).name for module in modules)
-        if probe in (ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick, *STORAGE_PROBES, *READINESS_PROBES, ndk_sync, ndk_memstreams, ndk_pipes, ndk_timers, ndk_finalizers, ndk_environment, ndk_memfd, ndk_sockets, ndk_accounts, ndk_numeric, *FILE_PROBES, ndk_zlib, ndk_gzip):
+        if probe in (
+            ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick,
+            *STORAGE_PROBES, *READINESS_PROBES, ndk_sync, ndk_memstreams, ndk_pipes, ndk_timers,
+            ndk_finalizers, ndk_environment, ndk_memfd, ndk_sockets, ndk_accounts, ndk_numeric,
+            ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
+            ndk_calendar, ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
+            ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
+            ndk_inflate, *FILE_PROBES, ndk_zlib, ndk_gzip,
+        ):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
             expected.update(('modules/text/ziran_text.h', 'iconv.h', 'nl_types.h', 'spawn.h', 'fcntl.h',
@@ -103,6 +130,36 @@ def validate(report, *, probe=None):
             expected.update(('wchar.h', '__wide_io.h', '__format.h', 'locale.h', 'stdarg.h', 'errno.h', '__filesystem.h'))
         if probe is ndk_quick:
             expected.update(('compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h'))
+        if probe is ndk_pathlimits:
+            expected.update(('compiled_main.c', 'unistd.h', 'fcntl.h', 'stdio.h', '__pathconf.h', '__paths.h',
+                             '__fd_space.h', '__fd_channels.h', '__filesystem.h', 'errno.h'))
+        if probe is ndk_hostnames:
+            expected.update(('compiled_main.c', 'netdb.h', '__hostent.h', 'sys/socket.h', 'arpa/inet.h',
+                             '__net_hex.h', 'errno.h'))
+        if probe in (ndk_randomdraws, ndk_randomflags):
+            expected.update(('compiled_main.c', 'sys/random.h', '__entropy.h', '__random.h', 'resolv.h', 'errno.h', *probe.MODULE_INPUTS))
+        if probe is ndk_loc:
+            expected.update(('arpa/nameser.h', 'resolv.h', '__resolver_loc.h'))
+        if probe is ndk_questions:
+            expected.update(('compiled_main.c', 'arpa/nameser.h', 'resolv.h', '__resolver_questions.h', '__entropy.h', 'errno.h', *probe.MODULE_INPUTS))
+        if probe is ndk_filenames:
+            expected.update(('compiled_main.c', 'sys/ipc.h', 'sys/stat.h', 'stdio.h', 'stdlib.h',
+                             '__temp.h', '__environment.h', '__filesystem.h', '__paths.h', 'errno.h'))
+        if probe is ndk_priorities:
+            expected.update(('sched.h', 'errno.h'))
+        if probe is ndk_services:
+            expected.update(('compiled_main.c', 'netdb.h', 'sys/socket.h', 'netinet/in.h', 'arpa/inet.h',
+                             '__numeric_address.h', '__services.h', '__service_table.h', 'errno.h'))
+        if probe in (ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx):
+            expected.update(('compiled_main.c', 'err.h', 'errno.h', 'stdarg.h', '__environment.h',
+                             '__format.h', '__filesystem.h', '__descriptors.h', '__fd_io.h'))
+        if probe is ndk_diagnostics:
+            expected.update(('error.h', 'signal.h', 'netdb.h'))
+        if probe in (ndk_zones, ndk_calendar):
+            expected.update(('compiled_main.c', 'time.h', '__timezone.h', '__tzif.h', '__environment.h',
+                             '__timespec.h', 'errno.h', *probe.MODULE_INPUTS))
+        if probe is ndk_calendar:
+            expected.update(('__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'))
         if probe is ndk_numeric:
             expected.update(('compiled_main.c', 'netdb.h', 'sys/socket.h', 'netinet/in.h', 'arpa/inet.h',
                              '__numeric_address.h', '__net_hex.h', 'errno.h'))
@@ -149,7 +206,9 @@ def validate(report, *, probe=None):
                              '__descriptors.h', '__fd_io.h', '__at_ops.h', 'errno.h'))
         if probe in FILE_PROBES:
             expected.update(('sys/uio.h', 'sys/stat.h', 'dirent.h', '__dir_scan.h', 'glob.h', 'fnmatch.h', 'ftw.h', 'fts.h'))
-        if probe in (ndk_zlib, ndk_gzip):
+        if probe in (ndk_back, ndk_deflate, ndk_inflate):
+            expected.update(('__zstream.h', '__inflate_back.h', '__zdeflate.h', '__zinflate.h'))
+        if probe in (ndk_zlib, ndk_gzip, ndk_back, ndk_deflate, ndk_inflate):
             expected.update(('zlib.h', '__gzfile.h', *probe.MODULE_INPUTS))
     if any(not isinstance(report['inputs'].get(key), str) or
            not re.fullmatch('[0-9a-f]{64}', report['inputs'][key]) for key in expected):
@@ -225,6 +284,25 @@ CAPTURES = {
     'objects': (REPORT.with_name('android-ndk-objects.json'), ndk_objects, 'file actions and conversion'),
     'fileops': (REPORT.with_name('android-ndk-fileops.json'), ndk_fileops, 'files and directories'),
     'quick': (REPORT.with_name('android-ndk-quick.json'), ndk_quick, 'quick exit and descriptor output'),
+    'services': (REPORT.with_name('android-ndk-services.json'), ndk_services, 'service lookups and enumeration'),
+    'diagnostics': (REPORT.with_name('android-ndk-diagnostics.json'), ndk_diagnostics, 'diagnostic formatting and state'),
+    'err': (REPORT.with_name('android-ndk-err.json'), ndk_err, 'fatal error with errno'),
+    'errx': (REPORT.with_name('android-ndk-errx.json'), ndk_errx, 'fatal error without errno'),
+    'verr': (REPORT.with_name('android-ndk-verr.json'), ndk_verr, 'fatal variadic error with errno'),
+    'verrx': (REPORT.with_name('android-ndk-verrx.json'), ndk_verrx, 'fatal variadic error without errno'),
+    'zones': (REPORT.with_name('android-ndk-zones.json'), ndk_zones, 'timezone handles and process settings'),
+    'calendar': (REPORT.with_name('android-ndk-calendar.json'), ndk_calendar, 'calendar parsing and locale arguments'),
+    'back': (REPORT.with_name('android-ndk-back.json'), ndk_back, 'raw DEFLATE callbacks'),
+    'filenames': (REPORT.with_name('android-ndk-filenames.json'), ndk_filenames, 'temporary names and IPC keys'),
+    'priorities': (REPORT.with_name('android-ndk-priorities.json'), ndk_priorities, 'scheduler priority limits'),
+    'randomdraws': (REPORT.with_name('android-ndk-randomdraws.json'), ndk_randomdraws, 'host entropy and resolver IDs'),
+    'randomflags': (REPORT.with_name('android-ndk-randomflags.json'), ndk_randomflags, 'getrandom flags and lengths'),
+    'questions': (REPORT.with_name('android-ndk-questions.json'), ndk_questions, 'offline DNS questions'),
+    'loc': (REPORT.with_name('android-ndk-loc.json'), ndk_loc, 'DNS location records'),
+    'pathlimits': (REPORT.with_name('android-ndk-pathlimits.json'), ndk_pathlimits, 'path configuration and terminal errors'),
+    'hostnames': (REPORT.with_name('android-ndk-hostnames.json'), ndk_hostnames, 'numeric host records and caller buffers'),
+    'deflate': (REPORT.with_name('android-ndk-deflate.json'), ndk_deflate, 'streaming compression and dictionaries'),
+    'inflate': (REPORT.with_name('android-ndk-inflate.json'), ndk_inflate, 'incremental decompression and recovery'),
     'numeric': (REPORT.with_name('android-ndk-numeric.json'), ndk_numeric, 'numeric address and service conversion'),
     'accounts': (REPORT.with_name('android-ndk-accounts.json'), ndk_accounts, 'Android user and group records'),
     'memfd': (REPORT.with_name('android-ndk-memfd.json'), ndk_memfd, 'anonymous files and seals'),
@@ -381,6 +459,43 @@ def content(report, scorecard):
             '<p>The I/O program checks explicit stream buffers, option parsing, mount records, '
             'terminal settings, descriptor sets and owner tags, and resolver error messages. '
             f'Its measured targets are {measured["io"]}.</p>'
+            f'<p>Streaming compression on {measured["deflate"]} checks input and output counters, '
+            'allocation, flush modes, preset dictionaries, gzip headers, state copies, '
+            'bounds and decoded payloads. Valid encoders may choose different block layouts.</p>'
+            f'<p>Incremental decompression on {measured["inflate"]} compares one-byte input and '
+            'output, gzip metadata limits, partial matches, dictionary negotiation, checksum '
+            'errors, split flush markers and recovery.</p>'
+            f'<p>Callback decompression on {measured["back"]} checks caller-owned windows, '
+            'unused input, malformed headers, allocation, callback failures and reuse.</p>'
+            f'<p>File name checks on {measured["filenames"]} validate temporary names without creating '
+            'files at those paths and compare IPC keys with device and inode metadata. '
+            f'Priority checks on {measured["priorities"]} read scheduling policy limits.</p>'
+            f'<p>Path checks on {measured["pathlimits"]} compare 20 selectors, descriptor lifetime, '
+            'symlink resolution and the errors from terminal queries on files, directories, '
+            'pipes and invalid descriptors. An attached terminal is outside these checks.</p>'
+            f'<p>Numeric host records on {measured["hostnames"]} cover IPv4 and IPv6 literals, '
+            'network bytes, aliases, exact and short result buffers and invalid address families. '
+            'No DNS service is used.</p>'
+            f'<p>Entropy checks on {measured["randomdraws"]} compare request limits, guard bytes, '
+            'uniform bounds and distinct resolver IDs without storing random bytes. '
+            f'All 17 getrandom checks run together on {measured["randomflags"]}. '
+            'Repeated launches on the Moto produced different results. The ARMv7 getrandom '
+            'entry remains unverified.</p>'
+            f'<p>Location checks on {measured["loc"]} compare DNS wire bytes, fractional coordinates, '
+            'altitude, precision, invalid axes and output bounds.</p>'
+            f'<p>Resolver checks on {measured["questions"]} compare packet bytes, compressed question '
+            'names, class and type, and truncation in both argument positions. No queries are sent.</p>'
+            f'<p>Service checks on {measured["services"]} cover primary names, aliases, network-order '
+            'ports, protocol selection and enumeration across 545 Bionic service records.</p>'
+            f'<p>Diagnostic checks on {measured["diagnostics"]} compare stderr bytes, error counts, '
+            'duplicate locations, resolver errors and signal descriptions. Separate processes check '
+            f'cleanup after err on {measured["err"]}, errx on {measured["errx"]}, '
+            f'verr on {measured["verr"]} and verrx on {measured["verrx"]}.</p>'
+            f'<p>Timezone checks on {measured["zones"]} cover independent handles, fixed offsets, '
+            'calendar normalization and process settings. The pinned x86 libraries disagree on '
+            'summer conversion for an explicit US daylight rule. That separate comparison earns '
+            f'no credit. Calendar parsing on {measured["calendar"]} checks both exported entry points, '
+            'including the first unmatched byte and field changes on failure.</p>'
             f'<p>Numeric address checks on {measured["numeric"]} compare IPv4 and IPv6 address lists, '
             'ports, protocol filters, canonical names and buffer limits without DNS.</p>'
             f'<p>Account checks on {measured["accounts"]} compare built-in names, per-user IDs, '

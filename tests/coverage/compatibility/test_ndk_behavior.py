@@ -133,6 +133,12 @@ class NdkProbes(unittest.TestCase):
     def test_back_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('back', 3, 37)
 
+    def test_filename_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('filenames', 3, 31)
+
+    def test_priority_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('priorities', 2, 22)
+
     def test_numeric_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('numeric', 3, 37)
 

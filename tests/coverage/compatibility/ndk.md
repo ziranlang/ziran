@@ -665,6 +665,12 @@ randomly generated path. IPC key checks derive expectations from the file's
 own device and inode numbers and compare a symbolic link with its target.
 Priority checks read policy limits without changing the scheduler.
 
+Run `npm run coverage:android-ndk -- --filenames` or use `--priorities`.
+For timing, pass the same flag to `python3 tests/benchmarks/coverage/android_ndk.py`
+with `--report site/assets/android-ndk-filenames.json` or
+`--report site/assets/android-ndk-priorities.json` respectively. Coordinate
+Moto use before adding `--moto`.
+
 ## Entropy and resolver IDs
 
 `python3 tests/coverage/compatibility/ndk_entropy_reference.py` executes

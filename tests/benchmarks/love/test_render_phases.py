@@ -8,7 +8,13 @@ class PhaseTests(unittest.TestCase):
     def test_instrument(self):
         source = phases.run.SOURCE.read_text(encoding='utf-8')
         result = phases.instrument(source)
-        self.assertEqual(result.count('phases[#phases + 1] ='), 4)
+        self.assertEqual(result.count('phases[#phases + 1] ='), 6)
+        self.assertEqual(result.count('    world:update(1 / 60)\n'), 2)
+        self.assertIn('for step = 2, 120 do world:update(1 / 60) end', result)
+        self.assertIn('for tick = 2, 60 do world:update(1 / 60) end', result)
+        self.assertEqual(result.count('world:destroy()'), 2)
+        with self.assertRaises(ValueError):
+            phases.instrument(source.replace('tick = 1, 60 do world', 'tick = 1, 59 do world'))
         for name in phases.COLUMNS:
             self.assertEqual(result.count(f'"{name}"'), 1)
         with self.assertRaises(ValueError):

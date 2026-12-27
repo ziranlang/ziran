@@ -42,7 +42,8 @@ class NativeReports(unittest.TestCase):
         self.assertEqual(seen, adapters.keys())
 
     def test_ndk_timings_match_the_reported_program_and_cases(self):
-        for asset, name in [(site_ndk.REPORT, 'android-ndk'), (site_ndk.EXTENSIONS, 'android-ndk-extensions')]:
+        for asset, name in [(site_ndk.REPORT, 'android-ndk'), (site_ndk.EXTENSIONS, 'android-ndk-extensions'),
+                            (site_ndk.POSIX, 'android-ndk-posix')]:
             with self.subTest(capture=name):
                 self.check_capture(json.loads(asset.read_text()), name)
 
@@ -89,28 +90,45 @@ class NativeReports(unittest.TestCase):
     def test_extensions_do_not_reassign_or_drop_any_original_measurements(self):
         base = json.loads(site_ndk.REPORT.read_text())
         extra = json.loads(site_ndk.EXTENSIONS.read_text())
-        result = site_ndk.combine(base, extra)
-        self.assertEqual(result['verified'], base['verified'] + extra['verified'])
-        expected = {row['id']: row for row in extra['results']}
+        posix = json.loads(site_ndk.POSIX.read_text())
+        result = site_ndk.combine(base, extra, posix)
+        self.assertEqual(result['verified'], base['verified'] + extra['verified'] + posix['verified'])
+        expected = {row['id']: row for report in (extra, posix) for row in report['results']}
         for old, current in zip(base['results'], result['results'], strict=True):
             self.assertEqual(current, expected.get(old['id'], old))
-        for abi in extra['abis']:
-            self.assertEqual(sum(row['id'].startswith(abi + '/') for row in extra['results']),
-                             len(site_ndk.extensions.groups()))
+        for report, probe in [(extra, site_ndk.extensions), (posix, site_ndk.posix)]:
+            for abi in report['abis']:
+                self.assertEqual(sum(row['id'].startswith(abi + '/') for row in report['results']),
+                                 len(probe.groups()))
 
     def test_extensions_reject_missing_or_relabelled_evidence(self):
         base = json.loads(site_ndk.REPORT.read_text())
         extra = json.loads(site_ndk.EXTENSIONS.read_text())
-        rows = extra['results']
-        original = next(r for r in base['results'] if r['status'] == 'pass')
-        for invalid in [rows[:-1], rows + rows[:1], rows + [original],
-                        [dict(rows[0], id='invented'), *rows[1:]],
-                        [dict(rows[0], reference=[0] * len(rows[0]['reference'])), *rows[1:]]]:
+        posix = json.loads(site_ndk.POSIX.read_text())
+        merged = site_ndk.merge_capture(base['results'], extra, site_ndk.extensions)
+        for prior, report, probe in [(base['results'], extra, site_ndk.extensions),
+                                     (merged, posix, site_ndk.posix)]:
+            rows = report['results']
+            original = next(r for r in prior if r['status'] == 'pass')
+            for invalid in [rows[:-1], rows + rows[:1], rows + [original],
+                            [dict(rows[0], id='invented'), *rows[1:]],
+                            [dict(rows[0], reference=[0] * len(rows[0]['reference'])), *rows[1:]]]:
+                with self.assertRaises(ValueError):
+                    site_ndk.merge_capture(prior, dict(report, results=invalid), probe)
+            rows[0]['executors']['zx']['values'][0] = 0
             with self.assertRaises(ValueError):
-                site_ndk.combine(base, dict(extra, results=invalid))
-        rows[0]['executors']['zx']['values'][0] = 0
-        with self.assertRaises(ValueError):
-            site_ndk.combine(base, extra)
+                site_ndk.merge_capture(prior, report, probe)
+        with self.assertRaisesRegex(ValueError, 'Overlapping'):
+            site_ndk.merge_capture(merged, extra, site_ndk.extensions)
+
+    def test_posix_measurements_require_the_complete_program(self):
+        base = json.loads(site_ndk.REPORT.read_text())
+        posix = json.loads(site_ndk.POSIX.read_text())
+        for key in ('ndk_attributes.py', 'ndk_local.py', 'ndk_checked.py', 'ndk_libc_predicates.py'):
+            inputs = posix['inputs'].copy()
+            del inputs[key]
+            with self.assertRaisesRegex(ValueError, 'fingerprint'):
+                site_ndk.merge_capture(base['results'], dict(posix, inputs=inputs), site_ndk.posix)
 
     def test_ndk_lock_survives_the_acquiring_process(self):
         with tempfile.NamedTemporaryFile() as file:

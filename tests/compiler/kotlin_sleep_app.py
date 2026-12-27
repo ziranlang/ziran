@@ -77,12 +77,15 @@ def compile_sources(root, order, sources):
                 # compiler may stop early, so this is not a count of missing APIs.
                 counts = Counter()
                 messages = Counter()
-                first = {}
+                details = {}
                 for match in re.finditer(r'^(.+?\.kt):\d+:\d+: (.+)$', output, re.MULTILINE):
                     counts[match[1]] += 1
                     messages[match[2]] += 1
-                    first.setdefault(match[1], match[2])
-                record['first_diagnostic_by_source'] = dict(sorted(first.items()))
+                    details.setdefault(match[1], []).append(match[2])
+                record['messages_by_source'] = dict(sorted(details.items()))
+                record['first_diagnostic_by_source'] = {
+                    name: items[0] for name, items in record['messages_by_source'].items()
+                }
                 record['diagnostics_by_message'] = dict(messages.most_common())
                 record['diagnostics_by_source'] = dict(sorted(counts.items()))
                 record['diagnostics_emitted'] = sum(counts.values())

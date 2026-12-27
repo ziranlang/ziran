@@ -26,27 +26,33 @@ static zx_value memory, view, getf32, getf64, setf32, setf64;
 static zx_value getu8, getu16, getu32, geti8, geti16, geti32;
 static zx_value setu8, setu16, setu32, seti8, seti16, seti32;
 
+/* ZX_BUILTIN_BIND binds the receiver with no arguments. A C99 entry does
+ * not bring in JavaScript's Function.prototype.bind. */
+static zx_value bind_view(zx_value method) {
+  return zxv_call3(zxv_builtin(283), method, view, zx_array());
+}
+
 static void allocate_memory(u32 count) {
   memory = zxv_new_bytes(zx(count * 65536u));
   view = zxv_new_data_view(zx_get(memory, "buffer"));
   /* The fixture does not mutate DataView methods. Bind once per allocation,
    * including after growth, to avoid a prototype lookup on every access. */
-  getf32 = zx_method(zx_get(view, "getFloat32"), "bind", view);
-  getf64 = zx_method(zx_get(view, "getFloat64"), "bind", view);
-  setf32 = zx_method(zx_get(view, "setFloat32"), "bind", view);
-  setf64 = zx_method(zx_get(view, "setFloat64"), "bind", view);
-  getu8 = zx_method(zx_get(view, "getUint8"), "bind", view);
-  getu16 = zx_method(zx_get(view, "getUint16"), "bind", view);
-  getu32 = zx_method(zx_get(view, "getUint32"), "bind", view);
-  geti8 = zx_method(zx_get(view, "getInt8"), "bind", view);
-  geti16 = zx_method(zx_get(view, "getInt16"), "bind", view);
-  geti32 = zx_method(zx_get(view, "getInt32"), "bind", view);
-  setu8 = zx_method(zx_get(view, "setUint8"), "bind", view);
-  setu16 = zx_method(zx_get(view, "setUint16"), "bind", view);
-  setu32 = zx_method(zx_get(view, "setUint32"), "bind", view);
-  seti8 = zx_method(zx_get(view, "setInt8"), "bind", view);
-  seti16 = zx_method(zx_get(view, "setInt16"), "bind", view);
-  seti32 = zx_method(zx_get(view, "setInt32"), "bind", view);
+  getf32 = bind_view(zx_get(view, "getFloat32"));
+  getf64 = bind_view(zx_get(view, "getFloat64"));
+  setf32 = bind_view(zx_get(view, "setFloat32"));
+  setf64 = bind_view(zx_get(view, "setFloat64"));
+  getu8 = bind_view(zx_get(view, "getUint8"));
+  getu16 = bind_view(zx_get(view, "getUint16"));
+  getu32 = bind_view(zx_get(view, "getUint32"));
+  geti8 = bind_view(zx_get(view, "getInt8"));
+  geti16 = bind_view(zx_get(view, "getInt16"));
+  geti32 = bind_view(zx_get(view, "getInt32"));
+  setu8 = bind_view(zx_get(view, "setUint8"));
+  setu16 = bind_view(zx_get(view, "setUint16"));
+  setu32 = bind_view(zx_get(view, "setUint32"));
+  seti8 = bind_view(zx_get(view, "setInt8"));
+  seti16 = bind_view(zx_get(view, "setInt16"));
+  seti32 = bind_view(zx_get(view, "setInt32"));
   pages = count;
 }
 

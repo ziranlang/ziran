@@ -110,7 +110,7 @@ TRANSITION = {
     'wasm2c': 'c58625569940e8d76d3b4d921865f98b147fbb980933744b81e33fb47b214598',
     'adapt.py': 'ba72a7371c085f64f8d8f0359479be900bc1341972793e479f327de9153e02c0',
     'bits.h': '799bb55fd939a22d4250bd2ddd7a646b125c3c465114c7e53b5c8a23141ebfa1',
-    'guest.h': '7437fc03ce0671cf1bbbe2a005a001557c3e048d381df4905f6d422895ade83a',
+    'guest.h': '5d1b180a9ea45cce41abc512d9fe1acdea385adfe6486bbff3708fc00530b449',
     'indirect.py': '4acbdc624bca8e828b237b30ab16350461c785c65a1ff7cd5ed0f27473ed2107',
 }
 
@@ -125,7 +125,7 @@ def adapter_transition(work, revision):
             actual = revision['harness'][name]
         if actual != expected:
             raise ValueError('Unreviewed guest adapter transition: ' + name)
-    return '17 December to bce2a8185: bound DataView methods, quiet NaNs and updated host calls'
+    return '17 December to ZX01: direct DataView receiver binding, quiet NaNs and updated host calls'
 
 
 def record_source(folder, build, previous, *, adapter_change=None):

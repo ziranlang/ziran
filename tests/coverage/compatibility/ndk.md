@@ -429,3 +429,17 @@ errors, shared offsets, descriptor lifetime, recursive stream locking on one
 thread, formatting and callback failures. The wide stream checks require
 Bionic's converted prefix and error state after a failed multibyte flush.
 An ARM link alone contributes no execution results.
+
+## Storage and readiness on different kernels
+
+The complete `--storage` and `--readiness` programs remain available. For
+separate timing use `--storeops` and `--storekernel` (35 and 12 exports),
+then `--waitops` and `--pwait2` (54 and 2 exports). Each pair must reproduce
+every case from the original, including the order of checks for each export.
+A successful probe on one ABI gives no credit to a different ABI.
+
+The Moto returned `ENOSYS` for `close_range` during descriptor ownership
+checks. It rejected per-call vector append and hard link creation, and gave
+different results for file advice, same-file copies and extended attributes.
+Both `epoll_pwait2` groups also failed their ARMv7 postconditions. All 14
+exports retain their complete tests in the kernel-specific programs.

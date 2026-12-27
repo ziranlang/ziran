@@ -340,6 +340,10 @@ PROBES = {
     'files': 'Check file, directory and timestamp operations',
     'memstreams': 'Check memory, descriptor and cookie streams, including short writes and close errors',
     'sync': 'Check single-thread locks, local keys, semaphores and absolute waits',
+    'waitops': 'Check descriptor waits, clocks and identity separately from epoll_pwait2',
+    'pwait2': 'Check both epoll_pwait2 variants',
+    'storeops': 'Check storage independent of kernel-specific range and attribute behavior',
+    'storekernel': 'Check kernel-specific range, vector, ownership and attribute behavior',
     'readiness': 'Check pipe, counter and signal readiness, clocks, waits and process identity',
     'storage': 'Check file allocation, temporary files, transfers and descriptor ownership',
     'fileops': 'Check file operations independent of hard links',
@@ -449,7 +453,7 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
         raise ValueError('Choose one ARM reference')
     if moto or moto_capture:
         abis.append(targets.ARM)
-    providers = ('build/zx-modules.so',) if options.get('readiness') or options.get('sync') else ()
+    providers = ('build/zx-modules.so',) if 'build/zx-modules.so' in getattr(probe, 'MODULE_INPUTS', ()) else ()
     command('make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run', *providers)
     headers = ROOT / 'src/compiler/frontends/c99/include'
     inputs = [COMPILER, RUNNER, ROOT / 'src/zx/compiled_main.c', Path(__file__), HERE / 'native.py', HERE / 'ndk_targets.py',

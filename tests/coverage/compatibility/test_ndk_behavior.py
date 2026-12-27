@@ -59,6 +59,22 @@ class NdkProbes(unittest.TestCase):
             for name, checks in group.items():
                 self.assertEqual(list(checks.items()), list(combined[name].items()))
 
+    def test_kernel_partitions_preserve_every_call_and_postcondition(self):
+        for group, common, specific, count in [('readiness', 'waitops', 'pwait2', 2),
+                                               ('storage', 'storeops', 'storekernel', 12)]:
+            original, first, second = [behavior.extra_program(**{name: True})
+                                       for name in (group, common, specific)]
+            with self.subTest(group=group):
+                a, b = first.groups(), second.groups()
+                self.assertEqual(len(b), count)
+                self.assertTrue(a.keys().isdisjoint(b))
+                self.assertEqual({**a, **b}, original.groups())
+                for name, checks in original.groups().items():
+                    self.assertEqual(list((a if name in a else b)[name].items()), list(checks.items()))
+                for probe in (first, second):
+                    self.assertEqual(getattr(original, 'MODULE_INPUTS', ()), getattr(probe, 'MODULE_INPUTS', ()))
+                    self.assertTrue(set(original.INPUTS).issubset(probe.INPUTS))
+
     def test_memstream_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('memstreams', 13, 77)
 
@@ -73,7 +89,8 @@ class NdkProbes(unittest.TestCase):
         groups = probe.groups()
         self.assertEqual((len(groups), sum(map(len, groups.values()))), (symbols, assertions))
         self.assertTrue(groups.keys().isdisjoint(name for name, _, _ in behavior.cases()))
-        for name in behavior.PROBES.keys() - {key}:
+        children = {'waitops', 'pwait2'} if key == 'readiness' else set()
+        for name in behavior.PROBES.keys() - {key} - children:
             self.assertTrue(groups.keys().isdisjoint(behavior.extra_program(**{name: True}).groups()), name)
         output = ''.join(name + ' 1' * len(cases) + '\n' for name, cases in groups.items())
         self.assertEqual(probe.parse(output), {key: [1] * len(v) for key, v in groups.items()})
@@ -118,7 +135,8 @@ class NdkProbes(unittest.TestCase):
 
     def test_invalid_rows_never_count_as_evidence(self):
         for name in ('records', 'special', 'traps', 'objects', 'signals', 'files',
-                     'fileops', 'linkmeta', 'storage', 'zlib', 'gzip', 'console', 'quick', 'sync', 'memstreams', 'readiness'):
+                     'fileops', 'linkmeta', 'storage', 'zlib', 'gzip', 'console', 'quick', 'sync', 'memstreams', 'readiness',
+                     'waitops', 'pwait2', 'storeops', 'storekernel'):
             args = self.parser.parse_args(['--' + name])
             probe = behavior.extra_program(**behavior.probe_options(args))
             with self.subTest(name=name):

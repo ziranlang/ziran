@@ -9,6 +9,7 @@ import {
   writeState
 } from "ziran/ui/composition";
 import { displayed } from "./Content.kt";
+import { scaffoldRows } from "./Rows.kt";
 import { screen } from "./State.kt";
 
 export function main() {
@@ -115,5 +116,52 @@ export function main() {
     throw new Error("remounted state");
   }
   disposeComposition(list);
+  let visible = [0, 2];
+  const drawn: number[] = [];
+  const alarms = createComposition(
+    (scope: any) =>
+      scaffoldRows(
+        scope,
+        [7, 0, 12],
+        () => "bar",
+        (_s: any, n: number) => {
+          drawn.push(n);
+          return n;
+        }
+      ),
+    () => {},
+    (site: string) => ({
+      id: site,
+      rowHeight: () => [24, 72, 52, 68],
+      mountedRows: () => visible
+    })
+  );
+  const layers = composeView(alarms)().children[0];
+  if (
+    layers.length !== 3 ||
+    layers[1].children[0] !== "bar" ||
+    layers[2].children[0] !== -1 ||
+    drawn.join() !== "-1"
+  ) {
+    throw new Error("scaffold slots");
+  }
+  const mount = layers[0].children[0];
+  const windowRows = mount();
+  if (
+    value(windowRows, 0) !== 1 ||
+    value(windowRows, 1) !== 0 ||
+    drawn.join() !== "-1,1,0"
+  ) {
+    throw new Error("lazy item scope");
+  }
+  visible = [2, 3];
+  mount();
+  if (drawn.join() !== "-1,1,0,1") {
+    throw new Error("clean item redrawn");
+  }
+  disposeComposition(alarms);
+  if (mount().length !== 0) {
+    throw new Error("disposed scaffold rows");
+  }
   print("Kotlin composition passed");
 }

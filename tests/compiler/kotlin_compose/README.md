@@ -24,13 +24,14 @@ The ZX host imports the same Kotlin source and passes its rendering scope to
 is disabled, verifies independent state retention, then disposes the root.
 The check rejects each invalid call in both source orders, an unrelated
 annotation and a call to a later composable declared via an import alias.
-It does not exercise Android widgets, lazy list receivers or frame scheduling
-on a device. The whole app gate is `tests/compiler/kotlin_sleep_app.py`.
+Android widget layout and frame scheduling still require device checks. The whole app gate is `tests/compiler/kotlin_sleep_app.py`.
 
 `Rows.kt` covers the alarm list's callback boundaries. Kotlin accepts a
 composable inside `item` and `items` content. `InvalidRows.kt` checks that
-both `key` and `contentType` reject `remember`. These two files are currently
-reference checks only. They require the Foundation library from Sleep.
+both `key` and `contentType` reject `remember`. The ZX host invokes `scaffoldRows` with a measured window, checks the bar and
+snackbar and moves the mounted range across a header and keyed items. It
+checks each invalid selector separately. The reference uses Foundation and
+Material 3 from Sleep and inspects the JVM calls to both libraries.
 
 `Content.kt` passes composable functions with zero and one argument through
 nested wrappers. The JVM check inspects both function signatures. The ZX

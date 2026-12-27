@@ -35,9 +35,11 @@ def verify(paths, output):
             raise ValueError(f'{name} missing composable content parameter')
     rows = subprocess.check_output(
         ['javap', '-p', '-c', '-classpath', output, 'probe.RowsKt'], text=True, timeout=30)
-    for operation in ('LazyColumn', 'item', 'items', 'tick'):
+    for operation in ('LazyColumn', 'item', 'items', 'tick', 'rows'):
         if not re.search(rf'(?:\.|Method ){operation}(?:\$default)?:', rows):
             raise ValueError(f'missing lazy list operation {operation}')
+    if not re.search(r'androidx/compose/material3/ScaffoldKt\."Scaffold-[\w-]+":', rows):
+        raise ValueError('missing Material 3 scaffold call')
     result = subprocess.run([*compiler, HERE / 'Invalid.kt', HERE / 'InvalidRows.kt'],
                             capture_output=True, text=True, timeout=120)
     if result.returncode != 1:
@@ -49,7 +51,7 @@ def verify(paths, output):
     if result.stderr.count("error:") != 6 or errors != [('6', 'COMPOSABLE_EXPECTED'), ('6', 'COMPOSABLE_INVOCATION'),
                   ('9', 'COMPOSABLE_INVOCATION'), ('12', 'COMPOSABLE_INVOCATION')]:
         raise ValueError(result.stderr)
-    print('Kotlin Compose reference passed: state, content, lazy items and five invalid call sites')
+    print('Kotlin Compose reference passed: state, content, scaffold, lazy items and five invalid call sites')
 
 
 if __name__ == '__main__':

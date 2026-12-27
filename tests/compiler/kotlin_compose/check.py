@@ -49,4 +49,8 @@ with tempfile.TemporaryDirectory() as directory:
                        '@Composable fun bad(content: @Composable () -> Int) {\n'
                        '  val event = { content() }\n}\n')
     run(COMPILER, 'check', invalid, diagnostic='composable call outside composition: content')
-    print('Kotlin composition passed on ZX and rejected nine invalid inputs')
+    selectors = (HERE / 'InvalidRows.kt').read_text()
+    for replace, valid in [('remember { it }', 'it'), ('remember { "alarm" }', '"alarm"')]:
+        invalid.write_text(selectors.replace(replace, valid))
+        run(COMPILER, 'check', invalid, diagnostic='remember outside composition')
+    print('Kotlin composition passed on ZX and rejected eleven invalid inputs')

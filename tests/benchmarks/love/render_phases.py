@@ -1,4 +1,4 @@
-"""Measure Lua, image and rendering phases on the same game, separately from the score."""
+"""Measure Lua, physics, image and rendering phases on the same game, separately from the score."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -13,10 +13,13 @@ import tempfile
 import run
 
 FIELDS = ('canvas', 'setup', 'draw', 'unbind', 'blank', 'read', 'paste', 'bytes')
+PHYSICS = ('construct', 'first_step', 'remaining_steps', 'check', 'destroy')
 SCROLL = ('row', 'expected', 'compare')
 COLUMNS = {
     'Entity updates': ('construct', 'update', 'sum'),
     'Dialogue assembly': ('fill', 'concat'),
+    'Rigid bodies': PHYSICS,
+    'Contact detection': PHYSICS,
     'Image copying': ('source', 'blank', 'paste', 'bytes'),
     'Tiled geometry': FIELDS,
     'Sprite draws': FIELDS,
@@ -95,6 +98,23 @@ end, 256 * 120 * 8)'''),
     end
     emit("FINISHED", #cases)'''),
     ]
+    world = '    local world = love.physics.newWorld(0, 0, false)'
+    if source.count(world) != 2:
+        raise ValueError('Expected two physics worlds')
+    source = source.replace(world, '    local start = clock()\n' + world)
+    for variable, ticks, result in [('step', 120, 'true'), ('tick', 60, 'count')]:
+        edits.extend([
+            (f'    for {variable} = 1, {ticks} do world:update(1 / 60) end', f'''    local built = clock()
+    world:update(1 / 60)
+    local first = clock()
+    for {variable} = 2, {ticks} do world:update(1 / 60) end
+    local stepped = clock()'''),
+            (f'    world:destroy()\n    return {result}', f'''    local checked = clock()
+    world:destroy()
+    local done = clock()
+    phases[#phases + 1] = {{built-start, first-built, stepped-first, checked-stepped, done-checked}}
+    return {result}'''),
+        ])
     for anchor, replacement in edits:
         if source.count(anchor) != 1:
             raise ValueError(f'Unexpected workload near {anchor!r}')
@@ -139,7 +159,7 @@ def instrumented_game():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--platform', choices=['android', 'linux', 'wine'], default='android')
+    parser.add_argument('--platform', choices=['android', 'linux', 'wine', 'web'], default='android')
     parser.add_argument('--serial')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
@@ -156,6 +176,8 @@ def main():
         if args.wine:
             args.platform = 'windows'
             from windows import prepare
+        elif args.platform == 'web':
+            from browser import prepare
         else:
             prepare = run.linux
     if args.output.exists():

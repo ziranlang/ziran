@@ -553,6 +553,8 @@ static void header_model(Model model) {
   HEADER(Model.meshMaterial, model.meshMaterial[0]);
   Material material = model.materials[0];
   HEADER(Material, IsMaterialValid(material));
+  HEADER(Material.params, scaled(material.params[0] + 2 * material.params[1] +
+                                 3 * material.params[2] + 4 * material.params[3]));
   HEADER(Material.maps, ColorToInt(material.maps[MATERIAL_MAP_ALBEDO].color));
   HEADER(Material.shader, IsShaderValid(material.shader));
   MaterialMap map = material.maps[MATERIAL_MAP_ALBEDO];
@@ -768,4 +770,64 @@ static void header_patches(void) {
   UnloadRenderTexture(buffer);
   UnloadTexture(texture);
   UnloadImage(grid);
+}
+
+// The three code paths rasterize the same outline into antialiased, bitmap
+// and signed-distance glyph images. Preserve their distinct byte digests.
+static void header_glyphs(const int *digests) {
+  FontType type = FONT_SDF;
+  HEADER(FontType, digests[type] - digests[FONT_DEFAULT]);
+  HEADER(FONT_DEFAULT, digests[FONT_DEFAULT]);
+  HEADER(FONT_BITMAP, digests[FONT_BITMAP]);
+  HEADER(FONT_SDF, digests[FONT_SDF]);
+}
+
+// Use the same recorded pointer motion and zoom for each camera. Orbit speed
+// depends on frame time, but its distance from the target only depends on zoom.
+static int camera_change(CameraMode mode) {
+  Camera camera = {{0, 0, 5}, {0, 0, 0}, {0, 1, 0}, 60, CAMERA_PERSPECTIVE};
+  UpdateCamera(&camera, mode);
+  Vector3 p = camera.position, t = camera.target;
+  float x = p.x - t.x, y = p.y - t.y, z = p.z - t.z;
+  int distance = scaled(sqrt(x * x + y * y + z * z));
+  if (mode == CAMERA_ORBITAL) {
+    return distance;
+  }
+  return distance + scaled(3 * p.x + 7 * p.y + 11 * t.x + 13 * t.y);
+}
+
+static void header_camera_modes(void) {
+  event(8, 0, 2, 0);
+  HEADER(CameraMode, camera_change((CameraMode)CAMERA_THIRD_PERSON));
+  HEADER(CAMERA_CUSTOM, camera_change(CAMERA_CUSTOM));
+  HEADER(CAMERA_FREE, camera_change(CAMERA_FREE));
+  HEADER(CAMERA_ORBITAL, camera_change(CAMERA_ORBITAL));
+  HEADER(CAMERA_FIRST_PERSON, camera_change(CAMERA_FIRST_PERSON));
+  HEADER(CAMERA_THIRD_PERSON, camera_change(CAMERA_THIRD_PERSON));
+}
+
+// Verify the separate lifetime of every optional mesh stream, including
+// animation data a model may allocate after the original mesh upload.
+static void header_mesh_streams(void) {
+  Mesh m = GenMeshPlane(2, 2, 1, 1);
+  m.texcoords2 = MemAlloc(2 * m.vertexCount * sizeof(float));
+  m.colors = MemAlloc(4 * m.vertexCount);
+  m.boneIndices = MemAlloc(4 * m.vertexCount);
+  m.boneWeights = MemAlloc(4 * m.vertexCount * sizeof(float));
+  m.animVertices = MemAlloc(3 * m.vertexCount * sizeof(float));
+  m.animNormals = MemAlloc(3 * m.vertexCount * sizeof(float));
+  watch(m.texcoords2);
+  watch(m.colors);
+  watch(m.boneIndices);
+  watch(m.boneWeights);
+  watch(m.animVertices);
+  watch(m.animNormals);
+  UnloadMesh(m);
+  int mask = release_mask();
+  HEADER(Mesh.texcoords2, mask & 1);
+  HEADER(Mesh.colors, mask & 2);
+  HEADER(Mesh.boneIndices, mask & 4);
+  HEADER(Mesh.boneWeights, mask & 8);
+  HEADER(Mesh.animVertices, mask & 16);
+  HEADER(Mesh.animNormals, mask & 32);
 }

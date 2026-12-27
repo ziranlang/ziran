@@ -6,6 +6,7 @@
 #include "releases.h"
 
 static void header_font(Font font);
+static void header_glyphs(const int *digests);
 static void header_directory(FilePathList files);
 
 static int scaled(float n) {
@@ -213,7 +214,7 @@ static void font_outline_cases(void) {
   font_word(map + 46, 65);
   font_word(map + 50, 2);
   int codes[] = {65, 42, 32};
-  int masks[3] = {0};
+  int masks[3] = {0}, digests[3] = {0};
   printf("LoadFontData");
   for (int type = FONT_DEFAULT; type <= FONT_SDF; type++) {
     int n = 0;
@@ -232,6 +233,7 @@ static void font_outline_cases(void) {
         sum += v;
         hash = (hash * 31 + v) % 1000003;
       }
+      digests[type] = hash;
       printf(" %d %d %d %d %d %d %d %d %d %d", n, a.value, a.offsetX, a.offsetY,
              a.advanceX, im.width, im.height, glyphs[1].advanceX, hash, sum);
     }
@@ -244,6 +246,7 @@ static void font_outline_cases(void) {
   }
   printf("\n");
   printf("UnloadFontData %d %d %d\n", masks[0], masks[1], masks[2]);
+  header_glyphs(digests);
   Font font = LoadFontFromMemory(".ttf", data, sizeof(data), 20, codes, 3);
   if (IsFontValid(font)) {
     header_font(font);
@@ -1564,6 +1567,9 @@ static void obj_cases(void) {
          n > 1 ? materials[0].maps[MATERIAL_MAP_SPECULAR].color.b : -1,
          n > 1 ? (int)materials[0].maps[MATERIAL_MAP_NORMAL].value : -1,
          n > 1 ? materials[1].maps[MATERIAL_MAP_DIFFUSE].color.b : -1);
+  if (n > 1) {
+    HEADER(MaterialMap.value, scaled(materials[0].maps[MATERIAL_MAP_NORMAL].value));
+  }
   for (int i = 0; i < n; i++) {
     UnloadMaterial(materials[i]);
   }
@@ -2261,6 +2267,7 @@ int main(void) {
   UpdateCamera(&camera, CAMERA_FIRST_PERSON);
   printf("UpdateCamera %d %d %d\n", scaled(camera.target.x), scaled(camera.target.y),
          scaled(camera.target.z));
+  header_camera_modes();
   SetWindowSize(52, 44);
   PollInputEvents();
   printf("SetWindowSize %d %d\n", GetScreenWidth(), GetScreenHeight());
@@ -2292,6 +2299,7 @@ int main(void) {
   header_cameras();
   header_stereo();
   header_mesh();
+  header_mesh_streams();
   header_textures();
   header_layouts();
   header_patches();

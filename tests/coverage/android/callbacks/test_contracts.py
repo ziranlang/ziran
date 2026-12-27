@@ -20,8 +20,15 @@ class ContractsTest(unittest.TestCase):
         batches = generate.batches(self.interfaces)
         ids = [key for batch in batches for key in batch['ids']]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(ids), sum(len(methods) for _, methods in self.interfaces))
-        self.assertEqual((len(self.interfaces), len(ids)), (411, 677))
+        self.assertEqual(len(ids), sum(desc is not None for _, methods in self.interfaces
+                                       for _, desc, _, _ in methods))
+        self.assertEqual((len(self.interfaces), len(ids)), (438, 734))
+        self.assertIn('android/sax/StartElementListener#start(Lorg/xml/sax/Attributes;)V', ids)
+        self.assertIn('android/opengl/GLSurfaceView$Renderer#onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V', ids)
+        self.assertIn('android/text/TextWatcher#beforeTextChanged(Ljava/lang/CharSequence;III)V', ids)
+        self.assertIn('android/hardware/SensorEventListener2#onFlushCompleted(Landroid/hardware/Sensor;)V', ids)
+        self.assertFalse(any(key.startswith('android/hardware/SensorEventListener2#onSensorChanged')
+                             for key in ids))
         self.assertIn('android/animation/TypeEvaluator#evaluate('
                       'FLjava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;', ids)
         self.assertIn('android/widget/AutoCompleteTextView$Validator#isValid(Ljava/lang/CharSequence;)Z', ids)
@@ -44,9 +51,12 @@ class ContractsTest(unittest.TestCase):
         batches = generate.batches(shared, 'Shared')
         ids = [key for batch in batches for key in batch['ids']]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(ids), sum(len(methods) for _, methods in shared))
+        self.assertEqual(len(ids), sum(desc is not None for _, methods in shared
+                                       for _, desc, _, _ in methods))
         self.assertTrue(all(key.startswith(('javax/', 'org/')) for key in ids))
-        self.assertEqual((len(shared), len(ids)), (29, 80))
+        self.assertEqual((len(shared), len(ids)), (38, 120))
+        self.assertIn('org/xml/sax/ext/Locator2#getEncoding()Ljava/lang/String;', ids)
+        self.assertFalse(any(key.startswith('org/xml/sax/ext/Locator2#getLineNumber') for key in ids))
         self.assertIn('javax/xml/xpath/XPathVariableResolver#resolveVariable('
                       'Ljavax/xml/namespace/QName;)Ljava/lang/Object;', ids)
         self.assertIn('javax/security/auth/callback/CallbackHandler#handle('
@@ -55,6 +65,40 @@ class ContractsTest(unittest.TestCase):
         self.assertIn('org/xml/sax/ext/LexicalHandler#comment([CII)V', ids)
         self.assertIn('org/w3c/dom/NodeList#item(I)Lorg/w3c/dom/Node;', ids)
         self.assertFalse(any(key.startswith('org/xml/sax/Attributes#') for key in ids))
+
+    def test_inherited_dispatch_requires_the_parent_members(self):
+        owner = 'android/hardware/SensorEventListener2'
+        methods = dict(self.interfaces)[owner]
+        self.assertEqual({name for name, desc, _, _ in methods if desc is None},
+                         {'onSensorChanged', 'onAccuracyChanged'})
+        batch, = generate.batches([(owner, methods)])
+        self.assertEqual(len(batch['ids']), 1)
+        for method in ('onSensorChanged', 'onAccuracyChanged', 'onFlushCompleted'):
+            self.assertIn('listener1.' + method + '(', batch['source'])
+        self.assertEqual(batch['source'].count('&& inherited1'), 3)
+
+    def test_framework_and_shared_listener_types_stay_distinct(self):
+        shared = list(generate.contracts(self.jar, shared=True))
+        contracts = self.interfaces + shared
+        opaque = {t[1:-1] for _, methods in contracts for t in generate.references(methods)}
+        self.assertTrue(opaque.isdisjoint(owner for owner, _ in contracts))
+        self.assertIn('org/xml/sax/Attributes', opaque)
+        self.assertIn('javax/microedition/khronos/egl/EGL10', dict(shared))
+
+    def test_inherited_parameter_identity(self):
+        self.check_identity("onSensorChanged", """import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener2;
+public class Click implements SensorEventListener2 {
+    public void onFlushCompleted(Sensor sensor) {}
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+    public void onSensorChanged(%s event) { System.out.println(event == null); }
+    public static void main(String[] args) {
+        SensorEventListener2 listener = new Click();
+        listener.onSensorChanged(null);
+    }
+}
+""", 'SensorEvent', 'Sensor')
 
     def test_shared_result_identity(self):
         self.check_identity("item", """import org.w3c.dom.Node;

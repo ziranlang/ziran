@@ -1,11 +1,16 @@
 # Android interface dispatch
 
-The Java frontend supports explicit imports of 411 public Android interfaces
-with 677 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
-29 more interfaces with 80 abstract methods in `javax.*` and `org.*`, including
+The Java frontend supports explicit imports of 438 public Android interfaces
+with 734 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
+38 more interfaces with 120 abstract methods in `javax.*` and `org.*`, including
 DOM, transform, SAX and row set contracts. The generator selects declared
-abstract methods in the pinned SDK. It skips annotations, inherited interfaces,
-overloaded abstract methods and unsupported signatures. A listener may also
+abstract methods in the pinned SDK. A derived listener must implement all
+inherited abstract methods. Each probe calls those methods and checks their
+results as part of the derived contract. Only methods declared by the listener
+receive IDs. The generator skips annotations, overloaded abstract methods and
+unsupported signatures. Framework callbacks can accept opaque `javax.*` and
+`org.*` parameters when using the pinned SDK. A shared listener cannot also
+be an opaque parameter. A listener may also
 have default or static methods. The probes never invoke or credit those methods.
 `Object` and `CharSequence` arguments and results use nonempty strings.
 Framework references use opaque nullable types. The frontend keeps different

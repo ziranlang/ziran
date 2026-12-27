@@ -46,16 +46,27 @@ def references(methods):
 
 
 def contracts(jar, *, shared=False):
-    packages = ('javax/', 'org/') if shared else ('android/',)
-    classes = {}
+    types = {}
     with zipfile.ZipFile(jar) as sdk:
         for entry in sorted(sdk.namelist()):
-            if not entry.startswith(packages) or not entry.endswith('.class'):
+            if not entry.startswith(('android/', 'java/', 'javax/', 'org/')) or not entry.endswith('.class'):
                 continue
             info = {}
             flags, owner, _, methods = run.parse_class(sdk.read(entry), entry, type_info=info)
             if 'binary_only' not in info:
-                classes[owner] = flags, info['bases'], methods
+                types[owner] = flags, info['bases'], methods
+    # Cross-package arguments may already be listeners in the shared set.
+    # Resolve those before selecting the framework references.
+    common = select_contracts(types, shared=True)
+    if shared:
+        yield from common
+    else:
+        yield from select_contracts(types, shared=False, reserved={key for key, _ in common})
+
+
+def select_contracts(types, *, shared, reserved=frozenset()):
+    packages = ('javax/', 'org/') if shared else ('android/',)
+    classes = {key: value for key, value in types.items() if key.startswith(packages)}
     # Keep existing opaque parameter types and listener identities stable.
     # Only invoke abstract members. A default body in the SDK can be a stub.
     candidates = signatures_for(classes, shared, abstract_only=False)
@@ -77,14 +88,19 @@ def contracts(jar, *, shared=False):
     # Give the original contracts priority. An opaque reference must never
     # acquire a listener definition, or vice versa, as the pool grows.
     opaque = {t[1:-1] for methods in selected.values() for t in references(methods)}
-    for owner, signatures in signatures_for(classes, shared, abstract_only=True).items():
-        if owner in selected or owner in opaque or not eligible(owner, signatures, classes, selected):
+    # Process direct interfaces first, keeping previously selected types
+    # stable when adding support for inherited contracts.
+    pool = signatures_for(classes, shared, abstract_only=True, parents=types)
+    for owner in sorted(pool, key=lambda key: len(classes[key][1]) > 1):
+        signatures = pool[owner]
+        if (owner in selected or owner in opaque or
+                not eligible(owner, signatures, types, selected.keys() | reserved)):
             continue
         selected[owner] = signatures
         opaque.update(t[1:-1] for t in references(signatures))
     if any(t[1:-1] in selected for methods in selected.values() for t in references(methods)):
         raise ValueError('Listener type also used as an opaque reference')
-    yield from sorted(selected.items())
+    return sorted(selected.items())
 
 
 def eligible(owner, signatures, classes, listeners):
@@ -95,11 +111,36 @@ def eligible(owner, signatures, classes, listeners):
     return True
 
 
-def signatures_for(classes, shared, *, abstract_only):
+def inherited_methods(bases, declared, parents):
+    # Require an exact descriptor match for overrides. An unresolved base,
+    # covariant return or overloaded method cannot silently drop obligations.
+    known = {(name, desc) for _, name, desc in declared}
+    seen = {'java/lang/Object'}
+    pending = list(bases)
+    inherited = []
+    while pending:
+        parent = pending.pop()
+        if parent in seen:
+            continue
+        if parent not in parents:
+            return None
+        seen.add(parent)
+        _, ancestors, members = parents[parent]
+        pending.extend(ancestors)
+        for access, name, desc in members:
+            if access & 0x400 and not access & run.ACC_BRIDGE and (name, desc) not in known:
+                inherited.append((access, name, desc))
+                known.add((name, desc))
+    return inherited
+
+
+def signatures_for(classes, shared, *, abstract_only, parents=None):
     prefix = '(?:javax|org)' if shared else 'android'
     objects = 'L' + prefix + r'/[^;]+;|Ljava/lang/String;|'
     if abstract_only:
         objects += 'Ljava/lang/Object;|Ljava/lang/CharSequence;|'
+    if abstract_only and not shared:
+        objects += r'L(?:javax|org)/[^;]+;|'
     atom = '(?:' + objects + r'[CZIJBSDF])'
     token = r'\[?' + atom
 
@@ -111,8 +152,17 @@ def signatures_for(classes, shared, *, abstract_only):
     for owner, (flags, bases, methods) in classes.items():
         if abstract_only:
             methods = [m for m in methods if m[0] & 0x0400 and not m[0] & run.ACC_BRIDGE]
-        if (not flags & 0x200 or flags & 0x2000 or bases != ['java/lang/Object'] or
-                not methods or len({name for _, name, _ in methods}) != len(methods)):
+        if not flags & 0x200 or flags & 0x2000 or not methods:
+            continue
+        # Iterator<Entity> requires generic substitution. WindowManager's own
+        # LayoutParams shadows the ViewGroup parameter in ViewManager.
+        if owner in ('android/content/EntityIterator', 'android/view/WindowManager'):
+            continue
+        inherited = inherited_methods(bases, methods, parents or {})
+        if inherited is None:
+            continue
+        methods = inherited + methods
+        if len({name for _, name, _ in methods}) != len(methods):
             continue
         signatures = []
         for access, name, raw in methods:
@@ -122,6 +172,9 @@ def signatures_for(classes, shared, *, abstract_only):
                     not re.fullmatch(token + '|V', result)):
                 break
             params = [compact(t) for t in re.findall(token, args)]
+            # Inherited calls are extra assertions, never new inventory IDs.
+            if len(signatures) < len(inherited):
+                descriptor = None
             signatures.append((name.decode('ascii'), descriptor, params,
                                compact(result)))
         else:
@@ -175,9 +228,14 @@ def probe(batch, index, prefix):
         imports.append(f'import {canonical};')
         target = f'listener{len(names)}'
         calls.append(f'{simple} {target} = instance;')
+        inherited = any(descriptor is None for _, descriptor, _, _ in methods)
+        guard = f'inherited{len(names)}'
+        if inherited:
+            calls.append(f'boolean {guard} = true;')
         for name, descriptor, args, result in methods:
-            ids.append(f'{owner}#{name}{descriptor}')
-            n = len(ids)
+            if descriptor is not None:
+                ids.append(f'{owner}#{name}{descriptor}')
+            n = len(members) + 1
             values = [literal(t, i+1) for i, t in enumerate(args)]
             params = ', '.join(f'{java_type(t)} a{i}' for i, t in enumerate(args))
             checks = []
@@ -211,9 +269,16 @@ def probe(batch, index, prefix):
                         element = literal(result[1:], 7+j)
                         item = f'returned{n}[{j}]'
                         verify += ' && ' + (f'{element}.equals({item})' if result in ('[L', '[A', '[Q') else f'{item} == {element}')
-                calls.append(f'System.out.println({verify} && instance.hit == {n});')
+                verify = f'{verify} && instance.hit == {n}'
             else:
-                calls.extend([f'{invoke};', f'System.out.println(instance.hit == {n});'])
+                calls.append(f'{invoke};')
+                verify = f'instance.hit == {n}'
+            if descriptor is None:
+                calls.append(f'{guard} = {verify} && {guard};')
+            else:
+                if inherited:
+                    verify += f' && {guard}'
+                calls.append(f'System.out.println({verify});')
             members.append(f'public {java_type(result)} {name}({params}) {{ {body} }}')
     source = '\n'.join(imports + [f'public class {cls} implements {", ".join(names)} {{',
                         'int hit;', *members, f'public static void main(String[] args) throws Exception {{',
@@ -277,4 +342,4 @@ if __name__ == '__main__':
         print(json.dumps(dict(jar=str(jar), sha256=pin['sha256'], probes=probes)))
     else:
         interfaces += shared
-        print(len(interfaces), 'interfaces,', sum(len(m) for _, m in interfaces), 'methods')
+        print(len(interfaces), 'interfaces,', sum(desc is not None for _, m in interfaces for _, desc, _, _ in m), 'methods')

@@ -635,6 +635,28 @@ Use `npm run coverage:android-ndk -- --calendar` for the shared checks and
 `python3 tests/benchmarks/coverage/android_ndk.py --calendar --report site/assets/android-ndk-calendar.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
+## Basic and extended regular expressions
+
+`python3 tests/coverage/compatibility/ndk_regex_reference.py` runs 118 checks
+of `regcomp`, `regexec`, `regerror` and `regfree` on both pinned x86 Bionic
+archives and checks the ARMv7 link. This gives no coverage credit. The suite
+compares byte ranges, longest matches, repeated and unmatched subgroups,
+embedded zeros, C locale classes, word boundaries, invalid patterns, error
+buffer sizes and reuse after release. `regfree` must invalidate the expression.
+The private pointer value after release is outside the API contract.
+
+The C99 adapter targets the r28c BSD `regex.h` interface and uses the SDK's
+BSD-3-Clause `modules/text/regex.h` byte engine. Bionic's BSD matcher and the
+bundled BSD-licensed PCRE2 10.49 POSIX wrapper were checked for comparison.
+PCRE2's wrapper uses its 8-bit library and Perl syntax. The existing text
+engine runs directly in ZX, shares its parser, stack and step limit with
+Python and formulas, and can select longest matches per search. Syntax
+conversion and Bionic diagnostics stay in the C adapter.
+
+Use `npm run coverage:android-ndk -- --regex` for the shared comparison and
+`python3 tests/benchmarks/coverage/android_ndk.py --regex --report site/assets/android-ndk-regex.json`
+for timing. Coordinate Moto use before adding `--moto`.
+
 ## Incremental decompression
 
 `npm run coverage:android-ndk -- --inflate` compares 18 exports and 116

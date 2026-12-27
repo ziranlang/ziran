@@ -107,13 +107,13 @@ integrity without exercising APIs or adding passing credit.
   `valueOf(String)` must return the matching singleton for every declared name.
   Ordering is specific to this SDK jar. Device ordering and invalid lookups
   are outside the scope of these measurements.
-- `--callbacks` executes 677 abstract methods through 411 public Android
+- `--callbacks` executes 734 abstract methods through 438 public Android
   interfaces with app-defined receivers. Each call must select the correct
   implementation, deliver its arguments and return the expected result.
   See [callback contracts](callbacks/README.md) for scope and limitations.
   Combine `--java-types --callbacks` to run both groups. The original eight
   batches in `tests/benchmarks/coverage/android-dispatch.json` used 357 Java types.
-- `--shared-callbacks` executes 80 methods on 29 `javax.*` and `org.*` interfaces
+- `--shared-callbacks` executes 120 methods on 38 `javax.*` and `org.*` interfaces
   using the Android SDK profile. The isolated loader resolves the SDK definitions
   even when the host JDK provides the same interface. Combine with `--callbacks`
   to include both sets. The full run selects both automatically.

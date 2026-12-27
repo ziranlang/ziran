@@ -4,6 +4,7 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import java.util.ArrayList;
@@ -119,6 +120,14 @@ public final class ZxMediaPlayer implements AutoCloseable {
     }
 
     private void source(MediaPlayer player, JSONObject request) throws Exception {
+        if (request.has("path")) {
+            String path = field(request, "path", String.class);
+            if (path.isEmpty() || request.has("uri") || request.has("headers")) {
+                throw new JSONException("Invalid path source");
+            }
+            player.setDataSource(path);
+            return;
+        }
         String uri = field(request, "uri", String.class);
         if (uri.isEmpty()) {
             throw new JSONException("Empty uri");
@@ -163,6 +172,21 @@ public final class ZxMediaPlayer implements AutoCloseable {
                 break;
             case "setDataSource":
                 source(player, request);
+                break;
+            case "currentPosition":
+                result.put("value", player.getCurrentPosition());
+                break;
+            case "seekTo":
+                if (Build.VERSION.SDK_INT < 26) {
+                    throw new UnsupportedOperationException("Seek modes require API 26");
+                }
+                double position = field(request, "position", Number.class).doubleValue();
+                int mode = integer(request, "mode");
+                if (position != (long) position || Math.abs(position) > 9007199254740991L
+                    || mode < MediaPlayer.SEEK_PREVIOUS_SYNC || mode > MediaPlayer.SEEK_CLOSEST) {
+                    throw new JSONException("Invalid seek");
+                }
+                player.seekTo((long) position, mode);
                 break;
             case "prepareAsync":
                 player.prepareAsync();

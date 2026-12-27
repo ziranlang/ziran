@@ -209,6 +209,33 @@ limit = other.maxsize
         self.assertEqual(observe(source, 'queues.py', '@reads'), [
             'stdlib.asyncio.LifoQueue.maxsize'])
 
+    def test_types_aliases_require_concrete_identity_and_executed_operations(self):
+        source = """
+import types
+import sys
+
+proxy = types.MappingProxyType({'x': 1})
+proxy.get('x')
+proxy.keys
+class mappingproxy:
+    __module__ = 'builtins'
+    def values(self): return []
+
+other = mappingproxy()
+other.values()
+frame = sys._getframe()
+code = frame.f_code
+name = code.co_name
+frame.f_lineno
+if False:
+    expired = frame.f_back
+"""
+        self.assertEqual(observe(source, 'aliases.py', '@stdlib'), [
+            'stdlib.sys._getframe', 'stdlib.types.MappingProxyType',
+            'stdlib.types.MappingProxyType.get'])
+        self.assertEqual(observe(source, 'aliases.py', '@reads'), [
+            'stdlib.types.CodeType.co_name', 'stdlib.types.FrameType.f_code'])
+
     def test_struct_methods_require_the_exported_receiver(self):
         source = """
 import struct

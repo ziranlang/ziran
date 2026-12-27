@@ -11,8 +11,13 @@ from functools import cached_property
 import json
 from pathlib import Path
 import sys
+import types
 from types import (BuiltinMethodType, CodeType, FunctionType, GetSetDescriptorType,
                    MemberDescriptorType, MethodDescriptorType, MethodType, ModuleType)
+
+
+TYPE_ALIASES = tuple((vars(types)[name], name) for name in
+                     ('MappingProxyType', 'FrameType', 'CodeType', 'TracebackType'))
 
 
 def direct_calls(tree):
@@ -96,13 +101,21 @@ def public_member(value, name):
               'posix': 'os'}.get(module, module)
     if module == '_asyncio' or module.startswith('asyncio.'):
         module = 'asyncio'
+    export = cls.__name__
+    # Several concrete built-in types have public aliases only in types.
+    # Validate the original identity and the live export before crediting it.
+    if module == 'builtins':
+        for original, alias in TYPE_ALIASES:
+            if cls is original:
+                module, export = 'types', alias
+                break
     namespace = sys.modules.get(module)
     if (module.split('.')[0] not in sys.stdlib_module_names or not isinstance(namespace, ModuleType)
-            or vars(namespace).get(cls.__name__) is not cls):
+            or vars(namespace).get(export) is not cls):
         return None
     descriptor = next((vars(base)[name] for base in cls.__mro__ if name in vars(base)), None)
     prefix = 'builtin' if module == 'builtins' else 'stdlib.' + module
-    return f'{prefix}.{cls.__name__}.{name}', descriptor
+    return f'{prefix}.{export}.{name}', descriptor
 
 
 def attribute_reads(code):

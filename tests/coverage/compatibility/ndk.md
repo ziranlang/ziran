@@ -415,3 +415,17 @@ readers and writers, thread identity and a single participant at a barrier.
 The measurements do not exercise another thread, wakeups from a producer,
 process-shared objects or destructors on thread exit. Deleting a local key
 must not call its destructor.
+
+## Memory, descriptor and cookie streams
+
+Run `python3 tests/coverage/compatibility/ndk_memstreams_reference.py` to
+execute 77 checks for 13 exports on both x86 Bionic targets and check the
+ARMv7 link. Use `npm run coverage:android-ndk -- --memstreams` to compare
+ZX and native. Capture the matching timings with
+`python3 tests/benchmarks/coverage/android_ndk.py --memstreams --report site/assets/android-ndk-memstreams.json`.
+
+These checks exercise fixed buffer limits, growth, seeks, wide conversion
+errors, shared offsets, descriptor lifetime, recursive stream locking on one
+thread, formatting and callback failures. The wide stream checks require
+Bionic's converted prefix and error state after a failed multibyte flush.
+An ARM link alone contributes no execution results.

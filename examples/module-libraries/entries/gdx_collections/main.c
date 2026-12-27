@@ -129,6 +129,31 @@ int main(void) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };
+  Value deque = zx_call(zx_import("ziran/gdx/collections", "LongQueue"), 2);
+  zx_method(deque, "addFirst", -9);
+  zx_method(deque, "addLast", 4);
+  if (!zx_equal(zx_method(deque, "removeFirst"), -9)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  zx_method(deque, "addLast", 7);
+  zx_method(deque, "addFirst", 3);
+  if (!zx_equal(zx_method(deque, "toString", "|"), "3|4|7")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(deque, "removeValue", 4), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(deque, "removeLast"), 7)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(deque, "first"), 3)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/collections -> modules/gdx/collections.c"));
   return 0;
 }

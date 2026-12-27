@@ -10,17 +10,28 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 from kotlin_sleep_sources import ROOT, inputs
+
+sys.path.insert(0, str(ROOT / 'tools'))
+import room_schema
+
+
+def schema_inputs(root):
+    return {path.relative_to(root).as_posix(): sha256(path.read_bytes()).hexdigest()
+            for path in sorted((root / 'schemas/xyz.waozi.sleep.SleepDb').glob('*.json'))}
 
 
 def measure(root):
     sources = inputs(root)
     main, = [name for name in sources if Path(name).name == 'MainActivity.kt']
     order = [main, *(name for name in sources if name != main)]
+    schemas = schema_inputs(root)
     report = compile_sources(root, order, sources)
-    if sources != inputs(root):
+    report['room_schemas'] = schemas
+    if sources != inputs(root) or schemas != schema_inputs(root):
         raise RuntimeError('Inputs changed during compilation')
     return report
 
@@ -33,13 +44,16 @@ def compile_sources(root, order, sources):
     env = dict(os.environ, ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(binary.parent))
     with tempfile.TemporaryDirectory(prefix='sleep-app-') as directory:
         image = Path(directory) / 'Sleep.zx'
+        metadata = Path(directory) / 'RoomSchema.kt'
+        metadata.write_text(room_schema.generate(root / 'schemas/xyz.waozi.sleep.SleepDb'))
+        report['room_metadata_sha256'] = sha256(metadata.read_bytes()).hexdigest()
         for stage, command in [
-            ('compile', [binary, 'source', *(root / name for name in order), '-o', image]),
+            ('compile', [binary, 'source', *(root / name for name in order), metadata, '-o', image]),
             ('validate', [ROOT / 'spec/zx-spec/build/zx01-check', image]),
         ]:
             result = subprocess.run(command, cwd=ROOT, env=env, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True, timeout=180)
-            output = result.stdout.replace(str(root) + '/', '').replace(str(image), image.name)
+            output = result.stdout.replace(str(root) + '/', '').replace(str(directory) + '/', '')
             report['stages'].append(dict(stage=stage, exit=result.returncode, output=output[:4096]))
             if result.returncode:
                 break

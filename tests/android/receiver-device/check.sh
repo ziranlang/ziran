@@ -7,8 +7,8 @@ app=org.ziranlang.receiverprobe
 case "$language" in
     ts) independent=true ;;
     kotlin) independent=false ;;
-    alarms) independent=false; app=org.ziranlang.pendingalarms.test ;;
-    *) echo 'expected ts, kotlin or alarms' >&2; exit 2 ;;
+    alarms|alarms-native) independent=false; app=org.ziranlang.pendingalarms.test ;;
+    *) echo 'expected ts, kotlin, alarms or alarms-native' >&2; exit 2 ;;
 esac
 apk=$PWD/build/receiver-device-$language.apk
 sdk=${ANDROID_HOME:-$HOME/Android/Sdk}
@@ -28,8 +28,13 @@ cleanup() {
     return "$status"
 }
 trap cleanup EXIT
-sh "$here/build.sh" "$language"
-if [[ $language == alarms ]]; then here=$PWD/tests/android/pending-alarms/zx; fi
+if [[ $language == alarms-native ]]; then
+    apk=$work/native.apk
+    bash "$here/../pending-alarms/zx/native.sh" "$apk"
+else
+    sh "$here/build.sh" "$language"
+fi
+if [[ $language == alarms* ]]; then here=$PWD/tests/android/pending-alarms/zx; fi
 cd "$work"
 javac -J-XX:ActiveProcessorCount=1 -J-Xmx128m --release 11 -classpath "$jar" -d . "$here/Probe.java"
 "$tools/d8" --thread-count 1 --min-api 26 --lib "$jar" --output . org/ziranlang/receiverdriver/*.class
@@ -55,12 +60,14 @@ installed+=("$driver")
 marker=zxBroadcast$(date +%s%N)
 timeout 45 "${moto[@]}" shell am instrument -w -r -e independent "$independent" -e marker "$marker" "$driver/.Probe" | tee result
 grep -Fqx 'INSTRUMENTATION_CODE: -1' result
-if [[ $language == alarms ]]; then
+if [[ $language == alarms* ]]; then
     grep -Fqx 'INSTRUMENTATION_RESULT: alarms=PASS' result
     grep -Fqx 'INSTRUMENTATION_RESULT: callbacks=2' result
     grep -Fqx 'INSTRUMENTATION_RESULT: clock=PASS' result
     grep -Fqx 'INSTRUMENTATION_RESULT: ringer=PASS' result
-    echo 'PASS Kotlin ZX alarm scheduling, cancellation, show intent and delivery'
+    grep -Fqx 'INSTRUMENTATION_RESULT: notification=PASS' result
+    grep -Fqx 'INSTRUMENTATION_RESULT: awake=PASS' result
+    echo "PASS $language scheduling, cancellation, clock, foreground dismissal and wake confirmation"
     exit 0
 fi
 if $independent; then grep -Fqx 'INSTRUMENTATION_RESULT: independent=PASS' result; fi

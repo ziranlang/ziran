@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.ziranlang.pendingalarms.test">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <application android:name=".AlarmApp" android:allowBackup="false" android:debuggable="true">
         <activity android:name="com.ziran.app.ZxActivity" android:exported="false" />
         <activity-alias android:name=".MainActivity" android:targetActivity="com.ziran.app.ZxActivity" android:exported="false" />

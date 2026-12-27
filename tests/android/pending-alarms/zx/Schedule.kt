@@ -1,10 +1,15 @@
 package org.ziranlang.pendingalarms.test
 
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 
 // Manifest alias of the packaged ZX activity, used by AlarmClockInfo.
 class MainActivity
@@ -32,7 +37,21 @@ class Bedtime : BroadcastReceiver() {
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == "SCHEDULE") {
+        if (intent.action == "ASK") {
+            val manager = context.getSystemService(NotificationManager::class.java)!!
+            manager.createNotificationChannel(NotificationChannel("awake", "Wake-up checks", NotificationManager.IMPORTANCE_LOW))
+            val reply = PendingIntent.getBroadcast(context, 0, Intent(context, AlarmReceiver::class.java)
+                .setAction("CONFIRM"), PendingIntent.FLAG_IMMUTABLE)
+            val builder = Notification.Builder(context, "awake").setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle("Wake-up check").setOngoing(true).setTimeoutAfter(60000L)
+                .addAction(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_media_play), "I’m awake", reply).build())
+            val notice: Notification = builder.build()
+            builder.setContentTitle("Are you awake?")
+            manager.notify("awake", 0, notice)
+        } else if (intent.action == "CONFIRM") {
+            context.getSystemService(NotificationManager::class.java)!!.cancel("awake", 0)
+            check(context.getSharedPreferences("alarm", Context.MODE_PRIVATE).edit().putBoolean("confirmed", true).commit())
+        } else if (intent.action == "SCHEDULE") {
             val due = intent.getLongExtra("due", 0L)
             check(due > 0L)
             val early = due - 3000L
@@ -51,14 +70,26 @@ class AlarmReceiver : BroadcastReceiver() {
             record(context, intent.action ?: "missing", intent)
             if (intent.action == "xyz.waozi.sleep.FIRE") {
                 val due = intent.getLongExtra("due", -1L)
-                context.startService(Intent(context, Ringer::class.java).setAction("RING").putExtra("due", due))
-                context.startService(Intent(context, Ringer::class.java).setAction("DISMISS"))
+                context.startForegroundService(Intent(context, Ringer::class.java).setAction("RING").putExtra("due", due))
             }
         }
     }
 }
 
 private val Context.settings get() = getSharedPreferences("alarm", Context.MODE_PRIVATE)
+
+private fun Service.notice(): Notification.Builder {
+    val channel = NotificationChannel("wake", "Alarms", NotificationManager.IMPORTANCE_LOW)
+    channel.setSound(null, null)
+    getSystemService(NotificationManager::class.java)!!.createNotificationChannel(channel)
+    return Notification.Builder(this, "wake").setSmallIcon(android.R.drawable.ic_media_play)
+        .setOngoing(true).setVisibility(Notification.VISIBILITY_PUBLIC).setOnlyAlertOnce(true)
+}
+
+private fun Service.action(title: String): Notification.Action = Notification.Action.Builder(
+    null as android.graphics.drawable.Icon?, title,
+    PendingIntent.getService(this, 0, Intent(this, javaClass).setAction(title), PendingIntent.FLAG_IMMUTABLE)
+).build()
 
 class Ringer : Service() {
     private var first = 0
@@ -74,6 +105,10 @@ class Ringer : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "RING") {
             first = startId
+            val home = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            startForeground(2, notice().setCategory(Notification.CATEGORY_ALARM)
+                .setContentTitle("Wake up").setContentText("Time to wake up")
+                .setContentIntent(home).apply { addAction(action("DISMISS")) }.build())
             check(settings.edit().putLong("ring", intent.getLongExtra("due", -1L)).commit())
         } else {
             check(intent?.action == "DISMISS" && first > 0 && startId > first)

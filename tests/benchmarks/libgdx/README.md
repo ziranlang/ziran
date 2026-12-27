@@ -30,8 +30,9 @@ the Petal Catch replay are outside these timings.
 
 The benchmark compiles the Java reference with `javac` and builds separate ZX
 images from Java and TypeScript. It compares each output with the pinned JAR
-before timing. Array text, long integers, `Bits` integers, code point results,
-integer stream draws and hash codes must match exactly. Floating-point results
+before timing. Every integer observation must match exactly, including GL tokens,
+collection values, stream draws and hash codes. The comparison accepts equivalent
+numeric exponent notation but checks formatted text verbatim. Floating-point results
 use the suite's tolerance. Six rounds rotate
 the first process. Each timed output must reproduce that engine's verified lines exactly.
 The clock includes process startup, execution, printing, output collection and

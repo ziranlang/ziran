@@ -558,3 +558,14 @@ Inputs cover IPv4 and IPv6, passive and loopback defaults, numeric scopes,
 network byte order, canonical names, protocol selection, independent list
 lifetime, invalid hints and output buffer boundaries. Tests require numeric
 conversion and never perform DNS or service lookups.
+
+## Built-in service records
+
+Run `python3 tests/coverage/compatibility/ndk_services_reference.py` for
+33 assertions on `getservbyname`, `getservbyport`, `getservent`, `setservent`
+and `endservent`. This reference check executes the two pinned x86 Bionic
+archives and verifies the ARMv7 link. It awards no coverage credit.
+
+Both x86 references enumerate 545 records. They return aliases in the result
+but match only primary names, distinguish protocol case, take ports in network
+byte order and preserve the enumeration position across direct lookups.

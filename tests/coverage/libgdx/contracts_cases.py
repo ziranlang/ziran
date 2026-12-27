@@ -17,6 +17,7 @@ MAP_CLASSES = ('com.badlogic.gdx.maps.MapLayer', 'com.badlogic.gdx.maps.tiled.Ti
                'com.badlogic.gdx.maps.MapObjects', 'com.badlogic.gdx.maps.MapLayers', 'com.badlogic.gdx.maps.MapGroupLayer')
 
 
+TILE_SETS = ('com.badlogic.gdx.maps.tiled.TiledMapTileSet', 'com.badlogic.gdx.maps.tiled.TiledMapTileSets')
 OBJECT_SHAPES = ('Rectangle', 'Circle', 'Ellipse', 'Point', 'Polygon', 'Polyline', 'Text', 'Texture')
 OBJECT_CLASSES = tuple('com.badlogic.gdx.maps.objects.'+shape+'MapObject' for shape in OBJECT_SHAPES)
 
@@ -298,7 +299,48 @@ def object_cases():
                 yield owner, 'set'+prop+'(float)', start+f'a.set{prop}({value}); return a.get{prop}();'
 
 
+def tileset_cases():
+    single, many = TILE_SETS
+    base = 'var a = new TiledMapTileSet(); '
+    yield single, '<init>()', base+'return a.size();'
+    yield single, 'getName()', base+'return a.getName() == null ? 1 : 0;'
+    yield single, 'setName(java.lang.String)', base+'a.setName("layer"); return "layer".equals(a.getName()) ? 1 : 0;'
+    yield single, 'getProperties()', base+'a.getProperties().put("set", a); return a.getProperties().get("set") == a ? 1 : 0;'
+    tiles = base+'var x = new StaticTiledMapTile(new TextureRegion()); var y = new StaticTiledMapTile(x); '
+    put = 'putTile(int,com.badlogic.gdx.maps.tiled.TiledMapTile)'
+    for key in [0,1,-37,2147483647,-2147483648]:
+        stored = tiles+f'a.putTile({key}, x); '
+        yield single, put, stored+f'x.setId(55); return a.getTile({key}) == x ? 1 : 0;'
+        yield single, put, stored+f'a.putTile({key}, y); return a.getTile({key}) == y ? a.size() : -1;'
+        yield single, 'getTile(int)', stored+f'return a.getTile({key}) == x ? 1 : 0;'
+        yield single, 'removeTile(int)', stored+f'a.removeTile({key}); return a.getTile({key}) == null ? a.size() : -1;'
+    yield single, 'size()', tiles+'a.putTile(0,x); a.putTile(1,x); a.putTile(-1,null); return a.size();'
+    yield single, 'iterator()', tiles+'a.putTile(1,x); var it = a.iterator(); return it.next() == x && !it.hasNext() ? 1 : 0;'
+    yield single, 'iterator()', tiles+'a.putTile(0,x); a.putTile(5,y); var it = a.iterator(); var first = it.next(); var second = it.next(); return (first == x && second == y) || (first == y && second == x) ? 1 : 0;'
+    group = 'var sets = new TiledMapTileSets(); '
+    yield many, '<init>()', group+'return sets.getTile(0) == null ? 1 : 0;'
+    pair = group+tiles+'var b = new TiledMapTileSet(); a.setName("road"); b.setName("road"); sets.addTileSet(a); sets.addTileSet(b); '
+    yield many, 'addTileSet('+single+')', pair+'return sets.getTileSet(1) == b ? 1 : 0;'
+    yield many, 'getTileSet(int)', pair+'return sets.getTileSet(0) == a ? 1 : 0;'
+    for bad in [-1,2]:
+        yield many, 'getTileSet(int)', pair+f'try {{ sets.getTileSet({bad}); return -1; }} catch (Exception e) {{ return 1; }}'
+    yield many, 'getTileSet(java.lang.String)', pair+'return sets.getTileSet("road") == a ? 1 : 0;'
+    yield many, 'getTileSet(java.lang.String)', pair+'a.setName(null); return sets.getTileSet("road") == b ? 1 : 0;'
+    yield many, 'getTileSet(java.lang.String)', pair+'return sets.getTileSet("unknown") == null ? 1 : 0;'
+    yield many, 'iterator()', pair+'var it = sets.iterator(); return it.next() == a && it.next() == b && !it.hasNext() ? 1 : 0;'
+    yield many, 'iterator()', pair+'var it = sets.iterator(); sets.getTileSet("road"); try { it.next(); return -1; } catch (Exception e) { return 1; }'
+    layered = pair+'a.putTile(7,x); b.putTile(7,y); '
+    yield many, 'getTile(int)', layered+'return sets.getTile(7) == y ? 1 : 0;'
+    yield many, 'getTile(int)', layered+'b.removeTile(7); return sets.getTile(7) == x ? 1 : 0;'
+    yield many, 'getTile(int)', layered+'b.putTile(7,null); return sets.getTile(7) == x ? 1 : 0;'
+    yield many, 'getTile(int)', layered+'return sets.getTile(8) == null ? 1 : 0;'
+    yield many, 'removeTileSet(int)', layered+'sets.removeTileSet(1); return sets.getTile(7) == x ? 1 : 0;'
+    yield many, 'removeTileSet('+single+')', layered+'sets.removeTileSet(a); return sets.getTileSet(0) == b ? 1 : 0;'
+    yield many, 'removeTileSet('+single+')', layered+'sets.removeTileSet(new TiledMapTileSet()); return sets.getTileSet(0) == a ? 1 : 0;'
+
+
 def fixtures():
+    yield from tileset_cases()
     yield from object_cases()
     yield from metadata_cases()
     yield from tile_cases()
@@ -445,9 +487,9 @@ def helpers(language):
 
 def java_imports():
     data = inventory()
-    return ''.join('import ' + owner.replace('$', '.') + '; ' for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES) if not owner.endswith('.ModelTexture'))
+    return ''.join('import ' + owner.replace('$', '.') + '; ' for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES + TILE_SETS) if not owner.endswith('.ModelTexture'))
 
 
 def exports():
     data = inventory()
-    return ', '.join(owner.rsplit('.', 1)[1].rsplit('$', 1)[-1] for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES) if not owner.endswith('.ModelTexture'))
+    return ', '.join(owner.rsplit('.', 1)[1].rsplit('$', 1)[-1] for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES + TILE_SETS) if not owner.endswith('.ModelTexture'))

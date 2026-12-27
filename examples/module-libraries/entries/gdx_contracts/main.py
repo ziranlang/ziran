@@ -75,6 +75,22 @@ props.clear()
 assert duplicate.getProperties().get("name") == "ground", "duplicate.getProperties().get(\"name\")"
 mapItems.add(m.MapObject())
 assert duplicate.getObjects().getCount() == 2, "duplicate.getObjects().getCount()"
+ground = m.TiledMapTileSet()
+ground.setName("terrain")
+overlay = m.TiledMapTileSet()
+overlay.setName("terrain")
+ground.putTile(0, tile)
+overlay.putTile(0, duplicate)
+assert ground.size() == 1, "ground.size()"
+sets = m.TiledMapTileSets()
+sets.addTileSet(ground)
+sets.addTileSet(overlay)
+assert (sets.getTileSet("terrain") == ground) == True, "equal(sets.getTileSet(\"terrain\"), ground)"
+assert (sets.getTile(0) == duplicate) == True, "equal(sets.getTile(0), duplicate)"
+overlay.removeTile(0)
+assert (sets.getTile(0) == tile) == True, "equal(sets.getTile(0), tile)"
+sets.removeTileSet(0)
+assert (sets.getTileSet(0) == overlay) == True, "equal(sets.getTileSet(0), overlay)"
 assert duplicate.getId() == 17, "duplicate.getId()"
 assert duplicate.getOffsetY() == 0, "duplicate.getOffsetY()"
 assert duplicate.getBlendMode().name() == "ALPHA", "duplicate.getBlendMode().name()"

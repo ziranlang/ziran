@@ -570,3 +570,12 @@ the same Rectangle that callers can mutate. Forward the empty vertex arrays
 used by the two default path constructors to the existing minimum-point checks.
 Keep text formatting and texture placement in the adapter. These classes do
 not render fonts or decode images.
+
+### Tile sets
+
+`TiledMapTileSet.java` and `TiledMapTileSets.java` in the pinned Apache-2.0
+sources use an IntMap and an ordered Array. A tile's lookup key is independent
+of its own mutable ID. Duplicate set names resolve from the front, while tile
+lookups resolve from the back and skip null values. Reuse the portable IntMap,
+Array, property map and index/identity removal operations. Keep this order
+observable when a set or individual tile is removed.

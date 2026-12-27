@@ -91,6 +91,12 @@ static void zx_module_init(void) {
   Value v_TiledMapTileLayer = zx_import("ziran/gdx/contracts", "TiledMapTileLayer");
   zx_set(api, "TiledMapTileLayer", v_TiledMapTileLayer);
   zxv_export("TiledMapTileLayer", v_TiledMapTileLayer);
+  Value v_TiledMapTileSet = zx_import("ziran/gdx/contracts", "TiledMapTileSet");
+  zx_set(api, "TiledMapTileSet", v_TiledMapTileSet);
+  zxv_export("TiledMapTileSet", v_TiledMapTileSet);
+  Value v_TiledMapTileSets = zx_import("ziran/gdx/contracts", "TiledMapTileSets");
+  zx_set(api, "TiledMapTileSets", v_TiledMapTileSets);
+  zxv_export("TiledMapTileSets", v_TiledMapTileSets);
   Value v_Touchable = zx_import("ziran/gdx/contracts", "Touchable");
   zx_set(api, "Touchable", v_Touchable);
   zxv_export("Touchable", v_Touchable);

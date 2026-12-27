@@ -212,6 +212,40 @@ int main(void) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
+  Value ground = zx_call(zx_import("ziran/gdx/contracts", "TiledMapTileSet"));
+  zx_method(ground, "setName", "terrain");
+  Value overlay = zx_call(zx_import("ziran/gdx/contracts", "TiledMapTileSet"));
+  zx_method(overlay, "setName", "terrain");
+  zx_method(ground, "putTile", 0, tile);
+  zx_method(overlay, "putTile", 0, duplicate);
+  if (!zx_equal(zx_method(ground, "size"), 1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value sets = zx_call(zx_import("ziran/gdx/contracts", "TiledMapTileSets"));
+  zx_method(sets, "addTileSet", ground);
+  zx_method(sets, "addTileSet", overlay);
+  if (!zx_equal(zx_bool(zx_equal(zx_method(sets, "getTileSet", "terrain"), ground)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(zx_method(sets, "getTile", 0), duplicate)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(overlay, "removeTile", 0);
+  if (!zx_equal(zx_bool(zx_equal(zx_method(sets, "getTile", 0), tile)), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(sets, "removeTileSet", 0);
+  if (!zx_equal(zx_bool(zx_equal(zx_method(sets, "getTileSet", 0), overlay)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_method(duplicate, "getId"), 17)) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;

@@ -49,6 +49,7 @@ with tempfile.TemporaryDirectory() as directory:
         ('permissions.ts', 'Permission launchers passed'),
         ('flag.ts', 'Shared modifiers passed'),
         ('progress.ts', 'Progress passed'),
+        ('steps.ts', 'Kotlin progress passed'),
         ('state-map.ts', 'State maps passed'),
         ('audio-lifecycle.ts', 'Audio lifecycle passed'),
         ('MemberScope.kt', 'Member scope passed'),

@@ -54,4 +54,13 @@ assert emitter.getXScale().getHighMax() == 14, "emitter.getXScale().getHighMax()
 assert clone.getXScale().getHighMax() == 7, "clone.getXScale().getHighMax()"
 emitter.allowCompletion()
 assert emitter.isComplete() == True, "emitter.isComplete()"
+item = m.JsonValue("45")
+assert item.asInt() == 45, "item.asInt()"
+item.setName("score")
+record = m.JsonValue(item)
+item.setNull()
+assert item.isNull() == True, "item.isNull()"
+assert record.nameEquals("score") == True, "record.nameEquals(\"score\")"
+assert record.asString() == "45", "record.asString()"
+assert record.asInt() == 45, "record.asInt()"
 print("PASS gdx/records -> modules/gdx/records.c")

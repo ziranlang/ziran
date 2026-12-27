@@ -101,5 +101,24 @@ export function main() {
   if (!((emitter as any).isComplete() == true)) {
     throw new Error("emitter.isComplete()");
   }
+  const item: any = new m.JsonValue("45");
+  if (!((item as any).asInt() == 45)) {
+    throw new Error("item.asInt()");
+  }
+  (item as any).setName("score");
+  const record: any = new m.JsonValue(item);
+  (item as any).setNull();
+  if (!((item as any).isNull() == true)) {
+    throw new Error("item.isNull()");
+  }
+  if (!((record as any).nameEquals("score") == true)) {
+    throw new Error('record.nameEquals("score")');
+  }
+  if (!((record as any).asString() == "45")) {
+    throw new Error("record.asString()");
+  }
+  if (!((record as any).asInt() == 45)) {
+    throw new Error("record.asInt()");
+  }
   print("PASS gdx/records -> modules/gdx/records.c");
 }

@@ -70,7 +70,7 @@ class EvidenceTests(unittest.TestCase):
             verify.check_samples(self.report)
 
     def test_layout_requires_the_pinned_backend(self):
-        for key in ('layout', 'tables', 'scroll', 'viewports', 'textures', 'regions', 'polygon-sprites', 'gl-profile', 'executable-probes'):
+        for key in ('layout', 'tables', 'scroll', 'viewports', 'textures', 'regions', 'polygon-sprites', 'nine-patch', 'gl-profile', 'executable-probes'):
             for digest in (None, '0' * 64):
                 report = dict(self.report, headless_sha256=digest,
                               natives_sha256=None if key not in ('scroll', 'viewports', 'executable-probes') else verify.benchmark.suite.NATIVES_SHA)

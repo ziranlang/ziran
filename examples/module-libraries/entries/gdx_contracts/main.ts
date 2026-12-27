@@ -166,6 +166,26 @@ export function main() {
   if (!((region as any).isFlipY() == false)) {
     throw new Error("region.isFlipY()");
   }
+  const patch: any = new m.NinePatch(
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  );
+  (patch as any).setLeftWidth(3);
+  (patch as any).setMiddleWidth(8);
+  (patch as any).scale(2, 1);
+  if (!((patch as any).getPadLeft() == 6)) {
+    throw new Error("patch.getPadLeft()");
+  }
+  if (!((patch as any).getTotalWidth() == 22)) {
+    throw new Error("patch.getTotalWidth()");
+  }
   const shape: any = new m.PolygonRegion(region, [], []);
   const polySprite: any = new m.PolygonSprite(shape);
   (polySprite as any).setBounds(1, 2, 7, 8);

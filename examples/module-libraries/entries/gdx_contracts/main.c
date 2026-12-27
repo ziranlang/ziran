@@ -224,6 +224,20 @@ int main(void) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
+  Value patch = zx_call(zx_import("ziran/gdx/contracts", "NinePatch"), zx_null(),
+                        zx_null(), zx_null(), zx_null(), zx_null(), zx_null(),
+                        zx_null(), zx_null(), zx_null());
+  zx_method(patch, "setLeftWidth", 3);
+  zx_method(patch, "setMiddleWidth", 8);
+  zx_method(patch, "scale", 2, 1);
+  if (!zx_equal(zx_method(patch, "getPadLeft"), 6)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(patch, "getTotalWidth"), 22)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   Value shape = zx_call(zx_import("ziran/gdx/contracts", "PolygonRegion"), region,
                         zxv_array(), zxv_array());
   Value polySprite = zx_call(zx_import("ziran/gdx/contracts", "PolygonSprite"), shape);

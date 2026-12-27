@@ -165,6 +165,17 @@ public class Main {
         if (!(Values.equal(region.isFlipY(), false))) {
             throw new RuntimeException("region.isFlipY()");
         };
+        var patch =
+            Library.NinePatch(null, null, null, null, null, null, null, null, null);
+        patch.setLeftWidth(3);
+        patch.setMiddleWidth(8);
+        patch.scale(2, 1);
+        if (!(Values.equal(patch.getPadLeft(), 6))) {
+            throw new RuntimeException("patch.getPadLeft()");
+        };
+        if (!(Values.equal(patch.getTotalWidth(), 22))) {
+            throw new RuntimeException("patch.getTotalWidth()");
+        };
         var shape = Library.PolygonRegion(region, Values.array(), Values.array());
         var polySprite = Library.PolygonSprite(shape);
         polySprite.setBounds(1, 2, 7, 8);

@@ -3,10 +3,11 @@ from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import time
 
-from editor_cycles import backing, finish_editor, guest_range, pilot, save, start_editor
+from editor_cycles import backing, finish_editor, guest_range, pilot, save, spreadsheet_provider, start_editor
 
 
 def run():
@@ -22,7 +23,9 @@ def run():
     guest_range(probe)
     with tempfile.TemporaryDirectory() as tmp, pilot.server() as (name, conn), ExitStack() as stack:
         first, other = [start_editor(stack, conn, tmp, name, hashes, k, 0) for k in 'AB']
-        hashes['ziran-ui'] = first['exe']
+        if hashes['ziran-ui'] != first['exe']:
+            raise RuntimeError('warm the renderer before testing grants')
+        provider = spreadsheet_provider(first)
         for app in (first, other):
             backing(app, hashes, guest)
         env = pilot.profile(Path(tmp)/'probe', name)
@@ -32,7 +35,7 @@ def run():
         env['WORKBOOK_TEST_OUTSIDE'] = str(first['path'])
         original = pilot.digest(first['path'])
         before = path.stat().st_ino
-        child = stack.enter_context(pilot.process([probe], env=env, cwd=pilot.B))
+        child = stack.enter_context(pilot.process([probe], env=env, cwd=pilot.B, stdout=sys.stderr))
         deadline = time.monotonic()+30
         while not (root/'ready').exists():
             if child.poll() is not None or time.monotonic() > deadline:
@@ -53,8 +56,11 @@ def run():
         finish_editor(conn, other)
         assert pilot.digest(first['path']) == original
         pilot.check(first['env'], first['path'], first['value'])
-        assert hashes['probe'] == pilot.digest(probe)
-        print(json.dumps(dict(hashes=hashes, denied_before_and_after=True, private_saves=2)))
+        final = dict(pilot.binaries('AB'), probe=pilot.digest(probe))
+        changed = [key for key in hashes if hashes[key] != final[key]]
+        if changed:
+            raise RuntimeError(f'grant test inputs changed: {changed}')
+        print(json.dumps(dict(hashes=hashes, provider=provider, denied_before_and_after=True, private_saves=2)))
 
 
 if __name__ == '__main__':

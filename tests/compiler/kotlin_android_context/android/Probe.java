@@ -2,17 +2,26 @@ package org.ziranlang.kotlincontext.test;
 
 import android.app.Activity;
 import android.app.Instrumentation;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.AssetManager;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioRecord;
+import android.media.AudioTrack;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import java.io.File;
 import java.io.FileInputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -30,6 +39,29 @@ public final class Probe extends Instrumentation {
     private static void check(boolean ok, String key) {
         if (!ok) {
             throw new AssertionError(key);
+        }
+    }
+
+    private static void verifyRecording(Context app) throws java.io.IOException {
+        File clips = new File(app.getNoBackupFilesDir(), "noise");
+        File wave = new File(clips, "2000.wav");
+        check(!new File(clips, "2000.part").exists(), "clip finalized");
+        ByteBuffer expected = ByteBuffer.allocate(6444).order(ByteOrder.LITTLE_ENDIAN);
+        expected.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(6436);
+        expected.put("WAVEfmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16);
+        expected.putShort((short) 1).putShort((short) 1).putInt(16000).putInt(32000);
+        expected.putShort((short) 2).putShort((short) 16);
+        expected.put("data".getBytes(StandardCharsets.US_ASCII)).putInt(6400);
+        for (int i = 0; i < 800; i++) {
+            expected.putShort(Short.MIN_VALUE).putShort(Short.MAX_VALUE);
+        }
+        // The second frame is silent. ByteBuffer.allocate zeroes the tail.
+        try (java.io.BufferedInputStream input =
+                 new java.io.BufferedInputStream(new FileInputStream(wave))) {
+            for (byte value : expected.array()) {
+                check(input.read() == (value & 255), "WAV byte");
+            }
+            check(input.read() == -1, "WAV length");
         }
     }
 
@@ -93,7 +125,44 @@ public final class Probe extends Instrumentation {
             check(prefs.edit().clear().putString("native", "from Android").commit(),
                 "seed");
             System.loadLibrary("probe");
+            long before = SystemClock.elapsedRealtime();
             verifyBroadcasts(app);
+            SharedPreferences radio =
+                app.getSharedPreferences("bluetooth_probe", Context.MODE_PRIVATE);
+            long elapsed = radio.getLong("elapsed", -1);
+            check(before <= elapsed && elapsed <= SystemClock.elapsedRealtime(),
+                "elapsed");
+            BluetoothManager manager = app.getSystemService(BluetoothManager.class);
+            BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
+            String permission = Build.VERSION.SDK_INT >= 31
+                ? "android.permission.BLUETOOTH_CONNECT"
+                : "android.permission.BLUETOOTH";
+            boolean permitted = app.checkSelfPermission(permission)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            boolean enabled = permitted && adapter != null && adapter.isEnabled();
+            check(radio.getInt("sdk", -1) == Build.VERSION.SDK_INT, "SDK version");
+            check(radio.getBoolean("available", adapter == null) == (adapter != null),
+                "adapter");
+            check(radio.getBoolean("permitted", !permitted) == permitted, "permission");
+            check(radio.getBoolean("enabled", !enabled) == enabled, "radio state");
+            result.putString("bluetooth", "PASS");
+            SharedPreferences dispatch =
+                app.getSharedPreferences("dispatch", Context.MODE_PRIVATE);
+            check(dispatch.getBoolean("resumed", false), "timer resumed");
+            check(dispatch.getBoolean("posted", false), "main dispatcher");
+            result.putString("dispatch", "PASS");
+            SharedPreferences audio =
+                app.getSharedPreferences("audio_probe", Context.MODE_PRIVATE);
+            int input = AudioRecord.getMinBufferSize(
+                48000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            int output = AudioTrack.getMinBufferSize(
+                48000, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            check(audio.getInt("input", Integer.MIN_VALUE) == input, "input buffer");
+            check(audio.getInt("output", Integer.MIN_VALUE) == output, "output buffer");
+            check(audio.getInt("mode", Integer.MIN_VALUE)
+                    == app.getSystemService(AudioManager.class).getMode(),
+                "audio mode");
+            result.putString("audio", "PASS");
             result.putString("broadcasts", "PASS");
             File heart = new File(app.getNoBackupFilesDir(), "heart");
             check(Arrays.equals(heart.list(), new String[] {"42.csv"}), "recordings");
@@ -103,6 +172,7 @@ public final class Probe extends Instrumentation {
                     check(in.read() == b, "committed row");
                 check(in.read() == -1, "partial row");
             }
+            verifyRecording(app);
             result.putString("recordings", "PASS");
             check(!prefs.contains("native"), "clear");
             check("complete".equals(prefs.getString("status", null)), "status");

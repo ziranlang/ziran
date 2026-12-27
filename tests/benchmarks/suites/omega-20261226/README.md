@@ -118,3 +118,20 @@ Across 24 comparable rows, ZX improved on 1 and slowed on 23. Median row time ch
 | Sprite draws | 6.446077 | 18.768307 | +191.2% | 6.106885 | 5.661962 | -7.3% |
 | Sprite batch | 6.974115 | 24.996577 | +258.4% | 6.290846 | 5.608885 | -10.8% |
 | Scrolling scene | 51.415193 | 90.682423 | +76.4% | 44.115153 | 43.207270 | -2.1% |
+
+## React Native
+
+Four alternating pairs on the Moto compared the ZX grid with React Native 0.88.1 and release Hermes. Each timed tap includes dispatch, drawing and readback of all 144 cell centers. Startup and the reset tap are excluded. The reference median took 1.87–4.78 times as long as the ZX median, depending on the pattern. The updated probe reads the renderer’s `SurfaceView` when present. Dashes omit changes against the older window-only probe because the readback path changed. The four disposable packages were removed. An independent device check confirmed no grid or LÖVE packages or retained data remained.
+
+[Earlier report](../../../../site/assets/react-native-benchmarks.json) measured 2026-12-16. [Raw samples](react-native.json) measured 2026-12-27T00:10:48+00:00. [Input checks](react-native-inputs.json) cover 2,551 files. All 320 samples passed validation. ZX was faster than the current reference in 8 of 8 workloads.
+
+| Workload | Earlier ZX | Current ZX | Change | Earlier reference | Current reference | Change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Single cell | 43.221270 | 16.429577 | — | 81.009807 | 78.555385 | — |
+| Row | 57.342500 | 47.739307 | — | 75.053115 | 89.139654 | — |
+| Column | 56.286924 | 46.181692 | — | 91.254962 | 94.220307 | — |
+| Diagonal | 57.549923 | 46.287923 | — | 90.905308 | 94.610578 | — |
+| Border | 56.533154 | 46.813654 | — | 90.262654 | 96.410000 | — |
+| Checkerboard | 56.077807 | 43.449923 | — | 107.247730 | 114.193078 | — |
+| Stripes | 55.450115 | 45.603539 | — | 109.933962 | 113.054154 | — |
+| Entire grid | 56.735231 | 43.917731 | — | 127.948307 | 134.870269 | — |

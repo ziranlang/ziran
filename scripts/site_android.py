@@ -67,12 +67,16 @@ def check_readers(probe, packages, jar_digest):
 # Ordered [class, API IDs, source digest] from callbacks/generate.py --probes.
 # The same output (true) is expected for each invocation, so bind every ID
 # and its position to the actual generated implementation and caller.
-CALLBACK_SHA256 = '57fa63ef5c872bdd8838b3662811ac5f408563f9bf0f0e43c5d31e5e343068a9'
+CALLBACK_SHA256 = {
+    150: '57fa63ef5c872bdd8838b3662811ac5f408563f9bf0f0e43c5d31e5e343068a9',
+    459: '0fff4ef690634c38d962d1b45e5ffed62918c37dc666ea20cbd20212bade7cd2',
+}
 
 
 def check_dispatch(probes):
     callbacks = [[p['id'], p['callbacks'], p['sha256']] for p in probes if 'callbacks' in p]
-    if callbacks and sha256(coverage_shards.encode(callbacks)).hexdigest() != CALLBACK_SHA256:
+    count = sum(len(ids) for _, ids, _ in callbacks)
+    if callbacks and sha256(coverage_shards.encode(callbacks)).hexdigest() != CALLBACK_SHA256.get(count):
         raise ValueError('Inconsistent Android callback contracts')
 
 

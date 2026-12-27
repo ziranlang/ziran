@@ -1,0 +1,126 @@
+{
+  "command_id": "978d216672ecf7e49894749a562ba1f01de4",
+  "baseline": "assets/love-benchmarks-android.json",
+  "baseline_sha256": "c0884e3c2f36a1db1fe69140e70c2adc10ab7fada0e21a7fa8c03b547ca20f8a",
+  "report_sha256": "c54259b9a1aa4ad709ed215fae8fc904b8ffa3da1ff2ff894f89f0e65c635f99",
+  "before": {
+    "utc": "2026-12-27T00:03:51.862052+00:00",
+    "load": [
+      16.80078125,
+      16.509765625,
+      18.1806640625
+    ],
+    "revisions": {
+      ".": "1f00db81f26c0e16682bf2e0f1a2e9d12b619cd4",
+      "src/compiler": "6e951c7731641d1af9519391c841dc24b38d6f99",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "source_files": 2519,
+    "sources_sha256": "1019075bf5088665c3740c97f9cfcc3527515b3e168145c021b6301de11f792b"
+  },
+  "after": {
+    "utc": "2026-12-27T00:07:32.081603+00:00",
+    "load": [
+      41.05517578125,
+      30.77392578125,
+      23.63330078125
+    ],
+    "revisions": {
+      ".": "747e41fa29fc10c0a62aec9d80d996aecd65ff87",
+      "src/compiler": "e724828216711b549783c7663907df69cd4bcfcd",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "source_files": 2519,
+    "sources_sha256": "1019075bf5088665c3740c97f9cfcc3527515b3e168145c021b6301de11f792b"
+  },
+  "reviewed_changes": [
+    "WebGL batching added, native single-call timer unchanged"
+  ],
+  "environment_changes": {
+    "runtimes": [
+      {
+        "love": {
+          "renderer": [
+            "OpenGL ES",
+            "OpenGL ES 3.2 build 1.10@5130912",
+            "Imagination Technologies",
+            "PowerVR Rogue GE8320"
+          ],
+          "version": [
+            "11",
+            "5",
+            "0",
+            "Mysterious Mysteries"
+          ],
+          "engine": [
+            "LuaJIT 2.1.1700008891"
+          ]
+        },
+        "zx": {
+          "renderer": [
+            "OpenGL ES",
+            "OpenGL ES 3.2 build 1.10@5130912",
+            "Imagination Technologies",
+            "PowerVR Rogue GE8320"
+          ],
+          "version": [
+            "11",
+            "5",
+            "0",
+            "Mysterious Mysteries"
+          ],
+          "engine": [
+            "Lua 5.1"
+          ]
+        }
+      },
+      {
+        "love": {
+          "renderer": [
+            "OpenGL ES",
+            "OpenGL ES 3.2 build 1.10@5130912",
+            "Imagination Technologies",
+            "PowerVR Rogue GE8320"
+          ],
+          "version": [
+            "11",
+            "5",
+            "0",
+            "Mysterious Mysteries"
+          ],
+          "engine": [
+            "LuaJIT 2.1.1700008891"
+          ]
+        },
+        "zx": {
+          "renderer": [
+            "OpenGL ES",
+            "OpenGL ES 3.2 build 1.10@5130912",
+            "Imagination Technologies",
+            "PowerVR Rogue GE8320"
+          ],
+          "version": [
+            "11",
+            "5",
+            "0",
+            "Mysterious Mysteries"
+          ],
+          "engine": [
+            "LuaJIT 2.1.1737090214"
+          ]
+        }
+      }
+    ]
+  },
+  "counts": {
+    "faster": 1,
+    "slower": 23
+  },
+  "zx_faster_than_reference": 2,
+  "median_change_pct": {
+    "zx": 263.8034177312833,
+    "reference": -0.4316568153466094
+  }
+}

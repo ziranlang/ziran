@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 3,422 passed, 0 failing, 15,031 untested
+                Android NDK · 3,534 passed, 0 failing, 14,919 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="51.26790 276.46015"
+                stroke-dasharray="52.94587 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-51.26790"
+                stroke-dashoffset="-52.94587"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">18.5%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">19.2%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >3,422</strong
+                  >3,534</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >15,031</strong
+                  >14,919</strong
                 >
               </li>
             </ul>
@@ -254,6 +254,15 @@
           terminal settings, descriptor sets and owner tags, and resolver error
           messages. Its measured targets are i686-linux-android, x86_64-linux-android,
           arm-linux-androideabi.
+        </p>
+        <p>
+          Readiness checks on i686-linux-android, x86_64-linux-android exercise pipes,
+          event counters, blocked signals and level, edge and one-shot notifications.
+          Timings include finite waits. Clock checks compare readings in the same time
+          domain. Identity checks read the executing process, thread, session, user and
+          groups. The image handles its own pending signals. These cases exclude
+          external senders, nested epoll queues and indefinite waits with no ready
+          event.
         </p>
         <p>
           File range and transfer checks on i686-linux-android, x86_64-linux-android
@@ -352,15 +361,15 @@
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>1,163</td>
+                <td>1,219</td>
                 <td>0</td>
-                <td>3,474</td>
+                <td>3,418</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>1,163</td>
+                <td>1,219</td>
                 <td>0</td>
-                <td>3,413</td>
+                <td>3,357</td>
               </tr>
             </tbody>
           </table>
@@ -474,6 +483,15 @@
                 <td>1.361</td>
                 <td>1.794</td>
                 <td>1.693</td>
+                <td>Untested</td>
+              </tr>
+              <tr>
+                <th scope="row">Descriptor waits, clocks and identity</th>
+                <td>470</td>
+                <td>22.945</td>
+                <td>23.024</td>
+                <td>32.179</td>
+                <td>27.862</td>
                 <td>Untested</td>
               </tr>
               <tr>
@@ -9870,6 +9888,41 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:__poll_chk@@LIBC</th>
+                <td>
+                  ignored, invalid, repeated and writable entries · counter readable and
+                  writable transitions · unrequested hangup and unread data · reader
+                  closed and no events requested · zero count leaves storage alone ·
+                  finite wait clears ignored descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ppoll64_chk@@LIBC</th>
+                <td>
+                  ignored, invalid, repeated and writable entries · counter readable and
+                  writable transitions · unrequested hangup and unread data · reader
+                  closed and no events requested · zero count leaves storage alone ·
+                  invalid timeout · pending signal interrupts wait, previous mask
+                  restored · finite wait clears ignored descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ppoll_chk@@LIBC</th>
+                <td>
+                  ignored, invalid, repeated and writable entries · counter readable and
+                  writable transitions · unrequested hangup and unread data · reader
+                  closed and no events requested · zero count leaves storage alone ·
+                  invalid timeout · pending signal interrupts wait, previous mask
+                  restored · finite wait clears ignored descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__pread64_chk@@LIBC</th>
                 <td>
                   from byte two, length 0 · from byte two, length 2 · from byte two,
@@ -10568,6 +10621,50 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:clock_getcpuclockid@@LIBC
+                </th>
+                <td>
+                  read the current process clock · missing process preserves errno and
+                  output
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:clock_getres@@LIBC</th>
+                <td>
+                  CLOCK_REALTIME · CLOCK_MONOTONIC · CLOCK_PROCESS_CPUTIME_ID ·
+                  CLOCK_THREAD_CPUTIME_ID · CLOCK_BOOTTIME · CLOCK_MONOTONIC_RAW ·
+                  CLOCK_REALTIME_COARSE · CLOCK_MONOTONIC_COARSE · invalid clock leaves
+                  output untouched
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:clock_gettime@@LIBC</th>
+                <td>
+                  CLOCK_REALTIME · CLOCK_MONOTONIC · CLOCK_PROCESS_CPUTIME_ID ·
+                  CLOCK_THREAD_CPUTIME_ID · CLOCK_BOOTTIME · CLOCK_MONOTONIC_RAW ·
+                  CLOCK_REALTIME_COARSE · CLOCK_MONOTONIC_COARSE · invalid clock leaves
+                  output untouched
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:clock_nanosleep@@LIBC</th>
+                <td>
+                  invalid -1,0 · invalid 0,-1 · invalid 0,1000000000 · relative sleep
+                  preserves remainder on success · absolute monotonic deadline ·
+                  unsupported clock CLOCK_THREAD_CPUTIME_ID · unsupported clock
+                  CLOCK_MONOTONIC_RAW · unsupported clock 123456
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:close@@LIBC</th>
                 <td>double close and stale fd</td>
                 <td>Passed</td>
@@ -10713,6 +10810,95 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:epoll_create1@@LIBC</th>
+                <td>
+                  empty queue, flags and close · invalid size or flags -1 · invalid size
+                  or flags O_NONBLOCK
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:epoll_create@@LIBC</th>
+                <td>
+                  empty queue, flags and close · invalid size or flags -1 · invalid size
+                  or flags 0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:epoll_ctl@@LIBC</th>
+                <td>
+                  absent modify · absent delete · unknown operation · invalid, wrong
+                  kind and self · regular files cannot be registered · duplicate
+                  registration, modify payload, remove without event · number reuse
+                  preserves old watch until final reference closes · separate
+                  registrations for duplicates and round-robin delivery
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:epoll_pwait2@@LIBC_V</th>
+                <td>
+                  level readiness repeats until the event is drained · edge triggered,
+                  drain and reassert between waits · one shot, explicit rearm and data
+                  replacement · hangup despite empty interest mask · bad queue or zero
+                  capacity · invalid nanoseconds · pending signal interrupts wait,
+                  previous mask restored · empty queue expires without an event
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:epoll_pwait2_64@@LIBC_V</th>
+                <td>
+                  level readiness repeats until the event is drained · edge triggered,
+                  drain and reassert between waits · one shot, explicit rearm and data
+                  replacement · hangup despite empty interest mask · bad queue or zero
+                  capacity · invalid nanoseconds · pending signal interrupts wait,
+                  previous mask restored · empty queue expires without an event
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:epoll_pwait64@@LIBC_P</th>
+                <td>
+                  level readiness repeats until the event is drained · edge triggered,
+                  drain and reassert between waits · one shot, explicit rearm and data
+                  replacement · hangup despite empty interest mask · bad queue or zero
+                  capacity · pending signal interrupts wait, previous mask restored ·
+                  empty queue expires without an event
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:epoll_pwait@@LIBC</th>
+                <td>
+                  level readiness repeats until the event is drained · edge triggered,
+                  drain and reassert between waits · one shot, explicit rearm and data
+                  replacement · hangup despite empty interest mask · bad queue or zero
+                  capacity · pending signal interrupts wait, previous mask restored ·
+                  empty queue expires without an event
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:epoll_wait@@LIBC</th>
+                <td>
+                  level readiness repeats until the event is drained · edge triggered,
+                  drain and reassert between waits · one shot, explicit rearm and data
+                  replacement · hangup despite empty interest mask · bad queue or zero
+                  capacity · empty queue expires without an event
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:erand48@@LIBC</th>
                 <td>
                   seed 0, four draws and final state · seed 1, four draws and final
@@ -10749,6 +10935,38 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:ether_ntoa_r@@LIBC</th>
                 <td>0a:0b:0c:0d:0e:0f · 0a:00:ff:12:34:56</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:eventfd@@LIBC</th>
+                <td>
+                  0 initial counter and flags · EFD_SEMAPHORE initial counter and flags
+                  · EFD_NONBLOCK initial counter and flags ·
+                  EFD_NONBLOCK|EFD_CLOEXEC|EFD_SEMAPHORE initial counter and flags ·
+                  unknown flag · short buffers preserve counter, oversized read writes
+                  eight bytes
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:eventfd_read@@LIBC</th>
+                <td>
+                  bad descriptor · shared 64-bit sum, read drains counter · semaphore
+                  decrements, zero write and exhaustion · maximum counter, overflow and
+                  forbidden value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:eventfd_write@@LIBC</th>
+                <td>
+                  bad descriptor · shared 64-bit sum, read drains counter · semaphore
+                  decrements, zero write and exhaustion · maximum counter, overflow and
+                  forbidden value
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -11425,8 +11643,35 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:getegid@@LIBC</th>
+                <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:getenv@@LIBC</th>
                 <td>controlled value and absent name</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:geteuid@@LIBC</th>
+                <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getgid@@LIBC</th>
+                <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getgroups@@LIBC</th>
+                <td>
+                  query and read supplementary groups twice without overwriting the tail
+                  · negative size
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -11479,6 +11724,42 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:getpgid@@LIBC</th>
+                <td>zero targets the caller · missing process</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getpgrp@@LIBC</th>
+                <td>current process group</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getpid@@LIBC</th>
+                <td>stable identifier in the main thread</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getppid@@LIBC</th>
+                <td>parent differs from child</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getresgid@@LIBC</th>
+                <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getresuid@@LIBC</th>
+                <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:gets@@LIBC</th>
                 <td>
                   two lines · empty line · final line without newline · empty file
@@ -11487,8 +11768,32 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:getsid@@LIBC</th>
+                <td>zero targets the caller · missing process</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:getsubopt@@LIBC_O</th>
                 <td>flags, unknown options, embedded equals and separators</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:gettid@@LIBC</th>
+                <td>stable identifier in the main thread</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:gettimeofday@@LIBC</th>
+                <td>microseconds bracketed by realtime reads · consistent with time</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getuid@@LIBC</th>
+                <td>real, effective and saved identifiers</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -12894,6 +13199,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:nanosleep@@LIBC</th>
+                <td>
+                  invalid -1,0 · invalid 0,-1 · invalid 0,1000000000 · relative sleep
+                  preserves remainder on success
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:newlocale@@LIBC</th>
                 <td>C locale and invalid name</td>
                 <td>Passed</td>
@@ -13080,6 +13394,41 @@
                 <td>
                   ENOENT with prefix &quot;file&quot; · EACCES with prefix &quot;&quot;
                   · EINVAL with prefix NULL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pipe2@@LIBC</th>
+                <td>
+                  endpoint modes and descriptor flags · partial read, append, duplicate
+                  writer and final EOF · nonseekable and unidirectional · nonblocking
+                  empty versus EOF through a duplicated reader · SIGPIPE only after the
+                  final reader closes · vector boundaries and closed writer · invalid
+                  flag leaves output untouched · atomic writes under back pressure,
+                  drain and reuse
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pipe@@LIBC</th>
+                <td>
+                  endpoint modes and descriptor flags · partial read, append, duplicate
+                  writer and final EOF · nonseekable and unidirectional · nonblocking
+                  empty versus EOF through a duplicated reader · SIGPIPE only after the
+                  final reader closes · vector boundaries and closed writer
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:poll@@LIBC</th>
+                <td>
+                  ignored, invalid, repeated and writable entries · counter readable and
+                  writable transitions · unrequested hangup and unread data · reader
+                  closed and no events requested · zero count leaves storage alone ·
+                  finite wait clears ignored descriptor
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -13348,6 +13697,30 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:ppoll64@@LIBC_P</th>
+                <td>
+                  ignored, invalid, repeated and writable entries · counter readable and
+                  writable transitions · unrequested hangup and unread data · reader
+                  closed and no events requested · zero count leaves storage alone ·
+                  invalid timeout · pending signal interrupts wait, previous mask
+                  restored · finite wait clears ignored descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:ppoll@@LIBC</th>
+                <td>
+                  ignored, invalid, repeated and writable entries · counter readable and
+                  writable transitions · unrequested hangup and unread data · reader
+                  closed and no events requested · zero count leaves storage alone ·
+                  invalid timeout · pending signal interrupts wait, previous mask
+                  restored · finite wait clears ignored descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:pread64@@LIBC</th>
                 <td>
                   from byte two, length 0 · from byte two, length 2 · from byte two,
@@ -13406,6 +13779,28 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:printf@@LIBC</th>
                 <td>zero-padded decimal and text, exact stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pselect64@@LIBC_P</th>
+                <td>
+                  count ready bits, clear other sets and preserve timeout · filter empty
+                  pipe, reader ready at EOF · closed descriptor · negative descriptor
+                  count · invalid timeout · pending signal interrupts wait, previous
+                  mask restored · expired timeout is preserved
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pselect@@LIBC</th>
+                <td>
+                  count ready bits, clear other sets and preserve timeout · filter empty
+                  pipe, reader ready at EOF · closed descriptor · negative descriptor
+                  count · invalid timeout · pending signal interrupts wait, previous
+                  mask restored · expired timeout is preserved
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -14192,6 +14587,16 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:select@@LIBC</th>
+                <td>
+                  count ready bits, clear other sets and preserve timeout · filter empty
+                  pipe, reader ready at EOF · closed descriptor · negative descriptor
+                  count · invalid timeout · expired timeout becomes zero
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:sendfile64@@LIBC</th>
                 <td>
                   input NULL, output NULL, count 0 · input NULL, output NULL, count 3 ·
@@ -14438,6 +14843,32 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:signalfd64@@LIBC_P</th>
+                <td>
+                  flags, empty, short buffer, ordered records and coalescing · change
+                  mask through alias while signal pending · invalid flags and wrong
+                  descriptor type
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:signalfd@@LIBC</th>
+                <td>
+                  flags, empty, short buffer, ordered records and coalescing · change
+                  mask through alias while signal pending · invalid flags and wrong
+                  descriptor type
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sigpause@@LIBC_O</th>
+                <td>unblock one pending signal and restore mask</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:sigpending64@@LIBC_P</th>
                 <td>
                   1 raises of SIGUSR1 while blocked · 3 raises of SIGUSR1 while blocked
@@ -14512,6 +14943,74 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:sigsetmask@@LIBC</th>
                 <td>previous mask for SIGUSR1 · previous mask for SIGUSR2</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sigsuspend64@@LIBC_P</th>
+                <td>pending signal interrupts and restores mask</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sigsuspend@@LIBC</th>
+                <td>pending signal interrupts and restores mask</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sigtimedwait64@@LIBC_P</th>
+                <td>
+                  lowest number first and standard coalescing · two queued real-time
+                  signals · unselected pending signal survives timeout · empty set 0,0 ·
+                  empty set 0,-1 · empty set -1,1 · empty set 0,1000000000
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sigtimedwait@@LIBC</th>
+                <td>
+                  lowest number first and standard coalescing · unselected pending
+                  signal survives timeout · empty set 0,0 · empty set 0,-1 · empty set
+                  -1,1 · empty set 0,1000000000
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sigwait64@@LIBC_P</th>
+                <td>
+                  lowest number first and standard coalescing · two queued real-time
+                  signals
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sigwait@@LIBC</th>
+                <td>lowest number first and standard coalescing</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sigwaitinfo64@@LIBC_P</th>
+                <td>
+                  lowest number first and standard coalescing · two queued real-time
+                  signals
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sigwaitinfo@@LIBC</th>
+                <td>lowest number first and standard coalescing</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sleep@@LIBC</th>
+                <td>no seconds remaining</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -15188,6 +15687,24 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:timespec_get@@LIBC_Q</th>
+                <td>
+                  TIME_UTC · TIME_MONOTONIC · TIME_ACTIVE · TIME_THREAD_ACTIVE · invalid
+                  base 0 · invalid base 123457
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:timespec_getres@@LIBC_V</th>
+                <td>
+                  TIME_UTC · TIME_MONOTONIC · TIME_ACTIVE · TIME_THREAD_ACTIVE · invalid
+                  base 0 · invalid base 123457
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:tmpfile64@@LIBC_N</th>
                 <td>anonymous binary round trip</td>
                 <td>Passed</td>
@@ -15361,6 +15878,12 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:uselocale@@LIBC</th>
                 <td>select, query and restore</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:usleep@@LIBC</th>
+                <td>one millisecond · zero duration</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -18928,6 +19451,41 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__poll_chk@@LIBC</th>
+                <td>
+                  ignored, invalid, repeated and writable entries · counter readable and
+                  writable transitions · unrequested hangup and unread data · reader
+                  closed and no events requested · zero count leaves storage alone ·
+                  finite wait clears ignored descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__ppoll64_chk@@LIBC</th>
+                <td>
+                  ignored, invalid, repeated and writable entries · counter readable and
+                  writable transitions · unrequested hangup and unread data · reader
+                  closed and no events requested · zero count leaves storage alone ·
+                  invalid timeout · pending signal interrupts wait, previous mask
+                  restored · finite wait clears ignored descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__ppoll_chk@@LIBC</th>
+                <td>
+                  ignored, invalid, repeated and writable entries · counter readable and
+                  writable transitions · unrequested hangup and unread data · reader
+                  closed and no events requested · zero count leaves storage alone ·
+                  invalid timeout · pending signal interrupts wait, previous mask
+                  restored · finite wait clears ignored descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__pread64_chk@@LIBC</th>
                 <td>
                   from byte two, length 0 · from byte two, length 2 · from byte two,
@@ -19628,6 +20186,50 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:clock_getcpuclockid@@LIBC
+                </th>
+                <td>
+                  read the current process clock · missing process preserves errno and
+                  output
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:clock_getres@@LIBC</th>
+                <td>
+                  CLOCK_REALTIME · CLOCK_MONOTONIC · CLOCK_PROCESS_CPUTIME_ID ·
+                  CLOCK_THREAD_CPUTIME_ID · CLOCK_BOOTTIME · CLOCK_MONOTONIC_RAW ·
+                  CLOCK_REALTIME_COARSE · CLOCK_MONOTONIC_COARSE · invalid clock leaves
+                  output untouched
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:clock_gettime@@LIBC</th>
+                <td>
+                  CLOCK_REALTIME · CLOCK_MONOTONIC · CLOCK_PROCESS_CPUTIME_ID ·
+                  CLOCK_THREAD_CPUTIME_ID · CLOCK_BOOTTIME · CLOCK_MONOTONIC_RAW ·
+                  CLOCK_REALTIME_COARSE · CLOCK_MONOTONIC_COARSE · invalid clock leaves
+                  output untouched
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:clock_nanosleep@@LIBC</th>
+                <td>
+                  invalid -1,0 · invalid 0,-1 · invalid 0,1000000000 · relative sleep
+                  preserves remainder on success · absolute monotonic deadline ·
+                  unsupported clock CLOCK_THREAD_CPUTIME_ID · unsupported clock
+                  CLOCK_MONOTONIC_RAW · unsupported clock 123456
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:close@@LIBC</th>
                 <td>double close and stale fd</td>
                 <td>Passed</td>
@@ -19775,6 +20377,97 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:epoll_create1@@LIBC</th>
+                <td>
+                  empty queue, flags and close · invalid size or flags -1 · invalid size
+                  or flags O_NONBLOCK
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:epoll_create@@LIBC</th>
+                <td>
+                  empty queue, flags and close · invalid size or flags -1 · invalid size
+                  or flags 0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:epoll_ctl@@LIBC</th>
+                <td>
+                  absent modify · absent delete · unknown operation · invalid, wrong
+                  kind and self · regular files cannot be registered · duplicate
+                  registration, modify payload, remove without event · number reuse
+                  preserves old watch until final reference closes · separate
+                  registrations for duplicates and round-robin delivery
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:epoll_pwait2@@LIBC_V</th>
+                <td>
+                  level readiness repeats until the event is drained · edge triggered,
+                  drain and reassert between waits · one shot, explicit rearm and data
+                  replacement · hangup despite empty interest mask · bad queue or zero
+                  capacity · invalid nanoseconds · pending signal interrupts wait,
+                  previous mask restored · empty queue expires without an event
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:epoll_pwait2_64@@LIBC_V
+                </th>
+                <td>
+                  level readiness repeats until the event is drained · edge triggered,
+                  drain and reassert between waits · one shot, explicit rearm and data
+                  replacement · hangup despite empty interest mask · bad queue or zero
+                  capacity · invalid nanoseconds · pending signal interrupts wait,
+                  previous mask restored · empty queue expires without an event
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:epoll_pwait64@@LIBC_P</th>
+                <td>
+                  level readiness repeats until the event is drained · edge triggered,
+                  drain and reassert between waits · one shot, explicit rearm and data
+                  replacement · hangup despite empty interest mask · bad queue or zero
+                  capacity · pending signal interrupts wait, previous mask restored ·
+                  empty queue expires without an event
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:epoll_pwait@@LIBC</th>
+                <td>
+                  level readiness repeats until the event is drained · edge triggered,
+                  drain and reassert between waits · one shot, explicit rearm and data
+                  replacement · hangup despite empty interest mask · bad queue or zero
+                  capacity · pending signal interrupts wait, previous mask restored ·
+                  empty queue expires without an event
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:epoll_wait@@LIBC</th>
+                <td>
+                  level readiness repeats until the event is drained · edge triggered,
+                  drain and reassert between waits · one shot, explicit rearm and data
+                  replacement · hangup despite empty interest mask · bad queue or zero
+                  capacity · empty queue expires without an event
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:erand48@@LIBC</th>
                 <td>
                   seed 0, four draws and final state · seed 1, four draws and final
@@ -19811,6 +20504,38 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:ether_ntoa_r@@LIBC</th>
                 <td>0a:0b:0c:0d:0e:0f · 0a:00:ff:12:34:56</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:eventfd@@LIBC</th>
+                <td>
+                  0 initial counter and flags · EFD_SEMAPHORE initial counter and flags
+                  · EFD_NONBLOCK initial counter and flags ·
+                  EFD_NONBLOCK|EFD_CLOEXEC|EFD_SEMAPHORE initial counter and flags ·
+                  unknown flag · short buffers preserve counter, oversized read writes
+                  eight bytes
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:eventfd_read@@LIBC</th>
+                <td>
+                  bad descriptor · shared 64-bit sum, read drains counter · semaphore
+                  decrements, zero write and exhaustion · maximum counter, overflow and
+                  forbidden value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:eventfd_write@@LIBC</th>
+                <td>
+                  bad descriptor · shared 64-bit sum, read drains counter · semaphore
+                  decrements, zero write and exhaustion · maximum counter, overflow and
+                  forbidden value
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -20491,8 +21216,35 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getegid@@LIBC</th>
+                <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:getenv@@LIBC</th>
                 <td>controlled value and absent name</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:geteuid@@LIBC</th>
+                <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getgid@@LIBC</th>
+                <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getgroups@@LIBC</th>
+                <td>
+                  query and read supplementary groups twice without overwriting the tail
+                  · negative size
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -20545,6 +21297,42 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getpgid@@LIBC</th>
+                <td>zero targets the caller · missing process</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getpgrp@@LIBC</th>
+                <td>current process group</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getpid@@LIBC</th>
+                <td>stable identifier in the main thread</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getppid@@LIBC</th>
+                <td>parent differs from child</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getresgid@@LIBC</th>
+                <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getresuid@@LIBC</th>
+                <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:gets@@LIBC</th>
                 <td>
                   two lines · empty line · final line without newline · empty file
@@ -20553,8 +21341,32 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getsid@@LIBC</th>
+                <td>zero targets the caller · missing process</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:getsubopt@@LIBC_O</th>
                 <td>flags, unknown options, embedded equals and separators</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:gettid@@LIBC</th>
+                <td>stable identifier in the main thread</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:gettimeofday@@LIBC</th>
+                <td>microseconds bracketed by realtime reads · consistent with time</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getuid@@LIBC</th>
+                <td>real, effective and saved identifiers</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -21964,6 +22776,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:nanosleep@@LIBC</th>
+                <td>
+                  invalid -1,0 · invalid 0,-1 · invalid 0,1000000000 · relative sleep
+                  preserves remainder on success
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:newlocale@@LIBC</th>
                 <td>C locale and invalid name</td>
                 <td>Passed</td>
@@ -22314,6 +23135,41 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:pipe2@@LIBC</th>
+                <td>
+                  endpoint modes and descriptor flags · partial read, append, duplicate
+                  writer and final EOF · nonseekable and unidirectional · nonblocking
+                  empty versus EOF through a duplicated reader · SIGPIPE only after the
+                  final reader closes · vector boundaries and closed writer · invalid
+                  flag leaves output untouched · atomic writes under back pressure,
+                  drain and reuse
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:pipe@@LIBC</th>
+                <td>
+                  endpoint modes and descriptor flags · partial read, append, duplicate
+                  writer and final EOF · nonseekable and unidirectional · nonblocking
+                  empty versus EOF through a duplicated reader · SIGPIPE only after the
+                  final reader closes · vector boundaries and closed writer
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:poll@@LIBC</th>
+                <td>
+                  ignored, invalid, repeated and writable entries · counter readable and
+                  writable transitions · unrequested hangup and unread data · reader
+                  closed and no events requested · zero count leaves storage alone ·
+                  finite wait clears ignored descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:posix_fadvise64@@LIBC</th>
                 <td>
                   NORMAL through EOF · RANDOM through EOF · SEQUENTIAL through EOF ·
@@ -22579,6 +23435,30 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ppoll64@@LIBC_P</th>
+                <td>
+                  ignored, invalid, repeated and writable entries · counter readable and
+                  writable transitions · unrequested hangup and unread data · reader
+                  closed and no events requested · zero count leaves storage alone ·
+                  invalid timeout · pending signal interrupts wait, previous mask
+                  restored · finite wait clears ignored descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ppoll@@LIBC</th>
+                <td>
+                  ignored, invalid, repeated and writable entries · counter readable and
+                  writable transitions · unrequested hangup and unread data · reader
+                  closed and no events requested · zero count leaves storage alone ·
+                  invalid timeout · pending signal interrupts wait, previous mask
+                  restored · finite wait clears ignored descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:pread64@@LIBC</th>
                 <td>
                   from byte two, length 0 · from byte two, length 2 · from byte two,
@@ -22637,6 +23517,28 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:printf@@LIBC</th>
                 <td>zero-padded decimal and text, exact stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:pselect64@@LIBC_P</th>
+                <td>
+                  count ready bits, clear other sets and preserve timeout · filter empty
+                  pipe, reader ready at EOF · closed descriptor · negative descriptor
+                  count · invalid timeout · pending signal interrupts wait, previous
+                  mask restored · expired timeout is preserved
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:pselect@@LIBC</th>
+                <td>
+                  count ready bits, clear other sets and preserve timeout · filter empty
+                  pipe, reader ready at EOF · closed descriptor · negative descriptor
+                  count · invalid timeout · pending signal interrupts wait, previous
+                  mask restored · expired timeout is preserved
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -23425,6 +24327,16 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:select@@LIBC</th>
+                <td>
+                  count ready bits, clear other sets and preserve timeout · filter empty
+                  pipe, reader ready at EOF · closed descriptor · negative descriptor
+                  count · invalid timeout · expired timeout becomes zero
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:sendfile64@@LIBC</th>
                 <td>
                   input NULL, output NULL, count 0 · input NULL, output NULL, count 3 ·
@@ -23671,6 +24583,32 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:signalfd64@@LIBC_P</th>
+                <td>
+                  flags, empty, short buffer, ordered records and coalescing · change
+                  mask through alias while signal pending · invalid flags and wrong
+                  descriptor type
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:signalfd@@LIBC</th>
+                <td>
+                  flags, empty, short buffer, ordered records and coalescing · change
+                  mask through alias while signal pending · invalid flags and wrong
+                  descriptor type
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sigpause@@LIBC_O</th>
+                <td>unblock one pending signal and restore mask</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:sigpending64@@LIBC_P</th>
                 <td>
                   1 raises of SIGUSR1 while blocked · 3 raises of SIGUSR1 while blocked
@@ -23745,6 +24683,74 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:sigsetmask@@LIBC</th>
                 <td>previous mask for SIGUSR1 · previous mask for SIGUSR2</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sigsuspend64@@LIBC_P</th>
+                <td>pending signal interrupts and restores mask</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sigsuspend@@LIBC</th>
+                <td>pending signal interrupts and restores mask</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sigtimedwait64@@LIBC_P</th>
+                <td>
+                  lowest number first and standard coalescing · two queued real-time
+                  signals · unselected pending signal survives timeout · empty set 0,0 ·
+                  empty set 0,-1 · empty set -1,1 · empty set 0,1000000000
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sigtimedwait@@LIBC</th>
+                <td>
+                  lowest number first and standard coalescing · unselected pending
+                  signal survives timeout · empty set 0,0 · empty set 0,-1 · empty set
+                  -1,1 · empty set 0,1000000000
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sigwait64@@LIBC_P</th>
+                <td>
+                  lowest number first and standard coalescing · two queued real-time
+                  signals
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sigwait@@LIBC</th>
+                <td>lowest number first and standard coalescing</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sigwaitinfo64@@LIBC_P</th>
+                <td>
+                  lowest number first and standard coalescing · two queued real-time
+                  signals
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sigwaitinfo@@LIBC</th>
+                <td>lowest number first and standard coalescing</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sleep@@LIBC</th>
+                <td>no seconds remaining</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -24425,6 +25431,26 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:timespec_get@@LIBC_Q</th>
+                <td>
+                  TIME_UTC · TIME_MONOTONIC · TIME_ACTIVE · TIME_THREAD_ACTIVE · invalid
+                  base 0 · invalid base 123457
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:timespec_getres@@LIBC_V
+                </th>
+                <td>
+                  TIME_UTC · TIME_MONOTONIC · TIME_ACTIVE · TIME_THREAD_ACTIVE · invalid
+                  base 0 · invalid base 123457
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:tmpfile64@@LIBC_N</th>
                 <td>anonymous binary round trip</td>
                 <td>Passed</td>
@@ -24598,6 +25624,12 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:uselocale@@LIBC</th>
                 <td>select, query and restore</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:usleep@@LIBC</th>
+                <td>one millisecond · zero duration</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -27669,6 +28701,10 @@
             >Download quick exit and descriptor output measurements</a
           >
           ·
+          <a href="/assets/android-ndk-readiness.json" download
+            >Download descriptor waits, clocks and identity measurements</a
+          >
+          ·
           <a href="/assets/android-ndk-storage.json" download
             >Download ranges, transfers and ownership measurements</a
           >
@@ -27715,6 +28751,8 @@ npm run coverage:android-ndk -- --fileops --moto
 python3 tests/benchmarks/coverage/android_ndk.py --fileops --moto
 npm run coverage:android-ndk -- --quick
 python3 tests/benchmarks/coverage/android_ndk.py --quick
+npm run coverage:android-ndk -- --readiness
+python3 tests/benchmarks/coverage/android_ndk.py --readiness
 npm run coverage:android-ndk -- --storage
 python3 tests/benchmarks/coverage/android_ndk.py --storage
 npm run coverage:android-ndk -- --linkmeta

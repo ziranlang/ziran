@@ -163,7 +163,7 @@ def verify(paths, output):
         '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
         HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt', HERE / 'Box.kt', HERE / 'Flow.kt', HERE / 'Buttons.kt', HERE / 'Field.kt', HERE / 'Surfaces.kt', HERE / 'Effects.kt',
         HERE / 'TextStyles.kt', HERE / 'Destinations.kt', HERE / 'Dimensions.kt', HERE / 'Settings.kt', HERE / 'Plot.kt',
-        HERE / 'Scroll.kt', HERE / 'TrendLayout.kt', HERE / 'Icons.kt', HERE / 'Toolbar.kt',
+        HERE / 'Scroll.kt', HERE / 'HostContext.kt', HERE / 'TrendLayout.kt', HERE / 'Icons.kt', HERE / 'Toolbar.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -238,6 +238,10 @@ def verify(paths, output):
     for name in names:
         if f'rounded/{name}Kt.get{name}:' not in icons:
             raise ValueError(f'missing rounded icon {name}')
+    host = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.HostContextKt'], text=True, timeout=30)
+    if 'getLocalContext:' not in host or 'Composer.consume:' not in host:
+        raise ValueError('nested composition did not consume LocalContext')
     verify_scroll(output)
     verify_plot(output)
     verify_trend_layout(output)

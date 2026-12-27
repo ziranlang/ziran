@@ -1,6 +1,6 @@
 """Compare real Sleep BLE decoding on Kotlin/JVM and ZX, one record at a time.
 
-From Ziran run python3 -B tests/compiler/kotlin_sleep_ble.py ../kryon/sleep.
+From Ziran run python3 -B tests/compiler/kotlin_sleep_ble.py ../../kryon/sleep.
 The reference and ZX use exactly the same Kotlin source, including the app's
 row formatter. This checks packet handling without exercising Android GATT.
 """

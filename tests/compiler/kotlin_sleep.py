@@ -1,6 +1,6 @@
 """Run selected production declarations from Sleep on the existing ZX toolchain.
 
-From the SDK root run python3 tests/compiler/kotlin_sleep.py ../kryon/sleep
+From the SDK root run python3 tests/compiler/kotlin_sleep.py ../../kryon/sleep
 Append case names to isolate failures. No Android dependencies or compiler build.
 Use --jvm to verify the expected values with the Kotlin 2.3.20 Gradle cache.
 The JVM reference run is separate from the ZX result.

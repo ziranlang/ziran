@@ -1,4 +1,4 @@
-"""Run python3 -B tests/compiler/kotlin_package.py [../kryon/sleep] after building the SDK."""
+"""Run python3 -B tests/compiler/kotlin_package.py [../../kryon/sleep] after building the SDK."""
 
 import argparse
 import os

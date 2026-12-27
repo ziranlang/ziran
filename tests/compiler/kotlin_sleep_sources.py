@@ -1,6 +1,6 @@
 """Check every original production Kotlin file, without extracting declarations.
 
-Run python3 tests/compiler/kotlin_sleep_sources.py ../kryon/sleep --output FILE
+Run python3 tests/compiler/kotlin_sleep_sources.py ../../kryon/sleep --output FILE
 from the SDK root after building ziran-compile. An individual check does not resolve a Gradle project. Keep
 its result separate from whole-app, library, runtime and packaging coverage.
 """

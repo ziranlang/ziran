@@ -1,6 +1,6 @@
 """Compile all Sleep production Kotlin together and validate the resulting ZX image.
 
-Run python3 -B tests/compiler/kotlin_sleep_app.py ../kryon/sleep --output FILE.
+Run python3 -B tests/compiler/kotlin_sleep_app.py ../../kryon/sleep --output FILE.
 This measures source compilation and image structure only. Android packaging,
 installation and runtime behavior require separate checks.
 """

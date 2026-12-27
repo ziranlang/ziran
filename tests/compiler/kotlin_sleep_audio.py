@@ -1,6 +1,6 @@
 """Compare Sleep's stereo mixer and nature synthesizer sample by sample against Kotlin/JVM.
 
-Run python3 -B tests/compiler/kotlin_sleep_audio.py ../kryon/sleep. This
+Run python3 -B tests/compiler/kotlin_sleep_audio.py ../../kryon/sleep. This
 exercises generated PCM, including phase across buffer changes, without
 opening a sound device or requiring an Android runtime. Both compilers receive
 the unmodified production files and the same separate Kotlin entry point.

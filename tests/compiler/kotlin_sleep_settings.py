@@ -1,6 +1,6 @@
 """Compare grouping, search and preset iteration against the real Sleep sources.
 
-Run python3 -B tests/compiler/kotlin_sleep_settings.py ../kryon/sleep.
+Run python3 -B tests/compiler/kotlin_sleep_settings.py ../../kryon/sleep.
 Use --jvm for the standalone Kotlin reference.
 """
 

@@ -335,8 +335,28 @@ export function maths() {
   result["Vector3.prototype.transformDirection"] = unitVector(
     b3.clone().transformDirection(m4)
   );
+  result["Vector3.prototype.projectOnVector"] = [
+    b3.clone().projectOnVector(a3).toArray(),
+    b3.clone().projectOnVector(new THREE.Vector3()).toArray()
+  ];
   const axis = new THREE.Vector3(0, 1, 0);
   result["Vector3.prototype.randomDirection"] = sampleVectors(b3.clone(), true);
+  result["Vector3.prototype.applyAxisAngle"] = unitVector(
+    b3.clone().applyAxisAngle(axis, -1.25)
+  );
+  result["Vector3.prototype.applyEuler"] = [
+    "XYZ",
+    "YZX",
+    "ZXY",
+    "XZY",
+    "YXZ",
+    "ZYX"
+  ].map((order) =>
+    unitVector(b3.clone().applyEuler(new THREE.Euler(0.2, -0.4, 0.6, order as any)))
+  );
+  result["Vector3.prototype.applyQuaternion"] = unitVector(
+    b3.clone().applyQuaternion(q)
+  );
   const projected = [],
     restored = [];
   for (const camera of [
@@ -351,7 +371,25 @@ export function maths() {
   }
   result["Vector3.prototype.project"] = projected;
   result["Vector3.prototype.unproject"] = restored;
+  result["Vector3.prototype.projectOnPlane"] = b3
+    .clone()
+    .projectOnPlane(axis)
+    .toArray();
   result["Vector3.prototype.reflect"] = b3.clone().reflect(axis).toArray();
+  const sp = new THREE.Spherical(3, 0.75, -1);
+  const cyl = new THREE.Cylindrical(1.25, 2.5, -3);
+  result["Vector3.prototype.setFromSpherical"] = unitVector(
+    combinedVector.setFromSpherical(sp)
+  );
+  result["Vector3.prototype.setFromSphericalCoords"] = unitVector(
+    combinedVector.setFromSphericalCoords(5, 1.25, 2)
+  );
+  result["Vector3.prototype.setFromCylindrical"] = unitVector(
+    combinedVector.setFromCylindrical(cyl)
+  );
+  result["Vector3.prototype.setFromCylindricalCoords"] = unitVector(
+    combinedVector.setFromCylindricalCoords(5, 1.25, 2)
+  );
   const a4 = new THREE.Vector4(-1, 1, -1, 1),
     b4 = new THREE.Vector4(5, 2, -2, 3);
   vectorMembers("Vector4", a4, b4);
@@ -374,6 +412,19 @@ export function maths() {
   result["Vector4.prototype.round"].push(
     new THREE.Vector4(4, 3, 2, 1).round().setW(-2).w
   );
+  result["Vector4.prototype.setAxisAngleFromQuaternion"] = [
+    new THREE.Quaternion(),
+    q,
+    new THREE.Quaternion().setFromAxisAngle(axis, 0.00001)
+  ].map((rot) => unitVector(a4.clone().setAxisAngleFromQuaternion(rot)));
+  result["Vector4.prototype.setAxisAngleFromRotationMatrix"] = [
+    new THREE.Matrix4(),
+    new THREE.Matrix4().makeRotationZ(-1.25),
+    new THREE.Matrix4().makeRotationX(Math.PI),
+    new THREE.Matrix4().makeRotationY(Math.PI),
+    new THREE.Matrix4().makeRotationZ(Math.PI),
+    new THREE.Matrix4().set(0, 1, 0, 0, 1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1)
+  ].map((m) => unitVector(a4.clone().setAxisAngleFromRotationMatrix(m)));
   const two = new THREE.Matrix2().set(-1, 2, 3, 4);
   result["Matrix2.prototype.set"] = two.elements.slice();
   result["Matrix2.instance.elements"] = new THREE.Matrix2().elements.slice();

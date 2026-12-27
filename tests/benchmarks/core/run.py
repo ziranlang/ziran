@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import platform
 import runpy
-import shutil
 from statistics import median
 import subprocess
 import sys
@@ -22,6 +21,8 @@ import core_modules
 shared = runpy.run_path(str(HERE.parent / 'tk/run.py'))
 BASELINE = ROOT / 'site/assets/core-results.json'
 RUNS = 9
+BUILD = ROOT / 'build'
+TOOLS = [BUILD / name for name in ('ziran-compile', 'ziran-run', 'zx-modules.so')]
 
 
 digest = shared['digest']
@@ -37,8 +38,8 @@ def direct(work):
            'modules/zip/deflate.c', '-lm', '-o', work / 'direct')
     if output(work / 'direct').decode().strip() != hashlib.sha512(b'abc').hexdigest():
         raise ValueError('SHA-512 vector failed')
-    image = shared['build_image'](work / 'ziran-compile', HERE / 'direct-csv.c', work)
-    if json.loads(output(work / 'ziran-run', image)) != [['a', 'b,c', 'd"e'], ['1', '2', '']]:
+    image = shared['build_image'](BUILD / 'ziran-compile', HERE / 'direct-csv.c', work)
+    if json.loads(output(BUILD / 'ziran-run', image)) != [['a', 'b,c', 'd"e'], ['1', '2', '']]:
         raise ValueError('CSV fields differ')
     output(cc, '-O2', HERE.parent / 'modules/peak.c', '-o', work / 'peak')
 
@@ -59,9 +60,9 @@ def measure(work, name, baseline):
     folder = work / name
     folder.mkdir()
     source = HERE / 'clients' / (name + '.py')
-    compiler = work / 'ziran-compile'
+    compiler = BUILD / 'ziran-compile'
     image = shared['build_image'](compiler, source, folder)
-    commands = {'zx': [work / 'ziran-run', image]}
+    commands = {'zx': [BUILD / 'ziran-run', image]}
     if baseline is None:
         commands['reference'] = [sys.executable, '-I', source]
         expected = output(*commands['reference'])
@@ -144,12 +145,15 @@ def main():
         os.environ.pop(key, None)
     os.environ.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT),
                       OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1')
-    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], check=True)
+    subprocess.run(['make', '-s', '-j1', *(str(path.relative_to(ROOT)) for path in TOOLS)], check=True)
     with tempfile.TemporaryDirectory(prefix='zx-core-') as temp:
         work = Path(temp)
-        tools = [Path(shutil.copy2(ROOT / 'build' / name, work)) for name in ('ziran-compile', 'ziran-run')]
+        # The runner loads native providers relative to its executable.
+        before = [digest(path) for path in TOOLS]
         direct(work)
         records = {name: measure(work, name, old['cases'][name] if old else None) for name in clients}
+        if [digest(path) for path in TOOLS] != before:
+            raise ValueError('Core tools changed during measurement')
         report = dict(cpu=cpu, cases=records)
         if old is not None:
             compare(old, report)
@@ -167,7 +171,7 @@ def main():
         report.update(measured=datetime.now(timezone.utc).isoformat(), platform=platform.system(),
                       machine=platform.machine(), python=platform.python_version(), browser=browser,
                       numpy=output(sys.executable, '-I', '-c', 'import numpy;print(numpy.__version__)').decode().strip(),
-                      graph=graph, revisions=revisions, tools={p.name: digest(p) for p in tools +
+                      graph=graph, revisions=revisions, tools={p.name: digest(p) for p in TOOLS +
                       [ROOT / 'tools/core_modules.py', HERE.parent / 'modules/peak.c',
                        HERE / 'direct.c', HERE / 'direct-csv.c', HERE / 'browser.mjs', HERE / 'run.py']})
         print(f'All {len(records)} images matched in Chromium {browser}.')

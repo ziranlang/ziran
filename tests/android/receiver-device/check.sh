@@ -57,6 +57,16 @@ done
 installed+=("$app")
 "${moto[@]}" install -t signed.apk
 installed+=("$driver")
+check_idle() {
+    "${moto[@]}" shell dumpsys audio | awk '
+        /Audio Focus stack entries/ { stack=1; next }
+        stack && /No external focus policy/ { stack=0; seen=1; next }
+        stack && NF { busy=1 }
+        /In ring or call: false/ { idle=1 }
+        END { exit !(seen && idle && !busy && !stack) }
+    ' || { echo 'Cannot confirm idle audio focus and phone state' >&2; exit 1; }
+}
+if [[ $language == alarms* ]]; then check_idle; fi
 marker=zxBroadcast$(date +%s%N)
 timeout 45 "${moto[@]}" shell am instrument -w -r -e independent "$independent" -e marker "$marker" "$driver/.Probe" | tee result
 grep -Fqx 'INSTRUMENTATION_CODE: -1' result
@@ -64,10 +74,14 @@ if [[ $language == alarms* ]]; then
     grep -Fqx 'INSTRUMENTATION_RESULT: alarms=PASS' result
     grep -Fqx 'INSTRUMENTATION_RESULT: callbacks=2' result
     grep -Fqx 'INSTRUMENTATION_RESULT: clock=PASS' result
+    check_idle
+    grep -Fqx 'INSTRUMENTATION_RESULT: playback=PASS' result
+    grep -Fqx 'INSTRUMENTATION_RESULT: focus=PASS' result
+    grep -Fqx 'INSTRUMENTATION_RESULT: motion=PASS' result
     grep -Fqx 'INSTRUMENTATION_RESULT: ringer=PASS' result
     grep -Fqx 'INSTRUMENTATION_RESULT: notification=PASS' result
     grep -Fqx 'INSTRUMENTATION_RESULT: awake=PASS' result
-    echo "PASS $language scheduling, cancellation, clock, foreground dismissal and wake confirmation"
+    echo "PASS $language scheduling, cancellation, clock, playback, audio focus, foreground dismissal and wake confirmation"
     exit 0
 fi
 if $independent; then grep -Fqx 'INSTRUMENTATION_RESULT: independent=PASS' result; fi

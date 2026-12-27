@@ -10,6 +10,18 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.widget.Toast
 
 // Manifest alias of the packaged ZX activity, used by AlarmClockInfo.
 class MainActivity
@@ -35,13 +47,19 @@ class Bedtime : BroadcastReceiver() {
     }
 }
 
+data class Wake(val id: Int, val due: Long, val label: String, val challenge: Boolean) : java.io.Serializable {
+    fun title() = if (challenge) label else "No challenge"
+}
+
+@Suppress("DEPRECATION")
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == "ASK") {
             val manager = context.getSystemService(NotificationManager::class.java)!!
             manager.createNotificationChannel(NotificationChannel("awake", "Wake-up checks", NotificationManager.IMPORTANCE_LOW))
             val reply = PendingIntent.getBroadcast(context, 0, Intent(context, AlarmReceiver::class.java)
-                .setAction("CONFIRM"), PendingIntent.FLAG_IMMUTABLE)
+                .setAction("CONFIRM").setData(android.net.Uri.parse("sleep://awake/0/1777000555000"))
+                .putExtra("at", 1777000555000L), PendingIntent.FLAG_IMMUTABLE)
             val builder = Notification.Builder(context, "awake").setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle("Wake-up check").setOngoing(true).setTimeoutAfter(60000L)
                 .addAction(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_media_play), "I’m awake", reply).build())
@@ -49,6 +67,11 @@ class AlarmReceiver : BroadcastReceiver() {
             builder.setContentTitle("Are you awake?")
             manager.notify("awake", 0, notice)
         } else if (intent.action == "CONFIRM") {
+            Toast.makeText(context, "Wake-up confirmed", Toast.LENGTH_SHORT).show()
+            check(intent.getStringExtra("absent").orEmpty() == "")
+            check(intent.dataString == "sleep://awake/0/1777000555000")
+            check(intent.data?.lastPathSegment == "1777000555000")
+            check(intent.getLongExtra("at", -1L) == 1777000555000L)
             context.getSystemService(NotificationManager::class.java)!!.cancel("awake", 0)
             check(context.getSharedPreferences("alarm", Context.MODE_PRIVATE).edit().putBoolean("confirmed", true).commit())
         } else if (intent.action == "SCHEDULE") {
@@ -70,7 +93,11 @@ class AlarmReceiver : BroadcastReceiver() {
             record(context, intent.action ?: "missing", intent)
             if (intent.action == "xyz.waozi.sleep.FIRE") {
                 val due = intent.getLongExtra("due", -1L)
-                context.startForegroundService(Intent(context, Ringer::class.java).setAction("RING").putExtra("due", due))
+                val wake = Wake(0, due, "Wake up", true)
+                val ring = Intent(context, Ringer::class.java).setAction("RING")
+                    .putExtra("due", due).putExtra("wake", wake)
+                check(ring.getSerializableExtra("wake") === wake)
+                context.startForegroundService(ring)
             }
         }
     }
@@ -91,8 +118,30 @@ private fun Service.action(title: String): Notification.Action = Notification.Ac
     PendingIntent.getService(this, 0, Intent(this, javaClass).setAction(title), PendingIntent.FLAG_IMMUTABLE)
 ).build()
 
-class Ringer : Service() {
+@Suppress("DEPRECATION")
+class Ringer : Service(), SensorEventListener {
+    private var lastSample = 0L
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    override fun onSensorChanged(event: SensorEvent) {
+        val values = event.values.clone()
+        check(values.size == 3 && values !== event.values && values[0] == event.values[0])
+        if (lastSample > 0L && event.timestamp > lastSample) {
+            getSystemService(SensorManager::class.java)!!.unregisterListener(this)
+            check(settings.edit().putBoolean("motion", true).commit())
+        }
+        lastSample = event.timestamp
+    }
+
     private var first = 0
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+        .setWillPauseWhenDucked(true)
+        .setOnAudioFocusChangeListener { change ->
+            check(settings.edit().putInt("focus", change).commit())
+        }.build()
+    private var player: MediaPlayer? = null
+    private var lock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?) = null
 
@@ -104,10 +153,52 @@ class Ringer : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "RING") {
+            val wake = intent.getSerializableExtra("wake") as Wake
+            check(intent.getSerializableExtra("wake") === wake)
+            check(wake == Wake(0, intent.getLongExtra("due", -1L), "Wake up", true))
+            check(intent.getStringExtra("wake") == null && intent.getSerializableExtra("absent") == null)
+            lock = getSystemService(PowerManager::class.java)!!
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "zx:alarm-test")
+                .apply {
+                    setReferenceCounted(false)
+                    acquire(15000L)
+                }
+            lock?.acquire(15000L)
+            check(lock?.isHeld == true)
+            val vibrator = getSystemService(Vibrator::class.java)!!
+            vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(5000, 1), -1))
+            vibrator.cancel()
+            check(android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI.toString() == "content://settings/system/alarm_alert")
+            check(getSystemService(AudioManager::class.java)!!.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+            check(settings.getString("missing", null).orEmpty() == "")
+            check(settings.getStringSet("lights", null).orEmpty().isEmpty())
+            val sensors = getSystemService(SensorManager::class.java)!!
+            check(sensors.registerListener(this, sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER), 200000))
+            player = MediaPlayer().apply {
+                setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
+                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+                isLooping = true
+                setOnPreparedListener { media ->
+                    check(media.isLooping)
+                    media.isLooping = false
+                    media.setVolume(0f, 0f)
+                    media.start()
+                }
+                setOnErrorListener { _, what, _ ->
+                    settings.edit().putInt("playbackError", what).commit()
+                    true
+                }
+                setOnCompletionListener { media ->
+                    check(media === player && !media.isLooping)
+                    check(settings.edit().putBoolean("played", true).commit())
+                }
+                setDataSource(applicationContext, android.net.Uri.parse(settings.getString("tone", "")!!))
+                prepareAsync()
+            }
             first = startId
             val home = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             startForeground(2, notice().setCategory(Notification.CATEGORY_ALARM)
-                .setContentTitle("Wake up").setContentText("Time to wake up")
+                .setContentTitle(wake.title()).setContentText("Time to wake up")
                 .setContentIntent(home).apply { addAction(action("DISMISS")) }.build())
             check(settings.edit().putLong("ring", intent.getLongExtra("due", -1L)).commit())
         } else {
@@ -119,6 +210,12 @@ class Ringer : Service() {
     }
 
     override fun onDestroy() {
+        check(lock?.isHeld == true)
+        getSystemService(SensorManager::class.java)!!.unregisterListener(this)
+        player?.release()
+        check(getSystemService(AudioManager::class.java)!!.abandonAudioFocusRequest(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+        lock?.release()
+        check(lock?.isHeld == false)
         check(settings.edit().putBoolean("destroyed", true).commit())
         super.onDestroy()
     }

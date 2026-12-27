@@ -1,5 +1,7 @@
 """Explicit client-side vertex arrays, indexed geometry and strided transforms."""
 import re
+
+import builder_cases as builder
 G='com.badlogic.gdx.graphics.'
 M='com.badlogic.gdx.math.'
 MESH=G+'Mesh'
@@ -12,6 +14,7 @@ ATTR=G+'VertexAttribute'
 KIND=MESH+'$VertexDataType'
 IMPORTS=[(name,'records.c') for name in (MESH,LAYOUT,ATTR)] + [(KIND.replace('$','.'),'contracts.c'),('com.badlogic.gdx.utils.reflect.ClassReflection','contracts.c'),(V3,'vector3.c'),(BOX,'vector3.c'),(M4,'math.c'),(M3,'math.c')]
 IMPORTS.append(('com.badlogic.gdx.Gdx','game.c'))
+IMPORTS += [(n,'records.c') for n in (builder.BUILDER,builder.INTERFACE,builder.mesh.PART)]
 FIELDS='VertexAttribute.Position(),VertexAttribute.TexCoords(0)'
 NEW='var layout=new VertexAttributes('+FIELDS+'); var m=new Mesh(VertexDataType.VertexArray,true,7,9,layout); '
 DATA='new float[]{1,2,3,0,1,-4,3,0,1,1,2,1,-2,1,0,9,-7,3,0,0}'
@@ -90,13 +93,57 @@ def fixtures():
         yield key,READY+'try { '+call+'; return 0; } catch(Exception e) {return 1;}'
 
 
+def assembly():
+    start=READY+'var b=new MeshBuilder(); b.begin(layout,4); '
+    bounds=('center.x','center.y','center.z','halfExtents.x','halfExtents.y','halfExtents.z','radius')
+    for offset,count in [(0,1),(1,3),(3,2)]:
+        update=READY+f'var part=new MeshPart("slice",m,{offset},{count},4); var original=part.center; part.update(); '
+        for expr in ['part.'+key for key in bounds]+['part.center==original']:
+            yield builder.mesh.PART,'update()',update+'return '+expr+';'
+    assembled=start+('var a=b.part("a",4); b.addMesh(m,0,3); var c=b.part("c",4); '
+                     'b.addMesh(m,3,2); var result=b.end(m); ')
+    end=f'end({MESH})'
+    for expr in ['result==m','a.mesh==m','c.mesh==m','a.size','c.size','c.offset','b.getAttributes()==null',
+                 'b.getMeshPart()==null','b.getNumIndices()','b.lastIndex()','m.getNumVertices()','m.getNumIndices()']+[
+                     label+'.'+field for label in ('a','c') for field in bounds]:
+        yield builder.BUILDER,end,assembled+'return '+expr+';'
+    yield builder.BUILDER,end,assembled+'b.begin(layout); b.addMesh(m); b.end(m); return m.getNumVertices();'
+    yield builder.BUILDER,end,start+'var old=b.part("old",4); b.addMesh(m); b.clear(); b.end(m); return old.mesh==null;'
+    for setup in [NEW+'var b=new MeshBuilder(); ',NEW+'var b=new MeshBuilder(); b.begin(1); ',
+                  start+'b.addMesh(m); b.addMesh(m); ',start+'b.addMesh(m); b.addMesh(m,0,3); b.addMesh(m,0,2); ']:
+        yield builder.BUILDER,end,setup+'try {b.end(m); return "no error";} catch(Exception e) {return e.getMessage();}'
+    transfer=start+('var dest=new Mesh(VertexDataType.VertexArray,false,4,6,new VertexAttributes('+FIELDS+')); '
+                    'try {var part=b.part("body",4); b.addMesh(m); b.end(dest); m.scale(3,3,3); ')
+    for expr in ('part.mesh==dest','dest.getNumVertices()','dest.getNumIndices()', 'dest.calculateBoundingBox().max.x'):
+        yield builder.BUILDER,end,transfer+'return '+expr+';} finally {dest.dispose();}'
+    for owner in (builder.BUILDER,builder.INTERFACE):
+        alias=start+owner.rsplit('.',1)[1]+' target=b; '
+        for key,arg in [(MESH,'m'),(MESH+',int,int','m,1,4'),(builder.mesh.PART,'new MeshPart("part",m,2,3,4)')]:
+            setup=alias+'target.addMesh('+arg+'); b.end(m); '
+            sig='addMesh('+key+')'
+            for expr in ('getNumVertices()','getNumIndices()'):
+                yield owner,sig,setup+'return m.'+expr+';'
+            for array,method,size in [('float','Vertices',15),('short','Indices',6)]:
+                for i in range(size):
+                    yield owner,sig,setup+f'var out=new {array}[{size}]; m.get{method}(out); return out[{i}];'
+        for key,arg in [(MESH+',int,int','m,-1,3'),(builder.mesh.PART,'new MeshPart("part",m,2,3,1)')]:
+            yield owner,'addMesh('+key+')',alias+'try {target.addMesh('+arg+'); return 0;} catch(Exception e){return 1;}'
+        yield owner,'addMesh('+MESH+',int,int)',alias+'target.addMesh(m,5,0); return b.getNumIndices();'
+
+
+def observations():
+    for sig,body in fixtures():
+        yield MESH,sig,body
+    yield from assembly()
+
+
 def type_checks():
     yield MESH,'@type','clientMeshIdentity()'
 
 
 def cases():
     yield from type_checks()
-    for i,(sig,_) in enumerate(fixtures()):yield MESH,sig,f'clientMeshCase{i}()'
+    for i,(owner,sig,_) in enumerate(observations()):yield owner,sig,f'clientMeshCase{i}()'
 
 
 def helpers(language):
@@ -105,12 +152,14 @@ def helpers(language):
         yield ('static Object clientMeshIdentity() { '+NEW+'Object a=m; Object other=layout; if(!(a instanceof Mesh)||other instanceof Mesh)return -1; Mesh alias=(Mesh)a; alias.setVertices('+DATA+'); int n=m.getNumVertices(); m.dispose(); return n;}\n')
     else:
         yield ('function clientMeshIdentity() { '+NEW.replace('var ','const ')+'const a:unknown=m; if(!ClassReflection.isInstance(Mesh,a)||ClassReflection.isInstance(Mesh,layout))return -1; const alias=a as Mesh; alias.setVertices('+DATA.replace('new float[]{','[').replace('}',']')+'); const n=m.getNumVertices(); m.dispose(); return n;}\n')
-    for i,(_,body) in enumerate(fixtures()):
+    for i,(_,_,body) in enumerate(observations()):
         if 'var m=new Mesh(' in body and 'm.dispose()' not in body:
             end=body.index('; ',body.index('var m=new Mesh('))+2
             body=body[:end]+'try { '+body[end:]+' } finally {m.dispose();}'
         if java:yield f'static Object clientMeshCase{i}() {{ {body} }}\n'
         else:
+            body=body.replace('e.getMessage()', '(e as Error).message')
+            body=re.sub(r'\b(MeshBuilder|MeshPartBuilder) target=b;',r'const target:\1=b;',body)
             body=re.sub(r'new (?:float|short)\[\]\{([^}]+)\}',r'[\1]',body).replace('var ','const ')
             body=re.sub(r'new (?:float|short)\[(\d+)\]',r'new Array<number>(\1).fill(0)',body).replace('catch(Exception e)','catch(e)')
             yield f'function clientMeshCase{i}() {{ {body} }}\n'

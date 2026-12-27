@@ -6,7 +6,8 @@ TYPE = OWNER + '$ValueType'
 ITER = OWNER + '$JsonIterator'
 OUTPUT = 'com.badlogic.gdx.utils.JsonWriter$OutputType'
 STRING = 'java.lang.String'
-IMPORTS = [(OWNER, 'records.c'), (TYPE.replace('$', '.'), 'contracts.c'), (OUTPUT.replace('$', '.'), 'contracts.c')]
+IMPORTS = [(OWNER, 'records.c'), (TYPE.replace('$', '.'), 'contracts.c'), (OUTPUT.replace('$', '.'), 'contracts.c'),
+           (OWNER+'.PrettyPrintSettings','records.c')]
 OBJECT = 'var root = new JsonValue(ValueType.object); '
 ARRAY = 'var list = new JsonValue(ValueType.array); '
 TREE = (OBJECT + ARRAY + 'root.addChild("items",list); list.addChild(new JsonValue(10)); '
@@ -115,6 +116,25 @@ def tree_cases():
         yield f'toJson({OUTPUT})', state + f'return root.toJson(OutputType.{mode});'
 
 
+def pretty_cases():
+    clean = '.replaceAll("\\n","|").replaceAll("\\t","_")'
+    flat = OBJECT+'root.addChild("a b",new JsonValue("two words")); root.addChild("bool",new JsonValue(true)); '
+    nested = TREE+'var child=new JsonValue(ValueType.object); child.addChild("name",new JsonValue("α")); list.addChild(child); '
+    for setup,item in [(nested,'root'),(OBJECT,'root'),(ARRAY,'list'),(TREE,'root'),(TREE,'list'),(flat,'root'),
+                       (TREE+'list.addChild(new JsonValue("alpha")); ','list'),
+                       (TREE+'root.addChild("null",new JsonValue(ValueType.nullValue)); ','root')]:
+        yield 'toString()',setup+f'var s={item}.toString(); return s==null ? "null" : s{clean};'
+        for mode in ('minimal','json','javascript'):
+            for width in (0,12,80):
+                yield f'prettyPrint({OUTPUT},int)',setup+f'return {item}.prettyPrint(OutputType.{mode},{width}){clean};'
+                for wrap in ('false','true'):
+                    settings = f'var options=new PrettyPrintSettings(); options.outputType=OutputType.{mode}; options.singleLineColumns={width}; options.wrapNumericArrays={wrap}; '
+                    yield f'prettyPrint({OWNER}$PrettyPrintSettings)',setup+settings+f'return {item}.prettyPrint(options){clean};'
+    for value in ('ValueType.nullValue','12','-2.5','true','"a b"'):
+        for name in ('','v.setName("node"); '):
+            yield 'toString()',f'var v=new JsonValue({value}); '+name+'return v.toString();'
+
+
 def fixtures():
     for sig, body in (*scalar_cases(), *tree_cases()):
         yield OWNER, sig, body
@@ -129,6 +149,8 @@ def fixtures():
         state = new + 'it.next(); ' * i
         yield ITER, 'hasNext()', state + 'return it.hasNext() ? 1 : 0;'
         yield ITER, 'next()', state + attempt('return it.next().asInt();')
+    for sig,body in pretty_cases():
+        yield OWNER,sig,body
 
 
 def cases():
@@ -157,4 +179,5 @@ def helpers(language):
         else:
             body = re.sub(r'(?<=\d)f(?=,|\))|\((?:byte|short|int)\)', '', body).replace("'Z'", '90')
             body = body.replace('var ', 'const ').replace('catch (Exception ex)', 'catch (ex)')
+            body = re.sub(r'\.replaceAll\(("\\[nt]"),("[|_]")\)', r'.split(\1).join(\2)', body)
             yield f'function jsonCase{i}() {{ {body} }}\n'

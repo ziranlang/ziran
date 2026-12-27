@@ -1036,3 +1036,22 @@ offsets when the caller moves, flips, rotates or resizes it. Split and padding
 metadata feed the existing `NinePatch` constructor. The probes compare
 in-memory pages, aliasing, UV clipping, ownership and disposal. They provide
 no evidence for file parsing, decoding, rasterization or GPU throughput.
+
+### JSON layout
+
+The string-producing `JsonValue.prettyPrint` overloads in libGDX 1.14.2 use
+flatness and numeric content to decide when to wrap. The portable formatter
+walks the linked children in `json_tree.h` and reuses scalar conversion and
+`OutputType` quoting. Tests retain newlines and tabs as visible delimiters
+and compare nested nodes, named scalars and each output type. They do not
+cover the `java.io.Writer` overload.
+
+### Mesh handoff
+
+`MeshBuilder.java` and `MeshPart.java` in libGDX 1.14.2 distinguish raw array
+appends from indexed source meshes. Mesh inputs reuse the builder's index
+remapping and transforms. Supplying a `VertexArray` mesh to `end` exercises
+layout checks, capacity checks and part assignment without a GL allocation.
+`MeshPart.update` shares the existing mesh bounds calculation. The probes use
+both builder interfaces and compare remapped indices and interleaved floats,
+including repeated indices and an unused source vertex.

@@ -1,6 +1,6 @@
 # Omega benchmark diagnostics, 26 December 2026
 
-These are pre-d19 measurements on the shared AMD Ryzen 9 9950X Linux host. The SDK was modified. No release candidate was selected. The measurements are independent of the website and no app locks were changed. The SDK build compiler was byte-identical across the three groups in the first table. The before and after source manifests matched for each run. All times are milliseconds.
+These pre-d19 measurements used the shared AMD Ryzen 9 9950X Linux host for desktop tests and builds, and a physical Moto e6 play for Android. The folder date uses Asunción local time. The reports use UTC. The SDK was modified. No release candidate was selected. The measurements are independent of the website and no app locks were changed. The SDK build compiler was byte-identical across the three groups in the first table. The before and after source manifests matched for each run. All times are milliseconds.
 
 Each row of that table compares two fresh processes or browser visits per pair across four alternating pairs, two warmups and five timed samples per side per pair. The change is the relative difference between the current ZX median and the earlier ZX median. Reference time changes are shown separately. Shared host load, browser changes and SDK changes limit attribution. The percentages describe observations, without significance estimates.
 
@@ -83,3 +83,38 @@ The initial harness required obsolete zero feature bits. The fresh run used the 
 | Four-color sprites | 0.038398 | 0.114785 | +198.9% | 0.020605 | 0.020371 | -1.1% |
 | Atlas regions | 0.013086 | 0.032754 | +150.3% | 0.007480 | 0.007344 | -1.8% |
 | Bitmap labels | 0.020313 | 0.059609 | +193.5% | 0.036387 | 0.035781 | -1.7% |
+
+## Android LÖVE
+
+Both apps used the same PowerVR Rogue GE8320 on Android 9, ARMv7. The numeric loop was the only ZX improvement. Pixel callbacks went from 21.420 to 980.186 ms while stock stayed near 8.5 ms. Rigid bodies and contact detection still beat stock despite regressing against the earlier ZX values. The current ZX guest returns a LuaJIT compatibility version. This run has no execution counters. The host also ran independent app builds during the device test. Both disposable packages were removed and their absence was verified.
+
+[Earlier report](../../../../site/assets/love-benchmarks-android.json) measured 2026-12-16. [Raw samples](love-android.json) measured 2026-12-27T00:03:51+00:00. [Input checks](love-android-inputs.json) cover 2,519 files. All 960 samples passed validation. ZX was faster than the current reference in 2 of 24 workloads.
+
+Across 24 comparable rows, ZX improved on 1 and slowed on 23. Median row time changed by +263.8% on ZX and -0.4% on the reference.
+
+| Workload | Earlier ZX | Current ZX | Change | Earlier reference | Current reference | Change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Numeric loop | 23.594577 | 10.640885 | -54.9% | 8.658615 | 8.636885 | -0.3% |
+| Entity updates | 29.299346 | 42.194423 | +44.0% | 5.673769 | 5.841269 | +3.0% |
+| Draw order | 3.755308 | 9.612231 | +156.0% | 4.321346 | 4.294885 | -0.6% |
+| Dialogue assembly | 1.450115 | 16.568885 | +1,042.6% | 0.568692 | 0.561500 | -1.3% |
+| Camera transform | 15.265193 | 251.853346 | +1,549.9% | 3.606154 | 3.571962 | -0.9% |
+| Path sampling | 12.896307 | 201.894922 | +1,465.5% | 7.597962 | 7.595654 | -0.0% |
+| Rigid bodies | 2.785538 | 7.740000 | +177.9% | 26.928577 | 27.018538 | +0.3% |
+| Contact detection | 1.664384 | 4.006500 | +140.7% | 7.556231 | 7.676153 | +1.6% |
+| Event dispatch | 5.385731 | 71.239731 | +1,222.7% | 8.462385 | 8.517231 | +0.6% |
+| SHA-256 | 17.627884 | 47.653770 | +170.3% | 21.737385 | 21.936500 | +0.9% |
+| Base64 | 5.754923 | 41.555730 | +622.1% | 24.943962 | 25.062038 | +0.5% |
+| zlib compression | 6.900769 | 24.043385 | +248.4% | 17.974923 | 18.028423 | +0.3% |
+| lz4 compression | 0.701462 | 16.598346 | +2,266.3% | 1.113307 | 1.096423 | -1.5% |
+| Packet encoding | 13.550731 | 73.674539 | +443.7% | 3.471538 | 3.474385 | +0.1% |
+| Save and reload | 6.093808 | 22.497577 | +269.2% | 17.868923 | 17.692462 | -1.0% |
+| PCM samples | 23.241346 | 312.638115 | +1,245.2% | 7.205923 | 7.085692 | -1.7% |
+| Pixel shading | 25.771307 | 480.914462 | +1,766.1% | 11.958077 | 11.808731 | -1.2% |
+| Image copying | 2.118038 | 7.278384 | +243.6% | 2.147808 | 2.133385 | -0.7% |
+| PNG round trip | 0.985462 | 10.785808 | +994.5% | 4.092423 | 4.130154 | +0.9% |
+| Pixel callbacks | 21.420423 | 980.185962 | +4,475.9% | 8.503269 | 8.549847 | +0.5% |
+| Tiled geometry | 6.100846 | 18.184846 | +198.1% | 5.148308 | 4.837846 | -6.0% |
+| Sprite draws | 6.446077 | 18.768307 | +191.2% | 6.106885 | 5.661962 | -7.3% |
+| Sprite batch | 6.974115 | 24.996577 | +258.4% | 6.290846 | 5.608885 | -10.8% |
+| Scrolling scene | 51.415193 | 90.682423 | +76.4% | 44.115153 | 43.207270 | -2.1% |

@@ -15,6 +15,10 @@ import interpolation_cases as curves
 import counter_cases as counters
 
 
+def ts_import(name):
+    return 'Array as GdxArray' if name == 'com.badlogic.gdx.utils.Array' else name.split('.')[-1]
+
+
 def collection_or_vector_sources(directory, probes, cases):
     java = directory / 'Reference.java'
     ts = directory / 'client.ts'
@@ -22,6 +26,9 @@ def collection_or_vector_sources(directory, probes, cases):
         imports = [('com.badlogic.gdx.utils.Bits', 'collections.c')]
     elif cases is suite.unicode_cases:
         imports = [('com.badlogic.gdx.utils.CharArray', 'arrays.c')]
+    elif cases is suite.array_random_cases:
+        imports = [(cases.PACKAGE + name, 'arrays.c') for name in cases.TYPES if name != 'Array']
+        imports.extend([(cases.PACKAGE + 'Array', 'collections.c'), (suite.random_cases.M, 'math.c')])
     elif cases is suite.random_cases:
         imports = [(cases.M, 'math.c'), (cases.R, 'math.c'), (cases.V + '2', 'gdx.c'),
                    (cases.V + '3', 'vector3.c'), (cases.V + '4', 'vector3.c')]
@@ -53,7 +60,7 @@ def collection_or_vector_sources(directory, probes, cases):
                     + ''.join(cases.helpers('java')) + 'public static void main(String[] args) {\n'
                     + ''.join(f'System.out.println({expr});\n' for _, _, expr in probes) + '}}\n')
     ts.write_text('import {print} from "ziran";\n'
-                  + ''.join(f'import {{{name.split(".")[-1]}}} from "{ROOT}/modules/gdx/{file}";\n'
+                  + ''.join(f'import {{{ts_import(name)}}} from "{ROOT}/modules/gdx/{file}";\n'
                             for name, file in imports)
                   + ''.join(cases.helpers('typescript')) + 'export function main() {\n'
                   + ''.join(f'print({suite.ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
@@ -106,7 +113,8 @@ def measure(directory, scope, rounds):
               'collision primitives': suite.collision_cases, 'affine transforms': suite.affine_cases,
               '3x3 matrices': suite.matrix_cases, '4x4 matrices': suite.matrix4_cases,
               'quaternions': suite.quaternion_cases, '4D vectors': suite.vector4_cases,
-              'seeded streams and directions': suite.random_cases}
+              'seeded streams and directions': suite.random_cases,
+              'array sampling': suite.array_random_cases}
     if scope in groups:
         cases = groups[scope]
         probes = list(cases.cases())
@@ -161,6 +169,7 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--math-extensions', dest='scope', action='store_const', const='interpolation and counters')
     group.add_argument('--bits', dest='scope', action='store_const', const='Bits')
+    group.add_argument('--array-random', dest='scope', action='store_const', const='array sampling')
     group.add_argument('--random', dest='scope', action='store_const', const='seeded streams and directions')
     group.add_argument('--vector4', dest='scope', action='store_const', const='4D vectors')
     group.add_argument('--vectors', dest='scope', action='store_const', const='vector extensions')

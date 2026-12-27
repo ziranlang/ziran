@@ -1,0 +1,94 @@
+"""Runtime type contracts independent from the ordinary API member probes."""
+import re
+import contracts_cases as contracts
+
+REFLECT = 'com.badlogic.gdx.utils.reflect.ClassReflection'
+CLASS = 'java.lang.Class'
+ENUMS = contracts.inventory()['enums']
+LAYER, TILED, _, _, _, OBJECT, _, _, GROUP = contracts.MAP_CLASSES
+MAPS = (OBJECT, *contracts.OBJECT_CLASSES, LAYER, GROUP, TILED)
+IMPORTS = [(name.replace('$', '.'), 'contracts.c') for name in [REFLECT, *ENUMS, *MAPS]]
+TYPE = '@type'
+
+
+def short(owner):
+    return owner.replace('$', '.').split('.')[-1]
+
+
+def tokens():
+    for owner, names in ENUMS.items():
+        name = short(owner)
+        yield owner, name + '.' + names[0], 'new MapObject()'
+    for owner in MAPS:
+        name = short(owner)
+        args = '4,3,16,24' if owner == TILED else ''
+        if name in ('PolygonMapObject','PolylineMapObject'):
+            args='shapeVertices()'
+        yield owner, f'new {name}({args})', 'new MapObject()' if owner in (LAYER, GROUP, TILED) else 'new MapLayer()'
+
+
+def reflection():
+    for owner, value, foreign in tokens():
+        name = short(owner)
+        for op in ('getSimpleName','isEnum','isMemberClass','isStaticClass'):
+            yield f'{op}({CLASS})',f'return ClassReflection.{op}({name}.class);'
+        for arg in (value, foreign, 'null'):
+            yield f'isInstance({CLASS},java.lang.Object)',f'return ClassReflection.isInstance({name}.class,{arg});'
+        for other in (name,'MapLayer','MapObject'):
+            yield f'isAssignableFrom({CLASS},{CLASS})',f'return ClassReflection.isAssignableFrom({other}.class,{name}.class);'
+        constants=f'var a=ClassReflection.getEnumConstants({name}.class); '
+        yield f'getEnumConstants({CLASS})',constants+'return a==null ? -1 : a.length;'
+        if owner in ENUMS:
+            yield f'getEnumConstants({CLASS})',constants+f'if(a==null) return false; a[0]=null; var b=ClassReflection.getEnumConstants({name}.class); return b!=null && b[0]=={value};'
+        yield f'newInstance({CLASS})',f'try {{ var a=ClassReflection.newInstance({name}.class); var b=ClassReflection.newInstance({name}.class); return a!=b && ClassReflection.isInstance({name}.class,a); }} catch(Exception e) {{ return false; }}'
+
+
+def cases():
+    for i,(owner,value,foreign) in enumerate(tokens()):
+        if owner in ENUMS:
+            name = short(owner)
+            other = 'FileType.Internal' if name=='ApplicationType' else 'ApplicationType.Desktop'
+            for selected in dict.fromkeys((ENUMS[owner][0],ENUMS[owner][-1])):
+                yield owner,TYPE,f'enumIdentity{i}({name}.{selected},{other})'
+        else:
+            for label in ('first', 'second'):
+                yield owner,TYPE,f'mapIdentity{i}({value},{foreign},"{label}")'
+    for i,(method,_) in enumerate(reflection()):
+        yield REFLECT,method,f'reflectCase{i}()'
+
+
+def helpers(language):
+    java = language=='java'
+    yield ('static float[] shapeVertices() {return new float[]{0,0,10,2,5,9};}\n' if java else
+           'function shapeVertices() {return [0,0,10,2,5,9];}\n')
+    for i,(owner,_,_) in enumerate(tokens()):
+        name = short(owner)
+        if owner in ENUMS:
+            # Require the actual type at the call boundary, membership after
+            # widening to Object, and a successful lookup after array mutation.
+            header = (f'static String enumIdentity{i}({name} item,Object other)' if java else
+                      f'function enumIdentity{i}(item:{name},other:unknown)')
+            body = (f'Object data=item; if(!(data instanceof {name}) || other instanceof {name}) return "wrong class"; '
+                    if java else f'const data:unknown=item; if(!ClassReflection.isInstance({name},data) || ClassReflection.isInstance({name},other)) return "wrong class"; ')
+            token = name+'.class' if java else name
+            body += (f'var values=ClassReflection.getEnumConstants({token}); if(values==null) return "missing"; '
+                     'var at=item.ordinal(); if(values[at]!=item || item.equals(other)) return "wrong value"; '
+                     f'values[at]=null; var fresh=ClassReflection.getEnumConstants({token}); '
+                     'if(fresh==null || fresh[at]!=item) return "aliased"; '
+                     f'return item.name()+"/"+item.compareTo({name}.values()[0]);')
+        else:
+            parent = 'MapLayer' if owner in (LAYER,GROUP,TILED) else 'MapObject'
+            header = (f'static String mapIdentity{i}({name} value,Object other,String label)' if java else
+                      f'function mapIdentity{i}(value:{name},other:unknown,label:string)')
+            body = (f'{parent} alias=value; Object data=alias; if(!(data instanceof {name}) || other instanceof {name}) return "wrong type"; '
+                    if java else f'const alias:{parent}=value; if(!ClassReflection.isInstance({name},alias) || ClassReflection.isInstance({name},other)) return "wrong type"; ')
+            body += 'value.setName(label); alias.setOpacity(0.5f); return alias.getName()+"/"+value.getOpacity();'
+        if not java:
+            body = body.replace('var ','const ').replace('0.5f','0.5')
+        yield f'{header} {{ {body} }}\n'
+    for i,(_,body) in enumerate(reflection()):
+        if java:
+            yield f'static Object reflectCase{i}() {{ {body} }}\n'
+        else:
+            body=re.sub(r'\b(\w+)\.class\b',r'\1',body).replace('var ','const ').replace('catch(Exception e)','catch(e)')
+            yield f'function reflectCase{i}() {{ {body} }}\n'

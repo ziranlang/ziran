@@ -9,6 +9,17 @@ The digest matches both the pinned JAR inventory and the 14,986 published IDs.
 Untested declarations remain in the denominator. Only executable comparisons
 can change their status.
 
+A type or nested type needs a separate runtime identity probe in `type_cases.py`.
+A constructor, field, method, class literal or entry in `java.bindings` gives no
+credit to its enclosing class. The runner checks the exact owner and expression
+before execution and uses the same comparison rules and targets as other cases.
+The enum probes widen a typed value to an object, reject an unrelated enum,
+modify the returned constants array and check fresh identity and ordering.
+The map probes widen values to their base class, reject foreign types and check
+mutations through both aliases. Java uses `instanceof` and TypeScript calls
+`ClassReflection.isInstance`. Reflection operations have their own comparisons
+against libGDX 1.14.2 `utils/reflect/ClassReflection.java`.
+
 Reference sources reviewed (Apache-2.0):
 
 - [Matrix3](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Matrix3.java)

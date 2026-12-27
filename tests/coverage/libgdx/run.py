@@ -75,6 +75,7 @@ import writer_cases
 import control_cases
 import spawn_cases
 import table_cases
+import type_cases
 import viewport_cases
 import scroll_cases
 import profile_cases
@@ -274,6 +275,7 @@ def probe_blocks():
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, spawn_cases, table_cases),
+        (type_cases,),
     )
 
 
@@ -586,6 +588,7 @@ def client_sources(directory, probes):
     spawn_java, spawn_ts = spawn_cases.imports(directory)
     imports += spawn_java
     imports += profile_cases.java_import(Path(directory))
+    imports += f'import {type_cases.REFLECT};\n'
     view_java, view_ts = viewport_cases.imports(directory)
     imports += view_java + ''.join(f'import {name};\n' for name in viewport_cases.GAME)
     imports += selection_cases.java_import(Path(directory))
@@ -666,6 +669,7 @@ def client_sources(directory, probes):
                       + f'import {{ BinaryHeap, Node as HeapNode }} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{ VertexAttributes }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Intersector }} from "{ROOT}/modules/gdx/geometry.c";\n'
+                      + f'import {{ClassReflection}} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + spawn_ts + view_ts
                       + f'import {{ {", ".join(name.split(".")[-1] for name in viewport_cases.GAME)} }} from "{ROOT}/modules/gdx/game.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
@@ -704,17 +708,25 @@ def core_inventory(rows):
     return api, packages
 
 
+def probe_key(owner, method):
+    return owner if method == type_cases.TYPE else owner + '#' + method
+
+
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
+    type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name
         for param in ['IntArray', 'LongArray', 'FloatArray', 'ByteArray', 'ShortArray', 'CharArray', 'BooleanArray']:
             method = re.sub(r'(?<![\w.$])' + param + r'\b', 'com.badlogic.gdx.utils.' + param, method)
         for param in ['Rectangle', 'Vector2', 'Vector3', 'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3']:
             method = re.sub(r'(?<![\w.$])' + param + r'\b', PACKAGE + param, method)
-        key = owner + '#' + method
+        key = probe_key(owner, method)
         if key not in api:
             raise ValueError(f'Unknown libGDX probe ID {key}')
+        if method == type_cases.TYPE:
+            if api[key]['kind'] not in ('type', 'nested') or (owner, expr) not in type_checks:
+                raise ValueError(f'Untested libGDX type {key}')
         yield owner, method, expr
 
 
@@ -765,7 +777,7 @@ def main():
                     targets[f'{name} on {target}'] = values
         game = replay(Path(tmp), jar)
     for index, ((owner, method, expr), ref, got, java_result) in enumerate(zip(probes, expected, actual, java_client, strict=True)):
-        item = api[owner + '#' + method]
+        item = api[probe_key(owner, method)]
         measured = {target: values[index] for target, values in targets.items()}
         passed = all(probe_equal(owner, value, ref, method) for value in (got, java_result, *measured.values()))
         item.setdefault('cases', []).append(dict(expression=expr, expected=ref, typescript=got, java=java_result, targets=measured, passed=passed))

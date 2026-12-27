@@ -66,6 +66,35 @@ export function main() {
   parentLayer.setOffsetX(8);
   const tiles = m.TiledMapTileLayer(3, 2, 16, 24);
   tiles.setParent(parentLayer);
+  if (!(m.ClassReflection.getSimpleName(m.Touchable) == "Touchable")) {
+    throw new Error("m.ClassReflection.getSimpleName(m.Touchable)");
+  }
+  if (!(m.ClassReflection.isEnum(m.Touchable) == true)) {
+    throw new Error("m.ClassReflection.isEnum(m.Touchable)");
+  }
+  if (!(m.ClassReflection.isInstance(m.MapLayer, tiles) == true)) {
+    throw new Error("m.ClassReflection.isInstance(m.MapLayer, tiles)");
+  }
+  if (!(m.ClassReflection.isInstance(m.MapLayer, m.Touchable.enabled) == false)) {
+    throw new Error("m.ClassReflection.isInstance(m.MapLayer, m.Touchable.enabled)");
+  }
+  if (!(m.ClassReflection.isAssignableFrom(m.MapLayer, m.TiledMapTileLayer) == true)) {
+    throw new Error(
+      "m.ClassReflection.isAssignableFrom(m.MapLayer, m.TiledMapTileLayer)"
+    );
+  }
+  if (
+    !(
+      m.ClassReflection.isInstance(
+        m.MapLayer,
+        m.ClassReflection.newInstance(m.MapLayer)
+      ) == true
+    )
+  ) {
+    throw new Error(
+      "m.ClassReflection.isInstance(m.MapLayer, m.ClassReflection.newInstance(m.MapLayer))"
+    );
+  }
   tiles.setOffsetX(3);
   if (!(tiles.getRenderOffsetX() == 11)) {
     throw new Error("tiles.getRenderOffsetX()");

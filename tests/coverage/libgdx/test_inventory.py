@@ -2,6 +2,7 @@
 
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import run as suite
 
@@ -18,6 +19,19 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual([expr for _, _, expr in resolved], [expr for _, _, expr in suite.cases()])
         self.assertTrue(all(item['status'] == 'untested' for item in api.values()))
         self.assertEqual(suite.suite_data(api, {})['results'], [])
+
+    def test_type_rows_require_their_own_runtime_contract(self):
+        api, _ = suite.core_inventory(self.rows)
+        owner, tag, expr = next(suite.type_cases.cases())
+        key = suite.probe_key(owner, tag)
+        self.assertEqual(key, owner)
+        self.assertNotEqual(suite.probe_key(owner, 'values()'), key)
+        for invalid in [(owner, tag, 'true'), (suite.type_cases.REFLECT, tag, expr),
+                        (owner, tag, owner + '.class')]:
+            with self.subTest(invalid=invalid), patch.object(suite, 'cases', return_value=[invalid]):
+                with self.assertRaisesRegex(ValueError, 'Untested libGDX type'):
+                    list(suite.inventory_probes(api))
+        self.assertTrue(all(row['status'] == 'untested' for row in api.values()))
 
     def test_aggregate_clients_keep_every_expression_in_order(self):
         probes = list(suite.cases())

@@ -1,5 +1,8 @@
 // Exercise the root exports in a packaged image with no Activity or window.
+import { schedule } from "ziran/process/schedule";
+
 let frames = 0;
+let resumed = false;
 let calls = 0;
 let marker = "";
 let first = "";
@@ -22,6 +25,9 @@ export function AndroidBroadcastService(request: string): string {
     if (calls === 2 && name === app + ".AlarmReceiver" && intent.action === "CHECK" &&
         marker === extras.marker.value) {
         console.log(marker + " warm CHECK");
+        const cancel = schedule(() => { throw new Error("cancelled timer"); }, 1);
+        cancel();
+        schedule(() => { resumed = true; }, 100);
         frames = 3;
         return "pending";
     }
@@ -54,6 +60,7 @@ export function AndroidBroadcastService(request: string): string {
 }
 
 export function AndroidBroadcastServiceFrame(): boolean {
+    if (calls === 2 && !resumed) return true;
     if (calls === 4 || expired) return true;
     frames--;
     console.log(marker + " frame " + frames);

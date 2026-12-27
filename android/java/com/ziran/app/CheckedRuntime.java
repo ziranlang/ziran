@@ -89,10 +89,8 @@ final class CheckedRuntime {
         return CheckedRuntime.call(
             () -> runtimeInstalledService(id, request, updateView));
     }
-    private static native boolean runtimeServiceFrame(String id);
-    private static boolean nativeServiceFrame(String id) {
-        return CheckedRuntime.call(() -> runtimeServiceFrame(id));
-    }
+    // Milliseconds until the next frame, or -1 when this service is idle.
+    private static native int runtimeServiceFrame(String id, int interval);
 
     private static void initialize(Context context, ByteBuffer image) {
         if (!initialized) {
@@ -204,14 +202,14 @@ final class CheckedRuntime {
         // A completed frame cannot acknowledge requests queued behind it.
         ArrayList<Delivery> batch = new ArrayList<>(waiting);
         post(() -> {
-            boolean more = runtimeServiceFrame(BROADCAST);
+            int delay = runtimeServiceFrame(BROADCAST, SERVICE_FRAME_INTERVAL_MS);
             dispatcher.post(() -> {
-                if (!more) {
+                if (delay < 0) {
                     for (Delivery delivery : batch) delivery.finish();
                 }
                 frameScheduled = !waiting.isEmpty();
                 if (frameScheduled)
-                    dispatcher.postDelayed(broadcastFrame, SERVICE_FRAME_INTERVAL_MS);
+                    dispatcher.postDelayed(broadcastFrame, Math.max(0, delay));
             });
         });
     }
@@ -231,8 +229,9 @@ final class CheckedRuntime {
     }
 
     private static void advanceService() {
-        if (nativeServiceFrame(pendingService)) {
-            dispatcher.postDelayed(serviceFrame, SERVICE_FRAME_INTERVAL_MS);
+        int delay = call(() -> runtimeServiceFrame(pendingService, SERVICE_FRAME_INTERVAL_MS));
+        if (delay >= 0) {
+            dispatcher.postDelayed(serviceFrame, delay);
         } else {
             pendingService = null;
         }

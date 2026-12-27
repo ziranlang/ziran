@@ -2,11 +2,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 here=$PWD/tests/android/receiver-device
-apk=$PWD/build/receiver-device.apk
+language=${1:-ts}
+app=org.ziranlang.receiverprobe
+case "$language" in
+    ts) independent=true ;;
+    kotlin) independent=false ;;
+    alarms) independent=false; app=org.ziranlang.pendingalarms.test ;;
+    *) echo 'expected ts, kotlin or alarms' >&2; exit 2 ;;
+esac
+apk=$PWD/build/receiver-device-$language.apk
 sdk=${ANDROID_HOME:-$HOME/Android/Sdk}
 tools=$sdk/build-tools/35.0.0
 jar=$sdk/platforms/android-36/android.jar
-app=org.ziranlang.receiverprobe
 driver=org.ziranlang.receiverdriver
 moto=(adb -s ZE2223BQZT)
 work=$(mktemp -d)
@@ -21,7 +28,8 @@ cleanup() {
     return "$status"
 }
 trap cleanup EXIT
-sh "$here/build.sh"
+sh "$here/build.sh" "$language"
+if [[ $language == alarms ]]; then here=$PWD/tests/android/pending-alarms/zx; fi
 cd "$work"
 javac -J-XX:ActiveProcessorCount=1 -J-Xmx128m --release 11 -classpath "$jar" -d . "$here/Probe.java"
 "$tools/d8" --thread-count 1 --min-api 26 --lib "$jar" --output . org/ziranlang/receiverdriver/*.class
@@ -45,12 +53,25 @@ installed+=("$app")
 "${moto[@]}" install -t signed.apk
 installed+=("$driver")
 marker=zxBroadcast$(date +%s%N)
-timeout 45 "${moto[@]}" shell am instrument -w -r -e independent true -e marker "$marker" "$driver/.Probe" | tee result
+timeout 45 "${moto[@]}" shell am instrument -w -r -e independent "$independent" -e marker "$marker" "$driver/.Probe" | tee result
 grep -Fqx 'INSTRUMENTATION_CODE: -1' result
-grep -Fqx 'INSTRUMENTATION_RESULT: independent=PASS' result
+if [[ $language == alarms ]]; then
+    grep -Fqx 'INSTRUMENTATION_RESULT: alarms=PASS' result
+    grep -Fqx 'INSTRUMENTATION_RESULT: callbacks=2' result
+    grep -Fqx 'INSTRUMENTATION_RESULT: clock=PASS' result
+    grep -Fqx 'INSTRUMENTATION_RESULT: ringer=PASS' result
+    echo 'PASS Kotlin ZX alarm scheduling, cancellation, show intent and delivery'
+    exit 0
+fi
+if $independent; then grep -Fqx 'INSTRUMENTATION_RESULT: independent=PASS' result; fi
 pid=$(sed -n 's/^INSTRUMENTATION_RESULT: receiverPid=\([0-9]*\)$/\1/p' result)
 [[ $pid =~ ^[1-9][0-9]*$ ]]
 "${moto[@]}" logcat -d --pid="$pid" -v raw Ziran:I '*:S' | grep -F "$marker " > events
-printf '%s\n' "$marker cold FIRE" "$marker warm CHECK" "$marker frame 2" "$marker frame 1" "$marker frame 0" "$marker warm Hue" \
+if [[ $language == kotlin ]]; then
+    sed "s/^$marker //" events > kotlin-events
+    bash "$here/kotlin/verify.sh" kotlin-events
+else
+    printf '%s\n' "$marker cold FIRE" "$marker warm CHECK" "$marker frame 2" "$marker frame 1" "$marker frame 0" "$marker warm Hue" \
     "$marker overlapping receivers" "$marker frame 1" "$marker frame 0" "$marker recovered" | diff -u - events
+fi
 echo 'PASS scheduled cold Android alarm, warm dispatch, overlap and deadline recovery'

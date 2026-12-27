@@ -29,6 +29,12 @@ fun main() {
     try { context.noBackupFilesDir }
     catch (e: IOException) { println("files unavailable") }
     val intent = Intent("org.ziranlang.kotlincontext.TYPES").putExtra("smallLong", 1L)
+    val forwarded = intent.getLongExtra("smallLong", -1L)
+    intent.putExtra("forwarded", forwarded)
+    check(intent.getLongExtra("forwarded", -1L) == 1L)
+    intent.putExtra("due", 1777000555000L)
+    intent.putExtra("forwarded", intent.getLongExtra("due", 0L))
+    check(intent.getLongExtra("forwarded", -1L) == 1777000555000L)
     println(intent.getLongExtra("smallLong", -1L))
     println(intent.getIntExtra("smallLong", -1))
     intent.removeExtra("smallLong")

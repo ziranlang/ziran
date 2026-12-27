@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.ziranlang.mediaplayer.test">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <application android:allowBackup="false" />
+    <instrumentation android:name=".Probe" android:targetPackage="org.ziranlang.mediaplayer.test" />
+</manifest>

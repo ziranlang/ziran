@@ -270,9 +270,13 @@ try {
       candidates.push(row);
     }
   }
-  if ((!scopes.length || callbacks) && candidates.length < limit) {
+  if ((!scopes.length || callbacks || bluetooth) && candidates.length < limit) {
     const data: { jar: string; sha256: string; probes: Callback[] } = JSON.parse(
-      run("python3", ["tests/coverage/android/callbacks/generate.py", "--probes"])
+      run("python3", [
+        "tests/coverage/android/callbacks/generate.py",
+        "--probes",
+        ...(bluetooth ? ["--bluetooth"] : [])
+      ])
     );
     if (data.jar !== jar || data.sha256 !== pin.sha256) {
       throw Error("Different callback reference");

@@ -1,4 +1,4 @@
-"""Derive complete scalar Android callback contracts and dispatch probes from the pin."""
+"""Derive complete Android callback contracts and dispatch probes from the pin."""
 import argparse
 import json
 from pathlib import Path
@@ -12,32 +12,75 @@ sys.path.insert(0, str(HERE.parent))
 import run
 
 HEADER = HERE.parents[3] / 'src/compiler/frontends/java/android_callbacks.h'
-JAVA = dict(Z='boolean', I='int', B='byte', S='short', F='float', D='double',
+JAVA = dict(C='char', Z='boolean', I='int', B='byte', S='short', F='float', D='double',
             V='void', L='String')
 TS = dict.fromkeys(JAVA, 'number') | dict(Z='boolean', V='void', L='string')
 
 
+def reference(t):
+    return t.startswith('Landroid/')
+
+
+def reference_name(t):
+    return t[1:-1].replace('/', '.').replace('$', '.')
+
+
+def java_type(t):
+    if reference(t):
+        return reference_name(t).split('.')[-1]
+    if t.startswith('['):
+        return JAVA[t[1:]] + '[]'
+    return JAVA[t]
+
+
+def storage(t):
+    if reference(t):
+        return '{$' + reference_name(t).replace('.', '_') + ':never}|null'
+    if t.startswith('['):
+        return TS[t[1:]] + '[]'
+    return TS[t]
+
+
+def references(methods):
+    return sorted({t for _, _, args, _ in methods for t in args if reference(t)})
+
+
 def contracts(jar):
+    classes = {}
     with zipfile.ZipFile(jar) as sdk:
         for entry in sorted(sdk.namelist()):
             if not entry.startswith('android/') or not entry.endswith('.class'):
                 continue
             info = {}
             flags, owner, _, methods = run.parse_class(sdk.read(entry), entry, type_info=info)
-            # No inherited, default, static or annotation methods. Never emit a
-            # partial interface when a parameter or return type is unsupported.
-            if (not flags & 0x200 or flags & 0x2000 or 'binary_only' in info or
-                    info['bases'] != ['java/lang/Object'] or not methods):
-                continue
-            signatures = []
-            for access, name, raw in methods:
-                descriptor = raw.decode('ascii')
-                shape = descriptor.replace('Ljava/lang/String;', 'L')
-                if access != 0x401 or not re.fullmatch(r'\([ZIBSDFL]*\)[ZIBSDFLV]', shape):
-                    break
-                signatures.append((name.decode('ascii'), descriptor, shape[1:-2], shape[-1]))
-            else:
-                yield owner, signatures
+            if 'binary_only' not in info:
+                classes[owner] = flags, info['bases'], methods
+    # Emit only complete standalone contracts. Avoid overloads, defaults and
+    # inherited members until all their dispatch rules are supported.
+    token = r'Landroid/[^;]+;|Ljava/lang/String;|\[?[CZIBSDF]'
+    candidates = {}
+    for owner, (flags, bases, methods) in classes.items():
+        if (not flags & 0x200 or flags & 0x2000 or bases != ['java/lang/Object'] or
+                not methods or len({name for _, name, _ in methods}) != len(methods)):
+            continue
+        signatures = []
+        for access, name, raw in methods:
+            descriptor = raw.decode('ascii')
+            args, result = descriptor[1:].split(')')
+            if (access != 0x401 or not re.fullmatch('(?:' + token + ')*', args) or
+                    not re.fullmatch(r'Ljava/lang/String;|[CZIBSDFV]', result)):
+                break
+            params = [t if t != 'Ljava/lang/String;' else 'L' for t in re.findall(token, args)]
+            signatures.append((name.decode('ascii'), descriptor, params,
+                               'L' if result == 'Ljava/lang/String;' else result))
+        else:
+            candidates[owner] = signatures
+    for owner, signatures in candidates.items():
+        refs = references(signatures)
+        if any(t[1:-1] not in classes or t[1:-1] in candidates or
+               classes[t[1:-1]][0] & 0x4000 for t in refs):
+            continue
+        yield owner, signatures
 
 
 def header(interfaces, digest):
@@ -47,17 +90,24 @@ def header(interfaces, digest):
     for owner, methods in interfaces:
         parts = []
         for name, _, args, result in methods:
-            params = ','.join(f'p{i}:{TS[t]}' for i, t in enumerate(args))
+            params = ','.join(f'p{i}:{storage(t)}' for i, t in enumerate(args))
             parts.append(f'{name}({params}):{TS[result]};')
         canonical = owner.replace('/', '.').replace('$', '.')
         lines.append('{' + json.dumps(canonical) + ',' + json.dumps(''.join(parts)) + '},')
+    lines.extend(['};', 'static const struct { const char *name, *storage; } android_callback_refs[] = {'])
+    for t in sorted({t for _, methods in interfaces for t in references(methods)}):
+        lines.append('{' + json.dumps(reference_name(t)) + ',' + json.dumps(storage(t)) + '},')
     lines.append('};')
     return subprocess.check_output(['clang-format', '--assume-filename=' + str(HEADER)],
                                    input='\n'.join(lines) + '\n', text=True)
 
 
 def literal(t, i):
-    return {'B': f'(byte){i}', 'S': f'(short){i}', 'I': str(i), 'F': f'{i}.5f',
+    if reference(t):
+        return 'null'
+    if t.startswith('['):
+        return 'new ' + java_type(t) + '{' + literal(t[1:], i) + ', ' + literal(t[1:], i+1) + '}'
+    return {'C': f'(char){65+i}', 'B': f'(byte){i}', 'S': f'(short){i}', 'I': str(i), 'F': f'{i}.5f',
             'D': f'{i}.25', 'Z': 'true' if i % 2 else 'false', 'L': f'"arg{i}"'}[t]
 
 
@@ -67,6 +117,10 @@ def probe(batch, index):
     for owner, methods in batch:
         canonical = owner.replace('/', '.').replace('$', '.')
         simple = canonical.split('.')[-1]
+        for t in references(methods):
+            line = f'import {reference_name(t)};'
+            if line not in imports:
+                imports.append(line)
         names.append(simple)
         imports.append(f'import {canonical};')
         target = f'listener{len(names)}'
@@ -75,9 +129,16 @@ def probe(batch, index):
             ids.append(f'{owner}#{name}{descriptor}')
             n = len(ids)
             values = [literal(t, i+1) for i, t in enumerate(args)]
-            params = ', '.join(f'{JAVA[t]} a{i}' for i, t in enumerate(args))
-            checks = [f'{v}.equals(a{i})' if args[i] == 'L' else f'a{i} == {v}'
-                      for i, v in enumerate(values)]
+            params = ', '.join(f'{java_type(t)} a{i}' for i, t in enumerate(args))
+            checks = []
+            for i, t in enumerate(args):
+                if t.startswith('['):
+                    checks.extend([f'a{i}.length == 2', f'a{i}[0] == {literal(t[1:], i+1)}',
+                                   f'a{i}[1] == {literal(t[1:], i+2)}'])
+                elif t == 'L':
+                    checks.append(f'{values[i]}.equals(a{i})')
+                else:
+                    checks.append(f'a{i} == {values[i]}')
             check = ' && '.join(checks) or 'true'
             invoke = f'{target}.{name}({", ".join(values)})'
             body = f'hit = ({check}) ? {n} : -1;'
@@ -99,25 +160,31 @@ def batches(interfaces):
     groups = []
     for owner, methods in interfaces:
         keys = {owner.replace('$', '/').split('/')[-1], *(m[0] for m in methods)}
+        refs = {java_type(t): t for t in references(methods)}
+        if len(refs) != len(references(methods)) or keys.intersection(refs):
+            raise ValueError('Ambiguous imports in ' + owner)
         # Inherited member types take precedence over imports inside the class.
         # Keep DialogInterface.OnCancelListener out of unrelated listener probes.
         isolated = 'android/content/DialogInterface'
-        for seen, batch in groups:
-            if (not seen.intersection(keys) and len(batch) < 24 and
+        for seen, imported, batch in groups:
+            if (not seen.intersection(keys | refs.keys()) and not keys.intersection(imported) and
+                    all(imported.get(key, t) == t for key, t in refs.items()) and len(batch) < 24 and
                     owner != isolated and batch[0][0] != isolated):
                 break
         else:
-            seen, batch = set(), []
-            groups.append((seen, batch))
+            seen, imported, batch = set(), {}, []
+            groups.append((seen, imported, batch))
+        imported.update(refs)
         seen.update(keys)
         batch.append((owner, methods))
-    return [probe(batch, i) for i, (_, batch) in enumerate(groups)]
+    return [probe(batch, i) for i, (_, _, batch) in enumerate(groups)]
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--write', action='store_true')
     parser.add_argument('--probes', action='store_true')
+    parser.add_argument('--bluetooth', action='store_true')
     args = parser.parse_args()
     pin = run.load_pin()
     jar = run.resolve_jar(pin)
@@ -129,6 +196,9 @@ if __name__ == '__main__':
         HEADER.write_text(text)
     elif HEADER.read_text() != text:
         sys.exit('Regenerate android_callbacks.h')
+    if args.bluetooth:
+        interfaces = [(name, methods) for name, methods in interfaces
+                      if name.startswith('android/bluetooth/')]
     if args.probes:
         print(json.dumps(dict(jar=str(jar), sha256=pin['sha256'], probes=batches(interfaces))))
     else:

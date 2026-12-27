@@ -100,7 +100,7 @@ integrity without exercising APIs or adding passing credit.
   `valueOf(String)` must return the matching singleton for every declared name.
   Ordering is specific to this SDK jar. Device ordering and invalid lookups
   are outside the scope of these measurements.
-- `--callbacks` executes 150 abstract methods through 114 public Android
+- `--callbacks` executes 459 abstract methods through 318 public Android
   interfaces with app-defined receivers. Each call must select the correct
   implementation, deliver its arguments and return the expected result.
   See [callback contracts](callbacks/README.md) for scope and limitations.
@@ -174,8 +174,9 @@ See [NDK math behavior](../compatibility/ndk.md) for native comparisons.
 
 Run `node tests/coverage/android/behavior.ts --bluetooth --report "$TMPDIR/bluetooth.json"`
 for a separate `android-bluetooth` report. The denominator includes every pinned
-`android.bluetooth` type and member, including subpackages. The same constant, type
-and enum checks as the full suite earn credit once per verified entry. The current
+`android.bluetooth` type and member, including subpackages. The same constant, type,
+enum and callback checks as the full suite earn credit once per verified entry.
+Callback probes supply null for framework objects and concrete primitive arrays. The current
 Bluetooth inventory has no enum probes.
 
 `BleHeartRate.java` exercises [Heart Rate Service 1.0, §3.1.1](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/HRS_v1.0/out/en/index-en.html)

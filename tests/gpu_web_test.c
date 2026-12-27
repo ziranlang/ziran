@@ -81,7 +81,7 @@ static const unsigned char png[] = {
     207, 192, 240, 31, 132, 25, 96, 12, 0,  71, 202, 7,   249, 103, 89,
     110, 183, 0,   0,  0,   0,  73, 69, 78, 68, 174, 66,  96,  130};
 static unsigned char raw[8 + 4 * 4];
-static SvgPoint square[] = {{0, 0, 0}, {12, 0, 0}, {12, 12, 0}, {0, 12, 0}};
+static SvgPoint square[] = {{4, 0, 0}, {12, 0, 0}, {12, 12, 0}, {4, 12, 0}};
 static SvgPath green = {square, 4, 0xff00ff00, 0, 0, 1, 0, 0, 0};
 static SvgImage svg = {&green, 1};
 
@@ -211,7 +211,7 @@ static GpuScene *capture(void) {
   a->text[0] = (AppText){.text = "glyph", .x = 50, .y = 5};
   a->paint[a->npaint++] = (AppPaint){.kind = PaintText};
   a->text[1] = (AppText){.text = "Ziran",
-                         .x = 4,
+                         .x = 6,
                          .y = 100,
                          .size = 20,
                          .font = 1,
@@ -239,7 +239,7 @@ static GpuScene *capture(void) {
                            .bytes = png,
                            .length = sizeof png,
                            .mime = "image/png"};
-  a->image[3] = (AppImage){.x = 112, .y = 40, .w = 12, .h = 12, .svg = &svg};
+  a->image[3] = (AppImage){.x = 110, .y = 40, .w = 12, .h = 12, .svg = &svg};
   a->image[4] = (AppImage){.x = 112,
                            .y = 100,
                            .w = 12,

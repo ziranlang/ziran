@@ -27,16 +27,16 @@ addToLibrary({
     context.font = UTF8ToString(font);
     context.letterSpacing = spacing + "px";
     const metrics = context.measureText(UTF8ToString(text));
-    const left = Math.floor(-metrics.actualBoundingBoxLeft) - 1;
-    const right = Math.ceil(metrics.actualBoundingBoxRight) + 1;
-    const top = Math.floor(-metrics.actualBoundingBoxAscent) - 1;
-    const bottom = Math.ceil(metrics.actualBoundingBoxDescent) + 1;
+    const left = Math.floor(-metrics.actualBoundingBoxLeft * scale) - 1;
+    const right = Math.ceil(metrics.actualBoundingBoxRight * scale) + 1;
+    const top = Math.floor(-metrics.actualBoundingBoxAscent * scale) - 1;
+    const bottom = Math.ceil(metrics.actualBoundingBoxDescent * scale) + 1;
     HEAPF32.set(
       [
         left,
         top,
-        Math.max(1, Math.ceil((right - left) * scale)),
-        Math.max(1, Math.ceil((bottom - top) * scale)),
+        Math.max(1, right - left),
+        Math.max(1, bottom - top),
         metrics.fontBoundingBoxAscent,
         metrics.fontBoundingBoxDescent,
         metrics.width
@@ -53,7 +53,7 @@ addToLibrary({
     context.letterSpacing = spacing + "px";
     context.fillStyle = "#fff";
     context.textBaseline = "alphabetic";
-    context.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
+    context.setTransform(scale, 0, 0, scale, -left, -top);
     context.fillText(UTF8ToString(text), 0, 0);
     const data = context.getImageData(0, 0, width, height).data;
     let colored = 0;
@@ -228,11 +228,11 @@ addToLibrary({
     queueMicrotask(zxDecode);
   },
   web_svg_draw__deps: ["$zxContext", "$zxPremultiply"],
-  web_svg_draw: (data, count, width, height, scale, out) => {
+  web_svg_draw: (data, count, width, height, sx, sy, out) => {
     const context = zxContext("svg");
     context.canvas.width = width;
     context.canvas.height = height;
-    context.setTransform(scale, 0, 0, scale, 0, 0);
+    context.setTransform(sx, 0, 0, sy, 0, 0);
     const d = HEAPF64.subarray(data >> 3, (data >> 3) + count);
     const color = (c) =>
       `rgba(${(c >>> 16) & 255},${(c >>> 8) & 255},${c & 255},${((c >>> 24) & 255) / 255})`;

@@ -338,7 +338,11 @@ void platform_redraw(const App *a) {
   }
   char error[512];
   GpuScene *next = NULL;
+  int width = (int)lround(a->w * web.density), height = (int)lround(a->h * web.density);
   if (changed) {
+    // Keep the projection at the raster density even when the viewport rounds.
+    web.capture.output_width = width;
+    web.capture.output_height = height;
     gpu_pictures_begin(a, (float)web.density, 1);
     next = gpu_scene_capture(a, &web.capture, error, sizeof error);
     gpu_pictures_end(a);
@@ -351,7 +355,6 @@ void platform_redraw(const App *a) {
     web.damage.valid = 0;
     zx_error("GPU scene capture failed: %s", *picture ? picture : error);
   }
-  int width = (int)lround(a->w * web.density), height = (int)lround(a->h * web.density);
   int result =
       web_gpu_present(web.gpu, next, width, height, web.exposed, error, sizeof error);
   web.exposed = 0;

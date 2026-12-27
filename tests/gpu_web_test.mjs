@@ -126,6 +126,27 @@ function page() {
     out.denseHalf = read(12, 130, 256);
     out.denseText = ink(8, 200, 88, 56, 256);
     out.denseRasters = module.zxTextRasters;
+    // At 125% the glyph origin and the SVG's inset edge land on half pixels.
+    // Compare the glyph coverage with Canvas2D before texture filtering.
+    module._test_present(160, 160, 1, 0, 1.25);
+    out.iconEdge = [read(142, 57, 160)[1], read(143, 57, 160)[1]];
+    const ref = new OffscreenCanvas(48, 32).getContext("2d");
+    ref.font = "700 20px sans-serif";
+    const baseline = Math.round(ref.measureText("Ziran").fontBoundingBoxAscent * 1.25);
+    ref.setTransform(1.25, 0, 0, 1.25, 0, baseline);
+    ref.fillText("Ziran", 0, 0);
+    const alpha = ref.getImageData(0, 0, 48, baseline).data;
+    const rendered = new Uint8Array(alpha.length);
+    raw.readPixels.call(gl, 8, 160 - 125 - baseline, 48, baseline, gl.RGBA,
+      gl.UNSIGNED_BYTE, rendered);
+    out.coverageError = 0;
+    for (let y = 0; y < baseline; y++) {
+      for (let x = 0; x < 48; x++) {
+        const expected = alpha[(y * 48 + x) * 4 + 3];
+        const actual = rendered[((baseline - 1 - y) * 48 + x) * 4];
+        out.coverageError = Math.max(out.coverageError, Math.abs(expected - actual));
+      }
+    }
     const until = async (done) => {
       for (let wait = 0; wait < 500 && !done(); wait++) {
         await new Promise((resolve) => setTimeout(resolve, 10));
@@ -309,6 +330,8 @@ try {
     near(result.denseHalf, [128, 0, 0], "device density opacity");
     assert.equal(result.denseRasters, 8);
     assert.ok(result.denseText.white > 4 * result.text.white * 0.6, "dense text ink");
+    assert.ok(result.coverageError <= 3, `glyph coverage error ${result.coverageError}, SVG ${result.iconEdge}`);
+    near(result.iconEdge, [0, 255], "fractional-density SVG edge");
     assert.deepEqual(result.widths, [2, 0], "natural size, and none of damaged data");
     assert.equal(result.whileLost, 0, "a lost context is no error");
     assert.equal(result.stillLost, 0);

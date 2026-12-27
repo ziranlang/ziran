@@ -197,7 +197,11 @@ int web_gpu_capture_text(void *user, GpuBuilder *b, const AppText *text) {
     return 0;
   }
   float ascent = t->metrics[4], descent = t->metrics[5], baseline = text->y + ascent;
-  float x0 = text->x + t->metrics[0], y0 = baseline + t->metrics[1];
+  // Place the baseline once on the device grid. The guard and ink offsets
+  // are whole raster pixels so filtering cannot soften the glyph a second time.
+  float origin = text->x;
+  gpu_builder_align(b, &origin, &baseline);
+  float x0 = origin + t->metrics[0] / scale, y0 = baseline + t->metrics[1] / scale;
   if (!emit(b, t, text, scale, x0, y0)) {
     return 0;
   }

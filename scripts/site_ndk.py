@@ -22,6 +22,7 @@ try:
     import ndk_extensions as extensions
     import ndk_posix as posix
     import ndk_io
+    import ndk_records
 finally:
     sys.path.pop(0)
 
@@ -111,6 +112,7 @@ CAPTURES = {
     'extensions': (EXTENSIONS, extensions, 'extension'),
     'posix': (POSIX, posix, 'POSIX'),
     'io': (IO, ndk_io, 'I/O'),
+    'records': (REPORT.with_name('android-ndk-records.json'), ndk_records, 'DNS and generator'),
 }
 
 
@@ -187,6 +189,10 @@ def content(report, scorecard):
             '<p>The I/O program checks explicit stream buffers, option parsing, mount records, '
             'terminal settings, descriptor sets and owner tags, and resolver error messages. '
             f'Its measured targets are {measured["io"]}.</p>'
+            '<p>The DNS and generator program checks names, compression pointers, message sections, '
+            'resource records and seeded 48-bit sequences. It sends no network traffic. '
+            'On 32-bit targets the NDK exports its ns_* functions with two leading underscores. '
+            f'Its measured targets are {measured["records"]}.</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th>ABI</th><th>Passed</th>'
             f'<th>Failing</th><th>Untested</th></tr></thead><tbody>{summary}</tbody></table></div>'
             '<h2 id="android-ndk-features">Measured symbols</h2><div class="table-wrap">'

@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 2,517 passed, 0 failing, 15,936 untested
+                Android NDK · 2,616 passed, 0 failing, 15,837 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="37.70933 276.46015"
+                stroke-dasharray="39.19253 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-37.70933"
+                stroke-dashoffset="-39.19253"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">13.6%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">14.2%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >2,517</strong
+                  >2,616</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >15,936</strong
+                  >15,837</strong
                 >
               </li>
             </ul>
@@ -255,6 +255,13 @@
           messages. Its measured targets are i686-linux-android, x86_64-linux-android,
           arm-linux-androideabi.
         </p>
+        <p>
+          The DNS and generator program checks names, compression pointers, message
+          sections, resource records and seeded 48-bit sequences. It sends no network
+          traffic. On 32-bit targets the NDK exports its ns_* functions with two leading
+          underscores. Its measured targets are i686-linux-android,
+          x86_64-linux-android, arm-linux-androideabi.
+        </p>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -274,21 +281,21 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>839</td>
+                <td>872</td>
                 <td>0</td>
-                <td>3,825</td>
+                <td>3,792</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>839</td>
+                <td>872</td>
                 <td>0</td>
-                <td>3,798</td>
+                <td>3,765</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>839</td>
+                <td>872</td>
                 <td>0</td>
-                <td>3,737</td>
+                <td>3,704</td>
               </tr>
             </tbody>
           </table>
@@ -329,6 +336,33 @@
                   bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
                   64 and neighbor · bit 1023 and neighbor
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__dn_comp@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · pointer to earlier
+                  suffix
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__dn_count_labels@@LIBC
+                </th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;one&#x27; · &#x27;a.b.&#x27; ·
+                  &#x27;*.ex.net&#x27;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__dn_skipname@@LIBC</th>
+                <td>offset 12 · offset 24 · short pointer</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -579,6 +613,173 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__memset_chk@@LIBC</th>
                 <td>truncate byte and preserve ends</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_format_ttl@@LIBC</th>
+                <td>
+                  0 · 60 · 61 · 3600 · 86400 · 604800 · 788645 · no room for terminator
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_get16@@LIBC</th>
+                <td>0 · 65535 · 52719</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_get32@@LIBC</th>
+                <td>0 · 4294967295 · 2309737967</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_initparse@@LIBC</th>
+                <td>
+                  one question and one answer · truncated at 0 · truncated at 11 ·
+                  truncated at 12 · truncated at 23 · truncated at 24 · truncated at 39
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_makecanon@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.A.&#x27; · &#x27;ex&#x27; ·
+                  &#x27;a\\\\.&#x27; · insufficient space
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__ns_msg_getflag@@LIBC
+                </th>
+                <td>
+                  qr · opcode · aa · tc · rd · ra · rcode · multi-bit opcode and
+                  response code
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__ns_name_compress@@LIBC
+                </th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · pointer to earlier
+                  suffix · reuse suffix with different case
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_name_ntol@@LIBC</th>
+                <td>case normalized wire name · short output</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_name_ntop@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · short output
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_name_pack@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · pointer to earlier
+                  suffix · failed pack leaves pointer table unchanged
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_name_pton@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · &#x27;a..b&#x27; ·
+                  &#x27;.b&#x27; ·
+                  &#x27;uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu&#x27;
+                  · &#x27;a\\\\1&#x27; · &#x27;a\\\\256&#x27; · 255-byte wire name ·
+                  name exceeds wire limit
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__ns_name_rollback@@LIBC
+                </th>
+                <td>discard compression pointers from offset 16</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_name_skip@@LIBC</th>
+                <td>offset 12 · offset 24 · short pointer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__ns_name_uncompress@@LIBC
+                </th>
+                <td>
+                  offset 12 · offset 24 · cycle · invalid offset · truncated label ·
+                  root presentation
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__ns_name_unpack@@LIBC
+                </th>
+                <td>
+                  offset 12 · offset 24 · cycle · invalid offset · truncated label
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_parserr@@LIBC</th>
+                <td>
+                  read question · compressed answer then end · out of range index · seek
+                  to second record, back to first and advance
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_put16@@LIBC</th>
+                <td>0 · 65535 · 52719</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_put32@@LIBC</th>
+                <td>0 · 4294967295 · 2309737967</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_samename@@LIBC</th>
+                <td>ex versus Ex. · x.y versus X.z. · versus . · a versus a.b</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__ns_skiprr@@LIBC</th>
+                <td>qd · qd truncated · an · an truncated</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1000,6 +1201,24 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:dn_expand@@LIBC</th>
+                <td>
+                  offset 12 · offset 24 · cycle · invalid offset · truncated label ·
+                  root presentation
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:drand48@@LIBC</th>
+                <td>
+                  seed 0, four draws · seed 1, four draws · seed -1, four draws · seed
+                  1234567, four draws
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:duplocale@@LIBC</th>
                 <td>duplicate remains usable after original is freed</td>
                 <td>Passed</td>
@@ -1008,6 +1227,16 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:endmntent@@LIBC</th>
                 <td>invalid rows, two complete records and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:erand48@@LIBC</th>
+                <td>
+                  seed 0, four draws and final state · seed 1, four draws and final
+                  state · seed -1, four draws and final state · seed 1234567, four draws
+                  and final state
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -2180,8 +2409,24 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:jrand48@@LIBC</th>
+                <td>
+                  seed 0, four draws and final state · seed 1, four draws and final
+                  state · seed -1, four draws and final state · seed 1234567, four draws
+                  and final state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:labs@@LIBC</th>
                 <td>labs(-319) · labs(0) · labs(477)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:lcong48@@LIBC</th>
+                <td>custom multiplier and increment, reset to defaults</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -2243,6 +2488,15 @@
                 <th scope="row">arm-linux-androideabi/libc.so:longjmp@@LIBC</th>
                 <td>
                   restore control and volatile state, map zero to one and retain 17
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:lrand48@@LIBC</th>
+                <td>
+                  seed 0, four draws · seed 1, four draws · seed -1, four draws · seed
+                  1234567, four draws
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -2455,8 +2709,27 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:mrand48@@LIBC</th>
+                <td>
+                  seed 0, four draws · seed 1, four draws · seed -1, four draws · seed
+                  1234567, four draws
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:newlocale@@LIBC</th>
                 <td>C locale and invalid name</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:nrand48@@LIBC</th>
+                <td>
+                  seed 0, four draws and final state · seed 1, four draws and final
+                  state · seed -1, four draws and final state · seed 1234567, four draws
+                  and final state
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -3175,6 +3448,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:seed48@@LIBC</th>
+                <td>return old state and replace all three words</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:setbuf@@LIBC</th>
                 <td>disable buffering and round trip</td>
                 <td>Passed</td>
@@ -3317,6 +3596,12 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:sprintf@@LIBC</th>
                 <td>&quot;%04d:%x&quot;, -37, 175u · &quot;%04d:%x&quot;, 8, 175u</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:srand48@@LIBC</th>
+                <td>reseed 0 · reseed 1 · reseed -1 · reseed 1234567</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6461,6 +6746,31 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:__dn_comp@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · pointer to earlier
+                  suffix
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__dn_count_labels@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;one&#x27; · &#x27;a.b.&#x27; ·
+                  &#x27;*.ex.net&#x27;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__dn_skipname@@LIBC</th>
+                <td>offset 12 · offset 24 · short pointer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__errno@@LIBC</th>
                 <td>read and write the same error object</td>
                 <td>Passed</td>
@@ -6705,6 +7015,165 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:__memset_chk@@LIBC</th>
                 <td>truncate byte and preserve ends</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_format_ttl@@LIBC</th>
+                <td>
+                  0 · 60 · 61 · 3600 · 86400 · 604800 · 788645 · no room for terminator
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_get16@@LIBC</th>
+                <td>0 · 65535 · 52719</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_get32@@LIBC</th>
+                <td>0 · 4294967295 · 2309737967</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_initparse@@LIBC</th>
+                <td>
+                  one question and one answer · truncated at 0 · truncated at 11 ·
+                  truncated at 12 · truncated at 23 · truncated at 24 · truncated at 39
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_makecanon@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.A.&#x27; · &#x27;ex&#x27; ·
+                  &#x27;a\\\\.&#x27; · insufficient space
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_msg_getflag@@LIBC</th>
+                <td>
+                  qr · opcode · aa · tc · rd · ra · rcode · multi-bit opcode and
+                  response code
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_name_compress@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · pointer to earlier
+                  suffix · reuse suffix with different case
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_name_ntol@@LIBC</th>
+                <td>case normalized wire name · short output</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_name_ntop@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · short output
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_name_pack@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · pointer to earlier
+                  suffix · failed pack leaves pointer table unchanged
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_name_pton@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · &#x27;a..b&#x27; ·
+                  &#x27;.b&#x27; ·
+                  &#x27;uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu&#x27;
+                  · &#x27;a\\\\1&#x27; · &#x27;a\\\\256&#x27; · 255-byte wire name ·
+                  name exceeds wire limit
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_name_rollback@@LIBC</th>
+                <td>discard compression pointers from offset 16</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_name_skip@@LIBC</th>
+                <td>offset 12 · offset 24 · short pointer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:__ns_name_uncompress@@LIBC
+                </th>
+                <td>
+                  offset 12 · offset 24 · cycle · invalid offset · truncated label ·
+                  root presentation
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_name_unpack@@LIBC</th>
+                <td>
+                  offset 12 · offset 24 · cycle · invalid offset · truncated label
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_parserr@@LIBC</th>
+                <td>
+                  read question · compressed answer then end · out of range index · seek
+                  to second record, back to first and advance
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_put16@@LIBC</th>
+                <td>0 · 65535 · 52719</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_put32@@LIBC</th>
+                <td>0 · 4294967295 · 2309737967</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_samename@@LIBC</th>
+                <td>ex versus Ex. · x.y versus X.z. · versus . · a versus a.b</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__ns_skiprr@@LIBC</th>
+                <td>qd · qd truncated · an · an truncated</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -7120,6 +7589,24 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:dn_expand@@LIBC</th>
+                <td>
+                  offset 12 · offset 24 · cycle · invalid offset · truncated label ·
+                  root presentation
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:drand48@@LIBC</th>
+                <td>
+                  seed 0, four draws · seed 1, four draws · seed -1, four draws · seed
+                  1234567, four draws
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:duplocale@@LIBC</th>
                 <td>duplicate remains usable after original is freed</td>
                 <td>Passed</td>
@@ -7128,6 +7615,16 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:endmntent@@LIBC</th>
                 <td>invalid rows, two complete records and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:erand48@@LIBC</th>
+                <td>
+                  seed 0, four draws and final state · seed 1, four draws and final
+                  state · seed -1, four draws and final state · seed 1234567, four draws
+                  and final state
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -8280,8 +8777,24 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:jrand48@@LIBC</th>
+                <td>
+                  seed 0, four draws and final state · seed 1, four draws and final
+                  state · seed -1, four draws and final state · seed 1234567, four draws
+                  and final state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:labs@@LIBC</th>
                 <td>labs(-319) · labs(0) · labs(477)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:lcong48@@LIBC</th>
+                <td>custom multiplier and increment, reset to defaults</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -8343,6 +8856,15 @@
                 <th scope="row">i686-linux-android/libc.so:longjmp@@LIBC</th>
                 <td>
                   restore control and volatile state, map zero to one and retain 17
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:lrand48@@LIBC</th>
+                <td>
+                  seed 0, four draws · seed 1, four draws · seed -1, four draws · seed
+                  1234567, four draws
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -8553,8 +9075,27 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:mrand48@@LIBC</th>
+                <td>
+                  seed 0, four draws · seed 1, four draws · seed -1, four draws · seed
+                  1234567, four draws
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:newlocale@@LIBC</th>
                 <td>C locale and invalid name</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:nrand48@@LIBC</th>
+                <td>
+                  seed 0, four draws and final state · seed 1, four draws and final
+                  state · seed -1, four draws and final state · seed 1234567, four draws
+                  and final state
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -9269,6 +9810,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:seed48@@LIBC</th>
+                <td>return old state and replace all three words</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:setbuf@@LIBC</th>
                 <td>disable buffering and round trip</td>
                 <td>Passed</td>
@@ -9411,6 +9958,12 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:sprintf@@LIBC</th>
                 <td>&quot;%04d:%x&quot;, -37, 175u · &quot;%04d:%x&quot;, 8, 175u</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:srand48@@LIBC</th>
+                <td>reseed 0 · reseed 1 · reseed -1 · reseed 1234567</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -12553,6 +13106,33 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__dn_comp@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · pointer to earlier
+                  suffix
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:__dn_count_labels@@LIBC
+                </th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;one&#x27; · &#x27;a.b.&#x27; ·
+                  &#x27;*.ex.net&#x27;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__dn_skipname@@LIBC</th>
+                <td>offset 12 · offset 24 · short pointer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__errno@@LIBC</th>
                 <td>read and write the same error object</td>
                 <td>Passed</td>
@@ -13214,6 +13794,24 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:dn_expand@@LIBC</th>
+                <td>
+                  offset 12 · offset 24 · cycle · invalid offset · truncated label ·
+                  root presentation
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:drand48@@LIBC</th>
+                <td>
+                  seed 0, four draws · seed 1, four draws · seed -1, four draws · seed
+                  1234567, four draws
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:duplocale@@LIBC</th>
                 <td>duplicate remains usable after original is freed</td>
                 <td>Passed</td>
@@ -13222,6 +13820,16 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:endmntent@@LIBC</th>
                 <td>invalid rows, two complete records and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:erand48@@LIBC</th>
+                <td>
+                  seed 0, four draws and final state · seed 1, four draws and final
+                  state · seed -1, four draws and final state · seed 1234567, four draws
+                  and final state
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -14380,8 +14988,24 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:jrand48@@LIBC</th>
+                <td>
+                  seed 0, four draws and final state · seed 1, four draws and final
+                  state · seed -1, four draws and final state · seed 1234567, four draws
+                  and final state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:labs@@LIBC</th>
                 <td>labs(-319) · labs(0) · labs(477)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:lcong48@@LIBC</th>
+                <td>custom multiplier and increment, reset to defaults</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -14443,6 +15067,15 @@
                 <th scope="row">x86_64-linux-android/libc.so:longjmp@@LIBC</th>
                 <td>
                   restore control and volatile state, map zero to one and retain 17
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:lrand48@@LIBC</th>
+                <td>
+                  seed 0, four draws · seed 1, four draws · seed -1, four draws · seed
+                  1234567, four draws
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -14655,8 +15288,186 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:mrand48@@LIBC</th>
+                <td>
+                  seed 0, four draws · seed 1, four draws · seed -1, four draws · seed
+                  1234567, four draws
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:newlocale@@LIBC</th>
                 <td>C locale and invalid name</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:nrand48@@LIBC</th>
+                <td>
+                  seed 0, four draws and final state · seed 1, four draws and final
+                  state · seed -1, four draws and final state · seed 1234567, four draws
+                  and final state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_format_ttl@@LIBC</th>
+                <td>
+                  0 · 60 · 61 · 3600 · 86400 · 604800 · 788645 · no room for terminator
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_get16@@LIBC</th>
+                <td>0 · 65535 · 52719</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_get32@@LIBC</th>
+                <td>0 · 4294967295 · 2309737967</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_initparse@@LIBC</th>
+                <td>
+                  one question and one answer · truncated at 0 · truncated at 11 ·
+                  truncated at 12 · truncated at 23 · truncated at 24 · truncated at 39
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_makecanon@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.A.&#x27; · &#x27;ex&#x27; ·
+                  &#x27;a\\\\.&#x27; · insufficient space
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_msg_getflag@@LIBC</th>
+                <td>
+                  qr · opcode · aa · tc · rd · ra · rcode · multi-bit opcode and
+                  response code
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_name_compress@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · pointer to earlier
+                  suffix · reuse suffix with different case
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_name_ntol@@LIBC</th>
+                <td>case normalized wire name · short output</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_name_ntop@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · short output
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_name_pack@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · pointer to earlier
+                  suffix · failed pack leaves pointer table unchanged
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_name_pton@@LIBC</th>
+                <td>
+                  &#x27;&#x27; · &#x27;.&#x27; · &#x27;Ex.&#x27; · &#x27;www.Ex&#x27; ·
+                  &#x27;a\\\\.b&#x27; · &#x27;a\\\\000\\\\255&#x27; · &#x27;a..b&#x27; ·
+                  &#x27;.b&#x27; ·
+                  &#x27;uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu&#x27;
+                  · &#x27;a\\\\1&#x27; · &#x27;a\\\\256&#x27; · 255-byte wire name ·
+                  name exceeds wire limit
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_name_rollback@@LIBC</th>
+                <td>discard compression pointers from offset 16</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_name_skip@@LIBC</th>
+                <td>offset 12 · offset 24 · short pointer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:ns_name_uncompress@@LIBC
+                </th>
+                <td>
+                  offset 12 · offset 24 · cycle · invalid offset · truncated label ·
+                  root presentation
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_name_unpack@@LIBC</th>
+                <td>
+                  offset 12 · offset 24 · cycle · invalid offset · truncated label
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_parserr@@LIBC</th>
+                <td>
+                  read question · compressed answer then end · out of range index · seek
+                  to second record, back to first and advance
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_put16@@LIBC</th>
+                <td>0 · 65535 · 52719</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_put32@@LIBC</th>
+                <td>0 · 4294967295 · 2309737967</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_samename@@LIBC</th>
+                <td>ex versus Ex. · x.y versus X.z. · versus . · a versus a.b</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ns_skiprr@@LIBC</th>
+                <td>qd · qd truncated · an · an truncated</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -15373,6 +16184,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:seed48@@LIBC</th>
+                <td>return old state and replace all three words</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:setbuf@@LIBC</th>
                 <td>disable buffering and round trip</td>
                 <td>Passed</td>
@@ -15515,6 +16332,12 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:sprintf@@LIBC</th>
                 <td>&quot;%04d:%x&quot;, -37, 175u · &quot;%04d:%x&quot;, 8, 175u</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:srand48@@LIBC</th>
+                <td>reseed 0 · reseed 1 · reseed -1 · reseed 1234567</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -18646,7 +19469,11 @@
           <a href="/assets/android-ndk-posix.json" download
             >Download POSIX measurements</a
           >
-          · <a href="/assets/android-ndk-io.json" download>Download I/O measurements</a>
+          ·
+          <a href="/assets/android-ndk-io.json" download>Download I/O measurements</a> ·
+          <a href="/assets/android-ndk-records.json" download
+            >Download DNS and generator measurements</a
+          >
         </p>
         <details>
           <summary>Reproduce</summary>
@@ -18657,7 +19484,9 @@ python3 tests/benchmarks/coverage/android_ndk.py --extensions --moto
 npm run coverage:android-ndk -- --posix --moto
 python3 tests/benchmarks/coverage/android_ndk.py --posix --moto
 npm run coverage:android-ndk -- --io --moto
-python3 tests/benchmarks/coverage/android_ndk.py --io --moto</code></pre>
+python3 tests/benchmarks/coverage/android_ndk.py --io --moto
+npm run coverage:android-ndk -- --records --moto
+python3 tests/benchmarks/coverage/android_ndk.py --records --moto</code></pre>
         </details>
       </section>
     </main>

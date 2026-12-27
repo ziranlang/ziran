@@ -641,5 +641,46 @@ export function sceneItems() {
     beforeAttach,
     coordinates(child.getWorldPosition(outVector).toArray())
   ];
+  const subject = new THREE.Object3D(),
+    attached = new THREE.Group();
+  subject.name = "pivot";
+  subject.userData = { details: { radius: 4 } };
+  subject.layers.set(3);
+  subject.position.set(3, -5, 2);
+  subject.updateMatrixWorld();
+  attached.name = "child";
+  subject.add(attached);
+  const deep = subject.clone(),
+    shallow = subject.clone(false);
+  deep.userData.details.radius = 6;
+  result["Object3D.prototype.clone"] = [
+    deep !== subject,
+    deep.uuid !== subject.uuid,
+    deep.name,
+    deep.layers.mask,
+    deep.position.toArray(),
+    deep.matrixWorld.elements.slice(12, 15),
+    deep.getObjectByName("child") !== attached,
+    deep.getObjectByName("child")!.parent === deep,
+    subject.userData.details.radius,
+    shallow.children.length
+  ];
+  const destination = new THREE.Object3D(),
+    destId = destination.id;
+  result["Object3D.prototype.copy"] = [
+    destination.copy(subject) === destination,
+    destination.id === destId,
+    destination.getObjectByName("child")!.parent === destination,
+    destination.position !== subject.position,
+    destination.position.toArray()
+  ];
+  result["Object3D.instance.modelViewMatrix"] = [
+    subject.modelViewMatrix !== deep.modelViewMatrix,
+    subject.modelViewMatrix.elements.slice()
+  ];
+  result["Object3D.instance.normalMatrix"] = [
+    subject.normalMatrix !== deep.normalMatrix,
+    subject.normalMatrix.elements.slice()
+  ];
   return result;
 }

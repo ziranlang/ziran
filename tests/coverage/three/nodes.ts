@@ -587,5 +587,132 @@ export function nodes() {
     Math.round(child.scale.x * 1000),
     Math.round(child.rotation.x * 1000)
   ];
+  result["Line.instance.geometry"] = line.geometry === geo;
+  result["Line.instance.material"] = line.material === line.clone().material;
+  result["Line.instance.type"] = line.type;
+  result["Line.instance.isLine"] = line.isLine;
+  result["LineLoop.instance.type"] = loop.type;
+  result["LineLoop.instance.isLineLoop"] = loop.isLineLoop;
+  result["LineSegments.instance.type"] = pairs.type;
+  result["LineSegments.instance.isLineSegments"] = pairs.isLineSegments;
+  const distances = () => [
+    geo.getAttribute("lineDistance").getX(1),
+    geo.getAttribute("lineDistance").getX(2),
+    geo.getAttribute("lineDistance").getX(3)
+  ];
+  result["Line.prototype.computeLineDistances"] = [
+    line.computeLineDistances() === line,
+    distances()
+  ];
+  result["LineSegments.prototype.computeLineDistances"] = [
+    pairs.computeLineDistances() === pairs,
+    distances()
+  ];
+  result["Points.instance.geometry"] = points.geometry === geo;
+  result["Points.instance.material"] = points.material === dots.material;
+  result["Points.instance.type"] = points.type;
+  result["Points.instance.isPoints"] = points.isPoints;
+  const lineCopy = new THREE.Line(),
+    cloudCopy = new THREE.Points();
+  line.position.z = 2;
+  points.position.y = 3;
+  result["Line.prototype.copy"] = [
+    lineCopy.copy(line) === lineCopy,
+    lineCopy.geometry === geo,
+    lineCopy.material === line.material,
+    lineCopy.position.toArray()
+  ];
+  result["Points.prototype.copy"] = [
+    cloudCopy.copy(points) === cloudCopy,
+    cloudCopy.geometry === geo,
+    cloudCopy.material === points.material,
+    cloudCopy.position.toArray()
+  ];
+  result["Sprite.instance.type"] = sprite.type;
+  result["Sprite.instance.isSprite"] = sprite.isSprite;
+  result["Sprite.instance.center"] = copy.center.toArray();
+  result["Sprite.instance.count"] = sprite.count;
+  result["Sprite.instance.material"] = sprite.material === copy.material;
+  const spritePositions = sprite.geometry.getAttribute("position"),
+    spriteUv = sprite.geometry.getAttribute("uv");
+  result["Sprite.instance.geometry"] = [
+    sprite.geometry === copy.geometry,
+    sprite.geometry.index!.count,
+    spritePositions.count,
+    spritePositions.getX(0),
+    spritePositions.getY(2),
+    spriteUv.getX(1),
+    spriteUv.getY(3)
+  ];
+  const stamp = new THREE.Sprite();
+  result["Sprite.prototype.copy"] = [
+    stamp.copy(copy) === stamp,
+    stamp.center !== copy.center,
+    stamp.center.toArray(),
+    stamp.material === copy.material
+  ];
+  const surface = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(2, 0, -1),
+    new THREE.Vector3(4, 1, 3)
+  ]);
+  const jaw = new THREE.Float32BufferAttribute([3, 1, 2, 2, 5, 1], 3),
+    lift = new THREE.Float32BufferAttribute([4, 1, 3, 0, 2, 1], 3);
+  jaw.name = "jaw";
+  surface.morphAttributes.position = [jaw, lift];
+  const body = new THREE.Mesh(surface, mat),
+    strand = new THREE.Line(surface),
+    cloud = new THREE.Points(surface);
+  result["Mesh.instance.type"] = body.type;
+  result["Mesh.instance.count"] = body.count;
+  result["Mesh.instance.isMesh"] = body.isMesh;
+  result["Mesh.instance.geometry"] = body.geometry === surface;
+  result["Mesh.instance.material"] = body.material === mat;
+  result["Mesh.instance.morphTargetDictionary"] = body.morphTargetDictionary;
+  result["Mesh.instance.morphTargetInfluences"] = body.morphTargetInfluences!.slice();
+  result["Line.instance.morphTargetDictionary"] = strand.morphTargetDictionary;
+  result["Line.instance.morphTargetInfluences"] = strand.morphTargetInfluences!.slice();
+  result["Points.instance.morphTargetDictionary"] = cloud.morphTargetDictionary;
+  result["Points.instance.morphTargetInfluences"] =
+    cloud.morphTargetInfluences!.slice();
+  body.morphTargetInfluences![0] = 0.25;
+  body.morphTargetInfluences![1] = 0.5;
+  const outputVertex = new THREE.Vector3();
+  const wrote = body.getVertexPosition(1, outputVertex) === outputVertex;
+  const absolute = outputVertex.toArray();
+  surface.morphTargetsRelative = true;
+  result["Mesh.prototype.getVertexPosition"] = [
+    wrote,
+    absolute,
+    body.getVertexPosition(1, outputVertex).toArray(),
+    surface.getAttribute("position").getZ(1)
+  ];
+  const bodyCopy = new THREE.Mesh(geo, mat);
+  result["Mesh.prototype.copy"] = [
+    bodyCopy.copy(body) === bodyCopy,
+    bodyCopy.geometry === surface,
+    bodyCopy.material === mat,
+    bodyCopy.morphTargetInfluences !== body.morphTargetInfluences,
+    bodyCopy.morphTargetDictionary !== body.morphTargetDictionary,
+    bodyCopy.getVertexPosition(1, outputVertex).toArray()
+  ];
+  strand.morphTargetInfluences![0] = 1;
+  cloud.morphTargetInfluences![0] = 0.5;
+  lift.name = "lift";
+  surface.morphAttributes.position = [lift];
+  result["Mesh.prototype.updateMorphTargets"] = [
+    body.updateMorphTargets() === undefined,
+    body.morphTargetInfluences,
+    body.morphTargetDictionary
+  ];
+  result["Line.prototype.updateMorphTargets"] = [
+    strand.updateMorphTargets() === undefined,
+    strand.morphTargetInfluences,
+    strand.morphTargetDictionary
+  ];
+  result["Points.prototype.updateMorphTargets"] = [
+    cloud.updateMorphTargets() === undefined,
+    cloud.morphTargetInfluences,
+    cloud.morphTargetDictionary
+  ];
   return result;
 }

@@ -3,7 +3,9 @@
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <application android:allowBackup="false" android:extractNativeLibs="true" />
+    <application android:allowBackup="false" android:extractNativeLibs="true">
+        <activity android:name="probe.Launch" android:exported="false" />
+    </application>
     <instrumentation android:name=".Probe"
         android:targetPackage="org.ziranlang.kotlincontext.test" />
 </manifest>

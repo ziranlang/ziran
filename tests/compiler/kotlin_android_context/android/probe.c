@@ -5,21 +5,26 @@
 #include <time.h>
 
 void zx_private_storage_prepare(ZxRuntime *, void *);
+void zx_activity_results_prepare(ZxRuntime *, void *);
 void zx_pcm_prepare(ZxRuntime *, void *);
 void zx_gatt_prepare(ZxRuntime *, void *);
 void zx_broadcasts_prepare(ZxRuntime *, void *);
 
 JNIEXPORT void JNICALL Java_org_ziranlang_kotlincontext_test_Probe_runImage(
-    JNIEnv *env, jclass type, jobject application, jobject assets) {
+    JNIEnv *env, jclass type, jobject application, jobject assets, jobject window) {
   (void)type;
   AAssetManager *manager = AAssetManager_fromJava(env, assets);
-  AAsset *asset = AAssetManager_open(manager, "app.zx", AASSET_MODE_BUFFER);
+  AAsset *asset = AAssetManager_open(manager, window ? "activity.zx" : "app.zx",
+                                     AASSET_MODE_BUFFER);
   const unsigned char *bytes = asset ? AAsset_getBuffer(asset) : NULL;
   ZxRuntime runtime = {0};
   char error[512] = "Cannot read app.zx";
   if (bytes && zx_protected_load(&runtime, bytes, AAsset_getLength(asset), error,
                                  sizeof error)) {
-    ZxAndroidContext context = {env, application, NULL};
+    ZxAndroidContext context = {env, application, window};
+    if (window) {
+      zx_activity_results_prepare(&runtime, &context);
+    }
     zx_private_storage_prepare(&runtime, &context);
     zx_pcm_prepare(&runtime, &context);
     zx_gatt_prepare(&runtime, &context);

@@ -74,7 +74,29 @@ private fun runCase(failure: IllegalArgumentException?) {
     println("back after second")
 }
 
+private class Sensor(val increment: Int) {
+    suspend fun run(): Int {
+        return sample(2, { next(increment) }, { value -> next(value) })
+    }
+    private suspend fun next(v: Int): Int = suspendCoroutine { it.resume(v + increment) }
+    private suspend fun sample(times: Int, start: suspend () -> Int, move: suspend (Int) -> Int): Int {
+        suspend fun read(): Int = next(increment)
+        var sum = start()
+        val data = List(times) { read() }
+        repeat(times) { sum += move(data[it]) }
+        return sum
+    }
+}
+private fun sampleCase() {
+    val work: suspend () -> Int = { val sensor = Sensor(3); sensor.run() }
+    work.startCoroutine(object : Continuation<Int> {
+        override val context = EmptyCoroutineContext
+        override fun resumeWith(result: Result<Int>) { println(result.getOrThrow()) }
+    })
+}
+
 fun main() {
+    sampleCase()
     runCase(null)
     runCase(IllegalArgumentException("invalid destination"))
 }

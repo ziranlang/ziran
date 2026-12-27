@@ -18,7 +18,7 @@ first 7
 suspended
 back after first
 """
-EXPECTED = (PREFIX + b"""second 3
+EXPECTED = (b"24\n" + PREFIX + b"""second 3
 returned 4
 cleanup
 released

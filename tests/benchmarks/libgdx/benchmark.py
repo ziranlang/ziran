@@ -86,6 +86,12 @@ def collection_or_vector_sources(directory, probes, cases):
                    ('com.badlogic.gdx.math.Circle', 'geometry.c')]
     elif cases is suite.sorted_list_cases:
         imports = [(cases.PACKAGE + name, 'collections.c') for name in ('SortedIntList', 'SortedIntList.Node', 'Collections')]
+    elif cases is suite.set_cases:
+        names = ('Array', 'Collections', 'ObjectSet', 'IntSet', 'LongSet', 'ObjectSet.ObjectSetIterator',
+                 'IntSet.IntSetIterator', 'LongSet.LongSetIterator')
+        imports = [(cases.PACKAGE + name, 'collections.c') for name in names]
+        imports += [(cases.PACKAGE + name, 'arrays.c') for name in ('IntArray', 'LongArray')]
+        imports.append((suite.PACKAGE + 'GridPoint2', 'geometry.c'))
     elif cases is suite.array_iteration_cases:
         imports = [(cases.PACKAGE + name, 'collections.c') for name in ('Array', 'SnapshotArray', 'DelayedRemovalArray')]
         imports.append((suite.PACKAGE + 'MathUtils', 'math.c'))
@@ -190,6 +196,7 @@ WORKLOADS = {
     'vector4': ('4D vectors', suite.vector4_cases),
     'vectors': ('vector extensions', suite.vector_cases),
     'sorted-list': ('sorted integer lists', suite.sorted_list_cases),
+    'sets': ('ObjectSet, IntSet and LongSet', suite.set_cases),
     'array-iteration': ('SnapshotArray and DelayedRemovalArray', suite.array_iteration_cases),
     'ranking': ('sorting and ranked selection', suite.ranking_cases),
     'iterators': ('collection iterators', suite.iterator_cases),

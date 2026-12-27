@@ -75,6 +75,54 @@ public class Main {
         if (!(Values.equal(objects.toString("|"), "alpha|three|zero"))) {
             throw new RuntimeException("objects.toString(\"|\")");
         };
+        var labels = Library.ObjectSet();
+        if (!(Values.equal(labels.add("red"), true))) {
+            throw new RuntimeException("labels.add(\"red\")");
+        };
+        if (!(Values.equal(labels.add("red"), false))) {
+            throw new RuntimeException("labels.add(\"red\")");
+        };
+        if (!(Values.equal(labels.get("red"), "red"))) {
+            throw new RuntimeException("labels.get(\"red\")");
+        };
+        var labelCursor = labels.iterator();
+        if (!(Values.equal(labelCursor.hasNext(), true))) {
+            throw new RuntimeException("labelCursor.hasNext()");
+        };
+        if (!(Values.equal(labelCursor.next(), "red"))) {
+            throw new RuntimeException("labelCursor.next()");
+        };
+        labelCursor.remove();
+        if (!(Values.equal(labels.isEmpty(), true))) {
+            throw new RuntimeException("labels.isEmpty()");
+        };
+        var numbers = Library.IntSet();
+        if (!(Values.equal(numbers.add(2), true))) {
+            throw new RuntimeException("numbers.add(2)");
+        };
+        if (!(Values.equal(numbers.add(0), true))) {
+            throw new RuntimeException("numbers.add(0)");
+        };
+        if (!(Values.equal(numbers.first(), 0))) {
+            throw new RuntimeException("numbers.first()");
+        };
+        if (!(Values.equal(numbers.remove(2), true))) {
+            throw new RuntimeException("numbers.remove(2)");
+        };
+        if (!(Values.equal(numbers.size, 1))) {
+            throw new RuntimeException("numbers.size");
+        };
+        var longs = Library.LongSet();
+        if (!(Values.equal(longs.add(-7), true))) {
+            throw new RuntimeException("longs.add(-7)");
+        };
+        if (!(Values.equal(longs.contains(-7), true))) {
+            throw new RuntimeException("longs.contains(-7)");
+        };
+        if (!(Values.equal(longs.iterator().toArray().get(0), -7))) {
+            throw new RuntimeException(("longs.iterator().toArray().get"
+                + "(0)"));
+        };
         var snapshot = Library.SnapshotArray();
         snapshot.add("red", "blue");
         var saved = snapshot.begin();

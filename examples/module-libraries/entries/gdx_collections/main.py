@@ -37,6 +37,25 @@ objects.add("zero", "alpha")
 sorter = m.Sort()
 sorter.sort(objects)
 assert objects.toString("|") == "alpha|three|zero", "objects.toString(\"|\")"
+labels = m.ObjectSet()
+assert labels.add("red") == True, "labels.add(\"red\")"
+assert labels.add("red") == False, "labels.add(\"red\")"
+assert labels.get("red") == "red", "labels.get(\"red\")"
+labelCursor = labels.iterator()
+assert labelCursor.hasNext() == True, "labelCursor.hasNext()"
+assert labelCursor.next() == "red", "labelCursor.next()"
+labelCursor.remove()
+assert labels.isEmpty() == True, "labels.isEmpty()"
+numbers = m.IntSet()
+assert numbers.add(2) == True, "numbers.add(2)"
+assert numbers.add(0) == True, "numbers.add(0)"
+assert numbers.first() == 0, "numbers.first()"
+assert numbers.remove(2) == True, "numbers.remove(2)"
+assert numbers.size == 1, "numbers.size"
+longs = m.LongSet()
+assert longs.add(-7) == True, "longs.add(-7)"
+assert longs.contains(-7) == True, "longs.contains(-7)"
+assert longs.iterator().toArray().get(0) == -7, "longs.iterator().toArray().get(0)"
 snapshot = m.SnapshotArray()
 snapshot.add("red", "blue")
 saved = snapshot.begin()

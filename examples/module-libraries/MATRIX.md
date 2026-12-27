@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-291 example entries / 323 manifest library entries outside the Python compatibility inventory.
+292 example entries / 324 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -76,6 +76,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/gdx:contracts` | [gdx/contracts.c](../../modules/gdx/contracts.c) | P | P | P | P | P | P |
 | `ziran/gdx:collections` | [gdx/collections.c](../../modules/gdx/collections.c) | P | P | P | P | P | P |
 | `ziran/gdx:color` | [gdx/color.c](../../modules/gdx/color.c) | P | P | P | P | P | P |
+| `ziran/gdx:scene` | [gdx/scene.c](../../modules/gdx/scene.c) | P | P | P | P | P | P |
 | `ziran/gdx:records` | [gdx/records.c](../../modules/gdx/records.c) | P | P | P | P | P | P |
 | `ziran/gltf:gltf` | [gltf/gltf.ts](../../modules/gltf/gltf.ts) | P | P | P | P | P | P |
 | `ziran/gnumeric:document` | [gnumeric/document.c](../../modules/gnumeric/document.c) | P | P | P | P | P | P |
@@ -330,6 +331,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 291}; ts {'passed': 291}; js {'passed': 291}; lua {'passed': 291}; c99 {'passed': 291}; java {'passed': 291}.
+Per frontend: python {'passed': 292}; ts {'passed': 292}; js {'passed': 292}; lua {'passed': 292}; c99 {'passed': 292}; java {'passed': 292}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

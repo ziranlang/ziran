@@ -58,7 +58,7 @@ int main(void) {
     zxv_print(zx("FAIL gdx/game: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(world, "y"), 10)) {
+  if (!zx_equal(zx_get(world, "y"), 9.999999046325684)) {
     zxv_print(zx("FAIL gdx/game: assertion"));
     return 1;
   };
@@ -68,6 +68,70 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(zx_method(viewport, "getScreenWidth"), 200)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(zx_method(viewport, "getCamera"), "position"), "x"),
+                50)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  Value fill = zx_call(zx_import("ziran/gdx/game", "FillViewport"), 100, 50);
+  zx_method(fill, "update", 400, 400, zx_bool(1));
+  if (!zx_equal(zx_method(fill, "getScreenX"), -200)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(fill, "getRightGutterWidth"), -200)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  Value stretch = zx_call(zx_import("ziran/gdx/game", "StretchViewport"), 100, 50);
+  zx_method(stretch, "update", 400, 400, zx_bool(1));
+  if (!zx_equal(zx_method(stretch, "getScreenHeight"), 400)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  Value scaled = zx_call(zx_import("ziran/gdx/game", "ScalingViewport"),
+                         zx_method(stretch, "getScaling"), 100, 50);
+  zx_method(scaled, "update", 500, 300, zx_bool(1));
+  if (!zx_equal(zx_method(scaled, "getScreenWidth"), 500)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  Value extended =
+      zx_call(zx_import("ziran/gdx/game", "ExtendViewport"), 100, 50, 125, 80);
+  zx_method(extended, "update", 800, 200, zx_bool(1));
+  if (!zx_equal(zx_method(extended, "getWorldWidth"), 125)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(extended, "getLeftGutterWidth"), 150)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  Value screen = zx_call(zx_import("ziran/gdx/game", "ScreenViewport"));
+  zx_method(screen, "setUnitsPerPixel", 0.5);
+  zx_method(screen, "update", 600, 300, zx_bool(1));
+  if (!zx_equal(zx_method(screen, "getWorldHeight"), 150)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_get(zx_method(screen, "getPickRay", 300, 150), "direction"), "z"),
+          -1)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_method(zx_import("ziran/gdx/game", "ScissorStack"), "getViewport"),
+                 "width"),
+          600)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/game", "HdpiUtils"), "toLogicalY", 45),
+                45)) {
     zxv_print(zx("FAIL gdx/game: assertion"));
     return 1;
   };

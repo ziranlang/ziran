@@ -75,6 +75,7 @@ import writer_cases
 import control_cases
 import spawn_cases
 import table_cases
+import viewport_cases
 import scroll_cases
 import profile_cases
 import panel_cases
@@ -126,9 +127,10 @@ def jvm_command(jar, source, *, native, headless=False):
     directory = source.parent
     libraries = [str(jar)]
     sources = [source]
-    recorder = directory / 'fixture/ProfileTrace.java'
-    if recorder.is_file():
-        sources.append(recorder)
+    for recorder in ('ProfileTrace.java', 'ViewTrace.java'):
+        path = directory / 'fixture' / recorder
+        if path.is_file():
+            sources.append(path)
     if native or headless:
         sources.append(HERE / 'NativeReference.java')
     if headless:
@@ -270,7 +272,7 @@ def probe_blocks():
          matrix_cases, matrix4_cases, quaternion_cases),
         (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
-        (scroll_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
+        (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, spawn_cases, table_cases),
     )
 
@@ -584,6 +586,8 @@ def client_sources(directory, probes):
     spawn_java, spawn_ts = spawn_cases.imports(directory)
     imports += spawn_java
     imports += profile_cases.java_import(Path(directory))
+    view_java, view_ts = viewport_cases.imports(directory)
+    imports += view_java + ''.join(f'import {name};\n' for name in viewport_cases.GAME)
     imports += selection_cases.java_import(Path(directory))
     imports += heap_cases.java_import(Path(directory))
     imports += ''.join(f'import {name};\n' for name, _ in panel_cases.IMPORTS if name.split('.')[-1] in ['Image', 'SplitPane'])
@@ -662,7 +666,8 @@ def client_sources(directory, probes):
                       + f'import {{ BinaryHeap, Node as HeapNode }} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{ VertexAttributes }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Intersector }} from "{ROOT}/modules/gdx/geometry.c";\n'
-                      + spawn_ts
+                      + spawn_ts + view_ts
+                      + f'import {{ {", ".join(name.split(".")[-1] for name in viewport_cases.GAME)} }} from "{ROOT}/modules/gdx/game.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client

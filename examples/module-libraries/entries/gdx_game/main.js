@@ -39,7 +39,7 @@ export function main() {
   if (!(world.x == 25)) {
     throw new Error("world.x");
   }
-  if (!(world.y == 10)) {
+  if (!(world.y == 9.999999046325684)) {
     throw new Error("world.y");
   }
   viewport.update(200, 100, false);
@@ -48,6 +48,50 @@ export function main() {
   }
   if (!(viewport.getScreenWidth() == 200)) {
     throw new Error("viewport.getScreenWidth()");
+  }
+  if (!(viewport.getCamera().position.x == 50)) {
+    throw new Error("viewport.getCamera().position.x");
+  }
+  const fill = m.FillViewport(100, 50);
+  fill.update(400, 400, true);
+  if (!(fill.getScreenX() == -200)) {
+    throw new Error("fill.getScreenX()");
+  }
+  if (!(fill.getRightGutterWidth() == -200)) {
+    throw new Error("fill.getRightGutterWidth()");
+  }
+  const stretch = m.StretchViewport(100, 50);
+  stretch.update(400, 400, true);
+  if (!(stretch.getScreenHeight() == 400)) {
+    throw new Error("stretch.getScreenHeight()");
+  }
+  const scaled = m.ScalingViewport(stretch.getScaling(), 100, 50);
+  scaled.update(500, 300, true);
+  if (!(scaled.getScreenWidth() == 500)) {
+    throw new Error("scaled.getScreenWidth()");
+  }
+  const extended = m.ExtendViewport(100, 50, 125, 80);
+  extended.update(800, 200, true);
+  if (!(extended.getWorldWidth() == 125)) {
+    throw new Error("extended.getWorldWidth()");
+  }
+  if (!(extended.getLeftGutterWidth() == 150)) {
+    throw new Error("extended.getLeftGutterWidth()");
+  }
+  const screen = m.ScreenViewport();
+  screen.setUnitsPerPixel(0.5);
+  screen.update(600, 300, true);
+  if (!(screen.getWorldHeight() == 150)) {
+    throw new Error("screen.getWorldHeight()");
+  }
+  if (!(screen.getPickRay(300, 150).direction.z == -1)) {
+    throw new Error("screen.getPickRay(300, 150).direction.z");
+  }
+  if (!(m.ScissorStack.getViewport().width == 600)) {
+    throw new Error("m.ScissorStack.getViewport().width");
+  }
+  if (!(m.HdpiUtils.toLogicalY(45) == 45)) {
+    throw new Error("m.HdpiUtils.toLogicalY(45)");
   }
   print("PASS gdx/game -> modules/gdx/game.c");
 }

@@ -18,8 +18,30 @@ assert projected.x == 100, "projected.x"
 assert projected.y == 140, "projected.y"
 world = viewport.unproject(_record("x", 100, "y", 260))
 assert world.x == 25, "world.x"
-assert world.y == 10, "world.y"
+assert world.y == 9.999999046325684, "world.y"
 viewport.update(200, 100, False)
 assert viewport.getScreenY() == 0, "viewport.getScreenY()"
 assert viewport.getScreenWidth() == 200, "viewport.getScreenWidth()"
+assert viewport.getCamera().position.x == 50, "viewport.getCamera().position.x"
+fill = m.FillViewport(100, 50)
+fill.update(400, 400, True)
+assert fill.getScreenX() == -200, "fill.getScreenX()"
+assert fill.getRightGutterWidth() == -200, "fill.getRightGutterWidth()"
+stretch = m.StretchViewport(100, 50)
+stretch.update(400, 400, True)
+assert stretch.getScreenHeight() == 400, "stretch.getScreenHeight()"
+scaled = m.ScalingViewport(stretch.getScaling(), 100, 50)
+scaled.update(500, 300, True)
+assert scaled.getScreenWidth() == 500, "scaled.getScreenWidth()"
+extended = m.ExtendViewport(100, 50, 125, 80)
+extended.update(800, 200, True)
+assert extended.getWorldWidth() == 125, "extended.getWorldWidth()"
+assert extended.getLeftGutterWidth() == 150, "extended.getLeftGutterWidth()"
+screen = m.ScreenViewport()
+screen.setUnitsPerPixel(0.5)
+screen.update(600, 300, True)
+assert screen.getWorldHeight() == 150, "screen.getWorldHeight()"
+assert screen.getPickRay(300, 150).direction.z == -1, "screen.getPickRay(300, 150).direction.z"
+assert m.ScissorStack.getViewport().width == 600, "m.ScissorStack.getViewport().width"
+assert m.HdpiUtils.toLogicalY(45) == 45, "m.HdpiUtils.toLogicalY(45)"
 print("PASS gdx/game -> modules/gdx/game.c")

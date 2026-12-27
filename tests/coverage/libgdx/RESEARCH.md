@@ -825,8 +825,19 @@ probes inspect draw inputs without allocating a GPU mesh or issuing a draw.
 The camera probes compare both projection types with the JVM using the
 pinned desktop natives for matrix inversion. They inspect transformed axes,
 viewport coordinates, matrix elements and frustum planes before and after
-`update(false)` and `update()`. Projection uses explicit viewport bounds.
-Screen-dependent overloads that need a graphics backend remain uncovered.
+`update(false)` and `update()`. `viewport_cases.py` also exercises full-screen overloads,
+viewport bounds, both coordinate origins, reusable picking rays, gutters and
+transformed clipping rectangles. The 1.14.2 `Viewport`, `ScalingViewport`,
+`ExtendViewport`, `ScreenViewport`, `ScissorStack` and `HdpiUtils` sources
+define rounding, extension limits, intersection rules and GL call order.
+
+The JDK fixture uses a 640 by 360 headless graphics service with a 1280 by
+540 back buffer. The ZX host receives those dimensions through its frame API.
+The same GL commands and arguments must reach each recording endpoint. No pixels
+are rendered. A concrete Java subclass with no overrides exercises the abstract
+base viewport. TypeScript constructs the bound base directly. The standalone
+100 by 50 fit example unprojects (100, 260) to (25, 9.999999046325684) on the
+pinned JVM, including its single-precision rounding.
 
 ## Paths, controls and data exchange
 

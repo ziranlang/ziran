@@ -1,14 +1,53 @@
 # LÖVE 11.5 and ZX on Omega and the Moto e6 play, 27 December 2026
 
-The sixth round gave ZX **71 wins in 72 comparisons**. Contact detection on Linux took 1.10% longer than stock and split the four pairs. Native Windows remains unmeasured.
+ZX won **72 of 72 workload comparisons** in the latest measurements for each platform. Linux includes a newer physics change. Android and Wine were measured in round six. Native Windows remains unmeasured.
 
 | Target | Wins | Geometric mean stock / ZX | Without numeric loop |
 | --- | ---: | ---: | ---: |
-| [Linux](#sixth-round-on-linux) | 23/24 | 3.181× | 2.787× |
+| [Linux](#seventh-round-on-linux) | 24/24 | 3.278× | 2.875× |
 | [Android](#sixth-round-on-android) | 24/24 | 4.912× | 3.771× |
 | [Win64 under Wine](#sixth-round-under-wine) | 24/24 | 4.105× | 3.426× |
 
+## Seventh round on Linux
+
+[Stationary collision bounds](https://git.waozi.xyz/ziran/love/commit/858bc45cbf3e68e632dd027a9f03b466a3fe7642) let an unchanged world keep its sorted fixture bounds while checking collisions and running filters and callbacks each tick. Removing an unrelated body now preserves the order of surviving contacts. The new regression game and 288 physics, dynamics and joint cases passed locally.
+
+ZX won all 24 workloads in each of three consecutive runs and 287 of 288 individual workload pairs. Contact detection had been 1.10% slower than stock in [round six](#sixth-round-on-linux). Now it took **3.02% less time** and won all 12 pairs. The separate ZX and stock medians for that workload were 0.217780 and 0.221465 ms in [A](love-linux-7a.json), 0.207490 and 0.217905 ms in [B](love-linux-7b.json), and 0.217641 and 0.224660 ms in [C](love-linux-7c.json).
+
+All 2,726 inputs matched within and across the three runs ([A](love-linux-7a-inputs.json), [B](love-linux-7b-inputs.json), [C](love-linux-7c-inputs.json)). The compiler, game, players and ZX image hashes in the reports matched. All 2,880 samples passed. The table pools 60 timed samples per runtime and workload, reports medians in milliseconds, and compares them with round six. Each pair compares medians of five. Shared host load and compiler changes between rounds limit attribution.
+
+Nineteen ZX medians fell and five rose. Image copying had the largest increase at +5.89%, with stock up 17.36%. All ZX times were lower than on [26 December](../omega-20261226/love-linux.json). Compared with [16 December](../../../../site/assets/love-benchmarks-linux.json), ZX still took longer for LZ4 (+60.72%), rigid bodies (+57.37%), the numeric loop (+50.00%) and contact detection (+3.71%). Those four all beat stock in the new runs. The [Linux history](#linux) explains the earlier change in loop execution.
+
+| Workload | Prior ZX | ZX | Stock | Stock / ZX | Pairs won | ZX change | Stock change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Numeric loop | 0.001175 | 0.001140 | 0.076710 | 67.290× | 12/12 | -2.98% | -1.85% |
+| Entity updates | 0.049000 | 0.050530 | 0.057425 | 1.136× | 11/12 | +3.12% | +1.35% |
+| Draw order | 0.145525 | 0.142190 | 0.637919 | 4.486× | 12/12 | -2.29% | +1.02% |
+| Dialogue assembly | 0.015710 | 0.016130 | 0.023935 | 1.484× | 12/12 | +2.67% | -0.83% |
+| Camera transform | 0.030840 | 0.028700 | 0.183745 | 6.402× | 12/12 | -6.94% | -0.15% |
+| Path sampling | 0.048590 | 0.045970 | 0.199645 | 4.343× | 12/12 | -5.39% | -0.94% |
+| Rigid bodies | 0.497269 | 0.475110 | 0.755050 | 1.589× | 12/12 | -4.46% | -0.72% |
+| Contact detection | 0.229749 | 0.214690 | 0.221385 | 1.031× | 12/12 | -6.55% | -2.58% |
+| Event dispatch | 0.174739 | 0.164280 | 0.249085 | 1.516× | 12/12 | -5.99% | -2.43% |
+| SHA-256 | 0.434129 | 0.413980 | 2.658075 | 6.421× | 12/12 | -4.64% | -1.57% |
+| Base64 | 0.487439 | 0.458026 | 1.324380 | 2.891× | 12/12 | -6.03% | -1.38% |
+| zlib compression | 0.346989 | 0.331525 | 1.190375 | 3.591× | 12/12 | -4.46% | -3.06% |
+| lz4 compression | 0.039925 | 0.039215 | 0.063320 | 1.615× | 12/12 | -1.78% | -1.30% |
+| Packet encoding | 0.058165 | 0.054760 | 0.215745 | 3.940× | 12/12 | -5.85% | -1.98% |
+| Save and reload | 0.192774 | 0.177951 | 9.994835 | 56.166× | 12/12 | -7.69% | -1.53% |
+| PCM samples | 0.006325 | 0.006090 | 0.014025 | 2.303× | 12/12 | -3.72% | +1.59% |
+| Pixel shading | 0.057470 | 0.055815 | 0.221460 | 3.968× | 12/12 | -2.88% | +2.30% |
+| Image copying | 0.171034 | 0.181105 | 0.231480 | 1.278× | 12/12 | +5.89% | +17.36% |
+| PNG round trip | 0.064030 | 0.061285 | 0.246705 | 4.026× | 12/12 | -4.29% | -1.64% |
+| Pixel callbacks | 0.024940 | 0.024660 | 0.065730 | 2.665× | 12/12 | -1.12% | -1.06% |
+| Tiled geometry | 0.251754 | 0.256215 | 0.483105 | 1.886× | 12/12 | +1.77% | -8.82% |
+| Sprite draws | 0.326409 | 0.319950 | 0.607910 | 1.900× | 12/12 | -1.98% | +4.11% |
+| Sprite batch | 0.240859 | 0.222215 | 0.631965 | 2.844× | 12/12 | -7.74% | +2.12% |
+| Scrolling scene | 1.412463 | 1.444772 | 3.209530 | 2.221× | 12/12 | +2.29% | +2.97% |
+
 ## Sixth round
+
+ZX won 71 of 72 comparisons in this round.
 
 The runs used the same game, [LÖVE module](https://git.waozi.xyz/ziran/love/commit/11b368ac103d6b2cc45aa03a634acb76186afe3e), [Lua module](https://git.waozi.xyz/ziran/lua/commit/f97c0f603b2fc952716cf8784ff0b068faa0f057) and [ZX runtime](https://git.waozi.xyz/ziran/zx-runtime/commit/4bcbe4f9fec56f3d90877255fd2b67104da98415). The runtime can share a matching byte string after verifying both parts of a join in full. The scrolling game still checks all frame bytes. Other SDK changes and load on Omega limit attribution.
 

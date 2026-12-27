@@ -105,6 +105,19 @@ CASES = {
     "settings": ("SettingSection", ["internal enum class SettingSection("], [
         ('SettingSection.HEART.matches("Devices pulse")', "true"),
         ('SettingSection.HEART.matches("devices sunrise")', "false"),
+        ('SettingSection.entries.all { it.matches("  ") }', "true"),
+        ('SettingSection.entries.filter { it.matches("light HUE") }.map { it.name }.joinToString()', "HUE"),
+        *((f'SettingSection.entries.filter {{ it.matches("{query}") }}.map {{ it.name }}.joinToString()',
+           "FILES, BACKUPS") for query in ("diary restore", "Sleep log backup", "sleep log backups")),
+        ('SettingSection.AUTO.matches("automatic lights")', "false"),
+    ]),
+    "sound_presets": ("SettingSection", ["internal val soundPresets ="], [
+        ('soundPresets.map { it.first }.joinToString()', "Drizzle, Coast, Storm"),
+        ('soundPresets.all { it.second.audible }', "true"),
+        ('NatureMix(0f, 0f, 0f).audible', "false"),
+        ('soundPresets[0].second.rain == .55f', "true"),
+        ('soundPresets[1].second.surf == .8f', "true"),
+        ('soundPresets[2].second.wind == .65f', "true"),
     ]),
 }
 
@@ -129,7 +142,11 @@ def declarations(directory, name):
     lines = (directory / f"{stem}.kt").read_text().splitlines()
     if "package xyz.waozi.sleep" not in lines:
         raise ValueError(f"unexpected package in {stem}.kt")
-    return [declaration(lines, anchor) for anchor in anchors]
+    body = [declaration(lines, anchor) for anchor in anchors]
+    if name == "sound_presets":
+        mix = (directory / "NatureMix.kt").read_text().splitlines()
+        body.insert(0, declaration(mix, "internal data class NatureMix("))
+    return body
 
 
 def run_jvm(source, scratch, output):

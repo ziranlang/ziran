@@ -10,14 +10,233 @@ import {
   readState,
   writeState
 } from "ziran/ui/composition";
+import { layers, week, nights, weekdays } from "./Box.kt";
+import { privacy, monitorItem } from "./Surfaces.kt";
+import { destination } from "./Field.kt";
+import { actions } from "./Buttons.kt";
+import { monitorChoices } from "./Flow.kt";
 import { goalDialog } from "./Dialog.kt";
-import { cards } from "./Columns.kt";
+import { cards, sensorColumn } from "./Columns.kt";
 import { savedFields } from "./Saved.kt";
 import { displayed } from "./Content.kt";
 import { scaffoldRows } from "./Rows.kt";
 import { screen } from "./State.kt";
 
 export function main() {
+  {
+    const events: number[] = [];
+    const root = createComposition(
+      (scope: any) =>
+        privacy(scope, (n: number) => {
+          events.push(n);
+        }),
+      () => {}
+    );
+    const surface = composeView(root)();
+    if (events.join() !== "9,10" || !surface.props.style.includes("height:100%")) {
+      throw new Error("Material surface");
+    }
+    const items = surface.children[0].children[0];
+    if (!items[0].props.style.includes("rgba(23,31,57,1)")) {
+      throw new Error("Card color");
+    }
+    items[1].props.onClick();
+    if (events.join() !== "9,10,11") {
+      throw new Error("Material action");
+    }
+    disposeComposition(root);
+    let selected = 0;
+    const list = createComposition(
+      (scope: any) =>
+        monitorItem(scope, () => {
+          selected++;
+        }),
+      () => {}
+    );
+    const row = composeView(list)();
+    row.children[1].children[0].props.onClick();
+    if (selected !== 1 || row.children[0].children.length !== 2) {
+      throw new Error("List item action");
+    }
+    disposeComposition(list);
+  }
+  {
+    const events: number[] = [];
+    const instance = createComposition(
+      (scope: any) =>
+        layers(scope, (i: number) => {
+          events.push(i);
+        }),
+      () => {}
+    );
+    const node = composeView(instance)();
+    if (events.join() !== "1,2" || node.children.length !== 2) {
+      throw new Error("Box children");
+    }
+    disposeComposition(instance);
+    const values: number[] = [];
+    const chart = createComposition(
+      (scope: any) =>
+        week(scope, [3, 8, 5, 4, 8, 2, 1], (n: number) => {
+          values.push(n);
+        }),
+      () => {}
+    );
+    const row = composeView(chart)();
+    if (values.join() !== "3,108,205,304,408,502,601" || row.children[0].length !== 7) {
+      throw new Error("Week chart " + values.join());
+    }
+    disposeComposition(chart);
+    const order = mutableState([3, 5, 8]);
+    let made = 0;
+    const tokens: number[] = [];
+    const list = createComposition(
+      (scope: any) =>
+        nights(
+          scope,
+          readState(scope, order),
+          () => ++made,
+          (n: number) => {
+            tokens.push(n);
+          }
+        ),
+      () => {}
+    );
+    const render = composeView(list);
+    render();
+    writeState(order, [8, 3, 7]);
+    render();
+    if (tokens.join() !== "1,2,3,3,1,4") {
+      throw new Error("Keyed nights " + tokens.join());
+    }
+    disposeComposition(list);
+    const days: number[] = [];
+    const picker = createComposition(
+      (scope: any) =>
+        weekdays(scope, (i: number) => {
+          days.push(i);
+        }),
+      () => {}
+    );
+    composeView(picker)();
+    if (days.join() !== "0,1,2,3,4,5,6") {
+      throw new Error("Weekday buttons");
+    }
+    disposeComposition(picker);
+  }
+  {
+    const clicks: number[] = [];
+    const active = mutableState(false);
+    const buttons = createComposition(
+      (scope: any) =>
+        actions(scope, readState(scope, active), (i: number) => {
+          clicks.push(i);
+        }),
+      () => {}
+    );
+    const view = composeView(buttons);
+    const off = view();
+    if (
+      clicks.join() !== "1,2,3,4" ||
+      !off[0].props.disabled ||
+      off[0].props.onClick !== undefined
+    ) {
+      throw new Error("Button content or disabled action");
+    }
+    if (
+      !off[1].props.style.includes("background:rgba(197,186,255,1)") ||
+      !off[1].props.style.includes("border-radius:16px;padding:4px")
+    ) {
+      throw new Error("Button colors or geometry");
+    }
+    writeState(active, true);
+    const on = view();
+    clicks.length = 0;
+    for (const item of on) {
+      item.props.onClick();
+    }
+    if (clicks.join() !== "10,20,30,40") {
+      throw new Error("Button click order");
+    }
+    disposeComposition(buttons);
+  }
+  {
+    const choices: number[] = [];
+    const controls = createComposition(
+      (scope: any) =>
+        monitorChoices(scope, [5, 15, 30], (n: number) => {
+          choices.push(n);
+        }),
+      () => {}
+    );
+    const flows = composeView(controls)();
+    if (
+      flows.length !== 2 ||
+      choices.join() !== "5,15,30,17" ||
+      !flows[0].props.style.includes("width:100%") ||
+      !flows[1].props.style.includes("justify-content:space-between")
+    ) {
+      throw new Error("Monitor controls and alarm choices");
+    }
+    disposeComposition(controls);
+  }
+  {
+    const readings: number[] = [];
+    const sensor = createComposition(
+      (scope: any) =>
+        sensorColumn(scope, (n: number) => {
+          readings.push(n);
+        }),
+      () => {}
+    );
+    composeView(sensor)();
+    if (readings.join() !== "42") {
+      throw new Error("Fully qualified sensor Column");
+    }
+    disposeComposition(sensor);
+  }
+  {
+    const draft = mutableState("");
+    const show = mutableState(false);
+    const webhook = mutableState(true);
+    const form = createComposition(
+      (scope: any) =>
+        destination(
+          scope,
+          readState(scope, draft),
+          readState(scope, webhook),
+          readState(scope, show),
+          (value: string) => {
+            writeState(draft, value);
+          },
+          () => {
+            writeState(show, true);
+          }
+        ),
+      () => {}
+    );
+    const renderForm = composeView(form);
+    const hidden = renderForm().children[1];
+    const input = hidden.children[0].children[0];
+    if (input.props.type !== "password" || hidden.children.length !== 2) {
+      throw new Error("Hidden destination");
+    }
+    input.props.onInput("entry");
+    hidden.children[1].props.onClick();
+    const visible = renderForm().children[1].children[0].children[0];
+    if (
+      visible.props.type !== "text" ||
+      visible.props.value !== "entry" ||
+      visible.props.id !== input.props.id
+    ) {
+      throw new Error("Revealed destination lost edit or identity");
+    }
+    writeState(webhook, false);
+    if (renderForm().children[1].children.length !== 1) {
+      throw new Error("Unexpected trailing action");
+    }
+    disposeComposition(form);
+  }
   const slots: number[] = [];
   const prompt = createComposition(
     (scope: any) =>
@@ -209,16 +428,16 @@ export function main() {
       mountedRows: () => visible
     })
   );
-  const layers = composeView(alarms)().children[0];
+  const scaffoldLayers = composeView(alarms)().children[0];
   if (
-    layers.length !== 3 ||
-    layers[1].children[0] !== "bar" ||
-    layers[2].children[0] !== -1 ||
+    scaffoldLayers.length !== 3 ||
+    scaffoldLayers[1].children[0] !== "bar" ||
+    scaffoldLayers[2].children[0] !== -1 ||
     drawn.join() !== "-1"
   ) {
     throw new Error("scaffold slots");
   }
-  const mount = layers[0].children[0];
+  const mount = scaffoldLayers[0].children[0];
   const windowRows = mount();
   if (
     value(windowRows, 0) !== 1 ||

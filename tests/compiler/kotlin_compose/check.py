@@ -69,10 +69,24 @@ with tempfile.TemporaryDirectory() as directory:
         ('fun outside() = rememberSaveable { mutableIntStateOf(1) }',
          'rememberSaveable outside composition'),
         ('fun outside() = LazyColumn {}', 'composable call outside composition: LazyColumn'),
+        ('fun outside() = OutlinedTextField("", {})', 'composable call outside composition: OutlinedTextField'),
+        ('@Composable fun incomplete() = OutlinedTextField("")', 'OutlinedTextField requires value and onValueChange'),
+        ('@Composable fun change() = OutlinedTextField("", { remember { 1 } })', 'remember outside composition'),
+        ('fun outside() = FlowRow {}', 'layout outside composition'),
+        ('@Composable fun missing() = FlowRow()', 'missing layout content'),
+        ('@Composable fun duplicate() = FlowRow(content = {}) {}', 'duplicate layout content'),
+        ('fun outside() = Button({}) {}', 'composable call outside composition: Button'),
+        ('@Composable fun noAction() = TextButton(content = {})', 'button requires onClick'),
+        ('@Composable fun missing() = OutlinedButton({})', 'missing layout content'),
+        ('@Composable fun event() = FilledTonalButton({ remember { 1 } }) {}', 'remember outside composition'),
+        ('fun outside() = Box {}', 'layout outside composition'),
+        ('fun outside() = key(1) {}', 'key outside composition'),
+        ('@Composable fun missing() = Box()', 'missing layout content'),
+        ('@Composable fun duplicate() = Box(content = {}) {}', 'duplicate layout content'),
         ('fun outside() = Column {}', 'layout outside composition'),
         ('@Composable fun missing() = Row()', 'missing layout content'),
         ('@Composable fun duplicate() = Column(content = {}) {}', 'duplicate layout content'),
     ]:
         invalid.write_text(layout + source + '\n')
         run(COMPILER, 'check', invalid, diagnostic=message)
-    print('Kotlin composition passed on ZX and rejected twenty-two invalid inputs')
+    print('Kotlin composition passed on ZX and rejected thirty-six invalid inputs')

@@ -10,9 +10,11 @@ import ndk_behavior as behavior
 import ndk_channel_cases
 from ndk_children import observe
 import ndk_io
+import ndk_checked_failures as checked
+import ndk_poll_cases
 import ndk_targets as targets
 
-SUITES = (ndk_channel_cases,)
+SUITES = (ndk_channel_cases, ndk_poll_cases)
 
 
 def main():
@@ -27,6 +29,9 @@ def main():
         work.mkdir()
         source = root / 'calls.c'
         source.write_text(ndk_io.program(SUITES))
+        invalid = root / 'invalid.c'
+        calls = list(ndk_poll_cases.invalid_calls())
+        invalid.write_text(checked.program(calls, declarations=(ndk_poll_cases,)))
         for abi in (*targets.HOST, targets.ARM):
             behavior.reference_inputs(tools, None, abi)
             missing = {f'{abi}/libc.so:{s}' for s in targets.exported_names(abi, checks)} - entries
@@ -43,6 +48,8 @@ def main():
             if failures or any(work.iterdir()):
                 raise ValueError(f'{abi} failed checks {failures} or left files in the working directory')
             print(abi, len(checks), 'exports,', sum(map(len, checks.values())), 'checks', flush=True)
+            binary = targets.build(tools, abi, invalid, {'__poll_chk', '__ppoll_chk', '__ppoll64_chk'})
+            checked.verify(abi, [binary], work, calls)
 
 
 if __name__ == '__main__':

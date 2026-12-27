@@ -8,7 +8,7 @@ export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=2 -Xmx768m'
 python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/executable-probes.json"
 python3 -B tests/benchmarks/libgdx/benchmark.py --replay --output "$TMPDIR/replay.json"
 for scope in particle-spawn geometry polygon gl gl-profile color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances paths requests processors base64 json-output controls panels selection sprites quadtree binary-heap vertex-layouts intersections ray-queries clipping json-values records scene listeners actions layout tables scroll viewports runtime-types math-types decals textures regions tiled-images polygon-sprites nine-patch drawables shaders shader-inputs glyph-runs bitmap-fonts texture-atlas mesh-data mesh-builder assets lighting particles widgets contracts \
-    math-utils math-extensions distribution bits vectors vector4 rectangle queue pools point-sets iterators array-map pooled-list ordered sets array-iteration ranking sorted-list unicode \
+    math-utils math-extensions distribution bits vectors vector4 rectangle queue pools collection-types point-sets iterators array-map pooled-list ordered sets array-iteration ranking sorted-list unicode \
     collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
 do
     python3 -B tests/benchmarks/libgdx/benchmark.py "--$scope" --output "$TMPDIR/$scope.json" || exit 1

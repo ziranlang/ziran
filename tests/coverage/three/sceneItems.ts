@@ -214,6 +214,85 @@ export function sceneItems() {
   ];
 
   const scene = new THREE.Scene();
+  const stage = new THREE.Scene();
+  stage.add(new THREE.Group());
+  stage.background = new THREE.Color(0x336699);
+  stage.environment = new THREE.Texture({ width: 4, height: 2 });
+  stage.environment.offset.set(0.25, 0.5);
+  stage.fog = new THREE.Fog(0xabc123, 2, 9);
+  stage.overrideMaterial = new THREE.MeshBasicMaterial({ opacity: 0.75 });
+  stage.backgroundBlurriness = 0.625;
+  stage.backgroundIntensity = 2.5;
+  stage.environmentIntensity = 0.125;
+  stage.backgroundRotation.set(1, -2, 3, "ZYX");
+  stage.environmentRotation.set(-1, 4, 2, "YXZ");
+  const duplicate: any = stage.clone();
+  duplicate.background.setHex(0x112233);
+  duplicate.environment.offset.x = 1;
+  duplicate.fog.far = 24;
+  duplicate.overrideMaterial.opacity = 0.25;
+  duplicate.backgroundRotation.x = 7;
+  duplicate.environmentRotation.y = 9;
+  result["Scene.instance.background"] = [
+    scene.background === null,
+    stage.background.getHex(),
+    duplicate.background.getHex()
+  ];
+  result["Scene.instance.environment"] = [
+    scene.environment === null,
+    stage.environment !== duplicate.environment,
+    stage.environment.source === duplicate.environment.source,
+    stage.environment.offset.toArray(),
+    duplicate.environment.offset.toArray()
+  ];
+  result["Scene.instance.fog"] = [
+    scene.fog === null,
+    stage.fog.far,
+    duplicate.fog.toJSON()
+  ];
+  result["Scene.instance.overrideMaterial"] = [
+    scene.overrideMaterial === null,
+    stage.overrideMaterial.opacity,
+    duplicate.overrideMaterial.opacity,
+    duplicate.overrideMaterial.type
+  ];
+  result["Scene.instance.backgroundBlurriness"] = [
+    scene.backgroundBlurriness,
+    duplicate.backgroundBlurriness
+  ];
+  result["Scene.instance.backgroundIntensity"] = [
+    scene.backgroundIntensity,
+    duplicate.backgroundIntensity
+  ];
+  result["Scene.instance.environmentIntensity"] = [
+    scene.environmentIntensity,
+    duplicate.environmentIntensity
+  ];
+  result["Scene.instance.backgroundRotation"] = [
+    scene.backgroundRotation.toArray(),
+    stage.backgroundRotation.toArray(),
+    duplicate.backgroundRotation.toArray()
+  ];
+  result["Scene.instance.environmentRotation"] = [
+    scene.environmentRotation.toArray(),
+    stage.environmentRotation.toArray(),
+    duplicate.environmentRotation.toArray()
+  ];
+  const shallowScene = new THREE.Scene();
+  const angles = shallowScene.environmentRotation;
+  const copied = shallowScene.copy(stage, false) === shallowScene;
+  const savedFog = shallowScene.fog;
+  shallowScene.copy(scene);
+  result["Scene.prototype.copy"] = [
+    copied,
+    shallowScene.children.length,
+    duplicate.children[0].parent === duplicate,
+    duplicate.children[0] !== stage.children[0],
+    savedFog === shallowScene.fog,
+    angles === shallowScene.environmentRotation,
+    angles.toArray(),
+    shallowScene.backgroundIntensity
+  ];
   scene.add(source, root);
   result["Group.instance.type"] = source.type;
   result["Scene.instance.type"] = scene.type;

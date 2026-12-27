@@ -3,6 +3,7 @@ import re
 import contracts_cases as contracts
 import records_cases as records
 import decal_cases as decals
+import region_cases as regions
 
 REFLECT = 'com.badlogic.gdx.utils.reflect.ClassReflection'
 CLASS = 'java.lang.Class'
@@ -11,8 +12,8 @@ LAYER, TILED, _, _, _, OBJECT, _, _, GROUP = contracts.MAP_CLASSES
 MAPS = (OBJECT, *contracts.OBJECT_CLASSES, LAYER, GROUP, TILED)
 IMPORTS = [(name.replace('$', '.'), 'contracts.c') for name in [REFLECT, *ENUMS, *MAPS]]
 RECORDS = records.inventory()['fields']
-ALIASES = (*RECORDS, decals.OWNER, decals.MAT)
-IMPORTS += [(owner, 'contracts.c') for owner in (decals.OWNER, decals.MAT)]
+ALIASES = (*RECORDS, decals.OWNER, decals.MAT, regions.REGION, regions.SPRITE)
+IMPORTS += [(owner, 'contracts.c') for owner in (decals.OWNER, decals.MAT, regions.REGION, regions.SPRITE)]
 IMPORTS += [(name.replace('$','.'), 'records.c') for name in RECORDS]
 IMPORTS.append(('com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable','records.c'))
 TYPE = '@type'
@@ -53,7 +54,7 @@ def reflection():
     for owner in ALIASES:
         name = short(owner)
         yield f'newInstance({CLASS})',f'try {{ var a=ClassReflection.newInstance({name}.class); return ClassReflection.isInstance({name}.class,a); }} catch(Exception e) {{ return false; }}'
-    for base,sub in [('ButtonStyle','TextButtonStyle'), ('ButtonStyle','ImageTextButtonStyle'),
+    for base,sub in [('TextureRegion','Sprite'), ('Sprite','TextureRegion'), ('ButtonStyle','TextButtonStyle'), ('ButtonStyle','ImageTextButtonStyle'),
                      ('TextButtonStyle','CheckBoxStyle'), ('TextButtonStyle','ImageButtonStyle'),
                      ('ProgressBarStyle','SliderStyle'), ('SliderStyle','ProgressBarStyle')]:
         yield f'isInstance({CLASS},java.lang.Object)',f'return ClassReflection.isInstance({base}.class,new {sub}());'
@@ -62,6 +63,11 @@ def reflection():
 
 def record_body(owner):
     name = short(owner)
+    if owner == regions.REGION:
+        return ('var d=new Decal(); d.setTextureRegion(value); if(d.getTextureRegion()!=alias) return -2; '
+                'try { alias.setU(seed); } catch(Exception e) { return value.getU(); } return -3;')
+    if owner == regions.SPRITE:
+        return 'value.setSize(seed,4); alias.setOriginCenter(); return value.getOriginX();'
     if owner == decals.OWNER:
         return 'value.setWidth(seed); alias.setScale(2); return value.getVertices()[6];'
     if owner == decals.MAT:
@@ -132,7 +138,7 @@ def helpers(language):
                    f'Object wide=value; if(!(wide instanceof {name}) || other instanceof {name}) return -1; '
                    f'{name} alias=({name})wide; {body} }}\n')
         else:
-            body = body.replace('var ','const ')
+            body = body.replace('var ','const ').replace('catch(Exception e)','catch(e)')
             yield (f'function recordIdentity{i}(value:{name},other:unknown,seed:number) {{ '
                    f'const wide:unknown=value; if(!ClassReflection.isInstance({name},wide) || ClassReflection.isInstance({name},other)) return -1; '
                    f'const alias=wide as {name}; {body} }}\n')

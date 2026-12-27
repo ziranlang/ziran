@@ -42,6 +42,12 @@ references as well as concrete data operations. The driver advertises no
 anisotropic extension. These checks do not cover managed textures, pixmaps,
 image decoding, a GPU or drawing.
 
+The `TextureRegion` and `Sprite` pixel rectangle tests use those textures to
+check exact integer extents, signed scrolling, UVs, one-pixel insets, tile
+order and truncated edges. The two four-number forms overlap at integral
+UVs. The binding supports pixel rectangles and leaves the float overloads
+untested. Sprite vertex UVs use the input coordinates before region inset.
+
 Reference sources reviewed (Apache-2.0):
 
 - [Matrix3](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Matrix3.java)

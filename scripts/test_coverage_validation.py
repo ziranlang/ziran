@@ -348,6 +348,18 @@ class CoverageEvidenceTest(unittest.TestCase):
             with self.subTest(label=label), self.assertRaisesRegex(ValueError, 'Test262 case mapping'):
                 evidence.corpus_counts(dict(suite, results=results))
 
+    def test_test262_syntax_evidence(self):
+        row = dict(id='test/parse-error.js', status='pass', expected='SyntaxError',
+                   detail='TS1005 at 3:7', backends={'reference': 'reject', 'compiler': 'reject'})
+        codes = set(json.loads((site.ROOT / 'tests/coverage/javascript/syntax.json').read_text()))
+        evidence.validate_script_rejection(row, codes)
+        for change in [dict(assertions={}), dict(detail='TS2307 at 1:2'), dict(detail='timeout'),
+                       dict(expected='TypeError'), dict(backends={'compiler': 'reject'}),
+                       dict(backends={'reference': 'reject', 'compiler': 'fail'}),
+                       dict(backends=dict.fromkeys(('zx', 'portable', 'native'), 'pass'))]:
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'syntax rejection'):
+                evidence.validate_script_rejection(dict(row, **change), codes)
+
     def test_test262_timeout_evidence(self):
         # The compiler timeout produced no counts. The three ZX timeouts
         # retained native and portable counts but cannot establish a pass.
@@ -362,7 +374,7 @@ class CoverageEvidenceTest(unittest.TestCase):
             self.assertEqual(row['expected'], str(count))
             self.assertEqual(row['status'], 'pass', name)
             self.assertEqual(row['assertions'], dict.fromkeys(('zx', 'portable', 'native'), count), name)
-        row = next(r for r in rows.values() if r['id'].startswith('test/') and r['status'] == 'pass')
+        row = next(r for r in rows.values() if 'assertions' in r and r['status'] == 'pass')
         counts = row['assertions']
         for invalid in [None, {}, {k: v for k, v in counts.items() if k != 'zx'},
                         dict(counts, native=counts['native'] + 1), dict(counts, zx=True)]:

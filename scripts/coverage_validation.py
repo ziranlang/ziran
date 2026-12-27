@@ -153,6 +153,22 @@ def corpus_counts(suite):
     return eligible, excluded
 
 
+def validate_script_rejection(row, codes):
+    states = row.get('backends')
+    valid = False
+    if row['status'] == 'pass':
+        diagnostic = re.fullmatch(r'TS([0-9]+) at [1-9][0-9]*:[1-9][0-9]*', row.get('detail') or '')
+        valid = (states == {'reference': 'reject', 'compiler': 'reject'}
+                 and diagnostic and int(diagnostic[1]) in codes)
+    elif row['status'] == 'fail':
+        valid = states == {'reference': 'reject', 'compiler': 'fail'}
+    elif row['status'] == 'unresolved':
+        valid = states == {'reference': 'unresolved'}
+    if (not valid or 'assertions' in row or
+            row.get('expected') != (None if row['status'] == 'unresolved' else 'SyntaxError')):
+        raise ValueError(f"Inconsistent Test262 syntax rejection for {row['id']}")
+
+
 def validate_ui_result(name, row):
     status = row['status']
     targets = row.get('backends')
@@ -215,6 +231,8 @@ def validate_scores(suite):
             raise ValueError(f'{name}: inventory mismatch or no observations')
     if name == 'javascript':
         corpus_counts(suite)
+        syntax_cases = {f['id'] for f in features if f['category'] == 'Syntax errors'}
+        syntax_codes = set(json.loads((ROOT / 'tests/coverage/javascript/syntax.json').read_text()))
     if name in {'ods', 'xlsx'}:
         from runpy import run_path
         standards = ROOT / 'tests/coverage/standards'
@@ -236,6 +254,14 @@ def validate_scores(suite):
         if name == 'typescript' and (row['id'].startswith('conformance/') or
                                      row['feature'].startswith('tests/cases/conformance/')):
             validate_ts_conformance(row)
+        if name == 'javascript':
+            if row['id'] in syntax_cases:
+                validate_script_rejection(row, syntax_codes)
+                continue
+            if row['id'].startswith('api/') and (not row['feature'].startswith('library/')
+                    or row.get('reference') not in {'node', 'chromium'}
+                    or not isinstance(row.get('expected'), str)):
+                raise ValueError(f"Missing JavaScript API reference for {row['id']}")
         targets = row.get('backends', {})
         states = set(targets.values())
         negative = name == 'typescript' and targets == {'reference': 'reject', 'ziran': 'reject'}
@@ -569,7 +595,7 @@ def provenance(suite, measured):
         eligible, excluded = corpus_counts(suite)
         total = eligible + excluded
         scope = (f'<p><strong>Test262 · {total:,} JavaScript files</strong><br>'
-                 f'{excluded:,} of {total:,} outside the adapter · {eligible:,} eligible for strict SameValue checks · '
+                 f'{excluded:,} of {total:,} outside the adapter · {eligible:,} eligible for comparison · '
                  f'{suite["sampling"]["selected"]:,} selected. All files and API entries count.</p>')
     if suite['name'] == 'typescript':
         scope = '<p>The <a href="/coverage/behavior">diagnostic chart</a> uses a separate saved run.</p>'

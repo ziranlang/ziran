@@ -120,6 +120,14 @@ export async function javascript(
       "JavaScript inventory and adapter profile disagree; refresh the inventory"
     );
   }
+  const syntax = new Set(
+    reference.features.filter((f) => f.category === "Syntax errors").map((f) => f.id)
+  );
+  for (const item of corpus.cases) {
+    if (syntax.has(item.id) !== Boolean(item.parse)) {
+      throw Error(`JavaScript syntax profile mismatch for ${item.id}`);
+    }
+  }
   const selected = only && new Set(only);
   const probes = libraryProbes(limit, selected);
   if (selected) {
@@ -256,6 +264,8 @@ export async function javascript(
   // order in which compilers and reference processes finish.
   const results: (Result & { feature: string })[] = new Array(corpus.cases.length);
   let completed = 0;
+  let failed = 0;
+  let unresolved = 0;
   const count = Math.min(jobs, corpus.cases.length);
   const workers: Worker[] = [];
   const runs = Array.from(
@@ -289,8 +299,12 @@ export async function javascript(
           }
           results[next] = { ...result, feature: result.id };
           next += count;
-          if (++completed % 250 === 0) {
-            process.stderr.write(`Test262 ${completed}/${results.length}\n`);
+          failed += Number(result.status === "fail");
+          unresolved += Number(result.status === "unresolved");
+          if (++completed % 250 === 0 || completed === results.length) {
+            process.stderr.write(
+              `Test262 ${completed}/${results.length} (${failed} failed, ${unresolved} unresolved)\n`
+            );
           }
         });
         task.once("error", reject);

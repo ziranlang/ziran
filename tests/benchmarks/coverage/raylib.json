@@ -1,0 +1,303 @@
+{
+  "suite": "raylib",
+  "measured": "2026-12-27T15:40:59.538Z",
+  "scope": "Each fixture runs in a fresh process through exit, including output, service setup, private display and browser startup where required. Fixture builds and comparisons are excluded. The window input driver includes its X11 drop helper setup.",
+  "warmups": 1,
+  "rotation": "Each timed round starts one target later. Each target runs once in every position.",
+  "features": 1176,
+  "inventory": 1183,
+  "capture_sha256": "273d1f2a7bfd64491954a493096291a3f920dcab90d367c039d76526338afd93",
+  "artifacts": {
+    "compiler": "bddc8e14a7d9b35e98f0296b2cec72d80aa235ef24ef2e5fc35941201238226a",
+    "runner": "6741dbffe31a4dd2bc078f87f32afa114232c388e4a803d490c093884b78396b",
+    "worker": "44aa398e34ad4fff9b7efb8239edee99142a1fe95eb1e7f1a90fe5494aa1c700",
+    "native_runtime": "26d3c7427deaab23853705f914c12dceba63036ae2413d095d17d3321a85c9d2",
+    "audio_provider": "2d354ad223d3d9e9c2c1e44a8d79cbfabd2cb9a103a9751d5d5aa4c2e629f692",
+    "window_provider": "cfd26d4de01b200817ba951244f105d711457eae7b1509debbc111e2a9014e49",
+    "native_headers": "0bdea88764f8d6f0da39bd0c0712569067d8705a433566b8dadbddd37745e5bc",
+    "audio_browser_worker": "a37ea1b904d7b9865952878eec4d54d5e34d5ec5df86b0bab48f6b36caaebd01",
+    "graphics_image": "7a96843bc01666faa14f3f2a2a452d1e84488078df00eb00d6faf2dbf6fefe4e",
+    "graphics_web_html": "16db22c9ea7e7cfb58f26cb022f684866d28bf0c80d8c0d85461542b6b4b76f1",
+    "graphics_web_js": "807ce0b7e13f577f5d7e196ebc5735da061b60055b7c8ede2cd69c6ae184f810",
+    "graphics_web_image": "7a96843bc01666faa14f3f2a2a452d1e84488078df00eb00d6faf2dbf6fefe4e",
+    "audio_image": "0faa03c23e51854a62dd48857749249a2c843d98fe34ca3fa7eb4278da86b2d0",
+    "audio_web_html": "30257565e7a8cec6c4ba59d8f3d15d936efc6b9181fabfd2278cff21d1809612",
+    "audio_web_js": "9bc0ffcf62d89903d32cae2d23fffbc383406aef0d0b21a6c84b613d3187ca29",
+    "audio_web_image": "0faa03c23e51854a62dd48857749249a2c843d98fe34ca3fa7eb4278da86b2d0",
+    "audio_web_module": "ef93ebeb4f3a738859201ba88cf7bf29b48703ebd582bdde2bbef3af8494fcb6",
+    "audio_web_wasm": "453722adcb054bc9d2116d3edfbded4438ab8cb25543bcd9a98f9f125dedb803",
+    "window_image": "f23ba80a828feb33643726c1ee00c31db50b5426623a73fa8ac931c0c42bd7a0",
+    "window_web_html": "4365251488cfd79391be66fde02635c93caee51fc71b3928616c6ea597697348",
+    "window_web_js": "6fffe74cf399369c41aa7c6ba6c6aee190b61442caa65940319bc87643efc919",
+    "window_web_image": "f23ba80a828feb33643726c1ee00c31db50b5426623a73fa8ac931c0c42bd7a0",
+    "managed_image": "45596e9f184500d070e53d9751ce52bfa831fd17ea7f8252782d400cf45a1b9f",
+    "managed_web_html": "5e571821ad9e1fe35c9f81382cee62d92f365e0efdc8beaf054f2792ff7c4986",
+    "managed_web_js": "421eb9863753653d121217c8501b21d4c88231e7586fb688d6ee9f84279660b6",
+    "managed_web_image": "45596e9f184500d070e53d9751ce52bfa831fd17ea7f8252782d400cf45a1b9f",
+    "borderless_image": "65a7d4ad7f80b29a8aa88490e31d9bab1cff5638140836821cc89fbf6dc106e0",
+    "borderless_web_html": "ca365f04f351f1064af4537d141ee92075cce4424b18f61b9a6bf98c64c0771c",
+    "borderless_web_js": "d1176984b5c6fc4474baef04886f806038b3764216b744c08fbbe8e87f221b8b",
+    "borderless_web_image": "65a7d4ad7f80b29a8aa88490e31d9bab1cff5638140836821cc89fbf6dc106e0",
+    "reference": "45d82c228adbca1db8fe8a2162412d8a544409724afe10670722e456abd4caeb"
+  },
+  "web_engines": {
+    "graphics-native-module.mjs": "72dbb2888798ee5849aaa057f7ed05f647d2555559f971bdf877a918eefbea6b",
+    "graphics.wasm": "22fb73883a774e1ef04b675a24b9184cb085443903970533449687b9d1c744b8",
+    "audio-web-native-module.mjs": "ef93ebeb4f3a738859201ba88cf7bf29b48703ebd582bdde2bbef3af8494fcb6",
+    "audio-web.wasm": "453722adcb054bc9d2116d3edfbded4438ab8cb25543bcd9a98f9f125dedb803",
+    "window-web-native-module.mjs": "d820cfe7d03d7c9022ff2e65bf5cf879d380af0f981dfb6e1f5f86669bf7d872",
+    "window-web.wasm": "f3c88d40143b77cc60529f652cbb727105fa762268ad1d6edc1659b3a9074963",
+    "managed-web-native-module.mjs": "191d86522192a24a85263ad9efbaccd79ec83c637f5988f7b8f0598e0b68356e",
+    "managed-web.wasm": "f3c88d40143b77cc60529f652cbb727105fa762268ad1d6edc1659b3a9074963",
+    "borderless-web-native-module.mjs": "c7bbaa26a49c15342fcb660f9e34491658f9a578d08505d1a345e0550165d39f",
+    "borderless-web.wasm": "f3c88d40143b77cc60529f652cbb727105fa762268ad1d6edc1659b3a9074963"
+  },
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "platform": "linux 7.2.12+deb13-amd64 x64",
+  "node": "v22.24.0",
+  "fixtures": [
+    {
+      "source": "tests/coverage/raylib/audio.c",
+      "features": 76,
+      "feature_sha256": "0a71f6dc7d8e37c1003fe42ebc0d6f550a1115a06ecf2c813e40e6864357bc71",
+      "observations_sha256": "73b21f0931bd1cbe52df30ec94e000334ef0900f4d5257aa524478bcd7f33b84",
+      "reference_sha256": "bdc31c06513ee5dfbd24d1c291abbc485858a58ad180db2ce0a866172bfd640f",
+      "native_sha256": "4b2aae7773cf14ce6dbebfe3f56b1ab68a65d425495975198cfe028f3a2929a8",
+      "order": [
+        "reference",
+        "zx",
+        "browser",
+        "native"
+      ],
+      "samples_ms": {
+        "reference": [
+          2249.524443,
+          2245.25382,
+          2266.58248,
+          2263.126908
+        ],
+        "zx": [
+          937.565052,
+          910.72273,
+          925.516304,
+          878.38482
+        ],
+        "browser": [
+          1849.61062,
+          1817.555049,
+          1863.300581,
+          1869.030284
+        ],
+        "native": [
+          728.603609,
+          785.570262,
+          750.107149,
+          757.448296
+        ]
+      },
+      "median_ms": {
+        "reference": 2256.3256755,
+        "zx": 918.119517,
+        "browser": 1856.4556005,
+        "native": 753.7777225
+      }
+    },
+    {
+      "source": "tests/coverage/raylib/window.c",
+      "features": 51,
+      "feature_sha256": "7aee418478feb90cffeb9a16a3cccaa2a15c0017c08acc3d5a4b0b93dec78adf",
+      "observations_sha256": "c0f7dab56f076eb92004589e83ed0e20d60e00e322fe838e8b5b5d065b677513",
+      "reference_sha256": "88b977cf924ff678501adda78a61f9fdaf859f702b1e6211cc62b4f41e457843",
+      "native_sha256": "5873009ee6fd722690c409dd6bfdd214c54bde2d4152a91782f337b2c0717d1c",
+      "order": [
+        "reference",
+        "zx",
+        "browser",
+        "native"
+      ],
+      "samples_ms": {
+        "reference": [
+          2958.458629,
+          3099.093127,
+          3180.660744,
+          2908.894368
+        ],
+        "zx": [
+          3141.693299,
+          3998.492786,
+          2912.307117,
+          2899.492113
+        ],
+        "browser": [
+          1704.015501,
+          3961.816867,
+          1322.974542,
+          1359.862968
+        ],
+        "native": [
+          7293.230333,
+          4903.748286,
+          2919.69663,
+          3146.378368
+        ]
+      },
+      "median_ms": {
+        "reference": 3028.7758780000004,
+        "zx": 3027.000208,
+        "browser": 1531.9392345,
+        "native": 4025.063327
+      }
+    },
+    {
+      "source": "tests/coverage/raylib/managed.c",
+      "features": 4,
+      "feature_sha256": "b92de2fb07c1554659c45761a12e86f2c52ab3c86b0e230dc7fcbe46e64b8eaf",
+      "observations_sha256": "51e61684f5ea549f728263abb3d00fd4deece94c7e491649684dd63b17c22e71",
+      "reference_sha256": "7ca476800148818d47f955352eb02c5906077f43d55ea0afb4fac5cd48fee653",
+      "native_sha256": "85b8bc8378b1cc1381724804a52ff2a5a37e42f14515b17d373e836007ab004b",
+      "order": [
+        "reference",
+        "zx",
+        "browser",
+        "native"
+      ],
+      "samples_ms": {
+        "reference": [
+          638.761583,
+          395.431956,
+          401.132285,
+          392.349517
+        ],
+        "zx": [
+          650.039204,
+          544.518646,
+          642.510529,
+          658.295373
+        ],
+        "browser": [
+          937.642656,
+          853.10236,
+          719.7187,
+          713.630662
+        ],
+        "native": [
+          574.165546,
+          547.360304,
+          649.25071,
+          694.171301
+        ]
+      },
+      "median_ms": {
+        "reference": 398.2821205,
+        "zx": 646.2748665,
+        "browser": 786.41053,
+        "native": 611.708128
+      }
+    },
+    {
+      "source": "tests/coverage/raylib/borderless.c",
+      "features": 1,
+      "feature_sha256": "6fecc042357c445a681e421e13dd95d0b1f9422886f9a49a5a77a3cef78a7799",
+      "observations_sha256": "88e4b32f3d069eb69528e2bcfe9e03d52d126c1c55f5bb2966ae2e6070e7219c",
+      "reference_sha256": "2218e9401cbe45bc740d50b81e8f0d1bf8e6393fed24c7e57295fd8d2af90e28",
+      "native_sha256": "55eb1188426da866e1f43a230e0f537e9c127ee4969250a6971fb175cac8b3a8",
+      "order": [
+        "reference",
+        "zx",
+        "browser",
+        "native"
+      ],
+      "samples_ms": {
+        "reference": [
+          392.567087,
+          395.473274,
+          390.08839,
+          395.20231
+        ],
+        "zx": [
+          663.941737,
+          639.47091,
+          596.195088,
+          638.16285
+        ],
+        "browser": [
+          1042.29919,
+          697.295278,
+          685.470228,
+          674.822877
+        ],
+        "native": [
+          592.096752,
+          597.130209,
+          594.235687,
+          593.358899
+        ]
+      },
+      "median_ms": {
+        "reference": 393.8846985,
+        "zx": 638.8168800000001,
+        "browser": 691.3827530000001,
+        "native": 593.797293
+      }
+    },
+    {
+      "source": "tests/coverage/raylib/cases.c",
+      "features": 1044,
+      "feature_sha256": "4b9ed3fc3be1ae2e68db7464710ca93b3d947538e5b80dc860f4b8eb17b830e7",
+      "observations_sha256": "350f16c926a3ed895f9c5256895c0428aeba3d168fba1c6801106116d7692d19",
+      "reference_sha256": "60be3ed0f149774e96a54a5ba6c9b700aaf909331b509a7445df83635c6445eb",
+      "native_sha256": "9b0baeee58fbd17a689cf871a3ca4885250037bb09fe01103468dc0fed05635f",
+      "order": [
+        "reference",
+        "zx",
+        "portable",
+        "browser",
+        "native"
+      ],
+      "samples_ms": {
+        "reference": [
+          290.033814,
+          298.005046,
+          289.79558,
+          372.960746,
+          269.618704
+        ],
+        "zx": [
+          365.009109,
+          363.541221,
+          361.638418,
+          366.302474,
+          376.225574
+        ],
+        "portable": [
+          5795.221677,
+          5967.211769,
+          6013.248374,
+          6032.052683,
+          6059.846345
+        ],
+        "browser": [
+          1053.370189,
+          1213.359033,
+          1040.654999,
+          1019.46509,
+          1168.434828
+        ],
+        "native": [
+          223.375003,
+          224.988386,
+          226.187699,
+          222.527371,
+          229.3513
+        ]
+      },
+      "median_ms": {
+        "reference": 290.033814,
+        "zx": 365.009109,
+        "portable": 6013.248374,
+        "browser": 1053.370189,
+        "native": 224.988386
+      }
+    }
+  ]
+}

@@ -194,8 +194,45 @@ function product(args: Expr[], x: any, env: any): any[][] {
   return sets;
 }
 
+function visitRange(
+  args: Expr[],
+  x: any,
+  env: any,
+  take: (v: any) => boolean
+): boolean {
+  if (!args.length || args.length > 3) {
+    unsupported();
+  }
+  for (const tuple of product(args, x, env)) {
+    const params = tuple.map(numeric);
+    const start = params.length === 1 ? 0 : params[0];
+    const stop = params.length === 1 ? params[0] : params[1];
+    const step = params.length === 3 ? params[2] : 1;
+    if (
+      !step ||
+      typeof start !== "number" ||
+      typeof stop !== "number" ||
+      typeof step !== "number"
+    ) {
+      unsupported();
+    }
+    for (let i = start; step > 0 ? i < stop : i > stop; i += step) {
+      if (i + step === i) {
+        unsupported();
+      }
+      if (!take(i)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 // A consumer returning false cancels upstream work before the next result.
 function visit(e: Expr, x: any, env: any, take: (v: any) => boolean): boolean {
+  if (e.op === "call" && e.value === "range" && !env["fn:range/" + e.args.length]) {
+    return visitRange(e.args, x, env, take);
+  }
   if (e.op === ",") {
     return visit(e.args[0], x, env, take) && visit(e.args[1], x, env, take);
   }
@@ -501,12 +538,16 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
   if (name === "first" && args.length === 1) {
     return bounded(args[0], x, env, 1);
   }
-  if ((name === "first" || name === "last") && args.length <= 1) {
-    const values = args.length ? emit(args[0], x, env) : rows(x);
-    if (!values.length) {
-      return args.length ? [] : [null];
-    }
-    return [values[name === "first" ? 0 : values.length - 1]];
+  if (name === "last" && args.length === 1) {
+    visit(args[0], x, env, (v: any) => {
+      out[0] = v;
+      return true;
+    });
+    return out;
+  }
+  if ((name === "first" || name === "last") && !args.length) {
+    const values = rows(x);
+    return [values[name === "first" ? 0 : values.length - 1] ?? null];
   }
   if ((name === "limit" || name === "nth") && args.length === 2) {
     for (const n of emit(args[0], x, env)) {
@@ -516,12 +557,14 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
       if (name === "limit" && n === 0) {
         continue;
       }
-      const items = bounded(args[1], x, env, name === "limit" ? n : n + 1);
-      if (name === "limit") {
-        append(out, items.slice(0, n));
-      } else if (n < items.length) {
-        out.push(items[n]);
-      }
+      let pos = 0;
+      visit(args[1], x, env, (v: any) => {
+        if (name === "limit" || pos === n) {
+          out.push(v);
+        }
+        pos++;
+        return name === "limit" ? pos < n : pos <= n;
+      });
     }
     return out;
   }
@@ -561,7 +604,8 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
         "utf8bytelength"
       ].includes(name)
     ) {
-      return [arrayFilter(name, Array.isArray(x) ? x.slice() : x)];
+      const mutates = name === "sort" || name === "unique" || name === "reverse";
+      return [arrayFilter(name, mutates && Array.isArray(x) ? x.slice() : x)];
     }
     if (
       [
@@ -589,28 +633,15 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
       return ok ? [x] : [];
     }
   }
+  if (name === "range") {
+    visitRange(args, x, env, (v: any) => {
+      out.push(v);
+      return true;
+    });
+    return out;
+  }
   for (const params of product(args, x, env)) {
-    if (name === "range" && params.length >= 1 && params.length <= 3) {
-      const start = params.length === 1 ? 0 : params[0];
-      const stop = params.length === 1 ? params[0] : params[1];
-      const step = params.length === 3 ? params[2] : 1;
-      if (
-        !step ||
-        typeof start !== "number" ||
-        typeof stop !== "number" ||
-        typeof step !== "number"
-      ) {
-        unsupported();
-      }
-      for (let i = start; step > 0 ? i < stop : i > stop; i += step) {
-        if (i + step === i) {
-          unsupported();
-        }
-        out.push(i);
-      }
-    } else {
-      out.push(builtin(name, x, params));
-    }
+    out.push(builtin(name, x, params));
   }
   return out;
 }

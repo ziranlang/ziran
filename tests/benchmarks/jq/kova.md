@@ -29,3 +29,10 @@ python3 tests/benchmarks/jq/kova.py --case zq-tiny --original --rounds 5 --kjq /
 The harness builds `filter.ts` once. It checks ordered JSON outputs against local `jq -c`, including types and decimal values. Recognized native rejections and unavailable fixtures count as unsupported. Unexpected exits, timeouts (five seconds per process), malformed output and mismatches count as failures and cause a nonzero exit. Optional kjq joins the comparison on native-supported cases. After one untimed check, `--rounds` rotates launch order and reports launch-to-exit medians including file I/O and output capture. Each timed output must still match.
 
 Local parity checks with jq 1.7 and kjq 0.1.1 at the default size passed 36 cases with zero failures. These included one original, 27 scaled, one adapted, one synthetic array and six synthetic JSON Lines inputs. `bf-fib` and `defs` require external programs and remain unsupported. These counts measure output agreement on bounded inputs. They do not establish a full-size performance result.
+
+A separate fused run matched jq and kjq on five original inputs, including three ranges of 1,048,576 elements. Run it with
+
+```sh
+python3 tests/benchmarks/jq/kova.py --kjq /path/to/kjq --original \
+  --case last --case reverse --case min-max --case tree-flatten --case zq-tiny
+```

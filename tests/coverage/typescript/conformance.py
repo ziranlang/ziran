@@ -19,9 +19,9 @@ def standalone(name, source):
         return False
     if re.search(r'<reference\b|@ts-', source):
         return False
-    # Leading line comments can describe imports without loading dependencies.
+    # A comment on its own line can describe imports without loading them.
     # Keep the original source intact for both compilers.
-    body = re.sub(r'\A(?:[ \t]*(?://[^\r\n]*)?\r?\n)+', '', source)
+    body = re.sub(r'^[ \t]*//[^\r\n]*', '', source, flags=re.M)
     return not re.search(r'\b(?:import|require)\b|\bfrom\s*[\'\"]', body)
 
 

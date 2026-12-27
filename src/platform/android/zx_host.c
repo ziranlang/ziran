@@ -976,24 +976,29 @@ JNIEXPORT jstring JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInstalledServ
   return reply;
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_CheckedRuntime_runtimeServiceFrame(
-    JNIEnv *env, jclass host, jstring id) {
+JNIEXPORT jint JNICALL Java_com_ziran_app_CheckedRuntime_runtimeServiceFrame(
+    JNIEnv *env, jclass host, jstring id, jint interval) {
   assert_runtime_owner();
   (void)host;
   jni = env;
   if (!id) {
-    return JNI_FALSE;
+    return -1;
+  }
+  /* No Activity frame drives the async queue after a cold broadcast. Run
+   * one bounded batch before the service checks for completed jobs. */
+  if (zx_async_ready(&machine)) {
+    zx_async_step(&machine, ZX_FRAME_TASK_LIMIT);
   }
   const char *name = (*env)->GetStringUTFChars(env, id, NULL);
   if (!name) {
-    return JNI_FALSE;
+    return -1;
   }
   int pending = zx_app_service_frame(&machine, name);
   (*env)->ReleaseStringUTFChars(env, id, name);
   if (scene) {
     zx_ui_update();
   }
-  return pending ? JNI_TRUE : JNI_FALSE;
+  return pending ? (jint)ceil(zx_async_delay_ms(&machine, interval)) : -1;
 }
 
 static char window_state[16];

@@ -105,3 +105,33 @@ def checks():
         if(b==MAP_FAILED)return 103;
         ok=ok && all_bytes(b,page,17) && all_bytes(b+page,page,29) && all_bytes(b+2*page,3*page,0);
         if(munmap(b,5*page))return 104;'''
+    yield 'mremap', 'grow a file mapping after closing its descriptor', FILE + '''
+        unsigned char *p=mmap(NULL,page,RW,MAP_PRIVATE,fd,0);
+        if(p==MAP_FAILED || close(fd))return 105;
+        p[1]=53;
+        unsigned char *q=mremap(p,page,page*2,MREMAP_MAYMOVE);
+        if(q==MAP_FAILED)return 106;
+        ok=q[1]==53 && !memcmp(q+page,"abcd",4) && all_bytes(q+page+4,page-4,0);
+        if(munmap(q,2*page))return 107;'''
+    yield 'mremap', 'relocate an interior page independently of both neighbors', START + '''
+        unsigned char *q=mremap(p+page,page,page*2,MREMAP_MAYMOVE);
+        if(q==MAP_FAILED)return 108;
+        ok=all_bytes(q,page,29) && all_bytes(q+page,page,0) && all_bytes(p,page,17) &&
+           all_bytes(p+page*2,page,43) && msync(p+page,page,MS_SYNC)==-1 && errno==ENOMEM;
+        if(munmap(q,2*page))return 109;''' + END
+    yield 'madvise', 'discard across a hole acts on both mapped pages', START + '''
+        if(munmap(p+page,page))return 110;
+        ok=madvise(p,page*3,MADV_DONTNEED)==-1 && errno==ENOMEM &&
+           all_bytes(p,page,0) && all_bytes(p+page*2,page,0);''' + END
+    yield 'madvise', 'discard reads the retained inode after descriptor reuse', FILE + '''
+        unsigned char *p=mmap(NULL,page,RW,MAP_PRIVATE,fd,page);
+        if(p==MAP_FAILED)return 111;
+        p[2]='!';
+        if(pwrite(fd,"next",4,page)!=4 || close(fd))return 112;
+        int other=memfd_create("other",0);
+        if(other!=fd || pwrite(other,"late",4,page)!=4)return 113;
+        ok=!memcmp(p,"ab!d",4) && !madvise(p,page,MADV_DONTNEED) && !memcmp(p,"next",4);
+        if(munmap(p,page) || close(other))return 114;'''
+    yield 'posix_madvise', 'hole returns the error number without modifying errno', START + '''
+        if(munmap(p+page,page))return 115;
+        errno=71;ok=posix_madvise(p,page*3,POSIX_MADV_RANDOM)==ENOMEM && errno==71;''' + END

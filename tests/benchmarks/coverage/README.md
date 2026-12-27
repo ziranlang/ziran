@@ -14,9 +14,9 @@ python3 -B tests/benchmarks/coverage/run.py "$TMPDIR" --groups itertools --runs 
 
 ## Collections
 
-The [recorded collections comparison](collections.json) measured the earlier
-105 observations. The [current suite](../../coverage/pylibs/collections.ts)
-compares 163 observations across 159 public names with CPython 3.13.5 on each
+The [recorded collections comparison](collections.json) runs all 163 observations
+from the [suite](../../coverage/pylibs/collections.ts). It compares 159 distinct
+public names with CPython 3.13.5 on each
 of six ZX clients. It exercises live parent mappings, stable sorting, string
 wrappers, heap operations and bisection. The benchmark uses the current suite.
 
@@ -31,9 +31,20 @@ and case mappings. The tests sample argument combinations and error behavior.
 python3 -B tests/benchmarks/coverage/run.py "$TMPDIR" --groups collections --runs 6 --output "$TMPDIR/collections.json"
 ```
 
+## Argument parsing
+
+The [argparse comparison](argparse.json) measures 81 observations across 79
+public names. All six ZX frontends exercise the [same scenarios](../../coverage/pylibs/argparse.ts)
+as CPython 3.13.5, including nested help sections, formatting, argument
+exceptions and files. Each process starts in an empty working directory.
+
+```sh
+python3 -B tests/benchmarks/coverage/run.py "$TMPDIR" --groups argparse --runs 6 --output "$TMPDIR/argparse.json"
+```
+
 ## Path handling
 
-The [pathlib comparison](pathlib.json) runs 261 observations from the
+The [pathlib comparison](pathlib.json) runs 265 observations across 255 names from the
 [coverage suite](../../coverage/pylibs/pathlib.ts) on each of six ZX frontends
 and CPython 3.13.5. Each process gets an empty working directory. Creating and
 removing that directory takes place outside the sample. The driver includes
@@ -41,13 +52,31 @@ lexical, metadata, link, traversal, text and binary I/O operations. CPython uses
 the host filesystem and ZX uses its C library filesystem. These timings measure
 the complete clients and cannot compare host filesystem throughput.
 
-During this shared-host run, median time for the same CPython reference ranged
-from 91 ms to 4.70 s across pairs. The raw samples document this variation.
-Repeat under stable I/O conditions before drawing performance conclusions.
+The lexical Windows cases exercise `PureWindowsPath` on Linux. Concrete
+`WindowsPath` construction raises `UnsupportedOperation` here. The 66 members
+requiring a concrete Windows filesystem remain untested.
 
 ```sh
 python3 -B tests/benchmarks/coverage/run.py "$TMPDIR" --groups pathlib --runs 6 --output "$TMPDIR/pathlib.json"
 ```
+
+## Python library timings
+
+Each group below ran six alternating rounds on a shared Linux host. The table
+shows the median of the six client ratios. A value above one means longer
+elapsed time on ZX. Each client's denominator is the median of its paired
+CPython runs. Process startup and output are included.
+
+| Group | Observations per client | Median ZX / CPython |
+|---|---:|---:|
+| [Collections](collections.json) | 163 | 1.094 |
+| [Argparse](argparse.json) | 81 | 0.528 |
+| [Pathlib](pathlib.json) | 265 | 1.329 |
+
+Individual clients vary. For collections the Python client on ZX took 77.365 ms
+compared with 14.239 ms on CPython. The six-client median does not represent
+Python-on-ZX performance by itself. Use the raw reports for per-client samples,
+build times, peak memory and output digests.
 
 ## Date and time comparisons
 

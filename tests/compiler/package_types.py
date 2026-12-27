@@ -55,6 +55,30 @@ def same_from_image(work, library, used, invalid):
     return image, at
 
 
+def recursive_interfaces(work):
+    """DOM-style sibling interfaces refer back to one another through methods."""
+    size = 10
+    source = work / 'tree.ts'
+    lines = []
+    for i in range(size):
+        lines.append(f'export interface Tree{i} {{ id{i}: number;')
+        lines.extend(f'  other{j}(): Tree{j};' for j in range(size) if i != j)
+        lines.append('}')
+    lines.append('export function first(root: Tree0): Tree0 { return root; }')
+    source.write_text('\n'.join(lines) + '\n')
+    run(COMPILE, 'build', source, '-o', work / 'tree.zx')
+    path = 'first(root)' + ''.join(f'.other{i}()' for i in range(1, size)) + '.other0().other2()'
+    consumer = work / 'read.ts'
+    for extension in ('ts', 'zx'):
+        for code, member in (('', 'id2'), ('TS2339', 'id0'), ('TS2554', 'other1(4).id1')):
+            consumer.write_text(f'import {{ Tree0, first }} from "./tree.{extension}";\n'
+                                f'export function read(root: Tree0): number {{ return {path}.{member}; }}\n')
+            result = run(COMPILE, 'check', consumer, good=not code)
+            if code and (not result.returncode or code not in result.stderr + result.stdout):
+                raise SystemExit(f'tree.{extension}: expected {code} for {member}\n'
+                                 f'{result.stdout}{result.stderr}')
+
+
 def bounded_text(work):
     """An image's names stay names in everything written from them, and what is
     written or read back has an end."""
@@ -171,6 +195,7 @@ def main():
         names = re.findall(r'^export (?:interface|type) (\w+)', text, re.M)
         if sorted(names) != ['Fixed', 'Links', 'Lookup'] or records(library) > 45:
             raise SystemExit(f'library stores foreign types: {names}, {records(library)} records')
+        recursive_interfaces(work)
         bounded_text(work)
         published_together(work)
         forms = ('results', 'shapes', 'unexported', 'arguments')

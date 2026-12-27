@@ -109,9 +109,32 @@ final class CheckedRuntime {
         initialize(context, null);
         String reply = nativeInstalledService("android-application", className, false);
         if (!"ready".equals(reply))
-            throw new IllegalStateException("ZX application failed to start " + className);
+            throw new IllegalStateException(
+                "ZX application failed to start " + className);
         // The application owns the image even after the last window closes.
         ownedByService = true;
+    }
+
+    private static final String STARTED = "android-started";
+    private static final Runnable startedFrame = CheckedRuntime::advanceStarted;
+
+    static String startedService(Context context, String request) {
+        initialize(context, null);
+        String reply = nativeInstalledService(STARTED, request, false);
+        ownedByService = true;
+        return reply;
+    }
+
+    static void scheduleStartedFrame(boolean live) {
+        dispatcher.removeCallbacks(startedFrame);
+        if (live)
+            dispatcher.post(startedFrame);
+    }
+
+    private static void advanceStarted() {
+        int delay = call(() -> runtimeServiceFrame(STARTED, SERVICE_FRAME_INTERVAL_MS));
+        if (delay >= 0)
+            dispatcher.postDelayed(startedFrame, delay);
     }
 
     static void attach(ZxActivity activity, ByteBuffer image) {
@@ -166,11 +189,13 @@ final class CheckedRuntime {
         }
 
         void expireToken() {
-            if (token != null) post(() -> runtimeInstalledService(RESULT, "expire:" + token, false));
+            if (token != null)
+                post(() -> runtimeInstalledService(RESULT, "expire:" + token, false));
         }
 
         void finish() {
-            if (result == null) return;
+            if (result == null)
+                return;
             dispatcher.removeCallbacks(this);
             waiting.remove(this);
             result.finish();
@@ -191,7 +216,8 @@ final class CheckedRuntime {
                     dispatcher.post(broadcastFrame);
                 }
             } else {
-                if (!"done".equals(reply)) Log.e("Ziran", "Broadcast handler failed");
+                if (!"done".equals(reply))
+                    Log.e("Ziran", "Broadcast handler failed");
                 finish();
             }
         }
@@ -202,7 +228,8 @@ final class CheckedRuntime {
         try {
             initialize(context, null);
             if (request.length() > 1024 * 1024)
-                throw new IllegalArgumentException("Broadcast message exceeds the ZX service limit");
+                throw new IllegalArgumentException(
+                    "Broadcast message exceeds the ZX service limit");
             dispatcher.postDelayed(delivery, 8500);
             post(() -> {
                 String reply = runtimeInstalledService(BROADCAST, request, true);
@@ -227,16 +254,21 @@ final class CheckedRuntime {
             ArrayList<Delivery> completed = new ArrayList<>();
             for (Delivery delivery : batch) {
                 if (delivery.token == null) {
-                    if (delay < 0) completed.add(delivery);
+                    if (delay < 0)
+                        completed.add(delivery);
                     continue;
                 }
-                String status = runtimeInstalledService(RESULT, "poll:" + delivery.token, false);
-                if ("pending".equals(status) && delay >= 0) continue;
-                if (!"done".equals(status)) Log.e("Ziran", "Invalid broadcast result state");
+                String status =
+                    runtimeInstalledService(RESULT, "poll:" + delivery.token, false);
+                if ("pending".equals(status) && delay >= 0)
+                    continue;
+                if (!"done".equals(status))
+                    Log.e("Ziran", "Invalid broadcast result state");
                 completed.add(delivery);
             }
             dispatcher.post(() -> {
-                for (Delivery delivery : completed) delivery.finish();
+                for (Delivery delivery : completed)
+                    delivery.finish();
                 frameScheduled = !waiting.isEmpty();
                 if (frameScheduled)
                     dispatcher.postDelayed(broadcastFrame, Math.max(0, delay));
@@ -259,7 +291,8 @@ final class CheckedRuntime {
     }
 
     private static void advanceService() {
-        int delay = call(() -> runtimeServiceFrame(pendingService, SERVICE_FRAME_INTERVAL_MS));
+        int delay =
+            call(() -> runtimeServiceFrame(pendingService, SERVICE_FRAME_INTERVAL_MS));
         if (delay >= 0) {
             dispatcher.postDelayed(serviceFrame, delay);
         } else {

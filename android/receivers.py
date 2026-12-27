@@ -1,4 +1,4 @@
-"""Generate Android application and private receiver classes for checked ZX exports."""
+"""Generate Android application, private receiver and started service classes for checked ZX exports."""
 import json
 from pathlib import Path
 import re
@@ -8,6 +8,7 @@ from xml.etree import ElementTree as ET
 
 compiler, image, manifest, build, selected = sys.argv[1:6]
 application = sys.argv[6] if len(sys.argv) > 6 else ''
+services = sys.argv[7].split(',') if len(sys.argv) > 7 and sys.argv[7] else []
 android = '{http://schemas.android.com/apk/res/android}'
 root = ET.parse(manifest).getroot()
 namespace = root.get('package', '')
@@ -30,8 +31,8 @@ for receiver in root.findall('application/receiver'):
     receivers[name] = receiver
 
 names = selected.split(',') if selected else []
+node = root.find('application')
 if application:
-    node = root.find('application')
     if node is None or application != qualified(node) or application in receivers:
         raise SystemExit(f'Expected a distinct manifest application for {application}')
 if len(set(names)) != len(names):
@@ -39,10 +40,25 @@ if len(set(names)) != len(names):
 components = {name: 'ZxBroadcastReceiver' for name in names}
 if application:
     components[application] = 'ZxApplication'
-for name in components:
+declared = {}
+if services:
+    for service in root.findall('application/service'):
+        name = qualified(service)
+        if name in declared:
+            raise SystemExit(f'Duplicate Android service {name}')
+        declared[name] = service
+    for name in services:
+        if name in components or name in receivers or (node is not None and name == qualified(node)):
+            raise SystemExit(f'Duplicate ZX component {name}')
+        components[name] = 'ZxService'
+for name, base in components.items():
     if not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)+', name):
-        raise SystemExit(f'Invalid ZX receiver name {name}')
+        raise SystemExit(f'Invalid ZX component name {name}')
     if name == application:
+        continue
+    if base == 'ZxService':
+        if name not in declared or declared[name].get(android + 'exported') != 'false':
+            raise SystemExit(f'Expected a private manifest service for {name}')
         continue
     if name not in receivers or receivers[name].get(android + 'exported') != 'false':
         raise SystemExit(f'Expected a private manifest receiver for {name}')
@@ -53,6 +69,10 @@ signatures = {'AndroidBroadcastService': '(string) => string',
               'AndroidBroadcastServiceFrame': '() => boolean'} if names else {}
 if application:
     signatures['AndroidApplicationService'] = '(string) => string'
+if services:
+    signatures['AndroidStartedService'] = '(string) => string'
+    if 'AndroidStartedServiceFrame' in exports:
+        signatures['AndroidStartedServiceFrame'] = '() => boolean'
 if names and 'AndroidBroadcastResultService' in exports:
     signatures['AndroidBroadcastResultService'] = '(string) => string'
 for symbol, signature in signatures.items():

@@ -71,7 +71,7 @@ The exact [76-case report](cleverwasm-current-20261217.json),
 [fixed-65 report](cleverwasm-current-20261217-fixed65.json),
 [artifact audit](cleverwasm-current-20261217-audit.json) and
 [capture receipt](cleverwasm-current-20261217-receipt.json) are retained.
-The [site download](../../../site/assets/cleverwasm-benchmarks-linux.json) adds
+The [site download](https://git.waozi.xyz/ziran/ziran/src/commit/60a006cee0c026edd68c35a23102de56bd8005c4/site/assets/cleverwasm-benchmarks-linux.json) adds
 only cohort indices and links by hash to the raw capture; its timing rows are
 identical. Raw artifacts and before/after manifests remain under
 `/var/tmp/harmony/cleverwasm-current-20261217`.

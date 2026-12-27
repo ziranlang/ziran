@@ -64,7 +64,7 @@ serially under the shared performance lock on a private display.
 | Raw report | `ee70427d1f29e3d4428f94a391819df4e24f6fe303dfbe9683473fd5628a5722` |
 
 The [raw report](wasm4-projections-20261217.json) and
-[site download](../../../site/assets/wasm4-benchmarks.json) are byte-identical.
+[site download](https://git.waozi.xyz/ziran/ziran/src/commit/e95baab83d375f4f00140bab01e4a7e6506907e3/site/assets/wasm4-benchmarks.json) are byte-identical.
 The [audit](wasm4-projections-20261217-audit.json) recomputes ratios, normalization
 and checksum counts. The [receipt](wasm4-projections-20261217-receipt.json)
 identifies the exact report. Capture `50d8433ca6e3c99ab313dfdfaac9967690b6`

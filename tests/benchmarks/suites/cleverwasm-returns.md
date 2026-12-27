@@ -66,7 +66,7 @@ The sums describe cumulative work across packages.
 
 ## Inputs and verification
 
-The [raw data](../../../site/assets/cleverwasm-benchmarks-linux.json) preserve
+The [raw data](https://git.waozi.xyz/ziran/ziran/src/commit/8d7b0e145efda1da0a73fc9059e61684c6878572/site/assets/cleverwasm-benchmarks-linux.json) preserve
 all 162 identities in [manifest order](cleverwasm.json). All 65 measured
 inputs used the same Wasm and generated C99 bytes as the [previous run](cleverwasm-wide.json).
 Another 95 inputs remained outside the timing set. The interrupted builds

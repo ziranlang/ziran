@@ -499,6 +499,110 @@ export function maths() {
   result["Matrix4.prototype.makeRotationZ"] = angles(
     new THREE.Matrix4().makeRotationZ(2).toArray()
   );
+  // Non-symmetric inputs expose swapped rows and columns. Keep translations
+  // and nonuniform scales in the source when extracting a normal matrix.
+  const affine = new THREE.Matrix4().set(
+    2,
+    1,
+    0,
+    7,
+    0,
+    4,
+    1,
+    -6,
+    0,
+    0,
+    8,
+    3,
+    0,
+    0,
+    0,
+    1
+  );
+  const block3 = new THREE.Matrix3().setFromMatrix4(affine);
+  const basisX = new THREE.Vector3(),
+    basisY = new THREE.Vector3(),
+    basisZ = new THREE.Vector3();
+  result["Matrix3.prototype.setFromMatrix4"] = block3.toArray();
+  result["Matrix3.prototype.extractBasis"] = [
+    block3.extractBasis(basisX, basisY, basisZ) === block3,
+    basisX.toArray(),
+    basisY.toArray(),
+    basisZ.toArray()
+  ];
+  result["Matrix3.prototype.getNormalMatrix"] = [
+    signed(new THREE.Matrix3().getNormalMatrix(affine).toArray()),
+    signed(
+      new THREE.Matrix3()
+        .getNormalMatrix(new THREE.Matrix4().makeScale(1, 0, 3))
+        .toArray()
+    )
+  ];
+  const entries: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  result["Matrix3.prototype.transposeIntoArray"] = [
+    block3.transposeIntoArray(entries) === block3,
+    entries,
+    block3.toArray()
+  ];
+  result["Matrix3.prototype.equals"] = [
+    block3.equals(block3.clone()),
+    block3.equals(block3.clone().transpose())
+  ];
+  result["Matrix3.prototype.setUvTransform"] = angles(
+    new THREE.Matrix3().setUvTransform(0.5, 0.125, 2, -3, 0.2, 0.75, -0.25).toArray()
+  );
+  result["Matrix3.prototype.scale"] = shift3.clone().scale(3, -2).toArray();
+  result["Matrix3.prototype.rotate"] = angles(shift3.clone().rotate(0.4).toArray());
+  result["Matrix3.prototype.translate"] = scale3.clone().translate(-2, 5).toArray();
+  result["Matrix4.prototype.setFromMatrix3"] = shift4
+    .clone()
+    .setFromMatrix3(block3)
+    .toArray();
+  result["Matrix4.prototype.copyPosition"] = scale4
+    .clone()
+    .copyPosition(affine)
+    .toArray();
+  const positioned = scale4.clone();
+  result["Matrix4.prototype.setPosition"] = [
+    positioned.setPosition(2, 5, 8).toArray(),
+    positioned.setPosition(b3).toArray()
+  ];
+  result["Matrix4.prototype.equals"] = [
+    affine.equals(affine.clone()),
+    affine.equals(affine.clone().setPosition(2, 3, -1))
+  ];
+  result["Matrix4.prototype.extractBasis"] = [
+    affine.extractBasis(basisX, basisY, basisZ) === affine,
+    basisX.toArray(),
+    basisY.toArray(),
+    basisZ.toArray()
+  ];
+  result["Matrix4.prototype.makeBasis"] = shift4
+    .clone()
+    .makeBasis(basisZ, basisX, basisY)
+    .toArray();
+  result["Matrix4.prototype.scale"] = signed(
+    affine
+      .clone()
+      .scale(new THREE.Vector3(-2, 3, 0))
+      .toArray()
+  );
+  result["Matrix4.prototype.getMaxScaleOnAxis"] = [
+    affine.getMaxScaleOnAxis(),
+    scale4.getMaxScaleOnAxis()
+  ];
+  result["Matrix4.prototype.makeShear"] = affine
+    .clone()
+    .makeShear(1, 2, 3, 4, 5, 6)
+    .toArray();
+  const rotation = shift4
+    .clone()
+    .multiply(new THREE.Matrix4().makeRotationY(0.25))
+    .scale(new THREE.Vector3(2, 4, 8));
+  result["Matrix4.prototype.extractRotation"] = [
+    angles(scale4.clone().extractRotation(rotation).toArray()),
+    angles(rotation.extractRotation(rotation).toArray())
+  ];
   const ea = new THREE.Euler(1, -2, 3, "ZYX");
   result["Euler.prototype.x"] = ea.x;
   result["Euler.prototype.y"] = ea.y;

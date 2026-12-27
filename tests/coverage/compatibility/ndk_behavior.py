@@ -336,6 +336,8 @@ PROBES = {
     'traps': 'Check explicit floating-point exceptions on x86 only',
     'objects': 'Check spawn file actions, catalogs, iconv and saved random state',
     'files': 'Check file, directory and timestamp operations',
+    'fileops': 'Check file operations independent of hard links',
+    'linkmeta': 'Check hard links and metadata for symbolic links',
     'zlib': 'Check libz checksums and one-shot compression',
     'gzip': 'Check libz gzip files and stream positions',
     'signals': 'Check Bionic signal delivery, pending masks and jump restoration',

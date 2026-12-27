@@ -303,7 +303,17 @@ the pinned static libz archives and independently decodes five zlib and four
 gzip streams per x86 ABI. The standalone reference programs award no credit.
 
 Run the comparison and benchmark commands above separately with `--files`,
-`--zlib` and `--gzip`. File operations use the image-local filesystem, shared
+`--zlib` and `--gzip`. For separate file measurements, `--fileops` and
+`--linkmeta` partition `--files` by complete symbol. Together they execute
+the same 425 checks for 106 exports. The Moto shell denied hard-link creation
+in the private test directory. Keep `link`, `linkat`, `stat`, `stat64`,
+`lstat` and `lstat64` untested there unless that entire program succeeds.
+For `fstatat` and `fstatat64` with `AT_SYMLINK_NOFOLLOW`, the Moto reported
+an 18-byte symlink size for a four-byte target returned by `readlinkat`.
+The x86 references and image report four bytes. Keep the original exact
+size assertion and report this physical difference separately.
+
+File operations use the image-local filesystem, shared
 across C translation units. Checks cover relative operations, directory
 iteration, tree walks, filename matching, sorted glob expansion, timestamps, descriptor
 offsets, access flags and bounded writes.

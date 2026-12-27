@@ -45,8 +45,23 @@ class NdkProbes(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'x86'):
             behavior.measure(pin, moto=True, traps=True)
 
+    def test_file_partitions_preserve_every_call_and_postcondition(self):
+        combined = behavior.extra_program(files=True).groups()
+        paths = behavior.extra_program(fileops=True).groups()
+        links = behavior.extra_program(linkmeta=True).groups()
+        self.assertEqual(set(links), {'stat', 'stat64', 'lstat', 'lstat64', 'link', 'linkat',
+                                      'fstatat', 'fstatat64'})
+        self.assertTrue(paths.keys().isdisjoint(links))
+        self.assertEqual({**paths, **links}, combined)
+        self.assertEqual(len(combined), 106)
+        self.assertEqual(sum(map(len, combined.values())), 425)
+        for group in (paths, links):
+            for name, checks in group.items():
+                self.assertEqual(list(checks.items()), list(combined[name].items()))
+
     def test_invalid_rows_never_count_as_evidence(self):
-        for name in ('records', 'special', 'traps', 'objects', 'signals', 'files', 'zlib', 'gzip'):
+        for name in ('records', 'special', 'traps', 'objects', 'signals', 'files',
+                     'fileops', 'linkmeta', 'zlib', 'gzip'):
             args = self.parser.parse_args(['--' + name])
             probe = behavior.extra_program(**behavior.probe_options(args))
             with self.subTest(name=name):

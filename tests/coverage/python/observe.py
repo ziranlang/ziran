@@ -5,6 +5,7 @@ run attributes calls to concrete receiver types, including inherited methods.
 It does not count references, untaken branches or calls inside the library.
 """
 import ast
+from _collections import _tuplegetter
 import dis
 from functools import cached_property
 import json
@@ -222,7 +223,7 @@ def observe(source, filename, receiver):
         if not member:
             return
         target, descriptor = member
-        if isinstance(descriptor, (property, MemberDescriptorType, GetSetDescriptorType)):
+        if isinstance(descriptor, (property, MemberDescriptorType, GetSetDescriptorType, _tuplegetter)):
             pending[frame] = (following, target, None, name)
         elif type(descriptor) is cached_property and descriptor.attrname == name:
             # A pre-existing instance attribute bypasses this non-data descriptor.

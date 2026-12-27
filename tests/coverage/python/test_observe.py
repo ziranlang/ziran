@@ -74,6 +74,28 @@ root.destroy()
                 'stdlib.tkinter.ttk.Labelframe.winfo_name',
                 'stdlib.tkinter.ttk.Panedwindow.winfo_name'])
 
+    def test_named_tuple_fields_require_a_successful_read_on_the_exported_class(self):
+        source = """
+from collections import namedtuple
+from urllib.parse import urlsplit
+
+class Local(namedtuple('Local', 'hostname scheme')):
+    pass
+
+parts = urlsplit('https://example.org:bad/page?x=1')
+parts.scheme
+if False:
+    value = parts.query
+value = parts.path
+try:
+    invalid = parts.port
+except ValueError:
+    pass
+local = Local('other.example', 'http')
+ignored = local.scheme
+"""
+        self.assertEqual(observe(source, 'url.py', '@reads'), ['stdlib.urllib.parse.SplitResult.path'])
+
     def test_only_successful_data_descriptor_reads(self):
         source = """
 from datetime import date

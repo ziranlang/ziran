@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -22,6 +24,9 @@ fun calendarScroll() {
             Modifier.fillMaxWidth().horizontalScroll(leads).padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {}
-        Column(Modifier.padding(6.dp).verticalScroll(events).fillMaxWidth()) {}
+        Column(
+            Modifier.safeDrawingPadding().imePadding().padding(6.dp)
+                .verticalScroll(events).fillMaxWidth().padding(24.dp)
+        ) {}
     }
 }

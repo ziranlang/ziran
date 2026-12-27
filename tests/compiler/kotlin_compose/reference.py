@@ -58,11 +58,11 @@ def verify_scroll(output):
     calls = ('ColumnKt.columnMeasurePolicy:', 'ScrollKt.rememberScrollState:',
              'SizeKt.fillMaxWidth$default:', 'ScrollKt.horizontalScroll$default:',
              'PaddingKt."padding-', 'Arrangement."spacedBy-', 'RowKt.rowMeasurePolicy:',
-             'ScrollKt.verticalScroll$default:')
+             'ScrollKt.verticalScroll$default:', '.safeDrawingPadding:', '.imePadding:')
     found = [(i, call) for i, line in enumerate(instructions) for call in calls if call in line]
-    column, remember, fill, horizontal, padding, spacing, row, vertical = calls
+    column, remember, fill, horizontal, padding, spacing, row, vertical, safe, ime = calls
     expected = [column, remember, remember, fill, horizontal, padding, spacing, row,
-                padding, vertical, fill, column]
+                safe, ime, padding, vertical, fill, padding, column]
     if [call for _, call in found] != expected:
         raise ValueError(f'unexpected calendar scroll layout or modifier order: {found}')
     states = []

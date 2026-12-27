@@ -44,7 +44,7 @@ def collection_or_vector_sources(directory, probes, cases):
             imports.extend((cases.PACKAGE + name, 'collections.c') for name, *_ in cases.MAPS)
             imports.extend((cases.PACKAGE + name, 'arrays.c') for name in ('IntArray', 'FloatArray', 'LongArray'))
     elif cases in (suite.scene_cases, suite.listener_cases, suite.xml_cases, suite.dispatch_cases, suite.input_cases,
-                   suite.material_cases, suite.surface_cases, suite.bundle_cases, suite.mesh_cases, suite.json_cases, suite.action_cases,
+                   suite.material_cases, suite.surface_cases, suite.bundle_cases, suite.mesh_cases, suite.tree_cases, suite.json_cases, suite.action_cases,
                    suite.layout_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
         imports = cases.IMPORTS
     elif cases is suite.records_cases:
@@ -95,7 +95,7 @@ def collection_or_vector_sources(directory, probes, cases):
         imports = [('com.badlogic.gdx.math.Rectangle', 'gdx.c'), ('com.badlogic.gdx.math.Vector2', 'gdx.c'),
                    ('com.badlogic.gdx.math.Circle', 'geometry.c')]
     elif cases is suite.sorted_list_cases:
-        imports = [(cases.PACKAGE + name, 'collections.c') for name in ('SortedIntList', 'SortedIntList.Node', 'Collections')]
+        imports = [(cases.PACKAGE + name, 'collections.c') for name in ('SortedIntList', 'Collections')]
     elif cases is suite.array_map_cases:
         imports = [(cases.PACKAGE + name, 'collections.c') for name in cases.NAMES]
         imports.extend([(suite.PACKAGE + 'GridPoint2', 'geometry.c'), (suite.PACKAGE + 'MathUtils', 'math.c'),
@@ -136,6 +136,9 @@ def collection_or_vector_sources(directory, probes, cases):
         return ''.join(cases.helpers(language))
 
     java_extra = ts_extra = ''
+    if cases is suite.sorted_list_cases:
+        java_extra = cases.java_import(directory)
+        ts_extra = f'import {{Node as SortedListNode}} from "{ROOT}/modules/gdx/collections.c";\n'
     if cases is suite.layout_cases:
         java_extra = cases.java_import(directory)
         ts_extra = f'import {{Cell as LayoutCell}} from "{ROOT}/modules/gdx/scene.c";\n'
@@ -215,6 +218,7 @@ WORKLOADS = {
     'surfaces': ('3D light lists, texture descriptors, UVs and cubemaps', suite.surface_cases),
     'attribute-sets': ('Sorted attributes, material copies and environment lights', suite.bundle_cases),
     'mesh-parts': ('Vertex interpolation, mesh parts, renderables and keyframes', suite.mesh_cases),
+    'model-nodes': ('Model hierarchy, transforms, bones and lifecycle', suite.tree_cases),
     'json-values': ('JSON values, trees and iterators', suite.json_cases),
     'records': ('records', suite.records_cases),
     'scene': ('Scene2D actors, groups and events', suite.scene_cases),

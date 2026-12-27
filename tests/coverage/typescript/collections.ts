@@ -135,6 +135,25 @@ export function collections(p: Probes) {
 }
 
 export function iterators(p: Probes) {
+  // An iterable may return a separate iterator. The other protocols retain
+  // their own iterator interface, including the next value's element type.
+  for (const owner of [
+    "AsyncGenerator",
+    "AsyncIterable",
+    "AsyncIterableIterator",
+    "AsyncIteratorObject",
+    "IteratorObject"
+  ]) {
+    const sync = owner === "IteratorObject";
+    const method = sync ? "iterator" : "asyncIterator";
+    const result = owner === "AsyncIterable" ? "AsyncIterator" : owner;
+    p.result(
+      `${sync ? "global." : ""}${owner}.[Symbol.${method}]`,
+      `source[Symbol.${method}]()`,
+      `${result}<number>`,
+      `source: ${owner}<number>`
+    );
+  }
   for (const prefix of ["", "Async"]) {
     const async = prefix === "Async";
     const pause = async ? "await " : "";

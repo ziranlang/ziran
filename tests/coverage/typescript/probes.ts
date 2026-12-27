@@ -24,6 +24,10 @@ export type Contract = {
   invalid: string;
 };
 
+function fixtureName(name: string) {
+  return name.replace(/\[Symbol\.(\w+)\]/g, "Symbol.$1");
+}
+
 // Fixtures come from explicit behavior tables, independently of the inventory.
 // In particular a new library declaration does not automatically acquire a test.
 export class Probes {
@@ -43,7 +47,7 @@ export class Probes {
 
   run(name: string, body: string, expected?: string, declarations = "", async = false) {
     this.programs.push({
-      id: `run-${name.replace(/\[Symbol\.(\w+)\]/g, "Symbol.$1")}`,
+      id: `run-${fixtureName(name)}`,
       feature: `library/${name}`,
       source: `${declarations}\nexport ${async ? "async " : ""}function main() {\n${body}\n}`,
       expected
@@ -63,7 +67,7 @@ export class Probes {
     const source = (target: string) =>
       `function probe(${parameters}) {\n  const observed: ${target} = ${expression};\n  return observed;\n}\nexport function main() {}`;
     this.contracts.push({
-      id: `type-${name}`,
+      id: `type-${fixtureName(name)}`,
       feature: `library/${name}`,
       valid: source(type),
       invalid: source(incompatible)

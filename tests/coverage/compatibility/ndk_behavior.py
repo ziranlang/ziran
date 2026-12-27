@@ -354,6 +354,7 @@ PROBES = {
     'calendar': 'Check dates, times, offsets and locale-specific parsing',
     'filenames': 'Check name-only temporary paths and IPC keys from file metadata',
     'priorities': 'Check scheduler priority limits for each policy',
+    'entropy': 'Check random buffer bounds, uniform draws and resolver IDs',
     'numeric': 'Check numeric address lists and host and service formatting',
     'sockets': 'Check local sockets, message boundaries and connection queues',
     'memstreams': 'Check memory, descriptor and cookie streams, including short writes and close errors',

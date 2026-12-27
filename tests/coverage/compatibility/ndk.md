@@ -684,6 +684,12 @@ and have their high bit set. The two archives can leave different values in
 compared there. The probe records no random bytes and makes no claim about
 statistical quality or the security of a random source.
 
+`python3 tests/coverage/compatibility/ndk_entropy_epochs.py` checks 60,001
+resolver IDs per backend across two group boundaries without awarding credit.
+Run `npm run coverage:android-ndk -- --entropy` for the shared checks and
+`python3 tests/benchmarks/coverage/android_ndk.py --entropy --report site/assets/android-ndk-entropy.json`
+for timing. Coordinate Moto use before adding `--moto`.
+
 ## Offline DNS questions
 
 `python3 tests/coverage/compatibility/ndk_questions_reference.py` runs 58

@@ -139,6 +139,9 @@ class NdkProbes(unittest.TestCase):
     def test_priority_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('priorities', 2, 22)
 
+    def test_entropy_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('entropy', 6, 46)
+
     def test_numeric_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('numeric', 3, 37)
 

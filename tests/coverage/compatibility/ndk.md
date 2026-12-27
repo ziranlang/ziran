@@ -590,6 +590,14 @@ counts, duplicate source locations, resolver failures and signal messages.
 requires the expected diagnostic, a cleanup marker from an `atexit` handler
 and a successful exit. A return from the fatal call fails the test.
 
+Run `python3 tests/coverage/compatibility/ndk_diagnostic_exit.py` to check
+eight nonzero exits against the two x86 Bionic targets, ZX and native. This
+checks stderr, status and normal cleanup independently of coverage credit.
+Use `npm run coverage:android-ndk -- --diagnostics` and the separate `--err`,
+`--errx`, `--verr` and `--verrx` probes for the measured comparisons.
+Pass the same single flag to `python3 tests/benchmarks/coverage/android_ndk.py`
+to time that program. Coordinate Moto use before adding `--moto`.
+
 ## Timezone objects and process state
 
 Run `python3 tests/coverage/compatibility/ndk_zones_reference.py` to execute

@@ -109,6 +109,21 @@ class NdkProbes(unittest.TestCase):
     def test_service_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('services', 5, 33)
 
+    def test_diagnostic_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('diagnostics', 12, 44)
+
+    def test_fatal_diagnostics_require_exact_output_and_cleanup(self):
+        for name in ('err', 'errx', 'verr', 'verrx'):
+            with self.subTest(name=name):
+                probe = behavior.extra_program(**{name: True})
+                self.assertEqual(list(probe.groups()), [name])
+                reason = '' if name.endswith('x') else ': Permission denied'
+                text = f'process: file=config code=0017{reason}\ncleanup\n'
+                self.assertEqual(probe.parse(text), {name: [1, 1]})
+                for bad in (text.replace('cleanup', ''), text.replace('0017', '17'), text + text):
+                    with self.assertRaises(ValueError):
+                        probe.parse(bad)
+
     def test_numeric_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('numeric', 3, 37)
 

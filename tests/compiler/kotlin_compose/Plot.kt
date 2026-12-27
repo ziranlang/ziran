@@ -1,6 +1,11 @@
 package probe
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -33,5 +38,15 @@ fun plot() {
         )
         val halfCell = (Offset(20f, 0f) + Offset(0f, 20f)) / 2f
         drawLine(color, center - halfCell, center + halfCell)
+    }
+}
+
+@Composable
+fun movementPlot(id: Int, select: (Float, Int) -> Unit) {
+    Canvas(Modifier.fillMaxWidth().height(110.dp)
+        .pointerInput(id) { detectTapGestures { select(it.x, size.width) } }
+        .pointerInput(id) { detectHorizontalDragGestures { change, _ -> select(change.position.x, size.width) } }
+        .semantics { contentDescription = "Movement chart" }) {
+        drawCircle(Color(0xFFFFFFFF), 2.dp.toPx(), center)
     }
 }

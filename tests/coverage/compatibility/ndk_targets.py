@@ -43,6 +43,10 @@ def exported_name(abi, name):
     # The LP32 NDK arpa/nameser.h redirects the ns_* functions to __ns_*.
     # Keep public spellings in the shared C program and only use the exact
     # ABI spelling for ELF validation and the library inventory.
+    # The four operator new signatures encode size_t as unsigned int on
+    # LP32 and unsigned long on LP64. Avoid rewriting unrelated overloads.
+    if abi in (X86, ARM) and name in ('_Znwm', '_Znam', '_ZnwmRKSt9nothrow_t', '_ZnamRKSt9nothrow_t'):
+        return name[:4] + 'j' + name[5:]
     if abi in (X86, ARM) and name.startswith('ns_'):
         return '__' + name
     return name
@@ -77,14 +81,17 @@ def build(tools, abi, source, names):
     return binary
 
 
-def launches(commands, samples):
+def launches(commands, samples, observe=None):
     outputs = {}
     timings = {key: [] for key in commands}
     order = list(commands)
     for round_index in range(samples + 1):
         for key in order:
             start = perf_counter_ns()
-            text = subprocess.check_output(commands[key], text=True, timeout=30)
+            if observe is None:
+                text = subprocess.check_output(commands[key], text=True, timeout=30)
+            else:
+                text = observe(commands[key])
             elapsed = perf_counter_ns() - start
             if not round_index:
                 outputs[key] = text
@@ -97,11 +104,13 @@ def launches(commands, samples):
     return outputs, timings
 
 
-def host_runs(binaries, runner, image, native, samples):
+def host_runs(binaries, runner, image, native, samples, *, observe_abort=False):
     # 32-bit Bionic pthread_mutex_t requires PIDs below 65536. Enter one
     # private PID namespace before timing, without changing the host PID limit.
     command = ['unshare', '--user', '--map-current-user', '--pid', '--fork',
                sys.executable, __file__, str(samples), *[binaries[abi] for abi in HOST], runner, image, native]
+    if observe_abort:
+        command.append('--observe-cxx-abort')
     # The reference opens relative filenames. Isolate them from the checkout
     # and use the same fixed POSIX timezone and environment probe on every CPU.
     env = dict(os.environ, TZ='UTC0', ZIRAN_NDK_TEST='api35')
@@ -158,5 +167,13 @@ def moto_runs(binary, samples):
 
 
 if __name__ == '__main__':
+    observe = None
+    if sys.argv[-1] == '--observe-cxx-abort':
+        import resource
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from ndk_cxxabi import observe_exit
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        observe = observe_exit
+        sys.argv.pop()
     _, count, x86, x64, runner, image, native = sys.argv
-    print(json.dumps(launches({X86: [x86], X64: [x64], 'zx': [runner, image], 'native': [native]}, int(count))))
+    print(json.dumps(launches({X86: [x86], X64: [x64], 'zx': [runner, image], 'native': [native]}, int(count), observe)))

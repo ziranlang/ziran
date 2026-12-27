@@ -361,6 +361,22 @@ PROBES = {
     'loc': 'Check offline DNS location encoding and bounded text output',
     'pathlimits': 'Check path and descriptor configuration and terminal name errors',
     'hostnames': 'Check numeric host entries and caller-owned address buffers',
+    'cxxabi': 'Check Android system C++ allocation, deallocation and initialization guards',
+    'nodes': 'Check node creation, named pipe I/O, descriptor aliases, readiness and hangups',
+    'notify': 'Check inotify event masks, queues, watch identities, move cookies and descriptor lifetimes',
+    'semops': 'Check private System V semaphore sets, atomic operations, undo limits and timeout expiry',
+    'mappings': 'Check private anonymous and file mappings, remapping, page removal, sync and advice',
+    'intervals': 'Check process interval timers, alarms and blocked expiration signals',
+    'logins': 'Check Android login name lookup, caller buffer limits and unsupported utmp operations',
+    'hostfile': 'Check private hosts file enumeration, reverse lookups, alias lists and caller storage',
+    'namedsem': 'Check named semaphore failures and preservation of unnamed semaphore state',
+    'limits': 'Check self resource queries and changes to descriptor allocation limits',
+    'properties': 'Check private Android property retrieval, enumeration, serial numbers and waits',
+    'resstate': 'Check offline Bionic resolver initialization, query flags, server matching and host aliases',
+    'libstate': 'Check Bionic character flags, stream objects and thread state across yields',
+    'messages': 'Check private System V message queues, type selection, nonblocking capacity and copying',
+    'senders': 'Check process and thread signals, queued payloads and pending masks in the caller',
+    'metadata': 'Check file ownership, extended timestamps, mode changes and descriptor-relative metadata',
     'interfaces': 'Check local interface lists, address structures and Android network database results',
     'ttypairs': 'Check private terminal names, flags, input queues, process groups and window sizes',
     'ttycontrols': 'Check private terminal unlocking, raw I/O, sessions, flow control, break and drain',
@@ -446,6 +462,8 @@ def check_moto_results(probe, names, measured):
 def record_moto(inventory, destination, samples, **options):
     """Collect the physical reference when device and host timing slots differ."""
     probe = extra_program(**options)
+    if options.get('cxxabi'):
+        raise ValueError('Pure virtual termination requires direct child signal observation')
     if options.get('traps'):
         raise ValueError('Floating-point trap delivery requires an x86 reference')
     if destination.exists():
@@ -497,6 +515,8 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
     release = inventory['version'].split()[0]
     tools = sdk / 'ndk' / release / 'toolchains/llvm/prebuilt/linux-x86_64'
     abis = [*targets.HOST]
+    if options.get('cxxabi') and (moto or moto_capture):
+        raise ValueError('Pure virtual termination requires direct child signal observation')
     if options.get('traps') and (moto or moto_capture):
         raise ValueError('Floating-point trap delivery requires an x86 reference')
     if moto and moto_capture:
@@ -535,7 +555,8 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
         references = {abi: build(tools, abi, source, names) for abi in abis}
         command(COMPILER, 'source', source, '-o', image)
         command(COMPILER, 'build', image, '--target', 'native', '-o', binary)
-        raw, timings = targets.host_runs(references, RUNNER, image, binary, samples)
+        raw, timings = targets.host_runs(references, RUNNER, image, binary, samples,
+                                         observe_abort=options.get('cxxabi', False))
         device = None
         if moto or moto_capture:
             arm = references[targets.ARM]

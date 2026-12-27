@@ -164,6 +164,80 @@ class NdkProbes(unittest.TestCase):
     def test_host_records_are_distinct_and_require_every_result(self):
         self.check_complete_probe('hostnames', 4, 66)
 
+    def test_cxx_allocation_exports_follow_target_size_t(self):
+        self.check_complete_probe('cxxabi', 13, 61)
+        targets = behavior.targets
+        names = behavior.extra_program(cxxabi=True).groups()
+        for abi in (targets.X86, targets.X64, targets.ARM):
+            exports = targets.exported_names(abi, names)
+            size = 'm' if abi == targets.X64 else 'j'
+            for base in ('_Znw', '_Zna'):
+                for suffix in ('', 'RKSt9nothrow_t'):
+                    self.assertEqual(exports[base + size + suffix], base + 'm' + suffix)
+            self.assertEqual(exports['_ZdaPv'], '_ZdaPv')
+            self.assertEqual(targets.exported_name(abi, '_ZnwmPv'), '_ZnwmPv')
+        with self.assertRaises(ValueError):
+            targets.exported_names(targets.X86, ('_Znwj', '_Znwm'))
+
+    def test_pure_virtual_needs_both_the_diagnostic_and_signal(self):
+        import sys
+        from ndk_cxxabi import DIAGNOSTIC, observe_exit
+        setup = 'import os, resource, sys; resource.setrlimit(resource.RLIMIT_CORE, (0, 0)); '
+        for message, end, expected in [
+            (DIAGNOSTIC, 'os.abort()', 1),
+            ('unrelated error', 'os.abort()', 0),
+            (DIAGNOSTIC, 'sys.exit(134)', 0),
+            (DIAGNOSTIC + '\nnormal exit', 'os.abort()', 0),
+        ]:
+            source = setup + f'print({message!r}, file=sys.stderr, flush=True); ' + end
+            self.assertEqual(observe_exit([sys.executable, '-c', source]),
+                             f'__cxa_pure_virtual {expected}\n')
+
+    def test_node_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('nodes', 4, 50)
+
+    def test_notification_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('notify', 4, 45)
+
+    def test_semaphore_transaction_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('semops', 3, 39)
+
+    def test_mappings_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('mappings', 7, 56)
+
+    def test_intervals_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('intervals', 3, 47)
+
+    def test_logins_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('logins', 7, 30)
+
+    def test_hostfile_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('hostfile', 5, 46)
+
+    def test_namedsem_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('namedsem', 3, 20)
+
+    def test_limits_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('limits', 4, 68)
+
+    def test_properties_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('properties', 11, 81)
+
+    def test_resstate_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('resstate', 6, 80)
+
+    def test_libstate_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('libstate', 3, 42)
+
+    def test_message_queue_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('messages', 3, 37)
+
+    def test_signal_sender_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('senders', 5, 37)
+
+    def test_metadata_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('metadata', 5, 53)
+
     def test_interface_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('interfaces', 10, 41)
 

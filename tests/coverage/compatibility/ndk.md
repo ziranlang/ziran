@@ -744,6 +744,170 @@ launches produced inconsistent results. Only the two x86 ABIs receive
 `getrandom` credit and timings. Neither program changes any inputs or
 assertions. Coordinate Moto use before adding `--moto`.
 
+## Android system C++ ABI
+
+`--cxxabi` compares 61 checks for 13 exports with the pinned system
+`libstdc++.a`. The linker must trace every reference to the probe object
+and every definition to that archive. The allocation signatures use `j`
+for 32-bit sizes and `m` for 64-bit sizes. The checks exercise independent
+allocations, impossible nothrow requests, the nothrow tag, and guard retry
+and completion. Bionic can change `errno` when it first maps a size class.
+The probe checks storage on first use and `errno` on reuse. It intercepts
+`free` and forwards it to the allocator to verify the exact pointer and
+call count. A pure virtual call must print its diagnostic and terminate with
+`SIGABRT` without running the normal exit handler. A separate process
+observes the signal. No exception handling, concurrent initialization
+or ARM execution is claimed.
+
+## Private memory mappings
+
+`--mappings` runs 56 checks on `mmap`, `mmap64`, `munmap`, `mremap`,
+`msync`, `madvise` and `posix_madvise`. The checks compare private
+read-write anonymous and file mappings, including retained inodes,
+page rounding, holes, growth, relocation, discard and error reporting.
+They do not test shared mappings or access to unmapped or protected bytes.
+
+## Process interval timers
+
+`--intervals` runs 47 checks on `getitimer`, `setitimer` and `alarm`.
+These cover all three clocks, simultaneous arming, aliased old and new
+values, invalid values, cancellation, fractional seconds and blocked
+one-shot and periodic `SIGALRM` delivery. The checks consume signals and
+restore the mask before exit. No asynchronous preemption is claimed.
+
+## Login names and records
+
+`--logins` checks 30 outcomes for `getlogin`, `getlogin_r` and the five
+Android `utmp` database calls. It checks the account selected for the real
+UID, aliasing, copy lifetime, bounded writes and the exact documented
+no-record outcomes, including `errno` and a byte comparison of the caller's
+record after a rejected write. No host login records are created or edited.
+The pinned static library may warn when Linux account names lack the
+Android system partition prefix.
+
+## Hosts database
+
+`--hostfile` checks 46 outcomes across five calls. It covers missing
+files, comments, malformed lines, rewind and close, IPv4 and IPv6 records,
+aliases, invalid lengths and families, and storage on both sides of the
+exact size required by `gethostbyaddr_r`, including the storage needed
+for earlier entries of the same family. The static reference requires
+Linux user namespaces. It enters a new namespace and changes its root to
+the fresh test directory before creating `system/etc/hosts`. The ZX image
+uses its own filesystem. Both remove the fixture after every case. These
+checks exercise local records only, with no network queries or changes
+to the host database.
+
+## Named semaphore errors
+
+`--namedsem` checks 20 results from the Android named semaphore calls.
+They cover ordinary and malformed names, create and exclusive flags, the
+exact null failure sentinel, `errno` and the permit count of an unnamed
+semaphore after a rejected close. The measured behavior is the Android
+error contract. No named object is created.
+
+## Resource limit changes
+
+`--limits` checks 68 results. Both widths query all 16 resources using
+PID zero and the process ID. The probe changes only its own descriptor
+limit. It checks the old value returned by an exchange, use of the same
+buffer for input and output, invalid pairs, agreement between widths,
+`sysconf`, allocation below the new ceiling and continued access to
+existing descriptors above it. It restores the original soft limit after
+each change.
+
+## Private Android properties
+
+`--properties` verifies 81 results for eleven Bionic exports. Each static
+reference maps its own user in a new user namespace and enters a private
+root before creating the Android property metadata. The root has one
+string context. Bionic creates the actual area and serial files. On
+Linux, Bionic reports the two rejected SELinux labels. The fixture
+requires an empty area, all nine insertions, stable handles and successful
+cleanup. Neither initialization nor the Android service is credited.
+
+The checks cover exact and missing keys, prefix ordering, handles after
+insertion, empty and long values, legacy truncation, updates inside a
+read callback, area and per-key serials, stale waits and timeout behavior.
+The API level checks read a missing key, insert it, then change the
+value through valid and malformed strings and back to an empty string.
+The device property service is never contacted.
+
+## Offline resolver state
+
+`--resstate` checks 80 results for six Bionic exports. The reference uses
+a resolver-owned allocation and the configuration prefix of the pinned
+Bionic resolver ABI. The cases reinitialize a modified state, compare
+queries built under all four combinations of recursion and DNSSEC, check
+packet boundaries and vary the server family, port and address. Both
+alias lookups see a real `HOSTALIASES` file. No query is transmitted.
+
+## Bionic library state
+
+`--libstate` checks 42 results for two data exports and one function.
+The reference reads the EOF slot and every byte mask in `_ctype_`.
+It checks each address in `__sF` against the public handles before
+using the streams, then checks descriptors, locking and byte pushback.
+The sizes of the pinned `__sF` arrays give a stride of 84 bytes on LP32
+and 152 bytes on LP64. The image indexes its own `FILE` array directly.
+Yield checks compare thread identity, scheduler policy, `errno` and
+thread-specific storage. They do not assume another thread ran.
+
+## Semaphore operations
+
+`--semops` runs 39 checks for `semget`, `semop` and `semtimedop` in the
+same isolated namespaces as the message tests. It verifies lookup, exact
+values, repeated indices, batch atomicity, overflow, undo adjustments and
+elapsed time on expiry. The pinned IA32 reference returned `EINVAL` on
+`semctl` reads and removal. No `semctl` coverage is claimed.
+
+## Message queues
+
+`--messages` runs 37 checks for `msgget`, `msgsnd` and `msgrcv`. Each
+static Bionic launch creates private user and IPC namespaces before
+creating any queues. That setup is included in the reference time. The
+checks include queue separation, exclusive key lookup, binary payloads,
+capacity, truncation, `MSG_COPY`, `MSG_EXCEPT` and negative selectors.
+The pinned IA32 wrapper sets `IPC_64` on `msgctl`. The test host rejected
+its `IPC_SET` and `IPC_RMID` with `EINVAL` while x86-64 succeeded. No
+`msgctl` entry or Android OS service behavior is credited. These references
+are restricted to Linux hosts with unprivileged user and IPC namespaces.
+
+## Signal senders
+
+`--senders` checks 37 results for `kill`, `tgkill`, `pthread_kill`, `sigqueue`
+and `pthread_sigqueue`. The target is always the current process or thread.
+Checks cover signal zero, invalid numbers, error conventions, unblocked
+handlers, ignoring pending signals, delivery codes, standard signal
+coalescing and real-time payload order across wait calls and signal file
+descriptors. Each case restores the prior mask and dispositions. The Moto
+disagreed on real-time `kill` delivery across two consumers. All five
+ARMv7 entries remain unverified.
+
+## File nodes and metadata
+
+`--nodes` exercises 50 postconditions for `mkfifo`, `mkfifoat`, `mknod` and
+`mknodat`. Checks include relative creation after a directory rename,
+permissions, `DT_FIFO`, read and write endpoints, duplicate handles,
+reopening, hangup delivery and replacing the name of a live pipe. They use
+regular files and named pipes, with no device nodes or cross-image traffic.
+
+`--notify` checks 45 postconditions across the four inotify entry points.
+Watch identity, replacement, removal, one-shot delivery, short reads,
+padding, coalescing, move cookies, duplicate descriptors and unlinked file
+lifetimes are checked with private files. No polling sleeps are required.
+
+`--metadata` exercises 53 postconditions for `statx`, `chown`, `lchown`,
+`fchown` and `fchownat` with the caller's mapped IDs. It checks retained
+handles, nanosecond times, dangling links, set-ID bit changes, mask and flag
+validation, and output preservation on failure. No ownership transfer to a
+different user or group is claimed.
+
+On the API 28 Moto the node probe exited at its channel removal check.
+The metadata probe failed ownership checks involving `statx` and other
+`statx` checks. The inotify probe disagreed on `IN_MASK_CREATE` for an
+existing watch. All 13 ARMv7 exports in these groups remain unverified.
+
 ## Local interfaces and private terminals
 
 `--interfaces` checks 10 exports in 41 cases with no network traffic. It

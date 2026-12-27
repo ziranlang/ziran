@@ -24,7 +24,7 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(ids), sum(desc is not None for _, methods in self.interfaces
                                        for _, desc, _, _ in methods))
-        self.assertEqual((len(self.interfaces), len(ids)), (518, 1024))
+        self.assertEqual((len(self.interfaces), len(ids)), (528, 1129))
         self.assertIn('android/sax/StartElementListener#start(Lorg/xml/sax/Attributes;)V', ids)
         self.assertIn('android/opengl/GLSurfaceView$Renderer#onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V', ids)
         self.assertIn('android/text/TextWatcher#beforeTextChanged(Ljava/lang/CharSequence;III)V', ids)
@@ -43,7 +43,8 @@ class ContractsTest(unittest.TestCase):
         self.assertIn('android/view/View$OnClickListener#onClick(Landroid/view/View;)V', ids)
         self.assertIn('android/bluetooth/BluetoothAdapter$LeScanCallback#onLeScan('
                       'Landroid/bluetooth/BluetoothDevice;I[B)V', ids)
-        self.assertFalse(any(key.startswith('android/icu/text/Replaceable#') for key in ids))
+        self.assertEqual(sum(key.startswith('android/icu/text/Replaceable#replace(') for key in ids), 2)
+        self.assertFalse(any(key.startswith('android/view/Window$Callback#') for key in ids))
         for batch in batches:
             imports = [line for line in batch['source'].splitlines() if line.startswith('import ')]
             self.assertEqual(len(imports), len({line.split('.')[-1] for line in imports}))
@@ -63,7 +64,7 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(len(ids), sum(desc is not None for _, methods in shared
                                        for _, desc, _, _ in methods))
         self.assertTrue(all(key.startswith(('javax/', 'org/')) for key in ids))
-        self.assertEqual((len(shared), len(ids)), (77, 419))
+        self.assertEqual((len(shared), len(ids)), (86, 666))
         self.assertIn('org/xml/sax/ext/Locator2#getEncoding()Ljava/lang/String;', ids)
         self.assertFalse(any(key.startswith('org/xml/sax/ext/Locator2#getLineNumber') for key in ids))
         self.assertIn('javax/xml/xpath/XPathVariableResolver#resolveVariable('
@@ -109,7 +110,7 @@ class ContractsTest(unittest.TestCase):
     def test_java_dispatch_counts_only_declared_methods(self):
         batches = generate.batches(self.java, 'Java', types=self.types)
         keys = [key for batch in batches for key in batch['ids']]
-        self.assertEqual((len(self.java), len(keys), len(set(keys))), (136, 377, 377))
+        self.assertEqual((len(self.java), len(keys), len(set(keys))), (148, 446, 446))
         self.assertIn('java/io/Closeable#close()V', keys)
         self.assertIn('java/sql/ResultSetMetaData#getColumnCount()I', keys)
         self.assertNotIn('java/sql/ResultSetMetaData#isWrapperFor(Ljava/lang/Class;)Z', keys)
@@ -279,6 +280,24 @@ public class Click implements ViewFactory {
     }
 }
 """)
+
+    def test_distinct_arities_preserve_implementation_and_result(self):
+        self.check_identity("group", """import java.util.regex.MatchResult;
+public class Click implements MatchResult {
+    public int start() { return 2; }
+    public int start(int i) { return i; }
+    public int end() { return 4; }
+    public int end(int i) { return i + 1; }
+    public String group() { return "zero"; }
+    public String group(%s i) { return "one"; }
+    public int groupCount() { return 1; }
+    public static void main(String[] args) {
+        MatchResult result = new Click();
+        System.out.println("zero".equals(result.group()) && "one".equals(result.group(1)) &&
+                           result.end(result.start()) == 3 && result.start(result.end()) == 4);
+    }
+}
+""", 'int', 'String')
 
     def test_framework_parameter_identity(self):
         self.check_identity("onClick", '''import android.view.View;

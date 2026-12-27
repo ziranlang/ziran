@@ -490,6 +490,226 @@ export function spatial() {
     tri.containsPoint(V(2, 3, 0)),
     flat.containsPoint(V(2, 2, 2))
   ];
+  const face = new THREE.Plane();
+  const savedNormal = face.normal;
+  const sourceNormal = V(3, -2, 1);
+  result["Plane.prototype.set"] = [
+    face.set(sourceNormal, -5) === face,
+    face.normal === savedNormal,
+    face.normal === sourceNormal,
+    face.normal.toArray(),
+    face.constant
+  ];
+  result["Plane.prototype.setComponents"] = [
+    face.setComponents(-2, 3, 5, 7).normal.toArray(),
+    face.constant
+  ];
+  const cornerA = V(0, 0, 3),
+    cornerB = V(2, 0, 3),
+    cornerC = V(0, 4, 3);
+  result["Plane.prototype.setFromCoplanarPoints"] = [
+    face.setFromCoplanarPoints(cornerA, cornerC, cornerB).normal.toArray(),
+    face.constant,
+    face.setFromCoplanarPoints(cornerA, cornerB, cornerC).normal.toArray(),
+    face.constant
+  ];
+  result["Plane.prototype.equals"] = [
+    face.equals(face.clone()),
+    face.equals(face.clone().translate(z)),
+    face.equals(face.clone().negate())
+  ];
+  const contactBall = new THREE.Sphere(V(0, 0, 1), 2);
+  result["Plane.prototype.distanceToSphere"] = [
+    face.distanceToSphere(contactBall),
+    face.distanceToSphere(new THREE.Sphere(V(2, 3, 7), 1))
+  ];
+  result["Plane.prototype.intersectsLine"] = [
+    face.intersectsLine(new THREE.Line3(V(0, 0, 5), V(0, 0, 1))),
+    face.intersectsLine(new THREE.Line3(cornerA, cornerB)),
+    face.intersectsLine(new THREE.Line3(cornerB, p.setScalar(0)))
+  ];
+  result["Plane.prototype.intersectsBox"] = [
+    face.intersectsBox(box),
+    face.intersectsBox(box.clone().translate(z))
+  ];
+  result["Plane.prototype.intersectsSphere"] = [
+    face.intersectsSphere(contactBall),
+    face.intersectsSphere(new THREE.Sphere(V(0, 0, 1), 1))
+  ];
+  const movedFace = new THREE.Matrix4().makeScale(1, 2, 4).setPosition(0, 2, 1);
+  const autoPlane = face.clone().applyMatrix4(movedFace);
+  const withInverse = face
+    .clone()
+    .applyMatrix4(movedFace, new THREE.Matrix3().getNormalMatrix(movedFace));
+  result["Plane.prototype.applyMatrix4"] = [
+    autoPlane.normal.toArray(),
+    autoPlane.constant,
+    withInverse.normal.toArray(),
+    withInverse.constant,
+    autoPlane.distanceToPoint(V(0, 0, 13))
+  ];
+  const redirected = ray.clone();
+  redirected.origin.x = -7;
+  result["Ray.prototype.clone"] = [
+    redirected.origin.toArray(),
+    ray.origin.toArray(),
+    redirected.direction === ray.direction
+  ];
+  const oldOrigin = redirected.origin;
+  result["Ray.prototype.copy"] = [
+    redirected.copy(ray) === redirected,
+    oldOrigin === redirected.origin,
+    redirected.origin.toArray(),
+    redirected.direction.toArray()
+  ];
+  result["Ray.prototype.equals"] = [
+    redirected.equals(ray),
+    redirected.equals(directed)
+  ];
+  result["Ray.prototype.recast"] = [
+    redirected.recast(3).origin.toArray(),
+    redirected.recast(-2).origin.toArray(),
+    redirected.direction.toArray()
+  ];
+  const shiftedRay = redirected.applyMatrix4(movedFace);
+  result["Ray.prototype.applyMatrix4"] = [
+    shiftedRay === redirected,
+    shiftedRay.origin.toArray(),
+    shiftedRay.direction.toArray()
+  ];
+  result["Ray.prototype.distanceSqToPoint"] = [
+    ray.distanceSqToPoint(V(4, 4, 0)),
+    ray.distanceSqToPoint(V(4, 4, 9))
+  ];
+  result["Ray.prototype.intersectsBox"] = [
+    ray.intersectsBox(box),
+    ray.intersectsBox(other)
+  ];
+  result["Ray.prototype.intersectsPlane"] = [
+    ray.intersectsPlane(face),
+    ray.intersectsPlane(plane),
+    ray.intersectsPlane(new THREE.Plane(V(1, 0, 0), -1)),
+    ray.intersectsPlane(new THREE.Plane(z, -10))
+  ];
+  result["Ray.prototype.intersectsSphere"] = [
+    ray.intersectsSphere(new THREE.Sphere(V(2, 0, 0), 1)),
+    ray.intersectsSphere(new THREE.Sphere(V(1, 0, 2), -1)),
+    ray.intersectsSphere(new THREE.Sphere(V(1, 0, 10), 1))
+  ];
+  const facet = new THREE.Triangle();
+  const storedA = facet.a;
+  result["Triangle.prototype.set"] = [
+    facet.set(cornerA, cornerB, cornerC) === facet,
+    facet.a === storedA,
+    facet.a !== cornerA,
+    facet.b.toArray(),
+    facet.c.toArray()
+  ];
+  const copiedFace = facet.clone();
+  copiedFace.c.y = -8;
+  result["Triangle.prototype.clone"] = [
+    copiedFace.c.toArray(),
+    facet.c.toArray(),
+    copiedFace.a === facet.a
+  ];
+  result["Triangle.prototype.copy"] = [
+    copiedFace.copy(facet) === copiedFace,
+    copiedFace.c.toArray(),
+    copiedFace.c === facet.c
+  ];
+  result["Triangle.prototype.equals"] = [
+    copiedFace.equals(facet),
+    copiedFace.equals(tri)
+  ];
+  const facePlane = new THREE.Plane();
+  result["Triangle.prototype.getPlane"] = [
+    facet.getPlane(facePlane) === facePlane,
+    facePlane.normal.toArray(),
+    facePlane.constant
+  ];
+  const down = V(0, 0, -1);
+  result["Triangle.prototype.isFrontFacing"] = [
+    facet.isFrontFacing(down),
+    facet.isFrontFacing(z),
+    flat.isFrontFacing(down)
+  ];
+  result["Triangle.isFrontFacing"] = [
+    THREE.Triangle.isFrontFacing(cornerA, cornerC, cornerB, down),
+    THREE.Triangle.isFrontFacing(cornerA, cornerC, cornerB, z)
+  ];
+  result["Triangle.getNormal"] = [
+    THREE.Triangle.getNormal(cornerA, cornerC, cornerB, p) === p,
+    p.toArray(),
+    THREE.Triangle.getNormal(flat.a, flat.b, flat.c, p).toArray()
+  ];
+  const inside = V(0.5, 2, 7);
+  result["Triangle.containsPoint"] = [
+    THREE.Triangle.containsPoint(inside, cornerA, cornerB, cornerC),
+    THREE.Triangle.containsPoint(V(3, 1, 3), cornerA, cornerB, cornerC),
+    THREE.Triangle.containsPoint(inside, flat.a, flat.b, flat.c)
+  ];
+  result["Triangle.getBarycoord"] = [
+    THREE.Triangle.getBarycoord(inside, cornerA, cornerB, cornerC, p) === p,
+    p.toArray(),
+    THREE.Triangle.getBarycoord(inside, flat.a, flat.b, flat.c, p) === null,
+    p.toArray()
+  ];
+  const coordA = new THREE.Vector2(1, 2),
+    coordB = new THREE.Vector2(4, -2),
+    coordC = new THREE.Vector2(0, 8);
+  result["Triangle.prototype.getInterpolation"] = [
+    facet.getInterpolation(inside, coordA, coordB, coordC, uv) === uv,
+    uv.toArray(),
+    flat.getInterpolation(inside, coordA, coordB, coordC, uv) === null,
+    uv.toArray()
+  ];
+  result["Triangle.getInterpolation"] = [
+    THREE.Triangle.getInterpolation(
+      inside,
+      cornerA,
+      cornerB,
+      cornerC,
+      tri.a,
+      tri.b,
+      tri.c,
+      p
+    ) === p,
+    p.toArray(),
+    THREE.Triangle.getInterpolation(
+      inside,
+      flat.a,
+      flat.b,
+      flat.c,
+      tri.a,
+      tri.b,
+      tri.c,
+      p
+    ) === null,
+    p.toArray()
+  ];
+  const attr = new THREE.Float32BufferAttribute(
+    [2, 4, 6, 8, 4, 0, 1, 3, 1, 1, 2, 2],
+    4
+  );
+  const vec4 = new THREE.Vector4();
+  result["Triangle.getInterpolatedAttribute"] = [
+    THREE.Triangle.getInterpolatedAttribute(attr, 2, 0, 1, V(0.5, 0.25, 0.25), vec4) ===
+      vec4,
+    vec4.toArray(),
+    THREE.Triangle.getInterpolatedAttribute(attr, 1, 2, 0, V(0, 1, 0), uv).toArray()
+  ];
+  result["Triangle.prototype.setFromPointsAndIndices"] = [
+    facet.setFromPointsAndIndices([cornerC, cornerB, cornerA], 1, 0, 2) === facet,
+    facet.a.toArray(),
+    facet.b.toArray(),
+    facet.c.toArray()
+  ];
+  result["Triangle.prototype.setFromAttributeAndIndices"] = [
+    facet.setFromAttributeAndIndices(attr, 2, 1, 0) === facet,
+    facet.a.toArray(),
+    facet.b.toArray(),
+    facet.c.toArray()
+  ];
   result["Frustum.instance.planes"] = frustum.planes.map((face: any) => face.constant);
   result["Frustum.prototype.setFromProjectionMatrix"] = [
     frustum.setFromProjectionMatrix(new THREE.Matrix4().makeScale(4, 2, 1)) === frustum,

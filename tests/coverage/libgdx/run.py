@@ -77,6 +77,7 @@ import profile_cases
 import panel_cases
 import selection_cases
 import sprite_cases
+import spatial_cases
 import json_cases
 import particle_cases
 import widget_cases
@@ -263,7 +264,7 @@ def probe_blocks():
          matrix_cases, matrix4_cases, quaternion_cases),
         (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
-        (profile_cases, panel_cases, selection_cases, sprite_cases),
+        (profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases),
     )
 
 

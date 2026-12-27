@@ -839,3 +839,9 @@ rules in `NumberUtils.java` (Apache-2.0). They observe the same vertex array
 before and after changes and compare rotated bounds, copied tint state and
 UV permutations. Unique coordinates written directly to the four corners
 make flips and rotations observable without a texture or a renderer.
+
+The `QuadTreeFloat` cases compare the public storage, child geometry,
+iteration order and query output against libGDX 1.14.2. A custom root still
+obtains children with the default capacity from the shared pool. Coincident
+points exercise growth at the depth limit. Radius and nearest queries include
+points on quadrant edges, duplicate coordinates and distant empty searches.

@@ -12,6 +12,7 @@ python3 -B tests/compiler/kotlin_compose/reference.py "$paths"
 python3 -B tests/compiler/kotlin_compose/activity_reference.py "$paths"
 python3 -B tests/compiler/kotlin_compose/uri_reference.py "$paths"
 python3 -B tests/compiler/kotlin_compose/heart_reference.py "$paths"
+python3 -B tests/compiler/kotlin_compose/flow_lifecycle_reference.py "$paths"
 ```
 
 `ActivityContracts.kt` and `Permissions.kt` check six AndroidX contracts, including
@@ -22,6 +23,10 @@ JVM with Unicode text, blank rows, mixed line endings and an invalid header.
 `HeartLaunch.kt` checks the Bluetooth enable callback and permission rechecks
 in JVM bytecode. Opening the picker, retaining access and connecting a heart
 monitor still require device tests.
+
+`FlowLifecycle.kt` checks how AndroidX collects state and database flows while a
+screen is active. `AudioLifecycle.kt` checks both audio status subscriptions,
+the two keys used to recheck permissions and the stop callback for a clip.
 
 `State.kt` exercises a nested composable call, keyed and unkeyed `remember`,
 delegated integer state, explicit state access and mutation inside a callback.

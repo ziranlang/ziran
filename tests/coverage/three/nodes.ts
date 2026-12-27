@@ -538,6 +538,166 @@ export function nodes() {
   spot.distance = 8;
   beam.update();
   result.SpotLightHelper = [beam.cone.scale.z, Math.round(beam.cone.scale.x * 1000)];
+  const lineColor = (line: any) => line.material.color.getHex();
+  const ambient = new THREE.AmbientLight();
+  result["AmbientLight.instance.type"] = ambient.type;
+  result["AmbientLight.instance.isAmbientLight"] = ambient.isAmbientLight;
+  result["DirectionalLight.instance.type"] = light.type;
+  result["DirectionalLight.instance.isDirectionalLight"] = light.isDirectionalLight;
+  result["HemisphereLight.instance.type"] = sky.type;
+  result["HemisphereLight.instance.isHemisphereLight"] = sky.isHemisphereLight;
+  const stand = new THREE.Group();
+  stand.position.x = 3;
+  stand.add(light);
+  light.target.position.set(6, 0, -4);
+  direction.color = 0xaabbcc;
+  direction.update();
+  result["DirectionalLight.instance.target"] = [
+    light.target.isObject3D,
+    light.target.position.toArray(),
+    light.target.matrixWorld.elements[14]
+  ];
+  result["DirectionalLightHelper.instance.light"] = direction.light === light;
+  result["DirectionalLightHelper.instance.color"] = direction.color;
+  result["DirectionalLightHelper.instance.matrix"] = [
+    direction.matrix === light.matrixWorld,
+    direction.matrix.elements.slice(12, 15)
+  ];
+  result["DirectionalLightHelper.instance.matrixAutoUpdate"] =
+    direction.matrixAutoUpdate;
+  result["DirectionalLightHelper.instance.lightPlane"] = [
+    direction.lightPlane.parent === direction,
+    lineColor(direction.lightPlane)
+  ];
+  result["DirectionalLightHelper.instance.targetLine"] = [
+    direction.targetLine.parent === direction,
+    lineColor(direction.targetLine),
+    direction.targetLine.scale.z
+  ];
+  light.target.position.z = 7;
+  direction.update();
+  result["DirectionalLightHelper.prototype.update"] = [
+    direction.targetLine.scale.z,
+    light.target.matrixWorld.elements[14]
+  ];
+  result["HemisphereLightHelper.instance.light"] = dome.light === sky;
+  result["HemisphereLightHelper.instance.matrix"] = dome.matrix === sky.matrixWorld;
+  result["HemisphereLightHelper.instance.matrixAutoUpdate"] = dome.matrixAutoUpdate;
+  result["HemisphereLightHelper.instance.color"] = dome.color;
+  dome.color = 0x112233;
+  dome.update();
+  result["HemisphereLightHelper.prototype.update"] = [
+    dome.material.color.getHex(),
+    dome.material.toneMapped,
+    dome.material.fog
+  ];
+  bulb.position.set(-2, 3, 5);
+  reach.color = 0x22cc33;
+  reach.update();
+  result["PointLightHelper.instance.light"] = reach.light === bulb;
+  result["PointLightHelper.instance.color"] = reach.color;
+  result["PointLightHelper.instance.matrix"] = [
+    reach.matrix === bulb.matrixWorld,
+    reach.matrix.elements.slice(12, 15)
+  ];
+  result["PointLightHelper.instance.matrixAutoUpdate"] = reach.matrixAutoUpdate;
+  result["PointLightHelper.prototype.update"] = reach.material.color.getHex();
+  stand.add(beam);
+  spot.position.set(4, 5, 6);
+  spot.distance = 0;
+  beam.color = 0x117733;
+  beam.update();
+  result["SpotLightHelper.instance.light"] = beam.light === spot;
+  result["SpotLightHelper.instance.color"] = beam.color;
+  result["SpotLightHelper.instance.cone"] = [
+    beam.cone.parent === beam,
+    lineColor(beam.cone),
+    beam.cone.scale.z
+  ];
+  result["SpotLightHelper.instance.matrixAutoUpdate"] = beam.matrixAutoUpdate;
+  result["SpotLightHelper.prototype.update"] = [
+    beam.matrix.elements.slice(12, 15),
+    beam.matrixWorld.elements.slice(12, 15)
+  ];
+  const axisColors: any = axes.geometry.getAttribute("color");
+  const version = axisColors.version;
+  result["AxesHelper.prototype.setColors"] = [
+    axes.setColors(0xff0000, 0x0000ff, 0x00ff00) === axes,
+    axisColors === axes.geometry.getAttribute("color"),
+    axisColors.version - version,
+    axisColors.getX(0),
+    axisColors.getZ(2),
+    axisColors.getY(5)
+  ];
+  bounds.box.translate(new THREE.Vector3(2, -1, 4));
+  bounds.updateMatrixWorld(true);
+  result["Box3Helper.instance.box"] = [
+    bounds.box.min.toArray(),
+    bounds.box.max.toArray()
+  ];
+  result["Box3Helper.prototype.updateMatrixWorld"] = [
+    bounds.matrixWorld.elements.slice(12, 15),
+    bounds.scale.toArray()
+  ];
+  plane.plane.constant = -6;
+  plane.size = 8;
+  plane.updateMatrixWorld(true);
+  result["PlaneHelper.instance.plane"] = plane.plane.constant;
+  result["PlaneHelper.instance.size"] = plane.size;
+  result["PlaneHelper.prototype.updateMatrixWorld"] = [
+    plane.position.toArray(),
+    plane.matrixWorld.elements.slice(12, 15),
+    plane.scale.toArray()
+  ];
+  result["CameraHelper.instance.camera"] = view.camera === camera;
+  result["CameraHelper.instance.matrix"] = view.matrix === camera.matrixWorld;
+  result["CameraHelper.instance.matrixAutoUpdate"] = view.matrixAutoUpdate;
+  result["BoxHelper.instance.matrixAutoUpdate"] = box.matrixAutoUpdate;
+  result["SkeletonHelper.instance.root"] = guide.root === bone;
+  result["SkeletonHelper.instance.isSkeletonHelper"] = guide.isSkeletonHelper;
+  result["SkeletonHelper.instance.bones"] = [
+    guide.bones.length,
+    guide.bones[0] === bone,
+    guide.bones[1] === child
+  ];
+  result["SkeletonHelper.instance.matrix"] = guide.matrix === bone.matrixWorld;
+  result["SkeletonHelper.instance.matrixAutoUpdate"] = guide.matrixAutoUpdate;
+  const release = (helper: any, part: any) => {
+    const events: string[] = [];
+    part.geometry.addEventListener("dispose", () => {
+      events.push("geometry");
+    });
+    part.material.addEventListener("dispose", () => {
+      events.push("material");
+    });
+    helper.dispose();
+    return events;
+  };
+  result["AxesHelper.instance.type"] = axes.type;
+  result["AxesHelper.prototype.dispose"] = release(axes, axes);
+  result["GridHelper.instance.type"] = grid.type;
+  result["GridHelper.prototype.dispose"] = release(grid, grid);
+  result["PolarGridHelper.instance.type"] = polar.type;
+  result["PolarGridHelper.prototype.dispose"] = release(polar, polar);
+  result["Box3Helper.instance.type"] = bounds.type;
+  result["Box3Helper.prototype.dispose"] = release(bounds, bounds);
+  result["BoxHelper.instance.type"] = box.type;
+  result["BoxHelper.prototype.dispose"] = release(box, box);
+  result["PlaneHelper.instance.type"] = plane.type;
+  result["CameraHelper.instance.type"] = view.type;
+  result["CameraHelper.prototype.dispose"] = release(view, view);
+  result["SkeletonHelper.instance.type"] = guide.type;
+  result["SkeletonHelper.prototype.dispose"] = release(guide, guide);
+  result["DirectionalLightHelper.instance.type"] = direction.type;
+  result["DirectionalLightHelper.prototype.dispose"] = release(
+    direction,
+    direction.lightPlane
+  );
+  result["HemisphereLightHelper.instance.type"] = dome.type;
+  result["PointLightHelper.instance.type"] = reach.type;
+  result["PointLightHelper.prototype.dispose"] = release(reach, reach);
+  result["SpotLightHelper.instance.type"] = beam.type;
+  result["SpotLightHelper.prototype.dispose"] = release(beam, beam.cone);
   result["SkinnedMesh.prototype.normalizeSkinWeights"] = [
     weights.getZ(0),
     weights.getX(1),

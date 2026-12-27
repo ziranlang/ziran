@@ -54,6 +54,53 @@ int main(void) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
+  Value status =
+      zx_call(zx_import("ziran/gdx/contracts", "HttpStatus"),
+              zx_get(zx_import("ziran/gdx/contracts", "HttpStatus"), "SC_CREATED"));
+  if (!zx_equal(zx_method(status, "getStatusCode"), 201)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_import("ziran/gdx/contracts", "Format"), "toGdx2DPixmapFormat",
+                    zx_get(zx_import("ziran/gdx/contracts", "Format"), "Intensity")),
+          1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(
+                    zx_method(zx_import("ziran/gdx/contracts", "Format"),
+                              "fromGdx2DPixmapFormat", 1),
+                    zx_get(zx_import("ziran/gdx/contracts", "Format"), "Alpha"))),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "Format"), "toGlFormat",
+                          zx_get(zx_import("ziran/gdx/contracts", "Format"), "RGB565")),
+                6407)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_import("ziran/gdx/contracts", "Format"), "toGlType",
+                    zx_get(zx_import("ziran/gdx/contracts", "Format"), "RGBA4444")),
+          32819)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_import("ziran/gdx/contracts", "Gdx2DPixmap"), "toGlFormat", 2),
+          6410)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_import("ziran/gdx/contracts", "Gdx2DPixmap"), "toGlType", 5),
+          33635)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   if (!zx_equal(
           zx_method(zx_get(zx_import("ziran/gdx/contracts", "TextureFilter"), "Linear"),
                     "isMipMap"),

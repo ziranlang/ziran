@@ -27,6 +27,28 @@ export function main() {
   if (!((m.Touchable.values()[0] == m.Touchable.enabled) == true)) {
     throw new Error("equal(m.Touchable.values()[0], m.Touchable.enabled)");
   }
+  const status = m.HttpStatus(m.HttpStatus.SC_CREATED);
+  if (!(status.getStatusCode() == 201)) {
+    throw new Error("status.getStatusCode()");
+  }
+  if (!(m.Format.toGdx2DPixmapFormat(m.Format.Intensity) == 1)) {
+    throw new Error("m.Format.toGdx2DPixmapFormat(m.Format.Intensity)");
+  }
+  if (!((m.Format.fromGdx2DPixmapFormat(1) == m.Format.Alpha) == true)) {
+    throw new Error("equal(m.Format.fromGdx2DPixmapFormat(1), m.Format.Alpha)");
+  }
+  if (!(m.Format.toGlFormat(m.Format.RGB565) == 6407)) {
+    throw new Error("m.Format.toGlFormat(m.Format.RGB565)");
+  }
+  if (!(m.Format.toGlType(m.Format.RGBA4444) == 32819)) {
+    throw new Error("m.Format.toGlType(m.Format.RGBA4444)");
+  }
+  if (!(m.Gdx2DPixmap.toGlFormat(2) == 6410)) {
+    throw new Error("m.Gdx2DPixmap.toGlFormat(2)");
+  }
+  if (!(m.Gdx2DPixmap.toGlType(5) == 33635)) {
+    throw new Error("m.Gdx2DPixmap.toGlType(5)");
+  }
   if (!(m.TextureFilter.Linear.isMipMap() == false)) {
     throw new Error("m.TextureFilter.Linear.isMipMap()");
   }

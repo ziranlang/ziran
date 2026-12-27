@@ -132,6 +132,17 @@ class NdkProbes(unittest.TestCase):
             with self.assertRaises(ValueError):
                 probe.parse(text)
 
+    def test_finalization_requires_order_reentry_and_no_flush(self):
+        probe = behavior.extra_program(finalizers=True)
+        self.assertEqual(probe.parse('(CDA)//FPEB.'), {'__cxa_atexit': [1, 1], '__cxa_finalize': [1, 1, 1, 1],
+                                                        '_Exit': [1]})
+        self.assertTrue(probe.groups().keys().isdisjoint(name for name, _, _ in behavior.cases()))
+        for name in behavior.PROBES.keys() - {'finalizers'}:
+            self.assertTrue(probe.groups().keys().isdisjoint(behavior.extra_program(**{name: True}).groups()))
+        for text in ('(CA)//FPEB.', '(CDA)/A/FPEB.', '(CDA)//EFPB.', '(CDA)//FPEB.!', '(CDA)//FPEB.pending'):
+            with self.assertRaises(ValueError):
+                probe.parse(text)
+
     def test_quick_exit_requires_exact_order_and_no_flush(self):
         probe = behavior.extra_program(quick=True)
         self.assertEqual(probe.parse('>BBA.'), {'quick_exit': [1], '_exit': [1], 'at_quick_exit': [1]})
@@ -142,7 +153,7 @@ class NdkProbes(unittest.TestCase):
     def test_invalid_rows_never_count_as_evidence(self):
         for name in ('records', 'special', 'traps', 'objects', 'signals', 'files',
                      'fileops', 'linkmeta', 'storage', 'zlib', 'gzip', 'console', 'quick', 'sync', 'memstreams', 'readiness',
-                     'waitops', 'pwait2', 'storeops', 'storekernel', 'timers', 'pipes'):
+                     'waitops', 'pwait2', 'storeops', 'storekernel', 'finalizers', 'timers', 'pipes'):
             args = self.parser.parse_args(['--' + name])
             probe = behavior.extra_program(**behavior.probe_options(args))
             with self.subTest(name=name):

@@ -330,6 +330,7 @@ def compare_checks(inventory, outputs, abis, checks, libraries):
 PROBES = {
     'extensions': 'Compare the Bionic extension probe',
     'posix': 'Check POSIX attributes, checked calls and resolver data',
+    'finalizers': 'Check scoped and reentrant finalization and immediate exit',
     'quick': 'Check quick exit ordering, status and pending output',
     'console': 'Check wide stdout, redirected standard streams and exit handlers',
     'io': 'Compare streams, option parsing and descriptor settings',

@@ -466,3 +466,15 @@ The program compares clock domains, descriptor flags, aliasing, disarming,
 short reads, periodic overruns, invalid requests and wakeups through `poll`,
 `select` and `epoll`. It compares timing bounds and expiration counts without
 assuming identical wall-clock samples. The launch timings include the waits.
+
+## Scoped finalizers
+
+Run `python3 tests/coverage/compatibility/ndk_finalizers_reference.py` for
+both x86 Bionic targets and the ARMv7 link check. Use
+`npm run coverage:android-ndk -- --finalizers` for ZX and native and
+`python3 tests/benchmarks/coverage/android_ndk.py --finalizers --report site/assets/android-ndk-finalizers.json`
+for timings. The program passes two distinct library handles and checks the
+exact byte sequence produced by reentrant finalization, new registrations
+and mixed callback types. `_Exit` must override the pending exit status,
+skip the oldest handler and leave pending output unflushed. No library is
+loaded or unloaded in this test.

@@ -22,6 +22,9 @@ static void second(void) {
   if (write(STDERR_FILENO, "B", 1) != 1) _Exit(98);
 }
 static char buffer[128];
+static int registrations;
+static void bump(void) { registrations++; }
+static void count(void) { if (registrations!=96) _Exit(77); }
 static void handler(void) {
   fputs("handler", stdout);
   fflush(stdout);
@@ -35,7 +38,8 @@ int main(void) {
     clearerr(stdout);
     return ferror(stdout) ? 95 : 0;
   }
-  if (atexit(handler)) return 96;
+  if (atexit(handler) || atexit(count)) return 96;
+  for (int i=0;i<96;i++) if (atexit(bump)) return 87;
   if (*mode != 'N' && (at_quick_exit(first) || at_quick_exit(second) || at_quick_exit(second))) return 99;
   if (fputs("saved:", stdout) < 0 || fflush(*mode == 'F' ? NULL : stdout)) return 91;
   if (fputs("pending:", stdout) < 0) return 92;

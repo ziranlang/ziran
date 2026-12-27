@@ -16,6 +16,8 @@ Reference sources reviewed (Apache-2.0):
 - [Vector2](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Vector2.java)
 - [Vector3](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Vector3.java)
 - [Rectangle](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Rectangle.java)
+- [Intersector](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Intersector.java)
+- [VertexAttributes](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/graphics/VertexAttributes.java)
 - [IntArray](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/IntArray.java)
 - [FloatArray](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/FloatArray.java)
 - [ByteArray](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/ByteArray.java)
@@ -85,7 +87,12 @@ on `ModelNode` and a jagged integer array on `ModelNodePart`. Use the math
 module entry and frontend arrays to verify mutations through both aliases,
 including row replacement. The `ArrayMap` probes also exercise bone transforms through `ModelNodePart`.
 Vertex probes compare layout keys, type sizes, aliases,
-copy offset reset and Java string hashing. Static token and enum checks compare
+copy offset reset and Java string hashing. Exercise `VertexAttributes` with
+mixed component widths, repeated usage flags and sparse texture and bone
+indices. Compare byte strides, four-byte offsets, packed masks, alias-sensitive
+equality, reverse attribute ordering and the first-read cache for unit counts.
+Check cursor invalidation, independent allocation, exhaustion and rejected
+removal. Static token and enum checks compare
 values and identity, and do not establish rendering or networking support.
 
 `JavaText.java` is an ordinary Java frontend control, independent of libGDX. It
@@ -329,6 +336,17 @@ index from the last x index. Inspect the prefix and suffix as well as the range.
 After a shrink, the polyline can retain a larger world buffer. Its cached lengths
 survive vertex replacement until explicitly invalidated. Also check short inputs,
 odd vertex counts, near-collinear triangles and linear, repeated or absent roots.
+
+Keep the projection and line-crossing calculations in the shared
+`ziran_polygon.h` header. The adapter selects parameter bounds and the
+single-precision normalization order used for circle tangencies. It also
+owns optional outputs, libGDX collection traversal and overload dispatch.
+
+Compare 2D `Intersector` calls with both scalar and vector arguments. Test
+endpoint hits, parallel lines, coincident points, unchanged outputs on misses,
+polygon subranges and transformed edges. The polygon point test counts crossings
+to the left including the upper endpoint. `intersectLinePolygon` bounds only
+the input line parameter. `intersectSegmentPolygon` bounds both parameters.
 
 ## Weighted sampling
 

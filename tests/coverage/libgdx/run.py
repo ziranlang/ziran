@@ -79,6 +79,8 @@ import selection_cases
 import sprite_cases
 import spatial_cases
 import heap_cases
+import vertex_cases
+import intersect_cases
 import json_cases
 import particle_cases
 import widget_cases
@@ -265,7 +267,8 @@ def probe_blocks():
          matrix_cases, matrix4_cases, quaternion_cases),
         (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
-        (profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases),
+        (profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
+         vertex_cases, intersect_cases),
     )
 
 
@@ -582,6 +585,7 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name, _ in selection_cases.IMPORTS if name.split('.')[-1] in ['Selection'])
     imports += ''.join(f'import {name};\n' for name, _ in sprite_cases.IMPORTS if name.split('.')[-1] in ['Sprite'])
     imports += ''.join(f'import {name};\n' for name, _ in heap_cases.IMPORTS if name.split('.')[-1] in ['BinaryHeap'])
+    imports += f'import {vertex_cases.OWNER};\nimport {intersect_cases.OWNER};\n'
     blocks = probe_blocks()
     with upstream.open('w') as java:
         java.write(imports + array_map_cases.java_import(Path(directory)) + layout_cases.java_import(Path(directory))
@@ -650,6 +654,8 @@ def client_sources(directory, probes):
                       + f'import {{ Selection }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + f'import {{ Sprite }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{ BinaryHeap, Node as HeapNode }} from "{ROOT}/modules/gdx/arrays.c";\n'
+                      + f'import {{ VertexAttributes }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Intersector }} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client

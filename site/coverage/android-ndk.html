@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 2,379 passed, 0 failing, 16,074 untested
+                Android NDK · 2,517 passed, 0 failing, 15,936 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="35.64183 276.46015"
+                stroke-dasharray="37.70933 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-35.64183"
+                stroke-dashoffset="-37.70933"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">12.9%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">13.6%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >2,379</strong
+                  >2,517</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >16,074</strong
+                  >15,936</strong
                 >
               </li>
             </ul>
@@ -249,6 +249,12 @@
           Its measured targets are i686-linux-android, x86_64-linux-android,
           arm-linux-androideabi.
         </p>
+        <p>
+          The I/O program checks explicit stream buffers, option parsing, mount records,
+          terminal settings, descriptor sets and owner tags, and resolver error
+          messages. Its measured targets are i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi.
+        </p>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -268,21 +274,21 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>793</td>
+                <td>839</td>
                 <td>0</td>
-                <td>3,871</td>
+                <td>3,825</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>793</td>
+                <td>839</td>
                 <td>0</td>
-                <td>3,844</td>
+                <td>3,798</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>793</td>
+                <td>839</td>
                 <td>0</td>
-                <td>3,783</td>
+                <td>3,737</td>
               </tr>
             </tbody>
           </table>
@@ -300,14 +306,53 @@
             </thead>
             <tbody>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__FD_CLR_chk@@LIBC</th>
+                <td>
+                  bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
+                  64 and neighbor · bit 1023 and neighbor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__FD_ISSET_chk@@LIBC</th>
+                <td>
+                  bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
+                  64 and neighbor · bit 1023 and neighbor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__FD_SET_chk@@LIBC</th>
+                <td>
+                  bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
+                  64 and neighbor · bit 1023 and neighbor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__errno@@LIBC</th>
                 <td>read and write the same error object</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fbufsize@@LIBC</th>
+                <td>24 byte user buffer · unbuffered output</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__fgets_chk@@LIBC</th>
                 <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__flbf@@LIBC</th>
+                <td>line boundary flushes</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -338,14 +383,71 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fpending@@LIBC</th>
+                <td>three bytes and explicit flush</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fpurge@@LIBC</th>
+                <td>drop pending output · drop unread input and pushback</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__fread_chk@@LIBC_N</th>
                 <td>exact bounds, position and untouched tail</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__freadable@@LIBC</th>
+                <td>r · w · a · r+ · w+</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__freadahead@@LIBC_U</th>
+                <td>
+                  buffer refill and pushback · refill at capacity and seek within the
+                  file
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__freading@@LIBC_P</th>
+                <td>update stream before I/O, after write and after read</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fseterr@@LIBC_P</th>
+                <td>set and clear without EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fsetlocking@@LIBC</th>
+                <td>query, transfer to caller and restore</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fwritable@@LIBC</th>
+                <td>r · w · a · r+ · w+</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__fwrite_chk@@LIBC_N</th>
                 <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fwriting@@LIBC_P</th>
+                <td>update stream before I/O, after write and after read</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -626,6 +728,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:_flushlbf@@LIBC</th>
+                <td>flush line and fully buffered streams</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:_getlong@@LIBC</th>
                 <td>unaligned, high bit set</td>
                 <td>Passed</td>
@@ -656,6 +764,37 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:android_fdsan_create_owner_tag@@LIBC_Q
+                </th>
+                <td>
+                  FILE, 0xab0000000000002a · GENERIC_FF, 0 · GENERIC_FF,
+                  0xab00000000000000 · PARCEL, 0xffffffffffffffff
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:android_fdsan_get_tag_type@@LIBC_Q
+                </th>
+                <td>
+                  owner 0 · owner 1 · owner 2 · owner 3 · owner 4 · owner 5 · owner 6 ·
+                  owner 7 · owner 8 · owner 9 · owner 10 · owner 11 · owner 12 · owner
+                  13 · owner 14 · owner 85 · owner 255
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:android_fdsan_get_tag_value@@LIBC_Q
+                </th>
+                <td>0x7f0000000000002a · 0x0180000000000001 · 0xff7fffffffffffff</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:asctime@@LIBC</th>
                 <td>1969-12-31 · 1970-01-01 · 2000-02-29</td>
                 <td>Passed</td>
@@ -664,6 +803,15 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:asctime_r@@LIBC</th>
                 <td>format epoch into caller buffer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:asprintf@@LIBC</th>
+                <td>
+                  &quot;%s&quot;, &quot;&quot; · &quot;%s=%d!&quot;, &quot;ab&quot;, -72
+                  · &quot;%090d&quot;, 25
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -751,6 +899,51 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:cfgetispeed@@LIBC</th>
+                <td>B0 · B9600 · B115200 · B4000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:cfgetospeed@@LIBC</th>
+                <td>B0 · B9600 · B115200 · B4000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:cfmakeraw@@LIBC</th>
+                <td>fill byte 0 · fill byte 255</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:cfsetispeed@@LIBC</th>
+                <td>
+                  B0 · B300 · B38400 · B115200 · B4000000 · invalid bits leave settings
+                  unchanged
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:cfsetospeed@@LIBC</th>
+                <td>
+                  B0 · B300 · B38400 · B115200 · B4000000 · invalid bits leave settings
+                  unchanged
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:cfsetspeed@@LIBC</th>
+                <td>
+                  B0 · B300 · B38400 · B115200 · B4000000 · invalid bits leave settings
+                  unchanged
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:clearerr@@LIBC</th>
                 <td>empty stream before and after clearing EOF</td>
                 <td>Passed</td>
@@ -809,6 +1002,12 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:duplocale@@LIBC</th>
                 <td>duplicate remains usable after original is freed</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:endmntent@@LIBC</th>
+                <td>invalid rows, two complete records and EOF</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -922,6 +1121,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fgetln@@LIBC</th>
+                <td>
+                  line spanning multiple refills · embedded zero, trailing fragment and
+                  end
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:fgetpos64@@LIBC_N</th>
                 <td>save position then restore after EOF</td>
                 <td>Passed</td>
@@ -978,6 +1186,15 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:fprintf@@LIBC</th>
                 <td>&quot;%04d:%x&quot;, -37, 175u · &quot;%04d:%x&quot;, 8, 175u</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fpurge@@LIBC</th>
+                <td>
+                  drop pending output · drop unread input and pushback · discard one
+                  input buffer and read next byte
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1159,6 +1376,14 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:gai_strerror@@LIBC</th>
+                <td>
+                  -1 · 0 · EAI_MEMORY · EAI_AGAIN · EAI_SYSTEM · EAI_OVERFLOW · EAI_MAX
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:getc@@LIBC</th>
                 <td>read 0 then EOF · read 65 then EOF · read 255 then EOF</td>
                 <td>Passed</td>
@@ -1209,6 +1434,53 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getmntent@@LIBC</th>
+                <td>invalid rows, two complete records and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getmntent_r@@LIBC</th>
+                <td>invalid rows, two complete records and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getopt@@LIBC</th>
+                <td>
+                  cluster, two argument forms and non-option · unknown option and
+                  missing argument
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getopt_long@@LIBC</th>
+                <td>
+                  permutation, flag, abbreviated name and terminator · ambiguous prefix,
+                  exact match, optional and missing argument
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:getopt_long_only@@LIBC
+                </th>
+                <td>
+                  permutation, flag, abbreviated name and terminator · ambiguous prefix,
+                  exact match, optional and missing argument
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getsubopt@@LIBC_O</th>
+                <td>flags, unknown options, embedded equals and separators</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:getwc@@LIBC</th>
                 <td>wide character 65 · wide character 90</td>
                 <td>Passed</td>
@@ -1229,6 +1501,12 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:gmtime_r@@LIBC</th>
                 <td>independent buffers, epoch and leap day in UTC</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:hasmntopt@@LIBC_O</th>
+                <td>whole keys and values only</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1265,6 +1543,15 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:hsearch_r@@LIBC_P</th>
                 <td>separate tables, independent lifetimes and same key</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:hstrerror@@LIBC</th>
+                <td>
+                  -25 · NETDB_INTERNAL · 0 · HOST_NOT_FOUND · TRY_AGAIN · NO_RECOVERY ·
+                  NO_DATA · 99
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -2186,6 +2473,36 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:optarg@@LIBC</th>
+                <td>cluster, two argument forms and non-option</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:opterr@@LIBC</th>
+                <td>suppress and enable an invalid option diagnostic</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:optind@@LIBC</th>
+                <td>cluster, two argument forms and non-option</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:optopt@@LIBC</th>
+                <td>unknown option and missing argument</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:optreset@@LIBC</th>
+                <td>restart in the middle of a cluster</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   arm-linux-androideabi/libc.so:posix_spawnattr_destroy@@LIBC_P
                 </th>
@@ -2864,6 +3181,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:setbuffer@@LIBC</th>
+                <td>24 byte user buffer · unbuffered output</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:setjmp@@LIBC</th>
                 <td>
                   restore control and volatile state, map zero to one and retain 17
@@ -2872,8 +3195,20 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:setlinebuf@@LIBC</th>
+                <td>line boundary flushes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:setlocale@@LIBC</th>
                 <td>select C numeric locale and query it</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:setmntent@@LIBC</th>
+                <td>invalid rows, two complete records and EOF</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -3679,6 +4014,15 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:uselocale@@LIBC</th>
                 <td>select, query and restore</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:vasprintf@@LIBC</th>
+                <td>
+                  &quot;%s&quot;, &quot;&quot; · &quot;%s=%d!&quot;, &quot;ab&quot;, -72
+                  · &quot;%090d&quot;, 25
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6090,14 +6434,53 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:__FD_CLR_chk@@LIBC</th>
+                <td>
+                  bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
+                  64 and neighbor · bit 1023 and neighbor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__FD_ISSET_chk@@LIBC</th>
+                <td>
+                  bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
+                  64 and neighbor · bit 1023 and neighbor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__FD_SET_chk@@LIBC</th>
+                <td>
+                  bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
+                  64 and neighbor · bit 1023 and neighbor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__errno@@LIBC</th>
                 <td>read and write the same error object</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:__fbufsize@@LIBC</th>
+                <td>24 byte user buffer · unbuffered output</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__fgets_chk@@LIBC</th>
                 <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__flbf@@LIBC</th>
+                <td>line boundary flushes</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6128,14 +6511,71 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:__fpending@@LIBC</th>
+                <td>three bytes and explicit flush</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fpurge@@LIBC</th>
+                <td>drop pending output · drop unread input and pushback</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__fread_chk@@LIBC_N</th>
                 <td>exact bounds, position and untouched tail</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:__freadable@@LIBC</th>
+                <td>r · w · a · r+ · w+</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__freadahead@@LIBC_U</th>
+                <td>
+                  buffer refill and pushback · refill at capacity and seek within the
+                  file
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__freading@@LIBC_P</th>
+                <td>update stream before I/O, after write and after read</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fseterr@@LIBC_P</th>
+                <td>set and clear without EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fsetlocking@@LIBC</th>
+                <td>query, transfer to caller and restore</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fwritable@@LIBC</th>
+                <td>r · w · a · r+ · w+</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__fwrite_chk@@LIBC_N</th>
                 <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fwriting@@LIBC_P</th>
+                <td>update stream before I/O, after write and after read</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6410,6 +6850,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:_flushlbf@@LIBC</th>
+                <td>flush line and fully buffered streams</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:_getlong@@LIBC</th>
                 <td>unaligned, high bit set</td>
                 <td>Passed</td>
@@ -6440,6 +6886,37 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:android_fdsan_create_owner_tag@@LIBC_Q
+                </th>
+                <td>
+                  FILE, 0xab0000000000002a · GENERIC_FF, 0 · GENERIC_FF,
+                  0xab00000000000000 · PARCEL, 0xffffffffffffffff
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:android_fdsan_get_tag_type@@LIBC_Q
+                </th>
+                <td>
+                  owner 0 · owner 1 · owner 2 · owner 3 · owner 4 · owner 5 · owner 6 ·
+                  owner 7 · owner 8 · owner 9 · owner 10 · owner 11 · owner 12 · owner
+                  13 · owner 14 · owner 85 · owner 255
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:android_fdsan_get_tag_value@@LIBC_Q
+                </th>
+                <td>0x7f0000000000002a · 0x0180000000000001 · 0xff7fffffffffffff</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:asctime@@LIBC</th>
                 <td>1969-12-31 · 1970-01-01 · 2000-02-29</td>
                 <td>Passed</td>
@@ -6448,6 +6925,15 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:asctime_r@@LIBC</th>
                 <td>format epoch into caller buffer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:asprintf@@LIBC</th>
+                <td>
+                  &quot;%s&quot;, &quot;&quot; · &quot;%s=%d!&quot;, &quot;ab&quot;, -72
+                  · &quot;%090d&quot;, 25
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6535,6 +7021,51 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:cfgetispeed@@LIBC</th>
+                <td>B0 · B9600 · B115200 · B4000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:cfgetospeed@@LIBC</th>
+                <td>B0 · B9600 · B115200 · B4000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:cfmakeraw@@LIBC</th>
+                <td>fill byte 0 · fill byte 255</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:cfsetispeed@@LIBC</th>
+                <td>
+                  B0 · B300 · B38400 · B115200 · B4000000 · invalid bits leave settings
+                  unchanged
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:cfsetospeed@@LIBC</th>
+                <td>
+                  B0 · B300 · B38400 · B115200 · B4000000 · invalid bits leave settings
+                  unchanged
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:cfsetspeed@@LIBC</th>
+                <td>
+                  B0 · B300 · B38400 · B115200 · B4000000 · invalid bits leave settings
+                  unchanged
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:clearerr@@LIBC</th>
                 <td>empty stream before and after clearing EOF</td>
                 <td>Passed</td>
@@ -6591,6 +7122,12 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:duplocale@@LIBC</th>
                 <td>duplicate remains usable after original is freed</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:endmntent@@LIBC</th>
+                <td>invalid rows, two complete records and EOF</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6700,6 +7237,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:fgetln@@LIBC</th>
+                <td>
+                  line spanning multiple refills · embedded zero, trailing fragment and
+                  end
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:fgetpos64@@LIBC_N</th>
                 <td>save position then restore after EOF</td>
                 <td>Passed</td>
@@ -6754,6 +7300,15 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:fprintf@@LIBC</th>
                 <td>&quot;%04d:%x&quot;, -37, 175u · &quot;%04d:%x&quot;, 8, 175u</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:fpurge@@LIBC</th>
+                <td>
+                  drop pending output · drop unread input and pushback · discard one
+                  input buffer and read next byte
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6927,6 +7482,14 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:gai_strerror@@LIBC</th>
+                <td>
+                  -1 · 0 · EAI_MEMORY · EAI_AGAIN · EAI_SYSTEM · EAI_OVERFLOW · EAI_MAX
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:getc@@LIBC</th>
                 <td>read 0 then EOF · read 65 then EOF · read 255 then EOF</td>
                 <td>Passed</td>
@@ -6975,6 +7538,51 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:getmntent@@LIBC</th>
+                <td>invalid rows, two complete records and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getmntent_r@@LIBC</th>
+                <td>invalid rows, two complete records and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getopt@@LIBC</th>
+                <td>
+                  cluster, two argument forms and non-option · unknown option and
+                  missing argument
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getopt_long@@LIBC</th>
+                <td>
+                  permutation, flag, abbreviated name and terminator · ambiguous prefix,
+                  exact match, optional and missing argument
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getopt_long_only@@LIBC</th>
+                <td>
+                  permutation, flag, abbreviated name and terminator · ambiguous prefix,
+                  exact match, optional and missing argument
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getsubopt@@LIBC_O</th>
+                <td>flags, unknown options, embedded equals and separators</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:getwc@@LIBC</th>
                 <td>wide character 65 · wide character 90</td>
                 <td>Passed</td>
@@ -6995,6 +7603,12 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:gmtime_r@@LIBC</th>
                 <td>independent buffers, epoch and leap day in UTC</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:hasmntopt@@LIBC_O</th>
+                <td>whole keys and values only</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -7031,6 +7645,15 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:hsearch_r@@LIBC_P</th>
                 <td>separate tables, independent lifetimes and same key</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:hstrerror@@LIBC</th>
+                <td>
+                  -25 · NETDB_INTERNAL · 0 · HOST_NOT_FOUND · TRY_AGAIN · NO_RECOVERY ·
+                  NO_DATA · 99
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -7948,6 +8571,36 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:optarg@@LIBC</th>
+                <td>cluster, two argument forms and non-option</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:opterr@@LIBC</th>
+                <td>suppress and enable an invalid option diagnostic</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:optind@@LIBC</th>
+                <td>cluster, two argument forms and non-option</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:optopt@@LIBC</th>
+                <td>unknown option and missing argument</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:optreset@@LIBC</th>
+                <td>restart in the middle of a cluster</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   i686-linux-android/libc.so:posix_spawnattr_destroy@@LIBC_P
                 </th>
@@ -8622,6 +9275,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:setbuffer@@LIBC</th>
+                <td>24 byte user buffer · unbuffered output</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:setjmp@@LIBC</th>
                 <td>
                   restore control and volatile state, map zero to one and retain 17
@@ -8630,8 +9289,20 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:setlinebuf@@LIBC</th>
+                <td>line boundary flushes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:setlocale@@LIBC</th>
                 <td>select C numeric locale and query it</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:setmntent@@LIBC</th>
+                <td>invalid rows, two complete records and EOF</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -9435,6 +10106,15 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:uselocale@@LIBC</th>
                 <td>select, query and restore</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:vasprintf@@LIBC</th>
+                <td>
+                  &quot;%s&quot;, &quot;&quot; · &quot;%s=%d!&quot;, &quot;ab&quot;, -72
+                  · &quot;%090d&quot;, 25
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -11846,14 +12526,53 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__FD_CLR_chk@@LIBC</th>
+                <td>
+                  bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
+                  64 and neighbor · bit 1023 and neighbor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__FD_ISSET_chk@@LIBC</th>
+                <td>
+                  bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
+                  64 and neighbor · bit 1023 and neighbor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__FD_SET_chk@@LIBC</th>
+                <td>
+                  bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
+                  64 and neighbor · bit 1023 and neighbor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__errno@@LIBC</th>
                 <td>read and write the same error object</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fbufsize@@LIBC</th>
+                <td>24 byte user buffer · unbuffered output</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__fgets_chk@@LIBC</th>
                 <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__flbf@@LIBC</th>
+                <td>line boundary flushes</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -11884,14 +12603,71 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fpending@@LIBC</th>
+                <td>three bytes and explicit flush</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fpurge@@LIBC</th>
+                <td>drop pending output · drop unread input and pushback</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__fread_chk@@LIBC_N</th>
                 <td>exact bounds, position and untouched tail</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__freadable@@LIBC</th>
+                <td>r · w · a · r+ · w+</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__freadahead@@LIBC_U</th>
+                <td>
+                  buffer refill and pushback · refill at capacity and seek within the
+                  file
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__freading@@LIBC_P</th>
+                <td>update stream before I/O, after write and after read</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fseterr@@LIBC_P</th>
+                <td>set and clear without EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fsetlocking@@LIBC</th>
+                <td>query, transfer to caller and restore</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fwritable@@LIBC</th>
+                <td>r · w · a · r+ · w+</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__fwrite_chk@@LIBC_N</th>
                 <td>exact bounds, position and untouched tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fwriting@@LIBC_P</th>
+                <td>update stream before I/O, after write and after read</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -12166,6 +12942,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:_flushlbf@@LIBC</th>
+                <td>flush line and fully buffered streams</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:_getlong@@LIBC</th>
                 <td>unaligned, high bit set</td>
                 <td>Passed</td>
@@ -12196,6 +12978,37 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:android_fdsan_create_owner_tag@@LIBC_Q
+                </th>
+                <td>
+                  FILE, 0xab0000000000002a · GENERIC_FF, 0 · GENERIC_FF,
+                  0xab00000000000000 · PARCEL, 0xffffffffffffffff
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:android_fdsan_get_tag_type@@LIBC_Q
+                </th>
+                <td>
+                  owner 0 · owner 1 · owner 2 · owner 3 · owner 4 · owner 5 · owner 6 ·
+                  owner 7 · owner 8 · owner 9 · owner 10 · owner 11 · owner 12 · owner
+                  13 · owner 14 · owner 85 · owner 255
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:android_fdsan_get_tag_value@@LIBC_Q
+                </th>
+                <td>0x7f0000000000002a · 0x0180000000000001 · 0xff7fffffffffffff</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:asctime@@LIBC</th>
                 <td>1969-12-31 · 1970-01-01 · 2000-02-29</td>
                 <td>Passed</td>
@@ -12204,6 +13017,15 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:asctime_r@@LIBC</th>
                 <td>format epoch into caller buffer</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:asprintf@@LIBC</th>
+                <td>
+                  &quot;%s&quot;, &quot;&quot; · &quot;%s=%d!&quot;, &quot;ab&quot;, -72
+                  · &quot;%090d&quot;, 25
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -12291,6 +13113,51 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:cfgetispeed@@LIBC</th>
+                <td>B0 · B9600 · B115200 · B4000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:cfgetospeed@@LIBC</th>
+                <td>B0 · B9600 · B115200 · B4000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:cfmakeraw@@LIBC</th>
+                <td>fill byte 0 · fill byte 255</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:cfsetispeed@@LIBC</th>
+                <td>
+                  B0 · B300 · B38400 · B115200 · B4000000 · invalid bits leave settings
+                  unchanged
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:cfsetospeed@@LIBC</th>
+                <td>
+                  B0 · B300 · B38400 · B115200 · B4000000 · invalid bits leave settings
+                  unchanged
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:cfsetspeed@@LIBC</th>
+                <td>
+                  B0 · B300 · B38400 · B115200 · B4000000 · invalid bits leave settings
+                  unchanged
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:clearerr@@LIBC</th>
                 <td>empty stream before and after clearing EOF</td>
                 <td>Passed</td>
@@ -12349,6 +13216,12 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:duplocale@@LIBC</th>
                 <td>duplicate remains usable after original is freed</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:endmntent@@LIBC</th>
+                <td>invalid rows, two complete records and EOF</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -12460,6 +13333,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:fgetln@@LIBC</th>
+                <td>
+                  line spanning multiple refills · embedded zero, trailing fragment and
+                  end
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:fgetpos64@@LIBC_N</th>
                 <td>save position then restore after EOF</td>
                 <td>Passed</td>
@@ -12514,6 +13396,15 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:fprintf@@LIBC</th>
                 <td>&quot;%04d:%x&quot;, -37, 175u · &quot;%04d:%x&quot;, 8, 175u</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:fpurge@@LIBC</th>
+                <td>
+                  drop pending output · drop unread input and pushback · discard one
+                  input buffer and read next byte
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -12689,6 +13580,14 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:gai_strerror@@LIBC</th>
+                <td>
+                  -1 · 0 · EAI_MEMORY · EAI_AGAIN · EAI_SYSTEM · EAI_OVERFLOW · EAI_MAX
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:getc@@LIBC</th>
                 <td>read 0 then EOF · read 65 then EOF · read 255 then EOF</td>
                 <td>Passed</td>
@@ -12737,6 +13636,51 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getmntent@@LIBC</th>
+                <td>invalid rows, two complete records and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getmntent_r@@LIBC</th>
+                <td>invalid rows, two complete records and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getopt@@LIBC</th>
+                <td>
+                  cluster, two argument forms and non-option · unknown option and
+                  missing argument
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getopt_long@@LIBC</th>
+                <td>
+                  permutation, flag, abbreviated name and terminator · ambiguous prefix,
+                  exact match, optional and missing argument
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getopt_long_only@@LIBC</th>
+                <td>
+                  permutation, flag, abbreviated name and terminator · ambiguous prefix,
+                  exact match, optional and missing argument
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getsubopt@@LIBC_O</th>
+                <td>flags, unknown options, embedded equals and separators</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:getwc@@LIBC</th>
                 <td>wide character 65 · wide character 90</td>
                 <td>Passed</td>
@@ -12757,6 +13701,12 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:gmtime_r@@LIBC</th>
                 <td>independent buffers, epoch and leap day in UTC</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:hasmntopt@@LIBC_O</th>
+                <td>whole keys and values only</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -12793,6 +13743,15 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:hsearch_r@@LIBC_P</th>
                 <td>separate tables, independent lifetimes and same key</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:hstrerror@@LIBC</th>
+                <td>
+                  -25 · NETDB_INTERNAL · 0 · HOST_NOT_FOUND · TRY_AGAIN · NO_RECOVERY ·
+                  NO_DATA · 99
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -13714,6 +14673,36 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:optarg@@LIBC</th>
+                <td>cluster, two argument forms and non-option</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:opterr@@LIBC</th>
+                <td>suppress and enable an invalid option diagnostic</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:optind@@LIBC</th>
+                <td>cluster, two argument forms and non-option</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:optopt@@LIBC</th>
+                <td>unknown option and missing argument</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:optreset@@LIBC</th>
+                <td>restart in the middle of a cluster</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   x86_64-linux-android/libc.so:posix_spawnattr_destroy@@LIBC_P
                 </th>
@@ -14390,6 +15379,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:setbuffer@@LIBC</th>
+                <td>24 byte user buffer · unbuffered output</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:setjmp@@LIBC</th>
                 <td>
                   restore control and volatile state, map zero to one and retain 17
@@ -14398,8 +15393,20 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:setlinebuf@@LIBC</th>
+                <td>line boundary flushes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:setlocale@@LIBC</th>
                 <td>select C numeric locale and query it</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:setmntent@@LIBC</th>
+                <td>invalid rows, two complete records and EOF</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -15205,6 +16212,15 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:uselocale@@LIBC</th>
                 <td>select, query and restore</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:vasprintf@@LIBC</th>
+                <td>
+                  &quot;%s&quot;, &quot;&quot; · &quot;%s=%d!&quot;, &quot;ab&quot;, -72
+                  · &quot;%090d&quot;, 25
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -17630,6 +18646,7 @@
           <a href="/assets/android-ndk-posix.json" download
             >Download POSIX measurements</a
           >
+          · <a href="/assets/android-ndk-io.json" download>Download I/O measurements</a>
         </p>
         <details>
           <summary>Reproduce</summary>
@@ -17638,7 +18655,9 @@ python3 tests/benchmarks/coverage/android_ndk.py --moto
 npm run coverage:android-ndk -- --extensions --moto
 python3 tests/benchmarks/coverage/android_ndk.py --extensions --moto
 npm run coverage:android-ndk -- --posix --moto
-python3 tests/benchmarks/coverage/android_ndk.py --posix --moto</code></pre>
+python3 tests/benchmarks/coverage/android_ndk.py --posix --moto
+npm run coverage:android-ndk -- --io --moto
+python3 tests/benchmarks/coverage/android_ndk.py --io --moto</code></pre>
         </details>
       </section>
     </main>

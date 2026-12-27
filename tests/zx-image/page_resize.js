@@ -49,5 +49,32 @@ export async function main() {
   await next();
   await next();
   print(log.join("|"));
+  const owner = document;
+  w.onresize = (e) => {
+    print(
+      ["resize", document === owner, e instanceof w.Event, e.target === w].join(" ")
+    );
+    navigation.navigate("#resized");
+  };
+  q.onchange = (e) => {
+    print(
+      [
+        "change",
+        document === owner,
+        e instanceof w.MediaQueryListEvent,
+        e.target === q
+      ].join(" ")
+    );
+    navigation.navigate("#narrow");
+  };
+  frame.height = "130";
+  await next();
+  await next();
+  print([location.hash, w.location.hash === ""].join(" "));
+  w.onresize = null;
+  frame.width = "250";
+  await next();
+  await next();
+  print([location.hash, w.location.hash === ""].join(" "));
   frame.remove();
 }

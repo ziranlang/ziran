@@ -16,3 +16,17 @@ Each sample launches a new process with a new cache directory and output path. O
 `cold-samples.json` records timings and image identities for three TSX examples. Each group contains seven fresh CLI builds per example. All three groups produced identical images per example. Other work ran concurrently and unrelated phases moved substantially. Do not infer speedup from those sequential groups.
 
 A separate diagnostic build interleaved ten pairs per example, alternating which path ran first. It toggled the counter propagation experiment within one binary. The direct median for React changed from 69.44 to 67.61 ms, Gallery from 78.45 to 77.72 ms and MUI from 36.62 to 37.37 ms. These small mixed differences do not establish a general TSX gain. The diagnostic switch was removed after the experiment.
+
+## Current Breeze and Practice builds
+
+After rebuilding the compiler, run the following from the SDK root with a new output filename.
+
+```sh
+bench=tests/benchmarks/platform-runners/compiler-speed-analysis
+python3 -B "$bench/cold-current.py" --check
+flock -s build/.compiler-write.lock python3 -B "$bench/cold-current.py" --output "$TMPDIR/current-cold.json"
+```
+
+`--check` reads the active app sources, lockfiles, local links, reference includes and compiler identity. The capture alternates which app goes first for eight rounds. Each build uses a fresh process, a private cache and a new output. Dependency installation and image inspection are outside the timer. The receipt records elapsed time, CPU and peak RSS. A ninth build per app samples the compiler process's `/proc` memory counters at 20 ms intervals. Each counter has its own sampled maximum. Those two builds do not contribute to the timing summary.
+
+The runner retains partial results with `valid` set to `false` on failure. It rejects changes in inputs, packages, image bytes or diagnostics. Use a paired experiment with identical sources to attribute a change to a compiler optimization. This single-compiler run measures current absolute times only.

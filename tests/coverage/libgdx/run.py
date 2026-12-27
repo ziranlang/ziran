@@ -84,6 +84,7 @@ import nine_patch_cases
 import drawable_cases
 import shader_cases
 import builder_cases
+import mesh_data_cases
 import uniform_cases
 import viewport_cases
 import scroll_cases
@@ -286,7 +287,7 @@ def probe_blocks():
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, spawn_cases, table_cases),
-        (type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, builder_cases, uniform_cases),
+        (type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases),
     )
 
 
@@ -605,6 +606,7 @@ def client_sources(directory, probes):
     imports += profile_cases.java_import(Path(directory))
     imports += f'import {type_cases.REFLECT};\n'
     imports += ''.join(f'import {drawable_cases.UTIL}{name};\n' for name in (*drawable_cases.TYPES, 'TransformDrawable'))
+    imports += f'import {mesh_data_cases.MESH};\n'
     imports += f'import {builder_cases.INTERFACE};\n'
     imports += ''.join(f'import {name};\n' for name,_ in uniform_cases.IMPORTS[:3])
     imports += ''.join(f'import {builder_cases.SHAPE_PACKAGE}{name};\n' for name in builder_cases.SHAPES)
@@ -690,7 +692,7 @@ def client_sources(directory, probes):
                       + f'import {{ Selection }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + f'import {{ Sprite, PolygonRegion, PolygonSprite }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{ BinaryHeap, Node as HeapNode }} from "{ROOT}/modules/gdx/arrays.c";\n'
-                      + f'import {{ VertexAttributes }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Mesh, VertexAttributes }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Intersector }} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{ClassReflection}} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + spawn_ts + view_ts + texture_ts + shader_ts
@@ -738,7 +740,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, builder_cases, uniform_cases):
+    for group in (texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

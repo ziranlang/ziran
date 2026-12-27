@@ -7,7 +7,7 @@ Run from the Ziran checkout with the coverage suite's JDK, pinned libGDX
 export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=2 -Xmx768m'
 python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/executable-probes.json"
 python3 -B tests/benchmarks/libgdx/benchmark.py --replay --output "$TMPDIR/replay.json"
-for scope in particle-spawn geometry polygon gl gl-profile color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances paths requests processors base64 json-output controls panels selection sprites quadtree binary-heap vertex-layouts intersections json-values records scene listeners actions layout tables scroll viewports runtime-types decals textures regions polygon-sprites nine-patch drawables shaders shader-inputs mesh-builder assets lighting particles widgets contracts \
+for scope in particle-spawn geometry polygon gl gl-profile color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances paths requests processors base64 json-output controls panels selection sprites quadtree binary-heap vertex-layouts intersections json-values records scene listeners actions layout tables scroll viewports runtime-types decals textures regions polygon-sprites nine-patch drawables shaders shader-inputs mesh-data mesh-builder assets lighting particles widgets contracts \
     math-utils math-extensions distribution bits vectors vector4 rectangle queue iterators array-map pooled-list ordered sets array-iteration ranking sorted-list unicode \
     collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
 do
@@ -22,9 +22,9 @@ missing engines, incomplete rounds and medians that disagree with the samples.
 The results below describe the inputs recorded in each report.
 
 The layout, table, scrolling, viewport, texture, region, polygon sprite,
-nine-patch, drawable, shader, GL profiler and aggregate workloads use the
+nine-patch, drawable, mesh data, shader, GL profiler and aggregate workloads use the
 pinned 1.14.2 headless backend and record its SHA-256. Scrolling, viewport,
-shader and aggregate references also start a headless application without
+mesh data, shader and aggregate references also start a headless application without
 a render loop and record the desktop JNI archive used by that application.
 Matrix4, frustum and camera references load the same archive directly.
 
@@ -38,6 +38,7 @@ includes recorder construction, profiler installation, argument checking,
 listener dispatch and removal. It performs no rendering.
 `--viewports` includes camera updates, projections, picking, display scaling,
 clipping and the recording of GL calls. It does not measure GPU rendering.
+`--mesh-data` measures CPU vertex arrays with interleaved texture coordinates and indexed bounds.
 `--mesh-builder` covers vertex and index staging, transforms, part bounds
 and primitive assembly, including planar and solid shapes, before GPU upload.
 `--shader-inputs` checks shader uniform selection against the material, environment and combined attribute masks.

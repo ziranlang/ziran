@@ -33,10 +33,10 @@ entries and backend results.
 
 ## Measured programs
 
-[Raw timings](python-programs.json) cover all 847 programs in the
-[measured checkout](https://git.waozi.xyz/ziran/ziran/commit/768a727c884d8e51834db55cb0b349d9e8a897f0).
-The run ended at 2026-12-27T11:55:48.092Z on AMD Ryzen 9 9950X 16-Core Processor (linux x64).
-All 6,776 timed launches matched both reference streams. CPython 3.13.5 and
+[Raw timings](python-programs.json) cover all 851 programs in the
+[measured checkout](https://git.waozi.xyz/ziran/ziran/commit/7cb44edaac6810befd08b532ef9116ace46f4044).
+The run ended at 2026-12-27T13:10:38.041Z on AMD Ryzen 9 9950X 16-Core Processor (linux x64).
+All 6,808 timed launches matched both reference streams. CPython 3.13.5 and
 the ZX runner each supplied four samples per program. The ZX column measures
 saved images with default runner settings. These timings do not measure
 compilation, native code generation, browser execution or individual API calls.
@@ -47,11 +47,11 @@ means ZX took longer. The win counts compare the two medians for each program.
 
 | Programs | Count | CPython ms | ZX ms | ZX / CPython | CPython faster | ZX faster | Ties |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All | 847 | 10.686 | 11.550 | 1.072 | 477 | 370 | 0 |
-| Non-GUI | 809 | 10.313 | 11.219 | 1.100 | 471 | 338 | 0 |
-| Tk | 38 | 81.704 | 77.360 | 0.955 | 6 | 32 | 0 |
+| All | 851 | 12.802 | 13.220 | 1.031 | 454 | 397 | 0 |
+| Non-GUI | 813 | 12.584 | 12.865 | 1.048 | 446 | 367 | 0 |
+| Tk | 38 | 84.164 | 82.382 | 0.961 | 8 | 30 | 0 |
 
-The run verified 2,910 input hashes before and after measurement.
+The run verified 2,933 input hashes before and after measurement.
 The reference and image digests, output digests and eight elapsed times for
 each program are in the JSON. The checkout included coordinated changes to
 shared files. Use the recorded fingerprint to identify the measured inputs.
@@ -61,5 +61,5 @@ The three provider hashes below were verified before and after the run.
 |---|---|
 | `zx-html.so` | `081dd90c12c50ef0679b3161ac7dbc5d1fac1218cd3bc92cc5d2d7b30fb92b33` |
 | `zx-http.so` | `dfa1661ca73b47d81604aafbf295a723f8304b43cbb34fe2e5d40e3651d2fb90` |
-| `zx-modules.so` | `7a22b61aa08480ffa6583abc677f1bd4409b5243b20b0eca0b9c3be0d69cff6b` |
-| `python-programs.json` | `8c277d6d7e49ec1bef2219064ec5f9fd96b6e94d2a9cc07e9103fe79cd7fdc22` |
+| `zx-modules.so` | `043c1d8b0e34be75dbf3f04d3acbc2205b35d8ae239d8988d02c15247da9a75d` |
+| `python-programs.json` | `000d3647c9e1834a7cb30869f735219de0fb59fb674f57fe9796b2aa6f899997` |

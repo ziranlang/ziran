@@ -167,6 +167,26 @@ public class Click implements Templates {
 }
 """, 'Properties', 'List')
 
+    def test_single_import_resolves_unimported_callback_results(self):
+        # No other imports should be needed just to use a constant. The
+        # interface returns LSOutput and LSSerializer from its factory methods.
+        root = generate.HEADER.parents[4]
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'Mode.java'
+            source.write_text("""import org.w3c.dom.ls.DOMImplementationLS;
+public class Mode {
+    public static void main(String[] args) {
+        System.out.println(DOMImplementationLS.MODE_SYNCHRONOUS == 1);
+    }
+}
+""")
+            image = source.with_suffix('.zx')
+            subprocess.run([root / 'build/ziran-compile', 'source', source, '-o', image],
+                           check=True, cwd=root, env={**os.environ, 'ZIRAN_ROOT': str(root),
+                                                      'ZIRAN_JAVA_ENUM_SDK': 'android-37.0'})
+            self.assertEqual(subprocess.check_output([root / 'build/ziran-run', image],
+                                                     cwd=root, text=True), 'true\n')
+
     def test_mutually_referential_listeners(self):
         self.check_identity("removeOnRoutingChangedListener", """import android.media.AudioRouting;
 import android.media.AudioRouting.OnRoutingChangedListener;

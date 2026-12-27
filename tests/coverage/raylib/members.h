@@ -474,3 +474,244 @@ static void header_stereo(void) {
   HEADER(VrDeviceInfo.lensDistortionValues,
          scaled(LoadVrStereoConfig(headset).scale[0]));
 }
+
+static void header_font(Font font) {
+  HEADER(Font, scaled(MeasureTextEx(font, "A A", font.baseSize, 1).x));
+  HEADER(Font.baseSize, font.baseSize);
+  HEADER(Font.glyphCount, font.glyphCount);
+  HEADER(Font.glyphPadding, font.glyphPadding);
+  HEADER(Font.texture, font.texture.width);
+  HEADER(Font.recs, scaled(font.recs[0].width));
+  HEADER(Font.glyphs, font.glyphs[1].value);
+  GlyphInfo glyph = GetGlyphInfo(font, 'A');
+  HEADER(GlyphInfo, GetGlyphIndex(font, glyph.value));
+  HEADER(GlyphInfo.value, glyph.value);
+  HEADER(GlyphInfo.offsetX, glyph.offsetX);
+  HEADER(GlyphInfo.offsetY, glyph.offsetY);
+  HEADER(GlyphInfo.advanceX, glyph.advanceX);
+  HEADER(GlyphInfo.image, GetImageColor(glyph.image, 5, 9).a);
+}
+
+static void header_recording(AutomationEventList list) {
+  AutomationEvent move = list.events[1];
+  HEADER(AutomationEventList, list.events[0].type + list.events[1].type);
+  HEADER(AutomationEventList.capacity, list.capacity >= list.count);
+  HEADER(AutomationEventList.count, list.count);
+  HEADER(AutomationEventList.events, list.events[0].params[0]);
+  HEADER(AutomationEvent, move.params[0] + move.params[1]);
+  HEADER(AutomationEvent.frame, move.frame);
+  HEADER(AutomationEvent.type, move.type);
+  HEADER(AutomationEvent.params, move.params[1]);
+}
+
+static void header_directory(FilePathList files) {
+  int found = 0;
+  for (int i = 0; i < files.count; i++) {
+    if (IsFileExtension(files.paths[i], ".txt")) {
+      found++;
+    }
+  }
+  HEADER(FilePathList, found == files.count);
+  HEADER(FilePathList.count, files.count);
+  HEADER(FilePathList.paths, found);
+}
+
+static void header_pose(Model model, ModelAnimation animation) {
+  ModelSkeleton skeleton = model.skeleton;
+  HEADER(Model.skeleton, model.skeleton.boneCount);
+  HEADER(Model.currentPose, scaled(model.currentPose[0].translation.y));
+  HEADER(Model.boneMatrices, scaled(model.boneMatrices[0].m12));
+  HEADER(ModelSkeleton, IsModelAnimationValid(model, animation));
+  HEADER(ModelSkeleton.boneCount, skeleton.boneCount == animation.boneCount);
+  HEADER(ModelSkeleton.bindPose, scaled(skeleton.bindPose[0].translation.x));
+  Transform transform = model.currentPose[0];
+  HEADER(Transform,
+         scaled(transform.translation.x - skeleton.bindPose[0].translation.x));
+  HEADER(Transform.translation, scaled(transform.translation.z));
+  HEADER(Transform.rotation, scaled(transform.rotation.w));
+  HEADER(Transform.scale, scaled(transform.scale.x));
+}
+
+static void header_keyframes(ModelAnimation animation) {
+  HEADER(ModelAnimation, scaled(animation.keyframePoses[1][1].translation.x -
+                                animation.keyframePoses[0][1].translation.x));
+  HEADER(ModelAnimation.name, TextIsEqual(animation.name, "walk"));
+  HEADER(ModelAnimation.boneCount, animation.boneCount);
+  HEADER(ModelAnimation.keyframeCount, animation.keyframeCount);
+  HEADER(ModelAnimation.keyframePoses,
+         scaled(animation.keyframePoses[1][1].translation.y));
+}
+
+static void header_model(Model model) {
+  HEADER(Model, IsModelValid(model));
+  HEADER(Model.transform, scaled(model.transform.m15));
+  HEADER(Model.meshCount, model.meshCount);
+  HEADER(Model.materialCount, model.materialCount);
+  HEADER(Model.meshes, model.meshes[0].triangleCount);
+  HEADER(Model.materials,
+         model.materials[model.meshMaterial[0]].maps[MATERIAL_MAP_ALBEDO].color.g);
+  HEADER(Model.meshMaterial, model.meshMaterial[0]);
+  Material material = model.materials[0];
+  HEADER(Material, IsMaterialValid(material));
+  HEADER(Material.maps, ColorToInt(material.maps[MATERIAL_MAP_ALBEDO].color));
+  HEADER(Material.shader, IsShaderValid(material.shader));
+  MaterialMap map = material.maps[MATERIAL_MAP_ALBEDO];
+  HEADER(MaterialMap, IsTextureValid(map.texture));
+  HEADER(MaterialMap.texture, map.texture.width);
+  HEADER(MaterialMap.color, ColorToInt(map.color));
+  Shader shader = material.shader;
+  HEADER(Shader, IsShaderValid(shader));
+  HEADER(Shader.id, shader.id > 0);
+  HEADER(Shader.locs, shader.locs[SHADER_LOC_VERTEX_POSITION]);
+}
+
+static void header_mesh(void) {
+  Mesh plane = GenMeshPlane(6, 9, 3, 2);
+  GenMeshTangents(&plane);
+  HEADER(Mesh, scaled(GetMeshBoundingBox(plane).max.z));
+  HEADER(Mesh.vertexCount, plane.vertexCount);
+  HEADER(Mesh.triangleCount, plane.triangleCount);
+  HEADER(Mesh.vertices, scaled(plane.vertices[2]));
+  HEADER(Mesh.texcoords, scaled(plane.texcoords[2]));
+  HEADER(Mesh.normals, scaled(plane.normals[1]));
+  HEADER(Mesh.tangents, scaled(plane.tangents[0]));
+  HEADER(Mesh.indices, plane.indices[2]);
+  HEADER(Mesh.vaoId, plane.vaoId > 0);
+  HEADER(Mesh.vboId, plane.vboId[0] != 0 && plane.vboId[4] != 0);
+  UnloadMesh(plane);
+}
+
+static void header_textures(void) {
+  Image image = GenImageChecked(8, 6, 2, 3, RED, BLUE);
+  HEADER(Image, ColorToInt(GetImageColor(image, 2, 4)));
+  HEADER(Image.data, ((unsigned char *)image.data)[1]);
+  HEADER(Image.width, image.width);
+  HEADER(Image.height, image.height);
+  HEADER(Image.mipmaps, image.mipmaps);
+  HEADER(Image.format, image.format);
+  Texture texture = LoadTextureFromImage(image);
+  HEADER(Texture, IsTextureValid(texture));
+  HEADER(Texture.id, texture.id > 0);
+  HEADER(Texture.width, texture.width);
+  HEADER(Texture.height, texture.height);
+  HEADER(Texture.mipmaps, texture.mipmaps);
+  HEADER(Texture.format, texture.format);
+  RenderTexture buffer = LoadRenderTexture(19, 13);
+  HEADER(RenderTexture, IsRenderTextureValid(buffer));
+  HEADER(RenderTexture.id, buffer.id > 0);
+  HEADER(RenderTexture.texture, buffer.texture.width);
+  HEADER(RenderTexture.depth, buffer.depth.id > 0);
+  UnloadRenderTexture(buffer);
+  UnloadTexture(texture);
+  UnloadImage(image);
+}
+
+static int cube_face(CubemapLayout layout, int columns, int rows) {
+  Image faces = GenImageChecked(columns * 4, rows * 4, 2, 2, LIME, BLUE);
+  TextureCubemap cube = LoadTextureCubemap(faces, layout);
+  int result = layout * 10000 + cube.width * 100 + cube.height;
+  UnloadTexture(cube);
+  UnloadImage(faces);
+  return result;
+}
+
+static int shader_slot(Shader shader, ShaderLocationIndex index) {
+  // Driver-assigned locations differ, but the active slots must agree.
+  return 2 * index + (shader.locs[index] >= 0);
+}
+
+static void header_layouts(void) {
+  HEADER(CubemapLayout, cube_face((CubemapLayout)CUBEMAP_LAYOUT_AUTO_DETECT, 4, 3));
+  HEADER(CUBEMAP_LAYOUT_AUTO_DETECT, cube_face(CUBEMAP_LAYOUT_AUTO_DETECT, 6, 1));
+  HEADER(CUBEMAP_LAYOUT_LINE_VERTICAL, cube_face(CUBEMAP_LAYOUT_LINE_VERTICAL, 1, 6));
+  HEADER(CUBEMAP_LAYOUT_LINE_HORIZONTAL,
+         cube_face(CUBEMAP_LAYOUT_LINE_HORIZONTAL, 6, 1));
+  HEADER(CUBEMAP_LAYOUT_CROSS_THREE_BY_FOUR,
+         cube_face(CUBEMAP_LAYOUT_CROSS_THREE_BY_FOUR, 3, 4));
+  HEADER(CUBEMAP_LAYOUT_CROSS_FOUR_BY_THREE,
+         cube_face(CUBEMAP_LAYOUT_CROSS_FOUR_BY_THREE, 4, 3));
+  Material material = LoadMaterialDefault();
+  HEADER(ShaderLocationIndex,
+         shader_slot(material.shader, (ShaderLocationIndex)SHADER_LOC_VERTEX_POSITION));
+  HEADER(SHADER_LOC_VERTEX_POSITION,
+         shader_slot(material.shader, SHADER_LOC_VERTEX_POSITION));
+  HEADER(SHADER_LOC_VERTEX_TEXCOORD01,
+         shader_slot(material.shader, SHADER_LOC_VERTEX_TEXCOORD01));
+  HEADER(SHADER_LOC_VERTEX_TEXCOORD02,
+         shader_slot(material.shader, SHADER_LOC_VERTEX_TEXCOORD02));
+  HEADER(SHADER_LOC_VERTEX_NORMAL,
+         shader_slot(material.shader, SHADER_LOC_VERTEX_NORMAL));
+  HEADER(SHADER_LOC_VERTEX_TANGENT,
+         shader_slot(material.shader, SHADER_LOC_VERTEX_TANGENT));
+  HEADER(SHADER_LOC_VERTEX_COLOR,
+         shader_slot(material.shader, SHADER_LOC_VERTEX_COLOR));
+  HEADER(SHADER_LOC_MATRIX_MVP, shader_slot(material.shader, SHADER_LOC_MATRIX_MVP));
+  HEADER(SHADER_LOC_MATRIX_VIEW, shader_slot(material.shader, SHADER_LOC_MATRIX_VIEW));
+  HEADER(SHADER_LOC_MATRIX_PROJECTION,
+         shader_slot(material.shader, SHADER_LOC_MATRIX_PROJECTION));
+  HEADER(SHADER_LOC_MATRIX_MODEL,
+         shader_slot(material.shader, SHADER_LOC_MATRIX_MODEL));
+  HEADER(SHADER_LOC_MATRIX_NORMAL,
+         shader_slot(material.shader, SHADER_LOC_MATRIX_NORMAL));
+  HEADER(SHADER_LOC_VECTOR_VIEW, shader_slot(material.shader, SHADER_LOC_VECTOR_VIEW));
+  HEADER(SHADER_LOC_COLOR_DIFFUSE,
+         shader_slot(material.shader, SHADER_LOC_COLOR_DIFFUSE));
+  HEADER(SHADER_LOC_COLOR_SPECULAR,
+         shader_slot(material.shader, SHADER_LOC_COLOR_SPECULAR));
+  HEADER(SHADER_LOC_COLOR_AMBIENT,
+         shader_slot(material.shader, SHADER_LOC_COLOR_AMBIENT));
+  HEADER(SHADER_LOC_MAP_ALBEDO, shader_slot(material.shader, SHADER_LOC_MAP_ALBEDO));
+  HEADER(SHADER_LOC_MAP_METALNESS,
+         shader_slot(material.shader, SHADER_LOC_MAP_METALNESS));
+  HEADER(SHADER_LOC_MAP_NORMAL, shader_slot(material.shader, SHADER_LOC_MAP_NORMAL));
+  HEADER(SHADER_LOC_MAP_ROUGHNESS,
+         shader_slot(material.shader, SHADER_LOC_MAP_ROUGHNESS));
+  HEADER(SHADER_LOC_MAP_OCCLUSION,
+         shader_slot(material.shader, SHADER_LOC_MAP_OCCLUSION));
+  HEADER(SHADER_LOC_MAP_EMISSION,
+         shader_slot(material.shader, SHADER_LOC_MAP_EMISSION));
+  HEADER(SHADER_LOC_MAP_HEIGHT, shader_slot(material.shader, SHADER_LOC_MAP_HEIGHT));
+  HEADER(SHADER_LOC_MAP_CUBEMAP, shader_slot(material.shader, SHADER_LOC_MAP_CUBEMAP));
+  HEADER(SHADER_LOC_MAP_IRRADIANCE,
+         shader_slot(material.shader, SHADER_LOC_MAP_IRRADIANCE));
+  HEADER(SHADER_LOC_MAP_PREFILTER,
+         shader_slot(material.shader, SHADER_LOC_MAP_PREFILTER));
+  HEADER(SHADER_LOC_MAP_BRDF, shader_slot(material.shader, SHADER_LOC_MAP_BRDF));
+  HEADER(SHADER_LOC_VERTEX_BONEIDS,
+         shader_slot(material.shader, SHADER_LOC_VERTEX_BONEIDS));
+  HEADER(SHADER_LOC_VERTEX_BONEWEIGHTS,
+         shader_slot(material.shader, SHADER_LOC_VERTEX_BONEWEIGHTS));
+  HEADER(SHADER_LOC_MATRIX_BONETRANSFORMS,
+         shader_slot(material.shader, SHADER_LOC_MATRIX_BONETRANSFORMS));
+  HEADER(SHADER_LOC_VERTEX_INSTANCETRANSFORM,
+         shader_slot(material.shader, SHADER_LOC_VERTEX_INSTANCETRANSFORM));
+  HEADER(SHADER_LOC_MAP_DIFFUSE, shader_slot(material.shader, SHADER_LOC_MAP_DIFFUSE));
+  HEADER(SHADER_LOC_MAP_SPECULAR,
+         shader_slot(material.shader, SHADER_LOC_MAP_SPECULAR));
+  UnloadMaterial(material);
+}
+
+static int config_flag(ConfigFlags flag) {
+  SetConfigFlags(flag);
+  return flag * 2 + IsWindowState(flag);
+}
+
+static void header_flags(void) {
+  HEADER(ConfigFlags, config_flag((ConfigFlags)FLAG_VSYNC_HINT));
+  HEADER(FLAG_VSYNC_HINT, config_flag(FLAG_VSYNC_HINT));
+  HEADER(FLAG_FULLSCREEN_MODE, config_flag(FLAG_FULLSCREEN_MODE));
+  HEADER(FLAG_WINDOW_RESIZABLE, config_flag(FLAG_WINDOW_RESIZABLE));
+  HEADER(FLAG_WINDOW_UNDECORATED, config_flag(FLAG_WINDOW_UNDECORATED));
+  HEADER(FLAG_WINDOW_HIDDEN, config_flag(FLAG_WINDOW_HIDDEN));
+  HEADER(FLAG_WINDOW_MINIMIZED, config_flag(FLAG_WINDOW_MINIMIZED));
+  HEADER(FLAG_WINDOW_MAXIMIZED, config_flag(FLAG_WINDOW_MAXIMIZED));
+  HEADER(FLAG_WINDOW_UNFOCUSED, config_flag(FLAG_WINDOW_UNFOCUSED));
+  HEADER(FLAG_WINDOW_TOPMOST, config_flag(FLAG_WINDOW_TOPMOST));
+  HEADER(FLAG_WINDOW_ALWAYS_RUN, config_flag(FLAG_WINDOW_ALWAYS_RUN));
+  HEADER(FLAG_WINDOW_TRANSPARENT, config_flag(FLAG_WINDOW_TRANSPARENT));
+  HEADER(FLAG_WINDOW_HIGHDPI, config_flag(FLAG_WINDOW_HIGHDPI));
+  HEADER(FLAG_WINDOW_MOUSE_PASSTHROUGH, config_flag(FLAG_WINDOW_MOUSE_PASSTHROUGH));
+  HEADER(FLAG_BORDERLESS_WINDOWED_MODE, config_flag(FLAG_BORDERLESS_WINDOWED_MODE));
+  HEADER(FLAG_MSAA_4X_HINT, config_flag(FLAG_MSAA_4X_HINT));
+  HEADER(FLAG_INTERLACED_HINT, config_flag(FLAG_INTERLACED_HINT));
+}

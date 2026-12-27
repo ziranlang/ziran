@@ -5,6 +5,9 @@
 #include <string.h>
 #include "releases.h"
 
+static void header_font(Font font);
+static void header_directory(FilePathList files);
+
 static int scaled(float n) {
   return (int)round(n * 1000);
 }
@@ -243,6 +246,7 @@ static void font_outline_cases(void) {
   printf("UnloadFontData %d %d %d\n", masks[0], masks[1], masks[2]);
   Font font = LoadFontFromMemory(".ttf", data, sizeof(data), 20, codes, 3);
   if (IsFontValid(font)) {
+    header_font(font);
     printf("LoadFontFromMemory %d %d %d %d %d %d %d %d\n", font.baseSize,
            font.glyphCount, font.glyphPadding, font.texture.width, font.texture.height,
            (int)font.recs[0].x, font.glyphs[0].image.format,
@@ -593,6 +597,7 @@ static void directories(void) {
   UnloadDirectoryFiles(files);
   printf("UnloadDirectoryFiles %d\n", release_mask());
   files = LoadDirectoryFilesEx(root, ".txt", true);
+  header_directory(files);
   printf("LoadDirectoryFilesEx %d %d %d %d\n", (int)files.count,
          has_path(files, "rl-fixtures/a.txt"), has_path(files, "rl-fixtures/b.dat"),
          has_path(files, "rl-fixtures/sub/c.txt"));
@@ -985,6 +990,8 @@ static void event(int type, int a, int b, int c) {
   PlayAutomationEvent(e);
 }
 
+#include "members.h"
+
 static void recording(void) {
   SaveFileText("input.rae",
                "# example\nc 2\ne 3 2 65 0 0 0\ne 9 7 19 -8 0 0 // move\n");
@@ -993,6 +1000,7 @@ static void recording(void) {
          input.events[1].type, input.events[1].params[1]);
   bool saved = ExportAutomationEventList(input, "out.rae");
   AutomationEventList out = LoadAutomationEventList("out.rae");
+  header_recording(out);
   printf("ExportAutomationEventList %d %d %d %d\n", saved, out.count,
          out.events[0].params[0], out.events[1].params[1]);
   watch(input.events);
@@ -1483,6 +1491,7 @@ static void models(void) {
   model.materials[1] = LoadMaterialDefault();
   model.materials[1].maps[MATERIAL_MAP_DIFFUSE].color = GREEN;
   SetModelMeshMaterial(&model, 0, 1);
+  header_model(model);
   begin();
   BeginMode3D(camera);
   DrawModel(model, center, 1, WHITE);
@@ -1533,6 +1542,7 @@ static void animation(void) {
   printf("IsModelAnimationValid %d %d\n", IsModelAnimationValid(model, anim),
          IsModelAnimationValid(model, (ModelAnimation){0}));
   UpdateModelAnimation(model, anim, 0.5f);
+  header_pose(model, anim);
   printf("UpdateModelAnimation %d %d %d %d %d\n", scaled(current.translation.x),
          scaled(current.rotation.z), scaled(current.scale.x), scaled(matrices[0].m1),
          scaled(matrices[0].m12));
@@ -1629,6 +1639,7 @@ static void animation_file(void) {
   int count = 0;
   ModelAnimation *a = LoadModelAnimations("walk.iqm", &count);
   if (a && count) {
+    header_keyframes(a[0]);
     printf("LoadModelAnimations %d %s %d %d %d %d %d\n", count, a->name,
            (int)a->boneCount, a->keyframeCount,
            scaled(a->keyframePoses[0][0].translation.x),
@@ -2212,8 +2223,6 @@ static void drawing(void) {
   UnloadRenderTexture(target);
 }
 
-#include "members.h"
-
 int main(void) {
   SetTraceLogLevel(LOG_NONE);
   geometry();
@@ -2282,7 +2291,11 @@ int main(void) {
   header_formats();
   header_cameras();
   header_stereo();
+  header_mesh();
+  header_textures();
+  header_layouts();
   CloseWindow();
   printf("CloseWindow %d\n", IsWindowReady());
+  header_flags();
   return 0;
 }

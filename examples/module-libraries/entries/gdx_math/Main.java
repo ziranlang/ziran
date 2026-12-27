@@ -44,6 +44,25 @@ public class Main {
         if (!(Values.equal(affine.m02, 4))) {
             throw new RuntimeException("affine.m02");
         };
+        var world = Library.Matrix4();
+        world.set(matrix);
+        if (!(Values.equal(Values.get(world.getValues(), 12), 6))) {
+            throw new RuntimeException("world.getValues()[12]");
+        };
+        if (!(Values.equal(Values.get(world.getValues(), 13), 7))) {
+            throw new RuntimeException("world.getValues()[13]");
+        };
+        world.trn(3, 4, 5);
+        if (!(Values.equal(Values.get(world.getValues(), 14), 5))) {
+            throw new RuntimeException("world.getValues()[14]");
+        };
+        affine.set(world);
+        if (!(Values.equal(affine.m02, 9))) {
+            throw new RuntimeException("affine.m02");
+        };
+        if (!(Values.equal(affine.m12, 11))) {
+            throw new RuntimeException("affine.m12");
+        };
         System.out.println(("PASS gdx/math -> modules/gdx/m"
             + "ath.c"));
     }

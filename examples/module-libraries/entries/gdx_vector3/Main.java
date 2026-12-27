@@ -60,6 +60,16 @@ public class Main {
         if (!(Values.equal(plane.distance(direction), 0))) {
             throw new RuntimeException("plane.distance(direction)");
         };
+        origin.mul4x3(Values.array(1, 0, 0, 0, 2, 0, 0, 0, 3, 4, 5, 6));
+        if (!(Values.equal(origin.x, 5))) {
+            throw new RuntimeException("origin.x");
+        };
+        if (!(Values.equal(origin.y, 9))) {
+            throw new RuntimeException("origin.y");
+        };
+        if (!(Values.equal(origin.z, 15))) {
+            throw new RuntimeException("origin.z");
+        };
         System.out.println(("PASS gdx/vector3 -> modules/gd"
             + "x/vector3.c"));
     }

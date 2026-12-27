@@ -22,6 +22,9 @@ def collection_or_vector_sources(directory, probes, cases):
         imports = [('com.badlogic.gdx.utils.Bits', 'collections.c')]
     elif cases is suite.unicode_cases:
         imports = [('com.badlogic.gdx.utils.CharArray', 'arrays.c')]
+    elif cases is suite.matrix4_cases:
+        imports = [(cases.M, 'math.c'), (cases.M3, 'math.c'), (cases.A, 'math.c'),
+                   (cases.V, 'vector3.c'), (cases.RAY, 'vector3.c'), (cases.BOX, 'vector3.c')]
     elif cases is suite.matrix_cases:
         imports = [(cases.M, 'math.c'), (cases.AFFINE, 'math.c'), (cases.V2, 'gdx.c'), (cases.V3, 'vector3.c')]
     elif cases is suite.affine_cases:
@@ -93,7 +96,7 @@ def measure(directory, scope, rounds):
     groups = {'Bits': suite.bits_cases, 'vector extensions': suite.vector_cases, 'Queue': suite.queue_cases,
               'CharArray Unicode': suite.unicode_cases, 'Rectangle': suite.rectangle_cases,
               'collision primitives': suite.collision_cases, 'affine transforms': suite.affine_cases,
-              '3x3 matrices': suite.matrix_cases}
+              '3x3 matrices': suite.matrix_cases, '4x4 matrices': suite.matrix4_cases}
     if scope in groups:
         cases = groups[scope]
         probes = list(cases.cases())
@@ -152,6 +155,7 @@ def main():
     group.add_argument('--unicode', dest='scope', action='store_const', const='CharArray Unicode')
     group.add_argument('--rectangle', dest='scope', action='store_const', const='Rectangle')
     group.add_argument('--matrix', dest='scope', action='store_const', const='3x3 matrices')
+    group.add_argument('--matrix4', dest='scope', action='store_const', const='4x4 matrices')
     group.add_argument('--affine', dest='scope', action='store_const', const='affine transforms')
     group.add_argument('--collision', dest='scope', action='store_const', const='collision primitives')
     parser.set_defaults(scope='all executable probes')

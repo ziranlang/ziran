@@ -2,6 +2,8 @@
     package="org.ziranlang.pendingalarms.test">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
     <application android:allowBackup="false">
+        <activity android:name=".Probe$Home" android:exported="false"
+            android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay" />
         <receiver android:name=".Probe$AlarmReceiver" android:exported="false" />
         <receiver android:name=".Probe$HueReceiver" android:exported="false" />
         <receiver android:name=".Probe$Bedtime" android:exported="false" />

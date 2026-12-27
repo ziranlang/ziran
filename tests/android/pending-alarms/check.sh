@@ -45,4 +45,8 @@ fi
 installed=true
 timeout 90 "${moto[@]}" shell am instrument -w -r "$package/.Probe" | tee result
 grep -Fqx 'INSTRUMENTATION_RESULT: pendingAlarms=PASS' result
+grep -Fqx 'INSTRUMENTATION_RESULT: alarmClockShow=PASS' result
+grep -Fqx 'INSTRUMENTATION_RESULT: alarmClockCancel=PASS' result
+grep -Fqx 'INSTRUMENTATION_RESULT: alarmClockRestored=PASS' result
+grep -Fqx 'INSTRUMENTATION_RESULT: callbacks=2' result
 grep -Fqx 'INSTRUMENTATION_CODE: -1' result

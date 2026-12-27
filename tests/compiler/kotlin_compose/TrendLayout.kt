@@ -1,6 +1,7 @@
 package probe
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -10,6 +11,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.*
 
 @Composable
@@ -40,4 +42,22 @@ fun gradients(met: Boolean) {
         if (met) listOf(Color.Green, Color.Blue) else listOf(Color.Black, Color.Red))))
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
         0f to Color.Black, .5f to Color.Transparent, 1f to Color.White)))
+}
+
+@Composable
+fun alarmDay(selected: Boolean, label: () -> String, size: () -> Int, edit: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { edit() }.padding(2.dp)) {
+        Box(
+            Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
+                .background(if (selected) Color.Green else Color.Black)
+                .semantics {
+                    contentDescription = label()
+                    this.selected = selected
+                }
+                .clickable { edit() },
+            contentAlignment = Alignment.Center,
+        ) {}
+        Box(Modifier.width(22.dp).semantics { contentDescription = label() }
+            .height(size().dp).clip(CircleShape).background(Color.Blue)) {}
+    }
 }

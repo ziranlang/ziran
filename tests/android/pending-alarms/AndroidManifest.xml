@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.ziranlang.pendingalarms.test">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
+    <application android:allowBackup="false">
+        <receiver android:name=".Probe$AlarmReceiver" android:exported="false" />
+        <receiver android:name=".Probe$HueReceiver" android:exported="false" />
+        <receiver android:name=".Probe$Bedtime" android:exported="false" />
+    </application>
+    <instrumentation android:name=".Probe" android:targetPackage="org.ziranlang.pendingalarms.test" />
+</manifest>

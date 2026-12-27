@@ -6,6 +6,8 @@ renderer, checks the pixels and compares a line with what DirectWrite lays out
 and draws by itself. text_scale.c opens windows at a display scale of 100, 125,
 150 and 200 % and checks their size, pointer positions and the move to a display
 with another scale. Input is sent as window messages only.
+text_retire.c changes one label on every capture and checks that the old masks
+are retired while memory stays flat.
 
 On Windows both use the person's own settings and scale; --every-setting, for test
 machines, also switches ClearType and smoothing off for a moment. Elsewhere they run under
@@ -63,9 +65,11 @@ PROGRAMS = {
     "text-pixels": ["tests/windows/text_pixels.c", "tests/windows/text_stripes.c"],
     "text-scale": ["tests/windows/text_scale.c", "src/platform/windows/window.c",
                    "src/platform/windows/clipboard.c", "src/platform/windows/host.c"],
+    # It includes gpu_text.c itself, to count the cached masks.
+    "text-retire": ["tests/windows/text_retire.c"],
 }
 # The pixel test draws its reference line itself.
-OWN_LIBRARIES = {"text-pixels": ["-lgdi32"], "text-scale": []}
+OWN_LIBRARIES = {"text-pixels": ["-lgdi32"], "text-scale": [], "text-retire": ["-lpsapi"]}
 
 
 def program_libraries():
@@ -79,9 +83,11 @@ def build(compiler, libraries, work):
     """Compile both programs at once."""
     running = []
     for name, sources in PROGRAMS.items():
+        host = [path for path in HOST
+                if name != "text-retire" or not path.endswith("gpu_text.c")]
         command = [compiler, "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Isrc",
                    f"-I{libraries / 'windows/include'}", "-static",
-                   "-DWIN32_LEAN_AND_MEAN", "-DZIRAN_UI", *sources, *HOST,
+                   "-DWIN32_LEAN_AND_MEAN", "-DZIRAN_UI", *sources, *host,
                    f"-L{libraries / 'windows/lib'}", "-o", str(work / f"{name}.exe"),
                    *OWN_LIBRARIES[name], *program_libraries()]
         running.append((name, subprocess.Popen(command, cwd=ROOT)))
@@ -149,6 +155,7 @@ def run_wine(work, prefix, pictures):
             subprocess.run(["wineserver", "-w"], env=environment, check=False,
                            timeout=30)
             failed |= wine("text-scale.exe", str(dpi))
+        failed |= wine("text-retire.exe")
     return failed
 
 
@@ -163,7 +170,7 @@ def run_native(work, pictures, every_setting):
 
     failed = run("text-pixels.exe", str(pictures),
                  *(["every-setting"] if every_setting else []))
-    return failed | run("text-scale.exe")
+    return failed | run("text-scale.exe") | run("text-retire.exe")
 
 
 def enlarge(source, target, zoom=4):

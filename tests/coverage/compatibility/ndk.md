@@ -582,3 +582,17 @@ counts, duplicate source locations, resolver failures and signal messages.
 `err`, `errx`, `verr` and `verrx` each run in their own process. Each test
 requires the expected diagnostic, a cleanup marker from an `atexit` handler
 and a successful exit. A return from the fatal call fails the test.
+
+## Timezone objects and process state
+
+Run `python3 tests/coverage/compatibility/ndk_zones_reference.py` to execute
+40 checks of eight exports on the pinned i686 and x86-64 Bionic archives and
+verify the ARMv7 link. The programs use explicit POSIX strings without an
+installed Android timezone database. The checks cover invalid strings,
+independent handle lifetime, fixed offsets, normalized calendar fields,
+process timezone changes and the daylight flag and names.
+
+A separate reference check records a difference for `1719792000` with
+`EST5EDT,M3.2.0/2,M11.1.0/2`. The i686 archive reports EST at UTC−05:00 and
+the x86-64 archive reports EDT at UTC−04:00. The common conversion tests
+cover fixed offsets only. Neither reference program awards coverage credit.

@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 from decimal import Decimal
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -90,6 +91,8 @@ def main():
     parser.add_argument('--mode', choices=['fused', 'materialized'], default='fused')
     parser.add_argument('--verbose', action='store_true')
     args = parser.parse_args()
+    # Upstream date fixtures use the C locale for month and weekday names.
+    os.environ["LC_ALL"] = "C"
     print(subprocess.check_output(['jq', '--version'], text=True).strip(), args.mode)
     total = Counter()
     with tempfile.TemporaryDirectory() as directory:

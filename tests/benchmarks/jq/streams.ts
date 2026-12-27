@@ -1,3 +1,4 @@
+import { dateFilter } from "./dates";
 import { regexFilter } from "./patterns";
 import { decimal, numeric, serialize } from "./numbers";
 import { arrayFilter, compare } from "./arrays";
@@ -239,6 +240,51 @@ function visitRange(
 
 // A consumer returning false cancels upstream work before the next result.
 export function visit(e: Expr, x: any, env: any, take: (v: any) => boolean): boolean {
+  if (e.op === "label") {
+    const scope: any = { ...env };
+    const label = {};
+    scope["label:" + e.value] = label;
+    try {
+      return visit(e.args[0], x, scope, take);
+    } catch (error: any) {
+      if (error.label !== label) {
+        throw error;
+      }
+      return true;
+    }
+  }
+  if (e.op === "reduce" || e.op === "foreach") {
+    const args = e.args;
+    const fold = args.length === 3 ? lowerFold(e) : null;
+    for (let acc of emit(args[1], x, env)) {
+      const complete = visit(args[0], x, env, (v: any) => {
+        if (fold) {
+          acc = fold(acc, v);
+          return e.op === "reduce" || take(acc);
+        }
+        let keep = true;
+        const next = bindPattern(e.value, v, x, env, (scope: any) => {
+          const values = emit(args[2], acc, scope);
+          if (values.length !== 1) {
+            unsupported();
+          }
+          if (e.op === "foreach") {
+            keep =
+              args.length === 4
+                ? visit(args[3], values[0], scope, take)
+                : take(values[0]);
+          }
+          return values;
+        });
+        acc = next[0];
+        return keep;
+      });
+      if (!complete || (e.op === "reduce" && !take(acc))) {
+        return false;
+      }
+    }
+    return true;
+  }
   if (e.op === "call" && e.value === "range" && !env["fn:range/" + e.args.length]) {
     return visitRange(e.args, x, env, take);
   }
@@ -449,6 +495,15 @@ function locations(e: Expr, x: any, env: any): any[][] {
 // available to sibling expressions and to variables bound before the update.
 function update(e: Expr, x: any, env: any, change: (v: any) => any): any {
   const a = e.args;
+  if (e.op === "bind") {
+    const values = emit(a[0], x, env);
+    if (values.length !== 1) {
+      unsupported();
+    }
+    return bindPattern(e.value, values[0], x, env, (scope: any) => [
+      update(a[1], x, scope, change)
+    ])[0];
+  }
   if (e.op === "call") {
     const fn = env["fn:" + e.value + "/0"];
     if (fn && !a.length) {
@@ -633,6 +688,18 @@ function bindPattern(
   return unsupported();
 }
 
+function streamDocument(v: any, path: any[], out: any[]): void {
+  const children = keys(v);
+  if (!children.length) {
+    out.push([path, v]);
+    return;
+  }
+  for (const k of children) {
+    streamDocument(v[k], [...path, k], out);
+  }
+  out.push([[...path, children[children.length - 1]]]);
+}
+
 function call(name: string, args: Expr[], x: any, env: any): any[] {
   const out: any[] = [];
   const fn = env["fn:" + name + "/" + args.length];
@@ -688,6 +755,112 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
     }
     return out;
   }
+  if (
+    [
+      "fromdate",
+      "fromdateiso8601",
+      "todate",
+      "todateiso8601",
+      "gmtime",
+      "mktime",
+      "strptime",
+      "strftime",
+      "strflocaltime"
+    ].includes(name)
+  ) {
+    for (const params of product(args, x, env)) {
+      out.push(dateFilter(name, numeric(x), params));
+    }
+    return out;
+  }
+  if (name === "IN" && (args.length === 1 || args.length === 2)) {
+    const contains = (item: any) =>
+      !visit(args[args.length - 1], x, env, (value: any) => compare(item, value) !== 0);
+    return [
+      args.length === 1
+        ? contains(x)
+        : !visit(args[0], x, env, (item: any) => !contains(item))
+    ];
+  }
+  if (name === "INDEX" && (args.length === 1 || args.length === 2)) {
+    const result: any = {};
+    const add = (row: any) => {
+      for (const key of emit(args[args.length - 1], row, env)) {
+        result[typeof key === "string" ? key : serialize(key)] = row;
+      }
+      return true;
+    };
+    if (args.length === 1) {
+      rows(x).forEach(add);
+    } else {
+      visit(args[0], x, env, add);
+    }
+    return [result];
+  }
+  if (name === "JOIN" && args.length >= 2 && args.length <= 4) {
+    for (const table of emit(args[0], x, env)) {
+      const result: any[] = [];
+      const add = (row: any) => {
+        for (const key of emit(args.length === 2 ? args[1] : args[2], row, env)) {
+          const pair = [row, index(table, key)];
+          if (args.length === 4) {
+            append(result, emit(args[3], pair, env));
+          } else {
+            result.push(pair);
+          }
+        }
+        return true;
+      };
+      if (args.length === 2) {
+        rows(x).forEach(add);
+        out.push(result);
+      } else {
+        visit(args[1], x, env, add);
+        append(out, result);
+      }
+    }
+    return out;
+  }
+  if (name === "abs" && typeof numeric(x) !== "number") {
+    return [x];
+  }
+  if (name === "tostream" && !args.length) {
+    streamDocument(x, [], out);
+    return out;
+  }
+  if (
+    name === "truncate_stream" &&
+    args.length === 1 &&
+    Number.isInteger(x) &&
+    x >= 0
+  ) {
+    for (const item of emit(args[0], x, env)) {
+      if (!Array.isArray(item) || !Array.isArray(item[0])) {
+        unsupported();
+      }
+      if (item[0].length > x) {
+        out.push([item[0].slice(x), ...item.slice(1)]);
+      }
+    }
+    return out;
+  }
+  if (name === "fromstream" && args.length === 1) {
+    let root: any = null;
+    for (const item of emit(args[0], x, env)) {
+      if (!Array.isArray(item) || !Array.isArray(item[0])) {
+        unsupported();
+      }
+      const path = item[0];
+      if (item.length === 2) {
+        root = update(pathExpr(path), root, env, () => item[1]);
+      }
+      if (!path.length || (path.length === 1 && item.length === 1)) {
+        out.push(root);
+        root = null;
+      }
+    }
+    return out;
+  }
   if ((name === "while" || name === "until") && args.length === 2) {
     const stack = [x];
     while (stack.length) {
@@ -715,7 +888,10 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
   }
   if (name === "flatten" && args.length === 1) {
     for (const depth of emit(args[0], x, env)) {
-      if (!Number.isInteger(depth) || depth < 0) {
+      if (depth < 0) {
+        fail("flatten depth must not be negative");
+      }
+      if (!Number.isInteger(depth)) {
         unsupported();
       }
       const flat: any[] = [];
@@ -1196,35 +1372,19 @@ export function emit(expr: Expr, x: any, env: any): any[] {
     scope[key] = { key, env, params: expr.value.params, body: args[0] };
     return emit(args[1], x, scope);
   }
-  if (op === "reduce" || op === "foreach") {
-    const fold = args.length === 3 ? lowerFold(expr) : null;
-    for (let acc of emit(args[1], x, env)) {
-      visit(args[0], x, env, (v: any) => {
-        if (fold) {
-          acc = fold(acc, v);
-          if (op === "foreach") {
-            out.push(acc);
-          }
-          return true;
-        }
-        const next = bindPattern(expr.value, v, x, env, (scope: any) => {
-          const values = emit(args[2], acc, scope);
-          if (values.length !== 1) {
-            unsupported();
-          }
-          if (op === "foreach") {
-            append(out, args.length === 4 ? emit(args[3], values[0], scope) : values);
-          }
-          return values;
-        });
-        acc = next[0];
-        return true;
-      });
-      if (op === "reduce") {
-        out.push(acc);
-      }
-    }
+  if (op === "reduce" || op === "foreach" || op === "label") {
+    visit(expr, x, env, (v: any) => {
+      out.push(v);
+      return true;
+    });
     return out;
+  }
+  if (op === "break") {
+    const label = env["label:" + expr.value];
+    if (!label) {
+      unsupported();
+    }
+    throw { label };
   }
   if (op === "catch") {
     try {
@@ -1272,7 +1432,7 @@ export function emit(expr: Expr, x: any, env: any): any[] {
       });
       return out;
     } catch (e: any) {
-      if (e.message === "unsupported stage") {
+      if (e.label || e.message === "unsupported stage") {
         throw e;
       }
       return out;
@@ -1302,10 +1462,10 @@ export function emit(expr: Expr, x: any, env: any): any[] {
       }
       append(out, rows(a));
     } else if (op === "neg") {
-      if (typeof a !== "number") {
-        unsupported();
+      if (typeof numeric(a) !== "number") {
+        fail(describe(a) + " cannot be negated");
       }
-      out.push(-a);
+      out.push(-numeric(a));
     } else if (op === "index") {
       for (const k of emit(args[1], x, env)) {
         out.push(index(a, k));
@@ -1326,7 +1486,7 @@ export function emit(expr: Expr, x: any, env: any): any[] {
                 : Math.min(a.length, Math.ceil(numeric(end)));
             out.push(a.slice(lo, hi));
           } else {
-            unsupported();
+            fail("Cannot index " + arrayFilter("type", numeric(a)) + " with object");
           }
         }
       }

@@ -35,6 +35,10 @@ reject "$receivers,$receivers" 'Duplicate ZX'
 reject ../invalid 'Invalid ZX'
 "$compiler" source tests/registry/probe/probe.ts -o "$work/app.zx"
 reject "$receivers" 'require AndroidBroadcastService'
+printf '%s\n' 'export function AndroidBroadcastResultService(): boolean { return true; }' >> "$work/handler.ts"
+"$compiler" source "$work/handler.ts" -o "$work/app.zx"
+reject "$receivers" 'require AndroidBroadcastResultService'
+sed -i '$d' "$work/handler.ts"
 "$compiler" source "$work/handler.ts" -o "$work/app.zx"
 generate "$receivers"
 test "$(wc -l < "$work/services.java")" -eq 2

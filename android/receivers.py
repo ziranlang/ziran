@@ -32,8 +32,11 @@ for name in names:
 
 info = json.loads(subprocess.check_output([compiler, 'inspect', image]))
 exports = {item['name']: item.get('type') for item in info['modules'][info['root']]['exports']}
-for symbol, signature in [('AndroidBroadcastService', '(string) => string'),
-                          ('AndroidBroadcastServiceFrame', '() => boolean')]:
+signatures = {'AndroidBroadcastService': '(string) => string',
+              'AndroidBroadcastServiceFrame': '() => boolean'}
+if 'AndroidBroadcastResultService' in exports:
+    signatures['AndroidBroadcastResultService'] = '(string) => string'
+for symbol, signature in signatures.items():
     if exports.get(symbol) != signature:
         raise SystemExit(f'ZX receivers require {symbol} with type {signature}')
 

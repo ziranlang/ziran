@@ -2,9 +2,10 @@
 
 import ndk_io
 import ndk_msg_cases
+import ndk_private_ipc
 
 SUITES = (ndk_msg_cases,)
-INPUTS = (*SUITES, ndk_io)
+INPUTS = (*SUITES, ndk_io, ndk_private_ipc)
 MODULE_INPUTS = ('modules/host/clib.c', 'modules/host/native.json', 'modules/host/native.c',
                  'tools/runner/register.c', 'build/zx-modules.so')
 LIBRARIES = {}
@@ -15,16 +16,7 @@ def groups():
 
 
 def program():
-    # ZX queues belong to one image. Give each static Bionic process the
-    # same isolation, including failures, before it can create any queue.
-    start = 'int main(void) {'
-    source = ndk_io.program(SUITES)
-    if source.count(start) != 1:
-        raise ValueError('Missing message probe entry point')
-    return source.replace(start, start + '''
-#ifdef __BIONIC__
-    if(unshare(CLONE_NEWUSER|CLONE_NEWIPC))return 80;
-#endif''')
+    return ndk_private_ipc.program(SUITES)
 
 
 def parse(text):

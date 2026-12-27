@@ -36,6 +36,10 @@ static int failed(char *error, unsigned size, const char *operation) {
   return 0;
 }
 
+int windows_gpu_library(void) {
+  return GetModuleHandleW(L"av_libglesv2.dll") || LoadLibraryW(L"av_libglesv2.dll");
+}
+
 WindowsGpu *windows_gpu_open(HWND window, char *error, unsigned size) {
   WindowsGpu *gpu = calloc(1, sizeof *gpu);
   if (!gpu) {

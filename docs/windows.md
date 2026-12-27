@@ -138,6 +138,21 @@ and `icon` yet. All are optional. `icon` is a square PNG in the project, at leas
 256×256 pixels; the build makes the smaller sizes. People who download your app still
 see the SmartScreen warning, because the publisher name is not a signature.
 
+### Drawing on the CPU
+
+```toml
+[app]
+renderer = "cpu"
+```
+
+Windows apps use the GPU through ANGLE and Direct3D 11 by default. Set
+`renderer = "cpu"` to draw 2D scenes on the CPU and present them through GDI.
+CPU builds can run without `av_libglesv2.dll`. Three views and custom fragment
+shaders require the GPU renderer.
+
+Set `ZIRAN_RENDERER=cpu` or `ZIRAN_RENDERER=gpu` to override the app setting at
+startup. GPU mode requires `av_libglesv2.dll` even when overriding a CPU build.
+
 ### When your app stops
 
 An app with a window has no console, so it writes its errors to a file beside

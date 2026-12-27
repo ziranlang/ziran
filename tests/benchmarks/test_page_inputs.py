@@ -14,7 +14,8 @@ class InputChecks(unittest.TestCase):
     def test_ignore_only_deployment_cache(self):
         with TemporaryDirectory() as directory:
             app = Path(directory) / 'waozi/breeze'
-            for name in ['.wrangler/cache/pages.json', 'wrangler.toml', 'cache/app.tsx']:
+            for name in ['.wrangler/cache/pages.json', '.wrangler/tmp/pages/worker.mjs',
+                         'wrangler.toml', 'cache/app.tsx']:
                 (app / name).parent.mkdir(parents=True, exist_ok=True)
                 (app / name).touch()
             self.assertEqual(set(files(app)), {app / 'wrangler.toml', app / 'cache/app.tsx'})

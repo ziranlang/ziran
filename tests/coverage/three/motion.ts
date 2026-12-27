@@ -459,5 +459,247 @@ export function motion() {
     run.isScheduled(),
     arm.position.toArray()
   ];
+  result["Interpolant.instance.settings"] = base.settings;
+  result["Interpolant.instance.DefaultSettings_"] = [
+    Object.keys(base.DefaultSettings_),
+    cubic.DefaultSettings_.endingStart,
+    cubic.DefaultSettings_.endingEnd
+  ];
+  const originalSettings = base.getSettings_() === base.DefaultSettings_;
+  const interpolationOptions = {
+    endingStart: THREE.ZeroSlopeEnding,
+    endingEnd: THREE.WrapAroundEnding
+  };
+  base.settings = interpolationOptions;
+  result["Interpolant.prototype.getSettings_"] = [
+    originalSettings,
+    base.getSettings_() === interpolationOptions
+  ];
+  result["Interpolant.prototype.copySampleValue_"] = [
+    base.copySampleValue_(1) === base.resultBuffer,
+    base.resultBuffer[0],
+    base.copySampleValue_(2)[0]
+  ];
+  cubic.settings = interpolationOptions;
+  result["Interpolant.prototype.intervalChanged_"] = [
+    base.intervalChanged_(1, 0, 1) === undefined,
+    cubic.intervalChanged_(1, 0, 1) === undefined,
+    cubic.interpolate_(1, 0, 0.25, 1)[0]
+  ];
+  let abstractRejected = false;
+  try {
+    base.interpolate_(1, 0, 0.25, 1);
+  } catch {
+    abstractRejected = true;
+  }
+  result["Interpolant.prototype.interpolate_"] = [
+    abstractRejected,
+    linear.interpolate_(1, 0, 0.25, 1)[1],
+    step.interpolate_(1, 0, 0.8, 1)[0],
+    cubic.evaluate(3.5)[0]
+  ];
+  result["PropertyMixer.instance.referenceCount"] = weight.referenceCount;
+  result["PropertyMixer.instance.useCount"] = weight.useCount;
+  weight.saveOriginalState();
+  weight.buffer[0] = 16;
+  weight.accumulateAdditive(0.5);
+  const addedWeight = weight.cumulativeWeightAdditive;
+  weight.buffer[0] = -4;
+  weight.accumulateAdditive(0.25);
+  const addedValue = weight.buffer[4];
+  weight.apply(1);
+  const rotationTarget: any = new THREE.Group();
+  rotationTarget.orientation = [0, 0, 0, 1];
+  const rotationMixer = new THREE.PropertyMixer(
+    new THREE.PropertyBinding(rotationTarget, ".orientation"),
+    "quaternion",
+    4
+  );
+  rotationMixer.saveOriginalState();
+  rotationMixer.buffer[2] = 1;
+  rotationMixer.accumulateAdditive(0.5);
+  rotationMixer.apply(0);
+  result["PropertyMixer.prototype.accumulateAdditive"] = [
+    rotationTarget.orientation.map((value: number) => Math.round(value * 1e9)),
+    addedValue,
+    replacement.position.z
+  ];
+  result["PropertyMixer.instance.cumulativeWeightAdditive"] = [
+    addedWeight,
+    weight.cumulativeWeightAdditive
+  ];
+  weight.restoreOriginalState();
+  selected.remove(arm);
+  const inCache = selected.nCachedObjects_;
+  selected.add(arm);
+  result["AnimationObjectGroup.instance.nCachedObjects_"] = [
+    inCache,
+    selected.nCachedObjects_
+  ];
+
+  const actor = new THREE.Group();
+  actor.position.set(8, 10, 12);
+  const timeline = new THREE.AnimationMixer(actor);
+  const walk = timeline.clipAction(clip);
+  const stroll = timeline.clipAction(second);
+  const transition = (seconds: number) => {
+    timeline.update(seconds);
+    return [
+      walk.time,
+      walk.isRunning(),
+      walk.enabled,
+      walk.paused,
+      walk.getEffectiveWeight(),
+      walk.getEffectiveTimeScale(),
+      actor.position.toArray()
+    ];
+  };
+  result["AnimationAction.prototype.startAt"] = [
+    walk.startAt(1).play() === walk,
+    walk.isScheduled(),
+    walk.isRunning(),
+    transition(0.25),
+    transition(1)
+  ];
+  result["AnimationAction.prototype.fadeIn"] = [
+    walk.fadeIn(1) === walk,
+    transition(0.25),
+    transition(0.25)
+  ];
+  result["AnimationAction.prototype.stopFading"] = [
+    walk.stopFading() === walk,
+    transition(0.125)
+  ];
+  result["AnimationAction.prototype.warp"] = [
+    walk.warp(0.5, 1.5, 1) === walk,
+    transition(0.25),
+    transition(0.5),
+    transition(0.5),
+    walk.timeScale
+  ];
+  walk.warp(1, 0, 1);
+  result["AnimationAction.prototype.stopWarping"] = [
+    walk.stopWarping() === walk,
+    transition(0.25)
+  ];
+  result["AnimationAction.prototype.syncWith"] = [
+    stroll.warp(1, 0, 0.5).syncWith(walk) === stroll,
+    stroll.time,
+    stroll.timeScale
+  ];
+  result["AnimationAction.prototype.halt"] = [
+    walk.halt(0.5) === walk,
+    transition(0.25),
+    transition(0.25),
+    transition(0.25)
+  ];
+  walk.reset().setEffectiveTimeScale(1);
+  result["AnimationAction.prototype.fadeOut"] = [
+    walk.fadeOut(0.5) === walk,
+    transition(0.25),
+    transition(0.25),
+    transition(0.25)
+  ];
+  walk.reset();
+  stroll.reset().setEffectiveTimeScale(1).play();
+  const cross = (dt: number) => [
+    transition(dt),
+    stroll.time,
+    stroll.getEffectiveWeight(),
+    stroll.getEffectiveTimeScale(),
+    stroll.enabled
+  ];
+  result["AnimationAction.prototype.crossFadeFrom"] = [
+    stroll.crossFadeFrom(walk, 1, true) === stroll,
+    cross(0.25),
+    cross(0.5),
+    cross(0.5)
+  ];
+  walk.reset();
+  result["AnimationAction.prototype.crossFadeTo"] = [
+    stroll.crossFadeTo(walk, 1, false) === walk,
+    cross(0.25),
+    cross(0.75),
+    cross(0.25)
+  ];
+  timeline.stopAllAction();
+  const extra = new THREE.AnimationClip(
+    "extra",
+    2,
+    [vector.clone()],
+    THREE.AdditiveAnimationBlendMode
+  );
+  const layered = timeline.clipAction(extra).setEffectiveWeight(0.5).play();
+  timeline.update(0.5);
+  const modeMixer = new THREE.AnimationMixer(actor);
+  const regular = modeMixer.clipAction(clip);
+  const addMode = modeMixer.clipAction(clip, actor, THREE.AdditiveAnimationBlendMode);
+  result["AnimationAction.instance.blendMode"] = [
+    regular !== addMode,
+    modeMixer.existingAction(clip) === addMode,
+    addMode.blendMode,
+    walk.blendMode,
+    layered.blendMode,
+    actor.position.toArray()
+  ];
+  timeline.stopAllAction();
+  const smooth = new THREE.NumberKeyframeTrack(
+    ".position[x]",
+    [0, 1, 2],
+    [1, 9, 5],
+    THREE.InterpolateSmooth
+  );
+  const ease = new THREE.AnimationClip("ease", 2, [smooth]);
+  const endpoints = (slope: boolean) => {
+    const stepper = new THREE.AnimationMixer(actor),
+      curve = stepper.clipAction(ease).setLoop(THREE.LoopOnce, 1);
+    const initial = [curve.zeroSlopeAtStart, curve.zeroSlopeAtEnd];
+    curve.zeroSlopeAtStart = slope;
+    curve.zeroSlopeAtEnd = slope;
+    curve.play();
+    stepper.update(0.25);
+    const begin = actor.position.x;
+    stepper.update(1.5);
+    const finish = actor.position.x;
+    stepper.stopAllAction();
+    return [initial[0], initial[1], begin, finish];
+  };
+  const eased = endpoints(true),
+    straight = endpoints(false);
+  result["AnimationAction.instance.zeroSlopeAtStart"] = [
+    eased[0],
+    eased[2],
+    straight[2]
+  ];
+  result["AnimationAction.instance.zeroSlopeAtEnd"] = [eased[1], eased[3], straight[3]];
+  const otherRoot = new THREE.Group();
+  const scoped = timeline.clipAction(clip, otherRoot).play();
+  walk.play();
+  timeline.update(0.25);
+  timeline.uncacheAction(clip, otherRoot);
+  result["AnimationMixer.prototype.uncacheAction"] = [
+    scoped.isScheduled(),
+    timeline.existingAction(clip, otherRoot) === null,
+    timeline.existingAction(clip) === walk,
+    otherRoot.position.toArray()
+  ];
+  const renewed = timeline.clipAction(clip, otherRoot).play();
+  timeline.uncacheClip(clip);
+  result["AnimationMixer.prototype.uncacheClip"] = [
+    renewed !== scoped,
+    renewed.isScheduled(),
+    walk.isScheduled(),
+    scoped.isScheduled(),
+    timeline.existingAction(clip) === null,
+    timeline.existingAction(clip, otherRoot) === null,
+    actor.position.toArray()
+  ];
+  const retained = timeline.clipAction(extra, otherRoot);
+  timeline.uncacheRoot(actor);
+  result["AnimationMixer.prototype.uncacheRoot"] = [
+    timeline.existingAction(extra) === null,
+    timeline.existingAction(second) === null,
+    timeline.existingAction(extra, otherRoot) === retained
+  ];
   return result;
 }

@@ -110,6 +110,14 @@ type RuntimeExports = {
   }) => upstream.VideoTexture;
 };
 declare module "three" {
+  interface Interpolant {
+    settings: Record<string, number> | null;
+    DefaultSettings_: Record<string, number>;
+    getSettings_(): Record<string, number>;
+    copySampleValue_(index: number): any[];
+    intervalChanged_(right: number, start: number, end: number): void;
+    interpolate_(right: number, start: number, time: number, end: number): any[];
+  }
   interface KeyframeTrack {
     createInterpolant(): upstream.Interpolant;
   }
@@ -121,6 +129,7 @@ declare module "three" {
     buffer: Float64Array;
   }
   interface AnimationObjectGroup {
+    nCachedObjects_: number;
     stats: { objects: { inUse: number; total: number } };
   }
 }

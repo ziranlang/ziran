@@ -350,6 +350,7 @@ class CoverageEvidenceTest(unittest.TestCase):
 
     def test_three_math_inputs(self):
         paths = {item['path'] for item in site.capture('three')['inputs']}
+        self.assertIn('modules/color/ziran_color.h', paths)
         for header in ('random.h', 'ziran_math.h', 'ziran_rotation3.h', 'ziran_vector.h', 'ziran_vector3.h'):
             self.assertIn('modules/math/' + header, paths)
 

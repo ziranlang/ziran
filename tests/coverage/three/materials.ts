@@ -924,6 +924,158 @@ export function materials() {
   result["Color.prototype.convertLinearToSRGB"] = Math.round(
     toLinear.convertLinearToSRGB().g * 1e6
   );
+  const sampleColor = new THREE.Color(0.25, 0.125, 0.75);
+  const cyan = new THREE.Color(0, 1, 1);
+  function channels(value: { r: number; g: number; b: number }) {
+    return [value.r, value.g, value.b].map(
+      (channel: number) => Math.round(channel * 1e9) + 0
+    );
+  }
+  const swatch = sampleColor.clone();
+  result["Color.prototype.addScalar"] = [
+    swatch.addScalar(-0.5) === swatch,
+    swatch.toArray()
+  ];
+  result["Color.prototype.addColors"] = swatch.addColors(cyan, sampleColor).toArray();
+  result["Color.prototype.lerpColors"] = swatch
+    .lerpColors(sampleColor, swatch, 0.25)
+    .toArray();
+  result["Color.prototype.copyLinearToSRGB"] = [
+    channels(swatch.copyLinearToSRGB(sampleColor)),
+    sampleColor.toArray()
+  ];
+  result["Color.prototype.copySRGBToLinear"] = [
+    channels(swatch.copySRGBToLinear(sampleColor)),
+    sampleColor.toArray()
+  ];
+  result["Color.prototype.setFromVector3"] = swatch
+    .setFromVector3(new THREE.Vector3(0.5, 0.25, 0.125))
+    .toArray();
+  result["Color.prototype.applyMatrix3"] = swatch
+    .applyMatrix3(new THREE.Matrix3().set(1, 0, 2, 3, 0, 1, 2, 4, 0))
+    .toArray();
+  result["Color.prototype.fromBufferAttribute"] = swatch
+    .fromBufferAttribute(
+      new THREE.Float32BufferAttribute([1, 1, 1, 0, 0.25, 0.5, 0.75, 1], 4),
+      1
+    )
+    .toArray();
+  const rgbOut = { r: 0, g: 0, b: 0 };
+  result["Color.prototype.getRGB"] = [
+    swatch.getRGB(rgbOut) === rgbOut,
+    rgbOut.r,
+    rgbOut.g,
+    rgbOut.b,
+    channels(swatch.getRGB(new THREE.Color(), THREE.SRGBColorSpace))
+  ];
+  const hslOut = { h: 0, s: 0, l: 0 };
+  result["Color.prototype.getHSL"] = [
+    cyan.getHSL(hslOut) === hslOut,
+    hslOut.h,
+    hslOut.s,
+    hslOut.l,
+    new THREE.Color().setScalar(0.25).getHSL(hslOut)
+  ];
+  result["Color.prototype.setHSL"] = [
+    channels(swatch.setHSL(-0.25, 1.25, 0.5)),
+    channels(swatch.setHSL(1.25, 0.5, 0.25, THREE.SRGBColorSpace)),
+    swatch.setHSL(0.1, 0, -1).toArray()
+  ];
+  result["Color.prototype.offsetHSL"] = channels(
+    cyan.clone().offsetHSL(0.25, -0.25, 0.125)
+  );
+  result["Color.prototype.lerpHSL"] = channels(cyan.clone().lerpHSL(sampleColor, 0.6));
+  result["Color.prototype.setColorName"] = [
+    swatch.setColorName("BlanchedAlmond").getHexString(),
+    swatch
+      .setColorName("teal", THREE.LinearSRGBColorSpace)
+      .getHex(THREE.LinearSRGBColorSpace)
+  ];
+  result["Color.NAMES"] = [
+    Object.keys(THREE.Color.NAMES).length,
+    THREE.Color.NAMES.aliceblue,
+    THREE.Color.NAMES.rebeccapurple,
+    THREE.Color.NAMES.yellowgreen
+  ];
+  const styles = [
+    "#fa6",
+    "#08b4d2",
+    "royalblue",
+    "rgb( 312, 64,0 )",
+    "rgba(0%,50%,100%,1)",
+    "hsl( 240, 60%, 62.5% )",
+    "hsla(20.5, 42%, 30%,1)",
+    "rgb(1,2%,3)",
+    "hsl(20,30,40)"
+  ];
+  result["Color.prototype.setStyle"] = styles.map((text) =>
+    swatch.setStyle(text).getHexString()
+  );
+  result["Color.prototype.getStyle"] = [
+    sampleColor.getStyle(),
+    sampleColor.getStyle(THREE.LinearSRGBColorSpace),
+    new THREE.Color("rgb(48, 96, 144)").getStyle()
+  ];
+  result["Color.prototype.toJSON"] = [
+    sampleColor.toJSON(),
+    new THREE.Color("#5ab").toJSON()
+  ];
+  const manager: any = THREE.ColorManagement;
+  const primary = manager.spaces[THREE.SRGBColorSpace];
+  result["ColorManagement.spaces"] = [
+    Object.keys(manager.spaces).sort(),
+    primary.whitePoint,
+    primary.luminanceCoefficients,
+    primary.toXYZ.toArray(),
+    primary.fromXYZ.toArray()
+  ];
+  result["ColorManagement.getTransfer"] = [
+    manager.getTransfer(THREE.SRGBColorSpace),
+    manager.getTransfer(THREE.LinearSRGBColorSpace),
+    manager.getTransfer(THREE.NoColorSpace)
+  ];
+  result["ColorManagement.getPrimaries"] = [
+    manager.getPrimaries(THREE.SRGBColorSpace) ===
+      manager.getPrimaries(THREE.LinearSRGBColorSpace),
+    manager.getPrimaries(THREE.SRGBColorSpace)
+  ];
+  const luminosity = new THREE.Vector3();
+  result["ColorManagement.getLuminanceCoefficients"] = [
+    manager.getLuminanceCoefficients(luminosity) === luminosity,
+    luminosity.toArray()
+  ];
+  const custom = {
+    primaries: [0.64, 0.33, 0.3, 0.6, 0.15, 0.06],
+    whitePoint: [0.3127, 0.329],
+    transfer: THREE.LinearTransfer,
+    luminanceCoefficients: [0.25, 0.5, 0.25],
+    toXYZ: new THREE.Matrix3().makeScale(2, 4),
+    fromXYZ: new THREE.Matrix3().makeScale(0.5, 0.25),
+    outputColorSpaceConfig: {
+      drawingBufferColorSpace: THREE.SRGBColorSpace,
+      toneMappingMode: "extended"
+    }
+  };
+  manager.define({ scaled: custom });
+  result["ColorManagement.define"] = [
+    manager.spaces.scaled === custom,
+    manager.getLuminanceCoefficients(luminosity, "scaled").toArray(),
+    channels(
+      manager.convert(sampleColor.clone(), "scaled", THREE.LinearSRGBColorSpace)
+    ),
+    channels(manager.convert(sampleColor.clone(), THREE.SRGBColorSpace, "scaled"))
+  ];
+  result["ColorManagement.getToneMappingMode"] = [
+    manager.getToneMappingMode(THREE.SRGBColorSpace),
+    manager.getToneMappingMode("scaled")
+  ];
+  delete manager.spaces.scaled;
+  result["ColorManagement.toWorkingColorSpace"] = channels(
+    manager.toWorkingColorSpace(sampleColor.clone(), THREE.SRGBColorSpace)
+  );
+  result["ColorManagement.fromWorkingColorSpace"] = channels(
+    manager.fromWorkingColorSpace(sampleColor.clone(), THREE.SRGBColorSpace)
+  );
   result["ColorManagement.enabled"] = THREE.ColorManagement.enabled;
   result["ColorManagement.workingColorSpace"] = THREE.ColorManagement.workingColorSpace;
   result["ColorManagement.colorSpaceToWorking"] = [

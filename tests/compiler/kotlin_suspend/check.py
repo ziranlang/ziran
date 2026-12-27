@@ -21,10 +21,12 @@ back after first
 EXPECTED = (PREFIX + b"""second 3
 returned 4
 cleanup
+released
 completed 8
 back after second
 """ + PREFIX + b"""caught invalid destination
 cleanup
+released
 failed invalid destination
 back after second
 """)

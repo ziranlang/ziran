@@ -44,7 +44,12 @@ private fun takePending(): Continuation<Int> {
 }
 
 private fun runCase(failure: IllegalArgumentException?) {
-    val work: suspend () -> Int = ::test
+    val reference: suspend () -> Int = ::test
+    val work: suspend () -> Int = {
+        val input: Int? = 1
+        val value = try { input?.let { reference() * it } } finally { println("released") }
+        value ?: 0
+    }
     work.startCoroutine(object : Continuation<Int> {
         override val context = EmptyCoroutineContext
 

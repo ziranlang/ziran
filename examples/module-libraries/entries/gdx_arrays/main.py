@@ -34,6 +34,13 @@ text.replaceFirst("😀", "λ")
 assert text.toString() == "éZλá", "text.toString()"
 text.deleteAll("Z")
 assert text.toString() == "éλá", "text.toString()"
+assert text.indexOfIgnoreCase("ΛÁ", 0) == 1, "text.indexOfIgnoreCase(\"ΛÁ\", 0)"
+assert text.equalsIgnoreCase("ÉΛÁ") == True, "text.equalsIgnoreCase(\"ÉΛÁ\")"
+text.append(-23, 4, 95)
+assert text.toString() == "éλá-__23", "text.toString()"
+text.appendWithSeparators(["kit", "tea"], "/")
+assert text.toString() == "éλá-__23kit/tea", "text.toString()"
+assert m.CharArray.numChars(-255, 16) == 3, "m.CharArray.numChars(-255, 16)"
 wide = m.LongArray(2)
 wide.add(1073741824, -3)
 wide.mul(4)

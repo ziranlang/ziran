@@ -4,6 +4,7 @@ from binding import _record
 def add(a, b):
     return a + b
 
+assert m.ShaderProgram.getManagedStatus() == "Managed shaders/app: { }", "m.ShaderProgram.getManagedStatus()"
 decalRegion = m.TextureRegion()
 decal = m.Decal.newDecal(8, 6, decalRegion, True)
 decal.setPosition(5, 3, 7)

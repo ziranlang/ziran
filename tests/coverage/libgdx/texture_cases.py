@@ -152,12 +152,24 @@ import com.badlogic.gdx.backends.headless.mock.graphics.MockGraphics;
 public class TextureTrace {
     public String log="";
     public Texture drawn;
+    public com.badlogic.gdx.graphics.g2d.TextureRegion region;
+    public float[] values;
     public float[] vertices;
     public int offset, count;
     public Batch batch(Color tint) {
         return (Batch)java.lang.reflect.Proxy.newProxyInstance(Batch.class.getClassLoader(),new Class<?>[]{Batch.class},(p,m,a)->{
             if(m.getName().equals("getColor")) return tint;
-            if(!m.getName().equals("draw") || a.length!=4) throw new AssertionError(m);
+            if(m.getName().equals("setColor") && a.length==4) {
+                tint.set((Float)a[0],(Float)a[1],(Float)a[2],(Float)a[3]); return null;
+            }
+            if(!m.getName().equals("draw")) throw new AssertionError(m);
+            if(a[0] instanceof com.badlogic.gdx.graphics.g2d.TextureRegion) {
+                region=(com.badlogic.gdx.graphics.g2d.TextureRegion)a[0];
+                values=new float[a.length-1];
+                for(int i=1;i<a.length;i++) values[i-1]=(Float)a[i];
+                return null;
+            }
+            if(a.length!=4) throw new AssertionError(m);
             drawn=(Texture)a[0]; vertices=((float[])a[1]).clone(); offset=(Integer)a[2]; count=(Integer)a[3];
             return null;
         });
@@ -182,14 +194,21 @@ export class TextureTrace {
     log="";
     drawn:unknown=null;
     vertices:number[]=[];
+    region:unknown=null;
+    values:number[]=[];
     offset=-1;
     count=-1;
     batch(tint:any){
         const trace=this;
         return {
             getColor(){return tint;},
-            draw(texture:unknown,v:number[],start:number,n:number){
-                trace.drawn=texture;trace.vertices=v.slice();trace.offset=start;trace.count=n;
+            setColor(r:number,g:number,b:number,a:number){tint.set(r,g,b,a);},
+            draw(texture:unknown,...args:any[]){
+                if(args.length==3){
+                    trace.drawn=texture;trace.vertices=args[0].slice();trace.offset=args[1];trace.count=args[2];
+                }else{
+                    trace.region=texture;trace.values=args;
+                }
             }
         };
     }

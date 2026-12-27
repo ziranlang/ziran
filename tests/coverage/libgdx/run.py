@@ -81,6 +81,9 @@ import texture_cases
 import region_cases
 import polygon_sprite_cases
 import nine_patch_cases
+import drawable_cases
+import shader_cases
+import builder_cases
 import viewport_cases
 import scroll_cases
 import profile_cases
@@ -137,6 +140,8 @@ def jvm_command(jar, source, *, native, headless=False):
         path = directory / 'fixture' / recorder
         if path.is_file():
             sources.append(path)
+    if (directory/'shader-trace.ts').is_file():
+        sources.append(HERE/'ShaderTrace.java')
     if native or headless:
         sources.append(HERE / 'NativeReference.java')
     if headless:
@@ -280,7 +285,7 @@ def probe_blocks():
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, spawn_cases, table_cases),
-        (type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases, nine_patch_cases),
+        (type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, builder_cases),
     )
 
 
@@ -438,6 +443,9 @@ def probe_equal(owner, actual, expected, method=''):
     if actual == expected:
         return True
     # Text such as "0042" or "1.2500" is an observable part of the data.
+    if owner == 'com.badlogic.gdx.utils.CharArray' and method.startswith((
+            'append(int,int', 'append(long,int', 'appendAll(', 'appendWithSeparators(')):
+        return False
     if owner == json_cases.OWNER and method.startswith((
             'asString', 'getString(', 'toJson(', '<init>(', 'set(')):
         return False
@@ -595,8 +603,13 @@ def client_sources(directory, probes):
     imports += spawn_java
     imports += profile_cases.java_import(Path(directory))
     imports += f'import {type_cases.REFLECT};\n'
+    imports += ''.join(f'import {drawable_cases.UTIL}{name};\n' for name in (*drawable_cases.TYPES, 'TransformDrawable'))
+    imports += f'import {builder_cases.INTERFACE};\n'
+    imports += ''.join(f'import {builder_cases.SHAPE_PACKAGE}{name};\n' for name in builder_cases.SHAPES)
+    shader_java, shader_ts = shader_cases.imports(directory)
+    imports += shader_java
     texture_java, texture_ts = texture_cases.imports(directory)
-    imports += texture_java + ''.join(f'import {name};\n' for name in texture_cases.GAME)
+    imports += texture_java + ''.join(f'import {name};\n' for name in texture_cases.GAME if name != surface_cases.TEX)
     view_java, view_ts = viewport_cases.imports(directory)
     imports += view_java + ''.join(f'import {name};\n' for name in viewport_cases.GAME)
     imports += selection_cases.java_import(Path(directory))
@@ -643,7 +656,7 @@ def client_sources(directory, probes):
                       + f'import {{GL20, GL30, GL31, GL32}} from "{ROOT}/modules/gdx/gl.c";\n'
                       + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{Affine2, Matrix3, Matrix4, Quaternion, MathUtils, RandomXS128, WindowedMean, CumulativeDistribution, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
-                      + f'import {{ {contracts_cases.exports().replace("ModelTexture, ", "")} }} from "{ROOT}/modules/gdx/contracts.c";\n'
+                      + f'import {{ {contracts_cases.exports().replace("ModelTexture, ", "").replace("MeshBuilder, ", "")} }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{ArrayMap, Keys as ArrayMapKeys, Entries, Values, PooledLinkedList, OrderedSet, OrderedSetIterator, OrderedMap, OrderedMapKeys, OrderedMapValues, OrderedMapEntries, ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node as SortedListNode, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ JsonValue, {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
@@ -653,13 +666,13 @@ def client_sources(directory, probes):
                       + f'import {{ {", ".join(particle_cases.CLASSES)} }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Element }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Vector }} from "{ROOT}/modules/gdx/gdx.c";\n'
-                      + f'import {{ Drawable }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Drawable, TransformDrawable, SpriteDrawable, TextureRegionDrawable, NinePatchDrawable }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Layout }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + f'import {{ NativeInputConfiguration, TextInputWrapper, InputStringValidator, NativeInputCloseCallback }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Attribute, ColorAttribute, FloatAttribute, IntAttribute, BlendingAttribute, DepthTestAttribute }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ TextureDescriptor, DirectionalLightsAttribute, PointLightsAttribute, SpotLightsAttribute, TextureAttribute, CubemapAttribute }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Attributes, Material, Environment, BaseLight }} from "{ROOT}/modules/gdx/records.c";\n'
-                      + f'import {{ MeshPart, NodeAnimation, NodeKeyframe, Animation, NodePart, Renderable, VertexInfo }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ PatchShapeBuilder, BoxShapeBuilder, SphereShapeBuilder, EllipseShapeBuilder, CylinderShapeBuilder, ConeShapeBuilder, CapsuleShapeBuilder, ArrowShapeBuilder, MeshBuilder, MeshPartBuilder, MeshPart, NodeAnimation, NodeKeyframe, Animation, NodePart, Renderable, VertexInfo }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Node, Model, Disposable }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ ModelInstance }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Camera, OrthographicCamera, PerspectiveCamera }} from "{ROOT}/modules/gdx/vector3.c";\n'
@@ -678,7 +691,7 @@ def client_sources(directory, probes):
                       + f'import {{ VertexAttributes }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Intersector }} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{ClassReflection}} from "{ROOT}/modules/gdx/contracts.c";\n'
-                      + spawn_ts + view_ts + texture_ts
+                      + spawn_ts + view_ts + texture_ts + shader_ts
                       + f'import {{ {", ".join(name.split(".")[-1] for name in viewport_cases.GAME + texture_cases.GAME)} }} from "{ROOT}/modules/gdx/game.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
@@ -723,7 +736,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (texture_cases, polygon_sprite_cases, nine_patch_cases):
+    for group in (texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, builder_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

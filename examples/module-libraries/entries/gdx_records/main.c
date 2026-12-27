@@ -44,6 +44,33 @@ int main(void) {
     zxv_print(zx("FAIL gdx/records: assertion"));
     return 1;
   };
+  Value builder = zx_call(zx_import("ziran/gdx/records", "MeshBuilder"));
+  zx_method(builder, "begin", 1, 4);
+  if (!zx_equal(zx_method(builder, "vertex", zx_list(0, 0, 0, 1, 0, 0, 0, 1, 0)), 2)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  zx_method(builder, "triangle", 0, 1, 2);
+  if (!zx_equal(zx_method(builder, "getNumVertices"), 3)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(builder, "getNumIndices"), 3)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  Value patch = zx_call(zx_import("ziran/gdx/records", "NinePatchDrawable"));
+  zx_method(patch, "setPadding", 3);
+  Value patchCopy = zx_call(zx_import("ziran/gdx/records", "NinePatchDrawable"), patch);
+  zx_method(patch, "setPadding", 7);
+  if (!zx_equal(zx_method(patchCopy, "getRightWidth"), 3)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(patch, "getRightWidth"), 7)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
   zx_method(drawable, "setPadding", 2, 3, 4, 5);
   if (!zx_equal(zx_method(drawable, "getLeftWidth"), 3)) {
     zxv_print(zx("FAIL gdx/records: assertion"));

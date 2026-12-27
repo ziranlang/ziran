@@ -40,6 +40,7 @@ def collection_or_vector_sources(directory, probes, cases):
         imports = [(cases.OWNER, 'color.c'), (suite.PACKAGE + 'Vector2', 'gdx.c')]
     elif cases is suite.array_extra_cases:
         imports = [('com.badlogic.gdx.utils.' + name, 'arrays.c') for name in ('CharArray', 'BooleanArray')]
+        imports.extend(('com.badlogic.gdx.utils.' + name, 'collections.c') for name in ('Array', 'Queue'))
     elif cases in (suite.collections_cases, suite.object_array_cases):
         imports = [('com.badlogic.gdx.utils.Array', 'collections.c'), (suite.PACKAGE + 'GridPoint2', 'geometry.c')]
         if cases is suite.collections_cases:
@@ -52,7 +53,7 @@ def collection_or_vector_sources(directory, probes, cases):
                    suite.profile_cases, suite.panel_cases, suite.selection_cases, suite.sprite_cases,
                    suite.spatial_cases, suite.heap_cases, suite.vertex_cases, suite.intersect_cases,
                    suite.json_cases, suite.action_cases,
-                   suite.layout_cases, suite.table_cases, suite.scroll_cases, suite.viewport_cases, suite.type_cases, suite.decal_cases, suite.texture_cases, suite.region_cases, suite.polygon_sprite_cases, suite.nine_patch_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
+                   suite.layout_cases, suite.table_cases, suite.scroll_cases, suite.viewport_cases, suite.type_cases, suite.decal_cases, suite.texture_cases, suite.region_cases, suite.polygon_sprite_cases, suite.nine_patch_cases, suite.drawable_cases, suite.shader_cases, suite.builder_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
         imports = cases.IMPORTS
     elif cases is suite.records_cases:
         material = ('com.badlogic.gdx.graphics.g3d.model.data.ModelMaterial.MaterialType', 'contracts.c')
@@ -143,7 +144,7 @@ def collection_or_vector_sources(directory, probes, cases):
         return ''.join(cases.helpers(language))
 
     java_extra = ts_extra = ''
-    if cases in (suite.spawn_cases, suite.viewport_cases, suite.texture_cases, suite.region_cases, suite.polygon_sprite_cases, suite.nine_patch_cases):
+    if cases in (suite.spawn_cases, suite.viewport_cases, suite.texture_cases, suite.region_cases, suite.polygon_sprite_cases, suite.nine_patch_cases, suite.drawable_cases, suite.shader_cases):
         java_extra, ts_extra = cases.imports(directory)
     if cases is suite.heap_cases:
         java_extra = cases.java_import(directory)
@@ -257,6 +258,9 @@ WORKLOADS = {
     'scene': ('Scene2D actors, groups and events', suite.scene_cases),
     'listeners': ('Scene2D event dispatch and pointer gestures', suite.listener_cases),
     'actions': ('Scene2D actions', suite.action_cases),
+    'mesh-builder': ('Interleaved vertex data, mesh parts and indices', suite.builder_cases),
+    'shaders': ('Shader programs, uniforms and GL20 dispatch', suite.shader_cases),
+    'drawables': ('Scene2D drawables and image batch dispatch', suite.drawable_cases),
     'nine-patch': ('NinePatch layout and batch submissions', suite.nine_patch_cases),
     'polygon-sprites': ('Polygon regions and sprite vertices', suite.polygon_sprite_cases),
     'regions': ('Texture regions, splitting and sprite coordinates', suite.region_cases),
@@ -326,6 +330,8 @@ def all_probes():
 
 
 def validate_outputs(probes, outputs):
+    if set(outputs) != {'libgdx-jvm', 'java-zx', 'typescript-zx'}:
+        raise ValueError('expected exactly the JVM, Java ZX and TypeScript ZX outputs')
     reference = outputs['libgdx-jvm']
     if probes is None:
         clients = {key: outputs[key] for key in ('java-zx', 'typescript-zx')}
@@ -361,8 +367,8 @@ def measure(directory, workload, rounds):
             java, ts = focused_sources(directory, probes)
         else:
             java, ts = collection_or_vector_sources(directory, probes, cases)
-    headless = workload in ('layout', 'tables', 'scroll', 'viewports', 'textures', 'regions', 'polygon-sprites', 'nine-patch', 'gl-profile', None)
-    native = workload in ('frustum', 'matrix4', 'cameras', 'scroll', 'viewports', None)
+    headless = workload in ('layout', 'tables', 'scroll', 'viewports', 'textures', 'regions', 'polygon-sprites', 'nine-patch', 'drawables', 'shaders', 'gl-profile', None)
+    native = workload in ('frustum', 'matrix4', 'cameras', 'scroll', 'viewports', 'shaders', None)
     if workload != 'replay':
         reference = suite.jvm_command(jar, java, native=native, headless=headless)
     commands = {'libgdx-jvm': reference}

@@ -92,6 +92,9 @@ static void zx_module_init(void) {
   Value v_RectangleMapObject = zx_import("ziran/gdx/contracts", "RectangleMapObject");
   zx_set(api, "RectangleMapObject", v_RectangleMapObject);
   zxv_export("RectangleMapObject", v_RectangleMapObject);
+  Value v_ShaderProgram = zx_import("ziran/gdx/contracts", "ShaderProgram");
+  zx_set(api, "ShaderProgram", v_ShaderProgram);
+  zxv_export("ShaderProgram", v_ShaderProgram);
   Value v_ShapeType = zx_import("ziran/gdx/contracts", "ShapeType");
   zx_set(api, "ShapeType", v_ShapeType);
   zxv_export("ShapeType", v_ShapeType);

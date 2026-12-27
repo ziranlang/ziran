@@ -8,6 +8,12 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "ShaderProgram"),
+                          "getManagedStatus"),
+                "Managed shaders/app: { }")) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   Value decalRegion = zx_call(zx_import("ziran/gdx/contracts", "TextureRegion"));
   Value decal = zx_method(zx_import("ziran/gdx/contracts", "Decal"), "newDecal", 8, 6,
                           decalRegion, zx_bool(1));

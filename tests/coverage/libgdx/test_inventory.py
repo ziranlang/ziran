@@ -70,7 +70,9 @@ class InventoryTests(unittest.TestCase):
         self.assertTrue(suite.probe_equal('Vector2', '1.0000001', '1.0', 'len()'))
 
     def test_numeric_text_retains_its_spelling(self):
-        for owner, method in [(suite.json_cases.OWNER, 'asString()'),
+        for owner, method in [('com.badlogic.gdx.utils.CharArray', 'append(int,int)'),
+                              ('com.badlogic.gdx.utils.CharArray', 'appendWithSeparators(java.lang.Iterable,java.lang.String)'),
+                              (suite.json_cases.OWNER, 'asString()'),
                               (suite.json_cases.OWNER, 'set(long,java.lang.String)'),
                               (suite.xml_cases.OWNER, 'get(java.lang.String)'),
                               (suite.xml_cases.OWNER, 'getAttribute(java.lang.String)')]:

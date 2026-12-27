@@ -32,6 +32,30 @@ public class Main {
         if (!(Values.equal(model.nodes.size, 1))) {
             throw new RuntimeException("model.nodes.size");
         };
+        var builder = Library.MeshBuilder();
+        builder.begin(1, 4);
+        if (!(Values.equal(
+                builder.vertex(Values.array(0, 0, 0, 1, 0, 0, 0, 1, 0)), 2))) {
+            throw new RuntimeException(("builder.vertex([0, 0, 0, 1, 0,"
+                + " 0, 0, 1, 0])"));
+        };
+        builder.triangle(0, 1, 2);
+        if (!(Values.equal(builder.getNumVertices(), 3))) {
+            throw new RuntimeException("builder.getNumVertices()");
+        };
+        if (!(Values.equal(builder.getNumIndices(), 3))) {
+            throw new RuntimeException("builder.getNumIndices()");
+        };
+        var patch = Library.NinePatchDrawable();
+        patch.setPadding(3);
+        var patchCopy = Library.NinePatchDrawable(patch);
+        patch.setPadding(7);
+        if (!(Values.equal(patchCopy.getRightWidth(), 3))) {
+            throw new RuntimeException("patchCopy.getRightWidth()");
+        };
+        if (!(Values.equal(patch.getRightWidth(), 7))) {
+            throw new RuntimeException("patch.getRightWidth()");
+        };
         drawable.setPadding(2, 3, 4, 5);
         if (!(Values.equal(drawable.getLeftWidth(), 3))) {
             throw new RuntimeException("drawable.getLeftWidth()");

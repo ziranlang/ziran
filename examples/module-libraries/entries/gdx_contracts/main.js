@@ -5,6 +5,9 @@ import * as m from "ziran/gdx/contracts";
 const add = (a, b) => a + b;
 
 export function main() {
+  if (!(m.ShaderProgram.getManagedStatus() == "Managed shaders/app: { }")) {
+    throw new Error("m.ShaderProgram.getManagedStatus()");
+  }
   const decalRegion = m.TextureRegion();
   const decal = m.Decal.newDecal(8, 6, decalRegion, true);
   decal.setPosition(5, 3, 7);

@@ -64,6 +64,38 @@ vertex array on submission so subsequent alpha restoration cannot change the
 observation. It also captures the texture, offset and count. No GPU results
 or `Batch` implementation are credited for these calls.
 
+The 1.14.2 Apache-2.0 `Image`, `BaseDrawable`, `NinePatchDrawable`,
+`SpriteDrawable` and `TextureRegionDrawable` sources specify which sizes
+are copied and which are reset from the source. Compare the actual batch
+arguments after tinting, scaling and rotating. Check both the class and
+interface relationships with accepted and rejected values and mutations
+through a widened reference.
+
+For `graphics/glutils/ShaderProgram.java` from the same sources, keep GL20
+as the boundary. The JVM runs the upstream class with the pinned native
+library. A recording driver answers stage and link status queries, exposes
+active symbols and records arguments. Compare error paths, cached locations,
+managed program lifetime and scalar, array, vector and matrix submissions.
+This exercises the wrapper without crediting GLSL execution or GPU behavior.
+
+The 1.14.2 Apache-2.0 `MeshBuilder.java` and `MeshPartBuilder.java` use
+interleaved floats and unsigned short indices stored in Java shorts. Reuse
+the module's primitive arrays, layouts, colors, matrices, vectors, bounds
+and mesh parts. Test calls through the concrete builder and the typed
+interface. Compare capacity errors, copied ranges, transformed data and
+part boundaries. Whole-array additions preserve unused vertices. Ranged
+additions keep the first occurrence of each referenced vertex. No GPU
+buffer, mesh upload or draw is credited.
+
+The same release's Apache-2.0 `graphics/g3d/utils/shapebuilders` sources
+specify winding, texture coordinates, orientation and normal transforms.
+Build patches, boxes, spheres, circles, ellipses, cylinders, cones, arrows and
+capsules through `MeshPartBuilder` using the existing vectors and trigonometry.
+Compare the resulting vertex channels, indices and counts against libGDX
+through both builder types and the static helpers. Omit the two all-numeric
+11-argument ellipse variants on each surface. After numeric conversion the
+adapter cannot distinguish an integral angle from a division count.
+
 Reference sources reviewed (Apache-2.0):
 
 - [Matrix3](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Matrix3.java)
@@ -216,6 +248,15 @@ overlap-safe `copyWithin` operation, plus the map adapter's Java equality and
 hash functions. The probes exercise wrapped and full queues, growth and clear,
 null entries, invalid indices, independent iterators, nested invalidation and
 removal during traversal. They leave both typed-storage constructors untested.
+
+The 1.14.2 `CharArray.java` case-insensitive comparisons apply one-unit
+uppercase and lowercase conversions to the query only. Exercise repeated
+matches, supplementary pairs, accented letters and non-expanding sharp s.
+Compare padded integers within the portable exact range, including the
+special `Integer.MIN_VALUE` branch. Single-argument numeric appends and
+both `char,char` and `char,int` separator disambiguation require Java
+overload information. Compare joins with arrays, GDX iterables and live
+iterators, checking that a consumed cursor stays exhausted.
 
 `CharArray.java` delegates Unicode traversal to Java `Character`. The portable
 adapter reuses `modules/text/ziran_text.h` for pair recognition, joining and

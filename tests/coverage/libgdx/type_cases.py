@@ -16,6 +16,9 @@ ALIASES = (*RECORDS, decals.OWNER, decals.MAT, regions.REGION, regions.SPRITE)
 IMPORTS += [(owner, 'contracts.c') for owner in (decals.OWNER, decals.MAT, regions.REGION, regions.SPRITE)]
 IMPORTS += [(name.replace('$','.'), 'records.c') for name in RECORDS]
 IMPORTS.append(('com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable','records.c'))
+ARRAYS = {'IntArray':'int','LongArray':'long','ShortArray':'short','ByteArray':'byte',
+          'FloatArray':'float','BooleanArray':'boolean','CharArray':'char'}
+IMPORTS += [('com.badlogic.gdx.utils.'+name, 'arrays.c') for name in ARRAYS]
 TYPE = '@type'
 
 
@@ -51,7 +54,7 @@ def reflection():
         yield f'newInstance({CLASS})',f'try {{ var a=ClassReflection.newInstance({name}.class); var b=ClassReflection.newInstance({name}.class); return a!=b && ClassReflection.isInstance({name}.class,a); }} catch(Exception e) {{ return false; }}'
 
 
-    for owner in ALIASES:
+    for owner in (*ALIASES, *ARRAYS):
         name = short(owner)
         yield f'newInstance({CLASS})',f'try {{ var a=ClassReflection.newInstance({name}.class); return ClassReflection.isInstance({name}.class,a); }} catch(Exception e) {{ return false; }}'
     for base,sub in [('TextureRegion','Sprite'), ('Sprite','TextureRegion'), ('ButtonStyle','TextButtonStyle'), ('ButtonStyle','ImageTextButtonStyle'),
@@ -97,6 +100,10 @@ def cases():
         other = 'ModelMaterial' if name=='ModelMesh' else 'ModelMesh'
         for seed in (7,103):
             yield owner,TYPE,f'recordIdentity{i}(new {name}(),new {other}(),{seed})'
+    for name in ARRAYS:
+        other='IntArray' if name=='FloatArray' else 'FloatArray'
+        for seed in (7,24):
+            yield 'com.badlogic.gdx.utils.'+name,TYPE,f'primitiveIdentity{name}(new {name}(),new {other}(),{seed})'
     for i,(method,_) in enumerate(reflection()):
         yield REFLECT,method,f'reflectCase{i}()'
 
@@ -142,6 +149,17 @@ def helpers(language):
             yield (f'function recordIdentity{i}(value:{name},other:unknown,seed:number) {{ '
                    f'const wide:unknown=value; if(!ClassReflection.isInstance({name},wide) || ClassReflection.isInstance({name},other)) return -1; '
                    f'const alias=wide as {name}; {body} }}\n')
+    for name,kind in ARRAYS.items():
+        arg='seed==7' if kind=='boolean' else f'({kind})seed' if java and kind in ('short','byte','char') else 'seed'
+        observation='value.get(0)' if kind=='boolean' else '(int)value.get(0)' if java else 'value.get(0)'
+        if java:
+            yield (f'static Object primitiveIdentity{name}({name} value,Object other,int seed) {{ '
+                   f'Object wide=value; if(!(wide instanceof {name}) || other instanceof {name}) return -1; '
+                   f'{name} alias=({name})wide; alias.add({arg}); return {observation}; }}\n')
+        else:
+            yield (f'function primitiveIdentity{name}(value:{name},other:unknown,seed:number) {{ '
+                   f'const wide:unknown=value; if(!ClassReflection.isInstance({name},wide) || ClassReflection.isInstance({name},other)) return -1; '
+                   f'const alias=wide as {name}; alias.add({arg}); return {observation}; }}\n')
     for i,(_,body) in enumerate(reflection()):
         if java:
             yield f'static Object reflectCase{i}() {{ {body} }}\n'

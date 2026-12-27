@@ -115,6 +115,9 @@ def fixtures():
         start = f'ShortArray a = new ShortArray(1); a.add((short)7); a.add({value}); '
         yield 'ShortArray', 'add(int)', start + 'return a.get(1);'
         yield 'ShortArray', 'add(int)', start + 'return a.items[0] * 100 + a.items.length * 10 + a.size;'
+    for name, _ in TYPES:
+        yield name, 'ensureCapacity(int)', (f'{name} a = new {name}(); try {{ a.ensureCapacity(-13); return 0; }} '
+                                            'catch (Exception e) { return e.getMessage().equals("additionalCapacity must be >= 0: -13") ? 1 : -1; }')
 
 
 def cases():
@@ -134,5 +137,6 @@ def helpers(language):
             body = re.sub(r'new (?:int|float|byte|short|char|long)\[\] \{([^}]*)\}', r'[\1]', body)
             body = re.sub(r'(?:IntArray|LongArray|FloatArray|ByteArray|ShortArray|CharArray|boolean|(?:int|float|byte|short|char|long)\[\]) (\w+)\s*=', r'const \1 =', body)
             body = body.replace('catch (Exception e)', 'catch (e)')
+            body = re.sub(r'e.getMessage\(\).equals\(("[^"]+")\)', r'(e as Error).message === \1', body)
             out.append(f'function arrayCase{index}() {{ {body} }}')
     return '\n'.join(out) + '\n'

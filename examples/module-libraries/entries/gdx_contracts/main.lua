@@ -2,6 +2,7 @@
 local m = require("ziran/gdx/contracts")
 local values = require("../../../python-libs/values.c")
 local function add(a, b) return a + b end
+assert(m.ShaderProgram.getManagedStatus() == "Managed shaders/app: { }", "m.ShaderProgram.getManagedStatus()")
 local decalRegion = m.TextureRegion()
 local decal = m.Decal.newDecal(8, 6, decalRegion, true)
 decal.setPosition(5, 3, 7)

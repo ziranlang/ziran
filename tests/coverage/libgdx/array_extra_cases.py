@@ -112,6 +112,41 @@ def fixtures():
     ])
     for sig,body in rows:yield owner,sig,body
 
+    for kind,nums in [('int',['0','-42','2147483647','-2147483648']),('long',['0L','-12345678901L','9007199254740991L'])]:
+        for n in nums:
+            for radix in (2,10,16,36):
+                yield owner,f'numChars({kind},int)',f'return CharArray.numChars({n},{radix});'
+            yield owner,f'numChars({kind},int)',f'try {{return CharArray.numChars({n},0);}} catch(Exception e) {{return -1;}}'
+            for width in (0,4,18):
+                for suffix in ('',',(char)95'):
+                    sig='append('+kind+',int'+(',char' if suffix else '')+')'
+                    yield owner,sig,base+f'return a.append({n},{width}{suffix}).toString();'
+    for suffix in ('','L'):
+        kind='long' if suffix else 'int'
+        yield owner,f'append({kind},int)',f'return new CharArray().append(42{suffix},4).toString();'
+    for haystack,needle in [('ÁbcáBC','áBc'),('Ábc','áBC'),('Σα','σα'),('ς','Σ'),('ß','ß'),('X😀','x😀'),('abc',''),('',''),('aaBA','aBa'),('xyz','abc')]:
+        init=f'CharArray a=new CharArray("{haystack}"); '
+        yield owner,'containsIgnoreCase(java.lang.String)',init+f'return a.containsIgnoreCase("{needle}");'
+        for start in (-1,1,6,9):
+            yield owner,'indexOfIgnoreCase(java.lang.String,int)',init+f'return a.indexOfIgnoreCase("{needle}",{start});'
+        for kind,value in [('java.lang.String',f'"{needle}"'),(owner,f'new CharArray("{needle}")')]:
+            yield owner,f'equalsIgnoreCase({kind})',init+f'return a.equalsIgnoreCase({value});'
+    for entries in ('','"red"','"red",null,"á😀"'):
+        init=base+f'var values=new String[]{{{entries}}}; '
+        # Queue.iterator returns java.util.Iterator. ArrayIterator also implements
+        # Iterable, which makes the Java overload ambiguous.
+        queued='var words=new Queue<String>(); '+''.join(f'words.addLast(values[{i}]); ' for i in range(entries.count(',')+1 if entries else 0))
+        for kind,setup,source in [('java.lang.Object[]','','values'),('java.lang.Iterable','var words=new Array<String>(values); ' if entries else 'var words=new Array<String>(); ','words'),
+                                  ('java.util.Iterator',queued+'var cursor=words.iterator(); ','cursor')]:
+            for sep in ('','," / "',',null'):
+                name='appendWithSeparators' if sep else 'appendAll'
+                sig=name+'('+kind+(',java.lang.String' if sep else '')+')'
+                call='a.'+name+'('+source+sep+')'
+                yield owner,sig,init+setup+f'return {call}.toString();'
+                if source=='cursor':
+                    yield owner,sig,init+setup+f'{call}; return cursor.hasNext();'
+    yield owner,'appendAll(java.lang.Object[])',base+'return a.appendAll("tea",null,"hot").toString();'
+
 
 def cases():
     for index,(owner,sig,_) in enumerate(fixtures()):yield owner,sig,f'arrayExtraCase{index}()'
@@ -128,8 +163,10 @@ def helpers(language):
     for index,(_,_,body) in enumerate(fixtures()):
         if language=='java':out.append(f'static Object arrayExtraCase{index}() {{ {body} }}')
         else:
+            body=re.sub(r'(?<=\d)L\b','',body).replace('new Array<String>(', 'new GdxArray(')
+            body=body.replace('new Queue<String>()','new Queue<string|null>()').replace('var values=', 'const values:(string|null)[]=').replace('var ', 'const ')
             body=re.sub(r'\((?:char|int|String|CharSequence)\)','',body)
-            body=re.sub(r'new (?:char|boolean)\[\]\s*\{([^}]*)\}',r'[\1]',body)
+            body=re.sub(r'new (?:char|boolean|String)\[\]\s*\{([^}]*)\}',r'[\1]',body)
             body=re.sub(r'new (?:char|boolean)\[(\d+)\]',r'new Array(\1).fill(0)',body)
             body=re.sub(r'\b(?:BooleanArray|CharArray|CharSequence|String|boolean|char\[\]|boolean\[\]) (\w+)=',r'let \1=',body)
             body=body.replace('catch(Exception e)', 'catch(e)').replace('new CharArray(null)', 'new CharArray(null as any)')

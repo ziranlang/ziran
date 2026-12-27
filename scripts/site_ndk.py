@@ -79,8 +79,15 @@ def validate(report, *, probe=None):
         name = public.get(abi, {}).get(export)
         if not name or name in outputs[abi] or set(row['executors']) != {'zx', 'native'}:
             raise ValueError(f'Inconsistent NDK measurements for {abi}/{name}')
+        # The base probe decodes doubles. Extension programs emit integer
+        # postconditions. JSON booleans compare equal to 0 and 1 in Python.
+        reference_type = int if probe else float
+        if any(type(value) is not reference_type for value in row['reference']):
+            raise ValueError(f'Invalid NDK reference values for {name}')
         outputs[abi][name] = row['reference']
         for backend, result in row['executors'].items():
+            if probe and any(type(value) is not int for value in result['values']):
+                raise ValueError(f'Invalid NDK postconditions for {name}')
             values = result['values'] if probe else list(map(float, result['values']))
             if outputs[backend].setdefault(name, values) != values:
                 raise ValueError(f'Inconsistent {backend} output for {name}')
@@ -91,7 +98,9 @@ def validate(report, *, probe=None):
         reconstructed = behavior.compare_checks(inventory, outputs, abis, probe.groups(), probe.LIBRARIES)
     else:
         reconstructed = behavior.compare_targets(inventory, outputs, abis)
-    if json.loads(json.dumps(reconstructed)) != rows:
+    # Every ABI compares against the same executor output. Compare encoded
+    # rows so a sign change on zero cannot disappear in numeric equality.
+    if json.dumps(reconstructed, sort_keys=True) != json.dumps(rows, sort_keys=True):
         raise ValueError('NDK outcomes disagree with the measured calls')
     totals = Counter(row['status'] for row in rows)
     if (totals['pass'], totals['fail'], totals['untested'], len(rows) - totals['pass']) != (
@@ -149,7 +158,13 @@ def combine(base, captures):
 def check_benchmark(evidence, recorded):
     """Bind launch timings to the exact programs and checks used for coverage."""
     cases = sum(len(row.get('arguments', ())) for row in evidence['results'])
-    if (not cases or recorded.get('cases') != cases or
+    metric = 'Launch to exit including stdout, one warmup then nine rotating rounds'
+    if targets.ARM in evidence['abis']:
+        metric += '. ARMv7 measured separately including USB ADB transport'
+    if (recorded.get('metric') != metric or not isinstance(recorded.get('host'), str)
+            or not recorded['host'].strip()):
+        raise ValueError('Missing NDK benchmark host or incorrect measurement method')
+    if (not cases or type(recorded.get('cases')) is not int or recorded['cases'] != cases or
             any(recorded.get(key) != value for key, value in evidence.items() if key != 'results')):
         raise ValueError('NDK timings disagree with the measured program or case count')
     benchmark = recorded.get('benchmark', {})

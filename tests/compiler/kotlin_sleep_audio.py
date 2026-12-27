@@ -1,4 +1,4 @@
-"""Compare Sleep's stereo mixer sample by sample against Kotlin/JVM.
+"""Compare Sleep's stereo mixer and nature synthesizer sample by sample against Kotlin/JVM.
 
 Run python3 -B tests/compiler/kotlin_sleep_audio.py ../kryon/sleep. This
 exercises generated PCM, including phase across buffer changes, without
@@ -83,14 +83,58 @@ def check(reference, actual):
     print(f'Matched {count} PCM samples and 3 invalid mixer calls on Kotlin/JVM and ZX')
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('sleep', type=Path)
-    args = parser.parse_args()
+NATURE_DRIVER = """
+fun main() {
+    for (mix in listOf(NatureMix(1f, 0f, 0f), NatureMix(0f, 1f, 0f), NatureMix(0f, 0f, 1f),
+                       NatureMix(.55f, 0f, .12f), NatureMix(0f, .8f, .22f), NatureMix(.85f, .2f, .65f))) {
+        val synth = NatureSynth(Random(42))
+        for (size in listOf(2048, 2048, 1, 256, 13)) {
+            val out = ShortArray(size)
+            synth.render(out, mix, if (size == 2048) 1f else .35f)
+            for (sample in out) println(sample)
+        }
+    }
+    val silent = ShortArray(1024)
+    NatureSynth().render(silent, NatureMix(0f, 0f, 0f), 1f)
+    for (sample in silent) println(sample)
+}
+"""
+
+
+def nature_program(sleep):
+    lines = (sleep / 'src/main/java/xyz/waozi/sleep/NatureMix.kt').read_text().splitlines()
+    return '\n'.join(['package xyz.waozi.sleep', 'import kotlin.math.PI', 'import kotlin.math.sin',
+                      'import kotlin.random.Random', declaration(lines, 'internal const val mixRate ='),
+                      declaration(lines, 'internal data class NatureMix('),
+                      declaration(lines, 'internal class NatureSynth('), NATURE_DRIVER])
+
+
+def check_nature(reference, actual):
+    length = 2048 * 2 + 1 + 256 + 13
+    sounds = set()
+    for sound in ('rain', 'surf', 'wind', 'Drizzle', 'Coast', 'Storm'):
+        samples = []
+        for index in range(length):
+            expected, value = int(reference.readline()), int(actual.readline())
+            if value != expected:
+                raise ValueError(f'{sound} sample {index}: JVM {expected}, ZX {value}')
+            samples.append(value)
+        if max(samples[:2048]) <= 100 or samples[:2048] == samples[2048:4096]:
+            raise ValueError(f'Unexpectedly quiet or repeating {sound} signal')
+        sounds.add(tuple(samples))
+    if len(sounds) != 6:
+        raise ValueError('Duplicate sound output')
+    for stream in (reference, actual):
+        if stream.read(2049) != b'0\n' * 1024:
+            raise ValueError('Expected exactly 1024 silent samples')
+    print(f'Matched {6 * length + 1024} nature samples across six sounds and silence on Kotlin/JVM and ZX')
+
+
+def compare(name, code, verify):
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
-        source = directory / 'Stereo.kt'
-        source.write_text(program(args.sleep))
+        source = directory / f'{name}.kt'
+        source.write_text(code)
         image = source.with_suffix('.zx')
         env = dict(os.environ, ZIRAN_ROOT=str(ROOT))
         subprocess.run([ROOT / 'build/ziran-compile', 'source', source, '-o', image],
@@ -101,7 +145,18 @@ def main():
                            stdout=actual, check=True, timeout=120)
             reference.seek(0)
             actual.seek(0)
-            check(reference, actual)
+            verify(reference, actual)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('sleep', type=Path)
+    parser.add_argument('--case', choices=['stereo', 'nature'])
+    args = parser.parse_args()
+    if args.case != 'nature':
+        compare('Stereo', program(args.sleep), check)
+    if args.case != 'stereo':
+        compare('Nature', nature_program(args.sleep), check_nature)
 
 
 if __name__ == '__main__':

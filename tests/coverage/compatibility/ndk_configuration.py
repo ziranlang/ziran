@@ -45,6 +45,19 @@ def declarations():
     yield '#include <limits.h>'
     yield '#include <pthread.h>'
     yield '#include <sys/resource.h>'
+    # Only Bionic sees the kernel's sysfs via libc. ZX uses an isolated file
+    # namespace, so a libc opendir there cannot validate the host directory.
+    yield """#ifdef __BIONIC__
+    #include <dirent.h>
+    #endif
+    static int cache_discovery_error(void) {
+    #ifdef __BIONIC__
+      DIR *dir=opendir("/sys/devices/system/cpu/cpu0/cache");
+      if (!dir) return errno;
+      closedir(dir);
+    #endif
+      return 57;
+    }"""
     yield '''static long argument_limit(void) {
       struct rlimit64 r;
       if (getrlimit64(RLIMIT_STACK,&r)) return -1;
@@ -77,6 +90,9 @@ def checks():
     for level in ('1_ICACHE', '1_DCACHE', '2_CACHE', '3_CACHE', '4_CACHE'):
         for prop in ('SIZE', 'ASSOC', 'LINESIZE'):
             key = f'LEVEL{level}_{prop}'
+            expected = 'cache_discovery_error()' if key == 'LEVEL1_ICACHE_SIZE' else '57'
             yield 'sysconf', key, f'''
-                errno=57; long n=sysconf(_SC_{key});
-                ok=errno==57 && n>=0 && n==sysconf(_SC_{key});'''
+                int expected={expected};
+                errno=57; long n=sysconf(_SC_{key}); int first=errno;
+                errno=58; long again=sysconf(_SC_{key});
+                ok=first==expected && (expected==57 || n==0) && n>=0 && n==again && errno==58;'''

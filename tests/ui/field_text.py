@@ -10,8 +10,8 @@ from box_shadows import RUNNER, in_chromium, pixels, private_display
 from snackbar import BUILD, ROOT
 
 SOURCE = ROOT / 'tests/ui/field_text.tsx'
-SIZE = 600, 840
-FIELDS = [(90 * i, 90) for i in range(5)] + [(450 + 60 * i, 60) for i in range(4)]
+SIZE = 600, 1080
+FIELDS = [(90 * i, 90) for i in range(5)] + [(450 + 60 * i, 60) for i in range(10)]
 
 
 def fields(raw):
@@ -39,7 +39,8 @@ def main():
     source = SOURCE.read_text()
     css = ''.join(re.findall(r'"(.*?)"', source.split('const css =')[1].split(';\n\n')[0]))
     markup = re.search(r'<main>.*</main>', source, re.S)[0]
-    markup = re.sub(r'(<textarea[^>]*?) defaultValue="([^"]*)"\s*(?:/>|></textarea>)', r'\1>\2</textarea>', markup)
+    markup = re.sub(r'cols=\{(\d+)\}', r'cols="\1"', markup)
+    markup = re.sub(r'(<textarea[^>]*?)\s+defaultValue="([^"]*)"\s*(?:/>|></textarea>)', r'\1>\2</textarea>', markup)
     markup = markup.replace('defaultValue=', 'value=').replace('className=', 'class=')
     markup = re.sub(r'(<textarea[^>]*?)\s*/>', r'\1></textarea>', markup)
     with tempfile.TemporaryDirectory(prefix='field-text-') as directory:

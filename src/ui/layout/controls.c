@@ -34,7 +34,18 @@ int layout_field_offset(const Style *style, int multiline, int spare) {
                                    : 0;
 }
 
-int layout_field_text(Bundle *b, const Node *n, TextFont font) {
+int layout_field_width(Bundle *b, const Node *n, TextFont font) {
+  const Style *style = &b->style[n->style_id];
+  if (n->text_cols && !style->field_sizing) {
+    /* Measure several columns together to retain fractional advances. */
+    int zeros = text_font_width(font, "0000000000");
+    int gutter =
+        style->overflow_y == OVERFLOW_HIDDEN || style->overflow_y == OVERFLOW_CLIP
+            ? 0
+            : CONTROL_GUTTER;
+    int64_t width = ((int64_t)zeros * n->text_cols + 5) / 10 + 1 + gutter;
+    return width > INT_MAX / 4 ? INT_MAX / 4 : (int)width;
+  }
   const char *text = select_string(n, SEM_VALUE);
   if (!*text) {
     text = placeholder_text(n);
@@ -307,14 +318,16 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     return by + ih + mb;
   }
   int wanted = 140;
-  if ((st->flags & STYLE_WIDTH) &&
-      !(st->field_sizing && st->width_mode == STYLE_AUTO)) {
+  int intrinsic = (st->field_sizing || n->text_cols) && !n->select_prepared;
+  if ((st->flags & STYLE_WIDTH) && !(intrinsic && st->width_mode == STYLE_AUTO)) {
     wanted = bw;
-  } else if (st->field_sizing && !n->select_prepared) {
-    wanted = layout_field_text(
+  } else if (intrinsic) {
+    wanted = layout_field_width(
                  b, n, (TextFont){font, size, weight, italic, st->letter_spacing}) +
              pl + pr;
-    wanted = wanted > avail && avail > 0 ? avail : wanted;
+    if (st->field_sizing && avail > 0 && wanted > avail) {
+      wanted = avail;
+    }
   }
   int iw = layout_limit_width(st, wanted, avail, edges_x);
   int line = layout_line_height(st, size, font, weight, italic);

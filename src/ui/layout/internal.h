@@ -178,14 +178,14 @@ void flex_share(int count, int remaining, const double *factors, const double *w
 int layout_ratio_width(const Style *, int padding);
 int layout_automatic_minimum(const Style *, int minimum_flag);
 
-/* A list box keeps this much room beside its options for its scroll mark. */
-enum { LIST_GUTTER = 15, LIST_LABEL_INSET = 2 };
+/* List boxes and text areas reserve space for a vertical scrollbar. */
+enum { CONTROL_GUTTER = 15, LIST_LABEL_INSET = 2 };
 
 /* Zeroed working memory for COUNT items; free() it. */
 void *layout_items(int count, size_t size);
 int layout_input(Bundle *b, int index, const LayoutBox *box);
-/* The width of a field's text or placeholder, with room for the caret. */
-int layout_field_text(Bundle *b, const Node *node, TextFont font);
+/* Intrinsic field width from columns or content, including the caret. */
+int layout_field_width(Bundle *b, const Node *node, TextFont font);
 /* How far below the top of its box the text of a field begins, if SPARE is left. */
 int layout_field_offset(const Style *style, int multiline, int spare);
 int layout_button(Bundle *b, int index, const LayoutBox *box);

@@ -304,6 +304,14 @@ static int list_integer(ZxValue props, const char *name, int *out) {
   return valid;
 }
 
+static uint16_t textarea_dimension(ZxValue props, const char *name, uint16_t initial) {
+  int value;
+  if (!list_integer(props, name, &value) || value <= 0) {
+    return initial;
+  }
+  return value < 32767 ? value : 32767;
+}
+
 /* A select of several choices takes the list of their values. */
 static ZxValue select_values(Node *node, ZxValue list) {
   size_t count = list.heap->length;
@@ -452,8 +460,8 @@ void zx_ui_semantics(Node *node, ZxValue props) {
   }
 
   if (node->tag == UI_TAG_textarea) {
-    int rows, given = list_integer(props, "rows", &rows) && rows > 0;
-    node->text_rows = !given ? 2 : rows < 32767 ? rows : 32767;
+    node->text_rows = textarea_dimension(props, "rows", 2);
+    node->text_cols = textarea_dimension(props, "cols", 20);
   }
   if (node->tag == UI_TAG_select) {
     node->select_rows = select_rows(node, props);

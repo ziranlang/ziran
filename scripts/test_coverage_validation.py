@@ -348,6 +348,32 @@ class CoverageEvidenceTest(unittest.TestCase):
             with self.subTest(label=label), self.assertRaisesRegex(ValueError, 'Test262 case mapping'):
                 evidence.corpus_counts(dict(suite, results=results))
 
+    def test_test262_timeout_evidence(self):
+        # The compiler timeout produced no counts. The three ZX timeouts
+        # retained native and portable counts but cannot establish a pass.
+        suite = site.read_snapshot('javascript')['javascript']
+        rows = {row['id']: row for row in suite['results']}
+        for name, count in [
+                ('language/statements/for-of/int32array-mutate.js', 5),
+                ('built-ins/Array/prototype/reduceRight/15.4.4.22-4-12.js', 1),
+                ('built-ins/Temporal/PlainTime/prototype/equals/argument-string-unknown-annotation.js', 13),
+                ('built-ins/Temporal/PlainDateTime/prototype/microsecond/prop-desc.js', 4)]:
+            row = rows['test/' + name]
+            self.assertEqual(row['expected'], str(count))
+            for observed in row.get('assertions', {}).values():
+                self.assertEqual(observed, count)
+        row = next(r for r in rows.values() if r['id'].startswith('test/') and r['status'] == 'pass')
+        counts = row['assertions']
+        for invalid in [None, {}, {k: v for k, v in counts.items() if k != 'zx'},
+                        dict(counts, native=counts['native'] + 1), dict(counts, zx=True)]:
+            row['assertions'] = invalid
+            with self.subTest(counts=invalid), self.assertRaisesRegex(ValueError, 'Test262 assertion'):
+                evidence.validate_scores(suite)
+        row['assertions'] = counts
+        row['expected'] = str(counts['zx'] + 1)
+        with self.assertRaisesRegex(ValueError, 'Test262 assertion'):
+            evidence.validate_scores(suite)
+
     def test_three_math_inputs(self):
         paths = {item['path'] for item in site.capture('three')['inputs']}
         self.assertIn('modules/color/ziran_color.h', paths)

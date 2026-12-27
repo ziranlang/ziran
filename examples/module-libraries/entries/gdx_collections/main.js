@@ -119,5 +119,22 @@ export function main() {
   if (!(deque.first() == 3)) {
     throw new Error("deque.first()");
   }
+  const ids = m.LongMap();
+  ids.put(0, "zero");
+  ids.put(-3, "red");
+  if (!(ids.get(-3) == "red")) {
+    throw new Error("ids.get(-3)");
+  }
+  if (!(ids.keys().toArray().size == 2)) {
+    throw new Error("ids.keys().toArray().size");
+  }
+  const totals = m.ObjectLongMap();
+  totals.put("a", 8);
+  if (!(totals.getAndIncrement("a", 0, 3) == 8)) {
+    throw new Error('totals.getAndIncrement("a", 0, 3)');
+  }
+  if (!(totals.values().toArray().get(0) == 11)) {
+    throw new Error("totals.values().toArray().get(0)");
+  }
   print("PASS gdx/collections -> modules/gdx/collections.c");
 }

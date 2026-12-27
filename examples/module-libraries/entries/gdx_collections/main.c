@@ -154,6 +154,28 @@ int main(void) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };
+  Value ids = zx_call(zx_import("ziran/gdx/collections", "LongMap"));
+  zx_method(ids, "put", 0, "zero");
+  zx_method(ids, "put", -3, "red");
+  if (!zx_equal(zx_method(ids, "get", -3), "red")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_method(zx_method(ids, "keys"), "toArray"), "size"), 2)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  Value totals = zx_call(zx_import("ziran/gdx/collections", "ObjectLongMap"));
+  zx_method(totals, "put", "a", 8);
+  if (!zx_equal(zx_method(totals, "getAndIncrement", "a", 0, 3), 8)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_method(zx_method(totals, "values"), "toArray"), "get", 0),
+                11)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/collections -> modules/gdx/collections.c"));
   return 0;
 }

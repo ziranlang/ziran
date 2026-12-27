@@ -29,6 +29,10 @@ class InventoryTests(unittest.TestCase):
 
     def test_exact_text_and_long_comparisons(self):
         self.assertFalse(suite.probe_equal(suite.queue_cases.LONG, '4294967298', '4294967299', 'first()'))
+        for method in ('quoteName(java.lang.String)', 'quoteValue(java.lang.Object)'):
+            self.assertFalse(suite.probe_equal('com.badlogic.gdx.utils.JsonWriter$OutputType', '1.0', '1', method))
+        for name in ('LongMap', 'LongMap$Keys', 'ObjectLongMap', 'ObjectLongMap$Values'):
+            self.assertFalse(suite.probe_equal('com.badlogic.gdx.utils.' + name, '4294967298', '4294967299'))
         owner = 'com.badlogic.gdx.utils.LongArray'
         self.assertFalse(suite.probe_equal(owner, '9007199254740991', '9007199254740990', 'get(int)'))
         self.assertTrue(suite.probe_equal(owner, '4294967299', '4.294967299E9', 'get(int)'))

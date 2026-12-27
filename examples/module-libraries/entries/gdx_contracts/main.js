@@ -27,5 +27,26 @@ export function main() {
   if (!((m.Touchable.values()[0] == m.Touchable.enabled) == true)) {
     throw new Error("equal(m.Touchable.values()[0], m.Touchable.enabled)");
   }
+  if (!(m.Justify.ParagraphBySpace.matchChar(32) == true)) {
+    throw new Error("m.Justify.ParagraphBySpace.matchChar(32)");
+  }
+  if (!(m.Justify.ParagraphBySpace.matchChar(9) == false)) {
+    throw new Error("m.Justify.ParagraphBySpace.matchChar(9)");
+  }
+  if (!(m.Justify.WrappedLinesByGlyph.isWrappedLines() == true)) {
+    throw new Error("m.Justify.WrappedLinesByGlyph.isWrappedLines()");
+  }
+  if (!(m.Justify.valueOf("None").isNone() == true)) {
+    throw new Error('m.Justify.valueOf("None").isNone()');
+  }
+  if (!(m.OutputType.javascript.quoteName("field_1") == "field_1")) {
+    throw new Error('m.OutputType.javascript.quoteName("field_1")');
+  }
+  if (!(m.OutputType.minimal.quoteValue("true") == '"true"')) {
+    throw new Error('m.OutputType.minimal.quoteValue("true")');
+  }
+  if (!(m.OutputType.json.quoteName("key") == '"key"')) {
+    throw new Error('m.OutputType.json.quoteName("key")');
+  }
   print("PASS gdx/contracts -> modules/gdx/contracts.c");
 }

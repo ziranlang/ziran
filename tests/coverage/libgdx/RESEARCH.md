@@ -394,3 +394,29 @@ Reuse the adapter's queue and the portable core's array moves, plus the
 reference adds each folded word times 31 to the hash, so reordering affects
 equality but leaves the hash unchanged. Check wrapped, full and resized queues,
 repeated keys, empty-state errors, exact large integers and numeric text.
+
+## Long map keys and values
+
+The libGDX 1.14.2 Apache-2.0 sources for
+[LongMap](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/LongMap.java)
+and [ObjectLongMap](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/ObjectLongMap.java)
+use the same projections as `IntMap` and `ObjectIntMap`. Reuse the portable
+map, cached iterators and `LongArray` conversion. Keep exact numeric keys and
+values through lookup, increment and removal. Only the hash sum truncates to
+32 bits. Compare values sharing the same low word and inspect projected arrays
+without depending on hash order. Capacity hints, table layout and multi-entry
+map text remain outside these probes.
+
+## Text modes on existing enum values
+
+The 1.14.2 Apache-2.0 sources for
+[Justify](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/Justify.java)
+and [JsonWriter.OutputType](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/JsonWriter.java)
+attach behavior to the actual enum values. Extend the existing enum objects so
+`values()` and `valueOf()` keep identity. Justification tests distinguish an
+ASCII space from nonbreaking spaces and other code points. The writer's minimal
+syntax is specific to libGDX. Use portable string scanning and joining for its
+small character classes, comment delimiters, identifier rules and escapes.
+Quoted output is a text comparison, including leading and trailing spaces.
+Boxed Java characters and distinguishing integer-valued doubles from integers
+at the object boundary remain outside the supported input set.

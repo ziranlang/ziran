@@ -48,6 +48,25 @@ def cases():
     for index, (owner, signature, _) in enumerate(fixtures()):
         yield owner, signature, f'contractCase{index}()'
 
+    justify = 'com.badlogic.gdx.utils.Justify'
+    for mode in data['enums'][justify]:
+        for method in ('isNone', 'isParagraph', 'isWrappedLines', 'isAllLines', 'isBySpace', 'isByGlyph'):
+            yield justify, method + '()', f'Justify.{mode}.{method}()'
+        for code in (-1, 0, 9, 10, 32, 65, 160, 0x3000, 0x1f680):
+            yield justify, 'matchChar(int)', f'Justify.valueOf("{mode}").matchChar({code})'
+    output = 'com.badlogic.gdx.utils.JsonWriter$OutputType'
+    strings = ('', 'simple', 'false', 'true', 'null', '123', 'hello there', ' padded', 'padded ',
+               'a:b', 'a,b', 'a}', 'a]', 'a{', 'a[', 'a/b', 'x//y', 'x/*y', 'x"y', '"first',
+               'x\ny', 'x\ry', 'x\ty', '\\it', 'a\\"b', '雪🚀', 'ab$12', '_ab', '$', '0ab',
+               'a-b', 'a.b', ':abc', '{abc', '[abc', '/abc', ',abc', 'a\n"b\\c')
+    for mode in data['enums'][output]:
+        for text in strings:
+            arg = json.dumps(text, ensure_ascii=False)
+            yield output, 'quoteName(java.lang.String)', f'OutputType.{mode}.quoteName({arg})'
+            yield output, 'quoteValue(java.lang.Object)', f'OutputType.{mode}.quoteValue({arg})'
+        for literal in ('null', 'false', 'true', '0', '-19', '2.5', 'Justify.ParagraphBySpace'):
+            yield output, 'quoteValue(java.lang.Object)', f'OutputType.valueOf("{mode}").quoteValue({literal})'
+
     for method in ['isLeft','isRight','isTop','isBottom','isCenterVertical','isCenterHorizontal','toString']:
         for bits in [0,1,2,4,8,16,31,-1]:
             yield 'com.badlogic.gdx.utils.Align',method+'(int)',f'Align.{method}({bits})'

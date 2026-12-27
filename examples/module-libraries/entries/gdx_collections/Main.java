@@ -120,6 +120,25 @@ public class Main {
         if (!(Values.equal(deque.first(), 3))) {
             throw new RuntimeException("deque.first()");
         };
+        var ids = Library.LongMap();
+        ids.put(0, "zero");
+        ids.put(-3, "red");
+        if (!(Values.equal(ids.get(-3), "red"))) {
+            throw new RuntimeException("ids.get(-3)");
+        };
+        if (!(Values.equal(ids.keys().toArray().size, 2))) {
+            throw new RuntimeException("ids.keys().toArray().size");
+        };
+        var totals = Library.ObjectLongMap();
+        totals.put("a", 8);
+        if (!(Values.equal(totals.getAndIncrement("a", 0, 3), 8))) {
+            throw new RuntimeException(("totals.getAndIncrement(\"a\", "
+                + "0, 3)"));
+        };
+        if (!(Values.equal(totals.values().toArray().get(0), 11))) {
+            throw new RuntimeException(("totals.values().toArray().get("
+                + "0)"));
+        };
         System.out.println(("PASS gdx/collections -> module"
             + "s/gdx/collections.c"));
     }

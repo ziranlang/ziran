@@ -12,4 +12,11 @@ assert (m.Touchable.valueOf("disabled") == m.Touchable.disabled) == True, "equal
 tokens = m.Touchable.values()
 assert len(tokens) == 3, "length(tokens)"
 assert (m.Touchable.values()[0] == m.Touchable.enabled) == True, "equal(m.Touchable.values()[0], m.Touchable.enabled)"
+assert m.Justify.ParagraphBySpace.matchChar(32) == True, "m.Justify.ParagraphBySpace.matchChar(32)"
+assert m.Justify.ParagraphBySpace.matchChar(9) == False, "m.Justify.ParagraphBySpace.matchChar(9)"
+assert m.Justify.WrappedLinesByGlyph.isWrappedLines() == True, "m.Justify.WrappedLinesByGlyph.isWrappedLines()"
+assert m.Justify.valueOf("None").isNone() == True, "m.Justify.valueOf(\"None\").isNone()"
+assert m.OutputType.javascript.quoteName("field_1") == "field_1", "m.OutputType.javascript.quoteName(\"field_1\")"
+assert m.OutputType.minimal.quoteValue("true") == "\"true\"", "m.OutputType.minimal.quoteValue(\"true\")"
+assert m.OutputType.json.quoteName("key") == "\"key\"", "m.OutputType.json.quoteName(\"key\")"
 print("PASS gdx/contracts -> modules/gdx/contracts.c")

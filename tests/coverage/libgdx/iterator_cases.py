@@ -55,11 +55,11 @@ def fixtures():
             yield SETTINGS, 'allocateIterators', allocated + 'seq.iterator(); return first.hasNext() && second.hasNext();'
     for name, generic, keytype, valtype in MAPS:
         typ = name + ('<' + generic + '>' if generic else '')
-        key = '7' if keytype == 'int' else '"key"'
+        key = '7' if keytype == 'int' else '4294967297L' if keytype == 'long' else '"key"'
         value = '"item"' if valtype == 'java.lang.Object' else '3'
         base = f'var map = new {typ}(); map.put({key}, {value}); '
         entry = PACKAGE + name + '$Entry'
-        values = {'int': ('-12', '0', '123456789'), 'float': ('-0.0f', '2.5f', '1.0e-7f'),
+        values = {'long': ('-4294967297L', '0L', '9007199254740991L'), 'int': ('-12', '0', '123456789'), 'float': ('-0.0f', '2.5f', '1.0e-7f'),
                   'java.lang.Object': ('"red"', 'null', '"🔑"')}
         for sample in values[valtype]:
             yield entry, 'toString()', (f'var map = new {typ}(); map.put({key}, {sample}); '
@@ -84,7 +84,7 @@ def helpers(language):
             yield f'static Object iteratorCase{i}() {{ {body} }}\n'
         else:
             body = re.sub(r'new (\w+)<[^>]+>\(', r'new \1(', body).replace('var ', 'const ')
-            body = re.sub(r'(?<=\d)f\b', '', body)
+            body = re.sub(r'(?<=\d)[fL]\b', '', body)
             body = body.replace('new Array(', 'new GdxArray(').replace('catch (Exception e)', 'catch (e)')
             yield f'function iteratorCase{i}(): any {{ {body} }}\n'
 

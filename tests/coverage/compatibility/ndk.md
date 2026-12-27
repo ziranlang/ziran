@@ -291,3 +291,25 @@ Run `python3 tests/coverage/compatibility/ndk_jump_invalid.py` separately to
 check normal returns and rejection of invalid `sigsetjmp` flags at the save
 site on both x86 references, ZX and native. This adds no timing samples or
 inventory entries.
+
+## Image files and compression
+
+Run `python3 tests/coverage/compatibility/ndk_file_reference.py` for Bionic
+file operations and rejected calls. Run `ndk_fnmatch.py` separately for
+138,624 comparisons across 32 flag combinations without adding coverage.
+`ndk_file_link.py` checks file descriptors, signal masks, option parsing and
+gzip handles across two C translation units. `ndk_zlib_reference.py` verifies calls into
+the pinned static libz archives and independently decodes five zlib and four
+gzip streams per x86 ABI. The standalone reference programs award no credit.
+
+Run the comparison and benchmark commands above separately with `--files`,
+`--zlib` and `--gzip`. File operations use the image-local filesystem, shared
+across C translation units. Checks cover relative operations, directory
+iteration, tree walks, filename matching, sorted glob expansion, timestamps, descriptor
+offsets, access flags and bounded writes.
+The compression checks cover seeded checksums, combination, buffer limits,
+corrupt input, stored and compressed blocks, transparent and compressed file
+I/O, seeking and concatenated members. The zlib reference uses the offset
+width of the pinned archive. Compressed bytes can differ between encoders.
+Pushback is tested after format detection. The i686 reference crashed when
+pushing a byte immediately after opening a file, so that sequence is unverified.

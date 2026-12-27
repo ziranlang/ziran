@@ -147,11 +147,12 @@ def moto_runs(binary, samples):
                 raise ValueError('NDK probe changed in transit')
             command = f'cd {work} && unset ZIRAN_NDK_ABSENT && TZ=UTC0 ZIRAN_NDK_TEST=api35 ./probe'
             outputs, times = launches({ARM: [*adb, 'shell', command]}, samples)
-            shell('test', '!', '-e', work + '/first', '&&', 'test', '!', '-e', work + '/second',
-                  '&&', 'test', '!', '-e', work + '/input')
+            if shell('ls', '-A', work) != 'probe':
+                raise ValueError('NDK reference left files on Moto')
         finally:
-            shell('rm', '-f', remote, work + '/first', work + '/second', work + '/input')
-            shell('rmdir', work)
+            # The random, mode-0700 directory belongs to this invocation.
+            # Failed path probes can leave nested directories and symlinks.
+            shell('rm', '-rf', work)
             shell('test', '!', '-e', work)
     return outputs, times, dict(abi=abi, api=api, model='Moto e6 play')
 

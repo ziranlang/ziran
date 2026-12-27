@@ -335,6 +335,9 @@ PROBES = {
     'special': 'Check Bessel functions, locale, signals and DNS presentation',
     'traps': 'Check explicit floating-point exceptions on x86 only',
     'objects': 'Check spawn file actions, catalogs, iconv and saved random state',
+    'files': 'Check file, directory and timestamp operations',
+    'zlib': 'Check libz checksums and one-shot compression',
+    'gzip': 'Check libz gzip files and stream positions',
     'signals': 'Check Bionic signal delivery, pending masks and jump restoration',
 }
 
@@ -359,6 +362,23 @@ def extra_program(**options):
     return import_module('ndk_' + selected[0]) if selected else None
 
 
+def archive_pins(probe, abi):
+    pins = dict(targets.ARCHIVES[abi])
+    if hasattr(probe, 'ARCHIVES'):
+        pins.update(probe.ARCHIVES[abi])
+    return pins
+
+
+def reference_inputs(tools, probe, abi):
+    paths = list(targets.archives(tools, abi))
+    if hasattr(probe, 'ARCHIVES'):
+        paths.extend(tools / 'sysroot/usr/lib' / abi / name for name in probe.ARCHIVES[abi])
+    hashes = {path.name: digest(path) for path in paths}
+    if hashes != archive_pins(probe, abi):
+        raise ValueError(f'{abi} NDK archives differ from the pinned implementation')
+    return hashes
+
+
 def record_moto(inventory, destination, samples, **options):
     """Collect the physical reference when device and host timing slots differ."""
     probe = extra_program(**options)
@@ -373,10 +393,8 @@ def record_moto(inventory, destination, samples, **options):
         src = Path(scratch) / 'calls.c'
         src.write_text(probe.program() if probe else program())
         names = set(probe.groups()) if probe else {name for name, _, _ in cases()}
-        inputs = {path.name: digest(path) for path in targets.archives(tools, abi)}
-        if inputs != targets.ARCHIVES[abi]:
-            raise ValueError('ARM reference archive mismatch')
-        binary = targets.build(tools, abi, src, names)
+        reference_inputs(tools, probe, abi)
+        binary = getattr(probe, 'build', targets.build)(tools, abi, src, names)
         identity = moto_identity(inventory, src, binary)
         outputs, times, device = targets.moto_runs(binary, samples)
         if identity != moto_identity(inventory, src, binary):
@@ -437,14 +455,11 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
     def fingerprint():
         hashes = {p.name: digest(p) for p in inputs}
         for path in ('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h',
-                     'modules/text/ziran_text.h'):
+                     'modules/text/ziran_text.h', *getattr(probe, 'MODULE_INPUTS', ())):
             hashes[path] = digest(ROOT / path)
         hashes.update({str(p.relative_to(headers)): digest(p) for p in sorted(headers.rglob('*.h'))})
         for abi in abis:
-            archives = {p.name: digest(p) for p in targets.archives(tools, abi)}
-            if archives != targets.ARCHIVES[abi]:
-                raise ValueError(f'{abi} NDK archives differ from the pinned implementation')
-            hashes[abi] = archives
+            hashes[abi] = reference_inputs(tools, probe, abi)
         return hashes
 
     before = fingerprint()
@@ -453,7 +468,8 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
         source, image, binary = (directory / f'calls{ext}' for ext in ('.c', '.zx', ''))
         source.write_text(probe.program() if probe else program())
         names = set(checks) if probe else {name for name, _, _ in cases()}
-        references = {abi: targets.build(tools, abi, source, names) for abi in abis}
+        build = getattr(probe, 'build', targets.build)
+        references = {abi: build(tools, abi, source, names) for abi in abis}
         command(COMPILER, 'source', source, '-o', image)
         command(COMPILER, 'build', image, '--target', 'native', '-o', binary)
         raw, timings = targets.host_runs(references, RUNNER, image, binary, samples)

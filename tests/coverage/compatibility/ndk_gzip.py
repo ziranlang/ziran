@@ -6,6 +6,7 @@ import ndk_zlib
 
 SUITES = (ndk_gzip_cases,)
 INPUTS = (*SUITES, ndk_io, ndk_zlib)
+MODULE_INPUTS = ndk_zlib.MODULE_INPUTS
 ARCHIVES = ndk_zlib.ARCHIVES
 build = ndk_zlib.build
 

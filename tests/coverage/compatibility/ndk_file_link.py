@@ -1,0 +1,96 @@
+"""Check shared image state across C translation units without awarding API credit."""
+
+from pathlib import Path
+import tempfile
+
+import ndk_behavior as behavior
+
+
+HEADERS = ('signal.h', 'unistd.h', 'sys/stat.h', 'zlib.h')
+COMMON = '''#include <zx.h>
+/* Application identifiers must not collide with the zip implementation. */
+typedef struct { int a; } Output;
+typedef unsigned Writer;
+static int adler(void) { return 1; }
+static int output(void) { return 9; }
+static int append(int a,int b) { return a+b; }
+const z_crc_t *shared_table;
+gzFile shared_gz;
+int shared_fd;
+'''
+FIRST = '''
+    char *argv[]={"app","-abvalue",NULL};
+    if (optind!=1 || opterr!=1 || optopt!=63 || getopt(2,argv,"ab:")!='a') return zxv_number(-1);
+    opterr=0;
+    if (mkdir("base",0700) || chdir("base")) return zxv_number(-2);
+    FILE *f=fopen("data","w");
+    if (!f || fputs("shared",f)<0 || fclose(f)) return zxv_number(-3);
+    if (sighold(SIGUSR1) || signal(SIGUSR1,SIG_IGN)==SIG_ERR || raise(SIGUSR1)) return zxv_number(-4);
+    shared_fd=open("data",O_RDWR);
+    if (shared_fd<3 || lseek(shared_fd,2,SEEK_SET)!=2) return zxv_number(-5);
+    umask(0027);
+    shared_table=get_crc_table();
+    shared_gz=gzopen("packed","wb");
+    if (!shared_gz || gzputs(shared_gz,"one")!=3) return zxv_number(-6);
+    return zxv_number(adler());
+'''
+SECOND = '''
+    char *argv[]={"app","-abvalue",NULL};
+    if (opterr || getopt(2,argv,"ab:")!='b' || optind!=2 || !optarg || strcmp(optarg,"value")) {
+        return zxv_number(-7);
+    }
+    struct stat s;
+    char buf[64];
+    if (!getcwd(buf,sizeof buf) || strcmp(buf,"/base")) return zxv_number(-8);
+    if (stat("data",&s) || s.st_size!=6 || umask(0022)!=0027) return zxv_number(-9);
+    sigset_t p;
+    if (sigpending(&p) || !sigismember(&p,SIGUSR1) || sigrelse(SIGUSR1)) return zxv_number(-10);
+    if (signal(SIGUSR1,SIG_DFL)!=SIG_IGN) return zxv_number(-11);
+    if (read(shared_fd,buf,4)!=4 || memcmp(buf,"ared",4) || close(shared_fd)) return zxv_number(-12);
+    if (get_crc_table()!=shared_table) return zxv_number(-13);
+    if (gzputs(shared_gz,"two")!=3 || gzclose(shared_gz)) return zxv_number(-14);
+    gzFile f=gzopen("packed","rb");
+    if (!f || gzread(f,buf,sizeof buf)!=6 || memcmp(buf,"onetwo",6) || gzclose(f)) return zxv_number(-15);
+    if (unlink("packed") || unlink("data") || chdir("..") || rmdir("base")) return zxv_number(-16);
+    return zxv_number(append(output(),-7));
+'''
+
+
+def unit(name, headers, body):
+    includes = '\n'.join(f'#include <{h}>' for h in headers)
+    return f'''#define _GNU_SOURCE 1
+{includes}
+{COMMON}
+static Value {name}(Value args) {{
+{body}}}
+static void zx_module_init(void) {{
+    zxv_export("{name}",zxv_callback({name}));
+}}
+'''
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix='ndk-link-') as directory:
+        work = Path(directory)
+        (work / 'first.c').write_text(unit('first', HEADERS, FIRST))
+        (work / 'second.c').write_text(unit('second', reversed(HEADERS), SECOND))
+        entry, image, binary = work / 'main.mjs', work / 'calls.zx', work / 'calls'
+        entry.write_text('''import {print} from "ziran";
+import {first} from "./first.c";
+import {second} from "./second.c";
+export function main() {
+    print(first());
+    print(second());
+}
+''')
+        behavior.command(behavior.COMPILER, 'build', entry, '-o', image)
+        behavior.command(behavior.COMPILER, 'build', image, '--target', 'native', '-o', binary)
+        for command in ([behavior.RUNNER, image], [binary]):
+            actual = behavior.command(*command).split()
+            if actual != ['1', '2']:
+                raise ValueError(f'{command[0].name} returned {actual}')
+            print(command[0].name, 'shared file, signal, option and compression state passed')
+
+
+if __name__ == '__main__':
+    main()

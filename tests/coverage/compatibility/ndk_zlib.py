@@ -6,6 +6,8 @@ import ndk_zlib_cases
 
 SUITES = (ndk_zlib_cases,)
 INPUTS = (*SUITES, ndk_io)
+MODULE_INPUTS = ('modules/zip/codecs.c', 'modules/zip/codecs.h', 'modules/zip/deflate.c',
+                 'modules/zip/deflate.h', 'modules/zip/archive.h')
 ARCHIVES = {
     targets.X86: {'libz.a': '07570e89074c23ce19dacf657cec272021e8bad9790a33b1f01cb92bdbcc176c'},
     targets.X64: {'libz.a': '4d875d20e9865aa07cc99af8f9d3672a2c214579aa4fa329fc7fd8ea6dad1419'},

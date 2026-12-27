@@ -180,6 +180,60 @@ int main(void) {
     zxv_print(zx("FAIL gdx/scene: assertion"));
     return 1;
   };
+  Value cell = zx_call(zx_import("ziran/gdx/scene", "Cell"));
+  zx_method(cell, "pad", 1, 2, 3, 5);
+  if (!zx_equal(zx_method(cell, "getPadX"), 7)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(cell, "getPadY"), 4)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(cell, "growX");
+  if (!zx_equal(zx_method(cell, "getFillX"), 1)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(cell, "getExpandX"), 1)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(cell, "getExpandY"), 0)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(
+      cell, "width",
+      zx_method(zx_import("ziran/gdx/scene", "Value"), "percentWidth", 0.5, leaf));
+  if (!zx_equal(zx_method(cell, "getMinWidth"), 4)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(leaf, "setWidth", 18);
+  if (!zx_equal(zx_method(cell, "getPrefWidth"), 9)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(cell, "getMaxWidth"), 9)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(cell, "height",
+            zx_method(zx_import("ziran/gdx/scene", "Fixed"), "valueOf", 11));
+  if (!zx_equal(zx_method(cell, "getMinHeight"), 11)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(cell, "reset");
+  if (!zx_equal(zx_method(cell, "getPadX"), 0)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(cell, "getFillX"), 0)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/scene -> modules/gdx/scene.c"));
   return 0;
 }

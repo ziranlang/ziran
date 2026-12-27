@@ -635,3 +635,17 @@ and reset released instances before reuse. The JVM probes check identity on
 reuse, relative and absolute motion, float rounding, ordering, targeting and
 completion across multiple ticks. They do not exercise rendering or events
 from a window system.
+
+## Scene2D constraints
+
+The Apache-2.0 libGDX 1.14.2 `Value`, `Value.Fixed` and `Cell` implementations
+provide the reference. The JVM initializes `Gdx.files` with `HeadlessFiles`
+from the matching Maven backend because `Cell.defaults()` uses that service
+as its cache key. The backend is checksum-pinned in `run.py` and used only
+by the reference. The core inventory still comes from the original core JAR.
+
+Reuse the existing float formatter, bound actor accessors and portable records.
+Store each constraint as a value object so a percentage observes later changes
+to the actor. The probes compare identity, cached integer boundaries, sizing,
+spacing, padding, alignment, growth and reset behavior. Table layout and
+rendering remain outside the standalone cell workload.

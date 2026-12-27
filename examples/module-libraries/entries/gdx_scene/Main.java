@@ -140,6 +140,46 @@ public class Main {
         if (!(Values.equal(leaf.hasActions(), false))) {
             throw new RuntimeException("leaf.hasActions()");
         };
+        var cell = Library.Cell();
+        cell.pad(1, 2, 3, 5);
+        if (!(Values.equal(cell.getPadX(), 7))) {
+            throw new RuntimeException("cell.getPadX()");
+        };
+        if (!(Values.equal(cell.getPadY(), 4))) {
+            throw new RuntimeException("cell.getPadY()");
+        };
+        cell.growX();
+        if (!(Values.equal(cell.getFillX(), 1))) {
+            throw new RuntimeException("cell.getFillX()");
+        };
+        if (!(Values.equal(cell.getExpandX(), 1))) {
+            throw new RuntimeException("cell.getExpandX()");
+        };
+        if (!(Values.equal(cell.getExpandY(), 0))) {
+            throw new RuntimeException("cell.getExpandY()");
+        };
+        cell.width(Library.Value.percentWidth(0.5, leaf));
+        if (!(Values.equal(cell.getMinWidth(), 4))) {
+            throw new RuntimeException("cell.getMinWidth()");
+        };
+        leaf.setWidth(18);
+        if (!(Values.equal(cell.getPrefWidth(), 9))) {
+            throw new RuntimeException("cell.getPrefWidth()");
+        };
+        if (!(Values.equal(cell.getMaxWidth(), 9))) {
+            throw new RuntimeException("cell.getMaxWidth()");
+        };
+        cell.height(Library.Fixed.valueOf(11));
+        if (!(Values.equal(cell.getMinHeight(), 11))) {
+            throw new RuntimeException("cell.getMinHeight()");
+        };
+        cell.reset();
+        if (!(Values.equal(cell.getPadX(), 0))) {
+            throw new RuntimeException("cell.getPadX()");
+        };
+        if (!(Values.equal(cell.getFillX(), 0))) {
+            throw new RuntimeException("cell.getFillX()");
+        };
         System.out.println(("PASS gdx/scene -> modules/gdx/"
             + "scene.c"));
     }

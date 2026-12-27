@@ -16,9 +16,15 @@ static void zx_module_init(void) {
   Value v_Actor = zx_import("ziran/gdx/scene", "Actor");
   zx_set(api, "Actor", v_Actor);
   zxv_export("Actor", v_Actor);
+  Value v_Cell = zx_import("ziran/gdx/scene", "Cell");
+  zx_set(api, "Cell", v_Cell);
+  zxv_export("Cell", v_Cell);
   Value v_Event = zx_import("ziran/gdx/scene", "Event");
   zx_set(api, "Event", v_Event);
   zxv_export("Event", v_Event);
+  Value v_Fixed = zx_import("ziran/gdx/scene", "Fixed");
+  zx_set(api, "Fixed", v_Fixed);
+  zxv_export("Fixed", v_Fixed);
   Value v_Group = zx_import("ziran/gdx/scene", "Group");
   zx_set(api, "Group", v_Group);
   zxv_export("Group", v_Group);
@@ -31,5 +37,8 @@ static void zx_module_init(void) {
   Value v_Type = zx_import("ziran/gdx/scene", "Type");
   zx_set(api, "Type", v_Type);
   zxv_export("Type", v_Type);
+  Value v_Value = zx_import("ziran/gdx/scene", "Value");
+  zx_set(api, "Value", v_Value);
+  zxv_export("Value", v_Value);
   zxv_export("Library", api);
 }

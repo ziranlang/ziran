@@ -53,6 +53,7 @@ import color_cases
 import records_cases
 import scene_cases
 import action_cases
+import layout_cases
 import object_array_cases
 
 HERE = Path(__file__).resolve().parent
@@ -62,6 +63,7 @@ CORE_IDS = 14_986
 CORE_ID_SHA = '721f75c1e80bf5f9d057a767bc67f264edf4e148cb10bda5edff8255c5e824d3'
 SHA = 'a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc'
 PACKAGE = 'com.badlogic.gdx.math.'
+HEADLESS_SHA = '0e503f992ad8d10c4ad19fe336af03b8493a8973ba7ba9048f875f638764cc1e'
 NATIVES_SHA = 'f4847981d27c6524a30f5665036ec8c11f48c8eda7610bb63f742de95ffe1970'
 
 
@@ -86,13 +88,20 @@ def reference():
     return artifact('gdx', '', SHA)
 
 
-def jvm_command(jar, source, *, native):
+def jvm_command(jar, source, *, native, headless=False):
     """Compile the exact Java client sent to ZX. Keep JNI in a separate JVM entry."""
     directory = source.parent
-    command = ['java', '-cp', os.pathsep.join([str(directory), str(jar)])]
+    libraries = [str(jar)]
+    sources = [source]
+    if native or headless:
+        sources.append(HERE / 'NativeReference.java')
+    if headless:
+        libraries.append(str(artifact('gdx-backend-headless', '', HEADLESS_SHA)))
+        sources.append(HERE / 'HeadlessReference.java')
+    lines('javac', '-cp', os.pathsep.join(libraries), '-sourcepath', directory, '-d', directory, *sources)
+    command = ['java', '-cp', os.pathsep.join([str(directory), *libraries])]
     if not native:
-        lines('javac', '-cp', jar, '-sourcepath', directory, '-d', directory, source)
-        return [*command, 'Reference']
+        return [*command, 'HeadlessReference' if headless else 'Reference']
     names = {
         'Linux': {'x86_64': 'libgdx64.so', 'aarch64': 'libgdxarm64.so',
                   'armv7l': 'libgdxarm.so', 'riscv64': 'libgdxriscv64.so'},
@@ -106,8 +115,8 @@ def jvm_command(jar, source, *, native):
     library = directory / name
     with zipfile.ZipFile(archive) as files:
         library.write_bytes(files.read(name))
-    lines('javac', '-cp', jar, '-sourcepath', directory, '-d', directory, source, HERE / 'NativeReference.java')
-    return [*command, '--enable-native-access=ALL-UNNAMED', 'NativeReference', str(library.resolve())]
+    entry = 'HeadlessReference' if headless else 'NativeReference'
+    return [*command, '--enable-native-access=ALL-UNNAMED', entry, str(library.resolve())]
 
 
 def vector_rectangle_cases():
@@ -227,6 +236,7 @@ def cases():
     yield from records_cases.cases()
     yield from scene_cases.cases()
     yield from action_cases.cases()
+    yield from layout_cases.cases()
     yield from object_array_cases.cases()
     yield from bits_cases.cases()
     yield from vector_cases.cases()
@@ -490,7 +500,7 @@ def client_helpers(language):
     groups = (bits_cases, vector_cases, vector4_cases, random_cases, array_random_cases, array_text_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
               matrix_cases, matrix4_cases, quaternion_cases, queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases, ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases, counter_cases, distribution_cases, interpolation_cases,
               arrays_cases, geometry_cases, polygon_cases, contracts_cases, collections_cases,
-              array_extra_cases, color_cases, records_cases, scene_cases, action_cases, object_array_cases)
+              array_extra_cases, color_cases, records_cases, scene_cases, action_cases, layout_cases, object_array_cases)
     for group in groups:
         source = group.helpers(language)
         yield source if isinstance(source, str) else ''.join(source)
@@ -504,6 +514,7 @@ def client_sources(directory, probes):
         'math': ('Polygon', 'Polyline', 'GeometryUtils', 'Frustum', 'Plane', 'Affine2', 'Matrix3', 'Matrix4', 'Quaternion', 'WindowedMean', 'CumulativeDistribution', 'FloatCounter', 'MathUtils', 'RandomXS128',
                  'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3', 'Vector2', 'Vector3', 'Vector4', 'Rectangle'),
         'scenes.scene2d': scene_cases.CLASSES,
+        'scenes.scene2d.ui': ('Value', 'Value.Fixed'),
         'scenes.scene2d.actions': (*action_cases.CLASSES, 'Actions'),
         'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
         'utils': ('Scaling', 'ArrayMap', 'ArrayMap.Entries', 'ArrayMap.Values', 'PooledLinkedList', 'OrderedSet', 'OrderedMap', 'OrderedSet.OrderedSetIterator', 'OrderedMap.OrderedMapKeys',
@@ -516,7 +527,8 @@ def client_sources(directory, probes):
     # Keep the reference's main method below the JVM bytecode limit.
     batches = range(0, len(probes), 200)
     with upstream.open('w') as java:
-        java.write(imports + array_map_cases.java_import(Path(directory)) + interpolation_cases.java_imports() + contracts_cases.java_imports()
+        java.write(imports + array_map_cases.java_import(Path(directory)) + layout_cases.java_import(Path(directory))
+                   + interpolation_cases.java_imports() + contracts_cases.java_imports()
                    + records_cases.java_imports() + 'class Reference {\n')
         java.writelines(client_helpers('java'))
         java.write('public static void main(String[] args) {\n')
@@ -538,7 +550,7 @@ def client_sources(directory, probes):
                       + f'import {{ArrayMap, Keys as ArrayMapKeys, Entries, Values, PooledLinkedList, OrderedSet, OrderedSetIterator, OrderedMap, OrderedMapKeys, OrderedMapValues, OrderedMapEntries, ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
-                      + f'import {{ Actor, Group, Event, InputEvent, Type, {", ".join(action_cases.CLASSES)}, Actions }} from "{ROOT}/modules/gdx/scene.c";\n'
+                      + f'import {{ Actor, Group, Event, InputEvent, Type, Value, Fixed, Cell as LayoutCell, {", ".join(action_cases.CLASSES)}, Actions }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + ''.join(client_helpers('typescript'))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client
@@ -622,7 +634,7 @@ def main():
     with TemporaryDirectory() as tmp:
         frontend = frontend_checks(Path(tmp), args.targets, args.lua_reference)
         upstream, client = client_sources(tmp, probes)
-        expected = lines(*jvm_command(jar, upstream, native=True))
+        expected = lines(*jvm_command(jar, upstream, native=True, headless=True))
         ts_image = client_image(Path(tmp), client)
         java_image = client_image(Path(tmp), upstream)
         actual = lines(ROOT / 'ziran', 'run', ts_image)
@@ -643,7 +655,8 @@ def main():
         if item['status'] != 'failing':
             item['status'] = 'passing' if passed else 'failing'
     counts = Counter(entry['status'] for entry in api.values())
-    report = dict(version=VERSION, sha256=SHA, natives_sha256=NATIVES_SHA, scope='gdx core', packages=packages,
+    report = dict(version=VERSION, sha256=SHA, natives_sha256=NATIVES_SHA, headless_sha256=HEADLESS_SHA,
+                  scope='gdx core', packages=packages,
                   totals=counts, replay=game, frontend=frontend, declarations=list(api.values()), rendering='unmeasured', platforms='unmeasured')
     if capture is not None:
         current = capture_inputs('libgdx')

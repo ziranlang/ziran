@@ -132,6 +132,35 @@ Each run verifies the pinned r180 inventory, builds one ZX probe from the covera
 
 The `providers` reference starts a new private offline Chromium process for each sample. This includes browser startup, software rendering and shutdown. The `shaderSources` fixture checks the complete shader strings. Its timings include serialization and writing the entire source collection. Neither fixture measures sustained rendering speed.
 
+### Three.js timings
+
+The 16 fixtures cover the same 2,816 distinct names as the [measured report](../../../site/coverage/three.html).
+Each name occurs in one fixture. Times are medians of nine runs in milliseconds.
+The `providers` reference includes Chromium. All other references use Node.
+
+| Fixture | Names | Node or Chromium (ms) | ZX (ms) | Native (ms) |
+|---|---:|---:|---:|---:|
+| [base](three-base.json) | 219 | 52.156 | 24.141 | 32.855 |
+| [buffers](three-buffers.json) | 175 | 54.636 | 27.403 | 33.519 |
+| [sceneItems](three-sceneItems.json) | 141 | 61.766 | 33.881 | 40.379 |
+| [shaderSources](three-shaderSources.json) | 185 | 50.282 | 21.516 | 30.396 |
+| [maths](three-maths.json) | 337 | 52.858 | 29.849 | 36.387 |
+| [curves](three-curves.json) | 172 | 54.272 | 41.788 | 45.660 |
+| [materials](three-materials.json) | 461 | 69.235 | 46.968 | 48.894 |
+| [textures](three-textures.json) | 178 | 68.907 | 33.700 | 39.875 |
+| [spatial](three-spatial.json) | 209 | 60.180 | 48.112 | 46.535 |
+| [views](three-views.json) | 109 | 52.747 | 30.675 | 35.442 |
+| [motion](three-motion.json) | 157 | 76.325 | 32.430 | 39.412 |
+| [loaders](three-loaders.json) | 84 | 51.953 | 21.420 | 28.623 |
+| [solids](three-solids.json) | 74 | 58.911 | 73.127 | 65.725 |
+| [nodes](three-nodes.json) | 214 | 61.381 | 62.368 | 56.111 |
+| [audio](three-audio.json) | 80 | 51.549 | 17.029 | 29.067 |
+| [providers](three-providers.json) | 21 | 610.440 | 431.842 | 367.392 |
+
+ZX took longer than the reference on `solids` and `nodes`. The native executable
+also took longer on `solids`. The programs differ in their amount of work and the
+engines differ in startup costs. These measurements do not estimate frame rates.
+
 ## Tkinter widget behavior
 
 Run the pinned CPython 3.13.5 reference and the current ZX interpreter from the SDK root. The fixture uses a new Xvfb display and an isolated home directory for each process.

@@ -1,5 +1,7 @@
 # Reproducing the benchmark page
 
+See also the [jq filter benchmark](jq/README.md) for standalone JSON workloads.
+
 The page reads [platform reports](../../site/assets/benchmark-platforms.json)
 and [runtime and application pairs](../../site/assets/benchmark-pairs.json).
 Use those indexes to select baselines. The older unqualified LÖVE JSON, Python,

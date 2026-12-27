@@ -10,10 +10,16 @@ tests/benchmarks/love/run --platform android --serial "$ANDROID_SERIAL" --output
 tests/benchmarks/love/run --platform windows --wine --output /tmp/love-benchmarks-windows-wine.json
 ```
 
-For native Windows, run the driver directly in a dedicated Windows test session.
+For native Windows, use Python 3.11+ in a dedicated Windows test session. Set `ZIRAN_WINDOWS_CC` and `ZIRAN_WINDOWS_PKG_CONFIG` to the actual executables so the input check can hash them alongside `build/ziran-compile.exe`. Use a fresh output directory outside the checkout. Discard the comparison if any command fails or any input changes.
 
 ```powershell
-python tests/benchmarks/love/run.py --platform windows --output love-benchmarks-windows.json
+$out = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))
+python -B tests/benchmarks/page_inputs.py love --target windows --output "$out/before.json"
+if ($LASTEXITCODE) { throw 'Cannot verify Windows inputs' }
+python -B tests/benchmarks/love/run.py --platform windows --output "$out/love-benchmarks-windows.json"
+if ($LASTEXITCODE) { throw 'Windows benchmark failed' }
+python -B tests/benchmarks/page_inputs.py love --target windows --before "$out/before.json" --output "$out/after.json"
+if ($LASTEXITCODE) { throw 'Windows input verification failed' }
 ```
 
 ## Runtimes and prerequisites

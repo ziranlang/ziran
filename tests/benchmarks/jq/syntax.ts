@@ -329,6 +329,18 @@ function primary(c: Cursor): Expr {
   if (t === "{") {
     return object(c);
   }
+  if (t === "label" || t === "break") {
+    const name = peek(c);
+    if (!name.startsWith("$")) {
+      unsupported();
+    }
+    c.i++;
+    if (t === "break") {
+      return node("break", [], name);
+    }
+    need(c, "|");
+    return node("label", [parse(c, 1)], name);
+  }
   if (t === "reduce" || t === "foreach") {
     const seq = parse(c, 4);
     need(c, "as");

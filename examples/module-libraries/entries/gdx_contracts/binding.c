@@ -37,9 +37,15 @@ static void zx_module_init(void) {
   Value v_Keys = zx_import("ziran/gdx/contracts", "Keys");
   zx_set(api, "Keys", v_Keys);
   zxv_export("Keys", v_Keys);
+  Value v_MapGroupLayer = zx_import("ziran/gdx/contracts", "MapGroupLayer");
+  zx_set(api, "MapGroupLayer", v_MapGroupLayer);
+  zxv_export("MapGroupLayer", v_MapGroupLayer);
   Value v_MapLayer = zx_import("ziran/gdx/contracts", "MapLayer");
   zx_set(api, "MapLayer", v_MapLayer);
   zxv_export("MapLayer", v_MapLayer);
+  Value v_MapObject = zx_import("ziran/gdx/contracts", "MapObject");
+  zx_set(api, "MapObject", v_MapObject);
+  zxv_export("MapObject", v_MapObject);
   Value v_OutputType = zx_import("ziran/gdx/contracts", "OutputType");
   zx_set(api, "OutputType", v_OutputType);
   zxv_export("OutputType", v_OutputType);

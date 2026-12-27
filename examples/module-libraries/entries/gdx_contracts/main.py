@@ -31,8 +31,27 @@ assert region.isFlipY() == False, "region.isFlipY()"
 tile = m.StaticTiledMapTile(region)
 tile.setId(17)
 tile.setOffsetY(4)
+props = tile.getProperties()
+props.put("name", "ground")
+assert props.containsKey("name") == True, "props.containsKey(\"name\")"
+assert props.get("name") == "ground", "props.get(\"name\")"
+mapItem = m.MapObject()
+mapItem.setName("tree")
+mapItems = tile.getObjects()
+mapItems.add(mapItem)
+assert mapItems.getIndex("tree") == 0, "mapItems.getIndex(\"tree\")"
+assert mapItems.getCount() == 1, "mapItems.getCount()"
+group = m.MapGroupLayer()
+groupLayers = group.getLayers()
+groupLayers.add(tiles)
+assert groupLayers.size() == 1, "groupLayers.size()"
+assert (groupLayers.get(0) == tiles) == True, "equal(groupLayers.get(0), tiles)"
 tile.setBlendMode(m.BlendMode.NONE)
 duplicate = m.StaticTiledMapTile(tile)
+props.clear()
+assert duplicate.getProperties().get("name") == "ground", "duplicate.getProperties().get(\"name\")"
+mapItems.add(m.MapObject())
+assert duplicate.getObjects().getCount() == 2, "duplicate.getObjects().getCount()"
 assert duplicate.getId() == 17, "duplicate.getId()"
 assert duplicate.getOffsetY() == 0, "duplicate.getOffsetY()"
 assert duplicate.getBlendMode().name() == "ALPHA", "duplicate.getBlendMode().name()"

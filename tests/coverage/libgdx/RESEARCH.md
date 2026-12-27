@@ -548,3 +548,15 @@ write the coordinate before dereferencing the texture for the pixel extent,
 so that write remains observable on an untextured region even if the setter
 throws. Test this with the upstream empty constructor. No host GL context or
 substitute texture is needed to compare those operations.
+
+### Map metadata and object collections
+
+The 1.14.2 Apache-2.0 sources `MapProperties.java`, `MapObject.java`,
+`MapObjects.java`, `MapLayers.java` and `MapGroupLayer.java` delegate storage
+to ObjectMap and Array. Use `collections.c` for their iterators, identity
+search, indexed removal and map equality. Name queries scan the live entries
+in order and may encounter duplicates. A MapObject retains the supplied color,
+whereas a layer copies it. Tile copies duplicate existing properties shallowly
+and share an existing object collection, but preserve lazy allocation when a
+collection has never been requested. Group invalidation visits children.
+Recomputing a child's offsets must not invalidate its siblings.

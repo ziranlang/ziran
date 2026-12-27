@@ -12,7 +12,9 @@ def inventory():
 
 
 MAP_CLASSES = ('com.badlogic.gdx.maps.MapLayer', 'com.badlogic.gdx.maps.tiled.TiledMapTileLayer',
-               'com.badlogic.gdx.graphics.g2d.TextureRegion', 'com.badlogic.gdx.maps.tiled.tiles.StaticTiledMapTile')
+               'com.badlogic.gdx.graphics.g2d.TextureRegion', 'com.badlogic.gdx.maps.tiled.tiles.StaticTiledMapTile',
+               'com.badlogic.gdx.maps.MapProperties', 'com.badlogic.gdx.maps.MapObject',
+               'com.badlogic.gdx.maps.MapObjects', 'com.badlogic.gdx.maps.MapLayers', 'com.badlogic.gdx.maps.MapGroupLayer')
 
 
 def map_cases():
@@ -90,7 +92,7 @@ def map_cases():
 
 
 def tile_cases():
-    _, tiled, region, tile = MAP_CLASSES
+    _, tiled, region, tile = MAP_CLASSES[:4]
     cell = tiled+'$Cell'
     base = 'var r = new TextureRegion(); '
     yield region, '<init>()', base+'return r.getTexture() == null ? 1 : 0;'
@@ -139,7 +141,99 @@ def tile_cases():
     yield cell, 'getTile()', mounted+'a.setTile(t); t.setId(94); var linked = a.getTile(); if (linked == null) return -1; return linked.getId();'
 
 
+def metadata_cases():
+    layer, _, _, tile, props, obj, objects, layers, group = MAP_CLASSES
+    base = 'var p = new MapProperties(); '
+    stored = base+'var a = new MapObject(); p.put("item", a); '
+    yield props, '<init>()', base+'return p.containsKey("item") ? 1 : 0;'
+    yield props, 'get(java.lang.String)', base+'return p.get("item") == null ? 1 : 0;'
+    yield props, 'get(java.lang.String)', stored+'return p.get("item") == a ? 1 : 0;'
+    typed = 'get(java.lang.String,java.lang.Class)'
+    defaulted = 'get(java.lang.String,java.lang.Object,java.lang.Class)'
+    yield props, typed, stored+'return p.get("item", MapObject.class) == a ? 1 : 0;'
+    yield props, typed, stored+'return p.get("missing", MapObject.class) == null ? 1 : 0;'
+    for setup in ['', 'p.put("item", null); ', 'p.clear(); ']:
+        yield props, defaulted, stored+setup+'var other = new MapObject(); return p.get("item", other, MapObject.class) == other ? 1 : 0;'
+    yield props, 'put(java.lang.String,java.lang.Object)', stored+'p.put("item", p); return p.get("item") == p ? 1 : 0;'
+    yield props, 'put(java.lang.String,java.lang.Object)', stored+'p.put("item", null); return p.get("item") == null ? 1 : 0;'
+    yield props, 'containsKey(java.lang.String)', stored+'p.put("empty", null); return p.containsKey("empty") ? 1 : 0;'
+    yield props, 'containsKey(java.lang.String)', stored+'return p.containsKey("Item") ? 1 : 0;'
+    yield props, 'remove(java.lang.String)', stored+'p.remove("item"); return p.containsKey("item") ? 1 : 0;'
+    yield props, 'clear()', stored+'p.put("second", null); p.clear(); return p.getKeys().hasNext() ? 1 : 0;'
+    yield props, 'getKeys()', stored+'var it = p.getKeys(); var key = it.next(); return p.get(key) == a && !it.hasNext() ? 1 : 0;'
+    yield props, 'getValues()', stored+'var it = p.getValues(); return it.next() == a && !it.hasNext() ? 1 : 0;'
+    merged = stored+'var q = new MapProperties(); q.put("old", "v"); q.putAll(p); p.clear(); '
+    for expr in ['q.get("item") == a', 'q.containsKey("old")', 'q.containsKey("item")']:
+        yield props, 'putAll('+props+')', merged+'return '+expr+' ? 1 : 0;'
+    compare = base+'var q = new MapProperties(); p.put("a", "value"); q.put("a", "value"); '
+    for change in ['', 'q.put("a", null); ', 'q.put("b", "value"); ', 'p.clear(); q.clear(); ']:
+        yield props, 'equals(java.lang.Object)', compare+change+'return p.equals(q) ? 1 : 0;'
+    yield props, 'equals(java.lang.Object)', base+'return p.equals(null) ? 1 : 0;'
+    for setup in ['', 'p.put("key", "value"); ', 'p.put("key", null); ', 'p.put("é", "abc"); p.put("other", "data"); ']:
+        yield props, 'hashCode()', base+setup+'return p.hashCode();'
+    for setup in ['', 'p.put("a", "value"); ', 'p.put("é", null); ']:
+        yield props, 'toString()', base+setup+'return p.toString();'
+    item = 'var a = new MapObject(); '
+    yield obj, '<init>()', item+'return a.getOpacity();'
+    yield obj, 'getName()', item+'return "".equals(a.getName()) ? 1 : 0;'
+    yield obj, 'setName(java.lang.String)', item+'a.setName("layer"); return "layer".equals(a.getName()) ? 1 : 0;'
+    yield obj, 'getOpacity()', item+'a.setOpacity(-1.75f); return a.getOpacity();'
+    yield obj, 'setOpacity(float)', item+'a.setOpacity(1.23456789f); return a.getOpacity();'
+    yield obj, 'isVisible()', item+'return a.isVisible() ? 1 : 0;'
+    yield obj, 'setVisible(boolean)', item+'a.setVisible(false); return a.isVisible() ? 1 : 0;'
+    yield obj, 'getColor()', item+'var c = a.getColor(); if (c == null) return -1; return c.a;'
+    yield obj, 'getColor()', item+'var b = new MapObject(); return a.getColor() == b.getColor() ? 1 : 0;'
+    yield obj, 'setColor(com.badlogic.gdx.graphics.Color)', item+'var b = new MapObject(); b.setColor(a.getColor()); return b.getColor() == a.getColor() ? 1 : 0;'
+    yield obj, 'setColor(com.badlogic.gdx.graphics.Color)', item+'a.setColor(null); return a.getColor() == null ? 1 : 0;'
+    for owner, create in [(obj,'new MapObject()'), (layer,'new MapLayer()'), (tile,'new StaticTiledMapTile(new TextureRegion())')]:
+        setup = f'var a = {create}; var b = {create}; '
+        yield owner, 'getProperties()', setup+'a.getProperties().put("id", a); return a.getProperties().get("id") == a ? 1 : 0;'
+        yield owner, 'getProperties()', setup+'a.getProperties().put("id", a); return b.getProperties().containsKey("id") ? 1 : 0;'
+        if owner != obj:
+            yield owner, 'getObjects()', setup+'a.getObjects().add(new MapObject()); return a.getObjects().getCount() * 10 + b.getObjects().getCount();'
+    original = 'var a = new StaticTiledMapTile(new TextureRegion()); '
+    copied = 'var b = new StaticTiledMapTile(a); '
+    ctor = '<init>('+tile+')'
+    yield tile, ctor, original+copied+'return a.getObjects() == b.getObjects() ? 1 : 0;'
+    yield tile, ctor, original+'a.getObjects(); '+copied+'return a.getObjects() == b.getObjects() ? 1 : 0;'
+    yield tile, ctor, original+'a.getObjects().add(new MapObject()); '+copied+'a.getObjects().add(new MapObject()); return b.getObjects().getCount();'
+    yield tile, ctor, original+'var item = new MapObject(); a.getProperties().put("id", item); '+copied+'a.getProperties().clear(); return b.getProperties().get("id") == item ? 1 : 0;'
+    for collection, element in [(objects,obj), (layers,layer)]:
+        start = 'var list = new '+collection.rsplit('.',1)[1]+'(); '
+        new = 'new '+element.rsplit('.',1)[1]+'()'
+        pair = start+f'var a = {new}; var b = {new}; a.setName("key"); b.setName("key"); list.add(a); list.add(b); '
+        yield collection, '<init>()', start+'return list.getCount();'
+        yield collection, 'getCount()', pair+'return list.getCount();'
+        if collection == layers:
+            yield collection, 'size()', pair+'list.add(a); return list.size();'
+        yield collection, 'add('+element+')', pair+'list.add(a); return list.get(2) == a ? 1 : 0;'
+        yield collection, 'get(int)', pair+'return list.get(1) == b ? 1 : 0;'
+        for bad in [-1,2]:
+            yield collection, 'get(int)', pair+f'try {{ list.get({bad}); return -1; }} catch (Exception e) {{ return list.getCount(); }}'
+        yield collection, 'get(java.lang.String)', pair+'return list.get("key") == a ? 1 : 0;'
+        yield collection, 'get(java.lang.String)', pair+'a.setName(null); return list.get("key") == b ? 1 : 0;'
+        yield collection, 'get(java.lang.String)', pair+'return list.get("absent") == null ? 1 : 0;'
+        yield collection, 'getIndex(java.lang.String)', pair+'a.setName("other"); return list.getIndex("key");'
+        yield collection, 'getIndex(java.lang.String)', pair+'return list.getIndex("absent");'
+        yield collection, 'getIndex('+element+')', pair+'return list.getIndex(b);'
+        yield collection, 'getIndex('+element+')', pair+'return list.getIndex('+new+');'
+        yield collection, 'remove(int)', pair+'list.remove(0); return list.get(0) == b ? list.getCount() : -1;'
+        yield collection, 'remove('+element+')', pair+'list.remove(b); return list.get(0) == a ? list.getCount() : -1;'
+        yield collection, 'remove('+element+')', pair+'list.remove('+new+'); return list.getCount();'
+        yield collection, 'iterator()', pair+'var it = list.iterator(); return it.next() == a && it.next() == b && !it.hasNext() ? 1 : 0;'
+        yield collection, 'iterator()', pair+'var it = list.iterator(); it.next(); it.remove(); return list.get(0) == b ? list.getCount() : -1;'
+    parent = 'var g = new MapGroupLayer(); var a = new MapLayer(); g.getLayers().add(a); '
+    yield group, '<init>()', 'return new MapGroupLayer().getLayers().getCount();'
+    yield group, 'getLayers()', parent+'return g.getLayers().get(0) == a ? 1 : 0;'
+    yield group, 'getLayers()', parent+'return a.getParent() == null ? 1 : 0;'
+    tree = parent+'var top = new MapLayer(); g.setParent(top); a.setParent(g); a.setOffsetX(5); a.getRenderOffsetX(); top.setOffsetX(12); '
+    yield group, 'invalidateRenderOffset()', tree+'g.invalidateRenderOffset(); return a.getRenderOffsetX();'
+    yield group, 'invalidateRenderOffset()', tree+'g.setOffsetX(2); return a.getRenderOffsetX();'
+    yield group, 'getLayers()', tree+'var other = new MapLayer(); other.setParent(g); g.getLayers().add(other); other.getRenderOffsetX(); return a.getRenderOffsetX();'
+
+
 def fixtures():
+    yield from metadata_cases()
     yield from tile_cases()
     yield from map_cases()
     for owner, names in inventory()['enums'].items():
@@ -263,16 +357,19 @@ def cases():
 def helpers(language):
     import re
     output = []
-    for index, (_, _, body) in enumerate(fixtures()):
+    for index, (_, sig, body) in enumerate(fixtures()):
         if language == 'java':
-            output.append(f'static double contractCase{index}() {{ {body} }}')
+            result = 'String' if sig == 'toString()' else 'double'
+            output.append(f'static {result} contractCase{index}() {{ {body} }}')
         else:
             body = re.sub(r'(?<=\d)f\b', '', body)
             body = re.sub(r'("[^"]*")\.equals\(a.getName\(\)\)', r'\1 === a.getName()', body)
+            body = body.replace('MapObject.class', 'MapObject')
             body = body.replace('Vector3[] empty = new Vector3[1]', 'const empty: any = [null]')
             body = re.sub(r'\b[A-Z]\w*\[\] (\w+) =', r'const \1 =', body)
             body = body.replace('var ', 'const ').replace('catch (Exception e)', 'catch (e)').replace('(null)', '(null as any)')
-            output.append(f'function contractCase{index}(): number {{ {body} }}')
+            result = 'string' if sig == 'toString()' else 'number'
+            output.append(f'function contractCase{index}(): {result} {{ {body} }}')
     return '\n'.join(output) + '\n'
 
 

@@ -95,10 +95,55 @@ int main(void) {
   Value tile = zx_call(zx_import("ziran/gdx/contracts", "StaticTiledMapTile"), region);
   zx_method(tile, "setId", 17);
   zx_method(tile, "setOffsetY", 4);
+  Value props = zx_method(tile, "getProperties");
+  zx_method(props, "put", "name", "ground");
+  if (!zx_equal(zx_method(props, "containsKey", "name"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(props, "get", "name"), "ground")) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value mapItem = zx_call(zx_import("ziran/gdx/contracts", "MapObject"));
+  zx_method(mapItem, "setName", "tree");
+  Value mapItems = zx_method(tile, "getObjects");
+  zx_method(mapItems, "add", mapItem);
+  if (!zx_equal(zx_method(mapItems, "getIndex", "tree"), 0)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(mapItems, "getCount"), 1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value group = zx_call(zx_import("ziran/gdx/contracts", "MapGroupLayer"));
+  Value groupLayers = zx_method(group, "getLayers");
+  zx_method(groupLayers, "add", tiles);
+  if (!zx_equal(zx_method(groupLayers, "size"), 1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(zx_method(groupLayers, "get", 0), tiles)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   zx_method(tile, "setBlendMode",
             zx_get(zx_import("ziran/gdx/contracts", "BlendMode"), "NONE"));
   Value duplicate =
       zx_call(zx_import("ziran/gdx/contracts", "StaticTiledMapTile"), tile);
+  zx_method(props, "clear");
+  if (!zx_equal(zx_method(zx_method(duplicate, "getProperties"), "get", "name"),
+                "ground")) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(mapItems, "add", zx_call(zx_import("ziran/gdx/contracts", "MapObject")));
+  if (!zx_equal(zx_method(zx_method(duplicate, "getObjects"), "getCount"), 2)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_method(duplicate, "getId"), 17)) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;

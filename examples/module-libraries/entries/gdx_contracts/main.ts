@@ -70,8 +70,43 @@ export function main() {
   const tile: any = new m.StaticTiledMapTile(region);
   (tile as any).setId(17);
   (tile as any).setOffsetY(4);
+  const props: any = (tile as any).getProperties();
+  (props as any).put("name", "ground");
+  if (!((props as any).containsKey("name") == true)) {
+    throw new Error('props.containsKey("name")');
+  }
+  if (!((props as any).get("name") == "ground")) {
+    throw new Error('props.get("name")');
+  }
+  const mapItem: any = new m.MapObject();
+  (mapItem as any).setName("tree");
+  const mapItems: any = (tile as any).getObjects();
+  (mapItems as any).add(mapItem);
+  if (!((mapItems as any).getIndex("tree") == 0)) {
+    throw new Error('mapItems.getIndex("tree")');
+  }
+  if (!((mapItems as any).getCount() == 1)) {
+    throw new Error("mapItems.getCount()");
+  }
+  const group: any = new m.MapGroupLayer();
+  const groupLayers: any = (group as any).getLayers();
+  (groupLayers as any).add(tiles);
+  if (!((groupLayers as any).size() == 1)) {
+    throw new Error("groupLayers.size()");
+  }
+  if (!(((groupLayers as any).get(0) == tiles) == true)) {
+    throw new Error("equal(groupLayers.get(0), tiles)");
+  }
   (tile as any).setBlendMode((m.BlendMode as any).NONE);
   const duplicate: any = new m.StaticTiledMapTile(tile);
+  (props as any).clear();
+  if (!(((duplicate as any).getProperties() as any).get("name") == "ground")) {
+    throw new Error('duplicate.getProperties().get("name")');
+  }
+  (mapItems as any).add(new m.MapObject());
+  if (!(((duplicate as any).getObjects() as any).getCount() == 2)) {
+    throw new Error("duplicate.getObjects().getCount()");
+  }
   if (!((duplicate as any).getId() == 17)) {
     throw new Error("duplicate.getId()");
   }

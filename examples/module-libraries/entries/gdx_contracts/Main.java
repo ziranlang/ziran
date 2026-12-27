@@ -66,8 +66,46 @@ public class Main {
         var tile = Library.StaticTiledMapTile(region);
         tile.setId(17);
         tile.setOffsetY(4);
+        var props = tile.getProperties();
+        props.put("name", "ground");
+        if (!(Values.equal(props.containsKey("name"), true))) {
+            throw new RuntimeException("props.containsKey(\"name\")");
+        };
+        if (!(Values.equal(props.get("name"), "ground"))) {
+            throw new RuntimeException("props.get(\"name\")");
+        };
+        var mapItem = Library.MapObject();
+        mapItem.setName("tree");
+        var mapItems = tile.getObjects();
+        mapItems.add(mapItem);
+        if (!(Values.equal(mapItems.getIndex("tree"), 0))) {
+            throw new RuntimeException("mapItems.getIndex(\"tree\")");
+        };
+        if (!(Values.equal(mapItems.getCount(), 1))) {
+            throw new RuntimeException("mapItems.getCount()");
+        };
+        var group = Library.MapGroupLayer();
+        var groupLayers = group.getLayers();
+        groupLayers.add(tiles);
+        if (!(Values.equal(groupLayers.size(), 1))) {
+            throw new RuntimeException("groupLayers.size()");
+        };
+        if (!(Values.equal(Values.equal(groupLayers.get(0), tiles), true))) {
+            throw new RuntimeException(("equal(groupLayers.get(0), tile"
+                + "s)"));
+        };
         tile.setBlendMode(Library.BlendMode.NONE);
         var duplicate = Library.StaticTiledMapTile(tile);
+        props.clear();
+        if (!(Values.equal(duplicate.getProperties().get("name"), "ground"))) {
+            throw new RuntimeException(("duplicate.getProperties().get("
+                + "\"name\")"));
+        };
+        mapItems.add(Library.MapObject());
+        if (!(Values.equal(duplicate.getObjects().getCount(), 2))) {
+            throw new RuntimeException(("duplicate.getObjects().getCoun"
+                + "t()"));
+        };
         if (!(Values.equal(duplicate.getId(), 17))) {
             throw new RuntimeException("duplicate.getId()");
         };

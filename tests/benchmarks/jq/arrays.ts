@@ -1,3 +1,4 @@
+import { decimal, decimalOrder, numeric } from "./numbers";
 // jq orders strings by Unicode scalar value, including supplementary characters.
 function compareText(a: string, b: string): number {
   let i = 0;
@@ -35,6 +36,16 @@ export function compare(a: any, b: any): number {
   if (a === b) {
     return 0;
   }
+  if (decimal(a) && decimal(b)) {
+    const left = numeric(a);
+    const right = numeric(b);
+    if (left !== right) {
+      return left < right ? -1 : 1;
+    }
+    return decimalOrder(a.source, b.source);
+  }
+  a = numeric(a);
+  b = numeric(b);
   const order = rank(a) - rank(b);
   if (order) {
     return order;

@@ -1,33 +1,86 @@
+import { decimal, numberToken, serialize } from "./numbers";
+import { compile, Expr } from "./syntax";
+import { addValues, emit } from "./streams";
 import { read } from "ziran/json/reader";
-import { arrayFilter } from "./arrays";
+
 import { argv, readText } from "ziran/process/process";
 
-// Benchmark grammar: simple field paths, map(path), map(select(path)), array reductions and numeric add.
-function pathKeys(path: string): string[] {
-  if (path === ".") {
-    return [];
-  }
-  if (!path.startsWith(".")) {
-    throw new Error("expected a path");
-  }
-  const keys = path.slice(1).split(".");
-  for (const key of keys) {
-    if (!key.length) {
-      throw new Error("empty key");
+// Only lower paths, nested maps and terminal reductions to the in-place loop.
+// A general expression can revisit the input, so its streams stay immutable.
+type Stage = {
+  keys: string[];
+  projection: string[];
+  depth: number;
+  select: boolean;
+  operation: string;
+};
+
+function lower(program: Expr, fuse: boolean): Stage[] {
+  const stages: Stage[] = [];
+  const pending = [program];
+  while (pending.length) {
+    let e = pending.pop()!;
+    if (e.op === "|") {
+      pending.push(e.args[1], e.args[0]);
+      continue;
     }
-    for (let i = 0; i < key.length; i++) {
-      const c = key.charCodeAt(i);
-      if (!(
-        c === 95 ||
-        (c >= 97 && c <= 122) ||
-        (c >= 65 && c <= 90) ||
-        (i > 0 && c >= 48 && c <= 57)
-      )) {
-        throw new Error("invalid key");
+    const last = stages[stages.length - 1];
+    if (
+      e.op === "call" &&
+      !e.args.length &&
+      ["length", "add", "any", "all"].includes(e.value)
+    ) {
+      if (!last || pending.length) {
+        return [];
       }
+      if (fuse && last.depth === 0) {
+        last.operation = e.value;
+      } else {
+        stages.push({
+          keys: [],
+          projection: [],
+          depth: 0,
+          select: false,
+          operation: e.value
+        });
+      }
+      continue;
+    }
+    let depth = -1;
+    while (e.op === "call" && e.value === "map" && e.args.length === 1) {
+      depth++;
+      e = e.args[0];
+    }
+    if (depth < 0) {
+      return [];
+    }
+    const select = e.op === "call" && e.value === "select" && e.args.length === 1;
+    if (select) {
+      e = e.args[0];
+    }
+    const keys: string[] = [];
+    while (
+      e.op === "index" &&
+      e.args[1].op === "literal" &&
+      typeof e.args[1].value === "string"
+    ) {
+      keys.push(e.args[1].value);
+      e = e.args[0];
+    }
+    if (e.op !== "id") {
+      return [];
+    }
+    keys.reverse();
+    if (fuse && last && !depth && !last.depth && !select) {
+      const target = last.select ? last.projection : last.keys;
+      for (const key of keys) {
+        target.push(key);
+      }
+    } else {
+      stages.push({ keys, projection: [], depth, select, operation: "map" });
     }
   }
-  return keys;
+  return stages;
 }
 
 function project(value: any, keys: string[]): any {
@@ -35,7 +88,7 @@ function project(value: any, keys: string[]): any {
     if (value === null) {
       return null;
     }
-    if (typeof value !== "object" || Array.isArray(value)) {
+    if (typeof value !== "object" || Array.isArray(value) || decimal(value)) {
       throw new Error("expected object");
     }
     value = Object.hasOwn(value, key) ? value[key] : null;
@@ -43,59 +96,17 @@ function project(value: any, keys: string[]): any {
   return value;
 }
 
-function evaluate(input: any, filter: string, fuse: boolean): any {
-  const stages = filter.split("|").map((s) => s.trim());
-  let value = input;
-  for (let i = 0; i < stages.length; i++) {
-    const stage = stages[i];
-    if (stage.startsWith(".")) {
-      value = project(value, pathKeys(stage));
-      continue;
-    }
-    const mapping = stage.startsWith("map(") && stage.endsWith(")");
-    if (!mapping && stage !== "add" && stage !== "any" && stage !== "all") {
-      value = arrayFilter(stage, value);
-      continue;
-    }
-    if (!Array.isArray(value)) {
-      throw new Error("expected array");
-    }
-    let body = mapping ? stage.slice(4, -1).trim() : ".";
-    let depth = 0;
-    while (body.startsWith("map(") && body.endsWith(")")) {
-      depth++;
-      body = body.slice(4, -1).trim();
-    }
-    const select = body.startsWith("select(") && body.endsWith(")");
-    const keys = pathKeys(select ? body.slice(7, -1).trim() : body);
-    let projection: string[] = [];
-    // Consecutive projections compose into one path, including after select.
-    if (fuse && mapping && !depth) {
-      const target = select ? projection : keys;
-      while (i + 1 < stages.length) {
-        const following = stages[i + 1];
-        if (!following.startsWith("map(") || !following.endsWith(")")) {
-          break;
-        }
-        const path = following.slice(4, -1).trim();
-        if (!path.startsWith(".")) {
-          break;
-        }
-        for (const key of pathKeys(path)) {
-          target.push(key);
-        }
-        i++;
-      }
-    }
-    let operation = stage;
-    if (fuse && mapping && !depth) {
-      const next = stages[i + 1];
-      if (next === "length" || next === "add" || next === "any" || next === "all") {
-        operation = next;
-        i++;
-      }
-    }
-    value = applyRows(value, depth, keys, select, projection, mapping, operation);
+function evaluate(input: any[], stages: Stage[]): any {
+  let value: any = input;
+  for (const stage of stages) {
+    value = applyRows(
+      value,
+      stage.depth,
+      stage.keys,
+      stage.select,
+      stage.projection,
+      stage.operation
+    );
   }
   return value;
 }
@@ -107,24 +118,31 @@ function applyRows(
   keys: string[],
   select: boolean,
   projection: string[],
-  mapping: boolean,
   operation: string
 ): any {
   if (depth) {
     for (let i = 0; i < value.length; i++) {
       const row = value[i];
+      if (
+        row !== null &&
+        typeof row === "object" &&
+        !Array.isArray(row) &&
+        !decimal(row)
+      ) {
+        value[i] = applyRows(
+          Object.values(row),
+          depth - 1,
+          keys,
+          select,
+          projection,
+          operation
+        );
+        continue;
+      }
       if (!Array.isArray(row)) {
         throw new Error("expected array");
       }
-      value[i] = applyRows(
-        row,
-        depth - 1,
-        keys,
-        select,
-        projection,
-        mapping,
-        operation
-      );
+      value[i] = applyRows(row, depth - 1, keys, select, projection, operation);
     }
     return value;
   }
@@ -136,6 +154,7 @@ function applyRows(
   const output = value;
   let count = 0;
   let sum = 0;
+  let mixed: any[] | null = null;
   let result = every;
   // Parsed JSON has no undefined values. Only prototype names need an own-key check.
   const key = keys[0];
@@ -153,12 +172,12 @@ function applyRows(
     const row = value[j];
     let item = row;
     if (simple && row !== null) {
-      if (typeof row !== "object" || Array.isArray(row)) {
+      if (typeof row !== "object" || Array.isArray(row) || decimal(row)) {
         throw new Error("expected object");
       }
       item = row[key] ?? null;
       if (pair && item !== null) {
-        if (typeof item !== "object" || Array.isArray(item)) {
+        if (typeof item !== "object" || Array.isArray(item) || decimal(item)) {
           throw new Error("expected object");
         }
         item = item[second] ?? null;
@@ -180,10 +199,14 @@ function applyRows(
       if (item === null) {
         continue;
       }
-      if (typeof item !== "number") {
-        throw new Error("expected number");
+      if (!mixed && typeof item === "number") {
+        sum += item;
+      } else {
+        if (!mixed) {
+          mixed = count ? [sum] : [];
+        }
+        mixed.push(item);
       }
-      sum += item;
       count++;
     } else if (counting) {
       count++;
@@ -191,17 +214,14 @@ function applyRows(
       const truth = item !== null && item !== false;
       if (truth !== every) {
         result = truth;
-        // A fused map must still validate paths on the remaining rows.
-        if (!mapping) {
-          break;
-        }
+        // Later rows may still contain invalid paths.
       }
     } else {
       output[count++] = item;
     }
   }
   if (adding) {
-    return count ? sum : null;
+    return mixed ? addValues(mixed) : count ? sum : null;
   }
   if (counting) {
     return count;
@@ -226,7 +246,9 @@ if (typeof text !== "string") {
 // reader's extension only when a custom spelling occurs.
 function parseDocument(source: string): any {
   try {
-    return JSON.parse(source);
+    if (!/\d{16}|\.\d*0\b|\d[eE][+-]?\d/.test(source)) {
+      return JSON.parse(source);
+    }
   } catch (error) {
     if (
       !source.includes("nan") &&
@@ -237,6 +259,7 @@ function parseDocument(source: string): any {
     }
   }
   const result = read(source, {
+    onNumber: numberToken,
     literals: ["nan", "NaN", "-nan", "-NaN", "Infinity", "-Infinity"],
     onLiteral: (token: string) =>
       token === "Infinity"
@@ -252,24 +275,36 @@ function parseDocument(source: string): any {
 }
 
 const source = text.charCodeAt(0) === 65279 ? text.slice(1) : text;
-const input = parseDocument(source);
 const filter = args[end - 2].trim();
-if (
-  filter === "." &&
-  typeof input === "number" &&
-  Number.isFinite(input) &&
-  !source.includes("Infinity")
-) {
-  // An untouched number retains its original decimal spelling in jq.
-  console.log(source.trim());
-} else if (filter === ".[]") {
-  if (input === null || typeof input !== "object") {
-    throw new Error("expected array");
+const program = compile(filter);
+const stages = lower(program, args[end - 3] === "fused");
+
+function processDocument(data: string): void {
+  const input = parseDocument(data);
+  if (
+    filter === "." &&
+    typeof input === "number" &&
+    Number.isFinite(input) &&
+    !data.includes("Infinity")
+  ) {
+    console.log(data.trim());
+    return;
   }
-  const items = Array.isArray(input) ? input : Object.values(input);
-  for (const item of items) {
-    console.log(JSON.stringify(item));
+  if (stages.length && Array.isArray(input)) {
+    console.log(serialize(evaluate(input, stages)));
+    return;
+  }
+  for (const item of emit(program, input, {})) {
+    console.log(serialize(item));
+  }
+}
+
+if (args[end - 4] === "--jsonl") {
+  for (const line of source.split("\n")) {
+    if (line.trim()) {
+      processDocument(line);
+    }
   }
 } else {
-  console.log(JSON.stringify(evaluate(input, filter, args[end - 3] === "fused")));
+  processDocument(source);
 }

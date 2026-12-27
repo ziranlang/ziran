@@ -69,6 +69,41 @@ public class Main {
         if (!(Values.equal(attribute.copy().offset, 0))) {
             throw new RuntimeException("attribute.copy().offset");
         };
+        var bounds = Library.Bounds(3, 4, 8, 16);
+        if (!(Values.equal(bounds.width, 8))) {
+            throw new RuntimeException("bounds.width");
+        };
+        bounds.set(-3, 2, 4, 12);
+        if (!(Values.equal(bounds.x, -3))) {
+            throw new RuntimeException("bounds.x");
+        };
+        if (!(Values.equal(bounds.height, 12))) {
+            throw new RuntimeException("bounds.height");
+        };
+        var settings = Library.ModelParameters();
+        if (!(Values.equal(settings.textureParameter.genMipMaps, false))) {
+            throw new RuntimeException(("settings.textureParameter.genM"
+                + "ipMaps"));
+        };
+        var atlas = Library.TextureAtlasParameter(true);
+        if (!(Values.equal(atlas.flip, true))) {
+            throw new RuntimeException("atlas.flip");
+        };
+        var emitter = Library.ParticleEmitter();
+        emitter.getXScale().setHigh(3, 7);
+        var clone = Library.ParticleEmitter(emitter);
+        emitter.scaleSize(2, 3);
+        if (!(Values.equal(emitter.getXScale().getHighMax(), 14))) {
+            throw new RuntimeException(("emitter.getXScale().getHighMax"
+                + "()"));
+        };
+        if (!(Values.equal(clone.getXScale().getHighMax(), 7))) {
+            throw new RuntimeException("clone.getXScale().getHighMax()");
+        };
+        emitter.allowCompletion();
+        if (!(Values.equal(emitter.isComplete(), true))) {
+            throw new RuntimeException("emitter.isComplete()");
+        };
         System.out.println(("PASS gdx/records -> modules/gd"
             + "x/records.c"));
     }

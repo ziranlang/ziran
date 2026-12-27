@@ -242,5 +242,36 @@ export function main() {
   if (!(row.hasChildren() == false)) {
     throw new Error("row.hasChildren()");
   }
+  const drag = m.DragListener();
+  const dragEvent = m.InputEvent();
+  dragEvent.setStageX(31);
+  if (!(drag.touchDown(dragEvent, 2, 3, 0, 0) == true)) {
+    throw new Error("drag.touchDown(dragEvent, 2, 3, 0, 0)");
+  }
+  drag.touchDragged(dragEvent, 17, 5, 0);
+  if (!(drag.isDragging() == true)) {
+    throw new Error("drag.isDragging()");
+  }
+  drag.touchDragged(dragEvent, 20, 9, 0);
+  if (!(drag.getDragDistance() == 5)) {
+    throw new Error("drag.getDragDistance()");
+  }
+  if (!(drag.getStageTouchDownX() == 31)) {
+    throw new Error("drag.getStageTouchDownX()");
+  }
+  drag.cancel();
+  if (!(drag.isDragging() == false)) {
+    throw new Error("drag.isDragging()");
+  }
+  if (!(first.addListener(drag) == true)) {
+    throw new Error("first.addListener(drag)");
+  }
+  if (!(first.addListener(drag) == false)) {
+    throw new Error("first.addListener(drag)");
+  }
+  first.clearListeners();
+  if (!(first.getListeners().size == 0)) {
+    throw new Error("first.getListeners().size");
+  }
   print("PASS gdx/scene -> modules/gdx/scene.c");
 }

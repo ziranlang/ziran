@@ -244,6 +244,38 @@ public class Main {
         if (!(Values.equal(row.hasChildren(), false))) {
             throw new RuntimeException("row.hasChildren()");
         };
+        var drag = Library.DragListener();
+        var dragEvent = Library.InputEvent();
+        dragEvent.setStageX(31);
+        if (!(Values.equal(drag.touchDown(dragEvent, 2, 3, 0, 0), true))) {
+            throw new RuntimeException(("drag.touchDown(dragEvent, 2, 3"
+                + ", 0, 0)"));
+        };
+        drag.touchDragged(dragEvent, 17, 5, 0);
+        if (!(Values.equal(drag.isDragging(), true))) {
+            throw new RuntimeException("drag.isDragging()");
+        };
+        drag.touchDragged(dragEvent, 20, 9, 0);
+        if (!(Values.equal(drag.getDragDistance(), 5))) {
+            throw new RuntimeException("drag.getDragDistance()");
+        };
+        if (!(Values.equal(drag.getStageTouchDownX(), 31))) {
+            throw new RuntimeException("drag.getStageTouchDownX()");
+        };
+        drag.cancel();
+        if (!(Values.equal(drag.isDragging(), false))) {
+            throw new RuntimeException("drag.isDragging()");
+        };
+        if (!(Values.equal(first.addListener(drag), true))) {
+            throw new RuntimeException("first.addListener(drag)");
+        };
+        if (!(Values.equal(first.addListener(drag), false))) {
+            throw new RuntimeException("first.addListener(drag)");
+        };
+        first.clearListeners();
+        if (!(Values.equal(first.getListeners().size, 0))) {
+            throw new RuntimeException("first.getListeners().size");
+        };
         System.out.println(("PASS gdx/scene -> modules/gdx/"
             + "scene.c"));
     }

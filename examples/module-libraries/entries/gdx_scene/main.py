@@ -127,4 +127,19 @@ assert column.getPrefHeight() == 16, "column.getPrefHeight()"
 assert first.getY() == 34, "first.getY()"
 assert second.getY() == 24, "second.getY()"
 assert row.hasChildren() == False, "row.hasChildren()"
+drag = m.DragListener()
+dragEvent = m.InputEvent()
+dragEvent.setStageX(31)
+assert drag.touchDown(dragEvent, 2, 3, 0, 0) == True, "drag.touchDown(dragEvent, 2, 3, 0, 0)"
+drag.touchDragged(dragEvent, 17, 5, 0)
+assert drag.isDragging() == True, "drag.isDragging()"
+drag.touchDragged(dragEvent, 20, 9, 0)
+assert drag.getDragDistance() == 5, "drag.getDragDistance()"
+assert drag.getStageTouchDownX() == 31, "drag.getStageTouchDownX()"
+drag.cancel()
+assert drag.isDragging() == False, "drag.isDragging()"
+assert first.addListener(drag) == True, "first.addListener(drag)"
+assert first.addListener(drag) == False, "first.addListener(drag)"
+first.clearListeners()
+assert first.getListeners().size == 0, "first.getListeners().size"
 print("PASS gdx/scene -> modules/gdx/scene.c")

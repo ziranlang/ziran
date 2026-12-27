@@ -68,5 +68,38 @@ export function main() {
   if (!(((attribute as any).copy() as any).offset == 0)) {
     throw new Error("attribute.copy().offset");
   }
+  const bounds: any = new m.Bounds(3, 4, 8, 16);
+  if (!((bounds as any).width == 8)) {
+    throw new Error("bounds.width");
+  }
+  (bounds as any).set(-3, 2, 4, 12);
+  if (!((bounds as any).x == -3)) {
+    throw new Error("bounds.x");
+  }
+  if (!((bounds as any).height == 12)) {
+    throw new Error("bounds.height");
+  }
+  const settings: any = new m.ModelParameters();
+  if (!(((settings as any).textureParameter as any).genMipMaps == false)) {
+    throw new Error("settings.textureParameter.genMipMaps");
+  }
+  const atlas: any = new m.TextureAtlasParameter(true);
+  if (!((atlas as any).flip == true)) {
+    throw new Error("atlas.flip");
+  }
+  const emitter: any = new m.ParticleEmitter();
+  ((emitter as any).getXScale() as any).setHigh(3, 7);
+  const clone: any = new m.ParticleEmitter(emitter);
+  (emitter as any).scaleSize(2, 3);
+  if (!(((emitter as any).getXScale() as any).getHighMax() == 14)) {
+    throw new Error("emitter.getXScale().getHighMax()");
+  }
+  if (!(((clone as any).getXScale() as any).getHighMax() == 7)) {
+    throw new Error("clone.getXScale().getHighMax()");
+  }
+  (emitter as any).allowCompletion();
+  if (!((emitter as any).isComplete() == true)) {
+    throw new Error("emitter.isComplete()");
+  }
   print("PASS gdx/records -> modules/gdx/records.c");
 }

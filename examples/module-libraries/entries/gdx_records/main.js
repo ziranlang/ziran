@@ -68,5 +68,38 @@ export function main() {
   if (!(attribute.copy().offset == 0)) {
     throw new Error("attribute.copy().offset");
   }
+  const bounds = m.Bounds(3, 4, 8, 16);
+  if (!(bounds.width == 8)) {
+    throw new Error("bounds.width");
+  }
+  bounds.set(-3, 2, 4, 12);
+  if (!(bounds.x == -3)) {
+    throw new Error("bounds.x");
+  }
+  if (!(bounds.height == 12)) {
+    throw new Error("bounds.height");
+  }
+  const settings = m.ModelParameters();
+  if (!(settings.textureParameter.genMipMaps == false)) {
+    throw new Error("settings.textureParameter.genMipMaps");
+  }
+  const atlas = m.TextureAtlasParameter(true);
+  if (!(atlas.flip == true)) {
+    throw new Error("atlas.flip");
+  }
+  const emitter = m.ParticleEmitter();
+  emitter.getXScale().setHigh(3, 7);
+  const clone = m.ParticleEmitter(emitter);
+  emitter.scaleSize(2, 3);
+  if (!(emitter.getXScale().getHighMax() == 14)) {
+    throw new Error("emitter.getXScale().getHighMax()");
+  }
+  if (!(clone.getXScale().getHighMax() == 7)) {
+    throw new Error("clone.getXScale().getHighMax()");
+  }
+  emitter.allowCompletion();
+  if (!(emitter.isComplete() == true)) {
+    throw new Error("emitter.isComplete()");
+  }
   print("PASS gdx/records -> modules/gdx/records.c");
 }

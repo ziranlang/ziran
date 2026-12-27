@@ -51,6 +51,21 @@ def transfers():
             call = (f'{name}({src}, &in, {dst}, &out, 1, 0)' if copy else f'{name}({dst}, {src}, &in, 1)')
             yield name, label, start + setup + f'''
                 ok = {call} == -1 && errno == {error} && in == 1 && out == 0 && {state()};''' + CLOSE
+        # sendfile resumes reading from the growing inode, while copy_file_range
+        # bounds this call by the original EOF.
+        call = 'copy_file_range(fd, NULL, dst, NULL, 5, 0)' if copy else f'{name}(dst, fd, NULL, 5)'
+        done = 4 if copy else 5
+        yield name, 'copy via another handle after unlink and growth', f"""
+            int fd = open("src", O_CREAT | O_EXCL | O_RDWR, 0600);
+            int dst = open("src", O_RDWR);
+            if (fd < 0 || dst < 0 || unlink("src") || write(fd, "abcdef", 6) != 6 ||
+                lseek(fd, 2, SEEK_SET) != 2 || lseek(dst, 125, SEEK_SET) != 125) return 25;
+            char buf[8]; memset(buf, '!', sizeof buf);
+            ok = {call} == {done} && lseek(fd, 0, SEEK_CUR) == {2+done} &&
+                 lseek(dst, 0, SEEK_CUR) == {125+done} && pread(fd, buf, sizeof buf, 123) == {2+done} &&
+                 !memcmp(buf, "\\0\\0cdef\\0", {2+done}) && buf[{2+done}] == '!' &&
+                 pread(dst, buf, 6, 0) == 6 && !memcmp(buf, "abcdef", 6);
+            if (close(fd) || close(dst)) return 26;"""
     for label, args in [('unknown flags', 'src, &a, dst, &bpos, 2, 1'),
                         ('overlap', 'src, &a, src, &bpos, 3, 0')]:
         yield 'copy_file_range', label, OPEN + f'''

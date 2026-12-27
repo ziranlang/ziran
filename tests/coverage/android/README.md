@@ -67,11 +67,13 @@ integrity without exercising APIs or adding passing credit.
   `SdkProbeLoader.java` loads each generated probe and resolves SDK types
   directly from the pinned jar. It checks the code source and bypasses host
   delegation for `javax.*` and XML packages. The JVM reserves `java.*`.
-  For 1,046 of those 1,220 classes, `--java-types` uses temporary module patches
+  For 1,060 of those 1,220 classes, `--java-types` uses temporary module patches
   from the pinned SDK. `JavaTypeLoader` checks the module name and bytes of
-  each class before invoking the probe. The probe resolves the class through
+  each class before invoking the probe. It reads resolved `file:` resources
+  directly so it can also check the Android definitions of `URLConnection`
+  and `JarFile` without invoking their stubs. The probe resolves the class through
   its own loader because the target may have a null bootstrap loader.
-  The 174 remaining types are excluded from these batches, including classes
+  The 160 remaining types are excluded from these batches, including classes
   needed for JVM startup, patch loading and verification. `java-types/bootstrap.py`
   records the exclusions for the additional java.base packages. `java.security.acl`
   is exported only for the reference probe because JDK 21 no longer supplies it.
@@ -143,7 +145,7 @@ that fails decode validation.
 Run `node tests/coverage/android/behavior.ts --report "$TMPDIR/android-full.json" --benchmark tests/benchmarks/coverage/android-full.json`.
 The published 83-batch run covered 26,694 constant fields, 5,572 class identities, 1,165 enum
 fields, 326 generated enum methods and 150 callback contracts. It left 65,611
-entries untested in the inventory of 99,518. A new run also selects 689 additional
+entries untested in the inventory of 99,518. A new run also selects 703 additional
 Java types and 326 additional callback methods. The published benchmark
 records the probe source digests, execution artifacts and nine samples from
 the same run as the published results. Check them with `python3 scripts/test_site_android.py`.

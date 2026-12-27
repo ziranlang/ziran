@@ -1,3 +1,5 @@
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.Arrays;
@@ -24,7 +26,9 @@ public final class JavaTypeLoader {
                     || !resource.getProtocol().equals("file")) {
                     throw new ClassNotFoundException("Unpatched SDK type " + args[i]);
                 }
-                try (InputStream actual = resource.openStream();
+                // Read the patch directly without invoking the URLConnection stub.
+                try (InputStream actual =
+                         new FileInputStream(new File(resource.toURI()));
                     InputStream expected = sdk.getInputStream(sdk.getEntry(entry))) {
                     if (!Arrays.equals(
                             actual.readAllBytes(), expected.readAllBytes())) {

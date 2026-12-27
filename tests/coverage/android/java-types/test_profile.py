@@ -15,10 +15,12 @@ class PlatformProfileTest(unittest.TestCase):
 
     def test_patch_excludes_runtime_dependencies(self):
         for owner in ('java/lang/Object', 'java/io/FileInputStream',
-                      'java/util/zip/ZipFile', 'java/lang/Thread$State', 'java/lang/ref/Reference',
+                      'java/util/zip/ZipFile', 'java/lang/ref/Reference',
                       'java/lang/invoke/VarHandle$AccessMode', 'java/util/concurrent/TimeUnit'):
             self.assertFalse(patchable(owner), owner)
         for owner in ('java/io/Console', 'java/util/stream/Gatherer$Integrator',
+                      'java/lang/LinkageError', 'java/util/stream/Collector$Characteristics',
+                      'java/net/URLConnection', 'java/util/jar/JarFile', 'java/lang/Thread$State',
                       'java/lang/ref/Cleaner$Cleanable', 'java/io/Serializable', 'java/util/Map$Entry',
                       'java/util/concurrent/Executors', 'java/security/acl/Acl'):
             self.assertTrue(patchable(owner), owner)

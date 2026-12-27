@@ -10,11 +10,9 @@ BOOT_CLASSES = {
         'RandomAccessFile Writer'
     ).split(),
     'java/lang': (
-        'Boolean BootstrapMethodError Byte Character Class ClassLoader Double Enum Error '
-        'Exception Float IncompatibleClassChangeError Integer InternalError Iterable LinkageError '
-        'Long Math NoClassDefFoundError NoSuchMethodError Number Object OutOfMemoryError Record '
-        'Runtime RuntimePermission SecurityManager Short StackOverflowError StackTraceElement '
-        'StrictMath String StringBuffer StringBuilder System Thread$State Thread ThreadGroup '
+        'Boolean Byte Character Class ClassLoader Double Enum Exception Float Integer '
+        'Iterable Long Math Number Object Record Runtime RuntimePermission Short StackTraceElement '
+        'StrictMath String StringBuffer StringBuilder System Thread ThreadGroup '
         'ThreadLocal Throwable VirtualMachineError Void'
     ).split(),
     'java/lang/annotation': [],
@@ -30,7 +28,7 @@ BOOT_CLASSES = {
         'Parameter RecordComponent'
     ).split(),
     'java/lang/runtime': [],
-    'java/net': 'URI URL URLConnection URLStreamHandler'.split(),
+    'java/net': 'URI URL URLStreamHandler'.split(),
     'java/nio': 'Buffer ByteBuffer ByteOrder CharBuffer LongBuffer MappedByteBuffer'.split(),
     'java/nio/charset': 'Charset CharsetEncoder CoderResult CodingErrorAction'.split(),
     'java/nio/file': (
@@ -59,9 +57,9 @@ BOOT_CLASSES = {
         'ReentrantReadWriteLock$WriteLock ReentrantReadWriteLock'
     ).split(),
     'java/util/function': [],
-    'java/util/jar': 'JarFile'.split(),
+    'java/util/jar': [],
     'java/util/regex': [],
-    'java/util/stream': 'Collector$Characteristics Collectors StreamSupport'.split(),
+    'java/util/stream': 'Collectors StreamSupport'.split(),
     'java/util/zip': 'Inflater InflaterInputStream ZipEntry ZipFile'.split(),
 }
 

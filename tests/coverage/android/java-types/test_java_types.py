@@ -70,7 +70,7 @@ class JavaTypesTest(unittest.TestCase):
                        env=dict(os.environ, ZIRAN_JAVA_ENUM_SDK='android-37.0'))
         output = subprocess.check_output([repo / 'build/ziran-run', image], cwd=repo, text=True)
         lines = output.splitlines()
-        self.assertEqual(len(rows), 1046)
+        self.assertEqual(len(rows), 1060)
         self.assertEqual({r['id'] for r in rows if r.get('binary_only')}, {
             'java/security/cert/CertPath$CertPathRep', 'java/security/cert/Certificate$CertificateRep'})
         self.assertEqual(len({r['id'] for r in rows}), len(rows))

@@ -7,12 +7,13 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'conformance'))
-from corpus import SOURCES, sample
+from corpus import SOURCES
+from profile262 import sample
 
 
 def inventory(profile, files):
     declarations = json.loads((HERE.parent / 'typescript/inventory.json').read_text())
-    eligible = {item['id'] for item in profile['cases']}
+    eligible = {item['id']: item for item in profile['cases']}
     if len(set(files)) != len(eligible) + sum(profile['excluded'].values()):
         raise ValueError('Test262 inventory does not partition the archive')
     pin = SOURCES['test262']
@@ -30,7 +31,8 @@ def inventory(profile, files):
         }, declarations['sources'][0], declarations['sources'][2]],
         'features': [{
             'id': name,
-            'category': '/'.join(name.split('/')[1:3]) if name in eligible else 'Outside adapter',
+            'category': ('Outside adapter' if name not in eligible else 'Syntax errors'
+                         if 'parse' in eligible[name] else '/'.join(name.split('/')[1:3])),
             'name': name.removeprefix('test/'),
             'url': url + name,
         } for name in sorted(files)] + [row for row in declarations['features']
@@ -54,15 +56,11 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.limit < 1 or not 0 <= args.seed <= 0xffffffff:
         parser.error('Use a positive limit and an unsigned 32-bit seed')
-    harness = {}
-    files = []
-    profile = sample('test262', args.seed, args.limit if args.sample else None, harness, files=files)
-    if len(harness) != 2:
-        raise ValueError('Missing Test262 harness')
+    profile, files = sample(args.seed, args.limit if args.sample else None)
     if args.sample:
         if args.sample.resolve().is_relative_to(HERE.parents[2]):
             parser.error('Write sampled source outside the checkout')
-        args.sample.write_text(json.dumps({**profile, 'harness': harness}))
+        args.sample.write_text(json.dumps(profile))
     else:
         (HERE / 'inventory.json').write_text(json.dumps(inventory(profile, files), indent=2) + '\n')
         print(f"Indexed {profile['eligible']} eligible Test262 files; {sum(profile['excluded'].values())} excluded")

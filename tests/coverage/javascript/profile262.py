@@ -1,9 +1,7 @@
 """Select pinned Test262 sources for cross-engine JavaScript checks."""
 
-import argparse
 from collections import Counter
 import hashlib
-import json
 import re
 from pathlib import Path
 import sys
@@ -62,17 +60,3 @@ def sample(seed, limit):
     names = {'sta.js', 'assert.js'} | {n for item in cases for n in item.get('includes', [])}
     harness = {'harness/' + n: harness_files[n] for n in sorted(names)}
     return dict(excluded=excluded, eligible=len(cases), cases=cases[:limit], harness=harness), files.keys()
-
-
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--sample', type=Path, required=True)
-    parser.add_argument('--seed', type=int, default=262)
-    parser.add_argument('--limit', type=int, default=256)
-    args = parser.parse_args()
-    if args.limit < 1 or not 0 <= args.seed <= 0xffffffff:
-        parser.error('Use a positive limit and an unsigned 32-bit seed')
-    profile, _ = sample(args.seed, args.limit)
-    if args.sample.resolve().is_relative_to(HERE.parents[2]):
-        parser.error('Write sampled source outside the checkout')
-    args.sample.write_text(json.dumps(profile))

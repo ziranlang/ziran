@@ -64,7 +64,7 @@ test("pinned helpers count successful checks and require async completion", () =
     const sample = path.join(directory, "sample.json");
     execFileSync("python3", [
       "-B",
-      path.join(import.meta.dirname, "profile262.py"),
+      path.join(import.meta.dirname, "refresh.py"),
       "--sample",
       sample,
       "--limit",

@@ -430,3 +430,16 @@ iterator and seeded shuffle implementations. Keep copy-on-write, recycling and
 deferred index removal in the libGDX adapter. These policies depend on the exact
 operations overridden in each subclass and the nesting of `begin` and `end`.
 The Java class-token and ArraySupplier constructors need separate runtime support.
+
+### Sets and their iterators
+
+Compared [ObjectSet](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/ObjectSet.java),
+[IntSet](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/IntSet.java)
+and [LongSet](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/LongSet.java)
+with the portable Set operations used in `modules/javascript/collections.c`.
+Use shared Set storage and reuse the existing map key projections for cursor
+invalidation, removal and output arrays. Preserve primitive zero precedence,
+Java equality and each class's distinct hash and bulk-add return contract.
+Compare unordered results by membership or sorted contents. Explicit table
+resizing and the object iterator's same-named `hasNext` field need separate
+support and remain outside the executable comparisons.

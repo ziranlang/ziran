@@ -74,6 +74,53 @@ export function main() {
   if (!(objects.toString("|") == "alpha|three|zero")) {
     throw new Error('objects.toString("|")');
   }
+  const labels = m.ObjectSet();
+  if (!(labels.add("red") == true)) {
+    throw new Error('labels.add("red")');
+  }
+  if (!(labels.add("red") == false)) {
+    throw new Error('labels.add("red")');
+  }
+  if (!(labels.get("red") == "red")) {
+    throw new Error('labels.get("red")');
+  }
+  const labelCursor = labels.iterator();
+  if (!(labelCursor.hasNext() == true)) {
+    throw new Error("labelCursor.hasNext()");
+  }
+  if (!(labelCursor.next() == "red")) {
+    throw new Error("labelCursor.next()");
+  }
+  labelCursor.remove();
+  if (!(labels.isEmpty() == true)) {
+    throw new Error("labels.isEmpty()");
+  }
+  const numbers = m.IntSet();
+  if (!(numbers.add(2) == true)) {
+    throw new Error("numbers.add(2)");
+  }
+  if (!(numbers.add(0) == true)) {
+    throw new Error("numbers.add(0)");
+  }
+  if (!(numbers.first() == 0)) {
+    throw new Error("numbers.first()");
+  }
+  if (!(numbers.remove(2) == true)) {
+    throw new Error("numbers.remove(2)");
+  }
+  if (!(numbers.size == 1)) {
+    throw new Error("numbers.size");
+  }
+  const longs = m.LongSet();
+  if (!(longs.add(-7) == true)) {
+    throw new Error("longs.add(-7)");
+  }
+  if (!(longs.contains(-7) == true)) {
+    throw new Error("longs.contains(-7)");
+  }
+  if (!(longs.iterator().toArray().get(0) == -7)) {
+    throw new Error("longs.iterator().toArray().get(0)");
+  }
   const snapshot = m.SnapshotArray();
   snapshot.add("red", "blue");
   const saved = snapshot.begin();

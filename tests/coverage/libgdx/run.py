@@ -21,6 +21,7 @@ import queue_cases
 import iterator_cases
 import ranking_cases
 import array_iteration_cases
+import set_cases
 import sorted_list_cases
 import unicode_cases
 import vector_cases
@@ -237,6 +238,7 @@ def cases():
     yield from iterator_cases.cases()
     yield from ranking_cases.cases()
     yield from array_iteration_cases.cases()
+    yield from set_cases.cases()
     yield from sorted_list_cases.cases()
     yield from unicode_cases.cases()
 
@@ -383,7 +385,7 @@ def probe_equal(owner, actual, expected, method=''):
     if method in ('toString()', 'toString(java.lang.String)', 'quoteName(java.lang.String)', 'quoteValue(java.lang.Object)'):
         return False
     exact_long = owner.partition('$')[0] in ('com.badlogic.gdx.utils.LongArray', queue_cases.LONG,
-        'com.badlogic.gdx.utils.LongMap', 'com.badlogic.gdx.utils.ObjectLongMap') or method == 'clamp(long,long,long)'
+        'com.badlogic.gdx.utils.LongMap', 'com.badlogic.gdx.utils.ObjectLongMap', set_cases.LONG) or method == 'clamp(long,long,long)'
     if owner == bits_cases.OWNER or method == 'hashCode()' or exact_random or exact_long:
         try:
             # Existing numeric helpers can print the same int in exponent notation.
@@ -462,7 +464,7 @@ def suite_data(api, game):
 
 def client_helpers(language):
     groups = (bits_cases, vector_cases, vector4_cases, random_cases, array_random_cases, array_text_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
-              matrix_cases, matrix4_cases, quaternion_cases, queue_cases, iterator_cases, ranking_cases, array_iteration_cases, sorted_list_cases, unicode_cases, counter_cases, distribution_cases, interpolation_cases,
+              matrix_cases, matrix4_cases, quaternion_cases, queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases, sorted_list_cases, unicode_cases, counter_cases, distribution_cases, interpolation_cases,
               arrays_cases, geometry_cases, polygon_cases, contracts_cases, collections_cases,
               array_extra_cases, color_cases, records_cases, object_array_cases)
     for group in groups:
@@ -478,7 +480,7 @@ def client_sources(directory, probes):
         'math': ('Polygon', 'Polyline', 'GeometryUtils', 'Frustum', 'Plane', 'Affine2', 'Matrix3', 'Matrix4', 'Quaternion', 'WindowedMean', 'CumulativeDistribution', 'FloatCounter', 'MathUtils', 'RandomXS128',
                  'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3', 'Vector2', 'Vector3', 'Vector4', 'Rectangle'),
         'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
-        'utils': ('SnapshotArray', 'DelayedRemovalArray', 'LongMap', 'ObjectLongMap', 'LongQueue', 'SortedIntList', 'SortedIntList.Node', 'Bits', 'Sort', 'Select', 'QuickSelect', 'Collections', 'Array.ArrayIterator', 'Array.ArrayIterable', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
+        'utils': ('ObjectSet', 'ObjectSet.ObjectSetIterator', 'IntSet', 'IntSet.IntSetIterator', 'LongSet', 'LongSet.LongSetIterator', 'SnapshotArray', 'DelayedRemovalArray', 'LongMap', 'ObjectLongMap', 'LongQueue', 'SortedIntList', 'SortedIntList.Node', 'Bits', 'Sort', 'Select', 'QuickSelect', 'Collections', 'Array.ArrayIterator', 'Array.ArrayIterable', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
                   'ObjectIntMap', 'ObjectFloatMap', 'IntMap', 'IntIntMap', 'IntFloatMap', 'Array',
                   'CharArray', 'BooleanArray', 'IntArray', 'LongArray', 'FloatArray', 'ByteArray', 'ShortArray'),
     }
@@ -506,7 +508,7 @@ def client_sources(directory, probes):
                       + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{Affine2, Matrix3, Matrix4, Quaternion, MathUtils, RandomXS128, WindowedMean, CumulativeDistribution, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
                       + f'import {{ {contracts_cases.exports().replace("ModelTexture, ", "")} }} from "{ROOT}/modules/gdx/contracts.c";\n'
-                      + f'import {{SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
+                      + f'import {{ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
                       + ''.join(client_helpers('typescript'))

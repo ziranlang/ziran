@@ -98,6 +98,68 @@ int main(void) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };
+  Value labels = zx_call(zx_import("ziran/gdx/collections", "ObjectSet"));
+  if (!zx_equal(zx_method(labels, "add", "red"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(labels, "add", "red"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(labels, "get", "red"), "red")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  Value labelCursor = zx_method(labels, "iterator");
+  if (!zx_equal(zx_method(labelCursor, "hasNext"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(labelCursor, "next"), "red")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  zx_method(labelCursor, "remove");
+  if (!zx_equal(zx_method(labels, "isEmpty"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  Value numbers = zx_call(zx_import("ziran/gdx/collections", "IntSet"));
+  if (!zx_equal(zx_method(numbers, "add", 2), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(numbers, "add", 0), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(numbers, "first"), 0)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(numbers, "remove", 2), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(numbers, "size"), 1)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  Value longs = zx_call(zx_import("ziran/gdx/collections", "LongSet"));
+  if (!zx_equal(zx_method(longs, "add", -7), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(longs, "contains", -7), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_method(zx_method(longs, "iterator"), "toArray"), "get", 0),
+                -7)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
   Value snapshot = zx_call(zx_import("ziran/gdx/collections", "SnapshotArray"));
   zx_method(snapshot, "add", "red", "blue");
   Value saved = zx_method(snapshot, "begin");

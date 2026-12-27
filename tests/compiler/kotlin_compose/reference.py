@@ -16,7 +16,7 @@ def verify(paths, output):
         'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect',
         '-jvm-target', '17', '-Xrender-internal-diagnostic-names',
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'],
-        '-d', output, HERE / 'State.kt',
+        '-d', output, HERE / 'State.kt', HERE / 'Rows.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -28,14 +28,23 @@ def verify(paths, output):
                  'getIntValue', 'setIntValue', 'getValue', 'setValue'):
         if f'.{call}:' not in code:
             raise ValueError(f'missing Compose operation {call}')
-    result = subprocess.run([*compiler, HERE / 'Invalid.kt'], capture_output=True, text=True, timeout=120)
+    rows = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.RowsKt'], text=True, timeout=30)
+    for operation in ('LazyColumn', 'item', 'items', 'tick'):
+        if not re.search(rf'(?:\.|Method ){operation}(?:\$default)?:', rows):
+            raise ValueError(f'missing lazy list operation {operation}')
+    result = subprocess.run([*compiler, HERE / 'Invalid.kt', HERE / 'InvalidRows.kt'],
+                            capture_output=True, text=True, timeout=120)
     if result.returncode != 1:
         raise ValueError(f'expected Kotlin compilation error, got {result.returncode}: {result.stderr}')
     errors = re.findall(r'Invalid.kt:(\d+):\d+: error: \[(\w+)\]', result.stderr)
-    if result.stderr.count("error:") != 4 or errors != [('6', 'COMPOSABLE_EXPECTED'), ('6', 'COMPOSABLE_INVOCATION'),
+    row_errors = re.findall(r'InvalidRows.kt:(\d+):\d+: error: \[(\w+)\]', result.stderr)
+    if row_errors != [('9', 'COMPOSABLE_INVOCATION')] * 2:
+        raise ValueError(result.stderr)
+    if result.stderr.count("error:") != 6 or errors != [('6', 'COMPOSABLE_EXPECTED'), ('6', 'COMPOSABLE_INVOCATION'),
                   ('9', 'COMPOSABLE_INVOCATION'), ('12', 'COMPOSABLE_INVOCATION')]:
         raise ValueError(result.stderr)
-    print('Kotlin Compose reference passed: two functions, state access and three invalid call sites')
+    print('Kotlin Compose reference passed: state, lazy items and five invalid call sites')
 
 
 if __name__ == '__main__':

@@ -7,7 +7,7 @@ Then run these commands in Ziran, using the installed Android 36 and pinned 37.0
 
 ```sh
 python3 -B tests/coverage/android/sleep-host/test_linkage.py
-python3 -B tests/coverage/android/sleep-host/linkage.py ../kryon/sleep/build/tmp/kotlin-classes/debug --output "$TMPDIR/sleep-linkage.json"
+python3 -B tests/coverage/android/sleep-host/linkage.py ../../kryon/sleep/build/tmp/kotlin-classes/debug --output "$TMPDIR/sleep-linkage.json"
 ```
 
 The report identifies the input class bytes and both jars by digest. Every
@@ -23,7 +23,7 @@ inherited calls through app classes. It cannot see inlined constants, reflective
 lookups, type-only references or calls inside external dependencies. It adds no
 behavior credit. Run the Android behavior suite for executable evidence.
 
-Run `python3 -B tests/coverage/android/sleep-host/intersection.py ../kryon/sleep/build/tmp/kotlin-classes/debug --output "$TMPDIR/sleep-android.json"`
+Run `python3 -B tests/coverage/android/sleep-host/intersection.py ../../kryon/sleep/build/tmp/kotlin-classes/debug --output "$TMPDIR/sleep-android.json"`
 to group the current behavior report by the declarations required by Sleep.
 Use `--report FILE` for a specific complete local behavior inventory. This
 validates the original report with the site validator. Count a declaration once
@@ -37,7 +37,7 @@ After `compileDebugKotlin`, run the following from the SDK root with JDK 21.
 Use the Kotlin standard library from the same Gradle dependency resolution.
 
 ```sh
-tests/coverage/android/sleep-host/heart-parity.sh ../kryon/sleep \
+tests/coverage/android/sleep-host/heart-parity.sh ../../kryon/sleep \
     "$HOME"/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.3.20/*/kotlin-stdlib-2.3.20.jar
 ```
 
@@ -50,7 +50,7 @@ the Java probe on the ZX backends using its own smaller set of inputs.
 
 ## Exercise Room SQL through the ZX SQLite adapter
 
-Run `python3 -B tests/coverage/android/sleep-host/room.py ../kryon/sleep` after
+Run `python3 -B tests/coverage/android/sleep-host/room.py ../../kryon/sleep` after
 `compileDebugKotlin`. Use this checkout's `build/libzx.a`, a C compiler and the
 SQLite headers and library under `$SQLITE_HOME` (default `~/.local/sqlite3`).
 Only temporary databases are used.

@@ -1,4 +1,4 @@
-"""Run python3 -B tests/compiler/kotlin_sleep_transfer.py ../kryon/sleep.
+"""Run python3 -B tests/compiler/kotlin_sleep_transfer.py ../../kryon/sleep.
 
 Use --jvm to check the complete and incomplete expressions on Kotlin/JVM alone.
 """

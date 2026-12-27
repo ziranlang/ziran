@@ -1,6 +1,6 @@
 """Compare Sleep's Heart.kt row visitor and summaries on Kotlin/JVM and ZX.
 
-Run python3 -B tests/compiler/kotlin_sleep_summary.py ../kryon/sleep
+Run python3 -B tests/compiler/kotlin_sleep_summary.py ../../kryon/sleep
 with --jvm to check only the reference implementation.
 """
 

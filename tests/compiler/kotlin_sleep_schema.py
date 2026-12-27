@@ -1,6 +1,6 @@
 """Compare Ziran's Kotlin Room metadata with Sleep's exports and generated Android SQL.
 
-Run python3 tests/compiler/kotlin_sleep_schema.py ../kryon/sleep after compileDebugKotlin.
+Run python3 tests/compiler/kotlin_sleep_schema.py ../../kryon/sleep after compileDebugKotlin.
 """
 import argparse
 from contextlib import closing

@@ -1,6 +1,6 @@
 """Compare Sleep's unmodified SonarSignal.kt on Kotlin/JVM and ZX using synthetic PCM.
 
-Run python3 -B tests/compiler/kotlin_sleep_sonar.py ../kryon/sleep [--jvm-only].
+Run python3 -B tests/compiler/kotlin_sleep_sonar.py ../../kryon/sleep [--jvm-only].
 No audio device or Android runtime is involved.
 """
 

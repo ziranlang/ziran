@@ -1,7 +1,7 @@
 """Generate Kotlin migration inputs for Ziran from additive Room schema exports.
 
 Pass the fully qualified database directory, for example
-    python3 tools/room_schema.py ../kryon/sleep/schemas/xyz.waozi.sleep.SleepDb
+    python3 tools/room_schema.py ../../kryon/sleep/schemas/xyz.waozi.sleep.SleepDb
 Include the resulting Kotlin source in the same Ziran package as the database.
 """
 

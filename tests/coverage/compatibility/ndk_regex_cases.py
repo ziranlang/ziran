@@ -84,6 +84,9 @@ def checks():
         yield match(f'^[[:{name}:]]+$', value, [0, len(value)])
         yield match(f'^[[:{name}:]]+$', value + ('\n' if name in ('graph', 'print') else
                                                 '0' if name == 'punct' else '_'), [])
+    yield match('((ab)|(a))*', 'aab', [0, 3, 1, 3, 1, 3, -1, -1])
+    yield match(r'\<a\>', 'ab a', [3, 4])
+    yield match('^*a', '*abc', [0, 2], 'REG_BASIC')
     yield match(r'\(ab\)\1', 'xabab', [1, 5, 1, 3], 'REG_BASIC')
     yield match(r'a\{2,3\}', 'baaaa', [1, 4], 'REG_BASIC')
     yield match('a+b', 'xa+b', [1, 4], 'REG_BASIC')

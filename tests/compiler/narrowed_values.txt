@@ -79,9 +79,9 @@ const l: (number | string)[] = [1]; const i = 0; if (typeof l[i] === "number") {
 const m: Record<string, number | string> = { a: 1 }; m.a = 1; run(() => { m.a = "s"; }); return [m.a + 1, typeof m.a, m["a"] + 1];
 const t: [number | string, number] = [1, 2]; t[0] = 1; run(() => { t[0] = "s"; }); return [t[0] + 1, t[1] + 1];
 let x: string | null; x = null; const r = []; for (let i = 0; i < 3; i++) { r.push(x === null, x == null); x = "a" + i; } return r;
-let x: string | number; x = 1; const r = []; for (let i = 0; i < 3; i++) { r.push(x + 1); x = x === 1 ? "a" : 1; } return r;
+let x: string | number; x = 1; const r = []; for (let i = 0; i < 3; i++) { r.push(typeof x === "string" ? x + 1 : x + 1); x = x === 1 ? "a" : 1; } return r;
 const o: { v: string | number } = { v: 1 }; o.v = 1; const r = []; for (let i = 0; i < 3; i++) { r.push(o.v + 1); o.v = i ? 1 : "a"; } return r;
-let x: string | number; x = 1; const r = []; let i = 0; while (i < 3) { r.push(x + 1); i++; if (i === 1) { x = "k"; continue; } x = 2; } return r;
+let x: string | number; x = 1; const r = []; let i = 0; while (i < 3) { r.push(typeof x === "string" ? x + 1 : x + 1); i++; if (i === 1) { x = "k"; continue; } x = 2; } return r;
 let x: string | number; x = 1; const r = []; let i = 0; do { r.push(x + 1); run(() => { x = "d" + i; }); } while (++i < 3); return r;
 let x: string | number; x = 1; try { x = "t"; throw 1; } catch { } return [x + 1, typeof x];
 let x: string | number; x = 1; try { run(() => { x = "t"; }); throw 1; } catch { return [x + 1, typeof x]; } finally { x = 5; }

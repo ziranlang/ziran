@@ -110,11 +110,17 @@ def main():
         ran = program(work, 'export {};\nawait Promise.reject(new Error("lost"));\n'
                             'console.log("never");\n', 'fails.ts')
         assert ran.returncode == 1 and 'Error: lost' in ran.stderr and not ran.stdout, ran
-        ran = program(work, 'const x = await Promise.resolve(2);\nconsole.log(x);\n', 'script.ts')
-        assert ran.stdout == '2\n', ran
+        # As in TypeScript, a file without an import or export is a script. JavaScript has no such rule.
+        script = 'const x = await Promise.resolve(2);\nconsole.log(x);\n'
+        (work / 'script.ts').write_text(script)
+        built = run(COMPILER, 'build', work / 'script.ts', '-o', work / 'script.zx')
+        assert built.returncode == 1 and 'TS1375' in built.stderr, built
+        for name, text in (('module.ts', script + 'export {};\n'), ('script.mjs', script)):
+            ran = program(work, text, name)
+            assert ran.stdout == '2\n', ran
         (work / 'inner.ts').write_text('export {};\nfunction f() { await Promise.resolve(2); }\nf();\n')
         built = run(COMPILER, 'build', work / 'inner.ts', '-o', work / 'inner.zx')
-        assert built.returncode == 1 and 'TS2790' in built.stderr, built
+        assert built.returncode == 1 and 'TS1308' in built.stderr, built
 
         (work / 'view.tsx').write_text(VIEW)
         build(work / 'view.tsx', work / 'view.zx')

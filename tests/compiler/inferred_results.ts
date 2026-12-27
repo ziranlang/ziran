@@ -31,3 +31,4 @@ type Rule = (p: Photo) => boolean;
 const rules: Record<string, () => Rule> = { any: () => () => true };
 function rule(name: string) { const make = rules[name]; if (!make) return bad(); return make(); }
 console.log(n, v, rule("any")(items[0]));
+export {};

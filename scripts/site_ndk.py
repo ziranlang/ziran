@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 from hashlib import sha256
 from html import escape
+import re
 import sys
 import json
 from pathlib import Path
@@ -10,16 +11,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / 'tests/coverage/compatibility'
 REPORT = ROOT / 'site/assets/android-ndk-coverage.json'
+EXTENSIONS = REPORT.with_name('android-ndk-extensions.json')
 
 sys.path.insert(0, str(HERE))
 try:
     import ndk_behavior as behavior
     import ndk_targets as targets
+    import ndk_extensions as extensions
 finally:
     sys.path.pop(0)
 
 
-def validate(report):
+def validate(report, *, extra=False):
     pin = json.loads((HERE / 'android-ndk.json').read_text())
     rows = report['results']
     entries = [row['id'] for row in rows]
@@ -37,10 +40,17 @@ def validate(report):
     if ((targets.ARM in abis) != bool(device) or
             (device and (device['abi'] != 'armeabi-v7a' or device['model'] != 'Moto e6 play'))):
         raise ValueError('Missing or inconsistent physical ARM reference')
+    program = extensions.program() if extra else behavior.program()
     if (any(report['inputs'][abi] != targets.ARCHIVES[abi] for abi in abis)
-            or report['artifacts']['calls.c'] != sha256(behavior.program().encode()).hexdigest()
-            or any(len(report['artifacts'][key]) != 64 for key in [*abis, 'calls.zx', 'calls'])):
+            or report['artifacts']['calls.c'] != sha256(program.encode()).hexdigest()
+            or any(not re.fullmatch('[0-9a-f]{64}', report['artifacts'][key]) for key in [*abis, 'calls.zx', 'calls'])):
         raise ValueError('NDK reference archives or probes changed')
+    if extra:
+        expected = {'ziran-compile', 'ziran-run', 'android_ndk.py', 'android-ndk.json',
+                    'ndk_behavior.py', 'ndk_targets.py', 'ndk_extensions.py', 'native.py',
+                    *(Path(module.__file__).name for module in extensions.SUITES)}
+        if any(not re.fullmatch('[0-9a-f]{64}', report['inputs'].get(key, '')) for key in expected):
+            raise ValueError('Missing NDK extension input fingerprint')
     outputs = {key: {} for key in [*abis, 'zx', 'native']}
     for row in rows:
         if row['status'] == 'untested':
@@ -51,25 +61,51 @@ def validate(report):
             raise ValueError(f'Inconsistent NDK measurements for {abi}/{name}')
         outputs[abi][name] = row['reference']
         for backend, result in row['executors'].items():
-            values = list(map(float, result['values']))
+            values = result['values'] if extra else list(map(float, result['values']))
             if outputs[backend].setdefault(name, values) != values:
                 raise ValueError(f'Inconsistent {backend} output for {name}')
-    names = {name for name, _, _ in behavior.cases()}
+    names = set(extensions.groups()) if extra else {name for name, _, _ in behavior.cases()}
     if any(set(table) != names for table in outputs.values()):
         raise ValueError('Incomplete NDK calls')
-    reconstructed = behavior.compare_targets(dict(symbols=entries, total=len(entries)), outputs, abis)
+    inventory = dict(symbols=entries, total=len(entries))
+    if extra:
+        reconstructed = behavior.compare_checks(inventory, outputs, abis, extensions.groups(), extensions.LIBRARIES)
+    else:
+        reconstructed = behavior.compare_targets(inventory, outputs, abis)
     if json.loads(json.dumps(reconstructed)) != rows:
         raise ValueError('NDK outcomes disagree with the measured calls')
     totals = Counter(row['status'] for row in rows)
-    if (totals['pass'], totals['fail'], totals['untested']) != (
-            report['verified'], report['failed'], report['untested']):
+    if (totals['pass'], totals['fail'], totals['untested'], len(rows) - totals['pass']) != (
+            report['verified'], report['failed'], report['untested'], report['missing']):
         raise ValueError('NDK totals disagree with the measured calls')
 
 
+def combine(base, extra):
+    """Union only measured, disjoint IDs. Keep build and timing metadata separate."""
+    validate(base)
+    by_id = {row['id']: row for row in extra['results']}
+    if len(by_id) != len(extra['results']) or any(r['status'] == 'untested' for r in by_id.values()):
+        raise ValueError('Duplicate or unmeasured extension row')
+    measured = []
+    combined = []
+    for row in base['results']:
+        entry = row['id']
+        addition = by_id.pop(entry, None)
+        if addition and row['status'] != 'untested':
+            raise ValueError('Overlapping NDK captures: ' + entry)
+        measured.append(addition or dict(id=entry, status='untested'))
+        combined.append(addition or row)
+    if by_id:
+        raise ValueError('Unknown extension symbol')
+    validate(dict(extra, results=measured), extra=True)
+    totals = Counter(row['status'] for row in combined)
+    return dict(results=combined, total=base['total'], verified=totals['pass'], failed=totals['fail'],
+                untested=totals['untested'], missing=len(combined) - totals['pass'],
+                abis=base['abis'], device=base['device'], extra_abis=extra['abis'], extra_device=extra['device'])
+
+
 def read_report():
-    report = json.loads(REPORT.read_text())
-    validate(report)
-    return report
+    return combine(json.loads(REPORT.read_text()), json.loads(EXTENSIONS.read_text()))
 
 
 def content(report, scorecard):
@@ -93,6 +129,8 @@ def content(report, scorecard):
     phone = (f' ARMv7 runs the same static probe on a Moto e6 play with Android API {int(device["api"])}.'
              if device else '')
     option = ' --moto' if device else ''
+    extra_option = ' --moto' if report['extra_device'] else ''
+    extra_targets = ', '.join(escape(abi) for abi in report['extra_abis'])
     return (f'<section id="android-ndk"><h1>Android NDK</h1><div class="standards-grid">{card}</div>'
             '<p>The inventory counts each symbol per library and ABI at API 35. '
             'On Linux x86-64, the ZX interpreter and native compiler each run the same C99 program '
@@ -101,11 +139,18 @@ def content(report, scorecard):
             'file operations, redirected streams, formatted output, UTC dates, '
             'clock and signal behavior, floating-point state and math results converted '
             'to double. Dynamic linking and Android framework behavior remain untested.</p>'
+            '<p>A separate program checks bounded strings, C locale handles and conversions, '
+            'error messages, Unicode conversion, numeric addresses, math, signal sets, searches, paths, '
+            'unlocked streams and file offsets on small files. '
+            f'Its measured targets are {extra_targets}. Each result counts once.</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th>ABI</th><th>Passed</th>'
             f'<th>Failing</th><th>Untested</th></tr></thead><tbody>{summary}</tbody></table></div>'
             '<h2 id="android-ndk-features">Measured symbols</h2><div class="table-wrap">'
             '<table class="inventory"><thead><tr><th>ABI, library and symbol</th><th>Inputs</th>'
             f'<th>ZX</th><th>Native</th></tr></thead><tbody>{"".join(details)}</tbody></table></div>'
-            '<p><a href="/assets/android-ndk-coverage.json" download>Download the inventory and measured values</a></p>'
+            '<p><a href="/assets/android-ndk-coverage.json" download>Download the inventory and original measurements</a> · '
+            '<a href="/assets/android-ndk-extensions.json" download>Download extension measurements</a></p>'
             f'<details><summary>Reproduce</summary><pre><code>npm run coverage:android-ndk --{option}\n'
-            f'python3 tests/benchmarks/coverage/android_ndk.py{option}</code></pre></details></section>')
+            f'python3 tests/benchmarks/coverage/android_ndk.py{option}\n'
+            f'npm run coverage:android-ndk -- --extensions{extra_option}\n'
+            f'python3 tests/benchmarks/coverage/android_ndk.py --extensions{extra_option}</code></pre></details></section>')

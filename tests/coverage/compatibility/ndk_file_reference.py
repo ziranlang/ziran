@@ -16,6 +16,7 @@ import ndk_storage_cases
 import ndk_temp_cases
 import ndk_transfer_cases
 import ndk_xattr_cases
+import ndk_canonical_cases
 import ndk_targets as targets
 
 
@@ -39,7 +40,8 @@ def main():
     pin = inventory('android-ndk', symbols=True)
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / pin['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
-    suites = (*files.SUITES, ndk_storage_cases, ndk_temp_cases, ndk_transfer_cases, ndk_fdsan_cases, ndk_xattr_cases)
+    suites = (*files.SUITES, ndk_storage_cases, ndk_temp_cases, ndk_transfer_cases, ndk_fdsan_cases,
+              ndk_xattr_cases, ndk_canonical_cases)
     checks = ndk_io.groups(suites)
     calls = list(invalid_calls())
     guards = {call.split('(')[0] for call in calls}

@@ -80,6 +80,8 @@ function build(app: App, manifest: Manifest, tmp: string) {
       throw Error(`Unexpected stylesheet in ${file}`);
     }
     fs.symlinkSync(path.join(path.dirname(file), styles), path.join(dir, styles));
+    // Type-check only the stylesheet staged for this npm fixture.
+    fs.writeFileSync(path.join(dir, `${styles}.d.ts`), "export {};\n");
   }
   const modules = path.relative(dir, path.join(root, "modules"));
   // A staged source may also import the modules relative to its own folder.

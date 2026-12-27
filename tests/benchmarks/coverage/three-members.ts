@@ -58,6 +58,7 @@ const inputs = () =>
       compiler,
       runner,
       "build/libzx.a",
+      "modules/color/ziran_color.h",
       "modules/math/random.h",
       "modules/math/ziran_math.h",
       "modules/math/ziran_rotation3.h",

@@ -25,10 +25,12 @@ python3 -B tests/benchmarks/applications/shovey/capture.py \
 ```
 
 For a current SDK comparison, check the production provider selection first.
-The Lua frontend reads the SDK's `modules/love/native.json`. A player built
-with an older locked provider can fail on a new native entry such as
-`love.denseTable`. A failed launch yields no score. The [27 December
-capture](../../suites/omega-20261227/shovey.md) explicitly used development
+The Lua frontend now uses the native descriptor selected by the project.
+The [locked 0.7.1 capture](../../suites/omega-locked-20261227/README.md)
+verified that the packaged player launches without local links. An earlier
+compiler emitted `love.denseTable` for an installed provider that lacked it.
+That failed launch supplied no timings. The [earlier SDK comparison](../../suites/omega-20261227/shovey.md)
+explicitly used development
 links for `ziran/love`, `ziran/lua`, `ziran/zip` and `ziran/crypto` to the
 corresponding SDK modules. Use the [local package link workflow](../../../../docs/packaging.md#local-module-development)
 for that comparison. Preserve existing links and remove only temporary links

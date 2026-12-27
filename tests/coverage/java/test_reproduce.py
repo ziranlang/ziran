@@ -20,6 +20,25 @@ class Reproducibility(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'fixture IDs'):
                 reproduce.verify_inventory(changed)
 
+    def test_mixed_batch_result_order(self):
+        script = """
+import assert from 'node:assert/strict';
+import { cases } from './tests/coverage/java/cases.ts';
+import { inFixtureOrder } from './tests/coverage/java/run.ts';
+const standalone = cases.filter(test => !test.field && !test.batch);
+const batched = cases.filter(test => test.field || test.batch);
+const executed = [...standalone, ...batched];
+const ordered = inFixtureOrder(executed);
+assert.ok(ordered.every((row, index) => row === cases[index]));
+assert.throws(() => inFixtureOrder(executed.slice(1)), /inventory/);
+assert.throws(() => inFixtureOrder(executed.with(0, executed[1])), /inventory/);
+assert.throws(() => inFixtureOrder(executed.with(0, {id: 'unexpected'})), /Missing Java result/);
+console.log(JSON.stringify(ordered.map(row => row.id)));
+"""
+        result = reproduce.command(['node', '--input-type=module', '-e', script], None)
+        self.assertEqual(result['status'], 0, result['stderr'])
+        reproduce.verify_inventory(json.loads(result['stdout']))
+
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
         self.addCleanup(self.scratch.cleanup)

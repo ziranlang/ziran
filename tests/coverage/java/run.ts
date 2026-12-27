@@ -13,6 +13,23 @@ type Result = {
   detail?: string;
 };
 
+// Standalone programs run before batches, but the reviewed fixture inventory
+// interleaves both. Preserve its order without changing the JDK execution order.
+export function inFixtureOrder<T extends { id: string }>(results: T[]): T[] {
+  const byId = new Map(results.map((result) => [result.id, result]));
+  if (byId.size !== results.length || results.length !== cases.length) {
+    throw Error("Unexpected Java result inventory");
+  }
+  return cases.map(({ id }) => {
+    const result = byId.get(id);
+    if (!result) {
+      throw Error(`Missing Java result for ${id}`);
+    }
+    byId.delete(id);
+    return result;
+  });
+}
+
 export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Result[] {
   const directory = path.join(scratch, "java");
   const classes = path.join(directory, "classes");
@@ -399,5 +416,5 @@ public class Main {
       });
     }
   }
-  return Object.assign(results, { measurement: finish(reference) });
+  return Object.assign(inFixtureOrder(results), { measurement: finish(reference) });
 }

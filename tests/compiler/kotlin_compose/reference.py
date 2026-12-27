@@ -186,7 +186,7 @@ def verify(paths, output):
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'],
         '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
         HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt', HERE / 'Box.kt', HERE / 'Flow.kt', HERE / 'Buttons.kt', HERE / 'Field.kt', HERE / 'Surfaces.kt', HERE / 'Effects.kt',
-        HERE / 'TextStyles.kt', HERE / 'Destinations.kt', HERE / 'Dimensions.kt', HERE / 'Settings.kt', HERE / 'Plot.kt',
+        HERE / 'TextStyles.kt', HERE / 'Destinations.kt', HERE / 'Dimensions.kt', HERE / 'Settings.kt', HERE / 'Toggle.kt', HERE / 'Plot.kt',
         HERE / 'Scroll.kt', HERE / 'HostContext.kt', HERE / 'TrendLayout.kt', HERE / 'Icons.kt', HERE / 'Toolbar.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)

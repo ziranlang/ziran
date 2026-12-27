@@ -41,7 +41,19 @@ export function main() {
       throw new Error("disabled light");
     }
     writeState(busy, false);
-    const row = view().props;
+    const light = view();
+    const box = light.children[0].props;
+    if (
+      box.type !== "checkbox" ||
+      box.checked !== checked ||
+      box["aria-hidden"] !== "true" ||
+      !box.disabled ||
+      box.onChange !== undefined ||
+      !box.style.includes("pointer-events:none")
+    ) {
+      throw new Error("passive checkbox");
+    }
+    const row = light.props;
     if (
       row.role !== "checkbox" ||
       row.tabIndex !== 0 ||

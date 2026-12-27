@@ -11,8 +11,8 @@ import tomllib
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-A = ROOT.parent / 'kryon/workbook'
-B = ROOT.parent / 'waozi/werkzeug'
+A = ROOT.parents[1] / 'kryon/workbook'
+B = ROOT.parents[1] / 'waozi/werkzeug'
 OUT = Path(os.environ.get('ZX_BASELINE_OUT', HERE / 'results/baseline'))
 IMAGES = [A / 'build/workbook.zx', A / 'build/guest.zx', B / 'build/workbook.zx.bin']
 HOST = B / 'build/werk'
@@ -68,7 +68,7 @@ def sources():
             for name in tomllib.loads((app/'ziran.toml').read_text()).get('dependencies', {}):
                 if name.startswith('ziran/'):
                     dirs.add(ROOT/'modules'/name.split('/')[1])
-    return {str(d.relative_to(ROOT.parent)): revision(d) for d in sorted(dirs)}
+    return {str(d.relative_to(ROOT.parents[1])): revision(d) for d in sorted(dirs)}
 
 
 def prepare():
@@ -101,7 +101,7 @@ def verify():
     drift = sorted(k for k in current if current[k] != before.get(k))
     write('inputs.json', dict(images=compare(), versions=versions, arch=platform.machine(),
           kernel=platform.release(), page=os.sysconf('SC_PAGE_SIZE'), hz=os.sysconf('SC_CLK_TCK'),
-          commands=['../../ziran/ziran build .', 'make linux'], embedded_offset=offset,
+          commands=['../../ziran/ziran/ziran build .', 'make linux'], embedded_offset=offset,
           binaries={p.name: digest(p) for p in [HOST, ROOT/'build/ziran-compile', ROOT/'build/ziran-run', ROOT/'build/ziran-ui', ROOT/'ziran']},
           drift=drift, changed={k: current[k] for k in drift}))
     print('embedded offset', offset, 'drift', drift)

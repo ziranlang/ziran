@@ -50,7 +50,7 @@ def measure(apps):
 
 def launch(stack, conn, env, kind, index):
     pilot.native_environment(env)
-    folder = pilot.A if kind == 'workbook' else pilot.ROOT.parent / 'waozi/breeze'
+    folder = pilot.A if kind == 'workbook' else pilot.ROOT.parents[1] / 'waozi/breeze'
     command = [pilot.ROOT/'build/ziran-compile', 'run', f'build/{kind}.zx']
     path = None
     if kind == 'workbook':
@@ -70,7 +70,7 @@ def launch(stack, conn, env, kind, index):
 
 
 def trial(kind):
-    image = pilot.IMAGES[0] if kind == 'workbook' else pilot.ROOT.parent/'waozi/breeze/build/breeze.zx'
+    image = pilot.IMAGES[0] if kind == 'workbook' else pilot.ROOT.parents[1]/'waozi/breeze/build/breeze.zx'
     files = [image, pilot.ROOT/'build/ziran-ui', pilot.ROOT/'build/ziran-compile']
     hashes = {p.name: pilot.digest(p) for p in files}
     samples = {}

@@ -158,7 +158,7 @@ def run(out, kind, count, pairs, resume=False):
         raise ValueError('expected breeze or workbook and 2 or 5 windows')
     os.umask(0o077)
     os.environ.pop('ZIRAN_SHARE_IMAGE', None)
-    folder = pilot.A if kind == 'workbook' else pilot.ROOT.parent/'waozi/breeze'
+    folder = pilot.A if kind == 'workbook' else pilot.ROOT.parents[1]/'waozi/breeze'
     order = [i % 2 for i in range(pairs)]
     random.Random(28467).shuffle(order)
     first, retry = 0, 0

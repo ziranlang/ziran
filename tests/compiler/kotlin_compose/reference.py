@@ -52,7 +52,7 @@ def verify(paths, output):
         '-jvm-target', '17', '-Xrender-internal-diagnostic-names',
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'],
         '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
-        HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt', HERE / 'Box.kt', HERE / 'Flow.kt', HERE / 'Buttons.kt', HERE / 'Field.kt', HERE / 'Surfaces.kt',
+        HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt', HERE / 'Box.kt', HERE / 'Flow.kt', HERE / 'Buttons.kt', HERE / 'Field.kt', HERE / 'Surfaces.kt', HERE / 'Effects.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -109,6 +109,11 @@ def verify(paths, output):
     for operation in ('MaterialThemeKt.MaterialTheme', 'SurfaceKt.', 'CardKt.', 'ListItemKt.'):
         if operation not in surfaces:
             raise ValueError(f'missing Material surface operation {operation}')
+    effects = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.EffectsKt'], text=True, timeout=30)
+    for operation in ('LaunchedEffect:', 'produceState:'):
+        if operation not in effects:
+            raise ValueError(f'missing Compose effect {operation}')
     verify_saved(output)
     verify_columns(output)
     result = subprocess.run([*compiler, HERE / 'Invalid.kt', HERE / 'InvalidRows.kt'],

@@ -1,0 +1,446 @@
+{
+  "managed_capture": "af62a61d75f3602c725c98e1f647b84333c1",
+  "managed_reference_build": "72a04218c57372a15aa7c318d21a3eb67cfa",
+  "receipt": {
+    "started": "2026-12-27T02:15:28+00:00",
+    "command": [
+      "tests/benchmarks/cleverwasm/refresh.py",
+      "--inputs",
+      "$INPUTS",
+      "--work",
+      "$WORK",
+      "--cpu",
+      "31",
+      "--memory-mib",
+      "4096",
+      "--all",
+      "--external-calls",
+      "--adapter-transition"
+    ],
+    "memory_allowance_mib": 4096,
+    "headroom_mib": 2048,
+    "memory_enforcement": {
+      "mechanism": "sampled Linux procfs driver plus managed descendant RSS sum",
+      "limit_bytes": 4294967296,
+      "sampled_peak_rss_bytes": 4300382208,
+      "samples": 43805,
+      "sampled_overshoot_bytes": 5414912,
+      "interval_seconds": 0.05,
+      "watcher_cpu": 0,
+      "includes_driver": true,
+      "shared_pages_counted_per_process": true,
+      "hard_kernel_limit": false,
+      "resource_failures": [
+        {
+          "reason": "aggregate RSS allowance exceeded",
+          "phase": "AOT package",
+          "sampled_rss_bytes": 4300382208,
+          "limit_bytes": 4294967296,
+          "sampled_overshoot_bytes": 5414912,
+          "process_count": 5,
+          "largest_process_rss_bytes": 3874488320
+        }
+      ],
+      "watchdog_error": null,
+      "driver_memory_failure": null
+    },
+    "available_memory_bytes": 16406728704,
+    "status": "verified",
+    "capture_scope": "full162",
+    "finished": "2026-12-27T03:02:28+00:00",
+    "compiler": "aef2d307dedc26fb16b87fdc03215c4dc2280e6499866192ed39e03ade4db161",
+    "runner": "1deb45887feaa3375b813b8f26892ce26c4ee057c92a0eebff47f406a8e822d8",
+    "source_snapshot_sha256": "81d8ab19cc84ab2c42b14aeed7bbd330dc69016349c920b504caf95e9a4a55f4",
+    "canonical_sources_unchanged": false,
+    "canonical_changes_sha256": "04de5d2a2a1b8e13ca1da385b6fd567555f4a7d9d084f73f8bf44d0095a07692",
+    "consumed_inputs_unchanged": true,
+    "fixed_sha256": "acf6faeff68a3d28aa99fcd37162372e753d95ed161f320759908acdb2a0d6c9",
+    "expanded_sha256": "0b3caacfc2550132dcd67f261b980c38544a0547b0ee55ec6ea492ba94efd64b",
+    "command_resources_sha256": "705f4196ba1e308561daa2f5acd119258becc714f877bb9dc1f2dcbc3f332132",
+    "peak_child_rss_kib": 3545496,
+    "full_sha256": "e589e2043939d4b9bfe054ed011d8b36b6258653299fe8972a0c59f924b92c89"
+  },
+  "report_sha256": "1d49354c48abd9f609cacaae8c5e9bc1470562b06a61259c64bea397ad2ff71a",
+  "normalization": "Compact JSON with capture, follow-up, corpus, checkout and home paths replaced by $WORK, $REMEASURE, $INPUTS, $SDK and $HOME. The two receipts identify the unnormalized captures.",
+  "canonical_changes": {
+    "modules/math/tests/bessel.c": {
+      "before": null,
+      "after": "72536fb9f6d0fc7e71f8419f770dfaf30df0eb6ddffb114ea21632b49723ed4d"
+    },
+    "modules/math/ziran_bessel.h": {
+      "before": null,
+      "after": "67d2e41658b0a7608bc7ba70d9103520706811d8edbcbb8e7fa7b51686cfe7ea"
+    },
+    "src/compiler/driver/main.c": {
+      "before": "9b008e5930db6c08d5d6c2f9edd710163153c1582343555ca61eec147b13093a",
+      "after": "93819dd5ed9cfd698f4c3e745fb1d4dae95e6f530846ed79a5ec98f527f8cf9b"
+    },
+    "src/compiler/driver/services.c": {
+      "before": "7c536e1197e90d6b62d7c573f795bb17f43f16d7facc09d432984970241b1d8e",
+      "after": "b7e83baa0ed8af4cee0cdb8f124e956ea4ea757844765e649660c5b6214ec3c4"
+    },
+    "src/compiler/frontends/c99/include/__errors.h": {
+      "before": "352bdcb23f1e0072efe68e64567774bfcd4f7c30ada6e296dbf54c2a193deb7c",
+      "after": "bc6cb506ca89a4ced4294391f30c448aa4b80b618a967c37f107e24b176492ea"
+    },
+    "src/compiler/frontends/c99/include/__locale.h": {
+      "before": "fa532f81adea12ac1eec48c7fe8f1571d73720ba5c24e15adf62af3f4b040bcb",
+      "after": "de3eee4e6f068037d1191f784c52d7cc3a90e0a3949571c34b02d3fc193e17dc"
+    },
+    "src/compiler/frontends/c99/include/__resolver_encoding.h": {
+      "before": null,
+      "after": "5232f0a6b29e86f8b3b320e641ab1417cf7ff26d2ae7ade5451288224ecb74a8"
+    },
+    "src/compiler/frontends/c99/include/__resolver_symbols.h": {
+      "before": null,
+      "after": "c8e0c9f96bb202099946e979216b93733271a00064f89eb0b01068f286c1627f"
+    },
+    "src/compiler/frontends/c99/include/__signal_names.h": {
+      "before": null,
+      "after": "f2b389b5b5dcf069f1b23805707933b4e9b6f87944b7c79540478f733501031b"
+    },
+    "src/compiler/frontends/c99/include/errno.h": {
+      "before": "ca3905f295fb7efb3bb01ece6a5304279b3c23068587faa5d018674d5ec8424b",
+      "after": "6acc86526a59b364402f25ddaec0e7662dd37e807d734d118eacaa23f864d948"
+    },
+    "src/compiler/frontends/c99/include/fenv.h": {
+      "before": "b52f1fed8f534778674524203b4379c9e7b48beff64ee6a266f8157d250d279a",
+      "after": "c7b5f274078213eeaf394f932587c5f89050a7f8b540d16ce62c5ebdc08effee"
+    },
+    "src/compiler/frontends/c99/include/langinfo.h": {
+      "before": null,
+      "after": "493801633d42c2ef0fccd927580f2da57128250a17bf950fef50ca0bca798c28"
+    },
+    "src/compiler/frontends/c99/include/locale.h": {
+      "before": "b8f6129ad282c1465aa119ea3f06036bcf9fa45f2706e972fe9e3e8312b84ce5",
+      "after": "260ae0406c2bf429df819bcc3cf1d55b9ac9f59f1a5d8299100e3ac1c401258e"
+    },
+    "src/compiler/frontends/c99/include/math.h": {
+      "before": "90a490ded8aa50ca11c2b2676a0becf043675a285ace68ef312183028810de7f",
+      "after": "035fca28ed6eb47fc338de604392a6b388090a6d32c1aa1fafd198a9f842ff73"
+    },
+    "src/compiler/frontends/c99/include/resolv.h": {
+      "before": "d8cc2e46a81bf24a7babc938709cb6dce18e69756398044653dc6d072cf2199f",
+      "after": "4c06605abf31166c2b9830913a2843a9682e7809f70a90b09d7ce280c78e5eae"
+    },
+    "src/compiler/frontends/c99/include/signal.h": {
+      "before": "5926702fe8969b714a27e9cfb8d9efbee4c2164b6dd5209856ab1fd773eb6c88",
+      "after": "f7d2ca5ba4cdbe1b4b11b8c9994ecbf79aaa6e853171f2c88ca6fb6b6d46c92a"
+    },
+    "src/compiler/frontends/c99/include/stdlib.h": {
+      "before": "62408ba2d36db4deb1c4fbf007d7f83df99703907d85c1f7ca68d2ea0625bd16",
+      "after": "3a08bc3366524252c3307603977e554a1453c8b3f0c5950e527e550897ed946f"
+    },
+    "src/compiler/frontends/c99/include/wchar.h": {
+      "before": "842c1692d7ee382a9df0727ecc8b92f7824f9371178c7ba33df1577cdd59355e",
+      "after": "c78d0cd82b4e9efaca10803c9478364cbfd0aa1304ac7c540fa7502fc57e355a"
+    },
+    "src/compiler/frontends/java/android_callbacks.h": {
+      "before": "f28cccc6fc903c0bf67073c39dcdd893efc02e90e5b8a4dc593f8faeb91e826f",
+      "after": "d52fe9393c45680d558c17343a24a77307978bc31a7ae98987b4600c3ac4ac41"
+    },
+    "src/compiler/frontends/java/parser.c": {
+      "before": "22bf18de1f1fa097b41d5997d6ea3b9bf8b4c9eb4ab8bcb51a263d82cd240b97",
+      "after": "55411c3363c0ddb4c62272a403e9870c7876bc829292b737b9f681e98f9affc0"
+    },
+    "src/compiler/frontends/java/parser.h": {
+      "before": "477d08b55027ba3c871c4df3516c9f4d4b51d0f2f64fec453538e1d3e593fef3",
+      "after": "13eb95e1e30aaef8d8c4168b16ecb0309a20dfb6bb5ad22e3b3b51b9e9dd7959"
+    },
+    "src/compiler/frontends/kotlin/characters.h": {
+      "before": null,
+      "after": "7c908cf572517c4a2559a7d7206c506e788efcb6c863a588a5cd9019788bc089"
+    },
+    "src/compiler/frontends/kotlin/class_literals.h": {
+      "before": null,
+      "after": "be3399f75b5a6a999e3d7c34997269d15d6f2b14105ee603a3799695240ad9fe"
+    },
+    "src/compiler/frontends/kotlin/classes.h": {
+      "before": "b93d09ee615a911a4cb91abf12bef9a3e729a198dcb3e923ec97463b64f7da03",
+      "after": "fd52963a74a371c1df6313302388f7646c01221bb1cc7db58cdf2e1abdd5efb9"
+    },
+    "src/compiler/frontends/kotlin/floats.h": {
+      "before": null,
+      "after": "039446f047fd6c7699214bf16a52706ce89495e2f036b5647310b15940d0066e"
+    },
+    "src/compiler/frontends/kotlin/indexed.h": {
+      "before": null,
+      "after": "cf98cebf65a882117e6258acf14db9887f190ea5a3bc6e5131b698fa2f7cd3dc"
+    },
+    "src/compiler/frontends/kotlin/lambdas.h": {
+      "before": null,
+      "after": "f43f2613b02ad5bdde9a46414c166fe6fc047ff409fc9cf60c5e774cc68b58d5"
+    },
+    "src/compiler/frontends/kotlin/package.h": {
+      "before": null,
+      "after": "8c7a2c9d9e25b7644caec6413ec0540ba7f4762795ae674a1d8ff30050c77505"
+    },
+    "src/compiler/frontends/kotlin/parser.c": {
+      "before": "d53f98d037e6a1fcfb672825bdbbf781f18baac2d1b32d54aac36df3577edcb2",
+      "after": "45922d046702f029f3bab00c50a8b8faa661a3d63935f03c27ee07155a3555a5"
+    },
+    "src/compiler/frontends/kotlin/parser.h": {
+      "before": "2647d4e6617ff467e02b9f31ea3dca4f8122f847aaef5b624c20e1754b95e0c1",
+      "after": "455fe64afecc33a5724e6eea43343c3ab42d688f0fab9316530412ccf42ef7ff"
+    },
+    "src/compiler/frontends/kotlin/random.h": {
+      "before": null,
+      "after": "228a68b514a26e9b8939ed617836edd8159a58fec764189b5f7b1a4a4d8513aa"
+    },
+    "src/compiler/frontends/kotlin/tests/check.py": {
+      "before": "43966959b9935463d106f89d2b2a8270a8b99a6d62c165429f2ef4c377b7f524",
+      "after": "fd358d468dec2c410e9fe5d499ca26e2e5f92e7d3283d8ac67442e7de600a3de"
+    },
+    "src/compiler/frontends/kotlin/uri.h": {
+      "before": null,
+      "after": "9717c52798ec888c1d443f141f3f87f8c2bff7f23d277028741629bfa41430de"
+    },
+    "src/compiler/frontends/python/async_calls.h": {
+      "before": "2bf501462e66893bc90c999d560418ccac53c1dc1149651ab7047ceb8b00fb39",
+      "after": "34aa6ed875b8741a966ee1835392f914dbd57ad05fc3d9c1d1664f841ba19566"
+    },
+    "src/compiler/frontends/python/intrinsics.h": {
+      "before": "c77ecfb505f38040d8cb065531c4b792a93bb8885df5cfcfe5a5daf563159515",
+      "after": "9182fdcc81852d5e2604204ab9dea170f7b056811da8e5f617fc118e77e677be"
+    },
+    "src/compiler/frontends/python/library.h": {
+      "before": "6bd1636e14986dc4d59d004c3f2224a570bbb5f0e87196b72b71f2c46743df2d",
+      "after": "610e6b08da74842c1257e64a2f119e5c98819246ccb578d14af2e6fa15bf983a"
+    },
+    "src/compiler/frontends/python/parser.c": {
+      "before": "f35ccefbe9cb3841fe44989338be81c8b5d47d292ab49db90c9a8033193a304d",
+      "after": "e349122e2129b24a4e5b0a8ad0dc512530fdbd775c82b459661b93d15896806b"
+    },
+    "src/compiler/frontends/python/system_modules.h": {
+      "before": "acdf99c8614b66c316537e5d9297cf15f3a91d8177cb6edbdde47c3c82f94d07",
+      "after": "329fca6b7f093e0b7709d1fe3bb13627c98ce5055114096c3ac22bf6433986f2"
+    },
+    "src/compiler/frontends/python/typing_module.h": {
+      "before": "7826e0509ad1b4b37f0975abe67cca3c37aa7752e7859363abb3cee5039ebcf0",
+      "after": "71280ab26a8e35a06f3f9d36eceafefa12799d03cf3a8538db4060ba48974455"
+    },
+    "src/compiler/frontends/python/value_methods.h": {
+      "before": "84da39adbde4a10c1b988e7582f859a9ae98c717075b83639b3c04781b3c1d5c",
+      "after": "fcfb404d81ec3f4ca1b91be1ca9b7ef9b1e0ba5014795f58846263f669e52763"
+    },
+    "src/compiler/semantics/binding/modules.c": {
+      "before": "bd378c74b992da19fa30312fe3345c447b9b95e0c323b5b62fa148e54c5b93f8",
+      "after": "9f97d1c818390661129a62e004ea59410614af7e9ab1ee498061e95baa1d1627"
+    },
+    "src/compiler/semantics/checking/check.c": {
+      "before": "f72eeafba9e3ad5b38ea6700304419cdaad9a253faf84eb4ed879bf4f7a3e6f0",
+      "after": "1c95bed67a78f965e5bdfd796aca6d23ebeb834e81bdb77e0a62bbd1eee20b80"
+    },
+    "src/compiler/semantics/checking/check.h": {
+      "before": "4c64ce79caef2d258a3df19cc31132e78279fdaa82bba7b62a051977765641a3",
+      "after": "4e301395661264d7ab77da5ab1dd2ba8d608cc2bd5531d9a8974675f22b40ebb"
+    },
+    "src/compiler/semantics/checking/check_expression.c": {
+      "before": "26e36c4a706bc47c0bef92a1115864171cc0a3357fb7f45536d86cc98d75e414",
+      "after": "711354726040abb21ffb152634f504ee74f18c482ea57e8be74e53bc5e06b0d2"
+    },
+    "src/compiler/semantics/checking/check_flow.c": {
+      "before": "e4f98c5d5ba278a7c0e9995f03d19bb793bdb99e167ac94c83a83f977dcac122",
+      "after": "f99366bf376066d6e3028edf83d75d7563deb72874766048aad150dbf9f777e4"
+    },
+    "src/compiler/semantics/checking/loop_types.h": {
+      "before": "7b233d0af61cd0bea485a15c43f3934f6308753e274615aa2f776e5d52dfb7a5",
+      "after": "c52e04e908a1c29f193cf7e1855e60a1063944cb44d698444168aa3977ba21f2"
+    },
+    "tests/benchmarks/cleverwasm/run.py": {
+      "before": "b315106d66e2099a3536fdce911cb319bf52fcaa8a9efa519423163402cb7a81",
+      "after": "56b62fee169342e9ed5573fd0f86e66d522661226ac091f4288808f5ca77ab18"
+    },
+    "tests/benchmarks/cleverwasm/test_external.py": {
+      "before": "1b941eba16ec66db37c60820a5e5bf5e69733d3ad9c9df9bf6b9a6a7c35f7b36",
+      "after": "b8a925a90bf84d44dd92ab8a198219fe710f9c21a6c2b9c3a01d6828cbba9b59"
+    }
+  },
+  "profiles": {
+    "compiled": 231283104,
+    "compiled_bodies": 10808,
+    "interpreted": 0,
+    "profiles": 160
+  },
+  "successful_timed_samples": {
+    "zx": 3200,
+    "clever": 3220
+  },
+  "page": {
+    "baseline": "b70c448830c04cf0a94beddbc8f16a60f09ea382899e56696cbe42dd3c130cf5",
+    "capture_scope": "full162",
+    "attempted": 162,
+    "original": {
+      "matched": 152,
+      "unpaired": 10,
+      "zx_wins": 0,
+      "clever_wins": 152,
+      "zx_over_clever": 219.17678507054018
+    },
+    "total": {
+      "matched": 159,
+      "unpaired": 3,
+      "zx_wins": 2,
+      "clever_wins": 157,
+      "zx_over_clever": 62.08260090502412
+    },
+    "lost": [
+      "compute/num-bigint-rsa-modpow"
+    ],
+    "gained": [
+      "calls/host-to-wasm",
+      "calls/wasm-to-host",
+      "compute/nalgebra-svd-solve",
+      "crypto/zig-ed25519-verify",
+      "edge/minijinja-template-render",
+      "graphics/lyon-path-tessellate",
+      "text/sqlparser-query-ast",
+      "text/tinyexpr-formula-eval"
+    ],
+    "failures": {
+      "zx: Exceeded 15 s per process": 1,
+      "clever: Incomplete native compilation": 1,
+      "zx: wasm2c failed": 1
+    },
+    "fixed_count": 152,
+    "common_before": {
+      "matched": 151,
+      "unpaired": 0,
+      "zx_wins": 0,
+      "clever_wins": 151,
+      "zx_over_clever": 219.485251107199
+    },
+    "common_after": {
+      "matched": 151,
+      "unpaired": 0,
+      "zx_wins": 2,
+      "clever_wins": 149,
+      "zx_over_clever": 63.26825635055997
+    },
+    "common_time_ratios": {
+      "zx": 0.29655144682676843,
+      "clever": 1.0287729191133368
+    },
+    "formats": [
+      "ZX04",
+      "ZX01"
+    ],
+    "measured": [
+      "2026-12-17T11:26:16+00:00",
+      "2026-12-27T03:08:33+00:00"
+    ]
+  },
+  "adapter_changes": 159,
+  "remeasure": {
+    "started": "2026-12-27T03:02:47+00:00",
+    "command": [
+      "tests/benchmarks/cleverwasm/refresh.py",
+      "--inputs",
+      "$INPUTS",
+      "--work",
+      "$REMEASURE",
+      "--cpu",
+      "31",
+      "--memory-mib",
+      "7168",
+      "--external-calls",
+      "--remeasure-errors",
+      "$WORK",
+      "--indices",
+      "10,11,155"
+    ],
+    "memory_allowance_mib": 7168,
+    "headroom_mib": 2048,
+    "available_memory_bytes": 15211831296,
+    "status": "verified",
+    "capture_scope": "full162-remeasure",
+    "source": "$WORK",
+    "source_receipt_sha256": "957ae9eb804a54f95df0af850646f8af86084029d840b87d2af9e7a0996787bc",
+    "indices": [
+      10,
+      11,
+      155
+    ],
+    "source_errored_indices": [
+      10,
+      11,
+      33,
+      155,
+      160
+    ],
+    "harness_manifest": {
+      "adapt.py": "ba72a7371c085f64f8d8f0359479be900bc1341972793e479f327de9153e02c0",
+      "bits.h": "799bb55fd939a22d4250bd2ddd7a646b125c3c465114c7e53b5c8a23141ebfa1",
+      "budget.py": "a621d9b6815ee68b76a1ac2d9539d47236c5c5900716ea9dc4759b1720cadf46",
+      "build.py": "9c46641488a76c9e4e06ef9c836d234cd947d0ee85b72e36438a9c472e1d78ee",
+      "compare.py": "67b6ac392448573874c5359e592e9bc7c40aa28b7ce4138aaa4edd318d303fb0",
+      "guest.h": "5d1b180a9ea45cce41abc512d9fe1acdea385adfe6486bbff3708fc00530b449",
+      "host.c": "4518038eb904d6e9c2e815455ba4f6eb50064c1daf2308be4d717feec7f04726",
+      "host.sh": "6ddcd6c28be7784ce2bdcf035e76e7967c774dfed9a7fb13328041dd4b981656",
+      "indirect.py": "4acbdc624bca8e828b237b30ab16350461c785c65a1ff7cd5ed0f27473ed2107",
+      "prepare.sh": "5cdbb0a0e7a8d8b9ead3cce78ea0808deca7351274b70cc2a673995b852b1944",
+      "reference.sh": "471588ad01cb50da77747be42c455dd96b55a196cd21ea1eb27708f059219ace",
+      "refresh.py": "cf9d1408591ad9383a0d71f983cb451c7d1f4fd3c1022d6831b6907f5d1e7370",
+      "run.py": "56b62fee169342e9ed5573fd0f86e66d522661226ac091f4288808f5ca77ab18",
+      "test_bits.py": "09081a05763c72b86ec4178e9b055571dd80a608da4f6054940aaaa2a2c77557",
+      "test_budget.py": "a0f8c0e138827ba52c7ee9ccf08ac4a5b52f57706aeaf87d8b78756ca66bc2e4",
+      "test_external.py": "b8a925a90bf84d44dd92ab8a198219fe710f9c21a6c2b9c3a01d6828cbba9b59",
+      "test_indirect.py": "af28a16d28b8e0d898918773f7432228f4caf22bfe5a988dde24d2df7600327c",
+      "test_refresh.py": "9d1d24d1b39e148d2f6f631da9fbd0ade33a4ea81fa0edcfd8b0419ad8c4cdea",
+      "zx-host.c": "5efd023383912668d33756c2f8f609d29bfe3a2477ddf131b6900bf17422d858"
+    },
+    "driver_sha256": "cf9d1408591ad9383a0d71f983cb451c7d1f4fd3c1022d6831b6907f5d1e7370",
+    "finished": "2026-12-27T03:08:34+00:00",
+    "compiler": "aef2d307dedc26fb16b87fdc03215c4dc2280e6499866192ed39e03ade4db161",
+    "runner": "1deb45887feaa3375b813b8f26892ce26c4ee057c92a0eebff47f406a8e822d8",
+    "consumed_inputs_unchanged": true,
+    "memory_enforcement": {
+      "mechanism": "sampled Linux procfs driver plus managed descendant RSS sum",
+      "limit_bytes": 7516192768,
+      "sampled_peak_rss_bytes": 4803473408,
+      "samples": 5168,
+      "sampled_overshoot_bytes": 0,
+      "interval_seconds": 0.05,
+      "watcher_cpu": 0,
+      "includes_driver": true,
+      "shared_pages_counted_per_process": true,
+      "hard_kernel_limit": false,
+      "resource_failures": [],
+      "watchdog_error": null,
+      "driver_memory_failure": null
+    },
+    "command_resources_sha256": "958f46bb8f5b5cc696954106596be961819c49fe9a9c9a545ec1db71ac4395e6",
+    "full_sha256": "fee3e39db1a82b3d2eccece5952462ad01d9fb7f524e5b811b071b0d54f924a7",
+    "peak_child_rss_kib": 4309660,
+    "remeasure_outcome": {
+      "fixed": [
+        10,
+        11,
+        155
+      ],
+      "still_errored": [],
+      "proven_inlined": [
+        10
+      ],
+      "inline_verdicts": {
+        "10": {
+          "inlined": true,
+          "proof": "unique unconditional wrapper call returning the callee result"
+        },
+        "11": {
+          "inlined": false,
+          "proof": "entered as its own compiled frame"
+        }
+      }
+    }
+  },
+  "first_pass": {
+    "matched": 156,
+    "errors_remeasured": {
+      "10": "Invalid external execution profile: Original guest body missing or ambiguous",
+      "11": "Invalid external execution profile: Original guest body missing or ambiguous",
+      "155": "AOT package memory allowance exceeded"
+    }
+  },
+  "managed_remeasure": "2049b3434d8b09967966bf531416b8301117"
+}

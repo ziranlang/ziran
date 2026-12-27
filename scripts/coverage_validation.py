@@ -174,6 +174,19 @@ def validate_ui_result(name, row):
         raise ValueError(f"{name}: inconsistent execution targets for {row['id']}")
 
 
+def validate_ts_conformance(row):
+    expected, observed = row.get('expected'), row.get('observed')
+    if (not isinstance(expected, str) or not re.fullmatch(r'accept|TS[0-9]+', expected)
+            or not isinstance(observed, str) or not observed
+            or row['feature'] != 'tests/cases/' + row['id']):
+        raise ValueError(f"Invalid TypeScript conformance evidence for {row['id']}")
+    passed = expected == observed
+    state = 'pass' if expected == 'accept' else 'reject'
+    if (row['status'] != ('pass' if passed else 'fail') or
+            row.get('backends') != {'reference': state, 'ziran': state if passed else 'fail'}):
+        raise ValueError(f"Inconsistent TypeScript conformance result for {row['id']}")
+
+
 def validate_scores(suite):
     name = suite['name']
     results, features, summary = suite['results'], suite['features'], suite['summary']
@@ -202,6 +215,9 @@ def validate_scores(suite):
         if name in UI_SUITES:
             validate_ui_result(name, row)
             continue
+        if name == 'typescript' and (row['id'].startswith('conformance/') or
+                                     row['feature'].startswith('tests/cases/conformance/')):
+            validate_ts_conformance(row)
         targets = row.get('backends', {})
         states = set(targets.values())
         negative = name == 'typescript' and targets == {'reference': 'reject', 'ziran': 'reject'}

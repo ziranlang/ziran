@@ -74,6 +74,126 @@ export function nodes() {
     m.elements[12],
     batch.unusedVertexCount
   ];
+  const segment = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-1, 0, 0),
+    new THREE.Vector3(1, 0, 0)
+  ]);
+  const placed = new THREE.InstancedMesh(segment, mat, 2);
+  const noBox = placed.boundingBox === null,
+    noBall = placed.boundingSphere === null;
+  placed.setMatrixAt(0, new THREE.Matrix4().makeScale(2, 1, 1));
+  placed.setMatrixAt(1, new THREE.Matrix4().makeTranslation(8, 0, 0));
+  placed.setColorAt(1, new THREE.Color(0x123456));
+  placed.computeBoundingBox();
+  placed.computeBoundingSphere();
+  const extent = placed.boundingBox,
+    ball = placed.boundingSphere;
+  result["InstancedMesh.instance.boundingBox"] = [
+    noBox,
+    extent?.min.toArray(),
+    extent?.max.toArray()
+  ];
+  result["InstancedMesh.instance.boundingSphere"] = [
+    noBall,
+    ball?.center.toArray(),
+    ball?.radius
+  ];
+  const placedCopy = new THREE.InstancedMesh(segment, mat, 1);
+  const copiedInstances = placedCopy.copy(placed) === placedCopy;
+  placed.count = 1;
+  placed.setMatrixAt(1, new THREE.Matrix4());
+  placed.setColorAt(1, new THREE.Color(0xffffff));
+  placed.computeBoundingBox();
+  placed.computeBoundingSphere();
+  result["InstancedMesh.prototype.computeBoundingBox"] = [
+    placed.boundingBox === extent,
+    extent?.min.toArray(),
+    extent?.max.toArray()
+  ];
+  result["InstancedMesh.prototype.computeBoundingSphere"] = [
+    placed.boundingSphere === ball,
+    ball?.center.toArray(),
+    ball?.radius
+  ];
+  const savedMatrix = new THREE.Matrix4(),
+    savedColor = new THREE.Color();
+  placedCopy.getMatrixAt(1, savedMatrix);
+  placedCopy.getColorAt(1, savedColor);
+  result["InstancedMesh.prototype.copy"] = [
+    copiedInstances,
+    placedCopy.count,
+    placedCopy.geometry === segment,
+    placedCopy.instanceMatrix !== placed.instanceMatrix,
+    savedMatrix.elements[12],
+    savedColor.getHex(),
+    placedCopy.boundingBox?.max.toArray(),
+    placedCopy.boundingSphere?.radius,
+    placed.clone().count
+  ];
+
+  const submitted = new THREE.BufferGeometry()
+    .setFromPoints([
+      new THREE.Vector3(-2, 0, 0),
+      new THREE.Vector3(2, 0, 0),
+      new THREE.Vector3(0, 200, 0)
+    ])
+    .setIndex([1, 0, 1]);
+  const crowd = new THREE.BatchedMesh(4, 20, 30, mat);
+  const slot = crowd.addGeometry(submitted),
+    left = crowd.addInstance(slot),
+    right = crowd.addInstance(slot);
+  submitted.getAttribute("position").setX(0, -47);
+  const partBox = new THREE.Box3(),
+    partBall = new THREE.Sphere();
+  result["BatchedMesh.prototype.getBoundingBoxAt"] = [
+    crowd.getBoundingBoxAt(slot, partBox) === partBox,
+    partBox.min.toArray(),
+    partBox.max.toArray(),
+    crowd.getBoundingBoxAt(99, partBox) === null
+  ];
+  result["BatchedMesh.prototype.getBoundingSphereAt"] = [
+    crowd.getBoundingSphereAt(slot, partBall) === partBall,
+    partBall.center.toArray(),
+    partBall.radius,
+    crowd.getBoundingSphereAt(99, partBall) === null
+  ];
+  partBox.makeEmpty();
+  partBall.makeEmpty();
+  const initialBox = crowd.boundingBox === null,
+    initialBall = crowd.boundingSphere === null;
+  crowd.setMatrixAt(left, new THREE.Matrix4().makeScale(3, 1, 1));
+  crowd.setMatrixAt(right, new THREE.Matrix4().makeTranslation(12, 0, 0));
+  crowd.setVisibleAt(right, false);
+  crowd.computeBoundingBox();
+  crowd.computeBoundingSphere();
+  const unionBox = crowd.boundingBox,
+    unionBall = crowd.boundingSphere;
+  result["BatchedMesh.instance.boundingBox"] = [
+    initialBox,
+    unionBox?.min.toArray(),
+    unionBox?.max.toArray()
+  ];
+  result["BatchedMesh.instance.boundingSphere"] = [
+    initialBall,
+    unionBall?.center.toArray(),
+    unionBall?.radius
+  ];
+  crowd.deleteInstance(left);
+  submitted.getAttribute("position").setX(0, 0);
+  crowd.setGeometryAt(slot, submitted);
+  crowd.computeBoundingBox();
+  crowd.computeBoundingSphere();
+  result["BatchedMesh.prototype.computeBoundingBox"] = [
+    crowd.boundingBox === unionBox,
+    unionBox?.min.toArray(),
+    unionBox?.max.toArray()
+  ];
+  result["BatchedMesh.prototype.computeBoundingSphere"] = [
+    crowd.boundingSphere === unionBall,
+    unionBall?.center.toArray(),
+    unionBall?.radius
+  ];
+
   const items = new THREE.InstancedMesh(geo, mat, 3);
   const transforms = items.instanceMatrix;
   result["InstancedMesh.instance.isInstancedMesh"] = items.isInstancedMesh;

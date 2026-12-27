@@ -1090,3 +1090,106 @@ static void header_attributes(Mesh mesh, Material material, Matrix identity,
   float white[] = {1, 1, 1, 1};
   rlSetVertexAttributeDefault(slot, white, SHADER_ATTRIB_VEC4, 4);
 }
+
+// Collapse the red and green stripes along different axes. Once the ratio
+// exceeds the filter limit even the stripes on the short axis disappear.
+static int anisotropic_pixels(TextureFilter filter) {
+  Image source = GenImageColor(32, 32, BLACK);
+  for (int y = 0; y < 32; y++) {
+    for (int x = 0; x < 32; x++) {
+      ImageDrawPixel(&source, x, y, (Color){240 * (x % 2), 240 * (y % 2), 0, 255});
+    }
+  }
+  Texture tex = LoadTextureFromImage(source);
+  UnloadImage(source);
+  GenTextureMipmaps(&tex);
+  SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+  SetTextureFilter(tex, filter);
+  int digest = 0;
+  for (int ratio = 4; ratio <= 16; ratio *= 2) {
+    for (int axis = 0; axis < 2; axis++) {
+      int width = axis ? 32 : 32 / ratio, height = axis ? 32 / ratio : 32;
+      RenderTexture buffer = LoadRenderTexture(width, height);
+      BeginTextureMode(buffer);
+      ClearBackground(BLANK);
+      DrawTexturePro(tex, (Rectangle){0, 0, 32, 32}, (Rectangle){0, 0, width, height},
+                     (Vector2){0}, 0, WHITE);
+      EndTextureMode();
+      Image pixels = LoadImageFromTexture(buffer.texture);
+      for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+          Color p = GetImageColor(pixels, x, y);
+          digest = (digest * 31 + p.r * 256 + p.g) % 10000019;
+          digest = (digest * 31 + p.b * 256 + p.a) % 10000019;
+        }
+      }
+      UnloadImage(pixels);
+      UnloadRenderTexture(buffer);
+    }
+  }
+  UnloadTexture(tex);
+  return digest;
+}
+
+// Raylib supplies these coefficients to the application distortion shader.
+// Apply the radial correction separately to the red and blue texture reads.
+static int chroma_pixels(VrDeviceInfo headset) {
+  Shader shader = LoadShaderFromMemory(
+      NULL,
+      "#version 330\nin vec2 fragTexCoord; out vec4 pixel;\n"
+      "uniform vec4 chroma; uniform sampler2D texture0;\n"
+      "void main(){ vec2 delta=fragTexCoord-vec2(0.5); float r2=dot(delta,delta);\n"
+      "vec2 red=vec2(0.5)+delta*(chroma.x+chroma.y*r2);\n"
+      "vec2 blue=vec2(0.5)+delta*(chroma.z+chroma.w*r2);\n"
+      "pixel=vec4(texture(texture0,red).r,texture(texture0,fragTexCoord).g,texture("
+      "texture0,blue).b,1.0); }\n");
+  int loc = GetShaderLocation(shader, "chroma");
+  if (!IsShaderValid(shader) || loc < 0) {
+    abort();
+  }
+  SetShaderValue(shader, loc, headset.chromaAbCorrection, SHADER_UNIFORM_VEC4);
+  Image source = GenImageColor(16, 1, BLACK);
+  for (int i = 0; i < 16; i++) {
+    ImageDrawPixel(&source, i, 0, (Color){15 * i, 11 * i, 13 * i, 255});
+  }
+  Texture tex = LoadTextureFromImage(source);
+  UnloadImage(source);
+  SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
+  RenderTexture dst = LoadRenderTexture(16, 1);
+  BeginTextureMode(dst);
+  ClearBackground(BLANK);
+  BeginShaderMode(shader);
+  DrawTexture(tex, 0, 0, WHITE);
+  EndShaderMode();
+  EndTextureMode();
+  Image pixels = LoadImageFromTexture(dst.texture);
+  int digest = 0;
+  for (int i = 0; i < 16; i++) {
+    Color p = GetImageColor(pixels, i, 0);
+    digest = (digest * 31 + p.r * 65536 + p.g * 256 + p.b) % 10000019;
+  }
+  UnloadImage(pixels);
+  UnloadRenderTexture(dst);
+  UnloadTexture(tex);
+  UnloadShader(shader);
+  return digest;
+}
+
+static void header_filtering(void) {
+  HEADER(TEXTURE_FILTER_ANISOTROPIC_4X,
+         anisotropic_pixels(TEXTURE_FILTER_ANISOTROPIC_4X));
+  HEADER(TEXTURE_FILTER_ANISOTROPIC_8X,
+         anisotropic_pixels(TEXTURE_FILTER_ANISOTROPIC_8X));
+  HEADER(TEXTURE_FILTER_ANISOTROPIC_16X,
+         anisotropic_pixels(TEXTURE_FILTER_ANISOTROPIC_16X));
+  VrDeviceInfo headset = {2160,
+                          1200,
+                          0.133f,
+                          0.074f,
+                          0.041f,
+                          0.064f,
+                          0.065f,
+                          {1, 0.22f, 0.24f, 0},
+                          {0.95f, -1.2f, 1.05f, 1.5f}};
+  HEADER(VrDeviceInfo.chromaAbCorrection, chroma_pixels(headset));
+}

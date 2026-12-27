@@ -2338,6 +2338,7 @@ int main(void) {
   header_uniforms();
   header_blends();
   header_samplers();
+  header_filtering();
   HEADER(SHADER_UNIFORM_SAMPLER2D, sampler_units(SHADER_UNIFORM_SAMPLER2D));
   CloseWindow();
   printf("CloseWindow %d\n", IsWindowReady());

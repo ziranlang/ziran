@@ -40,6 +40,22 @@ try:
     import ndk_memfd
     import ndk_sockets
     import ndk_accounts
+    import ndk_cxxabi
+    import ndk_nodes
+    import ndk_metadata
+    import ndk_notify
+    import ndk_senders
+    import ndk_messages
+    import ndk_libstate
+    import ndk_resstate
+    import ndk_properties
+    import ndk_limits
+    import ndk_namedsem
+    import ndk_hostfile
+    import ndk_logins
+    import ndk_intervals
+    import ndk_mappings
+    import ndk_semops
     import ndk_interfaces
     import ndk_ttypairs
     import ndk_ttycontrols
@@ -128,7 +144,10 @@ def validate(report, *, probe=None):
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
             ndk_calendar, ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
-            ndk_inflate, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols, ndk_alignment, ndk_machine, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
+            ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, ndk_notify, ndk_senders, ndk_messages,
+            ndk_libstate, ndk_resstate, ndk_properties, ndk_limits, ndk_namedsem, ndk_hostfile, ndk_logins,
+            ndk_intervals, ndk_mappings, ndk_semops, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
+            ndk_alignment, ndk_machine, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
         ):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
@@ -168,6 +187,58 @@ def validate(report, *, probe=None):
                              '__timespec.h', 'errno.h', *probe.MODULE_INPUTS))
         if probe is ndk_calendar:
             expected.update(('__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'))
+        if probe is ndk_cxxabi:
+            expected.update(('compiled_main.c', 'cxxabi.h', 'stdio.h', '__aligned.h', 'stdlib.h', 'stdint.h', 'errno.h'))
+        if probe is ndk_semops:
+            expected.update(('compiled_main.c', 'sys/ipc.h', 'sys/sem.h', '__identity.h', '__filesystem.h',
+                             'sched.h', 'time.h', '__clock_wait.h', 'errno.h', *probe.MODULE_INPUTS))
+        if probe is ndk_mappings:
+            expected.update(('compiled_main.c', 'sys/mman.h', '__mapping.h', '__map_advice.h', '__aligned.h',
+                             '__sysconf.h', '__filesystem.h', '__descriptors.h', 'fcntl.h', 'unistd.h',
+                             'errno.h', *probe.MODULE_INPUTS))
+        if probe is ndk_intervals:
+            expected.update(('compiled_main.c', 'sys/time.h', '__intervals.h', '__resources.h', '__signal_mask.h',
+                             '__signal_queue.h', '__signal_wait.h', '__clock_read.h', 'signal.h',
+                             'unistd.h', 'errno.h', *probe.MODULE_INPUTS))
+        if probe is ndk_logins:
+            expected.update(('compiled_main.c', 'unistd.h', '__login.h', 'pwd.h', '__accounts.h', '__identity.h',
+                             'utmp.h', 'sys/time.h', 'errno.h', *probe.MODULE_INPUTS))
+        if probe is ndk_hostfile:
+            expected.update(('compiled_main.c', 'netdb.h', '__hostent.h', '__hostfile.h', '__host_reverse.h',
+                             'arpa/inet.h', 'stdio.h', 'errno.h', '__filesystem.h', '__paths.h'))
+        if probe is ndk_namedsem:
+            expected.update(('compiled_main.c', 'semaphore.h', '__sync_deadline.h', 'limits.h', 'fcntl.h', 'errno.h'))
+        if probe is ndk_limits:
+            expected.update(('compiled_main.c', 'sys/resource.h', '__resources.h', '__prlimit.h', '__fd_limits.h',
+                             '__identity.h', '__sysconf.h', 'unistd.h', '__descriptors.h', 'fcntl.h', 'errno.h',
+                             *probe.MODULE_INPUTS))
+        if probe is ndk_properties:
+            expected.update(('compiled_main.c', 'sys/system_properties.h', 'android/api-level.h', 'string.h', 'time.h', '__clock_read.h',
+                             '__clock_wait.h', 'stdint.h', 'stdlib.h', *probe.MODULE_INPUTS))
+        if probe is ndk_resstate:
+            expected.update(('compiled_main.c', 'resolv.h', '__resolver_questions.h', '__resolver_state.h',
+                             '__entropy.h', 'arpa/nameser.h', 'arpa/inet.h', 'netinet/in.h', '__environment.h',
+                             'errno.h', *probe.MODULE_INPUTS))
+        if probe is ndk_libstate:
+            expected.update(('compiled_main.c', 'ctype.h', 'stdio.h', 'stdio_ext.h', '__stream_descriptors.h',
+                             'threads.h', 'pthread.h', 'sched.h', '__identity.h', 'errno.h', *probe.MODULE_INPUTS))
+        if probe is ndk_messages:
+            expected.update(('compiled_main.c', 'sys/ipc.h', 'sys/msg.h', '__identity.h', '__filesystem.h',
+                             'sched.h', 'limits.h', 'unistd.h', 'errno.h', *probe.MODULE_INPUTS))
+        if probe is ndk_senders:
+            expected.update(('compiled_main.c', 'signal.h', '__signal_core.h', '__signal_mask.h', '__signal_wait.h',
+                             '__sigval.h', '__signal_queue.h', '__signal_calls.h', '__fd_channels.h',
+                             '__descriptors.h', '__identity.h', 'sys/signalfd.h', 'pthread.h', 'errno.h',
+                             'unistd.h', *probe.MODULE_INPUTS))
+        if probe is ndk_notify:
+            expected.update(('sys/inotify.h', '__notify_events.h', '__notify_queue.h', '__fd_io.h', 'stdio.h', 'poll.h'))
+        if probe in (ndk_nodes, ndk_metadata, ndk_notify):
+            expected.update(('compiled_main.c', '__descriptors.h', '__fd_channels.h', '__filesystem.h',
+                             '__paths.h', '__file_types.h', 'sys/stat.h', 'fcntl.h', 'unistd.h', 'errno.h'))
+        if probe is ndk_nodes:
+            expected.update(('__fifo.h', '__pipe_spans.h', '__fd_io.h', 'dirent.h', 'poll.h', 'stdio.h'))
+        if probe is ndk_metadata:
+            expected.update(('__file_owner.h', '__identity.h', '__statx.h', '__utimens.h', *probe.MODULE_INPUTS))
         if probe is ndk_interfaces:
             expected.update(('compiled_main.c', '__host_info.h', 'net/if.h', 'ifaddrs.h', 'netdb.h',
                              'arpa/inet.h', 'netinet/in.h', 'sys/socket.h', 'errno.h', *probe.MODULE_INPUTS))
@@ -337,6 +408,22 @@ CAPTURES = {
     'hostnames': (REPORT.with_name('android-ndk-hostnames.json'), ndk_hostnames, 'numeric host records and caller buffers'),
     'deflate': (REPORT.with_name('android-ndk-deflate.json'), ndk_deflate, 'streaming compression and dictionaries'),
     'inflate': (REPORT.with_name('android-ndk-inflate.json'), ndk_inflate, 'incremental decompression and recovery'),
+    'cxxabi': (REPORT.with_name('android-ndk-cxxabi.json'), ndk_cxxabi, 'system C++ ABI'),
+    'nodes': (REPORT.with_name('android-ndk-nodes.json'), ndk_nodes, 'named pipes and file nodes'),
+    'semops': (REPORT.with_name('android-ndk-semops.json'), ndk_semops, 'System V semaphore operations'),
+    'mappings': (REPORT.with_name('android-ndk-mappings.json'), ndk_mappings, 'private memory mappings'),
+    'intervals': (REPORT.with_name('android-ndk-intervals.json'), ndk_intervals, 'process interval timers'),
+    'logins': (REPORT.with_name('android-ndk-logins.json'), ndk_logins, 'login names and Android utmp behavior'),
+    'hostfile': (REPORT.with_name('android-ndk-hostfile.json'), ndk_hostfile, 'Android hosts database and reverse lookups'),
+    'namedsem': (REPORT.with_name('android-ndk-namedsem.json'), ndk_namedsem, 'named semaphore errors'),
+    'limits': (REPORT.with_name('android-ndk-limits.json'), ndk_limits, 'resource queries and descriptor limits'),
+    'properties': (REPORT.with_name('android-ndk-properties.json'), ndk_properties, 'private Android property reads'),
+    'resstate': (REPORT.with_name('android-ndk-resstate.json'), ndk_resstate, 'offline resolver state'),
+    'libstate': (REPORT.with_name('android-ndk-libstate.json'), ndk_libstate, 'character flags, standard streams and thread yields'),
+    'messages': (REPORT.with_name('android-ndk-messages.json'), ndk_messages, 'System V message queues'),
+    'senders': (REPORT.with_name('android-ndk-senders.json'), ndk_senders, 'self-directed signals'),
+    'notify': (REPORT.with_name('android-ndk-notify.json'), ndk_notify, 'file change notifications'),
+    'metadata': (REPORT.with_name('android-ndk-metadata.json'), ndk_metadata, 'extended metadata and ownership'),
     'interfaces': (REPORT.with_name('android-ndk-interfaces.json'), ndk_interfaces, 'local network interfaces'),
     'ttypairs': (REPORT.with_name('android-ndk-ttypairs.json'), ndk_ttypairs, 'private terminal pairs'),
     'ttycontrols': (REPORT.with_name('android-ndk-ttycontrols.json'), ndk_ttycontrols, 'terminal controls'),
@@ -538,6 +625,37 @@ def content(report, scorecard):
             'summer conversion for an explicit US daylight rule. That separate comparison earns '
             f'no credit. Calendar parsing on {measured["calendar"]} checks both exported entry points, '
             'including the first unmatched byte and field changes on failure.</p>'
+            f'<p>System V semaphores on {measured["semops"]} check atomic transactions, '
+            'undo limits and timeout expiry. Bionic timings include namespace isolation.</p>'
+            f'<p>Private memory mappings on {measured["mappings"]} check zeroed pages, '
+            'file lifetime after close, relocation, partial unmapping and discard.</p>'
+            f'<p>Process timers on {measured["intervals"]} check replacement, cancellation, '
+            'alarm rounding and blocked signal delivery.</p>'
+            f'<p>Login checks on {measured["logins"]} verify real UID lookup, buffer limits and '
+            'the absence of a login record database in Bionic.</p>'
+            f'<p>Hosts file checks on {measured["hostfile"]} verify record order, aliases, IPv4 and IPv6 '
+            'reverse lookups and exact caller buffer limits in a private root without network traffic.</p>'
+            f'<p>Named semaphore checks on {measured["namedsem"]} compare Bionic errors for open, close '
+            'and unlink and verify that a rejected close preserves the permit count.</p>'
+            f'<p>Resource limit checks on {measured["limits"]} compare both widths, the value returned '
+            'by an exchange and the effect of changing the soft limit on new and existing descriptors.</p>'
+            f'<p>Android property checks on {measured["properties"]} use a private property area. They verify '
+            'lookup, traversal, long values, callback snapshots, change serials, bounded waits and device API level parsing.</p>'
+            f'<p>Resolver state checks on {measured["resstate"]} cover initialization, recursion, DNSSEC flags, '
+            'server matching and ignored host aliases. They send no DNS traffic.</p>'
+            f'<p>Checks of Bionic data on {measured["libstate"]} compare all byte classifications, exercise the '
+            'three standard streams and check thread state across a yield.</p>'
+            f'<p>System V queues on {measured["messages"]} check private messages, selection, '
+            'capacity and payload copying. Bionic timings include namespace isolation.</p>'
+            f'<p>Signal sends on {measured["senders"]} check payload order, sender identity, '
+            'coalescing, ignore rules and synchronous handlers within one process.</p>'
+            f'<p>System C++ checks on {measured["cxxabi"]} compare allocation, matching delete calls, '
+            'the nothrow tag, pure virtual termination and initialization guards against the pinned Android libstdc++ archive.</p>'
+            f'<p>File node checks on {measured["nodes"]} exercise descriptor-relative creation, named pipe '
+            'data transfer, independent readers and writers, replacement and hangups. '
+            f'File metadata on {measured["metadata"]} checks mapped ownership, mode changes, '
+            'link and descriptor lookup, timestamps and invalid flags. '
+            f'File watches on {measured["notify"]} check queued names, moves and descriptor lifetimes.</p>'
             f'<p>Local interface checks on {measured["interfaces"]} compare loopback names, addresses, masks '
             'and Android network database lookups without network traffic.</p>'
             f'<p>Private pseudoterminals on {measured["ttypairs"]} check names, modes, input queues and window sizes. '

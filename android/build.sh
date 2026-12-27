@@ -301,6 +301,13 @@ static inline void zx_prepare_play_services(ZxRuntime *runtime, void *platform) 
 #endif
 EOF
 fi
+# Only images that select the barcode service need ZXing in their class path and dex.
+ZXING_JAR=
+export ZXING_JAR
+if grep -q '/barcode/java/Barcode.java$' "$BUILD/services.java"; then
+    ZXING_JAR=$(sh android/zxing.sh "$PROJECT_CACHE/dependencies")
+    echo android/optional/zxing/com/ziran/app/ZxBarcode.java >>"$BUILD/services.java"
+fi
 # Services and Host's native descriptor both name the registry. Link it once.
 awk '!seen[$0]++' "$BUILD/services.sources" >"$BUILD/services.unique"
 mv "$BUILD/services.unique" "$BUILD/services.sources"
@@ -946,6 +953,7 @@ java_key=$({
     echo "android-dex-1 $MIN_SDK"
     javac -version 2>&1
     sha256sum "$JAR" "$BT/lib/d8.jar" | cut -c1-64
+    if [ -n "$ZXING_JAR" ]; then sha256sum <"$ZXING_JAR"; fi
     LC_ALL=C sort "$BUILD/java-sources" | while IFS= read -r source; do
         printf '%s ' "${source##*/}"
         sha256sum <"$source"
@@ -953,9 +961,11 @@ java_key=$({
 } | sha256sum)
 java_cached=$OBJECT_CACHE/${java_key%% *}.dex
 if ! cp "$java_cached" "$BUILD/dex/classes.dex" 2>/dev/null; then
-    javac -classpath "$JAR" -d "$BUILD/classes" @"$BUILD/java-sources"
+    set --
+    if [ -n "$ZXING_JAR" ]; then set -- "$ZXING_JAR"; fi
+    javac -classpath "$JAR${ZXING_JAR:+:$ZXING_JAR}" -d "$BUILD/classes" @"$BUILD/java-sources"
     "$BT/d8" --release --min-api "$MIN_SDK" --lib "$JAR" \
-        --output $BUILD/dex $(find $BUILD/classes -type f -name '*.class')
+        --output $BUILD/dex "$@" $(find $BUILD/classes -type f -name '*.class')
     java_staged=$(mktemp "$java_cached.XXXXXXXX")
     cp "$BUILD/dex/classes.dex" "$java_staged"
     mv "$java_staged" "$java_cached"

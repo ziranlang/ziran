@@ -160,3 +160,14 @@ The [grant check](results/gnumeric-grants.json) used standalone Workbook `9e3470
 The `provider` in new grant, chart and lifetime records identifies the native spreadsheet library mapped by standalone Workbook. The checks match the loaded executable mapping to its file by device and inode and record the cache key and SHA-256 of its bytes. The chart and lifetime checks reject differing providers across launches. Both the mapped provider `4dba1f77` and the native Werkzeug host contained the new `chart_cache_find` function. The portable images contain the app bodies. These checks do not establish a performance gain or qualify cross-image sharing.
 
 [Workbook first](results/gnumeric-chart-AB.json) passed `editor_charts.py AB` with the same binaries and provider as the grant check. Standalone used the sealed opt-in image, and Werkzeug mapped its embedded guest from the native executable. The two files retained all 4,097 rows, formulas and values, precision format, errors, distinct Unicode markers, second sheets and bar chart ranges. Each editor closed, reopened and saved again while the other remained open. Peer digests stayed unchanged. The final values were 67 and 68 in launch order.
+
+## Undo storage on Linux
+
+Gnumeric `985d9a4` (SDK `af5ead291`) retains the encoded snapshot and releases the serialization stream immediately. Run `sh tests/undo-memory.sh` from `modules/gnumeric` on Linux with glibc. The test saves consecutive changes to A1, keeps the full history, then restores and verifies every A1 in reverse order. `tests/chart-cache.py` also exercises repeated restores including graphs. The chart check passed both normally and under ASan/UBSan with leak detection disabled.
+
+| Undo fixture | Previous buffer allocation | Compact buffer allocation | Reduction |
+| --- | ---: | ---: | ---: |
+| 100 versions of one row | 205,600 bytes | 165,600 bytes | 19.5% |
+| 8 versions of 4,097 rows | 524,352 bytes | 298,688 bytes | 43.0% |
+
+The previous measurement summed glibc usable sizes of the retained `GsfOutputMemory` buffers on the same generated CSV inputs. Encoded totals varied slightly between runs. The larger fixture held 298,657 encoded bytes before the change and 298,651 after. This measures buffers alone. The installed libgsf declares but does not export `gsf_output_memory_steal_bytes`, so each new snapshot briefly needs a second buffer while copying the serialized bytes. Peak memory, complete process lifetime and latency still require separate measurement. The [excluded editor attempts](results/gnumeric-exclusions.jsonl) record changes of inputs and an intermediate autosave read separately from accepted behavior checks.

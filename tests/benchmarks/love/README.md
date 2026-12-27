@@ -44,8 +44,14 @@ Times cover work inside the Lua function, including object creation and internal
 
 Review the platform, runtime details, hashes, raw samples and errors before copying a measured report into `site/assets/love-benchmarks-<platform>.json`. The website selects reports through `site/assets/benchmark-platforms.json`. Keep unmeasured platforms explicit and preserve the legacy report. Follow the site verification steps in [site/README.md](../../../site/README.md).
 
-## Android rendering diagnostics
+## Phase diagnostics
 
-Use `python3 -B tests/benchmarks/love/render_phases.py --serial "$ANDROID_SERIAL" --output "$out/phases.json"` with the same device and build prerequisites. Capture `page_inputs.py love --target android` before and after each run and reject any changed inputs.
+Use `python3 -B tests/benchmarks/love/render_phases.py --serial "$ANDROID_SERIAL" --output "$out/phases.json"` with the same device and build prerequisites. For Linux or Wine, use the same private display as the score runner, substituting `wine` for `linux` as needed. Capture `page_inputs.py love --target android|linux|wine` for the selected target before and after each run and reject any changed inputs.
 
-The diagnostic adds clock reads to the current `main.lua` in memory and packages the instrumented game for both players. The normal runner verifies all 24 workloads in each process. The diagnostic saves only the four rendering workloads’ phase durations, in frame order, after two warmups. Each player contributes four pairs of five samples. Each scrolling sample contains eight frames and the other samples contain one frame each. The `read` interval includes any outstanding GPU work at readback. The extra scrolling intervals cover construction of one row, construction of the expected frame and comparison of all bytes. Logging happens after the last workload. Use a separate uninstrumented run for scores.
+```sh
+env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
+    HARMONY_DESKTOP_RECOVERY=0 tools/private-display python3 -B tests/benchmarks/love/render_phases.py \
+    --platform linux --output "$out/linux-phases.json"
+```
+
+The diagnostic adds clock reads to the current `main.lua` in memory and packages the instrumented game for both players. The normal runner verifies all 24 workloads in each process. After two warmups, `columns` identifies the phase timings for each workload. Entity updates separate construction, movement and summation. Dialogue assembly separates table filling and concatenation. Image copying separates source creation, target allocation, tile pasting and byte extraction. Four rendering workloads record times in frame order. Each player contributes four pairs of five samples. Each scrolling sample contains eight frames and the other samples contain one frame each. The `read` interval includes any outstanding GPU work at readback. The extra scrolling intervals cover construction of one row, construction of the expected frame and comparison of all bytes. Logging happens after the last workload. Use a separate uninstrumented run for scores.

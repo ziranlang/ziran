@@ -1,0 +1,25 @@
+# Kotlin Compose compiler reference
+
+From the SDK root with Sleep's smooth dependencies available locally, run
+
+```sh
+paths=$(mktemp "$TMPDIR/sleep-compose.XXXXXX")
+trap 'unlink "$paths"' EXIT
+(cd ../kryon/sleep && ./gradlew --offline --max-workers=1 \
+  -I ../../ziran/tests/compiler/kotlin_compose/classpath.gradle \
+  -PcomposePaths="$paths" sleepComposeClasspath)
+python3 -B tests/compiler/kotlin_compose/reference.py "$paths"
+```
+
+`State.kt` exercises a nested composable call, keyed and unkeyed `remember`,
+delegated integer state, explicit state access and mutation inside a callback.
+The check inspects the generated JVM methods for composer parameters, slot
+operations and reads and writes of both state types. `Invalid.kt` must produce
+four Compose errors at three call sites. Passing by rejecting the annotation
+itself would miss the distinction between a render and an event callback.
+
+This checks the Kotlin compiler contract only. Runtime parity also requires
+calling the saved handler between frames, observing the counter increment on
+the first click and stay unchanged on the second, then changing the key and
+checking that only the keyed state resets. Run the UI module's composition
+checks separately. The whole app gate is `tests/compiler/kotlin_sleep_app.py`.

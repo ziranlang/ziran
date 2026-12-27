@@ -13,12 +13,16 @@ static struct dirent *retention_readdir(DIR *dir);
 static int retention_flock(int fd, int operation);
 static int retention_fstatvfs(int fd, struct statvfs *fs);
 static time_t retention_time(time_t *result);
+#undef readdir
 #define readdir retention_readdir
 #define flock retention_flock
 #define fstatvfs retention_fstatvfs
 #define time retention_time
 #include "../src/compiler/driver/cache_retention.h"
 #undef readdir
+#ifdef __FTLC__
+#define readdir zx_ftlc_readdir
+#endif
 #undef flock
 #undef fstatvfs
 #undef time

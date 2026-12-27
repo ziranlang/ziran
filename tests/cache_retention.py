@@ -4,6 +4,7 @@ import os
 import select
 from pathlib import Path
 import shutil
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -16,11 +17,12 @@ class Retention(unittest.TestCase):
     def setUpClass(cls):
         cls.build = tempfile.TemporaryDirectory(prefix="ziran-retention-test-")
         cls.addClassCleanup(cls.build.cleanup)
+        cc = shlex.split(os.environ.get("CC", "cc"))
         cls.binary = Path(cls.build.name) / "retention"
-        subprocess.run(["cc", "-std=c99", "-Wall", "-Wextra", "-Werror",
+        subprocess.run([*cc, "-std=c99", "-Wall", "-Wextra", "-Werror",
                         "tests/cache_retention.c", "-o", cls.binary], check=True)
         cls.wrapper = Path(cls.build.name) / "ziran-cache"
-        subprocess.run(["cc", "-std=c99", "-Wall", "-Wextra", "-Werror",
+        subprocess.run([*cc, "-std=c99", "-Wall", "-Wextra", "-Werror",
                         "src/compiler/tools/cache-retain.c", "-o", cls.wrapper], check=True)
 
     def setUp(self):

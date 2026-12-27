@@ -213,7 +213,7 @@ def native_environment(env):
 def launch(stack, conn, env, kind, path):
     if kind == "A":
         native_environment(env)
-    command = {'A': ['../../ziran/ziran', 'run', 'build/workbook.zx', '--', path],
+    command = {'A': [ROOT/'ziran', 'run', 'build/workbook.zx', '--', path],
                'B': [HOST, '--app', 'workbook'], 'C': [HOST, '--app', 'calculator'],
                'D': [HOST, '--app', 'calendar']}[kind]
     previous = {w.id for w in conn.screen().root.query_tree().children}

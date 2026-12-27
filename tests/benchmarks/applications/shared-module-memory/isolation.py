@@ -95,7 +95,7 @@ def replace_while_live():
         name = Path(directory)/'active.zx'
         other = Path(directory)/'next.zx'
         name.symlink_to(GUEST)
-        other.symlink_to(ROOT.parent/'kryon/workbook/build/workbook.zx')
+        other.symlink_to(ROOT.parents[1]/'kryon/workbook/build/workbook.zx')
         def start():
             with name.open('rb') as stream:
                 fd = stream.fileno()

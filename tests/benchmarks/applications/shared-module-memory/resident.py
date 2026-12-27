@@ -9,7 +9,7 @@ import subprocess
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-GUEST = ROOT.parent / 'waozi/werkzeug/build/workbook.zx.bin'
+GUEST = ROOT.parents[1] / 'waozi/werkzeug/build/workbook.zx.bin'
 
 
 def sample(proc, st):

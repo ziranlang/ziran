@@ -84,6 +84,14 @@ def collection_or_vector_sources(directory, probes, cases):
     elif cases is suite.rectangle_cases:
         imports = [('com.badlogic.gdx.math.Rectangle', 'gdx.c'), ('com.badlogic.gdx.math.Vector2', 'gdx.c'),
                    ('com.badlogic.gdx.math.Circle', 'geometry.c')]
+    elif cases is suite.sorted_list_cases:
+        imports = [(cases.PACKAGE + name, 'collections.c') for name in ('SortedIntList', 'SortedIntList.Node', 'Collections')]
+    elif cases is suite.ranking_cases:
+        imports = [(cases.PACKAGE + name, 'collections.c') for name in ('Sort', 'Select', 'QuickSelect', 'Array')]
+    elif cases is suite.iterator_cases:
+        names = ('Collections', 'Array', 'Array.ArrayIterator', 'Array.ArrayIterable', 'Queue',
+                 'Queue.QueueIterable', *(name for name, *_ in cases.MAPS))
+        imports = [(cases.PACKAGE + name, 'collections.c') for name in names]
     elif cases is suite.queue_cases:
         imports = [('com.badlogic.gdx.utils.Queue', 'collections.c'),
                    ('com.badlogic.gdx.utils.Queue.QueueIterator', 'collections.c'),
@@ -178,6 +186,9 @@ WORKLOADS = {
     'random': ('seeded streams and directions', suite.random_cases),
     'vector4': ('4D vectors', suite.vector4_cases),
     'vectors': ('vector extensions', suite.vector_cases),
+    'sorted-list': ('sorted integer lists', suite.sorted_list_cases),
+    'ranking': ('sorting and ranked selection', suite.ranking_cases),
+    'iterators': ('collection iterators', suite.iterator_cases),
     'queue': ('Queue', suite.queue_cases),
     'unicode': ('CharArray Unicode', suite.unicode_cases),
     'rectangle': ('Rectangle', suite.rectangle_cases),

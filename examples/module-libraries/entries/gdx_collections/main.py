@@ -12,6 +12,7 @@ copy = m.ObjectIntMap(map)
 assert map.remove("red", -1) == 7, "map.remove(\"red\", -1)"
 assert copy.size == 1, "copy.size"
 assert copy.get("red", -1) == 7, "copy.get(\"red\", -1)"
+assert copy.entries().next().toString() == "red=7", "copy.entries().next().toString()"
 values = copy.values().toArray()
 assert values.get(0) == 7, "values.get(0)"
 objects = m.Array()
@@ -20,4 +21,33 @@ assert objects.removeIndex(0) == "one", "objects.removeIndex(0)"
 assert objects.first() == "two", "objects.first()"
 objects.add("three")
 assert objects.toString("|") == "two|three", "objects.toString(\"|\")"
+cursor = objects.iterator()
+assert cursor.next() == "two", "cursor.next()"
+cursor.remove()
+assert cursor.next() == "three", "cursor.next()"
+assert cursor.hasNext() == False, "cursor.hasNext()"
+assert objects.size == 1, "objects.size"
+sequence = m.ArrayIterable(objects)
+assert sequence.iterator().next() == "three", "sequence.iterator().next()"
+reader = m.ArrayIterator(objects, False)
+assert reader.next() == "three", "reader.next()"
+reader.reset()
+assert reader.hasNext() == True, "reader.hasNext()"
+objects.add("zero", "alpha")
+sorter = m.Sort()
+sorter.sort(objects)
+assert objects.toString("|") == "alpha|three|zero", "objects.toString(\"|\")"
+ordered = m.SortedIntList()
+ordered.insert(6, "last")
+ordered.insert(-2, "first")
+ordered.insert(1, "middle")
+assert ordered.size() == 3, "ordered.size()"
+nodes = ordered.iterator()
+assert nodes.next().index == -2, "nodes.next().index"
+assert nodes.next().value == "middle", "nodes.next().value"
+nodes.remove()
+assert ordered.size() == 2, "ordered.size()"
+assert nodes.next().value == "last", "nodes.next().value"
+ordered.clear()
+assert ordered.isEmpty() == True, "ordered.isEmpty()"
 print("PASS gdx/collections -> modules/gdx/collections.c")

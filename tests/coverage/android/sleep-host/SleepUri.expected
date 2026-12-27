@@ -1,0 +1,11 @@
+content
+com.android.externalstorage.documents
+/tree/primary:Sleep/Night Logs
+primary:Sleep/Night Logs
+content://com.android.externalstorage.documents/tree/primary%3ASleep%2FNight%20Logs
+content
+com.android.externalstorage.documents
+/tree/1234-ABCD:Sleep+A%2FB
+1234-ABCD:Sleep+A%2FB
+content://com.android.externalstorage.documents/tree/1234-ABCD%3ASleep%2BA%252FB
+null

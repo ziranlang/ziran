@@ -535,3 +535,15 @@ name normalization, missing entries, aligned and unaligned caller buffers,
 independent enumeration and primary group capacity. Shell checks require
 an absolute path ending in `/sh` because the host and Android directories
 differ. No host or vendor account file contents are part of the expected data.
+
+## Numeric addresses
+
+Run `python3 tests/coverage/compatibility/ndk_numeric_reference.py` for 37
+checks on the two x86 Bionic targets and an ARMv7 link. Run
+`npm run coverage:android-ndk -- --numeric` for ZX and native. To measure:
+`python3 tests/benchmarks/coverage/android_ndk.py --numeric --report site/assets/android-ndk-numeric.json`.
+
+Inputs cover IPv4 and IPv6, passive and loopback defaults, numeric scopes,
+network byte order, canonical names, protocol selection, independent list
+lifetime, invalid hints and output buffer boundaries. Tests require numeric
+conversion and never perform DNS or service lookups.

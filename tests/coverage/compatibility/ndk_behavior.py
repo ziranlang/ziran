@@ -344,6 +344,7 @@ PROBES = {
     'timers': 'Check one-shot and periodic timer descriptors and readiness',
     'accounts': 'Check Android built-in user and application group lookups',
     'memfd': 'Check anonymous file creation, lifetime and sealing',
+    'numeric': 'Check numeric address lists and host and service formatting',
     'sockets': 'Check local sockets, message boundaries and connection queues',
     'memstreams': 'Check memory, descriptor and cookie streams, including short writes and close errors',
     'sync': 'Check single-thread locks, local keys, semaphores and absolute waits',

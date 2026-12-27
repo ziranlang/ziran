@@ -94,7 +94,15 @@ def graphics_fixture(java):
     # The JDK needs a Graphics implementation. Supply only the GL service slots
     # used by the test. ZX uses its own game.c service slots directly.
     if java:
-        yield 'public String log=""; public void prepare(){ Gdx.graphics=new Slots(); Gdx.app=(Application)java.lang.reflect.Proxy.newProxyInstance(Application.class.getClassLoader(),new Class<?>[]{Application.class},(p,m,a)->{ if(!m.getName().equals("error")) throw new AssertionError(m); log=a[0]+"/"+a[1];return null;}); }\n'
+        # ShaderProgram's managed registry keys entries by the application
+        # installed here when both probe groups run in the same JVM.
+        yield ('public String log=""; public void prepare(){ Gdx.graphics=new Slots(); '
+               'Gdx.app=(Application)java.lang.reflect.Proxy.newProxyInstance('
+               'Application.class.getClassLoader(),new Class<?>[]{Application.class},(p,m,a)->{ '
+               'if(m.getName().equals("hashCode")) return System.identityHashCode(p); '
+               'if(m.getName().equals("equals")) return p==a[0]; '
+               'if(!m.getName().equals("error")) throw new AssertionError(m); '
+               'log=a[0]+"/"+a[1];return null;}); }\n')
         yield 'static class Slots extends com.badlogic.gdx.backends.headless.mock.graphics.MockGraphics {\n'
         for level in LEVELS:
             yield f'GL{level} slot{level}; public GL{level} getGL{level}(){{return slot{level};}} public void setGL{level}(GL{level} value){{slot{level}=value;}}\n'

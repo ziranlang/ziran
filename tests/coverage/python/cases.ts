@@ -5,7 +5,7 @@ import { decode } from "../../../src/zx/format.ts";
 import { useCExecutor, webBindings } from "../../../src/platform/web/execution.ts";
 import { webArguments } from "../freeze.ts";
 import { nativeLinker } from "../native.ts";
-import { commands } from "./commands.ts";
+import { commands, failureDetail } from "./commands.ts";
 
 export type Result = {
   id: string;
@@ -143,12 +143,7 @@ for (const {
         throw error;
       }
       backends[name] = "fail";
-      errors.push(
-        `${name} ${String(error)
-          .replaceAll(directory + "/", "")
-          .replaceAll(root + "/", "")
-          .slice(0, 360)}`
-      );
+      errors.push(`${name} ${failureDetail(error, directory, scratch, root)}`);
       if (name === "compile") {
         break;
       }

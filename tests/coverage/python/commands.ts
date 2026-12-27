@@ -40,3 +40,20 @@ export function commands(root: string, directory: string, env: NodeJS.ProcessEnv
       : result.stdout;
   };
 }
+
+// Keep comparisons byte-for-byte. Only the published diagnostic excerpt loses
+// private directory names and a high surrogate cut off at the length limit.
+export function failureDetail(
+  error: unknown,
+  directory: string,
+  scratch: string,
+  root: string
+) {
+  let text = String(error);
+  for (const prefix of [directory, scratch, root]) {
+    text = text
+      .replaceAll(prefix + path.sep, "")
+      .replaceAll(fs.realpathSync(prefix) + path.sep, "");
+  }
+  return text.slice(0, 360).replace(/[\uD800-\uDBFF]$/, "");
+}

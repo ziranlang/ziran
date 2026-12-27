@@ -89,12 +89,19 @@ import android.app.ActivityManager;
 import android.app.Instrumentation;
 import android.app.Notification;
 import android.app.NotificationChannel;
+import android.app.PendingIntent;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.service.notification.StatusBarNotification;
 import com.ziran.app.ZxService;
+import com.ziran.app.ZxNotifications;
+import java.util.function.Function;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 public final class Probe extends Instrumentation {
     @Override public void onCreate(Bundle args) { start(); }
@@ -108,6 +115,101 @@ public final class Probe extends Instrumentation {
         throw new AssertionError("service not running: " + component);
     }
 
+    private static Notification await(NotificationManager manager, String tag, boolean present) {
+        long deadline = SystemClock.elapsedRealtime() + 5000;
+        do {
+            Notification found = null;
+            for (StatusBarNotification entry : manager.getActiveNotifications()) {
+                if (entry.getId() == 42 && java.util.Objects.equals(tag, entry.getTag())) {
+                    found = entry.getNotification();
+                }
+            }
+            if ((found != null) == present) return found;
+            SystemClock.sleep(50);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        throw new AssertionError("notification tag=" + tag + " expected present=" + present);
+    }
+
+    private static void reject(Context app, JSONObject request) {
+        try {
+            ZxNotifications.dispatch(app, request, token -> null);
+            throw new AssertionError("accepted " + request);
+        } catch (JSONException expected) {}
+    }
+
+    private static void notifications(Context app, String first, String second) throws JSONException {
+        NotificationManager manager = app.getSystemService(NotificationManager.class);
+        ZxNotifications.dispatch(app, new JSONObject().put("op", "channel").put("channel", "probe")
+            .put("name", "ZX service test").put("importance", NotificationManager.IMPORTANCE_LOW)
+            .put("silent", true), null);
+        NotificationChannel channel = manager.getNotificationChannel("probe");
+        if (!"ZX service test".contentEquals(channel.getName()) || channel.getSound() != null
+                || channel.shouldVibrate() || channel.getImportance() != NotificationManager.IMPORTANCE_LOW)
+            throw new AssertionError("wrong channel: " + channel);
+
+        int icon = android.R.drawable.ic_lock_idle_alarm;
+        JSONObject minimal = new JSONObject().put("channel", "probe").put("icon", icon);
+        JSONObject promote = new JSONObject().put("op", "foreground").put("id", 42)
+            .put("component", first).put("notice", minimal);
+        if (android.os.Build.VERSION.SDK_INT < 29) reject(app, promote.put("types", 1));
+        promote.remove("types");
+        if (isForeground(app, first)) throw new AssertionError("already foreground");
+        ZxNotifications.dispatch(app, promote, null);
+        if (!isForeground(app, first) || isForeground(app, second))
+            throw new AssertionError("expected only First to enter the foreground");
+        Notification service = await(manager, null, true);
+        if ((service.flags & Notification.FLAG_FOREGROUND_SERVICE) == 0 || service.when == 0
+                || service.visibility != Notification.VISIBILITY_PRIVATE || service.getTimeoutAfter() != 0)
+            throw new AssertionError("wrong service defaults: " + service);
+
+        PendingIntent[] intents = new PendingIntent[3];
+        for (int i = 0; i < intents.length; i++) {
+            intents[i] = PendingIntent.getBroadcast(app, i, new Intent("WAKE").setPackage(app.getPackageName()),
+                PendingIntent.FLAG_IMMUTABLE);
+        }
+        Function<String, PendingIntent> resolve = token -> {
+            switch (token) {
+            case "open #1": return intents[0];
+            case "wake://2": return intents[1];
+            case "dismiss:3": return intents[2];
+            default: throw new AssertionError(token);
+            }
+        };
+        long when = System.currentTimeMillis() + 60000;
+        JSONObject notice = new JSONObject(minimal.toString()).put("title", "Wake check").put("text", "Awake?")
+            .put("category", "alarm").put("ongoing", true).put("visibility", Notification.VISIBILITY_PUBLIC)
+            .put("onlyAlertOnce", true).put("content", "open #1").put("fullScreen", "wake://2")
+            .put("highPriority", true).put("timeout", 60000).put("when", when).put("chronometer", true)
+            .put("countDown", true).put("actions", new JSONArray().put(new JSONObject()
+                .put("title", "Dismiss").put("intent", "dismiss:3")));
+        JSONObject post = new JSONObject().put("op", "notify").put("tag", "wake").put("id", 42);
+        for (Object invalid : new Object[]{"42", 1.5, 4294967296L})
+            reject(app, post.put("id", invalid).put("notice", minimal));
+        post.put("id", 42);
+        reject(app, post.put("notice", minimal.put("ongoing", "false")));
+        minimal.remove("ongoing");
+        reject(app, post.put("notice", notice)); // unresolved token
+        ZxNotifications.dispatch(app, post, resolve);
+        Notification n = await(manager, "wake", true);
+        int flags = Notification.FLAG_ONGOING_EVENT | Notification.FLAG_ONLY_ALERT_ONCE
+            | Notification.FLAG_HIGH_PRIORITY;
+        if (!"probe".equals(n.getChannelId()) || n.getSmallIcon().getResId() != icon
+                || !"Wake check".equals(n.extras.getString(Notification.EXTRA_TITLE))
+                || !"Awake?".equals(n.extras.getString(Notification.EXTRA_TEXT))
+                || !"alarm".equals(n.category) || n.visibility != Notification.VISIBILITY_PUBLIC
+                || (n.flags & flags) != flags || n.getTimeoutAfter() != 60000 || n.when != when
+                || !n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)
+                || !n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)
+                || !intents[0].equals(n.contentIntent) || !intents[1].equals(n.fullScreenIntent)
+                || n.actions.length != 1 || !"Dismiss".contentEquals(n.actions[0].title)
+                || !intents[2].equals(n.actions[0].actionIntent))
+            throw new AssertionError("wrong wake check: " + n + " " + n.extras);
+        ZxNotifications.dispatch(app, new JSONObject().put("op", "cancelNotification")
+            .put("tag", "wake").put("id", 42), null);
+        await(manager, "wake", false);
+        await(manager, null, true);
+    }
+
     @Override public void onStart() {
         Context app = getTargetContext();
         String first = app.getPackageName() + ".First";
@@ -118,22 +220,17 @@ public final class Probe extends Instrumentation {
         }
         waitForIdleSync();
         SystemClock.sleep(1500);
-        app.getSystemService(NotificationManager.class).createNotificationChannel(
-            new NotificationChannel("probe", "ZX service test", NotificationManager.IMPORTANCE_LOW));
-        Notification notification = new Notification.Builder(app, "probe")
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("ZX service test").build();
-        if (android.os.Build.VERSION.SDK_INT < 29 && ZxService.foreground(first, 42, notification, 1))
-            throw new AssertionError("accepted explicit foreground type before API 29");
-        if (isForeground(app, first) || !ZxService.foreground(first, 42, notification, -1)
-                || !isForeground(app, first) || isForeground(app, second))
-            throw new AssertionError("expected only First to enter the foreground");
+        try {
+            notifications(app, first, second);
+        } catch (JSONException error) {
+            throw new AssertionError(error);
+        }
         if (ZxService.stop(first, 1, true) || !ZxService.stop(first, 2, true))
             throw new AssertionError("wrong stopSelfResult");
         if (!ZxService.stop(second, -1, false)) throw new AssertionError("missing Second");
         SystemClock.sleep(500);
         waitForIdleSync();
-        if (ZxService.foreground(first, 42, notification, -1)
+        if (ZxService.foreground(first, 42, new Notification(), -1)
                 || ZxService.stop(first, -1, false) || ZxService.stop(second, -1, false))
             throw new AssertionError("destroyed service still registered");
         Bundle result = new Bundle();
@@ -179,4 +276,4 @@ timeout 45 "${moto[@]}" shell am instrument -w -r "$driver/.Probe" | tee result
 grep -Fqx 'INSTRUMENTATION_CODE: -1' result
 pid=$(sed -n 's/^INSTRUMENTATION_RESULT: pid=//p' result)
 "${moto[@]}" logcat -d --pid="$pid" | grep -F 'ZX started services complete'
-echo 'PASS two private ZX services, repeated starts, foreground promotion, async frames, stop and destruction on Moto'
+echo 'PASS two private ZX services, repeated starts, wake checks, tagged cancellation, foreground promotion, async frames, stop and destruction on Moto'

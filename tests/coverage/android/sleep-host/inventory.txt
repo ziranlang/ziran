@@ -1,0 +1,327 @@
+Sleep ca469a5e2e90e9680b9545d6735d6742da3c4f75
+android-37.0 bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177
+action name=android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED owner=.AlarmReceiver
+action name=android.appwidget.action.APPWIDGET_UPDATE owner=.SleepWidget
+action name=android.intent.action.BOOT_COMPLETED owner=.AlarmReceiver
+action name=android.intent.action.BOOT_COMPLETED owner=.AutoSleepReceiver
+action name=android.intent.action.BOOT_COMPLETED owner=.Bedtime
+action name=android.intent.action.MAIN owner=.MainActivity
+action name=android.intent.action.MY_PACKAGE_REPLACED owner=.AlarmReceiver
+action name=android.intent.action.MY_PACKAGE_REPLACED owner=.AutoSleepReceiver
+action name=android.intent.action.MY_PACKAGE_REPLACED owner=.Bedtime
+action name=android.intent.action.SET_ALARM owner=.MainActivity
+action name=android.intent.action.SHOW_ALARMS owner=.MainActivity
+action name=android.intent.action.TIMEZONE_CHANGED owner=.AlarmReceiver
+action name=android.intent.action.TIMEZONE_CHANGED owner=.Bedtime
+action name=android.intent.action.TIME_SET owner=.AlarmReceiver
+action name=android.intent.action.TIME_SET owner=.Bedtime
+action name=android.intent.action.VIEW_PERMISSION_USAGE owner=.ViewPermissionUsageActivity
+action name=androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE owner=.HealthPrivacyActivity
+activity excludeFromRecents=true exported=false launchMode=singleTask name=.RingingActivity showWhenLocked=true turnScreenOn=true
+activity exported=true launchMode=singleTop name=.MainActivity windowSoftInputMode=adjustResize
+activity exported=true name=.HealthPrivacyActivity
+activity-alias exported=true name=.ViewPermissionUsageActivity permission=android.permission.START_VIEW_PERMISSION_USAGE targetActivity=.HealthPrivacyActivity
+application allowBackup=false icon=@drawable/moon label=Sleep name=.SleepApp theme=@android:style/Theme.Material.NoActionBar
+candidate-member android.Manifest.permission.ACCESS_FINE_LOCATION
+candidate-member android.Manifest.permission.BLUETOOTH_CONNECT
+candidate-member android.Manifest.permission.BLUETOOTH_SCAN
+candidate-type android.app.AlarmManager
+candidate-type android.app.Notification
+candidate-type android.app.NotificationChannel
+candidate-type android.app.NotificationManager
+candidate-type android.app.PendingIntent
+candidate-type android.app.Service
+candidate-type android.app.TimePickerDialog
+candidate-type android.bluetooth.BluetoothAdapter
+candidate-type android.bluetooth.BluetoothDevice
+candidate-type android.bluetooth.BluetoothGatt
+candidate-type android.bluetooth.BluetoothGattCallback
+candidate-type android.bluetooth.BluetoothGattCharacteristic
+candidate-type android.bluetooth.BluetoothGattDescriptor
+candidate-type android.bluetooth.BluetoothManager
+candidate-type android.bluetooth.BluetoothProfile
+candidate-type android.bluetooth.BluetoothStatusCodes
+candidate-type android.bluetooth.le.ScanCallback
+candidate-type android.bluetooth.le.ScanFilter
+candidate-type android.bluetooth.le.ScanResult
+candidate-type android.bluetooth.le.ScanSettings
+candidate-type android.content.BroadcastReceiver
+candidate-type android.content.Context
+candidate-type android.content.Intent
+candidate-type android.content.SharedPreferences
+candidate-type android.hardware.Sensor
+candidate-type android.hardware.SensorEvent
+candidate-type android.hardware.SensorEventListener
+candidate-type android.hardware.SensorManager
+candidate-type android.media.AudioAttributes
+candidate-type android.media.AudioDeviceInfo
+candidate-type android.media.AudioFocusRequest
+candidate-type android.media.AudioFormat
+candidate-type android.media.AudioManager
+candidate-type android.media.AudioRecord
+candidate-type android.media.AudioRouting
+candidate-type android.media.AudioTrack
+candidate-type android.media.MediaPlayer
+candidate-type android.media.MediaRecorder
+candidate-type android.os.Build
+candidate-type android.os.PowerManager
+candidate-type android.os.VibrationEffect
+candidate-type android.os.Vibrator
+category name=android.intent.category.DEFAULT owner=.MainActivity
+category name=android.intent.category.HEALTH_PERMISSIONS owner=.ViewPermissionUsageActivity
+category name=android.intent.category.LAUNCHER owner=.MainActivity
+explicit-member android.Manifest.permission.RECORD_AUDIO
+explicit-member android.content.pm.PackageManager.PERMISSION_GRANTED
+explicit-member android.os.SystemClock.elapsedRealtime
+explicit-type android.Manifest
+explicit-type android.annotation.SuppressLint
+explicit-type android.app.Activity
+explicit-type android.app.AlarmManager
+explicit-type android.app.Application
+explicit-type android.app.DatePickerDialog
+explicit-type android.app.PendingIntent
+explicit-type android.app.TimePickerDialog
+explicit-type android.app.job.JobInfo
+explicit-type android.app.job.JobParameters
+explicit-type android.app.job.JobScheduler
+explicit-type android.app.job.JobService
+explicit-type android.appwidget.AppWidgetManager
+explicit-type android.appwidget.AppWidgetProvider
+explicit-type android.content.ComponentName
+explicit-type android.content.ContentUris
+explicit-type android.content.Context
+explicit-type android.content.Intent
+explicit-type android.content.SharedPreferences
+explicit-type android.content.pm.PackageManager
+explicit-type android.content.pm.ServiceInfo
+explicit-type android.content.pm.ShortcutInfo
+explicit-type android.content.pm.ShortcutManager
+explicit-type android.graphics.SurfaceTexture
+explicit-type android.graphics.drawable.Icon
+explicit-type android.hardware.Camera
+explicit-type android.hardware.Sensor
+explicit-type android.hardware.SensorEvent
+explicit-type android.hardware.SensorEventListener
+explicit-type android.hardware.SensorManager
+explicit-type android.media.AudioAttributes
+explicit-type android.media.AudioFormat
+explicit-type android.media.AudioRecord
+explicit-type android.media.AudioTrack
+explicit-type android.media.MediaPlayer
+explicit-type android.media.MediaRecorder
+explicit-type android.media.RingtoneManager
+explicit-type android.net.Uri
+explicit-type android.nfc.NfcAdapter
+explicit-type android.os.Build
+explicit-type android.os.Bundle
+explicit-type android.os.Handler
+explicit-type android.os.Looper
+explicit-type android.os.ParcelUuid
+explicit-type android.os.PowerManager
+explicit-type android.provider.AlarmClock
+explicit-type android.provider.CalendarContract.Instances
+explicit-type android.provider.DocumentsContract
+explicit-type android.provider.OpenableColumns
+explicit-type android.provider.Settings
+explicit-type android.view.Surface
+explicit-type android.view.TextureView
+explicit-type android.view.WindowManager
+explicit-type android.widget.RemoteViews
+explicit-type android.widget.Toast
+external-import androidx.activity.ComponentActivity
+external-import androidx.activity.compose.*
+external-import androidx.activity.compose.rememberLauncherForActivityResult
+external-import androidx.activity.compose.setContent
+external-import androidx.activity.enableEdgeToEdge
+external-import androidx.activity.result.contract.ActivityResultContracts
+external-import androidx.camera.core.CameraSelector
+external-import androidx.camera.core.CameraState
+external-import androidx.camera.core.ImageAnalysis
+external-import androidx.camera.core.Preview
+external-import androidx.camera.lifecycle.ProcessCameraProvider
+external-import androidx.camera.mlkit.vision.MlKitAnalyzer
+external-import androidx.camera.view.PreviewView
+external-import androidx.compose.foundation.*
+external-import androidx.compose.foundation.Canvas
+external-import androidx.compose.foundation.Image
+external-import androidx.compose.foundation.background
+external-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+external-import androidx.compose.foundation.gestures.detectTapGestures
+external-import androidx.compose.foundation.horizontalScroll
+external-import androidx.compose.foundation.layout.*
+external-import androidx.compose.foundation.layout.fillMaxWidth
+external-import androidx.compose.foundation.layout.height
+external-import androidx.compose.foundation.lazy.*
+external-import androidx.compose.foundation.lazy.LazyColumn
+external-import androidx.compose.foundation.lazy.items
+external-import androidx.compose.foundation.rememberScrollState
+external-import androidx.compose.foundation.selection.toggleable
+external-import androidx.compose.foundation.shape.*
+external-import androidx.compose.foundation.shape.CircleShape
+external-import androidx.compose.foundation.shape.RoundedCornerShape
+external-import androidx.compose.foundation.text.KeyboardOptions
+external-import androidx.compose.foundation.verticalScroll
+external-import androidx.compose.material.icons.Icons
+external-import androidx.compose.material.icons.rounded.*
+external-import androidx.compose.material.icons.rounded.CalendarMonth
+external-import androidx.compose.material.icons.rounded.Favorite
+external-import androidx.compose.material.icons.rounded.WbTwilight
+external-import androidx.compose.material3.*
+external-import androidx.compose.material3.FilterChip
+external-import androidx.compose.material3.LinearProgressIndicator
+external-import androidx.compose.material3.Text
+external-import androidx.compose.material3.TextButton
+external-import androidx.compose.runtime.*
+external-import androidx.compose.runtime.Composable
+external-import androidx.compose.runtime.saveable.rememberSaveable
+external-import androidx.compose.ui.*
+external-import androidx.compose.ui.Alignment
+external-import androidx.compose.ui.Modifier
+external-import androidx.compose.ui.draw.clip
+external-import androidx.compose.ui.draw.drawWithCache
+external-import androidx.compose.ui.geometry.*
+external-import androidx.compose.ui.geometry.Offset
+external-import androidx.compose.ui.geometry.Size
+external-import androidx.compose.ui.graphics.*
+external-import androidx.compose.ui.graphics.Brush
+external-import androidx.compose.ui.graphics.Color
+external-import androidx.compose.ui.graphics.StrokeCap
+external-import androidx.compose.ui.graphics.drawscope.Stroke
+external-import androidx.compose.ui.graphics.vector.ImageVector
+external-import androidx.compose.ui.input.pointer.pointerInput
+external-import androidx.compose.ui.layout.ContentScale
+external-import androidx.compose.ui.platform.LocalContext
+external-import androidx.compose.ui.res.painterResource
+external-import androidx.compose.ui.semantics.*
+external-import androidx.compose.ui.semantics.Role
+external-import androidx.compose.ui.semantics.contentDescription
+external-import androidx.compose.ui.semantics.selected
+external-import androidx.compose.ui.semantics.semantics
+external-import androidx.compose.ui.text.font.*
+external-import androidx.compose.ui.text.font.FontWeight
+external-import androidx.compose.ui.text.input.KeyboardType
+external-import androidx.compose.ui.text.input.PasswordVisualTransformation
+external-import androidx.compose.ui.text.input.VisualTransformation
+external-import androidx.compose.ui.unit.*
+external-import androidx.compose.ui.unit.dp
+external-import androidx.compose.ui.unit.sp
+external-import androidx.compose.ui.viewinterop.AndroidView
+external-import androidx.core.content.ContextCompat
+external-import androidx.datastore.preferences.core.edit
+external-import androidx.datastore.preferences.core.intPreferencesKey
+external-import androidx.datastore.preferences.preferencesDataStore
+external-import androidx.health.connect.client.HealthConnectClient
+external-import androidx.health.connect.client.PermissionController
+external-import androidx.health.connect.client.permission.HealthPermission
+external-import androidx.health.connect.client.records.HeartRateRecord
+external-import androidx.health.connect.client.records.SleepSessionRecord
+external-import androidx.health.connect.client.records.metadata.Metadata
+external-import androidx.health.connect.client.request.ReadRecordsRequest
+external-import androidx.health.connect.client.time.TimeRangeFilter
+external-import androidx.lifecycle.Lifecycle
+external-import androidx.lifecycle.LiveData
+external-import androidx.lifecycle.Observer
+external-import androidx.lifecycle.compose.LifecycleResumeEffect
+external-import androidx.lifecycle.compose.LifecycleStartEffect
+external-import androidx.lifecycle.compose.LocalLifecycleOwner
+external-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+external-import androidx.room.*
+external-import androidx.room.Entity
+external-import androidx.room.PrimaryKey
+external-import com.google.android.gms.location.ActivityRecognition
+external-import com.google.android.gms.location.SleepSegmentEvent
+external-import com.google.android.gms.location.SleepSegmentRequest
+external-import com.google.android.gms.tasks.Tasks
+external-import com.google.mlkit.vision.face.FaceDetection
+external-import com.google.mlkit.vision.face.FaceDetector
+external-import com.google.mlkit.vision.face.FaceDetectorOptions
+external-import com.google.zxing.*
+external-import com.google.zxing.common.HybridBinarizer
+external-import com.google.zxing.oned.MultiFormatOneDReader
+external-import com.google.zxing.qrcode.QRCodeReader
+external-import org.json.JSONArray
+external-import org.json.JSONObject
+gradle compileSdk = 36
+gradle for (module in listOf("camera-camera2", "camera-lifecycle", "camera-view", "camera-mlkit-vision")) {
+gradle implementation("androidx.activity:activity-compose:1.10.1")
+gradle implementation("androidx.camera:$module:1.4.2")
+gradle implementation("androidx.compose.material3:material3")
+gradle implementation("androidx.compose.material:material-icons-extended")
+gradle implementation("androidx.datastore:datastore-preferences:1.1.7")
+gradle implementation("androidx.health.connect:connect-client:1.1.0")
+gradle implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
+gradle implementation("androidx.room:room-runtime:2.7.2")
+gradle implementation("com.google.android.gms:play-services-location:19.0.0")
+gradle implementation("com.google.guava:guava:31.1-android")
+gradle implementation("com.google.mlkit:face-detection:16.1.7")
+gradle implementation("com.google.zxing:core:3.5.4")
+gradle implementation(platform("androidx.compose:compose-bom:2025.05.01"))
+gradle ksp("androidx.room:room-compiler:2.7.2")
+gradle minSdk = 26
+gradle targetSdk = 36
+meta-data name=android.appwidget.provider resource=@xml/sleep_widget owner=.SleepWidget
+package name=com.google.android.apps.healthdata
+property name=android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE value=User-started overnight accelerometer recording with an ongoing stop action owner=.Tracker
+qualified-type android.app.Activity
+qualified-type android.content.ActivityNotFoundException
+qualified-type android.content.Intent
+qualified-type android.content.pm.PackageManager
+qualified-type android.graphics.Color
+qualified-type android.graphics.drawable.Icon
+qualified-type android.hardware.SensorManager
+qualified-type android.location.LocationManager
+qualified-type android.net.Uri
+qualified-type android.os.Build
+qualified-type android.os.SystemClock
+qualified-type android.provider.AlarmClock
+qualified-type android.provider.Settings
+qualified-type android.widget.Toast
+receiver exported=false label=Sleep and next alarm name=.SleepWidget
+receiver exported=false name=.AlarmReceiver
+receiver exported=false name=.AutoSleepReceiver
+receiver exported=false name=.Bedtime
+receiver exported=false name=.HueReceiver
+service exported=false foregroundServiceType=mediaPlayback name=.Ringer
+service exported=false foregroundServiceType=mediaPlayback name=.WindDownService
+service exported=false foregroundServiceType=specialUse|microphone|connectedDevice name=.Tracker
+service exported=true name=.CloudBackupJob permission=android.permission.BIND_JOB_SERVICE
+uses-feature name=android.hardware.bluetooth_le required=false
+uses-feature name=android.hardware.camera required=false
+uses-feature name=android.hardware.camera.autofocus required=false
+uses-feature name=android.hardware.camera.front required=false
+uses-feature name=android.hardware.microphone required=false
+uses-feature name=android.hardware.nfc required=false
+uses-permission maxSdkVersion=30 name=android.permission.ACCESS_FINE_LOCATION
+uses-permission maxSdkVersion=30 name=android.permission.BLUETOOTH
+uses-permission maxSdkVersion=30 name=android.permission.BLUETOOTH_ADMIN
+uses-permission name=android.permission.ACTIVITY_RECOGNITION
+uses-permission name=android.permission.BLUETOOTH_CONNECT
+uses-permission name=android.permission.BLUETOOTH_SCAN usesPermissionFlags=neverForLocation
+uses-permission name=android.permission.CAMERA
+uses-permission name=android.permission.FOREGROUND_SERVICE
+uses-permission name=android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE
+uses-permission name=android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+uses-permission name=android.permission.FOREGROUND_SERVICE_MICROPHONE
+uses-permission name=android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+uses-permission name=android.permission.INTERNET
+uses-permission name=android.permission.NFC
+uses-permission name=android.permission.POST_NOTIFICATIONS
+uses-permission name=android.permission.READ_CALENDAR
+uses-permission name=android.permission.RECEIVE_BOOT_COMPLETED
+uses-permission name=android.permission.RECORD_AUDIO
+uses-permission name=android.permission.SCHEDULE_EXACT_ALARM
+uses-permission name=android.permission.USE_FULL_SCREEN_INTENT
+uses-permission name=android.permission.VIBRATE
+uses-permission name=android.permission.WAKE_LOCK
+uses-permission name=android.permission.health.READ_HEART_RATE
+uses-permission name=android.permission.health.READ_SLEEP
+uses-permission name=android.permission.health.WRITE_SLEEP
+uses-permission name=com.google.android.gms.permission.ACTIVITY_RECOGNITION
+wildcard android.Manifest.permission.*
+wildcard android.app.*
+wildcard android.bluetooth.*
+wildcard android.bluetooth.le.*
+wildcard android.content.*
+wildcard android.hardware.*
+wildcard android.media.*
+wildcard android.os.*

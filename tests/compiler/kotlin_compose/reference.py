@@ -102,6 +102,18 @@ def verify_plot(output):
             raise ValueError(f'missing or out-of-order plot operation {operation}')
 
 
+def verify_trend_layout(output):
+    code = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.TrendLayoutKt'], text=True, timeout=30)
+    operations = iter(code.splitlines())
+    for operation in ('void trendLayout(float, androidx.compose.runtime.Composer, int)',
+                      'BoxScope.matchParentSize:', 'BoxKt.Box:', 'SizeKt.fillMaxWidth$default:',
+                      'fload_0', 'SizeKt.fillMaxHeight:', 'BoxKt.Box:',
+                      'fload_0', 'SizeKt.fillMaxSize:', 'SpacerKt.Spacer:'):
+        if not any(operation in line for line in operations):
+            raise ValueError(f'missing or out-of-order trend layout operation {operation}')
+
+
 def verify(paths, output):
     compiler = [
         'java', '-XX:ActiveProcessorCount=1', '-Xmx512m', '-cp', paths['compiler'],
@@ -111,6 +123,7 @@ def verify(paths, output):
         '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
         HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt', HERE / 'Box.kt', HERE / 'Flow.kt', HERE / 'Buttons.kt', HERE / 'Field.kt', HERE / 'Surfaces.kt', HERE / 'Effects.kt',
         HERE / 'TextStyles.kt', HERE / 'Destinations.kt', HERE / 'Dimensions.kt', HERE / 'Settings.kt', HERE / 'Plot.kt',
+        HERE / 'TrendLayout.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -173,6 +186,7 @@ def verify(paths, output):
         if operation not in effects:
             raise ValueError(f'missing Compose effect {operation}')
     verify_plot(output)
+    verify_trend_layout(output)
     verify_text_styles(output)
     verify_saved(output)
     verify_columns(output)
@@ -187,7 +201,7 @@ def verify(paths, output):
     if result.stderr.count("error:") != 6 or errors != [('6', 'COMPOSABLE_EXPECTED'), ('6', 'COMPOSABLE_INVOCATION'),
                   ('9', 'COMPOSABLE_INVOCATION'), ('12', 'COMPOSABLE_INVOCATION')]:
         raise ValueError(result.stderr)
-    print('Kotlin Compose reference passed: state, saved fields, columns, boxes, canvas plot, dimensions, navigation, settings, wrapping rows, styled text, buttons, password fields, movable groups, content, scaffold, dialog, lazy items and five invalid call sites')
+    print('Kotlin Compose reference passed: state, saved fields, columns, boxes, trend layout, canvas plot, dimensions, navigation, settings, wrapping rows, styled text, buttons, password fields, movable groups, content, scaffold, dialog, lazy items and five invalid call sites')
 
 
 if __name__ == '__main__':

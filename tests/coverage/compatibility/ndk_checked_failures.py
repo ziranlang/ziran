@@ -45,9 +45,10 @@ def invalid_calls():
     yield 'test_vsnprintf(dst, "%s", src)'
 
 
-def program(calls):
+def program(calls, *, declarations=()):
     lines = ['#define _GNU_SOURCE 1', '#include <stdio.h>', '#include <stdlib.h>', '#include <string.h>',
              *ndk_checked.declarations(), *ndk_local.declarations(capacity=3), *ndk_settings.declarations(),
+             *(line for suite in declarations for line in suite.declarations()),
              'int main(void) {', '  fd_set fds; FD_ZERO(&fds);', '  char src[16] = "abcd", dst[16] = "x";',
              '  int which = atoi(getenv("NDK_CHECK"));', '  if (which == 0) return 0;',
              '  if (which == 1) abort();']

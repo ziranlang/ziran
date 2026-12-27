@@ -1,12 +1,47 @@
 # LÖVE 11.5 and ZX on Omega and the Moto e6 play, 27 December 2026
 
-The latest verified runs give ZX **70 wins in 72 comparisons** across three platforms. These are the most recent results per target. [Wine](#win64-under-wine) was measured in round three, before the follow-up changes. Native Windows remains unmeasured.
+The latest verified runs give ZX **71 wins in 72 comparisons** across three platforms. The most recent runs are from three different builds. Linux and Wine predate the Android image and Lua changes. Native Windows remains unmeasured.
 
 | Target | Wins | Geometric mean stock / ZX | Without numeric loop |
 | --- | ---: | ---: | ---: |
 | [Linux](#linux-follow-up) | 24/24 | 3.331× | 2.919× |
-| [Android](#android-follow-up) | 22/24 | 4.745× | 3.641× |
+| [Android](#fifth-round-on-android) | 23/24 | 4.873× | 3.740× |
 | [Win64 under Wine](#win64-under-wine) | 24/24 | 3.936× | 3.284× |
+
+## Fifth round on Android
+
+On the Moto e6 play, ZX won **23 of 24 workloads** and all four process pairs in 21 of them. [Whole-image pastes](https://git.waozi.xyz/ziran/love/commit/11b368ac103d6b2cc45aa03a634acb76186afe3e) share pixels until mutation or exposure through a pointer or view. [Lua string repetition](https://git.waozi.xyz/ziran/lua/commit/f97c0f603b2fc952716cf8784ff0b068faa0f057) handles numeric counts directly and retains one bounded repeated byte pattern. Other SDK changes and host load limit attribution.
+
+Tiled geometry moved ahead of stock. Scrolling fell 12.27% to 46.973 ms for eight frames but remained **2.04% slower than stock** and won one pair. The game still compares every byte of each scrolling frame. Of the 24 ZX medians, 20 fell. Dialogue assembly, rigid bodies, contact detection and SHA-256 rose by 0.34–5.05%. All 24 stayed below the 26 December baseline. The median percentage change was −3.52% for ZX and −1.22% for stock.
+
+The [960 checked samples](love-android-5.json) used the original game without instrumentation. All 2,742 [inputs](love-android-5-inputs.json) matched before and after. Both temporary packages were removed. Times below are in milliseconds. Both change columns compare with [round four](#android-follow-up). A pair win means ZX had the lower median of five samples in that pair.
+
+| Workload | Prior ZX | ZX | Stock | Stock / ZX | Pairs won | ZX change | Stock change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Numeric loop | 0.004115 | 0.004000 | 8.568154 | 2142.022× | 4/4 | -2.80% | -0.85% |
+| Entity updates | 0.569193 | 0.513231 | 5.708769 | 11.123× | 4/4 | -9.83% | -0.04% |
+| Draw order | 0.812539 | 0.782192 | 4.315615 | 5.517× | 4/4 | -3.73% | -0.19% |
+| Dialogue assembly | 0.160077 | 0.168154 | 0.567615 | 3.376× | 4/4 | +5.05% | -3.23% |
+| Camera transform | 0.630423 | 0.604923 | 3.529346 | 5.834× | 4/4 | -4.04% | -1.39% |
+| Path sampling | 1.219039 | 1.204730 | 7.474423 | 6.204× | 4/4 | -1.17% | -5.42% |
+| Rigid bodies | 6.861538 | 6.942924 | 26.628923 | 3.835× | 4/4 | +1.19% | -1.04% |
+| Contact detection | 3.117116 | 3.163423 | 7.536654 | 2.382× | 4/4 | +1.49% | -1.89% |
+| Event dispatch | 2.408423 | 2.350154 | 8.458154 | 3.599× | 4/4 | -2.42% | -0.88% |
+| SHA-256 | 18.404346 | 18.467538 | 21.908731 | 1.186× | 4/4 | +0.34% | -1.05% |
+| Base64 | 6.089923 | 6.028731 | 25.113884 | 4.166× | 4/4 | -1.00% | -0.37% |
+| zlib compression | 7.939654 | 7.721847 | 17.886731 | 2.316× | 4/4 | -2.74% | -1.45% |
+| lz4 compression | 0.925731 | 0.911307 | 1.113808 | 1.222× | 4/4 | -1.56% | -0.23% |
+| Packet encoding | 1.116385 | 1.095154 | 3.480423 | 3.178× | 4/4 | -1.90% | -2.04% |
+| Save and reload | 7.075923 | 6.428615 | 17.788769 | 2.767× | 4/4 | -9.15% | -11.25% |
+| PCM samples | 0.048653 | 0.043539 | 7.138461 | 163.957× | 4/4 | -10.51% | +0.48% |
+| Pixel shading | 0.593461 | 0.568307 | 12.098654 | 21.289× | 4/4 | -4.24% | +2.43% |
+| Image copying | 2.051616 | 1.764270 | 2.156846 | 1.223× | 4/4 | -14.01% | -4.23% |
+| PNG round trip | 1.216923 | 1.124731 | 4.140616 | 3.681× | 4/4 | -7.58% | -1.66% |
+| Pixel callbacks | 0.394615 | 0.381577 | 8.541078 | 22.384× | 4/4 | -3.30% | -0.46% |
+| Tiled geometry | 5.372962 | 4.772693 | 5.114577 | 1.072× | 3/4 | -11.17% | -3.96% |
+| Sprite draws | 5.350192 | 4.985731 | 5.806539 | 1.165× | 3/4 | -6.81% | -4.13% |
+| Sprite batch | 5.204269 | 4.879731 | 5.617115 | 1.151× | 4/4 | -6.24% | -4.66% |
+| Scrolling scene | 53.539653 | 46.972922 | 46.033270 | 0.980× | 1/4 | -12.27% | -0.90% |
 
 ## Fourth round
 

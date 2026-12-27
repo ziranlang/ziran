@@ -1591,7 +1591,7 @@
     "package": "ziran/process",
     "entry": "schedule",
     "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "unexercised": "Android timer cancellation and overlapping callbacks are tested by tests/android/receiver-device/check.sh with handler.ts."
   },
   {
     "module": "process/timers-promises",

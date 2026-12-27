@@ -217,7 +217,9 @@ CASES = {
 }
 
 # Entries without safe observable standalone cases are deliberately not passes.
-UNEXERCISED = {}
+UNEXERCISED = {
+    'process/schedule': 'Android timer cancellation and overlapping callbacks are tested by tests/android/receiver-device/check.sh with handler.ts.',
+}
 for _key in ('process/async-hooks', 'process/timers-promises', 'process/fs-promises'):
     UNEXERCISED[_key] = 'Not authored: needs callback/await rendering to observe completion or context restoration.'
 for _key in ('process/command', 'process/node', 'process/os'):

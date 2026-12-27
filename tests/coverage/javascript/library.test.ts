@@ -21,7 +21,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 4060);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 4167);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 

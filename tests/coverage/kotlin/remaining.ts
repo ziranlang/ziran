@@ -61,7 +61,7 @@ export const remaining = [
   [
     "lazyValue",
     "propertyDelegate annotatedLambda",
-    "var calls = 0\nval n by lazy { ++calls }\nprintln(n + n + calls)"
+    "var calls = 0\nval n by lazy { ++calls }\nprintln(calls)\nprintln(n)\nprintln(n)\nprintln(calls)"
   ],
   [
     "setter",
@@ -107,7 +107,7 @@ export const remaining = [
   [
     "catching",
     "tryExpression catchBlock finallyBlock",
-    'var n = 0\ntry { throw IllegalStateException("bad") } catch (e: IllegalStateException) { n = 3 } finally { n += 2 }\nprintln(n)'
+    'var n = 0\ntry { throw IllegalStateException("bad") } catch (e: IllegalArgumentException) { n = 9 } catch (e: IllegalStateException) { n = 3 } finally { n += 2 }\nprintln(n)'
   ],
   [
     "reference",

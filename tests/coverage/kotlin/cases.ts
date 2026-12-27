@@ -73,7 +73,7 @@ export const cases = [
   [
     "safe",
     "safeNav navigationSuffix memberAccessOperator",
-    "val s: String? = null\nprintln(s?.length ?: 7)"
+    "val s: String? = null\nprintln(s?.length ?: 7)\nval empty: String? = \"\"\nprintln(empty?.length ?: 7)"
   ],
   [
     "choice",
@@ -146,6 +146,6 @@ export const cases = [
   [
     "loopLabel",
     "label",
-    "var n = 1\nouter@ while (n < 4) { n += 1\nbreak@outer }\nprintln(n)"
+    "var n = 0\nouter@ while (n < 5) {\n n += 1\n while (n < 4) {\n  if (n == 1) continue@outer\n  break@outer\n }\n n += 10\n}\nprintln(n)"
   ]
 ];

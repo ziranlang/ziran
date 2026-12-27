@@ -1,0 +1,1 @@
+{"check":"editor_charts.py BA","accepted":false,"reason":"Standalone spreadsheet provider changed on relaunch before the second standalone save."}

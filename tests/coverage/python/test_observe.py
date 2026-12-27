@@ -267,6 +267,19 @@ other.seed(4)
             'stdlib.random.SystemRandom.seed', 'stdlib.secrets.SystemRandom',
             'stdlib.secrets.SystemRandom.randbytes'])
 
+    def test_json_encoder_matches_only_the_public_encoder_class(self):
+        source = """
+import json
+encoder = json.JSONEncoder()
+encoder.encode(['test'])
+class Custom(json.JSONEncoder):
+    pass
+other = Custom()
+list(other.iterencode(3))
+"""
+        self.assertEqual(observe(source, 'encoder.py', '@stdlib'), [
+            'stdlib.json.JSONEncoder', 'stdlib.json.JSONEncoder.encode'])
+
     def test_contextvars_checks_the_public_export_and_receiver(self):
         source = """
 import contextvars

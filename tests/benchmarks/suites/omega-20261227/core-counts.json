@@ -1,0 +1,158 @@
+{
+  "start": "2026-12-27T10:56:21.592488+00:00",
+  "tools_and_clients": {
+    "build/ziran-compile": "2834cf662b66893a769ac4c15cc64e236d78544bdc1f9077a8ae38dfa1d946dc",
+    "build/ziran-run": "2aa5b36e766308085f4dce7050b467c925b1134b8cd6ef5eebae94057013dcd9",
+    "build/zx-modules.so": "7084efef14bd40cf7b1aace7c5837774ceecfc70072497efc2c015d39a5ee340",
+    "site/assets/core-results.json": "ac9853cca4c5c6c42a472bb12558557dae864b4ac45d6eb10f4922fb3266d456",
+    "tests/benchmarks/core/run.py": "0de206bbf105283adc10c340f152084428b848ee637876bba80dd50e02d8042f",
+    "tests/benchmarks/tk/run.py": "4f5323c3fbb05c7d3bc4f585aa714aa66fe64ab09c965ff038de0eb930b659d3",
+    "tests/benchmarks/core/clients/bytes.py": "77281882e00899d8ad95759c699f05652c03c17eda8e18a403eb2b3a4f0ac175",
+    "tests/benchmarks/core/clients/statistics.py": "0bb53ff9315c6c82f50ec567d346894a0f37d8411559b1d8d6a00b27a8c7865f",
+    "tests/benchmarks/core/clients/zip.py": "310389d31ad97a02eff711474d85a14a3e882ebf8e02214698b2514f3d265f2a",
+    "tests/benchmarks/core/clients/time.py": "80e3e999a7d6a6c72da6ca25d9a344667e0c5017f0616b956781fea66010ffaf",
+    "tests/benchmarks/core/clients/text.py": "f41a1088220f917c189c2cfb9048306727676c7216c6fed76f82b5d2d4ac9081",
+    "tests/benchmarks/core/clients/color.py": "0ac9c7e70ddc5e31bc3eadbc7d2d07fa7021f2177cad765aaf94f60dc616a0c8",
+    "tests/benchmarks/core/clients/crypto.py": "d0a2b49c0fcfe050aacb5a9a8a7af1c07463dc03482e09e4513ce3cc9eb606b3",
+    "tests/benchmarks/core/clients/csv.py": "13434cd26c0f630a464caa58751a4a52be0a99a15e29fd42d9dde0a7dc1d814f",
+    "tests/benchmarks/core/clients/math.py": "55f95a058d8d06b4bbd01f23ce36a211396aca05a94b9cedb80ad51d2af942ef"
+  },
+  "base": "82254937b4ae90d3eea7806fd7a97ba5ec204765",
+  "cases": {
+    "math": {
+      "image_sha256": "d2d711d59db16c759dc8329397e587ba891c7ad3b5163fd8979db88417f55e7e",
+      "stdout_sha256": "6e20457fcdde965973174939247f2e7c2bbf8879e8d19efe6a0408f7754de4d8",
+      "matched_lines": 16,
+      "execution": {
+        "interpreted": 4719,
+        "compiled": 0
+      },
+      "heap": {
+        "allocated_objects": 27407,
+        "accounted_bytes": 3917589,
+        "collections": 1
+      },
+      "most_called": [
+        {
+          "id": 3052,
+          "name": "cimag",
+          "calls": 432
+        },
+        {
+          "id": 1216,
+          "name": "__emit",
+          "calls": 321
+        },
+        {
+          "id": 3074,
+          "name": "np_is_number",
+          "calls": 304
+        },
+        {
+          "id": 3035,
+          "name": "la_is_complex",
+          "calls": 304
+        },
+        {
+          "id": 181,
+          "name": "__c_math_result",
+          "calls": 304
+        },
+        {
+          "id": 3131,
+          "name": "hypot",
+          "calls": 240
+        },
+        {
+          "id": 3051,
+          "name": "cabs",
+          "calls": 240
+        },
+        {
+          "id": 3034,
+          "name": "la_number",
+          "calls": 144
+        },
+        {
+          "id": 2949,
+          "name": "np_type_ctor",
+          "calls": 138
+        },
+        {
+          "id": 2880,
+          "name": "np_ufun",
+          "calls": 98
+        }
+      ]
+    },
+    "time": {
+      "image_sha256": "c4300381e33be575d858e08d9abf023018588287577be9b6a18b7f53f6e3dac3",
+      "stdout_sha256": "9929e8fd49710b14d38eb8c4e72cb913aad7c9204ef105a1e59b8fdce5419d6e",
+      "matched_lines": 16,
+      "execution": {
+        "interpreted": 7155,
+        "compiled": 0
+      },
+      "heap": {
+        "allocated_objects": 23897,
+        "accounted_bytes": 3667119,
+        "collections": 2
+      },
+      "most_called": [
+        {
+          "id": 136,
+          "name": "object",
+          "calls": 471
+        },
+        {
+          "id": 327,
+          "name": "<lambda>",
+          "calls": 469
+        },
+        {
+          "id": 396,
+          "name": "to_primitive",
+          "calls": 456
+        },
+        {
+          "id": 395,
+          "name": "property_key",
+          "calls": 456
+        },
+        {
+          "id": 391,
+          "name": "has_own",
+          "calls": 456
+        },
+        {
+          "id": 2080,
+          "name": "__emit",
+          "calls": 321
+        },
+        {
+          "id": 2360,
+          "name": "<lambda>put",
+          "calls": 315
+        },
+        {
+          "id": 2532,
+          "name": "$numericValue",
+          "calls": 214
+        },
+        {
+          "id": 2531,
+          "name": "$floatPrimitive",
+          "calls": 214
+        },
+        {
+          "id": 2526,
+          "name": "$integerPayload",
+          "calls": 214
+        }
+      ]
+    }
+  },
+  "end": "2026-12-27T10:56:22.488142+00:00",
+  "command_id": "371e9f38a2f1dbe194ae8e7df389ea61abd5",
+  "unchanged": true
+}

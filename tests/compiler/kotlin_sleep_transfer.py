@@ -86,12 +86,17 @@ def main():
         complete, incomplete, count = fixtures(args.sleep, Path(directory))
         expected = reference(complete, incomplete, count)
         if not args.jvm:
+            # Package compilation renames private classifiers before checking
+            # branches. The other file's enum must never supply an action.
+            other = Path(directory) / 'Other.kt'
+            other.write_text('package xyz.waozi.sleep\nprivate enum class DiaryTransfer { Other }\n')
             failures = []
             for source, options in [(complete, dict(expected=expected)), (incomplete, dict(diagnostic='exhaustive'))]:
-                try:
-                    check([source], **options)
-                except (SystemExit, subprocess.CalledProcessError) as error:
-                    failures.append(str(error))
+                for sources in ([source], [source, other]):
+                    try:
+                        check(sources, **options)
+                    except (SystemExit, subprocess.CalledProcessError) as error:
+                        failures.append(str(error))
             if failures:
                 raise SystemExit('\n'.join(failures))
 

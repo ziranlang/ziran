@@ -190,11 +190,29 @@ def validate_ts_conformance(row):
 def validate_scores(suite):
     name = suite['name']
     results, features, summary = suite['results'], suite['features'], suite['summary']
-    inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
-    definitions = [{k: v for k, v in f.items() if k not in ('status', 'cases')} for f in features]
-    if (definitions != inventory['features'] or suite['sources'] != inventory['sources']
-            or suite['excluded'] != inventory['excluded'] or not features or not results):
-        raise ValueError(f'{name}: inventory mismatch or no observations')
+    if name == 'libgdx':
+        # Inventory.java derives the 14,986 definitions from the pinned core JAR.
+        # Pin the full inventory here, independently of case counts and scores.
+        inventory = dict(sources=suite['sources'], excluded=suite['excluded'], features=[
+            {k: v for k, v in f.items() if k not in ('status', 'cases')} for f in features])
+        digest = sha256(json.dumps(inventory, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+        if (suite['inventory_version'] != '1.14.2' or not results
+                or digest != '3a711c04fb505d7c14ce3d63b5409909f2c86c5a84c6e7b0e1c2038f6d0890f8'):
+            raise ValueError('libgdx: inventory mismatch or no observations')
+        game = suite['replay']
+        if game['ticks'] != 540 or game['checkpoints'] != 54 or game['mismatches']:
+            raise ValueError('libgdx: incomplete or divergent replay')
+        required_gdx = {f'{lang} on {target}' for lang in ('Java', 'TypeScript')
+                        for target in ('ZX', 'native', 'web')}
+        # A browser package without Wasm also exercises the portable JS runner.
+        optional = {'Java on portable', 'TypeScript on portable'}
+        required_gdx |= optional.intersection(results[0]['backends'])
+    else:
+        inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
+        definitions = [{k: v for k, v in f.items() if k not in ('status', 'cases')} for f in features]
+        if (definitions != inventory['features'] or suite['sources'] != inventory['sources']
+                or suite['excluded'] != inventory['excluded'] or not features or not results):
+            raise ValueError(f'{name}: inventory mismatch or no observations')
     if name == 'javascript':
         corpus_counts(suite)
     if name in {'ods', 'xlsx'}:
@@ -236,7 +254,14 @@ def validate_scores(suite):
             required = {'compile'}  # Compiler diagnostics.
         if name == 'typescript' and 'reference' in targets:
             required = {'reference', 'ziran'}
-        if name == 'ip':
+        if name == 'libgdx':
+            if row['id'] != f"{row['feature']}/{len(cases[row['feature']])}":
+                raise ValueError('libgdx: case ID does not match its API and observation number')
+            required = required_gdx
+            if (set(targets) != required or not states <= {'pass', 'fail'}
+                    or row['status'] != ('fail' if 'fail' in states else 'pass')):
+                raise ValueError('libgdx: inconsistent execution targets')
+        elif name == 'ip':
             required = {f'{language}/{runtime}' for language in
                         ('typescript', 'javascript', 'lua', 'python', 'java', 'c')
                         for runtime in ('zx', 'native', 'portable')}
@@ -301,6 +326,21 @@ def validate_scores(suite):
         raise ValueError(f'{name}: inconsistent summary')
 
 
+def ancestor_capture(baseline, current):
+    revisions = [item['commit'] for item in (baseline, current)]
+    return (all(re.fullmatch('[a-f0-9]{40}', rev) for rev in revisions) and
+            subprocess.run(['git', 'merge-base', '--is-ancestor', *revisions], cwd=ROOT).returncode == 0)
+
+
+def same_libgdx_inputs(suite, baseline, current):
+    # run.py verifies the source hashes before and after the six executions.
+    # Keep the original commit and require identical paths, hashes, tracking
+    # flags and module revisions if an unrelated SDK commit landed meanwhile.
+    return (suite['name'] == baseline['suite'] == 'libgdx'
+            and dict(baseline, commit=current['commit']) == current
+            and ancestor_capture(baseline, current))
+
+
 def same_frozen_inputs(suite, baseline, current):
     # A concurrent commit can change HEAD and clean/dirty flags without
     # changing any byte used by the runner. Keep the original provenance.
@@ -312,9 +352,7 @@ def same_frozen_inputs(suite, baseline, current):
         return [(item['path'], item['sha256']) for item in snapshot['inputs']]
     if hashes(baseline) != hashes(current):
         return False
-    revisions = [item['commit'] for item in (baseline, current)]
-    return (all(re.fullmatch('[a-f0-9]{40}', rev) for rev in revisions) and
-            subprocess.run(['git', 'merge-base', '--is-ancestor', *revisions], cwd=ROOT).returncode == 0)
+    return ancestor_capture(baseline, current)
 
 
 # Only language runtimes used to execute the library probes can be pinned.
@@ -474,13 +512,14 @@ def validate(report, suite, baseline, current, *, archive=False, runtime_revisio
             or report['commit'] != baseline['commit'] or name != baseline['suite']
             or not baseline['inputs']
             or (archive and not archived_toolchain(suite, baseline, current, runtime_revisions))
-            or (not archive and baseline != current and not same_frozen_inputs(suite, baseline, current))):
+            or (not archive and baseline != current and not same_frozen_inputs(suite, baseline, current)
+                and not same_libgdx_inputs(suite, baseline, current))):
         raise ValueError(f'{name}: invalid date, stale checkout or changed measurement inputs')
     if name in FROZEN | {'numpy', 'random'} and not suite.get('measurement'):
         raise ValueError(f'{name}: missing frozen artifacts')
     if name in {'javascript', 'typescript'} and suite['measurement'].get('imports_stable') is not True:
         raise ValueError(f'{name}: missing proof of stable imports')
-    if name in FRONTENDS | UI_SUITES | {'ip', 'tcpip', 'requests', 're', 'random', 'numpy'}:
+    if name in FRONTENDS | UI_SUITES | {'libgdx', 'ip', 'tcpip', 'requests', 're', 'random', 'numpy'}:
         validate_scores(suite)
     elif (ROOT / 'tests/coverage' / name / 'inventory.json').is_file():
         inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())

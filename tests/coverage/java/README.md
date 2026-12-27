@@ -4,6 +4,11 @@
 JavaScript interpreter and emitted native executable. Compilation is recorded
 separately from execution. A successful lowering alone cannot pass a case.
 
+`ZIRAN_COVERAGE_JOBS` sets the number of concurrent comparisons (default 1,
+up to the number of available processors). Each worker uses a separate output
+directory with the same frozen compiler and runtimes. The reference digest
+uses program order and the report uses the reviewed fixture order.
+
 Passing cases establish only their observed behavior. They do not prove that
 the frontend or linked engine is language neutral. Java still uses shared
 object, exception, string, bitwise and dynamic-operation compatibility paths.

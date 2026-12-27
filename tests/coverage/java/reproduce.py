@@ -280,7 +280,7 @@ const [directory, selected] = process.argv.slice(1);
 if (JSON.stringify(cases.map(x => x.id)) !== JSON.stringify(JSON.parse(fs.readFileSync(directory + '/case-inventory.json', 'utf8')))) throw Error('Java inventory changed after preparation');
 if (selected) { const found = cases.filter(x => x.id === selected); if (found.length !== 1) throw Error('Unknown regression case'); cases.splice(0, cases.length, ...found); }
 fs.writeFileSync(directory + '/selected.json', JSON.stringify(cases.map(x => x.id)));
-const results = java(process.cwd(), directory, process.env);
+const results = await java(process.cwd(), directory, process.env);
 fs.writeFileSync(directory + '/results.json', JSON.stringify(results, null, 2));
 fs.writeFileSync(directory + '/measurement.json', JSON.stringify(Reflect.get(results, 'measurement'), null, 2));
 '''

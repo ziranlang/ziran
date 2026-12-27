@@ -30,6 +30,11 @@ const batched = cases.filter(test => test.field || test.batch);
 const executed = [...standalone, ...batched];
 const ordered = inFixtureOrder(executed);
 assert.ok(ordered.every((row, index) => row === cases[index]));
+const programs = standalone.map(test => [test]);
+for (let i = 0; i < batched.length; i += 128) programs.push(batched.slice(i, i + 128));
+const workers = Array.from({length: 6}, (_, index) =>
+    structuredClone(programs.filter((_, i) => i % 6 === index)));
+assert.deepEqual(inFixtureOrder(workers.reverse().flat(2)), cases);
 assert.throws(() => inFixtureOrder(executed.slice(1)), /inventory/);
 assert.throws(() => inFixtureOrder(executed.with(0, executed[1])), /inventory/);
 assert.throws(() => inFixtureOrder(executed.with(0, {id: 'unexpected'})), /Missing Java result/);
@@ -38,6 +43,20 @@ console.log(JSON.stringify(ordered.map(row => row.id)));
         result = reproduce.command(['node', '--input-type=module', '-e', script], None)
         self.assertEqual(result['status'], 0, result['stderr'])
         reproduce.verify_inventory(json.loads(result['stdout']))
+
+    def test_java_rejects_invalid_worker_limits_before_build(self):
+        script = """
+import assert from 'node:assert/strict';
+import { availableParallelism } from 'node:os';
+import { java } from './tests/coverage/java/run.ts';
+for (const limit of ['0', '-1', '1.25', 'NaN', String(availableParallelism() + 1)]) {
+    await assert.rejects(java(process.cwd(), process.argv[1], {ZIRAN_COVERAGE_JOBS: limit}), /ZIRAN_COVERAGE_JOBS/);
+}
+"""
+        directory = Path(self.scratch.name)
+        result = reproduce.command(['node', '--input-type=module', '-e', script, str(directory)], None)
+        self.assertEqual(result['status'], 0, result['stderr'])
+        self.assertFalse((directory / 'java').exists())
 
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()

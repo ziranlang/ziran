@@ -17,7 +17,7 @@ if (!selected.length) {
   throw Error("Binary evolution fixtures missing");
 }
 cases.splice(0, cases.length, ...selected);
-const results = java(root, directory, process.env);
+const results = await java(root, directory, process.env);
 fs.writeFileSync(
   path.join(directory, "results.json"),
   JSON.stringify(results, null, 2)

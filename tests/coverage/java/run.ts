@@ -1,11 +1,12 @@
-import { spawnSync } from "node:child_process";
+import { availableParallelism } from "node:os";
+import { Worker } from "node:worker_threads";
 import fs from "node:fs";
 import path from "node:path";
 import { freeze } from "../freeze.ts";
 import { cases } from "./cases.ts";
-import { decode } from "../../../src/zx/format.ts";
+import { commands } from "./commands.ts";
 
-type Result = {
+export type Result = {
   id: string;
   feature: string;
   status: "pass" | "fail";
@@ -13,8 +14,20 @@ type Result = {
   detail?: string;
 };
 
-// Standalone programs run before batches, but the reviewed fixture inventory
-// interleaves both. Preserve its order without changing the JDK execution order.
+type Fixture = (typeof cases)[number];
+export type Batch = { group: Fixture[]; pkg: string; source: string };
+export type Program = {
+  test: Fixture;
+  pkg: string;
+  source: string;
+  client?: string;
+  launch: string[];
+};
+type Job = Batch | Program;
+type Comparison = { pkg: string; expected: string; rows: Result[] };
+
+// The reviewed inventory interleaves standalone programs and batched fixtures.
+// Preserve it independently of how the JDK comparisons are scheduled.
 export function inFixtureOrder<T extends { id: string }>(results: T[]): T[] {
   const byId = new Map(results.map((result) => [result.id, result]));
   if (byId.size !== results.length || results.length !== cases.length) {
@@ -30,45 +43,15 @@ export function inFixtureOrder<T extends { id: string }>(results: T[]): T[] {
   });
 }
 
-export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Result[] {
+export async function java(root: string, scratch: string, env: NodeJS.ProcessEnv) {
+  const jobs = Number(env.ZIRAN_COVERAGE_JOBS ?? 1);
+  if (!Number.isSafeInteger(jobs) || jobs < 1 || jobs > availableParallelism()) {
+    throw Error("ZIRAN_COVERAGE_JOBS must be between 1 and the number of processors");
+  }
   const directory = path.join(scratch, "java");
   const classes = path.join(directory, "classes");
   fs.mkdirSync(classes, { recursive: true });
-  function run(command: string, args: string[]) {
-    const result = spawnSync(command, args, {
-      cwd: root,
-      env: { ...env, ZIRAN_ROOT: root },
-      encoding: "utf8",
-      // Optimizing large generated LLVM modules can exceed a minute.
-      timeout: command === "clang" ? 180000 : 60000
-    });
-    if (result.error) {
-      throw result.error;
-    }
-    if (result.status !== 0) {
-      throw Error(
-        result.stderr ||
-          `${path.basename(command)} exited with ${result.signal ?? result.status}`
-      );
-    }
-    return result.stdout;
-  }
-  function reject(command: string, args: string[], expected: string) {
-    const result = spawnSync(command, args, {
-      cwd: root,
-      env: { ...env, ZIRAN_ROOT: root },
-      encoding: "utf8",
-      timeout: 60000
-    });
-    if (result.error) {
-      throw result.error;
-    }
-    if (result.signal || !result.status || !result.stderr.includes(expected)) {
-      throw Error(
-        `Expected ${expected} from ${path.basename(command)}, got ${result.signal ?? result.status}: ${result.stderr.slice(0, 240)}`
-      );
-    }
-  }
+  const { run } = commands(root, env);
   // Compile the reference programs together, then launch each in a fresh JVM.
   // Distinct packages keep helper classes local to the fixture being measured.
   const sources: string[] = [];
@@ -76,7 +59,7 @@ export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Res
   // Amortize JVM and native linker startup. Each field has a separate output
   // line, feature and result, including independent mismatches on each backend.
   const fields = cases.filter((test) => test.field || test.batch);
-  const batches = [];
+  const batches: Batch[] = [];
   for (let i = 0; i < fields.length; i += 128) {
     const group = fields.slice(i, i + 128);
     const pkg = `constants${i}`;
@@ -208,7 +191,7 @@ public class Main {
         ]);
         launch = ["--module-path", classesForModule, "-m", `app/${entry}`];
       }
-      return { test, source, pkg, client, entry, launch };
+      return { test, source, pkg, client, launch };
     });
   const options = ["--release", "21", "-encoding", "UTF-8", "-d", classes];
   if (previous.length) {
@@ -237,18 +220,7 @@ public class Main {
     directory,
     run
   );
-  const reference = programs.map(({ launch }) => run("java", launch));
   const image = path.join(directory, "main.zx");
-  function diagnostic(error: unknown) {
-    if (error instanceof Error && "code" in error) {
-      throw error;
-    }
-    return String(error)
-      .replaceAll(directory + "/", "")
-      .replaceAll(root + "/", "")
-      .trim()
-      .slice(0, 320);
-  }
   const canary = path.join(directory, "Canary.java");
   fs.writeFileSync(
     canary,
@@ -264,157 +236,64 @@ public class Main {
   ) {
     throw Error("Java coverage runner failed its output check");
   }
-  const results = programs.map(({ test, source, pkg, client }, index): Result => {
-    const expected = reference[index];
-    if (!expected) {
-      throw Error(`No oracle output for ${test.id}`);
-    }
-    const result: Result = {
-      id: test.id,
-      feature: test.api ? `jdk/${test.api}` : `section/${test.section}`,
-      status: "fail",
-      backends: {}
-    };
-    try {
-      if (client) {
-        const target = path.dirname(source);
-        const library = path.join(target, "Client.zx");
-        run(compiler, ["build", client, "--target", "zx", "-o", library]);
-        fs.writeFileSync(
-          path.join(target, "java.bindings"),
-          `${pkg}.Client Client.zx\n`
-        );
-      }
-      if (test.invalid) {
-        const original = fs.readFileSync(source, "utf8");
-        const change = test.invalid;
-        if (original.split(change.replace).length !== 2) {
-          throw Error("Expected one source edit for diagnostic pair");
-        }
-        const file = path.join(directory, "invalid", pkg, "Main.java");
-        fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, original.replace(change.replace, change.with));
-        reject("javac", [...options, "-XDrawDiagnostics", file], change.javac);
-        reject(
-          compiler,
-          ["source", file, "-o", path.join(directory, "invalid.zx")],
-          change.ziran
-        );
-      }
-      run(compiler, ["source", source, "-o", image]);
-      if (
-        [
-          "numeric-math-shadow",
-          "floating-to-int-boundaries",
-          "floating-two-stage-narrowing",
-          "numeric-conversion-single-evaluation",
-          "float-ties-subnormal-overflow-signed-zero",
-          "integer-product-low-word"
-        ].includes(test.id)
-      ) {
-        const program = decode(fs.readFileSync(image));
-        const modules = program.modules.map((module) => program.strings[module.id]);
-        if (
-          !modules.some((name) => name.endsWith("/java/numeric.c")) ||
-          modules.some((name) => name.includes("javascript/math"))
-        ) {
-          throw Error(
-            "Java numeric image must link its C99 adapter without JavaScript Math"
-          );
-        }
-      }
-      result.backends.compile = "pass";
-    } catch (error) {
-      result.backends.compile = "fail";
-      result.detail = diagnostic(error);
-      return result;
-    }
-    const errors: string[] = [];
-    for (const [name, execute] of Object.entries({
-      zx: () => run(runner, [image]),
-      portable: () => run(process.execPath, [worker, image]),
-      native: () => run(native(image), [])
-    })) {
-      try {
-        const actual = execute();
-        if (actual === expected) {
-          result.backends[name] = "pass";
-          continue;
-        }
-        errors.push(`${name} produced ${JSON.stringify(actual.slice(0, 120))}`);
-      } catch (error) {
-        errors.push(`${name} ${diagnostic(error)}`);
-      }
-      result.backends[name] = "fail";
-    }
-    if (errors.length) {
-      result.detail = `JDK produced ${JSON.stringify(expected)}. ${errors.join(". ")}`;
-    } else {
-      result.status = "pass";
-    }
-    return result;
-  });
-  for (const { group, pkg, source } of batches) {
-    const expected = run("java", [
-      "--add-modules",
-      "ALL-SYSTEM",
-      "-cp",
-      classes,
-      `${pkg}.Main`
-    ]);
-    reference.push(expected);
-    const lines = (text: string) => {
-      const values = text.split("\n");
-      if (values.pop() !== "" || values.length !== group.length) {
-        throw Error(`Invalid output framing for ${pkg}`);
-      }
-      return values;
-    };
-    const oracle = lines(expected);
-    const rows = group.map((test): Result => ({
-      id: test.id,
-      feature: `jdk/${test.field ?? test.api}`,
-      status: "pass",
-      backends: {}
-    }));
-    results.push(...rows);
-    try {
-      run(compiler, ["source", source, "-o", image]);
-      for (const row of rows) {
-        row.backends.compile = "pass";
-      }
-    } catch (error) {
-      for (const row of rows) {
-        row.backends.compile = "fail";
-        row.status = "fail";
-        row.detail = diagnostic(error);
-      }
-      continue;
-    }
-    for (const [name, execute] of Object.entries({
-      zx: () => run(runner, [image]),
-      portable: () => run(process.execPath, [worker, image]),
-      native: () => run(native(image), [])
-    })) {
-      let observed: string[] | undefined;
-      let failure = "";
-      try {
-        observed = lines(execute());
-      } catch (error) {
-        failure = diagnostic(error);
-      }
-      rows.forEach((row, i) => {
-        if (observed && observed[i] === oracle[i]) {
-          row.backends[name] = "pass";
-          return;
-        }
-        row.status = "fail";
-        row.backends[name] = "fail";
-        row.detail =
-          (row.detail ?? "") +
-          `${name}: ${failure || `JDK ${JSON.stringify(oracle[i])}, got ${JSON.stringify(observed?.[i])}`} `;
-      });
-    }
+  // Store oracle outputs by program, so reference hashes do not depend on
+  // how many workers ran or which LLVM compilation finished first.
+  const queue: Job[] = [...programs, ...batches];
+  const count = Math.min(jobs, queue.length);
+  const comparisons: Comparison[] = new Array(queue.length);
+  const workers: Worker[] = [];
+  let completed = 0;
+  const runs = Array.from(
+    { length: count },
+    (_, index) =>
+      new Promise<void>((resolve, reject) => {
+        const task = new Worker(new URL("./worker.ts", import.meta.url), {
+          env,
+          execArgv: process.execArgv.filter((arg) => !arg.startsWith("--input-type=")),
+          workerData: {
+            root,
+            directory,
+            compiler,
+            runner,
+            worker,
+            classes,
+            output: path.join(directory, `cases-${index}`),
+            jobs: queue.filter((_, i) => i % count === index)
+          }
+        });
+        workers.push(task);
+        let next = index;
+        task.on("message", (result: Comparison) => {
+          if (result.pkg !== queue[next]?.pkg) {
+            reject(Error(`Unexpected Java comparison for ${result.pkg}`));
+            return;
+          }
+          comparisons[next] = result;
+          next += count;
+          const failure = result.rows.find((row) => row.status === "fail");
+          if (++completed % 50 === 0 || failure || completed === queue.length) {
+            process.stderr.write(
+              `Java ${completed}/${queue.length} ${result.pkg}${failure ? ` FAIL ${failure.id} ${failure.detail}` : ""}\n`
+            );
+          }
+        });
+        task.once("error", reject);
+        task.once("exit", (code) => {
+          if (code !== 0 || next < queue.length) {
+            reject(Error(`Java worker ${index} exited early (${code})`));
+          } else {
+            resolve();
+          }
+        });
+      })
+  );
+  try {
+    await Promise.all(runs);
+  } finally {
+    await Promise.all(workers.map((task) => task.terminate()));
   }
-  return Object.assign(inFixtureOrder(results), { measurement: finish(reference) });
+  const results = inFixtureOrder(comparisons.flatMap((item) => item.rows));
+  return Object.assign(results, {
+    measurement: finish(comparisons.map((item) => item.expected))
+  });
 }

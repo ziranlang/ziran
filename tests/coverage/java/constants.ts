@@ -12,7 +12,7 @@ if (fields.length !== 3062) {
   throw Error("Unexpected JDK constant count");
 }
 cases.splice(0, cases.length, ...fields);
-const results = java(process.cwd(), directory, process.env);
+const results = await java(process.cwd(), directory, process.env);
 fs.writeFileSync(
   path.join(directory, "results.json"),
   JSON.stringify({ results, measurement: Reflect.get(results, "measurement") }, null, 2)

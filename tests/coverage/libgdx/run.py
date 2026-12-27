@@ -101,6 +101,7 @@ import heap_cases
 import vertex_cases
 import intersect_cases
 import ray_cases
+import clip_cases
 import json_cases
 import particle_cases
 import widget_cases
@@ -291,7 +292,7 @@ def probe_blocks():
         (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
-         vertex_cases, intersect_cases, ray_cases, spawn_cases, table_cases),
+         vertex_cases, intersect_cases, ray_cases, clip_cases, spawn_cases, table_cases),
         (type_cases, math_type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases),
     )
 
@@ -658,6 +659,7 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name, _ in selection_cases.IMPORTS if name.split('.')[-1] in ['Selection'])
     imports += ''.join(f'import {name};\n' for name, _ in sprite_cases.IMPORTS if name.split('.')[-1] in ['Sprite'])
     imports += ''.join(f'import {name};\n' for name, _ in heap_cases.IMPORTS if name.split('.')[-1] in ['BinaryHeap'])
+    imports += ''.join(f'import {name};\n' for name,_ in clip_cases.IMPORTS[:2])
     imports += f'import {vertex_cases.OWNER};\nimport {intersect_cases.OWNER};\n'
     blocks = probe_blocks()
     with upstream.open('w') as java:
@@ -730,7 +732,7 @@ def client_sources(directory, probes):
                       + f'import {{ Sprite, PolygonRegion, PolygonSprite, TextureAtlas, TextureAtlasData, AtlasRegion, AtlasSprite }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{ BinaryHeap, Node as HeapNode }} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{ GlyphRun, GlyphLayout, BitmapFontData, BitmapFont, BitmapFontCache, Colors, Mesh, VertexAttributes }} from "{ROOT}/modules/gdx/records.c";\n'
-                      + f'import {{ Intersector }} from "{ROOT}/modules/gdx/geometry.c";\n'
+                      + f'import {{ Intersector, MinimumTranslationVector, SplitTriangle }} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{ClassReflection}} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + spawn_ts + view_ts + texture_ts + shader_ts
                       + f'import {{ {", ".join(name.split(".")[-1] for name in viewport_cases.GAME + texture_cases.GAME)} }} from "{ROOT}/modules/gdx/game.c";\n'
@@ -777,7 +779,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (math_type_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
+    for group in (math_type_cases, clip_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

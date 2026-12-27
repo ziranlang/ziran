@@ -1080,5 +1080,28 @@ onto the transform columns. The frustum query checks corners in both directions.
 
 The `ray-queries` workload compares flags, parameters, hit coordinates, fresh
 and untouched outputs, parallel and coplanar rays, nearest triangles in packed
-and indexed buffers, malformed lengths and touching volumes. The Java List
-overload is still untested. None of these checks requires a rendering backend.
+and indexed buffers, malformed lengths and touching volumes. The `clipping`
+workload passes a Java `List<Vector3>` and a typed array of points in the
+TypeScript client to the same nearest-triangle routine. None of these checks
+requires a rendering backend.
+
+### Clipping and triangle output
+
+The 1.14.2 `Intersector` source orders separating axes by the second polygon
+first, preserves the first axis on ties and uses absolute indices modulo the
+slice count. The adapter reuses the polygon core's edge crossings and segment
+projection, the existing point-in-polygon scanline rule, and the Java float
+formatter. Clip output uses the transformed vertices and reuses an existing
+array of matching length. The upstream split operation leaves the unused
+parts of its buffers in place. Cases exercise winding order, separation
+depth, stored normals, containment and disjoint polygons, shared edges,
+triangle attributes on both sides of a plane and a second split into the
+same buffers. The two result types are checked through typed aliases and
+foreign objects. `Intersector` itself has a private constructor. Its probe
+checks positive and negative assignability, rejects an unrelated instance,
+requires construction to fail and invokes the side test.
+
+The bounding box tests compare the list overload with upstream extrema and
+chain identity, then check translated, rotated and scaled oriented boxes.
+The implementation extends the existing points loop and delegates containment
+to the same point test for all eight transformed vertices.

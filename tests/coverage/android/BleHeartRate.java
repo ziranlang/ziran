@@ -118,11 +118,24 @@ public class BleHeartRate {
         System.out.println(decode(new byte[] {16, 60}));
         System.out.println(decode(new byte[] {16, 60, 0, 4, 1}));
         System.out.println(decode(new byte[] {0, 60, 0, 4}));
+        // Exercise every flag byte, including reserved bits, with each prefix.
+        for (int flags = 0; flags < 256; flags++) {
+            for (int length = 1; length <= 10; length++) {
+                byte[] packet = new byte[length];
+                packet[0] = (byte) flags;
+                if (length > 1)
+                    packet[1] = 40;
+                for (int i = 2; i < length; i++) {
+                    packet[i] = (byte) (i - 1);
+                }
+                System.out.println(decode(packet));
+            }
+        }
         stream();
         System.out.println(battery(new byte[] {}));
         System.out.println(battery(new byte[] {50, 0}));
         for (int i = 0; i < 256; i++) {
-            System.out.println(battery(new byte[] {(byte)i}));
+            System.out.println(battery(new byte[] {(byte) i}));
         }
     }
 }

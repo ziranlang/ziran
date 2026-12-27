@@ -661,6 +661,26 @@ try {
       "300/65535",
       ...Array(12).fill("invalid")
     ];
+    // Enumerate the valid layouts independently of the decoder's bit masks.
+    const layouts = new Map<number, string>();
+    function layout(flags: number, bpm: number, header: number, ...rr: number[]) {
+      for (const contact of [0, 2, 6]) {
+        layouts.set((flags + contact) * 10 + header, String(bpm));
+        for (let n = 1; n <= rr.length; n++) {
+          layouts.set(
+            (flags + contact + 16) * 10 + header + n * 2,
+            [bpm, ...rr.slice(0, n)].join("/")
+          );
+        }
+      }
+    }
+    layout(0, 40, 2, 513, 1027, 1541, 2055);
+    layout(1, 296, 3, 770, 1284, 1798);
+    layout(8, 40, 4, 1027, 1541, 2055);
+    layout(9, 296, 5, 1284, 1798);
+    for (let i = 1; i <= 2560; i++) {
+      packets.push(layouts.get(i) ?? "invalid");
+    }
     const stream = [
       "0,61,start,1,992",
       "900,62,rr,2,960,1024",
@@ -686,7 +706,9 @@ try {
     run("javac", ["--release", "21", "-d", classes, file]);
     const reference = run("java", ["-cp", classes, "BleHeartRate"]);
     if (reference !== expected) {
-      throw Error(`Unexpected JVM measurements: ${reference}`);
+      const lines = reference.split("\n");
+      const index = expected.split("\n").findIndex((line, i) => line !== lines[i]);
+      throw Error(`Unexpected JVM measurement at output line ${index + 1}`);
     }
     compareBluetooth(file, reference);
     heartRate = {

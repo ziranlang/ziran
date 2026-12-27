@@ -144,7 +144,7 @@ Run `node tests/coverage/android/behavior.ts --report "$TMPDIR/android-full.json
 The published 83-batch run covered 26,694 constant fields, 5,572 class identities, 1,165 enum
 fields, 326 generated enum methods and 150 callback contracts. It left 65,611
 entries untested in the inventory of 99,518. A new run also selects 689 additional
-Java types. The published benchmark
+Java types and 309 additional callback methods. The published benchmark
 records the probe source digests, execution artifacts and nine samples from
 the same run as the published results. Check them with `python3 scripts/test_site_android.py`.
 
@@ -187,7 +187,9 @@ Bluetooth inventory has no enum probes.
 `BleHeartRate.java` exercises [Heart Rate Service 1.0, §3.1.1](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/HRS_v1.0/out/en/index-en.html)
 notifications as signed Java `byte[]` values, using Sleep’s packet conventions. The
 JVM and three ZX paths must agree with explicit BPM and RR values for narrow and
-wide readings, optional energy, multiple intervals, and rejected packets. Sleep
+wide readings, optional energy, multiple intervals, and rejected packets. The 2,579
+packet checks include every flag byte at lengths 1 through 10 with a fixed payload.
+An independent table enumerates valid layouts and exact RR words. Sleep
 excludes lost contact, reserved flags and readings outside 1–300 BPM. A sequence of
 notifications also checks Sleep’s elapsed-time rows, oldest-first RR ticks, the
 ten-second limit for BPM-only samples, and continuity after lost contact, repeated

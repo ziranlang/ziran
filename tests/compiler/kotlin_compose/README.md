@@ -76,3 +76,11 @@ The reference compiles both layouts against Sleep's Compose libraries.
 `Settings.kt` pairs a labeled switch with the stepped Sleep goal and sound
 threshold sliders, a continuous mix slider and a polite live region. It uses
 the same Material 3 value and change callback signatures as the app.
+
+`TrendLayout.kt` covers weighted chart bars with conditional spacing, fractional
+height, rounded ends, color opacity, gradient stops and accessibility labels.
+`Plot.kt` uses a measured canvas and relative coordinates. `Icons.kt` exercises
+all 26 rounded icons used by Sleep with the AndroidX libraries on the reference
+classpath. It also passes an ImageVector through a typed composable parameter.
+`Toolbar.kt` launches a suspended job from a button so the host can check how
+redraw, removal and disposal affect its lifetime.

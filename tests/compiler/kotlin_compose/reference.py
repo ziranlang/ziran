@@ -105,6 +105,9 @@ def verify_plot(output):
 def verify_trend_layout(output):
     code = subprocess.check_output(
         ['javap', '-p', '-c', '-classpath', output, 'probe.TrendLayoutKt'], text=True, timeout=30)
+    for operation in ('void bars(', 'BackgroundKt.', 'getCircleShape:', 'SemanticsModifierKt.semantics'):
+        if operation not in code:
+            raise ValueError(f'missing chart operation {operation}')
     operations = iter(code.splitlines())
     for operation in ('void trendLayout(float, androidx.compose.runtime.Composer, int)',
                       'BoxScope.matchParentSize:', 'BoxKt.Box:', 'SizeKt.fillMaxWidth$default:',
@@ -123,7 +126,7 @@ def verify(paths, output):
         '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
         HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt', HERE / 'Box.kt', HERE / 'Flow.kt', HERE / 'Buttons.kt', HERE / 'Field.kt', HERE / 'Surfaces.kt', HERE / 'Effects.kt',
         HERE / 'TextStyles.kt', HERE / 'Destinations.kt', HERE / 'Dimensions.kt', HERE / 'Settings.kt', HERE / 'Plot.kt',
-        HERE / 'TrendLayout.kt',
+        HERE / 'TrendLayout.kt', HERE / 'Icons.kt', HERE / 'Toolbar.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -169,6 +172,11 @@ def verify(paths, output):
     for operation in ('TextButton', 'Button', 'OutlinedButton', 'FilledTonalButton'):
         if f'ButtonKt.{operation}:' not in buttons:
             raise ValueError(f'missing Material button operation {operation}')
+    toolbar = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.ToolbarKt'], text=True, timeout=30)
+    for operation in ('IconButtonKt.IconButton:', 'DividerKt.', 'void eventScope(', 'createCompositionCoroutineScope'):
+        if operation not in toolbar:
+            raise ValueError(f'missing toolbar operation {operation}')
     field = subprocess.check_output(
         ['javap', '-p', '-c', '-classpath', output, 'probe.FieldKt'], text=True, timeout=30)
     for operation in ('OutlinedTextFieldKt.OutlinedTextField:', 'PasswordVisualTransformation',
@@ -185,6 +193,14 @@ def verify(paths, output):
     for operation in ('LaunchedEffect:', 'produceState:'):
         if operation not in effects:
             raise ValueError(f'missing Compose effect {operation}')
+    icons = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.IconsKt'], text=True, timeout=30)
+    names = re.findall(r'Icons\.Rounded\.(\w+)', (HERE / 'Icons.kt').read_text())
+    if len(set(names)) != 26 or icons.count('IconKt.') != len(names):
+        raise ValueError('missing Material vector calls')
+    for name in names:
+        if f'rounded/{name}Kt.get{name}:' not in icons:
+            raise ValueError(f'missing rounded icon {name}')
     verify_plot(output)
     verify_trend_layout(output)
     verify_text_styles(output)

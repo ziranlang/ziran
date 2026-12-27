@@ -18,6 +18,16 @@ public class Main {
         if (!(Values.equal(Library.GL30.GL_TIMEOUT_IGNORED, -1))) {
             throw new RuntimeException("Library.GL30.GL_TIMEOUT_IGNORED");
         };
+        if (!(Values.equal(
+                Library.GLInterceptor.resolveErrorNumber(1281), "GL_INVALID_VALUE"))) {
+            throw new RuntimeException(("Library.GLInterceptor.resolveErrorNu"
+                + "mber(1281)"));
+        };
+        if (!(Values.equal(
+                Library.GLInterceptor.resolveErrorNumber(2345), "number 2345"))) {
+            throw new RuntimeException(("Library.GLInterceptor.resolveErrorNu"
+                + "mber(2345)"));
+        };
         System.out.println(("PASS gdx/gl -> modules/gdx/gl."
             + "c"));
     }

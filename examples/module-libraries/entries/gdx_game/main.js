@@ -5,6 +5,15 @@ import * as m from "ziran/gdx/game";
 const add = (a, b) => a + b;
 
 export function main() {
+  if (!(m.Gdx.graphics.isGL30Available() == false)) {
+    throw new Error("m.Gdx.graphics.isGL30Available()");
+  }
+  if (!(m.Gdx.graphics.isGL31Available() == false)) {
+    throw new Error("m.Gdx.graphics.isGL31Available()");
+  }
+  if (!(m.Gdx.graphics.isGL32Available() == false)) {
+    throw new Error("m.Gdx.graphics.isGL32Available()");
+  }
   const viewport = m.FitViewport(100, 50);
   viewport.update(400, 400, true);
   if (!(viewport.getScreenX() == 0)) {

@@ -70,10 +70,10 @@ class EvidenceTests(unittest.TestCase):
             verify.check_samples(self.report)
 
     def test_layout_requires_the_pinned_backend(self):
-        for key in ('layout', 'executable-probes'):
+        for key in ('layout', 'gl-profile', 'executable-probes'):
             for digest in (None, '0' * 64):
                 report = dict(self.report, headless_sha256=digest,
-                              natives_sha256=None if key == 'layout' else verify.benchmark.suite.NATIVES_SHA)
+                              natives_sha256=None if key != 'executable-probes' else verify.benchmark.suite.NATIVES_SHA)
                 with self.assertRaisesRegex(ValueError, 'reference library'):
                     verify.check_report(report, key, report['scope'], report['cases'], report['inputs'], report['java'])
 

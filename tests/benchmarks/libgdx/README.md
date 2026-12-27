@@ -22,8 +22,9 @@ missing engines, incomplete rounds and medians that disagree with the samples.
 The results below describe the inputs recorded in each report.
 
 The `--layout` and aggregate workloads initialize `Gdx.files` with `HeadlessFiles`
-from the pinned 1.14.2 headless backend. Both record its SHA-256 because
-Scene2D cell defaults depend on the active file service.
+from the pinned 1.14.2 headless backend for Scene2D cell defaults. The
+`--gl-profile` and aggregate workloads also use that backend for the reference
+client’s graphics slots. All three record its SHA-256.
 
 The default workload runs every executable API probe from `tests/coverage/libgdx`.
 The focused workloads split the same cases across the math, graphics,
@@ -31,7 +32,8 @@ collection and data APIs. Before running the aggregate workload, the harness
 compares the two lists by owner, signature, expression and repetition count.
 It rejects any missing or extra probes. `--gl` checks token values only.
 `--gl-profile` measures interception with a call recorder as the driver. It
-includes recorder construction and argument checking and performs no rendering.
+includes recorder construction, profiler installation, argument checking,
+listener dispatch and removal. It performs no rendering.
 Timing grants no coverage credit. Untested API entries and language controls
 are outside these timings.
 

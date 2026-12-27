@@ -9,4 +9,6 @@ assert m.GL30.GL_TEXTURE0 == 33984, "m.GL30.GL_TEXTURE0"
 assert m.GL31.GL_COMPUTE_SHADER == 37305, "m.GL31.GL_COMPUTE_SHADER"
 assert m.GL32.GL_GEOMETRY_SHADER == 36313, "m.GL32.GL_GEOMETRY_SHADER"
 assert m.GL30.GL_TIMEOUT_IGNORED == -1, "m.GL30.GL_TIMEOUT_IGNORED"
+assert m.GLInterceptor.resolveErrorNumber(1281) == "GL_INVALID_VALUE", "m.GLInterceptor.resolveErrorNumber(1281)"
+assert m.GLInterceptor.resolveErrorNumber(2345) == "number 2345", "m.GLInterceptor.resolveErrorNumber(2345)"
 print("PASS gdx/gl -> modules/gdx/gl.c")

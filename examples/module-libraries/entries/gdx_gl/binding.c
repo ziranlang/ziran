@@ -22,5 +22,8 @@ static void zx_module_init(void) {
   Value v_GL32 = zx_import("ziran/gdx/gl", "GL32");
   zx_set(api, "GL32", v_GL32);
   zxv_export("GL32", v_GL32);
+  Value v_GLInterceptor = zx_import("ziran/gdx/gl", "GLInterceptor");
+  zx_set(api, "GLInterceptor", v_GLInterceptor);
+  zxv_export("GLInterceptor", v_GLInterceptor);
   zxv_export("Library", api);
 }

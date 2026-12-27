@@ -4,6 +4,18 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Library.Gdx.graphics.isGL30Available(), false))) {
+            throw new RuntimeException(("Library.Gdx.graphics.isGL30Available"
+                + "()"));
+        };
+        if (!(Values.equal(Library.Gdx.graphics.isGL31Available(), false))) {
+            throw new RuntimeException(("Library.Gdx.graphics.isGL31Available"
+                + "()"));
+        };
+        if (!(Values.equal(Library.Gdx.graphics.isGL32Available(), false))) {
+            throw new RuntimeException(("Library.Gdx.graphics.isGL32Available"
+                + "()"));
+        };
         var viewport = Library.FitViewport(100, 50);
         viewport.update(400, 400, true);
         if (!(Values.equal(viewport.getScreenX(), 0))) {
@@ -39,6 +51,7 @@ public class Main {
         if (!(Values.equal(viewport.getScreenWidth(), 200))) {
             throw new RuntimeException("viewport.getScreenWidth()");
         };
-        System.out.println("PASS gdx/game -> modules/gdx/game.c");
+        System.out.println(("PASS gdx/game -> modules/gdx/g"
+            + "ame.c"));
     }
 }

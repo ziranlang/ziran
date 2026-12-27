@@ -20,5 +20,11 @@ export function main() {
   if (!((m.GL30 as any).GL_TIMEOUT_IGNORED == -1)) {
     throw new Error("m.GL30.GL_TIMEOUT_IGNORED");
   }
+  if (!((m.GLInterceptor as any).resolveErrorNumber(1281) == "GL_INVALID_VALUE")) {
+    throw new Error("m.GLInterceptor.resolveErrorNumber(1281)");
+  }
+  if (!((m.GLInterceptor as any).resolveErrorNumber(2345) == "number 2345")) {
+    throw new Error("m.GLInterceptor.resolveErrorNumber(2345)");
+  }
   print("PASS gdx/gl -> modules/gdx/gl.c");
 }

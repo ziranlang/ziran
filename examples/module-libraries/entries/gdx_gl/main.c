@@ -29,6 +29,18 @@ int main(void) {
     zxv_print(zx("FAIL gdx/gl: assertion"));
     return 1;
   };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/gl", "GLInterceptor"),
+                          "resolveErrorNumber", 1281),
+                "GL_INVALID_VALUE")) {
+    zxv_print(zx("FAIL gdx/gl: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/gl", "GLInterceptor"),
+                          "resolveErrorNumber", 2345),
+                "number 2345")) {
+    zxv_print(zx("FAIL gdx/gl: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/gl -> modules/gdx/gl.c"));
   return 0;
 }

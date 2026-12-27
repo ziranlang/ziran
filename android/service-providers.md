@@ -61,3 +61,21 @@ without encoders or runtime plugins. Its `libziran_heif.so` name avoids a
 collision with Android 9's system library. The build caches it by ABI, NDK and
 recipe, and ships the license texts in `assets/licenses/heif`. To rebuild the
 library alone, run `sh android/heif.sh armeabi-v7a "$ANDROID_NDK_HOME"`.
+
+## Kotlin input
+
+Pass a `.kt` entry file to `android/build.sh build`. For a multi-file app,
+set `ZIRAN_ANDROID_KOTLIN_SOURCES` to the production source directory containing
+that entry. All `.kt` files beneath it compile together, entry first. Keep tests
+and other variants outside this directory. `ZIRAN_ANDROID_ROOM_SCHEMAS` can
+point to one database's exported version directory for Room metadata.
+
+```sh
+ZIRAN_ANDROID_KOTLIN_SOURCES=path/to/src/main \
+ZIRAN_ANDROID_ROOM_SCHEMAS=path/to/schemas/com.example.AppDb \
+sh android/build.sh build path/to/src/main/java/com/example/MainActivity.kt
+```
+
+Paths are relative to the SDK root or absolute. This invokes Ziran's Kotlin
+frontend directly. Gradle dependencies and KSP plugins do not run. Unsupported
+source constructs stop packaging before native compilation.

@@ -35,5 +35,9 @@ export function main() {
   if (!(objects.first() == "two")) {
     throw new Error("objects.first()");
   }
+  objects.add("three");
+  if (!(objects.toString("|") == "two|three")) {
+    throw new Error('objects.toString("|")');
+  }
   print("PASS gdx/collections -> modules/gdx/collections.c");
 }

@@ -17810,25 +17810,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_arrays/main.c",
-      "source_sha256": "42dbb9b7789caf2b23e0d77c615fbae4f47e4545f6b52a59630ee93fbbe01a51",
+      "source_sha256": "3458bb3c8fc110be8e3b24b7cc996eeb61b52014ab4a2d3e9ce93e83eb91d988",
       "runner_entry": "examples/module-libraries/entries/gdx_arrays/main.c",
-      "module_sha256": "c6774d0f46a802797d1a1bf59d16721ee6395b9171c98f162fdd0c2d71de4074",
+      "module_sha256": "a58954082f175ee05c4f13dff67451c38f1295d202368c5488045902fe2e7626",
       "inputs": {
-        "examples/module-libraries/entries/gdx_arrays/main.c": "42dbb9b7789caf2b23e0d77c615fbae4f47e4545f6b52a59630ee93fbbe01a51",
-        "examples/module-libraries/entries/gdx_arrays/binding.c": "0cbe4098778c3c0755154ea7af68f6d6b4d7e6dd5e3ac4403ed91477decf7716",
+        "examples/module-libraries/entries/gdx_arrays/main.c": "3458bb3c8fc110be8e3b24b7cc996eeb61b52014ab4a2d3e9ce93e83eb91d988",
+        "examples/module-libraries/entries/gdx_arrays/binding.c": "1f3b44623816c2755dc66e9da59330f903ffc9f0aa46ad9a4578a61fecfc70b5",
         "examples/module-libraries/entries/gdx_arrays/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
+      "compiler_sha256": "74fce86e9d4acc90f6931cec3b5454bae9d4b35e664db3710b2a5acafbde5671",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.221,
+      "seconds": 0.171,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:04:06.858646+00:00",
+      "verified_at": "2026-12-27T01:28:23.338528+00:00",
       "package": "ziran/gdx",
       "entry": "arrays",
       "module_source": "modules/gdx/arrays.c",
-      "assertions": 17,
+      "assertions": 20,
       "operations": [
         "numbers = construct(m.IntArray, False, 2)",
         "numbers.add(3, 7)",
@@ -17859,7 +17859,14 @@
         "text.replaceFirst(\"\ud83d\ude00\", \"\u03bb\")",
         "text.toString()",
         "text.deleteAll(\"Z\")",
-        "text.toString()"
+        "text.toString()",
+        "wide = construct(m.LongArray, 2)",
+        "wide.add(1073741824, -3)",
+        "wide.mul(4)",
+        "wide.toString()",
+        "wide.sort()",
+        "wide.toString(\"|\")",
+        "flags.toString()"
       ]
     },
     {
@@ -17868,25 +17875,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_arrays/Main.java",
-      "source_sha256": "71010304513bd709ee9db5827189a11b7560cbf75dcef3c7f6deb72d58b68f5d",
+      "source_sha256": "1afe9344a907d26077942e23a6575ecc541ded489231c830c583e9038dababa5",
       "runner_entry": "examples/module-libraries/entries/gdx_arrays/Main.java",
-      "module_sha256": "c6774d0f46a802797d1a1bf59d16721ee6395b9171c98f162fdd0c2d71de4074",
+      "module_sha256": "a58954082f175ee05c4f13dff67451c38f1295d202368c5488045902fe2e7626",
       "inputs": {
-        "examples/module-libraries/entries/gdx_arrays/Main.java": "71010304513bd709ee9db5827189a11b7560cbf75dcef3c7f6deb72d58b68f5d",
-        "examples/module-libraries/entries/gdx_arrays/binding.c": "0cbe4098778c3c0755154ea7af68f6d6b4d7e6dd5e3ac4403ed91477decf7716",
+        "examples/module-libraries/entries/gdx_arrays/Main.java": "1afe9344a907d26077942e23a6575ecc541ded489231c830c583e9038dababa5",
+        "examples/module-libraries/entries/gdx_arrays/binding.c": "1f3b44623816c2755dc66e9da59330f903ffc9f0aa46ad9a4578a61fecfc70b5",
         "examples/module-libraries/entries/gdx_arrays/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
+      "compiler_sha256": "74fce86e9d4acc90f6931cec3b5454bae9d4b35e664db3710b2a5acafbde5671",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.221,
+      "seconds": 0.121,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:04:06.858877+00:00",
+      "verified_at": "2026-12-27T01:28:23.338757+00:00",
       "package": "ziran/gdx",
       "entry": "arrays",
       "module_source": "modules/gdx/arrays.c",
-      "assertions": 17,
+      "assertions": 20,
       "operations": [
         "numbers = construct(m.IntArray, False, 2)",
         "numbers.add(3, 7)",
@@ -17917,7 +17924,14 @@
         "text.replaceFirst(\"\ud83d\ude00\", \"\u03bb\")",
         "text.toString()",
         "text.deleteAll(\"Z\")",
-        "text.toString()"
+        "text.toString()",
+        "wide = construct(m.LongArray, 2)",
+        "wide.add(1073741824, -3)",
+        "wide.mul(4)",
+        "wide.toString()",
+        "wide.sort()",
+        "wide.toString(\"|\")",
+        "flags.toString()"
       ]
     },
     {
@@ -17926,25 +17940,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_arrays/main.js",
-      "source_sha256": "cf8cae17b17185954a035c6f47bcc2ecf6c81147c806c3b8fa747b076a8ddaad",
+      "source_sha256": "fb979b9b5939fe5abc873299a4841980d66ba39371a3ffea25f1683dbccc7f54",
       "runner_entry": "examples/module-libraries/entries/gdx_arrays/main.js",
-      "module_sha256": "c6774d0f46a802797d1a1bf59d16721ee6395b9171c98f162fdd0c2d71de4074",
+      "module_sha256": "a58954082f175ee05c4f13dff67451c38f1295d202368c5488045902fe2e7626",
       "inputs": {
-        "examples/module-libraries/entries/gdx_arrays/main.js": "cf8cae17b17185954a035c6f47bcc2ecf6c81147c806c3b8fa747b076a8ddaad",
-        "examples/module-libraries/entries/gdx_arrays/binding.c": "0cbe4098778c3c0755154ea7af68f6d6b4d7e6dd5e3ac4403ed91477decf7716",
+        "examples/module-libraries/entries/gdx_arrays/main.js": "fb979b9b5939fe5abc873299a4841980d66ba39371a3ffea25f1683dbccc7f54",
+        "examples/module-libraries/entries/gdx_arrays/binding.c": "1f3b44623816c2755dc66e9da59330f903ffc9f0aa46ad9a4578a61fecfc70b5",
         "examples/module-libraries/entries/gdx_arrays/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
+      "compiler_sha256": "74fce86e9d4acc90f6931cec3b5454bae9d4b35e664db3710b2a5acafbde5671",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.221,
+      "seconds": 0.121,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:04:06.858952+00:00",
+      "verified_at": "2026-12-27T01:28:23.338833+00:00",
       "package": "ziran/gdx",
       "entry": "arrays",
       "module_source": "modules/gdx/arrays.c",
-      "assertions": 17,
+      "assertions": 20,
       "operations": [
         "numbers = construct(m.IntArray, False, 2)",
         "numbers.add(3, 7)",
@@ -17975,7 +17989,14 @@
         "text.replaceFirst(\"\ud83d\ude00\", \"\u03bb\")",
         "text.toString()",
         "text.deleteAll(\"Z\")",
-        "text.toString()"
+        "text.toString()",
+        "wide = construct(m.LongArray, 2)",
+        "wide.add(1073741824, -3)",
+        "wide.mul(4)",
+        "wide.toString()",
+        "wide.sort()",
+        "wide.toString(\"|\")",
+        "flags.toString()"
       ]
     },
     {
@@ -17984,25 +18005,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_arrays/main.lua",
-      "source_sha256": "e95546c5653a0686d3490885dd0ce6e1e4cfcc155cad2d114cdde30fb9fe7eb8",
+      "source_sha256": "37ac0ac2935e0d4a5b743c65ba421432123cc4c98b77551de8b29f3b013f2256",
       "runner_entry": "examples/module-libraries/entries/gdx_arrays/main.lua",
-      "module_sha256": "c6774d0f46a802797d1a1bf59d16721ee6395b9171c98f162fdd0c2d71de4074",
+      "module_sha256": "a58954082f175ee05c4f13dff67451c38f1295d202368c5488045902fe2e7626",
       "inputs": {
-        "examples/module-libraries/entries/gdx_arrays/main.lua": "e95546c5653a0686d3490885dd0ce6e1e4cfcc155cad2d114cdde30fb9fe7eb8",
-        "examples/module-libraries/entries/gdx_arrays/binding.c": "0cbe4098778c3c0755154ea7af68f6d6b4d7e6dd5e3ac4403ed91477decf7716",
+        "examples/module-libraries/entries/gdx_arrays/main.lua": "37ac0ac2935e0d4a5b743c65ba421432123cc4c98b77551de8b29f3b013f2256",
+        "examples/module-libraries/entries/gdx_arrays/binding.c": "1f3b44623816c2755dc66e9da59330f903ffc9f0aa46ad9a4578a61fecfc70b5",
         "examples/module-libraries/entries/gdx_arrays/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
+      "compiler_sha256": "74fce86e9d4acc90f6931cec3b5454bae9d4b35e664db3710b2a5acafbde5671",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
       "seconds": 0.221,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:04:06.859018+00:00",
+      "verified_at": "2026-12-27T01:28:23.338901+00:00",
       "package": "ziran/gdx",
       "entry": "arrays",
       "module_source": "modules/gdx/arrays.c",
-      "assertions": 17,
+      "assertions": 20,
       "operations": [
         "numbers = construct(m.IntArray, False, 2)",
         "numbers.add(3, 7)",
@@ -18033,7 +18054,14 @@
         "text.replaceFirst(\"\ud83d\ude00\", \"\u03bb\")",
         "text.toString()",
         "text.deleteAll(\"Z\")",
-        "text.toString()"
+        "text.toString()",
+        "wide = construct(m.LongArray, 2)",
+        "wide.add(1073741824, -3)",
+        "wide.mul(4)",
+        "wide.toString()",
+        "wide.sort()",
+        "wide.toString(\"|\")",
+        "flags.toString()"
       ]
     },
     {
@@ -18042,25 +18070,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_arrays/main.py",
-      "source_sha256": "3172bed85ee4bb6137aa3691006fd402a0fc69338c55b509eb890957d30bfc9f",
+      "source_sha256": "d4f16020b555139fc0f2f5bd03d54bdb33cc8beaa453252e410d7a6d71c9cab1",
       "runner_entry": "examples/module-libraries/entries/gdx_arrays/main.py",
-      "module_sha256": "c6774d0f46a802797d1a1bf59d16721ee6395b9171c98f162fdd0c2d71de4074",
+      "module_sha256": "a58954082f175ee05c4f13dff67451c38f1295d202368c5488045902fe2e7626",
       "inputs": {
-        "examples/module-libraries/entries/gdx_arrays/main.py": "3172bed85ee4bb6137aa3691006fd402a0fc69338c55b509eb890957d30bfc9f",
-        "examples/module-libraries/entries/gdx_arrays/binding.c": "0cbe4098778c3c0755154ea7af68f6d6b4d7e6dd5e3ac4403ed91477decf7716",
+        "examples/module-libraries/entries/gdx_arrays/main.py": "d4f16020b555139fc0f2f5bd03d54bdb33cc8beaa453252e410d7a6d71c9cab1",
+        "examples/module-libraries/entries/gdx_arrays/binding.c": "1f3b44623816c2755dc66e9da59330f903ffc9f0aa46ad9a4578a61fecfc70b5",
         "examples/module-libraries/entries/gdx_arrays/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
+      "compiler_sha256": "74fce86e9d4acc90f6931cec3b5454bae9d4b35e664db3710b2a5acafbde5671",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.275,
+      "seconds": 0.373,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:04:06.859080+00:00",
+      "verified_at": "2026-12-27T01:28:23.338967+00:00",
       "package": "ziran/gdx",
       "entry": "arrays",
       "module_source": "modules/gdx/arrays.c",
-      "assertions": 17,
+      "assertions": 20,
       "operations": [
         "numbers = construct(m.IntArray, False, 2)",
         "numbers.add(3, 7)",
@@ -18091,7 +18119,14 @@
         "text.replaceFirst(\"\ud83d\ude00\", \"\u03bb\")",
         "text.toString()",
         "text.deleteAll(\"Z\")",
-        "text.toString()"
+        "text.toString()",
+        "wide = construct(m.LongArray, 2)",
+        "wide.add(1073741824, -3)",
+        "wide.mul(4)",
+        "wide.toString()",
+        "wide.sort()",
+        "wide.toString(\"|\")",
+        "flags.toString()"
       ]
     },
     {
@@ -18100,25 +18135,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_arrays/main.ts",
-      "source_sha256": "baa47405a5ede084191b88672990a4a0729d68f6ffdff17d96ac3e0ccdd17511",
+      "source_sha256": "77bce76a0f96d5bfe16172c27a8e6cb4e428eb92ae4a5fe9571848f49ddb7138",
       "runner_entry": "examples/module-libraries/entries/gdx_arrays/main.ts",
-      "module_sha256": "c6774d0f46a802797d1a1bf59d16721ee6395b9171c98f162fdd0c2d71de4074",
+      "module_sha256": "a58954082f175ee05c4f13dff67451c38f1295d202368c5488045902fe2e7626",
       "inputs": {
-        "examples/module-libraries/entries/gdx_arrays/main.ts": "baa47405a5ede084191b88672990a4a0729d68f6ffdff17d96ac3e0ccdd17511",
-        "examples/module-libraries/entries/gdx_arrays/binding.c": "0cbe4098778c3c0755154ea7af68f6d6b4d7e6dd5e3ac4403ed91477decf7716",
+        "examples/module-libraries/entries/gdx_arrays/main.ts": "77bce76a0f96d5bfe16172c27a8e6cb4e428eb92ae4a5fe9571848f49ddb7138",
+        "examples/module-libraries/entries/gdx_arrays/binding.c": "1f3b44623816c2755dc66e9da59330f903ffc9f0aa46ad9a4578a61fecfc70b5",
         "examples/module-libraries/entries/gdx_arrays/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
+      "compiler_sha256": "74fce86e9d4acc90f6931cec3b5454bae9d4b35e664db3710b2a5acafbde5671",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
       "seconds": 0.171,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:04:06.859142+00:00",
+      "verified_at": "2026-12-27T01:28:23.339031+00:00",
       "package": "ziran/gdx",
       "entry": "arrays",
       "module_source": "modules/gdx/arrays.c",
-      "assertions": 17,
+      "assertions": 20,
       "operations": [
         "numbers = construct(m.IntArray, False, 2)",
         "numbers.add(3, 7)",
@@ -18149,7 +18184,14 @@
         "text.replaceFirst(\"\ud83d\ude00\", \"\u03bb\")",
         "text.toString()",
         "text.deleteAll(\"Z\")",
-        "text.toString()"
+        "text.toString()",
+        "wide = construct(m.LongArray, 2)",
+        "wide.add(1073741824, -3)",
+        "wide.mul(4)",
+        "wide.toString()",
+        "wide.sort()",
+        "wide.toString(\"|\")",
+        "flags.toString()"
       ]
     },
     {
@@ -18512,25 +18554,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_collections/main.c",
-      "source_sha256": "7d6065131bd61a91675f4629878da9f1b2fc9fa9ab24ef6176dba94a0d48b808",
+      "source_sha256": "2faae59713d0cd03127fc3a68ada1dc4abe7910ba3b28f4a341a3907001f32a9",
       "runner_entry": "examples/module-libraries/entries/gdx_collections/main.c",
-      "module_sha256": "3404548606baa6399ac35f2765395f8cb4b2b37ac7eb469628a4a61f156b48cf",
+      "module_sha256": "55b1e723d4133d496d31bc26484a2ddb220ad2b2b7877812869b43b3131ae07d",
       "inputs": {
-        "examples/module-libraries/entries/gdx_collections/main.c": "7d6065131bd61a91675f4629878da9f1b2fc9fa9ab24ef6176dba94a0d48b808",
+        "examples/module-libraries/entries/gdx_collections/main.c": "2faae59713d0cd03127fc3a68ada1dc4abe7910ba3b28f4a341a3907001f32a9",
         "examples/module-libraries/entries/gdx_collections/binding.c": "b2f744739a3df5e0a8732d6556073556eed1a43c317a1b00cfb12315377c8957",
         "examples/module-libraries/entries/gdx_collections/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
+      "compiler_sha256": "74fce86e9d4acc90f6931cec3b5454bae9d4b35e664db3710b2a5acafbde5671",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.171,
+      "seconds": 0.173,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:04:06.859204+00:00",
+      "verified_at": "2026-12-27T01:28:23.339096+00:00",
       "package": "ziran/gdx",
       "entry": "collections",
       "module_source": "modules/gdx/collections.c",
-      "assertions": 8,
+      "assertions": 9,
       "operations": [
         "map = construct(m.ObjectIntMap)",
         "map.put(\"red\", 3)",
@@ -18545,7 +18587,9 @@
         "objects = construct(m.Array)",
         "objects.add(\"one\", \"two\")",
         "objects.removeIndex(0)",
-        "objects.first()"
+        "objects.first()",
+        "objects.add(\"three\")",
+        "objects.toString(\"|\")"
       ]
     },
     {
@@ -18554,25 +18598,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_collections/Main.java",
-      "source_sha256": "5fe85056097f557bf58e4fa8491f9e3d9e92d512ed0af55218770abb60c2970b",
+      "source_sha256": "99aa2a4584a4d26415681a58fef12f8aaa16ce3baa56e29eca6556f9dbed9079",
       "runner_entry": "examples/module-libraries/entries/gdx_collections/Main.java",
-      "module_sha256": "3404548606baa6399ac35f2765395f8cb4b2b37ac7eb469628a4a61f156b48cf",
+      "module_sha256": "55b1e723d4133d496d31bc26484a2ddb220ad2b2b7877812869b43b3131ae07d",
       "inputs": {
-        "examples/module-libraries/entries/gdx_collections/Main.java": "5fe85056097f557bf58e4fa8491f9e3d9e92d512ed0af55218770abb60c2970b",
+        "examples/module-libraries/entries/gdx_collections/Main.java": "99aa2a4584a4d26415681a58fef12f8aaa16ce3baa56e29eca6556f9dbed9079",
         "examples/module-libraries/entries/gdx_collections/binding.c": "b2f744739a3df5e0a8732d6556073556eed1a43c317a1b00cfb12315377c8957",
         "examples/module-libraries/entries/gdx_collections/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
+      "compiler_sha256": "74fce86e9d4acc90f6931cec3b5454bae9d4b35e664db3710b2a5acafbde5671",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.17,
+      "seconds": 0.171,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:04:06.859271+00:00",
+      "verified_at": "2026-12-27T01:28:23.339167+00:00",
       "package": "ziran/gdx",
       "entry": "collections",
       "module_source": "modules/gdx/collections.c",
-      "assertions": 8,
+      "assertions": 9,
       "operations": [
         "map = construct(m.ObjectIntMap)",
         "map.put(\"red\", 3)",
@@ -18587,7 +18631,9 @@
         "objects = construct(m.Array)",
         "objects.add(\"one\", \"two\")",
         "objects.removeIndex(0)",
-        "objects.first()"
+        "objects.first()",
+        "objects.add(\"three\")",
+        "objects.toString(\"|\")"
       ]
     },
     {
@@ -18596,25 +18642,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_collections/main.js",
-      "source_sha256": "29387ba3a77ba7115cd628fbdfad2cfa065c9d462fd58bccf0d6160563adef8a",
+      "source_sha256": "5bfd78b5bcbfa71e09bccb3b0cc01564451cd280573295badc6d862603f2eb70",
       "runner_entry": "examples/module-libraries/entries/gdx_collections/main.js",
-      "module_sha256": "3404548606baa6399ac35f2765395f8cb4b2b37ac7eb469628a4a61f156b48cf",
+      "module_sha256": "55b1e723d4133d496d31bc26484a2ddb220ad2b2b7877812869b43b3131ae07d",
       "inputs": {
-        "examples/module-libraries/entries/gdx_collections/main.js": "29387ba3a77ba7115cd628fbdfad2cfa065c9d462fd58bccf0d6160563adef8a",
+        "examples/module-libraries/entries/gdx_collections/main.js": "5bfd78b5bcbfa71e09bccb3b0cc01564451cd280573295badc6d862603f2eb70",
         "examples/module-libraries/entries/gdx_collections/binding.c": "b2f744739a3df5e0a8732d6556073556eed1a43c317a1b00cfb12315377c8957",
         "examples/module-libraries/entries/gdx_collections/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
+      "compiler_sha256": "74fce86e9d4acc90f6931cec3b5454bae9d4b35e664db3710b2a5acafbde5671",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
       "seconds": 0.171,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:04:06.859330+00:00",
+      "verified_at": "2026-12-27T01:28:23.339228+00:00",
       "package": "ziran/gdx",
       "entry": "collections",
       "module_source": "modules/gdx/collections.c",
-      "assertions": 8,
+      "assertions": 9,
       "operations": [
         "map = construct(m.ObjectIntMap)",
         "map.put(\"red\", 3)",
@@ -18629,7 +18675,9 @@
         "objects = construct(m.Array)",
         "objects.add(\"one\", \"two\")",
         "objects.removeIndex(0)",
-        "objects.first()"
+        "objects.first()",
+        "objects.add(\"three\")",
+        "objects.toString(\"|\")"
       ]
     },
     {
@@ -18638,25 +18686,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_collections/main.lua",
-      "source_sha256": "f8ec55a0ae276dfb90a373ef736d5c1f7a65fbb8d14b5f605b11f6293c94857b",
+      "source_sha256": "eb00f0e0347d3fa43ca4d3a89992e9efd047b56cd9378f364f15f71138bbed5c",
       "runner_entry": "examples/module-libraries/entries/gdx_collections/main.lua",
-      "module_sha256": "3404548606baa6399ac35f2765395f8cb4b2b37ac7eb469628a4a61f156b48cf",
+      "module_sha256": "55b1e723d4133d496d31bc26484a2ddb220ad2b2b7877812869b43b3131ae07d",
       "inputs": {
-        "examples/module-libraries/entries/gdx_collections/main.lua": "f8ec55a0ae276dfb90a373ef736d5c1f7a65fbb8d14b5f605b11f6293c94857b",
+        "examples/module-libraries/entries/gdx_collections/main.lua": "eb00f0e0347d3fa43ca4d3a89992e9efd047b56cd9378f364f15f71138bbed5c",
         "examples/module-libraries/entries/gdx_collections/binding.c": "b2f744739a3df5e0a8732d6556073556eed1a43c317a1b00cfb12315377c8957",
         "examples/module-libraries/entries/gdx_collections/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
+      "compiler_sha256": "74fce86e9d4acc90f6931cec3b5454bae9d4b35e664db3710b2a5acafbde5671",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.171,
+      "seconds": 0.222,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:04:06.859387+00:00",
+      "verified_at": "2026-12-27T01:28:23.339286+00:00",
       "package": "ziran/gdx",
       "entry": "collections",
       "module_source": "modules/gdx/collections.c",
-      "assertions": 8,
+      "assertions": 9,
       "operations": [
         "map = construct(m.ObjectIntMap)",
         "map.put(\"red\", 3)",
@@ -18671,7 +18719,9 @@
         "objects = construct(m.Array)",
         "objects.add(\"one\", \"two\")",
         "objects.removeIndex(0)",
-        "objects.first()"
+        "objects.first()",
+        "objects.add(\"three\")",
+        "objects.toString(\"|\")"
       ]
     },
     {
@@ -18680,25 +18730,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_collections/main.py",
-      "source_sha256": "29af66fae8ee954b3e58b0d887d17aef2e97cccdb1f6e0cfbdfd4138007f62f6",
+      "source_sha256": "54571bd3d8d356f03649fc14d57f8de48237441bcb312ee7930ad683e822d341",
       "runner_entry": "examples/module-libraries/entries/gdx_collections/main.py",
-      "module_sha256": "3404548606baa6399ac35f2765395f8cb4b2b37ac7eb469628a4a61f156b48cf",
+      "module_sha256": "55b1e723d4133d496d31bc26484a2ddb220ad2b2b7877812869b43b3131ae07d",
       "inputs": {
-        "examples/module-libraries/entries/gdx_collections/main.py": "29af66fae8ee954b3e58b0d887d17aef2e97cccdb1f6e0cfbdfd4138007f62f6",
+        "examples/module-libraries/entries/gdx_collections/main.py": "54571bd3d8d356f03649fc14d57f8de48237441bcb312ee7930ad683e822d341",
         "examples/module-libraries/entries/gdx_collections/binding.c": "b2f744739a3df5e0a8732d6556073556eed1a43c317a1b00cfb12315377c8957",
         "examples/module-libraries/entries/gdx_collections/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
+      "compiler_sha256": "74fce86e9d4acc90f6931cec3b5454bae9d4b35e664db3710b2a5acafbde5671",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.421,
+      "seconds": 0.321,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:04:06.859444+00:00",
+      "verified_at": "2026-12-27T01:28:23.339343+00:00",
       "package": "ziran/gdx",
       "entry": "collections",
       "module_source": "modules/gdx/collections.c",
-      "assertions": 8,
+      "assertions": 9,
       "operations": [
         "map = construct(m.ObjectIntMap)",
         "map.put(\"red\", 3)",
@@ -18713,7 +18763,9 @@
         "objects = construct(m.Array)",
         "objects.add(\"one\", \"two\")",
         "objects.removeIndex(0)",
-        "objects.first()"
+        "objects.first()",
+        "objects.add(\"three\")",
+        "objects.toString(\"|\")"
       ]
     },
     {
@@ -18722,25 +18774,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_collections/main.ts",
-      "source_sha256": "854673168f82e12e0d3f08c79eb48c8d30189e17cfb5c2fd23bf29a0513b10b1",
+      "source_sha256": "4bdb6145c13dae824b2ad4635b3a58c8e422cd4d4a99b2865c16ec12bd26a1a7",
       "runner_entry": "examples/module-libraries/entries/gdx_collections/main.ts",
-      "module_sha256": "3404548606baa6399ac35f2765395f8cb4b2b37ac7eb469628a4a61f156b48cf",
+      "module_sha256": "55b1e723d4133d496d31bc26484a2ddb220ad2b2b7877812869b43b3131ae07d",
       "inputs": {
-        "examples/module-libraries/entries/gdx_collections/main.ts": "854673168f82e12e0d3f08c79eb48c8d30189e17cfb5c2fd23bf29a0513b10b1",
+        "examples/module-libraries/entries/gdx_collections/main.ts": "4bdb6145c13dae824b2ad4635b3a58c8e422cd4d4a99b2865c16ec12bd26a1a7",
         "examples/module-libraries/entries/gdx_collections/binding.c": "b2f744739a3df5e0a8732d6556073556eed1a43c317a1b00cfb12315377c8957",
         "examples/module-libraries/entries/gdx_collections/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
+      "compiler_sha256": "74fce86e9d4acc90f6931cec3b5454bae9d4b35e664db3710b2a5acafbde5671",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
       "seconds": 0.171,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:04:06.859500+00:00",
+      "verified_at": "2026-12-27T01:28:23.339400+00:00",
       "package": "ziran/gdx",
       "entry": "collections",
       "module_source": "modules/gdx/collections.c",
-      "assertions": 8,
+      "assertions": 9,
       "operations": [
         "map = construct(m.ObjectIntMap)",
         "map.put(\"red\", 3)",
@@ -18755,7 +18807,9 @@
         "objects = construct(m.Array)",
         "objects.add(\"one\", \"two\")",
         "objects.removeIndex(0)",
-        "objects.first()"
+        "objects.first()",
+        "objects.add(\"three\")",
+        "objects.toString(\"|\")"
       ]
     },
     {
@@ -69538,9 +69592,10 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-27T01:10:57.027014+00:00",
+  "updated_at": "2026-12-27T01:28:23.346983+00:00",
   "refreshed_modules": [
-    "gdx/vector3"
+    "gdx/arrays",
+    "gdx/collections"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

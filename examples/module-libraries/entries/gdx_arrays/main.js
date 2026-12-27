@@ -69,5 +69,18 @@ export function main() {
   if (!(text.toString() == "éλá")) {
     throw new Error("text.toString()");
   }
+  const wide = m.LongArray(2);
+  wide.add(1073741824, -3);
+  wide.mul(4);
+  if (!(wide.toString() == "[4294967296, -12]")) {
+    throw new Error("wide.toString()");
+  }
+  wide.sort();
+  if (!(wide.toString("|") == "-12|4294967296")) {
+    throw new Error('wide.toString("|")');
+  }
+  if (!(flags.toString() == "[true, false]")) {
+    throw new Error("flags.toString()");
+  }
   print("PASS gdx/arrays -> modules/gdx/arrays.c");
 }

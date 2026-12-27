@@ -18,4 +18,6 @@ objects = m.Array()
 objects.add("one", "two")
 assert objects.removeIndex(0) == "one", "objects.removeIndex(0)"
 assert objects.first() == "two", "objects.first()"
+objects.add("three")
+assert objects.toString("|") == "two|three", "objects.toString(\"|\")"
 print("PASS gdx/collections -> modules/gdx/collections.c")

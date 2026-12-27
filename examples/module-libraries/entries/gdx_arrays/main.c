@@ -89,6 +89,22 @@ int main(void) {
     zxv_print(zx("FAIL gdx/arrays: assertion"));
     return 1;
   };
+  Value wide = zx_call(zx_import("ziran/gdx/arrays", "LongArray"), 2);
+  zx_method(wide, "add", 1073741824, -3);
+  zx_method(wide, "mul", 4);
+  if (!zx_equal(zx_method(wide, "toString"), "[4294967296, -12]")) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  zx_method(wide, "sort");
+  if (!zx_equal(zx_method(wide, "toString", "|"), "-12|4294967296")) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(flags, "toString"), "[true, false]")) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/arrays -> modules/gdx/arrays.c"));
   return 0;
 }

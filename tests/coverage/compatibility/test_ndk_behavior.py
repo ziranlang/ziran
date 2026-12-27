@@ -32,6 +32,10 @@ class NdkProbes(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'Choose one'):
                     behavior.extra_program(**{k: k in (one, two) for k in behavior.PROBES})
 
+    def test_unknown_probe_cannot_select_a_base_run(self):
+        with self.assertRaisesRegex(ValueError, 'Unknown'):
+            behavior.measure({}, object=True)
+
     def test_traps_never_use_an_arm_capture(self):
         pin = json.loads((behavior.HERE / 'android-ndk.json').read_text())
         with self.assertRaisesRegex(ValueError, 'x86'):
@@ -42,7 +46,7 @@ class NdkProbes(unittest.TestCase):
             behavior.measure(pin, moto=True, traps=True)
 
     def test_invalid_rows_never_count_as_evidence(self):
-        for name in ('records', 'special', 'traps'):
+        for name in ('records', 'special', 'traps', 'objects'):
             args = self.parser.parse_args(['--' + name])
             probe = behavior.extra_program(**behavior.probe_options(args))
             with self.subTest(name=name):

@@ -1,6 +1,7 @@
 """Compare C99 calls with the static NDK implementations on each measured ABI."""
 
 from hashlib import sha256
+from importlib import import_module
 import json
 import math
 import os
@@ -333,6 +334,7 @@ PROBES = {
     'records': 'Check DNS records and seeded generators',
     'special': 'Check Bessel functions, locale, signals and DNS presentation',
     'traps': 'Check explicit floating-point exceptions on x86 only',
+    'objects': 'Check spawn file actions, catalogs, iconv and saved random state',
 }
 
 
@@ -346,38 +348,23 @@ def probe_options(args):
     return {name: getattr(args, name) for name in PROBES}
 
 
-def extra_program(extensions, posix, io, records=False, special=False, traps=False):
-    if sum((extensions, posix, io, records, special, traps)) > 1:
+def extra_program(**options):
+    unknown = options.keys() - PROBES.keys()
+    if unknown:
+        raise ValueError(f'Unknown NDK probes: {sorted(unknown)}')
+    selected = [key for key, value in options.items() if value]
+    if len(selected) > 1:
         raise ValueError('Choose one NDK probe per capture')
-    if traps:
-        import ndk_traps
-        return ndk_traps
-    if special:
-        import ndk_special
-        return ndk_special
-    if records:
-        import ndk_records
-        return ndk_records
-    if io:
-        import ndk_io
-        return ndk_io
-    if posix:
-        import ndk_posix
-        return ndk_posix
-    if extensions:
-        import ndk_extensions
-        return ndk_extensions
-    return None
+    return import_module('ndk_' + selected[0]) if selected else None
 
 
-def record_moto(inventory, destination, samples, *, extensions=False, posix=False, io=False,
-                records=False, special=False, traps=False):
+def record_moto(inventory, destination, samples, **options):
     """Collect the physical reference when device and host timing slots differ."""
-    if traps:
+    probe = extra_program(**options)
+    if options.get('traps'):
         raise ValueError('Floating-point trap delivery requires an x86 reference')
     if destination.exists():
         raise FileExistsError(destination)
-    probe = extra_program(extensions, posix, io, records, special, traps)
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / inventory['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
     abi = targets.ARM
@@ -421,15 +408,15 @@ def read_moto(path, expected, samples):
     return {targets.ARM: saved['output']}, {targets.ARM: times}, device
 
 
-def measure(inventory, samples=0, moto=False, extensions=False, posix=False, moto_capture=None,
-            io=False, records=False, special=False, traps=False):
+def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
+    probe = extra_program(**options)
     if platform.system() != 'Linux' or platform.machine() != 'x86_64':
         raise RuntimeError('NDK behavior requires a Linux x86-64 host with IA32 execution')
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     release = inventory['version'].split()[0]
     tools = sdk / 'ndk' / release / 'toolchains/llvm/prebuilt/linux-x86_64'
     abis = [*targets.HOST]
-    if traps and (moto or moto_capture):
+    if options.get('traps') and (moto or moto_capture):
         raise ValueError('Floating-point trap delivery requires an x86 reference')
     if moto and moto_capture:
         raise ValueError('Choose one ARM reference')
@@ -441,7 +428,6 @@ def measure(inventory, samples=0, moto=False, extensions=False, posix=False, mot
               HERE / 'ndk_conversions.py', HERE / 'ndk_stdio.py', HERE / 'ndk_process.py',
               ROOT / 'tests/benchmarks/coverage/android_ndk.py', HERE / 'android-ndk.json']
 
-    probe = extra_program(extensions, posix, io, records, special, traps)
     if probe:
         dependencies = getattr(probe, 'INPUTS', probe.SUITES)
         inputs.extend(Path(module.__file__) for module in (probe, *dependencies))
@@ -449,7 +435,8 @@ def measure(inventory, samples=0, moto=False, extensions=False, posix=False, mot
 
     def fingerprint():
         hashes = {p.name: digest(p) for p in inputs}
-        for path in ('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'):
+        for path in ('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h',
+                     'modules/text/ziran_text.h'):
             hashes[path] = digest(ROOT / path)
         hashes.update({str(p.relative_to(headers)): digest(p) for p in sorted(headers.rglob('*.h'))})
         for abi in abis:

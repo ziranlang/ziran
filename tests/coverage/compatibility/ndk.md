@@ -235,3 +235,26 @@ environments, `SIGFPE` delivery and return via `longjmp`. They use explicit
 raises. They do not test implicit arithmetic exceptions. The pinned ARMv7
 library rejects trap enablement. This program rejects phone options and leaves
 the corresponding ARM entries untested in the full inventory.
+
+## File actions, message catalogs, conversion and saved state
+
+Run `npm run coverage:android-ndk -- --objects` for the behavior checks and
+`python3 tests/benchmarks/coverage/android_ndk.py --objects --report site/assets/android-ndk-objects.json`
+for the timed capture. Use a distinct `--record-moto` file with `--use-moto`
+for a coordinated ARMv7 run. The capture fingerprints the shared text core.
+
+The file action checks cover list lifetime, deferred paths and descriptor
+validation. They never spawn a child or change the working directory. Android
+catalog checks verify the failed open, original message pointer and close error.
+The `iconv` program compares output bytes, offsets, counts, capacity, error codes
+and resumption after partial conversions. The input set includes ASCII, UTF-8,
+little- and big-endian UTF-16 and UTF-32, and `WCHAR_T`. The pinned encoder can
+emit non-scalar sequences from wide input. The tests record those bytes without
+weakening validation in the shared text core. Lossy suffix checks cover conversion
+of valid input to ASCII. Malformed UTF-8 with a lossy suffix remains unverified.
+
+The sequence checks interleave `rand` and `random`, verify `rand_r` state and
+compare against an independent recurrence over six seeds. They suspend and
+restore generators at every state-size boundary. Only the four newly exercised
+exports receive new inventory entries. Previously tested calls retain their
+original credit.

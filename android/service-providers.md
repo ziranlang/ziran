@@ -90,6 +90,29 @@ class name, initialize shared state and return `ready`. Any other response
 fails startup. The image stays alive when the last activity closes. Keep
 startup short because Android waits for this call to finish.
 
+## Kotlin ComponentActivity classes
+
+Set `ZIRAN_ANDROID_ZX_ACTIVITIES` to a comma-separated list of fully qualified
+source classes, for example `org.example.clock.Main,org.example.clock.Ringing`.
+For a manifest without a package, set `ZIRAN_ANDROID_NAMESPACE` to the source
+namespace. Select concrete `<activity>` entries with explicit `android:exported`
+values. Select the target of an `<activity-alias>` only. Android keeps control
+of permissions, intent filters, launch modes and alias resolution.
+
+Each selected class extends `com.ziran.app.ZxActivity` and inherits its launch
+path. The UI root calls the following imported function internally.
+Re-exporting it from the public TSX root is optional.
+
+```ts
+function AndroidCurrentActivityService(frame: () => void, saved: unknown[] | null = null): any
+```
+
+The generator checks for the symbol in an imported module. The image omits
+type descriptors for imported exports, so this check cannot verify the
+signature, Kotlin class dispatch, new intent delivery or saved state restoration.
+Run `sh tests/android/zx-activities.sh`
+to check generation with the existing compiler.
+
 ## Private ZX broadcast receivers
 
 Set `ZIRAN_ANDROID_ZX_RECEIVERS` to comma-separated fully qualified classes

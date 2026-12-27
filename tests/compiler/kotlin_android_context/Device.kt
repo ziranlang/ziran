@@ -5,6 +5,7 @@ import android.content.Intent as EventIntent
 
 fun main() {
     val context: Context = ProbeApp()
+    checkRecordings(context)
     val channel = AutomationChannel.BROADCAST
     val events = setOf(AutomationEvent.ALARM_ALERT_START, AutomationEvent.ALARM_ALERT_DISMISS)
     val rule = AutomationRule(channel, "org.ziranlang.kotlincontext.test", events, true)

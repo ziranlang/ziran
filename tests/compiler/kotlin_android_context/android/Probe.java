@@ -11,6 +11,9 @@ import android.content.res.AssetManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import java.io.File;
+import java.io.FileInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -92,6 +95,15 @@ public final class Probe extends Instrumentation {
             System.loadLibrary("probe");
             verifyBroadcasts(app);
             result.putString("broadcasts", "PASS");
+            File heart = new File(app.getNoBackupFilesDir(), "heart");
+            check(Arrays.equals(heart.list(), new String[] {"42.csv"}), "recordings");
+            byte[] rows = "1000,67\n3000,71,resume\n".getBytes(StandardCharsets.UTF_8);
+            try (FileInputStream in = new FileInputStream(new File(heart, "42.csv"))) {
+                for (byte b : rows)
+                    check(in.read() == b, "committed row");
+                check(in.read() == -1, "partial row");
+            }
+            result.putString("recordings", "PASS");
             check(!prefs.contains("native"), "clear");
             check("complete".equals(prefs.getString("status", null)), "status");
             check(prefs.getInt("minute", -1) == 360, "minute");

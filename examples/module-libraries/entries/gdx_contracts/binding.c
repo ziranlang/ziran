@@ -77,6 +77,12 @@ static void zx_module_init(void) {
   Value v_PolygonMapObject = zx_import("ziran/gdx/contracts", "PolygonMapObject");
   zx_set(api, "PolygonMapObject", v_PolygonMapObject);
   zxv_export("PolygonMapObject", v_PolygonMapObject);
+  Value v_PolygonRegion = zx_import("ziran/gdx/contracts", "PolygonRegion");
+  zx_set(api, "PolygonRegion", v_PolygonRegion);
+  zxv_export("PolygonRegion", v_PolygonRegion);
+  Value v_PolygonSprite = zx_import("ziran/gdx/contracts", "PolygonSprite");
+  zx_set(api, "PolygonSprite", v_PolygonSprite);
+  zxv_export("PolygonSprite", v_PolygonSprite);
   Value v_PolylineMapObject = zx_import("ziran/gdx/contracts", "PolylineMapObject");
   zx_set(api, "PolylineMapObject", v_PolylineMapObject);
   zxv_export("PolylineMapObject", v_PolylineMapObject);

@@ -64,6 +64,13 @@ tileCell = m.Cell()
 region = m.TextureRegion()
 assert region.getRegionWidth() == 0, "region.getRegionWidth()"
 assert region.isFlipY() == False, "region.isFlipY()"
+shape = m.PolygonRegion(region, [], [])
+polySprite = m.PolygonSprite(shape)
+polySprite.setBounds(1, 2, 7, 8)
+polySprite.translate(3, -1)
+assert polySprite.getX() == 4, "polySprite.getX()"
+assert polySprite.getY() == 1, "polySprite.getY()"
+assert (polySprite.getRegion() == shape) == True, "equal(polySprite.getRegion(), shape)"
 tile = m.StaticTiledMapTile(region)
 tile.setId(17)
 tile.setOffsetY(4)

@@ -166,6 +166,19 @@ export function main() {
   if (!((region as any).isFlipY() == false)) {
     throw new Error("region.isFlipY()");
   }
+  const shape: any = new m.PolygonRegion(region, [], []);
+  const polySprite: any = new m.PolygonSprite(shape);
+  (polySprite as any).setBounds(1, 2, 7, 8);
+  (polySprite as any).translate(3, -1);
+  if (!((polySprite as any).getX() == 4)) {
+    throw new Error("polySprite.getX()");
+  }
+  if (!((polySprite as any).getY() == 1)) {
+    throw new Error("polySprite.getY()");
+  }
+  if (!(((polySprite as any).getRegion() == shape) == true)) {
+    throw new Error("equal(polySprite.getRegion(), shape)");
+  }
   const tile: any = new m.StaticTiledMapTile(region);
   (tile as any).setId(17);
   (tile as any).setOffsetY(4);

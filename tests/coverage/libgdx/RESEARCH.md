@@ -48,6 +48,13 @@ order and truncated edges. The two four-number forms overlap at integral
 UVs. The binding supports pixel rectangles and leaves the float overloads
 untested. Sprite vertex UVs use the input coordinates before region inset.
 
+The Apache-2.0 `PolygonRegion.java` and `PolygonSprite.java` from the same
+release distinguish live points and indices from UVs calculated once at
+construction. Reuse the module's sine table, sprite transforms, packed color
+and bounds code for variable vertex counts. Compare both cached and dirty
+transform paths. Copying a sprite packs the destination's current color
+before copying the source tint. These fixtures inspect vertices without drawing.
+
 Reference sources reviewed (Apache-2.0):
 
 - [Matrix3](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Matrix3.java)

@@ -79,6 +79,7 @@ import type_cases
 import decal_cases
 import texture_cases
 import region_cases
+import polygon_sprite_cases
 import viewport_cases
 import scroll_cases
 import profile_cases
@@ -278,7 +279,7 @@ def probe_blocks():
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, spawn_cases, table_cases),
-        (type_cases, decal_cases, texture_cases, region_cases),
+        (type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases),
     )
 
 
@@ -559,6 +560,7 @@ def client_sources(directory, probes):
         'scenes.scene2d': scene_cases.CLASSES,
         'scenes.scene2d.ui': ('Value', 'Value.Fixed', 'Table', 'ScrollPane', 'Widget', 'WidgetGroup', 'Container', 'HorizontalGroup', 'VerticalGroup'),
         'scenes.scene2d.actions': (*action_cases.CLASSES, 'Actions'),
+        'graphics.g2d': ('PolygonRegion', 'PolygonSprite'),
         'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
         'utils': ('JsonValue', 'Scaling', 'ArrayMap', 'ArrayMap.Entries', 'ArrayMap.Values', 'PooledLinkedList', 'OrderedSet', 'OrderedMap', 'OrderedSet.OrderedSetIterator', 'OrderedMap.OrderedMapKeys',
                   'OrderedMap.OrderedMapEntries', 'OrderedMap.OrderedMapValues', 'ObjectSet', 'ObjectSet.ObjectSetIterator', 'IntSet', 'IntSet.IntSetIterator', 'LongSet', 'LongSet.LongSetIterator', 'SnapshotArray', 'DelayedRemovalArray', 'LongMap', 'ObjectLongMap', 'LongQueue', 'SortedIntList', 'Bits', 'Sort', 'Select', 'QuickSelect', 'Collections', 'Array.ArrayIterator', 'Array.ArrayIterable', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
@@ -670,7 +672,7 @@ def client_sources(directory, probes):
                       + f'import {{ GL20Interceptor, GL30Interceptor, GL31Interceptor, GL32Interceptor, GLInterceptor, GLProfiler, GLErrorListener, GL32Calls }} from "{ROOT}/modules/gdx/gl.c";\n'
                       + f'import {{ Image, SplitPane }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + f'import {{ Selection }} from "{ROOT}/modules/gdx/scene.c";\n'
-                      + f'import {{ Sprite }} from "{ROOT}/modules/gdx/contracts.c";\n'
+                      + f'import {{ Sprite, PolygonRegion, PolygonSprite }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{ BinaryHeap, Node as HeapNode }} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{ VertexAttributes }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Intersector }} from "{ROOT}/modules/gdx/geometry.c";\n'

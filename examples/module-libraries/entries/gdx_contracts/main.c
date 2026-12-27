@@ -224,6 +224,24 @@ int main(void) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
+  Value shape = zx_call(zx_import("ziran/gdx/contracts", "PolygonRegion"), region,
+                        zxv_array(), zxv_array());
+  Value polySprite = zx_call(zx_import("ziran/gdx/contracts", "PolygonSprite"), shape);
+  zx_method(polySprite, "setBounds", 1, 2, 7, 8);
+  zx_method(polySprite, "translate", 3, -1);
+  if (!zx_equal(zx_method(polySprite, "getX"), 4)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(polySprite, "getY"), 1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(zx_method(polySprite, "getRegion"), shape)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   Value tile = zx_call(zx_import("ziran/gdx/contracts", "StaticTiledMapTile"), region);
   zx_method(tile, "setId", 17);
   zx_method(tile, "setOffsetY", 4);

@@ -52,7 +52,7 @@ def collection_or_vector_sources(directory, probes, cases):
                    suite.profile_cases, suite.panel_cases, suite.selection_cases, suite.sprite_cases,
                    suite.spatial_cases, suite.heap_cases, suite.vertex_cases, suite.intersect_cases,
                    suite.json_cases, suite.action_cases,
-                   suite.layout_cases, suite.table_cases, suite.scroll_cases, suite.viewport_cases, suite.type_cases, suite.decal_cases, suite.texture_cases, suite.region_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
+                   suite.layout_cases, suite.table_cases, suite.scroll_cases, suite.viewport_cases, suite.type_cases, suite.decal_cases, suite.texture_cases, suite.region_cases, suite.polygon_sprite_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
         imports = cases.IMPORTS
     elif cases is suite.records_cases:
         material = ('com.badlogic.gdx.graphics.g3d.model.data.ModelMaterial.MaterialType', 'contracts.c')
@@ -143,7 +143,7 @@ def collection_or_vector_sources(directory, probes, cases):
         return ''.join(cases.helpers(language))
 
     java_extra = ts_extra = ''
-    if cases in (suite.spawn_cases, suite.viewport_cases, suite.texture_cases, suite.region_cases):
+    if cases in (suite.spawn_cases, suite.viewport_cases, suite.texture_cases, suite.region_cases, suite.polygon_sprite_cases):
         java_extra, ts_extra = cases.imports(directory)
     if cases is suite.heap_cases:
         java_extra = cases.java_import(directory)
@@ -257,6 +257,7 @@ WORKLOADS = {
     'scene': ('Scene2D actors, groups and events', suite.scene_cases),
     'listeners': ('Scene2D event dispatch and pointer gestures', suite.listener_cases),
     'actions': ('Scene2D actions', suite.action_cases),
+    'polygon-sprites': ('Polygon regions and sprite vertices', suite.polygon_sprite_cases),
     'regions': ('Texture regions, splitting and sprite coordinates', suite.region_cases),
     'textures': ('Texture data, GL uploads and material binding', suite.texture_cases),
     'decals': ('Decal transforms, texture regions and blending', suite.decal_cases),
@@ -359,7 +360,7 @@ def measure(directory, workload, rounds):
             java, ts = focused_sources(directory, probes)
         else:
             java, ts = collection_or_vector_sources(directory, probes, cases)
-    headless = workload in ('layout', 'tables', 'scroll', 'viewports', 'textures', 'regions', 'gl-profile', None)
+    headless = workload in ('layout', 'tables', 'scroll', 'viewports', 'textures', 'regions', 'polygon-sprites', 'gl-profile', None)
     native = workload in ('frustum', 'matrix4', 'cameras', 'scroll', 'viewports', None)
     if workload != 'replay':
         reference = suite.jvm_command(jar, java, native=native, headless=headless)

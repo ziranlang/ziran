@@ -330,6 +330,7 @@ def compare_checks(inventory, outputs, abis, checks, libraries):
 PROBES = {
     'extensions': 'Compare the Bionic extension probe',
     'posix': 'Check POSIX attributes, checked calls and resolver data',
+    'quick': 'Check quick exit ordering, status and pending output',
     'console': 'Check wide stdout, redirected standard streams and exit handlers',
     'io': 'Compare streams, option parsing and descriptor settings',
     'records': 'Check DNS records and seeded generators',
@@ -337,6 +338,7 @@ PROBES = {
     'traps': 'Check explicit floating-point exceptions on x86 only',
     'objects': 'Check spawn file actions, catalogs, iconv and saved random state',
     'files': 'Check file, directory and timestamp operations',
+    'storage': 'Check file allocation, temporary files, transfers and descriptor ownership',
     'fileops': 'Check file operations independent of hard links',
     'linkmeta': 'Check hard links and metadata for symbolic links',
     'zlib': 'Check libz checksums and one-shot compression',
@@ -446,7 +448,7 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
         abis.append(targets.ARM)
     command('make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run')
     headers = ROOT / 'src/compiler/frontends/c99/include'
-    inputs = [COMPILER, RUNNER, Path(__file__), HERE / 'native.py', HERE / 'ndk_targets.py',
+    inputs = [COMPILER, RUNNER, ROOT / 'src/zx/compiled_main.c', Path(__file__), HERE / 'native.py', HERE / 'ndk_targets.py',
               HERE / 'ndk_conversions.py', HERE / 'ndk_stdio.py', HERE / 'ndk_process.py',
               ROOT / 'tests/benchmarks/coverage/android_ndk.py', HERE / 'android-ndk.json']
 

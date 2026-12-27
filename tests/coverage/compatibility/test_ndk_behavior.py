@@ -59,6 +59,20 @@ class NdkProbes(unittest.TestCase):
             for name, checks in group.items():
                 self.assertEqual(list(checks.items()), list(combined[name].items()))
 
+    def test_storage_checks_have_distinct_symbols_and_fixed_case_counts(self):
+        probe = behavior.extra_program(storage=True)
+        groups = probe.groups()
+        self.assertEqual(len(groups), 47)
+        self.assertEqual(sum(map(len, groups.values())), 299)
+        for name in ('files', 'io', 'objects', 'console'):
+            self.assertTrue(groups.keys().isdisjoint(behavior.extra_program(**{name: True}).groups()))
+        output = ''.join(name + ' 1' * len(cases) + '\n' for name, cases in groups.items())
+        self.assertEqual(probe.parse(output), {key: [1] * len(v) for key, v in groups.items()})
+        with self.assertRaises(ValueError):
+            probe.parse(output.replace(' 1', '', 1))
+        with self.assertRaises(ValueError):
+            probe.parse(output + output)
+
     def test_console_requires_exact_text_counts_and_exit_order(self):
         probe = behavior.extra_program(console=True)
         output = ''.join(f'{text}|{name} 1\n' for name, _, text, _ in probe.cases())
@@ -73,9 +87,16 @@ class NdkProbes(unittest.TestCase):
             with self.assertRaises(ValueError):
                 probe.parse(text)
 
+    def test_quick_exit_requires_exact_order_and_no_flush(self):
+        probe = behavior.extra_program(quick=True)
+        self.assertEqual(probe.parse('>BBA.'), {'quick_exit': [1], '_exit': [1], 'at_quick_exit': [1]})
+        for text in ('>BA.', '>ABB.', '>BBA.!', '>BBA.pending', '>BBA', '>BBA.\n'):
+            with self.assertRaises(ValueError):
+                probe.parse(text)
+
     def test_invalid_rows_never_count_as_evidence(self):
         for name in ('records', 'special', 'traps', 'objects', 'signals', 'files',
-                     'fileops', 'linkmeta', 'zlib', 'gzip', 'console'):
+                     'fileops', 'linkmeta', 'storage', 'zlib', 'gzip', 'console', 'quick'):
             args = self.parser.parse_args(['--' + name])
             probe = behavior.extra_program(**behavior.probe_options(args))
             with self.subTest(name=name):

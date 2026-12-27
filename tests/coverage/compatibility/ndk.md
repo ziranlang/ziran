@@ -280,6 +280,30 @@ bounds, mode or creation call runs separately and must match the
 reference abort control. These reference checks produce no coverage entries
 or benchmark samples. ARMv7 and executor measurements require separate runs.
 
+## File ranges, transfers and ownership
+
+Run `npm run coverage:android-ndk -- --storage` and
+`python3 tests/benchmarks/coverage/android_ndk.py --storage --report site/assets/android-ndk-storage.json`.
+The 47 exports have 299 checks per reference ABI. These include byte ranges,
+zero filling and hole reads, offsets shared by duplicated descriptors, named
+temporary files and directories, descriptor ownership and binary user
+attributes. Names are generated from host randomness. Compare suffixes, permissions, uniqueness and the
+created objects instead of comparing the generated names themselves.
+Attribute tests distinguish missing and empty values, enforce creation and
+replacement flags and follow inode lifetime through renames and unlinking.
+Canonical paths check symlinks, missing components and cycles. Directory
+exchanges preserve open handles and the current working directory. The
+image supports `user.*` attributes. Host security labels and overlay
+whiteout nodes are outside this scope.
+
+The portable filesystem is private to the image. Synchronization makes no
+claim about host disk persistence. Its resident files have no disk cache,
+physical extents or terminal devices. The ownership checks cover successful
+exchanges, disabled diagnostics and fatal misuse. The Android warning signal
+and debugger integration are unverified. Run `ndk_file_failures.py` separately
+for three fatal ownership violations and twelve rejected file operations on
+both executors. No rejected operation adds a passing row or timing sample.
+
 ## Standard streams and exit
 
 Run `npm run coverage:android-ndk -- --console` to compare wide stdout,
@@ -291,12 +315,20 @@ Both handlers must write their markers in reverse registration order.
 `perror` writes to a private file for byte comparison. The obsolete `gets`
 probe only reads fixed files that fit entirely inside its destination.
 
+Run `npm run coverage:android-ndk -- --quick` and
+`python3 tests/benchmarks/coverage/android_ndk.py --quick --report site/assets/android-ndk-quick.json`.
+The process registers both normal and quick handlers. The repeated quick
+handlers write directly to the descriptor in reverse order. One invokes
+`_exit(0)` to override the initial status and skip the remaining handlers.
+The launcher requires both zero status and the exact marker sequence, with
+no buffered text.
+
 Run `python3 tests/coverage/compatibility/ndk_termination.py` separately to
-compare normal return, `exit`, `_Exit` and `abort` in child processes. Each
-case checks the exact status or signal, flushed bytes, pending output and
-whether the exit handler ran. A separate write to `/dev/full` must report a
-failed flush and set the stream error until it is cleared. These checks add
-no benchmark or coverage rows.
+compare normal return, `exit`, `_Exit`, `_exit`, `quick_exit` and `abort` in
+child processes. Each case checks the exact status or signal, flushed bytes,
+pending output and handler order. Tests against `/dev/full` check for a
+failed descriptor write and a failed flush that sets the stream error until
+it is cleared. These checks add no benchmark or coverage rows.
 
 ## Signal masks and nonlocal jumps
 

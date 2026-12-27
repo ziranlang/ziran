@@ -182,7 +182,14 @@ class NativeReports(unittest.TestCase):
 
     def test_ndk_special_inputs_and_trap_targets_are_required(self):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
-        for key in ('special', 'traps', 'objects', 'signals', 'console', 'quick', 'storeops', 'storekernel', 'waitops', 'pwait2', 'sync', 'memstreams', 'pipes', 'timers', 'finalizers', 'environment', 'memfd', 'sockets', 'accounts', 'numeric', 'fileops', 'linkmeta', 'zlib', 'gzip'):
+        for key in (
+            'special', 'traps', 'objects', 'signals', 'console', 'quick', 'storeops',
+            'storekernel', 'waitops', 'pwait2', 'sync', 'memstreams', 'pipes', 'timers',
+            'finalizers', 'environment', 'memfd', 'sockets', 'accounts', 'numeric', 'services',
+            'diagnostics', 'err', 'errx', 'verr', 'verrx', 'zones', 'calendar', 'back',
+            'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
+            'pathlimits', 'hostnames', 'deflate', 'inflate', 'fileops', 'linkmeta', 'zlib', 'gzip',
+        ):
             path, probe, _ = site_ndk.CAPTURES[key]
             report = json.loads(path.read_text())
             headers = ['modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h']
@@ -193,6 +200,36 @@ class NativeReports(unittest.TestCase):
                 headers.extend(['wchar.h', '__wide_io.h', '__format.h', 'locale.h', 'stdarg.h', 'errno.h', '__filesystem.h'])
             if key == 'quick':
                 headers.extend(['compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h'])
+            if key == 'pathlimits':
+                headers.extend(['compiled_main.c', 'unistd.h', 'fcntl.h', 'stdio.h', '__pathconf.h', '__paths.h',
+                                '__fd_space.h', '__fd_channels.h', '__filesystem.h', 'errno.h'])
+            if key == 'hostnames':
+                headers.extend(['compiled_main.c', 'netdb.h', '__hostent.h', 'sys/socket.h', 'arpa/inet.h',
+                                '__net_hex.h', 'errno.h'])
+            if key in ('randomdraws', 'randomflags'):
+                headers.extend(['compiled_main.c', 'sys/random.h', '__entropy.h', '__random.h', 'resolv.h', 'errno.h', *probe.MODULE_INPUTS])
+            if key == 'loc':
+                headers.extend(['arpa/nameser.h', 'resolv.h', '__resolver_loc.h'])
+            if key == 'questions':
+                headers.extend(['compiled_main.c', 'arpa/nameser.h', 'resolv.h', '__resolver_questions.h', '__entropy.h', 'errno.h', *probe.MODULE_INPUTS])
+            if key == 'filenames':
+                headers.extend(['compiled_main.c', 'sys/ipc.h', 'sys/stat.h', 'stdio.h', 'stdlib.h',
+                                '__temp.h', '__environment.h', '__filesystem.h', '__paths.h', 'errno.h'])
+            if key == 'priorities':
+                headers.extend(['sched.h', 'errno.h'])
+            if key == 'services':
+                headers.extend(['compiled_main.c', 'netdb.h', 'sys/socket.h', 'netinet/in.h', 'arpa/inet.h',
+                                '__numeric_address.h', '__services.h', '__service_table.h', 'errno.h'])
+            if key in ('diagnostics', 'err', 'errx', 'verr', 'verrx'):
+                headers.extend(['compiled_main.c', 'err.h', 'errno.h', 'stdarg.h', '__environment.h',
+                                '__format.h', '__filesystem.h', '__descriptors.h', '__fd_io.h'])
+            if key == 'diagnostics':
+                headers.extend(['error.h', 'signal.h', 'netdb.h'])
+            if key in ('zones', 'calendar'):
+                headers.extend(['compiled_main.c', 'time.h', '__timezone.h', '__tzif.h', '__environment.h',
+                                '__timespec.h', 'errno.h', *probe.MODULE_INPUTS])
+            if key == 'calendar':
+                headers.extend(['__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'])
             if key == 'numeric':
                 headers.extend(['compiled_main.c', 'netdb.h', 'sys/socket.h', 'netinet/in.h', 'arpa/inet.h',
                                 '__numeric_address.h', '__net_hex.h', 'errno.h'])
@@ -236,7 +273,9 @@ class NativeReports(unittest.TestCase):
                 headers.extend(['signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'])
             if key in ('fileops', 'linkmeta', 'storeops', 'storekernel', 'waitops', 'pwait2', 'memstreams', 'pipes', 'timers', 'memfd', 'sockets', 'gzip'):
                 headers.extend(['__filesystem.h', '__descriptors.h', '__fd_io.h'])
-            if key in ('zlib', 'gzip'):
+            if key in ('back', 'deflate', 'inflate'):
+                headers.extend(['__zstream.h', '__inflate_back.h', '__zdeflate.h', '__zinflate.h'])
+            if key in ('zlib', 'gzip', 'back', 'deflate', 'inflate'):
                 headers.extend(['zlib.h', '__gzfile.h', *probe.MODULE_INPUTS])
                 for abi in report['abis']:
                     inputs = report['inputs'].copy()

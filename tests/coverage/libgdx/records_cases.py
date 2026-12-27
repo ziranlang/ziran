@@ -25,10 +25,64 @@ def assigned(typ):
     return None
 
 
+def glyph_cases(base):
+    read = 'getKerning(char)'
+    write = 'setKerning(int,int)'
+    yield 'kerning', base+'return a.kerning==null ? 1 : 0;'
+    yield read, base+'return a.getKerning((char)65);'
+    yield read, base+'a.setKerning(511,-1); return a.getKerning((char)512);'
+    yield read, base+'a.setKerning(512,3); return a.getKerning((char)513);'
+    for ch, value in [(0,-129),(65,0),(511,-128),(512,128),(513,127),(65535,511)]:
+        setup = base+f'a.setKerning({ch},{value}); '
+        yield write, setup+f'var pages=a.kerning; if(pages==null) return -999; var page=pages[{ch // 512}]; if(page==null) return -998; return page[{ch % 512}];'
+        yield read, setup+f'return a.getKerning((char){ch});'
+    pair = base+'a.setKerning(511,12); a.setKerning(512,-24); '
+    pages = pair+'var pages=a.kerning; if(pages==null) return -999; '
+    first = pages+'var page=pages[0]; if(page==null) return -998; '
+    yield 'kerning', pages+'return pages.length;'
+    yield 'kerning', first+'return page.length;'
+    yield 'kerning', pages+'return pages[2]==null ? 1 : 0;'
+    yield 'kerning', first+'page[511]=42; return a.getKerning((char)511);'
+    yield 'kerning', pages+'a.kerning=null; return a.getKerning((char)512);'
+    yield 'kerning', pages+'var b=new Glyph(); b.kerning=pages; b.setKerning(512,17); return a.getKerning((char)512);'
+    yield write, first+'a.setKerning(511,2); return page==pages[0] ? page[511] : -999;'
+    yield write, pair+'a.setKerning(511,0); return a.getKerning((char)512);'
+    yield read, pair+'var b=new Glyph(); return b.getKerning((char)512);'
+    for ch in [-1,65536]:
+        yield write, base+f'try {{ a.setKerning({ch},7); return -1; }} catch(Exception e) {{ return a.kerning==null ? -2 : 1; }}'
+    short_page = base+'a.kerning=new byte[][]{{7,-15}}; '
+    yield 'kerning', short_page+'return a.getKerning((char)1);'
+    for sig, call in [(read,'a.getKerning((char)2)'),(read,'a.getKerning((char)512)'),
+                      (write,'a.setKerning(2,7)'),(write,'a.setKerning(512,7)')]:
+        yield sig, short_page+'try { '+call+'; return -1; } catch(Exception e) { return a.getKerning((char)1); }'
+    for code in [65,233,20013,65601,-65471]:
+        yield 'toString()', base+f'a.id={code}; return a.toString();'
+
+
+def mesh_cases(base):
+    first = base+'var m=new ModelMesh(); m.id="body"; a.addMesh(m); '
+    yield first+'return a.meshes.get(0)==m ? 1 : 0;'
+    second = first+'var n=new ModelMesh(); '
+    yield second+'n.id="Body"; a.addMesh(n); return a.meshes.get(1)==n ? a.meshes.size : -1;'
+    yield second+'m.id="old"; n.id="body"; a.addMesh(n); return a.meshes.size;'
+    yield second+'a.addMesh(n); return a.meshes.size;'
+    yield base+'a.addMesh(null); return a.meshes.size;'
+    for setup, arg in [(first,'m'), (first,'null'), (second+'n.id="body"; ','n'),
+                       (second+'n.id="wing"; a.addMesh(n); m.id="wing"; ','n'),
+                       (second+'m.id=null; ','n'), (base+'a.addMesh(null); ','new ModelMesh()')]:
+        yield setup+'var meshes=a.meshes; if(meshes==null) return -999; try { a.addMesh('+arg+'); return -1; } catch(Exception e) { return meshes.size; }'
+
+
 def fixtures():
     data=inventory()
     for owner,fields in data['fields'].items():
         name=short(owner);base=f'var a=new {name}(); '
+        if name=='Glyph':
+            for sig, body in glyph_cases(base):
+                yield owner,sig,body
+        if name=='ModelData':
+            for body in mesh_cases(base):
+                yield owner,'addMesh(com.badlogic.gdx.graphics.g3d.model.data.ModelMesh)',body
         for field,typ in fields:
             if field not in data['declared'][owner]:continue
             if name=='ModelNode' and field=='rotation':
@@ -173,8 +227,8 @@ def helpers(language):
         else:
             body=body.replace('var ','let ').replace('catch(Exception e)','catch(e)').replace('(BaseDrawable)','').replace('(Object)','')
             body=re.sub(r'(?<=\d)f\b','',body)
-            body=re.sub(r'\((?:short|'+names+r')\)(?=null|[0-9])','',body)
-            body=re.sub(r'new int\[\]\[\]({[{},0-9-]+})',lambda m:m[1].replace('{','[').replace('}',']'),body)
+            body=re.sub(r'\((?:short|char|'+names+r')\)(?=null|[0-9])','',body)
+            body=re.sub(r'new (?:int|byte)\[\]\[\]({[{},0-9-]+})',lambda m:m[1].replace('{','[').replace('}',']'),body)
             body=re.sub(r'new [\w.$]+\[(\d+)\]',r'new Array(\1).fill(null)',body)
             body=body.replace('new Array()', 'new GdxArray()')
             body=re.sub(r'\blet (\w+)=',r'let \1: any=',body)

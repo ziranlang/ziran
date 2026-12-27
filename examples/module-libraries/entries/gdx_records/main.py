@@ -21,6 +21,17 @@ assert buttonCopy.up.getMinWidth() == 42, "buttonCopy.up.getMinWidth()"
 model = m.ModelData()
 model.nodes.add(m.ModelNode())
 assert model.nodes.size == 1, "model.nodes.size"
+mesh = m.ModelMesh()
+model.addMesh(mesh)
+assert model.meshes.size == 1, "model.meshes.size"
+assert (model.meshes.get(0) == mesh) == True, "equal(model.meshes.get(0), mesh)"
+glyph = m.Glyph()
+assert glyph.getKerning(511) == 0, "glyph.getKerning(511)"
+glyph.setKerning(511, 255)
+glyph.setKerning(512, 128)
+assert glyph.getKerning(511) == -1, "glyph.getKerning(511)"
+assert glyph.getKerning(512) == -128, "glyph.getKerning(512)"
+assert glyph.getKerning(513) == 0, "glyph.getKerning(513)"
 attribute = m.VertexAttribute.TexCoords(3)
 assert attribute.getKey() == 1027, "attribute.getKey()"
 assert attribute.getSizeInBytes() == 8, "attribute.getSizeInBytes()"

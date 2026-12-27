@@ -516,3 +516,13 @@ Reuse the contract enum factory, keep a single conversion table for both
 classes, and compare the GL constants with `gl.c`. These static conversions
 perform no pixel allocation or GPU work. `HttpStatus.java` stores the supplied
 signed integer unchanged, including codes outside the predefined constants.
+
+### Glyph kerning and model mesh identity
+
+The pinned Apache-2.0 `BitmapFont.java` stores a public, replaceable array
+of 128 nullable pages. Each allocated page holds 512 signed bytes. Reuse the
+portable arrays, `gdx_field_number` for Java byte narrowing and `zxv_char` for
+the UTF-16 glyph ID. A font renderer would obscure page allocation and aliasing.
+`ModelData.java` compares the current IDs of existing meshes in insertion order.
+Use the existing libGDX Array and retain the actual mesh. An index keyed at
+insertion would miss ID edits through the caller's reference.

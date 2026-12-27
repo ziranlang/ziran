@@ -32,6 +32,29 @@ export function main() {
   if (!(model.nodes.size == 1)) {
     throw new Error("model.nodes.size");
   }
+  const mesh = m.ModelMesh();
+  model.addMesh(mesh);
+  if (!(model.meshes.size == 1)) {
+    throw new Error("model.meshes.size");
+  }
+  if (!((model.meshes.get(0) == mesh) == true)) {
+    throw new Error("equal(model.meshes.get(0), mesh)");
+  }
+  const glyph = m.Glyph();
+  if (!(glyph.getKerning(511) == 0)) {
+    throw new Error("glyph.getKerning(511)");
+  }
+  glyph.setKerning(511, 255);
+  glyph.setKerning(512, 128);
+  if (!(glyph.getKerning(511) == -1)) {
+    throw new Error("glyph.getKerning(511)");
+  }
+  if (!(glyph.getKerning(512) == -128)) {
+    throw new Error("glyph.getKerning(512)");
+  }
+  if (!(glyph.getKerning(513) == 0)) {
+    throw new Error("glyph.getKerning(513)");
+  }
   const attribute = m.VertexAttribute.TexCoords(3);
   if (!(attribute.getKey() == 1027)) {
     throw new Error("attribute.getKey()");

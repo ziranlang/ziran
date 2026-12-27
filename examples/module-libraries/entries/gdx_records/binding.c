@@ -16,6 +16,9 @@ static void zx_module_init(void) {
   Value v_ButtonStyle = zx_import("ziran/gdx/records", "ButtonStyle");
   zx_set(api, "ButtonStyle", v_ButtonStyle);
   zxv_export("ButtonStyle", v_ButtonStyle);
+  Value v_Glyph = zx_import("ziran/gdx/records", "Glyph");
+  zx_set(api, "Glyph", v_Glyph);
+  zxv_export("Glyph", v_Glyph);
   Value v_LabelStyle = zx_import("ziran/gdx/records", "LabelStyle");
   zx_set(api, "LabelStyle", v_LabelStyle);
   zxv_export("LabelStyle", v_LabelStyle);
@@ -25,6 +28,9 @@ static void zx_module_init(void) {
   Value v_ModelData = zx_import("ziran/gdx/records", "ModelData");
   zx_set(api, "ModelData", v_ModelData);
   zxv_export("ModelData", v_ModelData);
+  Value v_ModelMesh = zx_import("ziran/gdx/records", "ModelMesh");
+  zx_set(api, "ModelMesh", v_ModelMesh);
+  zxv_export("ModelMesh", v_ModelMesh);
   Value v_ModelNode = zx_import("ziran/gdx/records", "ModelNode");
   zx_set(api, "ModelNode", v_ModelNode);
   zxv_export("ModelNode", v_ModelNode);

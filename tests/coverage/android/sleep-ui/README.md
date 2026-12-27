@@ -7,11 +7,11 @@ separately, using the same Sleep checkout for both steps. From the SDK root run
 manifest=$(mktemp)
 trap 'rm -f "$manifest"' EXIT
 script="$PWD/tests/coverage/android/sleep-ui/artifacts.gradle"
-(cd ../kryon/sleep && ./gradlew --offline --max-workers=1 -I "$script" \
+(cd ../../kryon/sleep && ./gradlew --offline --max-workers=1 -I "$script" \
   -PsleepUiManifest="$manifest" compileSmoothKotlin sleepUiArtifacts)
 python3 -B tests/coverage/android/sleep-ui/test_resolve.py "$manifest"
 python3 -B tests/coverage/android/sleep-ui/resolve.py \
-  ../kryon/sleep/build/tmp/kotlin-classes/smooth "$manifest" --output "$TMPDIR/sleep-ui.json"
+  ../../kryon/sleep/build/tmp/kotlin-classes/smooth "$manifest" --output "$TMPDIR/sleep-ui.json"
 ```
 
 The temporary manifest contains local paths. The report records artifact hashes,

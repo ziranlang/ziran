@@ -172,6 +172,52 @@ export function spatial() {
       value.distanceToPoint(point),
       value.distanceToPoint(value.max)
     ];
+    function interval(b: any) {
+      return [b.min.toArray(), b.max.toArray()];
+    }
+    const lo = point.clone().setScalar(-4),
+      hi = point.clone().setScalar(6);
+    const region = value.clone();
+    result[key + "set"] = [
+      region.set(lo, hi) === region,
+      region.min !== lo,
+      region.max !== hi,
+      interval(region)
+    ];
+    const saved = region.clone().makeEmpty();
+    result[key + "copy"] = [
+      saved.copy(region) === saved,
+      saved.min !== region.min,
+      interval(saved)
+    ];
+    saved.max.x = 4;
+    result[key + "equals"] = [region.equals(saved), region.equals(region.clone())];
+    result[key + "containsBox"] = [
+      region.containsBox(saved),
+      saved.containsBox(region),
+      region.containsBox(region)
+    ];
+    const portion = region.getParameter(point, target);
+    result[key + "getParameter"] = [portion === target, portion.toArray()];
+    const sized = region.clone().setFromCenterAndSize(point, hi);
+    result[key + "setFromCenterAndSize"] = interval(sized);
+    result[key + "expandByVector"] = interval(sized.clone().expandByVector(move));
+    result[key + "expandByScalar"] = [
+      interval(region.clone().expandByScalar(2)),
+      interval(region.clone().expandByScalar(-1))
+    ];
+    const disjoint = region.clone().translate(hi.clone().setScalar(20));
+    const overlap = region.clone().translate(hi);
+    const emptyOverlap = disjoint.clone().intersect(region);
+    result[key + "intersect"] = [
+      interval(region.clone().intersect(overlap)),
+      emptyOverlap.isEmpty(),
+      interval(emptyOverlap.expandByPoint(point))
+    ];
+    result[key + "union"] = [
+      interval(region.clone().union(disjoint)),
+      interval(region.clone().union(region.clone().makeEmpty()))
+    ];
   }
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   bounds("Box2", rect, new THREE.Vector2(7, -7), new THREE.Vector2(10, -2));
@@ -251,6 +297,140 @@ export function spatial() {
   result["Sphere.prototype.expandByPoint"] = [
     hull.expandByPoint(V(0, 7, 0)).center.toArray(),
     hull.radius
+  ];
+  const boxMember = "Box3.prototype.",
+    sphereMember = "Sphere.prototype.";
+  const points3 = [-2, 7, 6, 8, -4, 12, 3, 6, -5];
+  const extent = new THREE.Box3();
+  result[boxMember + "setFromArray"] = [
+    extent.setFromArray(points3) === extent,
+    extent.min.toArray(),
+    extent.max.toArray()
+  ];
+  const position3 = new THREE.Float32BufferAttribute(points3, 3);
+  position3.setX(0, -7);
+  result[boxMember + "setFromBufferAttribute"] = [
+    extent.setFromBufferAttribute(position3) === extent,
+    extent.min.toArray(),
+    extent.max.toArray()
+  ];
+  const serializedBox = extent.toJSON();
+  result[boxMember + "toJSON"] = serializedBox;
+  extent.makeEmpty();
+  result[boxMember + "fromJSON"] = [
+    extent.fromJSON(serializedBox) === extent,
+    extent.min.toArray(),
+    extent.max.toArray()
+  ];
+  const transform3 = new THREE.Matrix4().set(
+    0,
+    -2,
+    0,
+    1,
+    3,
+    0,
+    0,
+    -1,
+    0,
+    0,
+    -1,
+    7,
+    0,
+    0,
+    0,
+    1
+  );
+  result[boxMember + "applyMatrix4"] = [
+    extent.applyMatrix4(transform3) === extent,
+    extent.min.toArray(),
+    extent.max.toArray(),
+    new THREE.Box3().applyMatrix4(transform3).isEmpty()
+  ];
+  const enclosing = new THREE.Sphere();
+  result[boxMember + "getBoundingSphere"] = [
+    box.getBoundingSphere(enclosing) === enclosing,
+    enclosing.center.toArray(),
+    enclosing.radius,
+    new THREE.Box3().getBoundingSphere(enclosing).isEmpty()
+  ];
+  const tangent = new THREE.Sphere(V(4, 0, 0), 2);
+  const farAway = new THREE.Sphere(V(4, 0, 1), 1);
+  const touching = new THREE.Plane(V(-1, 0, 0), 2);
+  const apart = new THREE.Plane(V(1, 0, 0), -7);
+  result[boxMember + "intersectsSphere"] = [
+    box.intersectsSphere(tangent),
+    box.intersectsSphere(farAway)
+  ];
+  result[boxMember + "intersectsPlane"] = [
+    box.intersectsPlane(touching),
+    box.intersectsPlane(apart)
+  ];
+  result[sphereMember + "intersectsBox"] = [
+    tangent.intersectsBox(box),
+    farAway.intersectsBox(box)
+  ];
+  result[sphereMember + "intersectsPlane"] = [
+    tangent.intersectsPlane(touching),
+    tangent.intersectsPlane(apart)
+  ];
+  const unitBall = new THREE.Sphere();
+  const origin3 = V(1, 2, 3);
+  result[sphereMember + "set"] = [
+    unitBall.set(origin3, 2) === unitBall,
+    unitBall.center !== origin3,
+    unitBall.center.toArray(),
+    unitBall.radius
+  ];
+  const clonedBall = unitBall.clone();
+  result[sphereMember + "clone"] = [
+    clonedBall !== unitBall,
+    clonedBall.center !== unitBall.center,
+    clonedBall.center.toArray(),
+    clonedBall.radius
+  ];
+  result[sphereMember + "makeEmpty"] = [
+    clonedBall.makeEmpty() === clonedBall,
+    clonedBall.center.toArray(),
+    clonedBall.radius,
+    clonedBall.isEmpty()
+  ];
+  result[sphereMember + "equals"] = [
+    unitBall.equals(clonedBall),
+    unitBall.equals(unitBall.clone()),
+    unitBall.equals(new THREE.Sphere(origin3, 1))
+  ];
+  result[sphereMember + "copy"] = [
+    clonedBall.copy(unitBall) === clonedBall,
+    clonedBall.center !== unitBall.center,
+    clonedBall.center.toArray(),
+    clonedBall.radius
+  ];
+  const encodedBall = unitBall.toJSON();
+  result[sphereMember + "toJSON"] = encodedBall;
+  result[sphereMember + "fromJSON"] = [
+    clonedBall.makeEmpty().fromJSON(encodedBall) === clonedBall,
+    clonedBall.center.toArray(),
+    clonedBall.radius
+  ];
+  result[sphereMember + "applyMatrix4"] = [
+    unitBall.applyMatrix4(transform3) === unitBall,
+    unitBall.center.toArray(),
+    unitBall.radius
+  ];
+  const surrounding = new THREE.Box3();
+  result[sphereMember + "getBoundingBox"] = [
+    unitBall.getBoundingBox(surrounding) === surrounding,
+    surrounding.min.toArray(),
+    surrounding.max.toArray(),
+    new THREE.Sphere().getBoundingBox(surrounding).isEmpty()
+  ];
+  const unionBall = new THREE.Sphere();
+  result[sphereMember + "union"] = [
+    unionBall.union(tangent) === unionBall,
+    unionBall.toJSON(),
+    unionBall.union(new THREE.Sphere()).toJSON(),
+    unionBall.union(new THREE.Sphere(V(4, 0, 0), 3)).toJSON(),
+    unionBall.union(new THREE.Sphere(V(-4, 0, 0), 1)).toJSON()
   ];
   result["Ray.instance.origin"] = ray.origin.toArray();
   result["Ray.instance.direction"] = ray.direction.toArray();

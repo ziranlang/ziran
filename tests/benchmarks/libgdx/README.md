@@ -8,7 +8,7 @@ export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m'
 python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/executable-probes.json"
 python3 -B tests/benchmarks/libgdx/benchmark.py --replay --output "$TMPDIR/replay.json"
 for scope in geometry polygon gl color array-extra maps object-array records contracts \
-    math-utils math-extensions distribution bits vectors vector4 rectangle queue iterators ordered sets array-iteration ranking sorted-list unicode \
+    math-utils math-extensions distribution bits vectors vector4 rectangle queue iterators array-map pooled-list ordered sets array-iteration ranking sorted-list unicode \
     collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
 do
     python3 -B tests/benchmarks/libgdx/benchmark.py "--$scope" --output "$TMPDIR/$scope.json" || exit 1

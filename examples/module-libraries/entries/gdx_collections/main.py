@@ -53,6 +53,22 @@ assert names.add("red", 0) == False, "names.add(\"red\", 0)"
 assert names.toString("|") == "red|blue", "names.toString(\"|\")"
 assert names.alter("blue", "green") == True, "names.alter(\"blue\", \"green\")"
 assert names.orderedItems().get(1) == "green", "names.orderedItems().get(1)"
+stops = m.PooledLinkedList(2)
+stops.add("east")
+stops.addFirst("west")
+stops.iterReverse()
+assert stops.previous() == "east", "stops.previous()"
+stops.remove()
+assert stops.size() == 1, "stops.size()"
+assert stops.removeLast() == "west", "stops.removeLast()"
+seats = m.ArrayMap(True, 2)
+assert seats.put("red", "aisle") == 0, "seats.put(\"red\", \"aisle\")"
+seats.insert(1, "red", "window")
+assert seats.get("red") == "window", "seats.get(\"red\")"
+assert seats.removeKey("red") == "aisle", "seats.removeKey(\"red\")"
+assert seats.firstValue() == "window", "seats.firstValue()"
+assert seats.entries().next().key == "red", "seats.entries().next().key"
+assert seats.size == 1, "seats.size"
 labels = m.ObjectSet()
 assert labels.add("red") == True, "labels.add(\"red\")"
 assert labels.add("red") == False, "labels.add(\"red\")"

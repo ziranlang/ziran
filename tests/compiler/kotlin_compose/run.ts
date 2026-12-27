@@ -1193,15 +1193,29 @@ export function main() {
         }
       ),
     () => {},
-    (site: string) => ({
-      id: site,
-      rowHeight: () => [24, 72, 52, 68],
-      mountedRows: () => visible
-    })
+    (site: string, options: any) => {
+      if (
+        !options.modifier.includes("background:linear-gradient(to bottom,") ||
+        options.contentPadding.left !== 16 ||
+        options.contentPadding.right !== 16 ||
+        options.contentPadding.top !== 9 ||
+        options.contentPadding.bottom !== 9 ||
+        options.verticalArrangement !== 7 ||
+        options.horizontalAlignment !== "center" ||
+        typeof options.scaffoldPadding.bottom !== "function"
+      )
+        throw new Error("lazy layout options");
+      return {
+        id: site,
+        rowHeight: () => [24, 72, 52, 68],
+        mountedRows: () => visible
+      };
+    }
   );
   const scaffoldLayers = composeView(alarms)().children[0];
   if (
     scaffoldLayers.length !== 3 ||
+    typeof scaffoldLayers[0].props.style !== "function" ||
     scaffoldLayers[1].children[0] !== "bar" ||
     scaffoldLayers[2].children[0] !== -1 ||
     drawn.join() !== "-1"

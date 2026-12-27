@@ -90,3 +90,4 @@ examples.Module86 ./bridge.c
 examples.Module87 ./bridge.c
 examples.Module88 ./bridge.c
 examples.Module89 ./bridge.c
+examples.Module90 ./bridge.c

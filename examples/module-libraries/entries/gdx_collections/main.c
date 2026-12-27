@@ -98,6 +98,55 @@ int main(void) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };
+  Value routes = zx_call(zx_import("ziran/gdx/collections", "OrderedMap"));
+  zx_method(routes, "put", "red", "east");
+  zx_method(routes, "put", "blue", "west");
+  zx_method(zx_method(routes, "orderedKeys"), "reverse");
+  if (!zx_equal(zx_method(zx_method(routes, "keys"), "next"), "blue")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(routes, "alterIndex", 1, "green"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(routes, "toString", "|"), "blue=west|green=east")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(routes, "removeIndex", 0), "west")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  Value names = zx_call(zx_import("ziran/gdx/collections", "OrderedSet"));
+  if (!zx_equal(zx_method(names, "add", "red"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(names, "add", "blue", 0), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(names, "first"), "blue")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(names, "add", "red", 0), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(names, "toString", "|"), "red|blue")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(names, "alter", "blue", "green"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_method(names, "orderedItems"), "get", 1), "green")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
   Value labels = zx_call(zx_import("ziran/gdx/collections", "ObjectSet"));
   if (!zx_equal(zx_method(labels, "add", "red"), zx_bool(1))) {
     zxv_print(zx("FAIL gdx/collections: assertion"));

@@ -44,6 +44,12 @@ static void zx_module_init(void) {
   Value v_ObjectSet = zx_import("ziran/gdx/collections", "ObjectSet");
   zx_set(api, "ObjectSet", v_ObjectSet);
   zxv_export("ObjectSet", v_ObjectSet);
+  Value v_OrderedMap = zx_import("ziran/gdx/collections", "OrderedMap");
+  zx_set(api, "OrderedMap", v_OrderedMap);
+  zxv_export("OrderedMap", v_OrderedMap);
+  Value v_OrderedSet = zx_import("ziran/gdx/collections", "OrderedSet");
+  zx_set(api, "OrderedSet", v_OrderedSet);
+  zxv_export("OrderedSet", v_OrderedSet);
   Value v_SnapshotArray = zx_import("ziran/gdx/collections", "SnapshotArray");
   zx_set(api, "SnapshotArray", v_SnapshotArray);
   zxv_export("SnapshotArray", v_SnapshotArray);

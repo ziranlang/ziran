@@ -74,6 +74,44 @@ export function main() {
   if (!(objects.toString("|") == "alpha|three|zero")) {
     throw new Error('objects.toString("|")');
   }
+  const routes = m.OrderedMap();
+  routes.put("red", "east");
+  routes.put("blue", "west");
+  routes.orderedKeys().reverse();
+  if (!(routes.keys().next() == "blue")) {
+    throw new Error("routes.keys().next()");
+  }
+  if (!(routes.alterIndex(1, "green") == true)) {
+    throw new Error('routes.alterIndex(1, "green")');
+  }
+  if (!(routes.toString("|") == "blue=west|green=east")) {
+    throw new Error('routes.toString("|")');
+  }
+  if (!(routes.removeIndex(0) == "west")) {
+    throw new Error("routes.removeIndex(0)");
+  }
+  const names = m.OrderedSet();
+  if (!(names.add("red") == true)) {
+    throw new Error('names.add("red")');
+  }
+  if (!(names.add("blue", 0) == true)) {
+    throw new Error('names.add("blue", 0)');
+  }
+  if (!(names.first() == "blue")) {
+    throw new Error("names.first()");
+  }
+  if (!(names.add("red", 0) == false)) {
+    throw new Error('names.add("red", 0)');
+  }
+  if (!(names.toString("|") == "red|blue")) {
+    throw new Error('names.toString("|")');
+  }
+  if (!(names.alter("blue", "green") == true)) {
+    throw new Error('names.alter("blue", "green")');
+  }
+  if (!(names.orderedItems().get(1) == "green")) {
+    throw new Error("names.orderedItems().get(1)");
+  }
   const labels = m.ObjectSet();
   if (!(labels.add("red") == true)) {
     throw new Error('labels.add("red")');

@@ -84,6 +84,7 @@ import nine_patch_cases
 import drawable_cases
 import shader_cases
 import builder_cases
+import uniform_cases
 import viewport_cases
 import scroll_cases
 import profile_cases
@@ -285,7 +286,7 @@ def probe_blocks():
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, spawn_cases, table_cases),
-        (type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, builder_cases),
+        (type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, builder_cases, uniform_cases),
     )
 
 
@@ -605,6 +606,7 @@ def client_sources(directory, probes):
     imports += f'import {type_cases.REFLECT};\n'
     imports += ''.join(f'import {drawable_cases.UTIL}{name};\n' for name in (*drawable_cases.TYPES, 'TransformDrawable'))
     imports += f'import {builder_cases.INTERFACE};\n'
+    imports += ''.join(f'import {name};\n' for name,_ in uniform_cases.IMPORTS[:3])
     imports += ''.join(f'import {builder_cases.SHAPE_PACKAGE}{name};\n' for name in builder_cases.SHAPES)
     shader_java, shader_ts = shader_cases.imports(directory)
     imports += shader_java
@@ -672,7 +674,7 @@ def client_sources(directory, probes):
                       + f'import {{ Attribute, ColorAttribute, FloatAttribute, IntAttribute, BlendingAttribute, DepthTestAttribute }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ TextureDescriptor, DirectionalLightsAttribute, PointLightsAttribute, SpotLightsAttribute, TextureAttribute, CubemapAttribute }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Attributes, Material, Environment, BaseLight }} from "{ROOT}/modules/gdx/records.c";\n'
-                      + f'import {{ PatchShapeBuilder, BoxShapeBuilder, SphereShapeBuilder, EllipseShapeBuilder, CylinderShapeBuilder, ConeShapeBuilder, CapsuleShapeBuilder, ArrowShapeBuilder, MeshBuilder, MeshPartBuilder, MeshPart, NodeAnimation, NodeKeyframe, Animation, NodePart, Renderable, VertexInfo }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Inputs, Uniform, Validator, PatchShapeBuilder, BoxShapeBuilder, SphereShapeBuilder, EllipseShapeBuilder, CylinderShapeBuilder, ConeShapeBuilder, CapsuleShapeBuilder, ArrowShapeBuilder, MeshBuilder, MeshPartBuilder, MeshPart, NodeAnimation, NodeKeyframe, Animation, NodePart, Renderable, VertexInfo }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Node, Model, Disposable }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ ModelInstance }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Camera, OrthographicCamera, PerspectiveCamera }} from "{ROOT}/modules/gdx/vector3.c";\n'
@@ -736,7 +738,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, builder_cases):
+    for group in (texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, builder_cases, uniform_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

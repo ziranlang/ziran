@@ -21,7 +21,12 @@ class ContractsTest(unittest.TestCase):
         ids = [key for batch in batches for key in batch['ids']]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(ids), sum(len(methods) for _, methods in self.interfaces))
-        self.assertEqual((len(self.interfaces), len(ids)), (358, 514))
+        self.assertEqual((len(self.interfaces), len(ids)), (411, 677))
+        self.assertIn('android/animation/TypeEvaluator#evaluate('
+                      'FLjava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;', ids)
+        self.assertIn('android/widget/AutoCompleteTextView$Validator#isValid(Ljava/lang/CharSequence;)Z', ids)
+        self.assertEqual([key for key in ids if key.startswith('android/location/LocationListener#')],
+                         ['android/location/LocationListener#onLocationChanged(Landroid/location/Location;)V'])
         self.assertIn('android/view/Choreographer$FrameCallback#doFrame(J)V', ids)
         self.assertIn('android/media/MediaParser$InputReader#getPosition()J', ids)
         self.assertIn('android/nfc/NfcAdapter$CreateBeamUrisCallback#createBeamUris('
@@ -41,7 +46,9 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(ids), sum(len(methods) for _, methods in shared))
         self.assertTrue(all(key.startswith(('javax/', 'org/')) for key in ids))
-        self.assertEqual((len(shared), len(ids)), (27, 78))
+        self.assertEqual((len(shared), len(ids)), (29, 80))
+        self.assertIn('javax/xml/xpath/XPathVariableResolver#resolveVariable('
+                      'Ljavax/xml/namespace/QName;)Ljava/lang/Object;', ids)
         self.assertIn('javax/security/auth/callback/CallbackHandler#handle('
                       '[Ljavax/security/auth/callback/Callback;)V', ids)
         self.assertIn('javax/xml/transform/Source#setSystemId(Ljava/lang/String;)V', ids)

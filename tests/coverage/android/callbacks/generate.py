@@ -13,8 +13,8 @@ import run
 
 HEADER = HERE.parents[3] / 'src/compiler/frontends/java/android_callbacks.h'
 JAVA = dict(J='long', C='char', Z='boolean', I='int', B='byte', S='short', F='float', D='double',
-            V='void', L='String')
-TS = dict.fromkeys(JAVA, 'number') | dict(Z='boolean', V='void', L='string')
+            V='void', L='String', A='Object', Q='CharSequence')
+TS = dict.fromkeys(JAVA, 'number') | dict(Z='boolean', V='void', L='string', A='unknown', Q='$JavaCharSequence')
 
 
 def reference(t):
@@ -56,18 +56,61 @@ def contracts(jar, *, shared=False):
             flags, owner, _, methods = run.parse_class(sdk.read(entry), entry, type_info=info)
             if 'binary_only' not in info:
                 classes[owner] = flags, info['bases'], methods
-    # Emit only complete standalone contracts. Avoid overloads, defaults and
-    # inherited members until all their dispatch rules are supported.
+    # Keep existing opaque parameter types and listener identities stable.
+    # Only invoke abstract members. A default body in the SDK can be a stub.
+    candidates = signatures_for(classes, shared, abstract_only=False)
+    # Retain opaque argument types selected by the original scalar and
+    # primitive-array contracts. A framework type cannot also be emitted
+    # as a listener without changing the existing structural type checks.
+    scalar = {owner for owner, signatures in candidates.items()
+              if all(not r.startswith('[') and r != 'J' and
+                     all(t not in ('J', '[J') and not t.startswith('[L') for t in args)
+                     for _, _, args, r in signatures)}
+    opaque = {t[1:-1] for key in scalar for t in references(candidates[key])}
+    for owner in opaque - scalar:
+        candidates.pop(owner, None)
+    selected = {}
+    for owner, signatures in candidates.items():
+        if eligible(owner, signatures, classes, candidates):
+            selected[owner] = signatures
+
+    # Give the original contracts priority. An opaque reference must never
+    # acquire a listener definition, or vice versa, as the pool grows.
+    opaque = {t[1:-1] for methods in selected.values() for t in references(methods)}
+    for owner, signatures in signatures_for(classes, shared, abstract_only=True).items():
+        if owner in selected or owner in opaque or not eligible(owner, signatures, classes, selected):
+            continue
+        selected[owner] = signatures
+        opaque.update(t[1:-1] for t in references(signatures))
+    if any(t[1:-1] in selected for methods in selected.values() for t in references(methods)):
+        raise ValueError('Listener type also used as an opaque reference')
+    yield from sorted(selected.items())
+
+
+def eligible(owner, signatures, classes, listeners):
+    for descriptor in references(signatures):
+        target = descriptor[1:-1]
+        if target == owner or target in listeners or target not in classes or classes[target][0] & 0x4000:
+            return False
+    return True
+
+
+def signatures_for(classes, shared, *, abstract_only):
     prefix = '(?:javax|org)' if shared else 'android'
     objects = 'L' + prefix + r'/[^;]+;|Ljava/lang/String;|'
+    if abstract_only:
+        objects += 'Ljava/lang/Object;|Ljava/lang/CharSequence;|'
     atom = '(?:' + objects + r'[CZIJBSDF])'
     token = r'\[?' + atom
 
     def compact(t):
-        return t.replace('Ljava/lang/String;', 'L')
+        return (t.replace('Ljava/lang/String;', 'L').replace('Ljava/lang/Object;', 'A')
+                .replace('Ljava/lang/CharSequence;', 'Q'))
 
     candidates = {}
     for owner, (flags, bases, methods) in classes.items():
+        if abstract_only:
+            methods = [m for m in methods if m[0] & 0x0400 and not m[0] & run.ACC_BRIDGE]
         if (not flags & 0x200 or flags & 0x2000 or bases != ['java/lang/Object'] or
                 not methods or len({name for _, name, _ in methods}) != len(methods)):
             continue
@@ -83,22 +126,7 @@ def contracts(jar, *, shared=False):
                                compact(result)))
         else:
             candidates[owner] = signatures
-    # Retain opaque argument types selected by the original scalar and
-    # primitive-array contracts. A framework type cannot also be emitted
-    # as a listener without changing the existing structural type checks.
-    scalar = {owner for owner, signatures in candidates.items()
-              if all(not r.startswith('[') and r != 'J' and
-                     all(t not in ('J', '[J') and not t.startswith('[L') for t in args)
-                     for _, _, args, r in signatures)}
-    opaque = {t[1:-1] for key in scalar for t in references(candidates[key])}
-    for owner in opaque - scalar:
-        candidates.pop(owner, None)
-    for owner, signatures in candidates.items():
-        refs = references(signatures)
-        if any(t[1:-1] not in classes or t[1:-1] in candidates or
-               classes[t[1:-1]][0] & 0x4000 for t in refs):
-            continue
-        yield owner, signatures
+    return candidates
 
 
 def header(interfaces, digest):
@@ -125,6 +153,8 @@ def literal(t, i):
         return 'null'
     if t.startswith('['):
         return 'new ' + java_type(t) + '{' + literal(t[1:], i) + ', ' + literal(t[1:], i+1) + '}'
+    if t in ('A', 'Q'):
+        return f'"text{i}"'
     if t == 'J':
         return f'{(4294967296+i)*(1 if i%2 else -1)}L'
     return {'C': f'(char){65+i}', 'B': f'(byte){i}', 'S': f'(short){i}', 'I': str(i), 'F': f'{i}.5f',
@@ -152,30 +182,35 @@ def probe(batch, index, prefix):
             params = ', '.join(f'{java_type(t)} a{i}' for i, t in enumerate(args))
             checks = []
             for i, t in enumerate(args):
-                if t == '[L':
-                    checks.extend([f'a{i}.length == 2', f'{literal("L", i+1)}.equals(a{i}[0])',
-                                   f'{literal("L", i+2)}.equals(a{i}[1])'])
+                if t in ('[L', '[A', '[Q'):
+                    checks.extend([f'a{i}.length == 2', f'{literal(t[1:], i+1)}.equals(a{i}[0])',
+                                   f'{literal(t[1:], i+2)}.equals(a{i}[1])'])
                 elif t.startswith('['):
                     checks.extend([f'a{i}.length == 2', f'a{i}[0] == {literal(t[1:], i+1)}',
                                    f'a{i}[1] == {literal(t[1:], i+2)}'])
-                elif t == 'L':
+                elif t in ('L', 'A', 'Q'):
                     checks.append(f'{values[i]}.equals(a{i})')
                 else:
                     checks.append(f'a{i} == {values[i]}')
             check = ' && '.join(checks) or 'true'
+            # LocationListener also has a default List<Location> overload.
+            # A typed argument makes javac choose the single-location contract.
+            if owner == 'android/location/LocationListener' and name == 'onLocationChanged':
+                calls.append(f'Location location{n} = null;')
+                values[0] = f'location{n}'
             invoke = f'{target}.{name}({", ".join(values)})'
             body = f'hit = ({check}) ? {n} : -1;'
             if result != 'V':
                 value = literal(result, 7)
                 body += f' return {value};'
-                verify = f'{value}.equals({invoke})' if result == 'L' else f'{invoke} == {value}'
+                verify = f'{value}.equals({invoke})' if result in ('L', 'A', 'Q') else f'{invoke} == {value}'
                 if result.startswith('['):
                     calls.append(f'{java_type(result)} returned{n} = {invoke};')
                     verify = f'returned{n}.length == 2'
                     for j in (0, 1):
                         element = literal(result[1:], 7+j)
                         item = f'returned{n}[{j}]'
-                        verify += ' && ' + (f'{element}.equals({item})' if result == '[L' else f'{item} == {element}')
+                        verify += ' && ' + (f'{element}.equals({item})' if result in ('[L', '[A', '[Q') else f'{item} == {element}')
                 calls.append(f'System.out.println({verify} && instance.hit == {n});')
             else:
                 calls.extend([f'{invoke};', f'System.out.println(instance.hit == {n});'])

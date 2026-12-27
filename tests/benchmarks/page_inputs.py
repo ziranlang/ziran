@@ -49,6 +49,9 @@ def files(path):
     for folder, children, names in os.walk(path, onerror=raise_error):
         directory = Path(folder)
         children[:] = [d for d in children if d not in skip]
+        # Local deployment metadata is independent of the application build.
+        if path.parent.name == 'waozi' and directory == path / '.wrangler':
+            children[:] = [d for d in children if d != 'cache']
         for name in names:
             if name not in SKIP and not name.endswith(('.md', '.pyc')):
                 yield directory / name

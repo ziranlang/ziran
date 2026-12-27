@@ -147,6 +147,7 @@ NOTES = {
     'time/time': 'Convert between local dates, seconds and clock minutes. Persisted minutes range from 1 to 1440. Zero represents unknown time.',
     'time/utc': 'Read ISO calendar, ordinal and week dates. Convert between UTC strings and Unix milliseconds. Formatted output includes milliseconds when they are nonzero.',
     'ui/animation': 'Feed frame timestamps to the animation clock and read elapsed time from the returned object.',
+    'ui/composition': 'Keep state across renders with remember. Read it in the active group, write it from an event handler and dispose the root when the view closes.',
     'ui/dialog': 'Compose a dialog with a body and a separate action area. Pass child elements through the component props.',
     'ui/drag': 'Track a drag through pointer events. Connect the gesture callbacks to the draggable element.',
     'ui/press': 'Handle taps, holds and cancellation. Wire the click handler as well as pointer events for keyboard activation.',

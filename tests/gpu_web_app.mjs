@@ -206,6 +206,7 @@ try {
       "the count text must redraw after a click"
     );
     assert.equal(second.count, "count: 1", "semantics follow the C tree");
+    assert.equal(await cursorAt(x, y), "pointer", "hand remains after activation");
     await page.locator("[data-ziran-semantics] button").click();
     await page.waitForFunction(
       () =>

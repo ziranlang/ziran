@@ -466,6 +466,16 @@ export function buffers() {
   result["InstancedInterleavedBuffer.instance.meshPerAttribute"] =
     packed.meshPerAttribute;
   result["InstancedBufferGeometry.instance.instanceCount"] = copies.instanceCount;
+  const instances = new THREE.InstancedBufferGeometry();
+  result["InstancedBufferGeometry.instance.type"] = instances.type;
+  result["InstancedBufferGeometry.instance.isInstancedBufferGeometry"] =
+    instances.isInstancedBufferGeometry;
+  result["InstancedBufferGeometry.prototype.copy"] = [
+    instances.copy(copies) === instances,
+    instances.instanceCount,
+    instances.getAttribute("offset") !== instanced,
+    instances.getAttribute("offset").getY(0)
+  ];
   const geometry = new THREE.BufferGeometry();
   const coords = new THREE.Float32BufferAttribute([-1, 2, 3, 4, -5, 6], 3);
   result["BufferGeometry.instance.type"] = geometry.type;
@@ -583,6 +593,93 @@ export function buffers() {
   result[fields + "morphTargetsRelative"] = [
     indexedMesh.morphTargetsRelative,
     (indexedMesh.morphTargetsRelative = true)
+  ];
+  const boundsMesh = indexedMesh.clone();
+  result[fields + "boundingBox"] = [
+    boundsMesh.boundingBox === null,
+    next.boundingBox === null
+  ];
+  result[fields + "boundingSphere"] = [
+    boundsMesh.boundingSphere === null,
+    next.boundingSphere === null
+  ];
+  const emptyMesh = new THREE.BufferGeometry();
+  emptyMesh.computeBoundingBox();
+  emptyMesh.computeBoundingSphere();
+  const readBounds = () => [
+    boundsMesh.boundingBox!.min.toArray(),
+    boundsMesh.boundingBox!.max.toArray(),
+    boundsMesh.boundingSphere!.center.toArray(),
+    boundsMesh.boundingSphere!.radius
+  ];
+  const noReturnBox = boundsMesh.computeBoundingBox() === undefined;
+  const noReturnSphere = boundsMesh.computeBoundingSphere() === undefined;
+  const firstBounds = readBounds();
+  const localBox = boundsMesh.boundingBox,
+    localBall = boundsMesh.boundingSphere;
+  boundsMesh.morphTargetsRelative = false;
+  boundsMesh.computeBoundingBox();
+  boundsMesh.computeBoundingSphere();
+  result[methods + "computeBoundingBox"] = [
+    noReturnBox,
+    emptyMesh.boundingBox!.isEmpty(),
+    localBox === boundsMesh.boundingBox,
+    firstBounds
+  ];
+  result[methods + "computeBoundingSphere"] = [
+    noReturnSphere,
+    emptyMesh.boundingSphere!.isEmpty(),
+    localBall === boundsMesh.boundingSphere,
+    readBounds()
+  ];
+  const transformed = new THREE.BufferGeometry();
+  const vertexData = new THREE.Float32BufferAttribute([2, 1, 3, 6, 1, 3], 3);
+  const normalData = new THREE.Float32BufferAttribute([1, 1, 0, 1, 1, 0], 3);
+  const tangentData = new THREE.Float32BufferAttribute([1, 1, 0, -1, 1, 1, 0, 1], 4);
+  transformed
+    .setAttribute("position", vertexData)
+    .setAttribute("normal", normalData)
+    .setAttribute("tangent", tangentData);
+  transformed.computeBoundingSphere();
+  const readTransform = () => [
+    vertexData.getX(0),
+    vertexData.getY(0),
+    vertexData.getZ(0),
+    normalData.getX(0),
+    normalData.getY(0),
+    normalData.getZ(0),
+    tangentData.getX(0),
+    tangentData.getY(0),
+    tangentData.getZ(0),
+    tangentData.getW(0),
+    vertexData.version,
+    normalData.version,
+    tangentData.version
+  ];
+  result[methods + "applyMatrix4"] = [
+    transformed.applyMatrix4(new THREE.Matrix4().makeScale(2, 3, 4)) === transformed,
+    readTransform(),
+    transformed.boundingBox === null,
+    transformed.boundingSphere!.center.toArray(),
+    transformed.boundingSphere!.radius
+  ];
+  result[methods + "center"] = [
+    transformed.center() === transformed,
+    readTransform(),
+    transformed.boundingBox!.min.toArray(),
+    transformed.boundingSphere!.center.toArray()
+  ];
+  result[methods + "rotateX"] = [
+    transformed.rotateX(0.4) === transformed,
+    readTransform()
+  ];
+  result[methods + "rotateY"] = [
+    transformed.rotateY(-0.7) === transformed,
+    readTransform()
+  ];
+  result[methods + "rotateZ"] = [
+    transformed.rotateZ(0.6) === transformed,
+    readTransform()
   ];
   const packedRows = new THREE.InterleavedBuffer(
     new THREE.Float32BufferAttribute([7, 1, 8, 2, 9, 3, 10, 4], 1).array,

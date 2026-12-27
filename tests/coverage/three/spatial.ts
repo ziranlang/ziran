@@ -238,6 +238,34 @@ export function spatial() {
     line.closestPointToPoint(past, true, p).toArray(),
     line.closestPointToPoint(past, false, p).toArray()
   ];
+  const segment = new THREE.Line3(),
+    initialStart = segment.start;
+  const sourceStart = V(1, 2, 3);
+  result["Line3.prototype.set"] = [
+    segment.set(sourceStart, V(7, 2, 3)) === segment,
+    segment.start === initialStart,
+    segment.start !== sourceStart,
+    segment.end.toArray()
+  ];
+  const twin = segment.clone();
+  result["Line3.prototype.clone"] = [
+    twin !== segment,
+    twin.end !== segment.end,
+    twin.start.toArray()
+  ];
+  result["Line3.prototype.applyMatrix4"] = [
+    twin.applyMatrix4(new THREE.Matrix4().makeTranslation(2, -1, 5)) === twin,
+    twin.start.toArray(),
+    twin.end.toArray(),
+    segment.end.toArray()
+  ];
+  result["Line3.prototype.equals"] = [segment.equals(line), twin.equals(line)];
+  result["Line3.prototype.copy"] = [
+    segment.copy(twin) === segment,
+    segment.start === initialStart,
+    segment.start.toArray(),
+    segment.end.toArray()
+  ];
   result["Plane.instance.normal"] = plane.normal.toArray();
   result["Plane.instance.constant"] = plane.constant;
   result["Plane.instance.isPlane"] = marker(plane, "Plane");
@@ -737,6 +765,83 @@ export function spatial() {
     union.intersectsBox(other, views),
     union.intersectsBox(box.clone().translate(V(10, 0, 0)), views)
   ];
+  const volume = new THREE.Frustum(),
+    faces = frustum.planes,
+    left = volume.planes[0];
+  result["Frustum.prototype.set"] = [
+    volume.set(faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]) === volume,
+    volume.planes[0] === left,
+    left !== faces[0],
+    volume.containsPoint(V(0.5, 0, 0))
+  ];
+  const duplicate = volume.clone();
+  duplicate.planes[0].constant = 10;
+  result["Frustum.prototype.clone"] = [
+    duplicate.planes[0].normal !== left.normal,
+    left.constant,
+    duplicate.containsPoint(V(1, 0, 0)),
+    volume.containsPoint(V(1, 0, 0))
+  ];
+  result["Frustum.prototype.copy"] = [
+    volume.copy(duplicate) === volume,
+    volume.planes[0] === left,
+    left.constant,
+    volume.containsPoint(V(1, 0, 0))
+  ];
+  const boundsGeometry = new THREE.BufferGeometry().setFromPoints([
+    V(-0.25, 0, 0),
+    V(0.25, 0, 0)
+  ]);
+  const targetMesh = new THREE.Mesh(boundsGeometry, new THREE.MeshBasicMaterial());
+  const beforeMove = frustum.intersectsObject(targetMesh);
+  targetMesh.position.x = 5;
+  targetMesh.updateMatrixWorld();
+  result["Frustum.prototype.intersectsObject"] = [
+    beforeMove,
+    frustum.intersectsObject(targetMesh),
+    boundsGeometry.boundingSphere!.center.toArray(),
+    boundsGeometry.boundingSphere!.radius
+  ];
+  const billboard = new THREE.Sprite();
+  billboard.position.x = 1.2;
+  billboard.updateMatrixWorld();
+  const centered = frustum.intersectsSprite(billboard);
+  billboard.center.set(0, 0);
+  result["Frustum.prototype.intersectsSprite"] = [
+    centered,
+    frustum.intersectsSprite(billboard)
+  ];
+  result["FrustumArray.instance.coordinateSystem"] = union.coordinateSystem;
+  union.coordinateSystem = THREE.WebGPUCoordinateSystem;
+  const fresh = union.clone();
+  result["FrustumArray.prototype.clone"] = [
+    fresh !== union,
+    fresh.coordinateSystem,
+    union.coordinateSystem
+  ];
+  const firstEye = new THREE.PerspectiveCamera(),
+    secondEye = new THREE.PerspectiveCamera();
+  firstEye.projectionMatrix.identity();
+  secondEye.projectionMatrix.identity();
+  secondEye.matrixWorldInverse.makeTranslation(-5, 0, 0);
+  const eyes = new THREE.ArrayCamera([firstEye, secondEye]);
+  const oneEye = new THREE.ArrayCamera([firstEye]);
+  result["FrustumArray.prototype.intersectsObject"] = [
+    union.intersectsObject(targetMesh, oneEye),
+    union.intersectsObject(targetMesh, eyes),
+    union.intersectsObject(targetMesh, new THREE.ArrayCamera())
+  ];
+  billboard.position.x = 5;
+  billboard.updateMatrixWorld();
+  result["FrustumArray.prototype.intersectsSprite"] = [
+    union.intersectsSprite(billboard, eyes),
+    union.intersectsSprite(billboard, oneEye)
+  ];
+  result["FrustumArray.prototype.intersectsSphere"] = [
+    union.intersectsSphere(remote, views),
+    union.intersectsSphere(remote, { cameras: [] }),
+    union.intersectsSphere(new THREE.Sphere(V(2.5, 0, 0), 0.25), views)
+  ];
   const cast = new THREE.Raycaster(V(0, 2, 5), V(0, 0, -1), 1, 20);
   result["Raycaster.instance.near"] = cast.near;
   result["Raycaster.instance.far"] = cast.far;
@@ -779,6 +884,50 @@ export function spatial() {
     .getIrradianceAt(z, p)
     .toArray()
     .map((v: number) => Math.round(v * 1e8));
-  result["SphericalHarmonics3.prototype.zero"] = sh.zero().toArray();
+  const basis: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 37];
+  THREE.SphericalHarmonics3.getBasisAt(V(2 / 3, -2 / 3, 1 / 3), basis);
+  result["SphericalHarmonics3.getBasisAt"] = basis;
+  const lighting = new THREE.SphericalHarmonics3(),
+    saved = lighting.coefficients[0];
+  result["SphericalHarmonics3.prototype.set"] = [
+    lighting.set(sh.coefficients) === lighting,
+    lighting.coefficients[0] === saved,
+    saved !== sh.coefficients[0],
+    lighting.toArray()
+  ];
+  const lightCopy = lighting.clone();
+  lightCopy.coefficients[8].x = -8;
+  result["SphericalHarmonics3.prototype.clone"] = [
+    lightCopy !== lighting,
+    lightCopy.coefficients[8] !== lighting.coefficients[8],
+    lighting.coefficients[8].x,
+    lightCopy.coefficients[8].x
+  ];
+  result["SphericalHarmonics3.prototype.equals"] = [
+    lighting.equals(sh),
+    lighting.equals(lightCopy)
+  ];
+  result["SphericalHarmonics3.prototype.add"] = [
+    lighting.add(lightCopy) === lighting,
+    lighting.toArray()
+  ];
+  result["SphericalHarmonics3.prototype.addScaledSH"] = [
+    lighting.addScaledSH(sh, -0.5) === lighting,
+    lighting.toArray()
+  ];
+  result["SphericalHarmonics3.prototype.lerp"] = [
+    lighting.lerp(lightCopy, 0.25) === lighting,
+    lighting.toArray()
+  ];
+  result["SphericalHarmonics3.prototype.copy"] = [
+    lighting.copy(lightCopy) === lighting,
+    lighting.coefficients[0] === saved,
+    lighting.toArray()
+  ];
+  lightCopy.coefficients[1].set(Infinity, NaN, -Infinity);
+  result["SphericalHarmonics3.prototype.zero"] = [
+    sh.zero().toArray(),
+    lightCopy.zero().coefficients[1].toArray()
+  ];
   return result;
 }

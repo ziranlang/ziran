@@ -51,6 +51,11 @@ type RuntimeExports = {
     disconnect(device: Device): void;
   };
   FrustumArray: new () => {
+    coordinateSystem: number;
+    clone(): { coordinateSystem: number };
+    intersectsObject(object: upstream.Object3D, views: { cameras: Eye[] }): boolean;
+    intersectsSprite(sprite: upstream.Sprite, views: { cameras: Eye[] }): boolean;
+    intersectsSphere(sphere: upstream.Sphere, views: { cameras: Eye[] }): boolean;
     containsPoint(point: upstream.Vector3, views: { cameras: Eye[] }): boolean;
     intersectsBox(box: upstream.Box3, views: { cameras: Eye[] }): boolean;
   };

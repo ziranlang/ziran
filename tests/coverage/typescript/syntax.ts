@@ -721,6 +721,25 @@ export function main() {}`
     "SpreadElement"
   );
   reject(
+    "generator-callback-return",
+    "declare function use(g: () => IterableIterator<number, void>): void; use(function* () {try {return 2;} finally {yield 1;}});",
+    "TS2345",
+    "YieldExpression"
+  );
+  reject(
+    "generator-callback-yield",
+    'declare function use(g: () => IterableIterator<number, void>): void; use(function* () {yield "wrong";});',
+    "TS2345",
+    "YieldExpression"
+  );
+  run(
+    "generator-callback-void",
+    "print([...use(function* () {yield 2; return;})].join(','));",
+    "2",
+    "function use(g: () => IterableIterator<number, void>) {return g();}",
+    "YieldExpression"
+  );
+  reject(
     "generator-loop-input",
     "declare const g: Generator<number, void, string>; for(const n of g) {}",
     "TS2763",

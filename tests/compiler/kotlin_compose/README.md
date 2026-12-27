@@ -9,7 +9,15 @@ trap 'unlink "$paths"' EXIT
   -I ../../ziran/ziran/tests/compiler/kotlin_compose/classpath.gradle \
   -PcomposePaths="$paths" sleepComposeClasspath)
 python3 -B tests/compiler/kotlin_compose/reference.py "$paths"
+python3 -B tests/compiler/kotlin_compose/activity_reference.py "$paths"
+python3 -B tests/compiler/kotlin_compose/uri_reference.py "$paths"
 ```
+
+`ActivityContracts.kt` and `Permissions.kt` check six AndroidX contracts, including
+how the alarm picker passes a default or saved tone and reads the selected URI.
+`UriAccess.kt` checks persisted grants, document trees, backup stream modes and the
+restore picker's initial folder. These checks inspect Kotlin/JVM bytecode and
+compiler errors. Opening the picker and persisting access require device tests.
 
 `State.kt` exercises a nested composable call, keyed and unkeyed `remember`,
 delegated integer state, explicit state access and mutation inside a callback.

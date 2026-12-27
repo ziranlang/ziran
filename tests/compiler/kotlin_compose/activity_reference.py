@@ -106,13 +106,21 @@ def verify_bytecode(code):
     # returned event lambda, separately from the six result callbacks.
     methods = code.split('\n\n')
     callbacks = [method.splitlines()[0] for method in methods if 'Function1.invoke:' in method]
-    types = ('boolean', 'java.util.Map', 'android.net.Uri', 'android.net.Uri', 'android.net.Uri')
+    types = ('boolean', 'java.util.Map', 'android.net.Uri', 'android.net.Uri', 'android.net.Uri',
+             'androidx.activity.result.ActivityResult')
     if len(callbacks) != len(types) or any(f', {kind});' not in signature
                                           for kind, signature in zip(types, callbacks)):
         raise ValueError(f'unexpected permission or document callbacks: {callbacks}')
     ringtone, = [method for method in methods if 'ActivityResult.getResultCode:' in method]
-    if 'ActivityResult.getData:()Landroid/content/Intent;' not in ringtone or 'Function2.invoke:' not in ringtone:
-        raise ValueError('ringtone callback lost result code or intent')
+    lines = iter(ringtone.splitlines())
+    for operation in ('ActivityResult.getResultCode:()I', 'iconst_m1', 'if_icmpne',
+                      'ActivityResult.getData:()Landroid/content/Intent;', 'ifnull',
+                      'String android.intent.extra.ringtone.PICKED_URI',
+                      'Intent.getParcelableExtra:(Ljava/lang/String;)Landroid/os/Parcelable;',
+                      'android/net/Uri', 'RingtoneManager.isDefault:(Landroid/net/Uri;)Z',
+                      'Uri.toString:', 'Function1.invoke:'):
+        if not any(operation in line for line in lines):
+            raise ValueError(f'ringtone result missing {operation}\n{ringtone}')
     event, = [method for method in methods if launch in method]
     arguments = (
         ('String android.permission.ACTIVITY_RECOGNITION',),
@@ -122,7 +130,9 @@ def verify_bytecode(code):
         ('java/time/LocalDate.now:', 'makeConcatWithConstants'),
         ('String android.intent.action.RINGTONE_PICKER', 'Intent."<init>":(Ljava/lang/String;)V',
          'String android.intent.extra.ringtone.TYPE', 'Intent.putExtra:(Ljava/lang/String;I)',
-         'String android.intent.extra.ringtone.SHOW_SILENT', 'Intent.putExtra:(Ljava/lang/String;Z)'),
+         'String android.intent.extra.ringtone.SHOW_SILENT', 'Intent.putExtra:(Ljava/lang/String;Z)',
+         'String android.intent.extra.ringtone.EXISTING_URI', 'RingtoneManager.getDefaultUri:',
+         'Uri.parse:', 'Intent.putExtra:(Ljava/lang/String;Landroid/os/Parcelable;)'),
     )
     for case, block, operations in zip(CASES, event.split(launch), arguments):
         lines = iter(block.splitlines())

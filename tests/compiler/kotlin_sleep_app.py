@@ -18,6 +18,7 @@ import tempfile
 from kotlin_sleep_sources import ROOT, inputs
 
 sys.path.insert(0, str(ROOT / 'tools'))
+import android_resources
 import room_schema
 
 
@@ -26,14 +27,23 @@ def schema_inputs(root):
             for path in sorted((root / 'schemas/xyz.waozi.sleep.SleepDb').glob('*.json'))}
 
 
+def resource_inputs(root):
+    return {f'{label}/{path.relative_to(folder)}': sha256(path.read_bytes()).hexdigest()
+            for label, folder in [('app', root / 'src/main/res'),
+                                  ('host', android_resources.HOST / 'res')]
+            for path in sorted(folder.rglob('*')) if path.is_file()}
+
+
 def measure(root):
     sources = inputs(root)
     main, = [name for name in sources if Path(name).name == 'MainActivity.kt']
     order = [main, *(name for name in sources if name != main)]
     schemas = schema_inputs(root)
+    resources = resource_inputs(root)
     report = compile_sources(root, order, sources)
     report['room_schemas'] = schemas
-    if sources != inputs(root) or schemas != schema_inputs(root):
+    report['android_resources'] = resources
+    if sources != inputs(root) or schemas != schema_inputs(root) or resources != resource_inputs(root):
         raise RuntimeError('Inputs changed during compilation')
     return report
 
@@ -49,8 +59,13 @@ def compile_sources(root, order, sources):
         metadata = Path(directory) / 'RoomSchema.kt'
         metadata.write_text(room_schema.generate(root / 'schemas/xyz.waozi.sleep.SleepDb'))
         report['room_metadata_sha256'] = sha256(metadata.read_bytes()).hexdigest()
+        bindings, aapt = android_resources.link(root / 'src/main/res', 'xyz.waozi.sleep', 36,
+                                                Path(directory))
+        report['android_resource_bindings_sha256'] = sha256(bindings.read_bytes()).hexdigest()
+        report['android_resource_symbols'] = bindings.with_suffix('.txt').read_text().splitlines()
+        report['aapt2_sha256'] = sha256(aapt.read_bytes()).hexdigest()
         for stage, command in [
-            ('compile', [binary, 'source', *(root / name for name in order), metadata, '-o', image]),
+            ('compile', [binary, 'source', *(root / name for name in order), metadata, bindings, '-o', image]),
             ('validate', [ROOT / 'spec/zx-spec/build/zx01-check', image]),
         ]:
             result = subprocess.run(command, cwd=ROOT, env=env, stdout=subprocess.PIPE,

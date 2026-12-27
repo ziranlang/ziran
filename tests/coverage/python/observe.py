@@ -93,6 +93,8 @@ def public_member(value, name):
     # Resolve CPython's private implementation modules only when the public
     # package exports the very same concrete class (checked below).
     module = {'_io': 'io', 'pathlib._local': 'pathlib'}.get(module, module)
+    if module == '_asyncio' or module.startswith('asyncio.'):
+        module = 'asyncio'
     namespace = sys.modules.get(module)
     if (module.split('.')[0] not in sys.stdlib_module_names or not isinstance(namespace, ModuleType)
             or vars(namespace).get(cls.__name__) is not cls):

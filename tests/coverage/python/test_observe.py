@@ -189,6 +189,26 @@ code.lower
         self.assertEqual(observe(source, 'event.py', '@stdlib'), [
             'stdlib.tkinter.EventType.maketrans'])
 
+    def test_asyncio_reexports_require_the_concrete_public_class(self):
+        source = """
+import asyncio
+
+class Custom(asyncio.Queue):
+    pass
+
+queue = asyncio.LifoQueue(3)
+queue.put_nowait(5)
+size = queue.maxsize
+queue.get_nowait
+other = Custom()
+other.empty()
+limit = other.maxsize
+"""
+        self.assertEqual(observe(source, 'queues.py', '@stdlib'), [
+            'stdlib.asyncio.LifoQueue', 'stdlib.asyncio.LifoQueue.put_nowait'])
+        self.assertEqual(observe(source, 'queues.py', '@reads'), [
+            'stdlib.asyncio.LifoQueue.maxsize'])
+
     def test_public_path_class_requires_concrete_receiver(self):
         source = """
 from pathlib import PurePosixPath

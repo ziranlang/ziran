@@ -1,3 +1,4 @@
+import { observe } from "../../coverage/three/observe.ts";
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -10,6 +11,7 @@ const root = path.resolve(import.meta.dirname, "../../..");
 const [group, output] = process.argv.slice(2);
 const groups = [
   "audio",
+  "base",
   "buffers",
   "curves",
   "loaders",
@@ -30,7 +32,8 @@ if (!groups.includes(group) || !output) {
 }
 const graphics = group === "providers";
 const fixture = `tests/coverage/three/${group}.ts`;
-const operation = (await import(path.join(root, fixture)))[group];
+const fixtureModule = await import(path.join(root, fixture));
+const operation = fixtureModule[group];
 const pin = "tests/coverage/three/inventory.json";
 const compiler = "build/ziran-compile",
   runner = "build/ziran-run";
@@ -43,6 +46,7 @@ const inputs = () =>
   Object.fromEntries(
     [
       fixture,
+      "tests/coverage/three/observe.ts",
       "tests/coverage/three/reference.ts",
       "tests/coverage/three/inventory.ts",
       "tests/benchmarks/coverage/three-members.ts",
@@ -92,13 +96,21 @@ try {
   const library = path.join(work, "build/three.zx");
   fs.mkdirSync(path.dirname(library));
   fs.writeFileSync(path.join(work, "ziran.toml"), '[entries]\nprobe = "probe.ts"\n');
-  const body = read(fixture);
-  const start = body.indexOf(`export function ${group}(`);
-  assert(start >= 0);
-  fs.writeFileSync(
-    source,
-    `import {print} from "ziran";\nimport * as THREE from "./build/three.zx";\n${body.slice(start)}\nexport function main() {print(JSON.stringify(${group}()));}\n`
-  );
+  const imports = `import {print} from "ziran";\nimport * as THREE from "./build/three.zx";\n`;
+  if (group === "base") {
+    fs.writeFileSync(
+      source,
+      `${imports}export function main() {${fixtureModule.baseSource}\n}\n`
+    );
+  } else {
+    const body = read(fixture);
+    const start = body.indexOf(`export function ${group}(`);
+    assert(start >= 0);
+    fs.writeFileSync(
+      source,
+      `${imports}${body.slice(start)}\nexport function main() {print(JSON.stringify(${group}()));}\n`
+    );
+  }
   run([compiler, "build", "modules/three/three.ts", "--target", "zx", "-o", library]);
   run([compiler, "build", source, "--target", "zx", "-o", image]);
   run([compiler, "build", image, "--target", "native", "-o", binary]);
@@ -119,7 +131,7 @@ try {
   ];
   const results: Record<string, number[]> = {};
   for (const { name, cmd } of clients) {
-    assert.deepEqual(JSON.parse(run(cmd)), expected, `${name} warmup`);
+    assert.deepEqual(observe(run(cmd)), expected, `${name} warmup`);
     results[name] = [];
   }
   for (let round = 0; round < 9; round++) {
@@ -128,7 +140,7 @@ try {
       const start = process.hrtime.bigint();
       const text = run(cmd);
       const elapsed = Number(process.hrtime.bigint() - start);
-      assert.deepEqual(JSON.parse(text), expected, `${name} round ${round + 1}`);
+      assert.deepEqual(observe(text), expected, `${name} round ${round + 1}`);
       results[name].push(elapsed);
     }
   }

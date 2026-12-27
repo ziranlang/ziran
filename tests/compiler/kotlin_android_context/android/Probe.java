@@ -71,7 +71,36 @@ public final class Probe extends Instrumentation {
     private static void verifyBroadcasts(Context app) throws InterruptedException, JSONException {
         Intent explicit = new Intent().setClassName(app, "xyz.waozi.sleep.HueReceiver")
             .putExtra("due", Long.MAX_VALUE).putExtra("at", Long.MIN_VALUE);
+        JSONObject alarm = new JSONObject().put("className", "xyz.waozi.sleep.Wake")
+            .put("values", new org.json.JSONArray().put(7).put(1777000555000L).put(true).put("ñ 🌙"));
+        BroadcastMessage.putDataExtra(explicit, "wake", alarm);
+        android.os.Parcel parcel = android.os.Parcel.obtain();
+        try {
+            explicit.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            explicit = Intent.CREATOR.createFromParcel(parcel);
+            explicit.setExtrasClassLoader(BroadcastMessage.class.getClassLoader());
+            check(explicit.getSerializableExtra("wake") != null, "parcelled serializable extra");
+        } finally {
+            parcel.recycle();
+        }
         JSONObject wire = new JSONObject(BroadcastMessage.encode(explicit));
+        JSONObject wake = wire.getJSONObject("extras").getJSONObject("wake");
+        check("data".equals(wake.getString("type"))
+            && alarm.toString().equals(wake.getJSONObject("value").toString()), "data class values");
+        try {
+            BroadcastMessage.putDataExtra(new Intent("implicit"), "wake", alarm);
+            throw new AssertionError("implicit data extra accepted");
+        } catch (IllegalArgumentException expected) {
+            // A class in the portable image is only meaningful to that app.
+        }
+        try {
+            BroadcastMessage.putDataExtra(explicit, "bad", alarm.put("values",
+                new org.json.JSONArray().put(new JSONObject())));
+            throw new AssertionError("arbitrary nested data accepted");
+        } catch (IllegalArgumentException expected) {
+            // Nested objects require an explicit codec.
+        }
         check(!wire.has("action") && !wire.has("packageName"), "component-only broadcast");
         JSONObject component = wire.getJSONObject("component");
         check(app.getPackageName().equals(component.getString("packageName"))

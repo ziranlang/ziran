@@ -840,6 +840,38 @@ export function main() {}`
     "",
     "MethodDeclaration"
   );
+  run(
+    "mixed-pattern-index",
+    "const names: Names = { hello: 'world', 'data-id': 'item' }; print(names.hello);",
+    "world",
+    "interface Names { [key: string]: string; readonly [key: `data-${string}`]: 'item'; }",
+    "IndexSignature"
+  );
+  run(
+    "disjoint-pattern-index",
+    "const data: Data = {other:2}; print(data.other);",
+    "2",
+    "interface Data { [k: `x-${string}`]: string; [k: `y-${string}`]: string; other: number; }",
+    "IndexSignature"
+  );
+  reject(
+    "duplicate-pattern-index",
+    "interface Data { [k: `x-${string}`]: string; [l: `x-${string}`]: number; }",
+    "TS2374",
+    "IndexSignature"
+  );
+  reject(
+    "incompatible-pattern-index",
+    "interface Data { [k: `x-${string}`]: number; [l: string]: string; }",
+    "TS2413",
+    "IndexSignature"
+  );
+  reject(
+    "pattern-index-property",
+    "interface Data { [k: `x-${string}`]: number; 'x-a': string; }",
+    "TS2411",
+    "IndexSignature"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

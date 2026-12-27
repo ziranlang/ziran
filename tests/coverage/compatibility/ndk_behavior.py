@@ -356,6 +356,7 @@ PROBES = {
     'priorities': 'Check scheduler priority limits for each policy',
     'entropy': 'Check random buffer bounds, uniform draws and resolver IDs',
     'questions': 'Check offline DNS packet construction and question matching',
+    'loc': 'Check offline DNS location encoding and bounded text output',
     'numeric': 'Check numeric address lists and host and service formatting',
     'sockets': 'Check local sockets, message boundaries and connection queues',
     'memstreams': 'Check memory, descriptor and cookie streams, including short writes and close errors',

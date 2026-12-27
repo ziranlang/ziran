@@ -145,6 +145,9 @@ class NdkProbes(unittest.TestCase):
     def test_question_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('questions', 3, 58)
 
+    def test_location_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('loc', 2, 57)
+
     def test_numeric_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('numeric', 3, 37)
 

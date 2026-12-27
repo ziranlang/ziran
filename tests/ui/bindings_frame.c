@@ -287,6 +287,14 @@ int main(int argc, char **argv) {
     rotate_pages(&r);
     goto cleanup;
   }
+  /* Leaving a memoized list must not force a full build on the next tick.
+   * The new screen's producers collect while the old row is still cached. */
+  zx_event_call(&r, zx_ui.events.heap->items[node("open")->event], zx_void());
+  zx_ui_tree_refresh();
+  unsigned mounted = root_calls;
+  assert(zx_frames_call(&zx_ui.frames, zx_ui.bundle, &r, zx_ui.events, 14) ==
+         ZX_FRAME_LAYOUT);
+  assert(root_calls == mounted && strstr(node("clock")->text, "Time 2"));
   /* The renderer and accessibility read the same ID during each build. */
   assert(id_reads == 1 && node("after"));
   /* Compare two disjoint mounts with an ordinary rebuild. Force a collection

@@ -2973,10 +2973,16 @@ static void finish_binding_styles(Bundle *b, int first, int end) {
   css_cache_tree(0);
 }
 
-/* Move every live arena reference before recycling the other arena. Memoized
- * rows own the other arena and therefore request ordinary reconciliation. */
+/* Binding updates append to the active arena and never restore regions.
+ * Keep absent rows available for a quick return, but drop them before their
+ * arena is recycled or their normal lifetime expires. */
 static void bindings_storage_advance(void) {
-  if (!zx_css_storage_compact()) {
+  int compact = zx_css_storage_compact();
+  if (prior_count && (compact || ++prior_age >= REGION_LIFETIME)) {
+    forget_prior_tree();
+    binding_roots(0);
+  }
+  if (!compact) {
     return;
   }
   zx_css_storage_advance();
@@ -3065,8 +3071,8 @@ static int refresh_binding(int index, BindingBatch *batch) {
   Bundle *b = zx_ui.bundle;
   UiBinding mount = bindings[index];
   Node *original = &b->node[index];
-  if (prior_count || !mount.end_node || original->inline_offset ||
-      original->dialog_open || original->popover_open) {
+  if (!mount.end_node || original->inline_offset || original->dialog_open ||
+      original->popover_open) {
     return ZX_FRAME_REBUILD;
   }
   for (int i = index; i < mount.end_node; i++) {
@@ -3293,9 +3299,6 @@ int zx_ui_bindings_frame(int index, ZxValue result) {
   if (request.type != ZX_BOOLEAN || !request.number) {
     zx_error("frame bindings requires true");
   }
-  if (prior_count) {
-    return ZX_FRAME_REBUILD;
-  }
   bindings_storage_advance();
   int mode = refresh_binding(index, NULL);
   if (mode == ZX_FRAME_LAYOUT) {
@@ -3319,8 +3322,8 @@ static int binding_misplaced(BindingBatch *batch, int i) {
 }
 
 int zx_ui_refresh_targets(ZxValue targets) {
-  if (targets.type != ZX_ARRAY || !targets.heap->length || prior_count ||
-      !styles_settled || styled_revision != css_revision()) {
+  if (targets.type != ZX_ARRAY || !targets.heap->length || !styles_settled ||
+      styled_revision != css_revision()) {
     return 0;
   }
   bindings_storage_advance();

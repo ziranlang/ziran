@@ -9,6 +9,20 @@ const tick = signal(0);
 const clicks = signal(0);
 const later = signal(0);
 const quiet = signal(0);
+const opened = signal(false);
+const row: any = (
+  <div>
+    <button
+      id="open"
+      onClick={() => {
+        opened.value = true;
+      }}
+    >
+      Open
+    </button>
+  </div>
+);
+row.nativeMemo = [];
 
 function frame(time: number): any {
   tick.value = time;
@@ -40,7 +54,8 @@ export default () => {
   root();
   return (
     <window title="Retained bindings" w={400} h={300}>
-      <main>
+      {opened.value ? null : row}
+      <main when={opened.value}>
         <div
           id="live"
           onFrame={frame}

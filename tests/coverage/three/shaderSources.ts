@@ -4,6 +4,18 @@ import * as THREE from "three";
 // in the installed r180 sources with the public C-backed module exports.
 export function shaderSources() {
   const result: any = {};
+  const sampling = THREE.InterpolationSamplingMode;
+  result["InterpolationSamplingMode.NORMAL"] = sampling.NORMAL;
+  result["InterpolationSamplingMode.CENTROID"] = sampling.CENTROID;
+  result["InterpolationSamplingMode.SAMPLE"] = sampling.SAMPLE;
+  result["InterpolationSamplingMode.FIRST"] = sampling.FIRST;
+  result["InterpolationSamplingMode.EITHER"] = sampling.EITHER;
+  const interpolation = THREE.InterpolationSamplingType;
+  result["InterpolationSamplingType.PERSPECTIVE"] = interpolation.PERSPECTIVE;
+  result["InterpolationSamplingType.LINEAR"] = interpolation.LINEAR;
+  result["InterpolationSamplingType.FLAT"] = interpolation.FLAT;
+  result["TimestampQuery.COMPUTE"] = THREE.TimestampQuery.COMPUTE;
+  result["TimestampQuery.RENDER"] = THREE.TimestampQuery.RENDER;
   const chunks: any = THREE.ShaderChunk;
   const names = Object.keys(chunks);
   for (let i = 0; i < names.length; i++) {

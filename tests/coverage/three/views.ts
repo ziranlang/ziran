@@ -2,6 +2,21 @@ import { THREE } from "./reference.ts";
 
 export function views() {
   const result: any = {};
+  // Exercise each public button code and its aliases as lookup keys, as in
+  // a camera controller. The base probe also compares the entire objects.
+  const mouse = THREE.MOUSE;
+  const gestures = [mouse.ROTATE, mouse.DOLLY, mouse.PAN];
+  result["MOUSE.LEFT"] = [mouse.LEFT, gestures[mouse.LEFT]];
+  result["MOUSE.MIDDLE"] = [mouse.MIDDLE, gestures[mouse.MIDDLE]];
+  result["MOUSE.RIGHT"] = [mouse.RIGHT, gestures[mouse.RIGHT]];
+  result["MOUSE.ROTATE"] = [mouse.ROTATE, mouse.ROTATE === mouse.LEFT];
+  result["MOUSE.DOLLY"] = [mouse.DOLLY, mouse.DOLLY === mouse.MIDDLE];
+  result["MOUSE.PAN"] = [mouse.PAN, mouse.PAN === mouse.RIGHT];
+  const touch = THREE.TOUCH;
+  result["TOUCH.ROTATE"] = touch.ROTATE;
+  result["TOUCH.PAN"] = touch.PAN;
+  result["TOUCH.DOLLY_PAN"] = touch.DOLLY_PAN;
+  result["TOUCH.DOLLY_ROTATE"] = touch.DOLLY_ROTATE;
   const p = new THREE.Vector3();
   const base = new THREE.Camera();
   base.position.set(0, 0, 4);

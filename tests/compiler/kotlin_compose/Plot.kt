@@ -68,3 +68,12 @@ fun cachedPlot(key: Int, built: (Int) -> Unit) {
             }
         })
 }
+
+@Composable
+fun stagePalette(index: Int) {
+    val colors = listOf(0xfff2a275, 0xffffcf87, 0xffffaebc)
+    val ink = Color(colors[index])
+    Canvas(Modifier.fillMaxWidth().height(16.dp)) {
+        drawRect(ink)
+    }
+}

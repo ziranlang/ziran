@@ -126,10 +126,16 @@ public final class Probe extends Instrumentation {
                 .setData(android.net.Uri.parse("sleep://awake/0/1777000555000")),
             PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
         require(confirmation != null && confirmation.equals(notice.actions[0].actionIntent), "wake URI identity");
+        Notification bedtime = findNotice(manager, null, 8);
+        require(bedtime != null && (bedtime.flags & Notification.FLAG_AUTO_CANCEL) != 0
+            && confirmation.equals(bedtime.contentIntent)
+            && (notice.flags & Notification.FLAG_AUTO_CANCEL) == 0, "bedtime notification");
         notice.actions[0].actionIntent.send();
-        while ((!prefs.getBoolean("confirmed", false) || findNotice(manager, "awake", 0) != null)
+        while ((!prefs.getBoolean("confirmed", false) || findNotice(manager, "awake", 0) != null
+                || findNotice(manager, null, 8) != null)
             && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(50);
         require(prefs.getBoolean("confirmed", false) && findNotice(manager, "awake", 0) == null, "wake confirmation");
+        require(findNotice(manager, null, 8) == null, "bedtime notification remained");
         report.putString("awake", "PASS");
         report.putString("notification", "PASS");
         report.putString("ringer", "PASS");

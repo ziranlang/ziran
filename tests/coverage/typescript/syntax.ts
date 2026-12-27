@@ -694,6 +694,108 @@ export function main() {}`
     "TS2344",
     "InferType"
   );
+  run(
+    "static-unique-symbol",
+    "print(typeof X.key, X.key === X.key);",
+    "symbol true",
+    "class X { static readonly key: unique symbol = Symbol('x'); }",
+    "PropertyDeclaration"
+  );
+  run(
+    "registered-unique-symbol",
+    "const key: unique symbol = Symbol.for('x'); print(key === Symbol.for('x'));",
+    "true",
+    "",
+    "VariableDeclaration"
+  );
+  reject(
+    "copied-unique-symbol",
+    "declare const key: unique symbol; class X { static readonly value: unique symbol = key; }",
+    "TS2322",
+    "PropertyDeclaration"
+  );
+  reject(
+    "iterator-without-iterable",
+    "declare const g: Iterator<number>; const values = [...g];",
+    "TS2488",
+    "SpreadElement"
+  );
+  reject(
+    "generator-loop-input",
+    "declare const g: Generator<number, void, string>; for(const n of g) {}",
+    "TS2763",
+    "ForOfStatement"
+  );
+  reject(
+    "generator-pattern-input",
+    "declare const g: Generator<number, void, string>; const [n] = g;",
+    "TS2765",
+    "ArrayBindingPattern"
+  );
+  reject(
+    "generator-argument-input",
+    "declare const g: IterableIterator<number, void, string>; declare function use(...args: number[]):void; use(...g);",
+    "TS2764",
+    "SpreadElement"
+  );
+  reject(
+    "generator-spread-input",
+    "declare const g: Generator<number, void, string>; const values = [...g];",
+    "TS2764",
+    "SpreadElement"
+  );
+  run(
+    "generator-spread-optional",
+    "print([...numbers()].join(','));",
+    "1,2",
+    "function* numbers(): Generator<number, void, string | undefined> { yield 1; yield 2; }",
+    "SpreadElement"
+  );
+  run(
+    "mapped-loop-key",
+    "print(count({a:1,b:2}));",
+    "2",
+    "function count<T>(o: {[P in keyof T]: T[P]}) {let n=0; let k: keyof T; for(k in o) {n++;} return n;}",
+    "ForInStatement"
+  );
+  reject(
+    "unrelated-loop-key",
+    "function f<T,U>(o: {[P in keyof U]: U[P]}) {let k: keyof T; for(k in o) {}}",
+    "TS2405",
+    "ForInStatement"
+  );
+  run(
+    "template-union-spans",
+    "print(make('a', 'y'));",
+    "a_y",
+    "type A = 'a' | 'b'; type B = 'x' | 'y'; function make(a: A, b: B) { const key: `${A}_${B}` = `${a}_${b}` as const; return key; }",
+    "TemplateExpression"
+  );
+  reject(
+    "template-union-order",
+    "type A = 'a' | 'b'; type B = 'x' | 'y'; function make(a: A, b: B) { const key: `${A}_${B}` = `${b}_${a}`; }",
+    "TS2322",
+    "TemplateExpression"
+  );
+  reject(
+    "nullable-regexp-index",
+    "const result = /a/.exec('abc'); const match = result[0];",
+    "TS18047",
+    "ElementAccessExpression"
+  );
+  reject(
+    "optional-array-index",
+    "function first(values?: number[]) {return values[0];}",
+    "TS18048",
+    "ElementAccessExpression"
+  );
+  run(
+    "guarded-array-index",
+    "print(first([4]), first());",
+    "4 0",
+    "function first(values?: number[]) {return values?.[0] ?? 0;}",
+    "ElementAccessExpression"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

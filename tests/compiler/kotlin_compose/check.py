@@ -79,10 +79,13 @@ with tempfile.TemporaryDirectory() as directory:
         run(ROOT / 'spec/zx-spec/build/zx01-check', image)
     # Android Context references require the private storage service.
     host = runpy.run_path(str(HERE.parent / 'kotlin_android_context/check.py'))['host']
-    run(COMPILER, 'source', HERE / 'host-context.ts', '-o', image)
-    run(ROOT / 'spec/zx-spec/build/zx01-check', image)
-    if run(host(Path(directory)), image) != 'Host context passed\n':
-        raise ValueError('composition context failed')
+    context_host = host(Path(directory))
+    for source, expected in [('host-context.ts', 'Host context passed'),
+                             ('activity.ts', 'Activity lifecycle passed')]:
+        run(COMPILER, 'source', HERE / source, '-o', image)
+        run(ROOT / 'spec/zx-spec/build/zx01-check', image)
+        if run(context_host, image) != expected + '\n':
+            raise ValueError(source)
     # A compiler may stop at the first error. Isolate each rejected call and
     # reverse the source order to exercise the package declaration pass.
     header, *cases = (HERE / 'Invalid.kt').read_text().strip().split('\n\n')

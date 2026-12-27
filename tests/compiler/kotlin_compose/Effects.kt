@@ -1,5 +1,6 @@
 package probe
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlin.coroutines.suspendCoroutine
 @Composable
 fun task(id: Int, log: (Int) -> Unit) {
@@ -22,4 +23,12 @@ fun registration(id: Int, token: Int, log: (Int) -> Unit) {
 fun effectCount(id: Int): Int {
     val count by produceState<Int>(0, id) { value = id + 10 }
     return count
+}
+
+@Composable
+fun resumed(id: Int, log: (Int) -> Unit) {
+    LifecycleResumeEffect(id) {
+        log(id)
+        onPauseOrDispose { log(-id) }
+    }
 }

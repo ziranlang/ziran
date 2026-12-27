@@ -84,3 +84,9 @@ all 26 rounded icons used by Sleep with the AndroidX libraries on the reference
 classpath. It also passes an ImageVector through a typed composable parameter.
 `Toolbar.kt` launches a suspended job from a button so the host can check how
 redraw, removal and disposal affect its lifetime.
+
+`Effects.kt` checks registration, key changes and cleanup for `DisposableEffect`
+and `LifecycleResumeEffect`. The JVM check inspects calls against AndroidX.
+`window-host.c` binds the native window and scroll providers for headless ZX
+checks. Building this host requires GTK 3 and libcurl development headers,
+`pkg-config`, `build/libzx.a`, `build/zx-view.so` and `build/zx-html.so`.

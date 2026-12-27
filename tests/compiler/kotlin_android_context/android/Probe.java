@@ -30,9 +30,10 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class Probe extends Instrumentation {
-    private static native void runImage(Context app, AssetManager assets);
+    private static native void runImage(Context app, AssetManager assets, AtomicReference<Activity> window);
 
     @Override
     public void onCreate(Bundle arguments) {
@@ -42,6 +43,23 @@ public final class Probe extends Instrumentation {
     private static void check(boolean ok, String key) {
         if (!ok) {
             throw new AssertionError(key);
+        }
+    }
+
+    private void verifyActivity(Context app) {
+        Activity activity = startActivitySync(new Intent(app, probe.Launch.class)
+            .setAction("xyz.waozi.sleep.OPEN_DIARY")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("alarm", 1777000555000L));
+        try {
+            runImage(app, app.getAssets(), new AtomicReference<>(activity));
+            check(activity.isFinishing(), "Kotlin finish");
+            SharedPreferences state = app.getSharedPreferences("activity_probe", Context.MODE_PRIVATE);
+            check("xyz.waozi.sleep.OPEN_DIARY".equals(state.getString("action", null)), "activity action");
+            check(state.getLong("alarm", -1L) == 1777000555000L, "activity alarm");
+            check(state.getBoolean("disposed", false), "activity disposal");
+        } finally {
+            if (!activity.isFinishing()) runOnMainSync(activity::finish);
         }
     }
 
@@ -133,7 +151,7 @@ public final class Probe extends Instrumentation {
             app.registerReceiver(receiver, filter);
         }
         try {
-            runImage(app, app.getAssets());
+            runImage(app, app.getAssets(), null);
             boolean gotEvent = false;
             boolean gotTypes = false;
             for (int i = 0; i < 2; i++) {
@@ -246,6 +264,8 @@ public final class Probe extends Instrumentation {
                 "events");
             check(prefs.getBoolean("verified", false), "verified");
             result.putString("preferences", "PASS");
+            verifyActivity(app);
+            result.putString("activity", "PASS");
             code = Activity.RESULT_OK;
         } catch (Throwable failure) {
             result.putString("failure", Log.getStackTraceString(failure));

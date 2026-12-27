@@ -36,7 +36,7 @@ for programs without a view and adds the graphical host for programs with one.
 Applications are the specific products built from these capabilities. They own
 their identity, business rules, screens, assets, translations and release
 lifecycle. Applications live in separate repositories under `Projects/<owner>/<app>`
-alongside `Projects/ziran`. For example, Entity lives in `Projects/waozi/entity`.
+alongside `Projects/ziran/ziran`. For example, Entity lives in `Projects/waozi/entity`.
 Ziran pins reusable modules under `modules/` and keeps samples in `examples/`.
 All Ziran modules, including UI modules and library forks, are public
 repositories in the Ziran organization. Only generic standalone applications

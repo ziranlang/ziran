@@ -19,7 +19,7 @@ then update its SDK pin and check the affected consumers.
 
 Generic applications belong in `kryon`. Product apps stay with their owners,
 including `waozi`. [Taiji](https://git.waozi.xyz/taijios/taiji) consumes the
-runtime through `Projects/ziran`. Its checkout is `Projects/taijios/taiji`.
+runtime through `Projects/ziran/ziran`. Its checkout is `Projects/taijios/taiji`.
 
 ## SDK modules
 

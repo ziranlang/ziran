@@ -300,6 +300,41 @@
             </tbody>
           </table>
         </div>
+        <h2 id="android-sdk-benchmarks">SDK benchmarks</h2>
+        <p>
+          Each round runs 83 batches covering the 33,907 passing entries. The table
+          shows the median of nine round totals in milliseconds. Each batch runs once to
+          warm up, then the executors rotate. Times include process startup and output.
+          These measurements run on a host computer and exclude compilation.
+        </p>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Executor</th>
+                <th scope="col">Median time (ms)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Reference JVM</th>
+                <td>4,718.984</td>
+              </tr>
+              <tr>
+                <th scope="row">ZX</th>
+                <td>552.926</td>
+              </tr>
+              <tr>
+                <th scope="row">Portable</th>
+                <td>9,226.401</td>
+              </tr>
+              <tr>
+                <th scope="row">Native</th>
+                <td>582.520</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <details id="android-features" class="feature-explorer" data-suite="android">
           <summary>Explore all 99,518 Android API entries</summary>
           <div class="toolbar">

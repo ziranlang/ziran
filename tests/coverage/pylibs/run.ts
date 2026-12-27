@@ -364,12 +364,17 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
     runCommand(compiler, ["source", source, "-o", image], root, compilerEnv);
   }
 
-  // File probes must never write to the checkout on the reference interpreter.
-  const cwd = ["pathlib", "argparse", "numpy", "requests"].includes(name) ? dir : root;
-  const runTarget = (cmd: string, args: string[]) =>
-    name === "tkinter" && !env.DISPLAY
-      ? runCommand(path.join(root, "tools/private-display"), [cmd, ...args], root, env)
-      : runCommand(cmd, args, cwd, env);
+  // Each backend must create its own fixtures, including the reference interpreter.
+  const runTarget = (cmd: string, args: string[]) => {
+    const cwd = fs.mkdtempSync(path.join(dir, "run-"));
+    try {
+      return name === "tkinter" && !env.DISPLAY
+        ? runCommand(path.join(root, "tools/private-display"), [cmd, ...args], cwd, env)
+        : runCommand(cmd, args, cwd, env);
+    } finally {
+      fs.rmSync(cwd, { recursive: true, force: true });
+    }
+  };
 
   const endpoint = JSON.stringify(httpBase);
   // Bound the size of generated programs and native compiler memory. Each

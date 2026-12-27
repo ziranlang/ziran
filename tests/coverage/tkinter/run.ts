@@ -24,7 +24,7 @@ export function tkinterBehavior(
       path.join(root, "tools/private-display"),
       [command, ...args],
       {
-        cwd: root,
+        cwd: home,
         env: { ...env, HOME: home },
         encoding: "utf8",
         timeout: 60000

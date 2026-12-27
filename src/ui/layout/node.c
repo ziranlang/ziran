@@ -1045,7 +1045,7 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
                      parent->display == STYLE_DISPLAY_GRID))) {
       avail = layout_fitted_width(b, idx, avail, size, font, weight, italic);
     }
-    style->padding[style->text_direction ? 3 : 1] += LIST_GUTTER;
+    style->padding[style->text_direction ? 3 : 1] += CONTROL_GUTTER;
   }
   /* The layout routines use padding as the distance from the outer box
    * to its content. Include used borders while resolving this box. */

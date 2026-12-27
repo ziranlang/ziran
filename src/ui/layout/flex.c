@@ -24,7 +24,7 @@ int layout_preferred_width(Bundle *b, int idx, int available, float size, int fo
   int padding = (st->flags & STYLE_PADDING) ? st->padding[1] + st->padding[3] : dp * 2;
   padding += css_border_width(st, 1) + css_border_width(st, 3);
   if (n->select_rows) {
-    padding += LIST_GUTTER;
+    padding += CONTROL_GUTTER;
   }
   int edges_x = layout_box_edges_x(st, dp, 1);
   if (!minimum && (st->basis_mode == STYLE_PX ||
@@ -61,9 +61,9 @@ int layout_preferred_width(Bundle *b, int idx, int available, float size, int fo
   }
   if (kind == ELEM_INPUT) {
     int width = choice_kind(n) ? 20 : 140;
-    if (st->field_sizing && !n->select_prepared && width == 140 && !ui_gauge_kind(n) &&
-        !range_kind(n)) {
-      width = layout_field_text(
+    if ((st->field_sizing || n->text_cols) && !n->select_prepared && width == 140 &&
+        !ui_gauge_kind(n) && !range_kind(n)) {
+      width = layout_field_width(
                   b, n, (TextFont){font, size, weight, italic, st->letter_spacing}) +
               padding;
     }

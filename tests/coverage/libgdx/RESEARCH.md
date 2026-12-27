@@ -1116,3 +1116,20 @@ registered pools and preserves the mapping. The `pools` workload compares
 identity, mutations, free counts and reset state with the upstream JVM. It
 uses typed suppliers, registered constructors and actual glyph runs and layouts.
 The abstract `Pool` constructors remain outside the exercised set.
+
+### Integer grid lines and ordered polygon output
+
+The 1.14.2 `Bresenham2` advances the minor axis only when the doubled
+error exceeds the major span. Each two- or four-argument call frees the
+previous points before regenerating the same output array. The six-argument
+overload appends to its caller's array. Tests compare the order in all eight
+octants, axis-aligned lines, a single point, object reuse and pool ownership.
+
+`ConvexHull` orders equal X coordinates according to the Y direction and
+tracks original offsets through its partitioning step. For unsorted slices,
+indices refer to the slice. Presorted inputs retain absolute indices.
+`EarClippingTriangulator` normalizes winding and tests non-convex vertices
+against the candidate triangle. The `point-sets` workload compares complete
+ordered outputs for raw arrays, primitive collections and slices, including
+concave, collinear and repeated vertices. It checks instance-local buffer
+reuse and the index-count limit against the pinned JVM.

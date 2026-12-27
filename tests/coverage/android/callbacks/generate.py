@@ -70,12 +70,30 @@ def read_types(jar):
 
 
 def interface_sets(types):
-    # Cross-package arguments may already be listeners in the shared set.
-    # Resolve those before selecting the framework references.
-    common = select_contracts(types, shared=True)
-    framework = select_contracts(types, shared=False, reserved={key for key, _ in common})
-    framework, shared = extend_contracts(types, framework, common)
-    return framework, shared, java_contracts(types, framework + shared)
+    # Each receiver implements the full abstract contract, including inherited
+    # obligations. A referenced interface can itself have a dispatch probe.
+    result = []
+    for prefix in ('android/', ('javax/', 'org/'), 'java/'):
+        classes = {key: value for key, value in types.items() if key.startswith(prefix)}
+        pool = signatures_for(classes, prefix != 'android/', parents=types)
+        selected = []
+        for owner, methods in sorted(pool.items()):
+            if prefix == 'java/':
+                # The patch must have a matching JVM module. Lambda probes own
+                # the function IDs. PrimitiveIterator requires substitution.
+                if (not java_types.module_for(owner) or owner in EXTRA or
+                        owner.startswith(('java/util/function/', 'java/util/PrimitiveIterator$')) or
+                        any(name in ('equals', 'toString', 'hashCode') for name, _, _, _ in methods)):
+                    continue
+            refs = references(methods)
+            if any(t[1:-1] not in types or types[t[1:-1]][0] & 0x4000 or
+                   (t.startswith('Ljava/util/function/') and t not in FUNCTIONS) for t in refs):
+                continue
+            if any(FUNCTIONS.keys() & set(args) and ret != 'V' for _, _, args, ret in methods):
+                continue
+            selected.append((owner, methods))
+        result.append(selected)
+    return result
 
 
 def contracts(jar, *, shared=False):
@@ -103,106 +121,6 @@ def java_dependencies(interfaces, types):
     return patch
 
 
-def java_contracts(types, existing):
-    # The function probe exercises its own interfaces with live lambdas.
-    # Dispatch here requires the actual SDK class in a patched JVM module.
-    classes = {key: value for key, value in types.items()
-               if key.startswith('java/') and key not in EXTRA
-               and not key.startswith('java/util/function/')
-               and java_types.module_for(key)}
-    pool = signatures_for(classes, True, abstract_only=True, parents=types, java=True)
-    listeners = {key for key, _ in existing}
-    opaque = {t[1:-1] for _, methods in existing for t in references(methods)}
-    selected = []
-    for owner, methods in sorted(pool.items()):
-        if owner in opaque or not eligible(owner, methods, types, listeners):
-            continue
-        # PrimitiveIterator specializations need generic substitution. Avoid
-        # Object overrides and function arguments with erased type parameters.
-        refs = references(methods)
-        if (owner.startswith('java/util/PrimitiveIterator$') or
-                any(t.startswith('Ljava/util/function/') for t in refs) or
-                any(name in ('equals', 'toString', 'hashCode') or
-                    (FUNCTIONS.keys() & set(args) and result != 'V')
-                    for name, _, args, result in methods)):
-            continue
-        selected.append((owner, methods))
-        listeners.add(owner)
-        opaque.update(t[1:-1] for t in refs)
-    return selected
-
-
-def extend_contracts(types, framework, common):
-    # Java reference types can make a previously opaque SDK type a listener.
-    # Keep the established roles across both packages before adding contracts.
-    listeners = {key for key, _ in framework + common}
-    opaque = {t[1:-1] for _, methods in framework + common for t in references(methods)}
-    groups = []
-    for shared, initial in enumerate((framework, common)):
-        packages = ('javax/', 'org/') if shared else ('android/',)
-        classes = {key: value for key, value in types.items() if key.startswith(packages)}
-        pool = signatures_for(classes, shared, abstract_only=True, parents=types, java=True)
-        selected = list(initial)
-        for owner, methods in sorted(pool.items()):
-            if owner in listeners or owner in opaque or not eligible(owner, methods, types, listeners):
-                continue
-            refs = references(methods)
-            if not any(t.startswith('Ljava/') for t in refs):
-                continue
-            selected.append((owner, methods))
-            listeners.add(owner)
-            opaque.update(t[1:-1] for t in refs)
-        groups.append(sorted(selected))
-    return groups
-
-
-def select_contracts(types, *, shared, reserved=frozenset()):
-    packages = ('javax/', 'org/') if shared else ('android/',)
-    classes = {key: value for key, value in types.items() if key.startswith(packages)}
-    # Keep existing opaque parameter types and listener identities stable.
-    # Only invoke abstract members. A default body in the SDK can be a stub.
-    candidates = signatures_for(classes, shared, abstract_only=False)
-    # Retain opaque argument types selected by the original scalar and
-    # primitive-array contracts. A framework type cannot also be emitted
-    # as a listener without changing the existing structural type checks.
-    scalar = {owner for owner, signatures in candidates.items()
-              if all(not r.startswith('[') and r != 'J' and
-                     all(t not in ('J', '[J') and not t.startswith('[L') for t in args)
-                     for _, _, args, r in signatures)}
-    opaque = {t[1:-1] for key in scalar for t in references(candidates[key])}
-    for owner in opaque - scalar:
-        candidates.pop(owner, None)
-    selected = {}
-    for owner, signatures in candidates.items():
-        if eligible(owner, signatures, classes, candidates):
-            selected[owner] = signatures
-
-    # Give the original contracts priority. An opaque reference must never
-    # acquire a listener definition, or vice versa, as the pool grows.
-    opaque = {t[1:-1] for methods in selected.values() for t in references(methods)}
-    # Process direct interfaces first, keeping previously selected types
-    # stable when adding support for inherited contracts.
-    pool = signatures_for(classes, shared, abstract_only=True, parents=types)
-    for owner in sorted(pool, key=lambda key: len(classes[key][1]) > 1):
-        signatures = pool[owner]
-        if (owner in selected or owner in opaque or
-                not eligible(owner, signatures, types, selected.keys() | reserved)):
-            continue
-        selected[owner] = signatures
-        opaque.update(t[1:-1] for t in references(signatures))
-    if any(t[1:-1] in selected for methods in selected.values() for t in references(methods)):
-        raise ValueError('Listener type also used as an opaque reference')
-    return sorted(selected.items())
-
-
-def eligible(owner, signatures, classes, listeners):
-    for descriptor in references(signatures):
-        target = descriptor[1:-1]
-        if target == owner or target in listeners or target not in classes or classes[target][0] & 0x4000:
-            return False
-    return True
-
-
 def inherited_methods(bases, declared, parents):
     # Require an exact descriptor match for overrides. An unresolved base,
     # covariant return or overloaded method cannot silently drop obligations.
@@ -226,15 +144,9 @@ def inherited_methods(bases, declared, parents):
     return inherited
 
 
-def signatures_for(classes, shared, *, abstract_only, parents=None, java=False):
-    prefix = '(?:javax|org)' if shared else 'android'
-    objects = 'L' + prefix + r'/[^;]+;|Ljava/lang/String;|'
-    if abstract_only:
-        objects += 'Ljava/lang/Object;|Ljava/lang/CharSequence;|'
-    if java:
-        objects += r'Ljava/[^;]+;|'
-    if abstract_only and not shared:
-        objects += r'L(?:javax|org)/[^;]+;|'
+def signatures_for(classes, shared, *, parents):
+    packages = 'javax|org|java' if shared else 'android|javax|org|java'
+    objects = r'L(?:' + packages + r')/[^;]+;|'
     atom = '(?:' + objects + r'[CZIJBSDF])'
     token = r'\[?' + atom
 
@@ -244,15 +156,14 @@ def signatures_for(classes, shared, *, abstract_only, parents=None, java=False):
 
     candidates = {}
     for owner, (flags, bases, methods) in classes.items():
-        if abstract_only:
-            methods = [m for m in methods if m[0] & 0x0400 and not m[0] & run.ACC_BRIDGE]
+        methods = [m for m in methods if m[0] & 0x0400 and not m[0] & run.ACC_BRIDGE]
         if not flags & 0x200 or flags & 0x2000 or not methods:
             continue
         # Iterator<Entity> requires generic substitution. WindowManager's own
         # LayoutParams shadows the ViewGroup parameter in ViewManager.
         if owner in ('android/content/EntityIterator', 'android/view/WindowManager'):
             continue
-        inherited = inherited_methods(bases, methods, parents or {})
+        inherited = inherited_methods(bases, methods, parents)
         if inherited is None:
             continue
         methods = inherited + methods
@@ -277,22 +188,43 @@ def signatures_for(classes, shared, *, abstract_only, parents=None, java=False):
 
 
 def header(interfaces, digest):
+    # Emit named contracts for listeners that also appear as parameters or
+    # return values. The dependency list includes cycles (DOM Node/Document)
+    # and is independent of import order and simple-name collisions.
+    indices = {'L' + owner + ';': i for i, (owner, _) in enumerate(interfaces)}
+    refs = {t for _, methods in interfaces for t in references(methods)}
+    symbols = {t: '$sdk_' + reference_name(t).replace('.', '_') for t in refs & indices.keys()}
+    if len(set(symbols.values())) != len(symbols):
+        raise ValueError('Duplicate Android callback type symbol')
+
+    def member_type(t):
+        if t in symbols:
+            return symbols[t] + '|null'
+        if t.startswith('[') and t[1:] in symbols:
+            return '(' + member_type(t[1:]) + ')[]'
+        return storage(t)
+
     lines = ['/* Generated by tests/coverage/android/callbacks/generate.py.',
              f' * Android SDK SHA-256 {digest} */',
-             'static const struct { const char *name, *members; } android_callbacks[] = {']
+             'static const struct { const char *name, *members, *symbol; unsigned begin, end; } android_callbacks[] = {']
+    edges = []
     for owner, methods in interfaces:
         parts = []
         for name, _, args, result in methods:
-            params = ','.join(f'p{i}:{storage(t)}' for i, t in enumerate(args))
-            parts.append(f'{name}({params}):{storage(result)};')
+            params = ','.join(f'p{i}:{member_type(t)}' for i, t in enumerate(args))
+            parts.append(f'{name}({params}):{member_type(result)};')
         canonical = owner.replace('/', '.').replace('$', '.')
-        lines.append('{' + json.dumps(canonical) + ',' + json.dumps(''.join(parts)) + '},')
+        symbol = symbols.get('L' + owner + ';', '')
+        begin = len(edges)
+        edges.extend(indices[t] for t in references(methods) if t in symbols)
+        fields = [canonical, ''.join(parts), symbol, begin, len(edges)]
+        lines.append('{' + ','.join(map(json.dumps, fields)) + '},')
     for t, method in FUNCTIONS.items():
-        lines.append('{' + json.dumps(reference_name(t)) + ',' + json.dumps(method) + '},')
-    lines.extend(['};', 'static const struct { const char *name, *storage; } android_callback_refs[] = {'])
-    for t in sorted({t for _, methods in interfaces for t in references(methods)}):
-        if t in FUNCTIONS:
-            continue
+        lines.append('{' + json.dumps(reference_name(t)) + ',' + json.dumps(method) + ',"",0,0},')
+    lines.extend(['};', 'static const unsigned android_callback_edges[] = {',
+                  ','.join(map(str, edges)) or '0', '};',
+                  'static const struct { const char *name, *storage; } android_callback_refs[] = {'])
+    for t in sorted(refs - symbols.keys() - FUNCTIONS.keys()):
         lines.append('{' + json.dumps(reference_name(t)) + ',' + json.dumps(storage(t)) + '},')
     lines.append('};')
     return subprocess.check_output(['clang-format', '--assume-filename=' + str(HEADER)],
@@ -324,7 +256,8 @@ def probe(batch, index, prefix):
             if line not in imports:
                 imports.append(line)
         names.append(simple)
-        imports.append(f'import {canonical};')
+        if f'import {canonical};' not in imports:
+            imports.append(f'import {canonical};')
         target = f'listener{len(names)}'
         calls.append(f'{simple} {target} = instance;')
         inherited = any(descriptor is None for _, descriptor, _, _ in methods)
@@ -418,7 +351,7 @@ def action_names(imports):
     return {FUNCTIONS[t].partition('(')[0] for t in imports.values() if t in FUNCTIONS}
 
 
-def member_names(owner, types):
+def member_names(owner, types, nested):
     # Two unrelated default implementations can conflict even when neither
     # is exercised. Reserve all inherited instance names in the app class.
     pending, seen = [owner], set()
@@ -427,6 +360,7 @@ def member_names(owner, types):
         if key in seen or key == 'java/lang/Object':
             continue
         seen.add(key)
+        yield from nested.get(key, ())
         _, bases, members = types[key]
         pending.extend(bases)
         for flags, name, _ in members:
@@ -435,14 +369,23 @@ def member_names(owner, types):
 
 
 def batches(interfaces, prefix='', *, types=None):
+    # Java inherits member types too. A nested Factory, for example,
+    # can hide LayoutInflater.Factory in the generated receiver.
+    nested = {}
+    for key in types or ():
+        enclosing, separator, simple = key.rpartition('$')
+        if separator:
+            nested.setdefault(enclosing, set()).add(simple)
     groups = []
     for owner, methods in interfaces:
         keys = {owner.replace('$', '/').split('/')[-1], *(m[0] for m in methods)}
-        if types is not None:
-            keys.update(member_names(owner, types))
-        refs = {java_type(t): t for t in references(methods)}
-        if len(refs) != len(references(methods)) or keys.intersection(refs.keys() | action_names(refs)):
+        # A self reference uses the import of the interface itself.
+        dependencies = [t for t in references(methods) if t != 'L' + owner + ';']
+        refs = {java_type(t): t for t in dependencies}
+        if len(refs) != len(dependencies) or keys.intersection(refs.keys() | action_names(refs)):
             raise ValueError('Ambiguous imports in ' + owner)
+        if types is not None:
+            keys.update(member_names(owner, types, nested))
         # Inherited member types take precedence over imports inside the class.
         # Keep DialogInterface.OnCancelListener out of unrelated listener probes.
         isolated = 'android/content/DialogInterface'
@@ -494,7 +437,7 @@ if __name__ == '__main__':
     if not (args.shared or args.all):
         shared = []
     if args.probes:
-        probes = batches(interfaces) + batches(shared, 'Shared')
+        probes = batches(interfaces, types=types) + batches(shared, 'Shared', types=types)
         probes += batches(java, 'Java', types=types)
         modules = {}
         if java and args.java_modules:

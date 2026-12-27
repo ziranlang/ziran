@@ -1,10 +1,10 @@
 # Android interface dispatch
 
-The Java frontend supports explicit imports of 480 public Android interfaces
-with 837 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
-49 more interfaces with 168 abstract methods in `javax.*` and `org.*`, including
-DOM, transform, SAX and row set contracts. The same profile enables 119
-`java.*` interfaces with 265 abstract methods. Java callback probes compile
+The Java frontend supports explicit imports of 518 public Android interfaces
+with 1,024 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
+77 more interfaces with 419 abstract methods in `javax.*` and `org.*`, including
+DOM, transform, SAX and row set contracts. The same profile enables 136
+`java.*` interfaces with 377 abstract methods. Java callback probes compile
 against the pinned SDK and patch its classes into their JVM modules. The
 loader verifies each interface against the jar before dispatch. The generator selects declared
 abstract methods in the pinned SDK. A derived listener must implement all
@@ -13,7 +13,7 @@ results as part of the derived contract. Only methods declared by the listener
 receive IDs. The generator skips annotations, overloaded abstract methods and
 unsupported signatures. The Android profile resolves explicit imports of
 `java.*`, `javax.*` and `org.*` parameter and return types used by these
-contracts. A listener cannot also be an opaque parameter. The probes never
+contracts. A listener can be a parameter or result of another listener. The probes never
 invoke or credit default or static methods.
 
 The probes call listeners that take `Runnable` or raw `Consumer` twice, first
@@ -24,8 +24,9 @@ Other Java library references use typed nulls. These checks cover dispatch and
 type identity, without claiming behavior of the referenced library classes.
 
 `Object` and `CharSequence` arguments and results use nonempty strings.
-Framework references use opaque nullable types. The frontend keeps different
-framework types distinct and does not implement their constructors or members.
+Referenced listener types retain their methods even when two interfaces refer
+to each other, as `Node` and `Document` do. Other framework references are
+opaque nullable types with distinct identities.
 Probes use null for those arguments and results and check both elements of array arguments and results.
 Long arguments and results use positive and negative values outside the 32-bit
 range. They remain within the exact integer range of the shared numeric type.

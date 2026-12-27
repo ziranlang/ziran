@@ -1,5 +1,6 @@
 """Regression checks for Android listener signatures and batch selection."""
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -18,12 +19,12 @@ class ContractsTest(unittest.TestCase):
         cls.interfaces, cls.shared, cls.java = generate.interface_sets(cls.types)
 
     def test_complete_distinct_methods(self):
-        batches = generate.batches(self.interfaces)
+        batches = generate.batches(self.interfaces, types=self.types)
         ids = [key for batch in batches for key in batch['ids']]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(ids), sum(desc is not None for _, methods in self.interfaces
                                        for _, desc, _, _ in methods))
-        self.assertEqual((len(self.interfaces), len(ids)), (480, 837))
+        self.assertEqual((len(self.interfaces), len(ids)), (518, 1024))
         self.assertIn('android/sax/StartElementListener#start(Lorg/xml/sax/Attributes;)V', ids)
         self.assertIn('android/opengl/GLSurfaceView$Renderer#onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V', ids)
         self.assertIn('android/text/TextWatcher#beforeTextChanged(Ljava/lang/CharSequence;III)V', ids)
@@ -47,15 +48,22 @@ class ContractsTest(unittest.TestCase):
             imports = [line for line in batch['source'].splitlines() if line.startswith('import ')]
             self.assertEqual(len(imports), len({line.split('.')[-1] for line in imports}))
 
+    def test_inherited_factory_does_not_hide_listener_import(self):
+        contracts = dict(self.interfaces)
+        owners = ('android/text/Spannable', 'android/view/LayoutInflater$Factory')
+        batches = generate.batches([(key, contracts[key]) for key in owners], types=self.types)
+        self.assertEqual(len(batches), 2)
+        self.assertIn('import android.view.LayoutInflater.Factory;', batches[1]['source'])
+
     def test_shared_contracts(self):
         shared = self.shared
-        batches = generate.batches(shared, 'Shared')
+        batches = generate.batches(shared, 'Shared', types=self.types)
         ids = [key for batch in batches for key in batch['ids']]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(ids), sum(desc is not None for _, methods in shared
                                        for _, desc, _, _ in methods))
         self.assertTrue(all(key.startswith(('javax/', 'org/')) for key in ids))
-        self.assertEqual((len(shared), len(ids)), (49, 168))
+        self.assertEqual((len(shared), len(ids)), (77, 419))
         self.assertIn('org/xml/sax/ext/Locator2#getEncoding()Ljava/lang/String;', ids)
         self.assertFalse(any(key.startswith('org/xml/sax/ext/Locator2#getLineNumber') for key in ids))
         self.assertIn('javax/xml/xpath/XPathVariableResolver#resolveVariable('
@@ -81,23 +89,37 @@ class ContractsTest(unittest.TestCase):
     def test_framework_and_shared_listener_types_stay_distinct(self):
         shared = self.shared
         contracts = self.interfaces + shared
-        opaque = {t[1:-1] for _, methods in contracts for t in generate.references(methods)}
-        self.assertTrue(opaque.isdisjoint(owner for owner, _ in contracts))
-        self.assertIn('org/xml/sax/Attributes', opaque)
+        references = {t[1:-1] for _, methods in contracts for t in generate.references(methods)}
+        self.assertIn('org/xml/sax/Attributes', references - dict(contracts).keys())
+        for peer in ('org/w3c/dom/Node', 'org/w3c/dom/Document', 'android/content/DialogInterface'):
+            self.assertIn(peer, references & dict(contracts).keys())
+        header = generate.HEADER.read_text()
+        listeners, opaque = header.split('android_callback_refs[]')
+        self.assertIn('"org.w3c.dom.Node"', listeners)
+        self.assertNotIn('"org.w3c.dom.Node"', opaque)
+        self.assertIn('"org.xml.sax.Attributes"', opaque)
+        contracts += self.java
+        owners = {'L' + owner + ';' for owner, _ in contracts}
+        refs = {t for _, methods in contracts for t in generate.references(methods)}
+        expected = refs - owners - generate.FUNCTIONS.keys()
+        names = re.findall(r'\{\s*"([\w.]+)"\s*,', opaque)
+        self.assertCountEqual(names, [generate.reference_name(t) for t in expected])
         self.assertIn('javax/microedition/khronos/egl/EGL10', dict(shared))
 
     def test_java_dispatch_counts_only_declared_methods(self):
         batches = generate.batches(self.java, 'Java', types=self.types)
         keys = [key for batch in batches for key in batch['ids']]
-        self.assertEqual((len(self.java), len(keys), len(set(keys))), (119, 265, 265))
+        self.assertEqual((len(self.java), len(keys), len(set(keys))), (136, 377, 377))
         self.assertIn('java/io/Closeable#close()V', keys)
         self.assertIn('java/sql/ResultSetMetaData#getColumnCount()I', keys)
         self.assertNotIn('java/sql/ResultSetMetaData#isWrapperFor(Ljava/lang/Class;)Z', keys)
         self.assertTrue(any('.isWrapperFor(' in batch['source'] for batch in batches))
         contracts = self.interfaces + self.shared + self.java
         listeners = {owner for owner, _ in contracts}
-        opaque = {t[1:-1] for _, methods in contracts for t in generate.references(methods)}
-        self.assertTrue(listeners.isdisjoint(opaque))
+        references = {t[1:-1] for _, methods in contracts for t in generate.references(methods)}
+        self.assertIn('java/lang/reflect/TypeVariable', listeners & references)
+        self.assertIn('java/lang/reflect/TypeVariable#getBounds()[Ljava/lang/reflect/Type;', keys)
+        self.assertEqual(len(listeners), len(contracts))
         self.assertTrue(listeners.isdisjoint(generate.EXTRA))
         self.assertFalse(any(key.startswith('java/util/function/') for key in keys))
         for batch in batches:
@@ -144,6 +166,57 @@ public class Click implements Templates {
     }
 }
 """, 'Properties', 'List')
+
+    def test_mutually_referential_listeners(self):
+        self.check_identity("removeOnRoutingChangedListener", """import android.media.AudioRouting;
+import android.media.AudioRouting.OnRoutingChangedListener;
+import android.media.AudioDeviceInfo;
+import android.os.Handler;
+import android.view.View;
+public class Click implements AudioRouting, OnRoutingChangedListener {
+    int hits;
+    public AudioDeviceInfo getPreferredDevice() { return null; }
+    public AudioDeviceInfo getRoutedDevice() { return null; }
+    public boolean setPreferredDevice(AudioDeviceInfo device) { return false; }
+    public void addOnRoutingChangedListener(OnRoutingChangedListener listener, Handler handler) {
+        if (listener != null) listener.onRoutingChanged(this);
+    }
+    public void onRoutingChanged(AudioRouting router) {
+        if (router != null) router.removeOnRoutingChangedListener(this);
+    }
+    public void removeOnRoutingChangedListener(%s listener) {
+        if (listener != null) hits = hits + 1;
+    }
+    public static void main(String[] args) {
+        Click instance = new Click();
+        AudioRouting router = instance;
+        router.addOnRoutingChangedListener(null, null);
+        instance.onRoutingChanged(null);
+        router.addOnRoutingChangedListener(instance, null);
+        System.out.println(instance.hits == 1);
+    }
+}
+""", 'OnRoutingChangedListener', 'View')
+
+    def test_listener_argument_identity(self):
+        self.check_identity("onClick", """import android.content.DialogInterface.OnClickListener;
+import android.content.DialogInterface;
+import android.view.View;
+public class Click implements OnClickListener, DialogInterface {
+    int total;
+    public void cancel() { total = total + 1; }
+    public void dismiss() { total = total + 2; }
+    public void onClick(%s dialog, int which) {
+        if (dialog != null && which == 7) dialog.cancel();
+    }
+    public static void main(String[] args) {
+        Click instance = new Click();
+        OnClickListener listener = instance;
+        listener.onClick(instance, 7);
+        System.out.println(instance.total == 1);
+    }
+}
+""", 'DialogInterface', 'View')
 
     def test_inherited_parameter_identity(self):
         self.check_identity("onSensorChanged", """import android.hardware.Sensor;
@@ -216,6 +289,10 @@ public class Click implements OnClickListener {
                                                      'ZIRAN_JAVA_ENUM_SDK': 'android-37.0'})
                         if parameter == correct:
                             self.assertEqual(result.returncode, 0, result.stderr)
+                            if command[0] != 'javac':
+                                actual = subprocess.check_output([root / 'build/ziran-run', source.with_suffix('.zx')],
+                                                                 cwd=root, text=True)
+                                self.assertEqual(actual, 'true\n')
                         else:
                             self.assertNotEqual(result.returncode, 0)
                             self.assertIn(method, result.stderr)

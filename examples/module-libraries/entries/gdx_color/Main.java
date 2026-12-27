@@ -23,6 +23,7 @@ public class Main {
         if (!(Values.equal(decoded.toString(), "12345678"))) {
             throw new RuntimeException("decoded.toString()");
         };
-        System.out.println("PASS gdx/color -> modules/gdx/color.c");
+        System.out.println(("PASS gdx/color -> modules/gdx/"
+            + "color.c"));
     }
 }

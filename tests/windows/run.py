@@ -35,8 +35,11 @@ def main():
                         help='Windows-native Clang for LLVM IR compilation')
     parser.add_argument('--build-dir', type=Path, default=ROOT / 'build',
                         help='directory holding the Windows ziran-compile.exe and ziran-run.exe')
-    parser.add_argument('--contracts', action='store_true',
+    subset = parser.add_mutually_exclusive_group()
+    subset.add_argument('--contracts', action='store_true',
                         help='only build and run the platform contract test binaries')
+    subset.add_argument('--app', action='store_true',
+                        help='only check Windows app builds, renderer selection and packaging')
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     wine = os.name != 'nt'
@@ -147,6 +150,9 @@ def main():
                     assert output.endswith('PASSED\n') and 'FAILURES' not in output, output
                 print('Windows platform contract tests passed')
 
+            if args.app:
+                run_app_tests(ROOT, args.build_dir, work, path, capture, wine, args.cc, args.clang)
+                return
             if args.contracts:
                 run_contract_tests()
                 return

@@ -147,6 +147,23 @@ def run_app_tests(root, build_dir, work, path, capture, wine, cc, clang):
     log = (project / 'build/hello-errors.log').read_text(encoding='utf-8')
     assert 'No clicks é' in log and '\tmain:5: in <init>' in log, log
 
+    # Change only the renderer in the same project. Reusing the compilation cache
+    # must not carry ANGLE into a CPU build or drop the unrelated SQLite import.
+    cpu = project / 'build'
+    cpu.rename(project / 'gpu')
+    manifest.write_text(plain + '[app]\nrenderer = "cpu"\n', encoding='utf-8')
+    code, output = build(path(root / 'zx2exe.cmd'), '.')
+    assert code == 0, output
+    assert files(cpu) == {'hello.exe', 'sqlite3.dll', 'licenses/sqlite3.txt'}, files(cpu)
+    assert subsystem(cpu / 'hello.exe') == WINDOW
+    capture('cmd', '/c', 'start', '/wait', '', 'hello.exe', cwd=cpu, extra=user)
+    assert 'No clicks é' in (cpu / 'hello-errors.log').read_text(encoding='utf-8')
+
+    manifest.write_text(plain + '[app]\nrenderer = "typo"\n', encoding='utf-8')
+    code, output = build(path(root / 'zx2exe.cmd'), '.')
+    assert code != 0 and 'renderer' in output and f'ziran.toml:{line}' in output, output
+    manifest.write_text(plain, encoding='utf-8')
+
     # A console program needs no DLL at all. It builds with the short setup: only the
     # SDK on PATH, and GCC and Clang where toolchain.py puts them. An output without
     # an extension becomes a .exe.

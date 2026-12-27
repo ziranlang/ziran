@@ -84,6 +84,24 @@ def verify_text_styles(output):
             raise ValueError(f'Text {index + 1} incorrect default mask: {instructions[-1]}')
 
 
+def verify_plot(output):
+    code = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.PlotKt'], text=True, timeout=30)
+    # Width and height inline to the high and low halves of each packed Size.
+    point = ('DrawScope."getSize-', 'bipush 32', 'fmul', 'DrawScope."getSize-', 'land', 'fmul')
+    operations = iter(' '.join(line.split()) for line in code.splitlines())
+    for operation in ('void plot(androidx.compose.runtime.Composer, int)',
+                      'SizeKt.fillMaxWidth', 'bipush 90', 'SizeKt."height-', 'CanvasKt.Canvas:',
+                      *point, 'Offset."constructor-impl"', 'float 0.5f', 'Color."copy-',
+                      *point, 'Offset."constructor-impl"', 'double 1.5d', 'DrawScope."toPx-',
+                      'StrokeCap$Companion."getRound-', 'DrawScope."drawLine-',
+                      'DrawScope."toPx-', 'DrawScope."drawCircle-',
+                      *point, 'Offset."constructor-impl"', *point, 'Size."constructor-impl"',
+                      'DrawScope."toPx-', 'Stroke."<init>"', 'DrawScope."drawRect-'):
+        if not any(operation in line for line in operations):
+            raise ValueError(f'missing or out-of-order plot operation {operation}')
+
+
 def verify(paths, output):
     compiler = [
         'java', '-XX:ActiveProcessorCount=1', '-Xmx512m', '-cp', paths['compiler'],
@@ -92,7 +110,7 @@ def verify(paths, output):
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'],
         '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
         HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt', HERE / 'Box.kt', HERE / 'Flow.kt', HERE / 'Buttons.kt', HERE / 'Field.kt', HERE / 'Surfaces.kt', HERE / 'Effects.kt',
-        HERE / 'TextStyles.kt', HERE / 'Destinations.kt', HERE / 'Dimensions.kt', HERE / 'Settings.kt',
+        HERE / 'TextStyles.kt', HERE / 'Destinations.kt', HERE / 'Dimensions.kt', HERE / 'Settings.kt', HERE / 'Plot.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -154,6 +172,7 @@ def verify(paths, output):
     for operation in ('LaunchedEffect:', 'produceState:'):
         if operation not in effects:
             raise ValueError(f'missing Compose effect {operation}')
+    verify_plot(output)
     verify_text_styles(output)
     verify_saved(output)
     verify_columns(output)
@@ -168,7 +187,7 @@ def verify(paths, output):
     if result.stderr.count("error:") != 6 or errors != [('6', 'COMPOSABLE_EXPECTED'), ('6', 'COMPOSABLE_INVOCATION'),
                   ('9', 'COMPOSABLE_INVOCATION'), ('12', 'COMPOSABLE_INVOCATION')]:
         raise ValueError(result.stderr)
-    print('Kotlin Compose reference passed: state, saved fields, columns, boxes, dimensions, navigation, settings, wrapping rows, styled text, buttons, password fields, movable groups, content, scaffold, dialog, lazy items and five invalid call sites')
+    print('Kotlin Compose reference passed: state, saved fields, columns, boxes, canvas plot, dimensions, navigation, settings, wrapping rows, styled text, buttons, password fields, movable groups, content, scaffold, dialog, lazy items and five invalid call sites')
 
 
 if __name__ == '__main__':

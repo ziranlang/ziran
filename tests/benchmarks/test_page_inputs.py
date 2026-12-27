@@ -23,7 +23,7 @@ class InputChecks(unittest.TestCase):
 
     def test_resolve_app_links(self):
         with TemporaryDirectory() as directory:
-            root = Path(directory) / 'ziran'
+            root = Path(directory) / 'ziran/ziran'
             app = Path(directory) / 'waozi/diary'
             app.mkdir(parents=True)
             (root / 'modules/ui').mkdir(parents=True)
@@ -31,11 +31,11 @@ class InputChecks(unittest.TestCase):
             links = app / 'ziran.local.toml'
             links.write_text('[links]\n"waozi/entity" = "../entity"\n'
                              f'"ziran/ui" = "{root.as_posix()}/modules/ui"\n')
-            self.assertEqual(list(linked_inputs('../waozi/diary', root)),
-                             ['../waozi/entity', 'modules/ui'])
+            self.assertEqual(list(linked_inputs('../../waozi/diary', root)),
+                             ['../../waozi/entity', 'modules/ui'])
             links.write_text('[links]\n"ziran/ui" = "../entity"\n')
             with self.assertRaisesRegex(ValueError, 'outside the canonical checkout'):
-                list(linked_inputs('../waozi/diary', root))
+                list(linked_inputs('../../waozi/diary', root))
 
     def test_only_input_bytes_matter_on_same_host(self):
         after = dict(self.before, revisions={'root': 'another commit'}, load=[1, 2, 3])

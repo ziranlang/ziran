@@ -40,8 +40,8 @@
     {
       "id": "diary",
       "title": "Diary",
-      "cwd": "../waozi/diary",
-      "source": "../waozi/diary/app.tsx",
+      "cwd": "../../waozi/diary",
+      "source": "../../waozi/diary/app.tsx",
       "window": {
         "w": 760,
         "h": 780
@@ -52,8 +52,8 @@
     {
       "id": "practice",
       "title": "Practice",
-      "cwd": "../waozi/practice",
-      "source": "../waozi/practice/app.tsx",
+      "cwd": "../../waozi/practice",
+      "source": "../../waozi/practice/app.tsx",
       "window": {
         "w": 720,
         "h": 760
@@ -64,8 +64,8 @@
     {
       "id": "breeze",
       "title": "Inner Breeze",
-      "cwd": "../waozi/breeze",
-      "source": "../waozi/breeze/app.tsx",
+      "cwd": "../../waozi/breeze",
+      "source": "../../waozi/breeze/app.tsx",
       "window": {
         "w": 1120,
         "h": 800

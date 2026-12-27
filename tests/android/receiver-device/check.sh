@@ -50,5 +50,6 @@ grep -Fqx 'INSTRUMENTATION_CODE: -1' result
 pid=$(sed -n 's/^INSTRUMENTATION_RESULT: receiverPid=\([0-9]*\)$/\1/p' result)
 [[ $pid =~ ^[1-9][0-9]*$ ]]
 "${moto[@]}" logcat -d --pid="$pid" -v raw Ziran:I '*:S' | grep -F "$marker " > events
-printf '%s\n' "$marker cold FIRE" "$marker warm CHECK" "$marker frame 2" "$marker frame 1" "$marker frame 0" "$marker warm Hue" | diff -u - events
-echo 'PASS scheduled cold Android alarm, three service frames and warm component dispatch'
+printf '%s\n' "$marker cold FIRE" "$marker warm CHECK" "$marker frame 2" "$marker frame 1" "$marker frame 0" "$marker warm Hue" \
+    "$marker overlapping receivers" "$marker frame 1" "$marker frame 0" "$marker recovered" | diff -u - events
+echo 'PASS scheduled cold Android alarm, warm dispatch, overlap and deadline recovery'

@@ -135,3 +135,38 @@ Four alternating pairs on the Moto compared the ZX grid with React Native 0.88.1
 | Checkerboard | 56.077807 | 43.449923 | — | 107.247730 | 114.193078 | — |
 | Stripes | 55.450115 | 45.603539 | — | 109.933962 | 113.054154 | — |
 | Entire grid | 56.735231 | 43.917731 | — | 127.948307 | 134.870269 | — |
+
+## Web LÖVE
+
+Chromium changed from 156.0.8078.114 to 156.0.8078.159. Both runs used the same LÖVE.js revision, WebGL 1 for stock and WebGL 2 for ZX. The numeric loop reports time per call in a 64-call batch. Its earlier 0.003125 ms median makes the percentage particularly sensitive to the denominator. The scrolling scene improved on both engines and was the only current ZX win. The raw engine string in the ZX report is a compatibility value. This run supplies no per-body counters.
+
+[Earlier report](../../../../site/assets/love-benchmarks-web.json) measured 2026-12-16. [Raw samples](love-web.json) measured 2026-12-27T00:15:35+00:00. [Input checks](love-web-inputs.json) cover 2,475 files. All 960 samples passed validation. ZX was faster than the current reference in 1 of 24 workloads.
+
+Across 24 comparable rows, ZX improved on 6 and slowed on 18. Median row time changed by +409.2% on ZX and -46.6% on the reference.
+
+| Workload | Earlier ZX | Current ZX | Change | Earlier reference | Current reference | Change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Numeric loop | 0.003125 | 30.228398 | +967,208.7% | 1.779844 | 0.902383 | -49.3% |
+| Entity updates | 0.137500 | 29.892500 | +21,640.0% | 2.182500 | 1.172500 | -46.3% |
+| Draw order | 2.335000 | 3.492500 | +49.6% | 1.067500 | 0.720000 | -32.6% |
+| Dialogue assembly | 0.082500 | 3.587500 | +4,248.5% | 0.330000 | 0.170000 | -48.5% |
+| Camera transform | 0.185000 | 35.912500 | +19,312.2% | 0.720000 | 0.442500 | -38.5% |
+| Path sampling | 0.227500 | 29.220000 | +12,744.0% | 0.880000 | 0.490000 | -44.3% |
+| Rigid bodies | 1.420000 | 1.070000 | -24.6% | 0.992500 | 0.792500 | -20.2% |
+| Contact detection | 0.557500 | 0.525000 | -5.8% | 0.342500 | 0.205000 | -40.1% |
+| Event dispatch | 0.702500 | 10.437500 | +1,385.8% | 1.210000 | 0.640000 | -47.1% |
+| SHA-256 | 4.897500 | 5.142500 | +5.0% | 5.160000 | 2.770000 | -46.3% |
+| Base64 | 1.222500 | 3.452500 | +182.4% | 5.922500 | 2.750000 | -53.6% |
+| zlib compression | 0.970000 | 1.827500 | +88.4% | 2.757500 | 1.602500 | -41.9% |
+| lz4 compression | 0.170000 | 1.415000 | +732.4% | 0.445000 | 0.252500 | -43.3% |
+| Packet encoding | 0.230000 | 11.185000 | +4,763.0% | 0.777500 | 0.412500 | -46.9% |
+| Save and reload | 1.197500 | 1.825000 | +52.4% | 1.517500 | 0.805000 | -47.0% |
+| PCM samples | 0.035000 | 48.000000 | +137,042.9% | 1.605000 | 0.910000 | -43.3% |
+| Pixel shading | 0.535000 | 65.260000 | +12,098.1% | 2.387500 | 1.307500 | -45.2% |
+| Image copying | 0.332500 | 0.830000 | +149.6% | 0.935000 | 0.445000 | -52.4% |
+| PNG round trip | 0.152500 | 1.122500 | +636.1% | 0.720000 | 0.345000 | -52.1% |
+| Pixel callbacks | 0.115000 | 97.795000 | +84,939.1% | 1.447500 | 0.815000 | -43.7% |
+| Tiled geometry | 4.757500 | 3.382500 | -28.9% | 7.352500 | 1.950000 | -73.5% |
+| Sprite draws | 4.797500 | 3.647500 | -24.0% | 6.780000 | 2.245000 | -66.9% |
+| Sprite batch | 5.867500 | 4.532500 | -22.8% | 10.162500 | 2.170000 | -78.6% |
+| Scrolling scene | 46.402500 | 14.095000 | -69.6% | 52.900000 | 17.825000 | -66.3% |

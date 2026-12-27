@@ -31,7 +31,7 @@ function rank(value: any): number {
   return Array.isArray(value) ? 5 : 6;
 }
 
-function compare(a: any, b: any): number {
+export function compare(a: any, b: any): number {
   if (a === b) {
     return 0;
   }

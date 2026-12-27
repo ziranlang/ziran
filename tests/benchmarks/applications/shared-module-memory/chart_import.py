@@ -39,12 +39,14 @@ def check_chart(path):
         document = ET.fromstring(archive.read('content.xml'))
         sheet = document.find(f'.//{table}table[@{table}name="First"]')
         obj, = sheet.findall('.//{*}object')
-        target = obj.attrib['{http://www.w3.org/1999/xlink}href'].rstrip('/')
+        target = obj.attrib['{http://www.w3.org/1999/xlink}href'].removeprefix('./').rstrip('/')
         graph = ET.fromstring(archive.read(target + '/content.xml'))
         plot, = graph.findall(f'.//{chart}chart')
         series, = plot.findall(f'.//{chart}series')
+        # ODF permits either spelling for a simple sheet identifier.
+        addresses = ("$'First'.$A$2:.$A$5", "$First.$A$2:.$A$5")
         if (plot.get(chart+'class') != 'chart:bar' or
-                series.get(chart+'values-cell-range-address') != "$'First'.$A$2:.$A$5"):
+                series.get(chart+'values-cell-range-address') not in addresses):
             raise ValueError('wrong ODS chart type or data')
 
 

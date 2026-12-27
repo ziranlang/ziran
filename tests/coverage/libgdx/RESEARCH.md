@@ -881,3 +881,14 @@ class, including equal priorities, node identity, replacement in either
 direction, index maintenance after removal, hashing and float text. The Java
 client imports `BinaryHeap.Node` in a separate helper to avoid a collision
 with model and sorted-list nodes in the aggregate program.
+
+The 3D particle cases follow the 1.14.2 `graphics.g3d.particles.values`
+classes, including `MeshSpawnShapeValue.Triangle` (Apache-2.0). Both particle
+families use `particle_values.h` for ranges, interpolation and copies. The 3D
+classes have public active and timeline fields, distinct gradient scratch
+storage and an output-offset overload. Shape sampling reuses the portable
+vector helpers and the existing MathUtils generator and trigonometric lookup.
+Tests compare seeded positions, stream advancement, zero dimensions, active
+offsets, copies and relative ranges. Mesh extraction, rendering and JSON
+serialization need separate tests. The Java probe class uses its own imports
+to distinguish these types from the 2D emitter's nested classes.

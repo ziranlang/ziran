@@ -5,6 +5,21 @@ import * as m from "ziran/gdx/contracts";
 const add = (a, b) => a + b;
 
 export function main() {
+  const spawn = m.PointSpawnShapeValue();
+  spawn.setDimensions(3, 4, 5);
+  spawn.xOffsetValue.setLow(2);
+  spawn.xOffsetValue.setActive(true);
+  spawn.start();
+  const position = spawn.spawn({ x: 0, y: 0, z: 0 }, 1);
+  if (!(position.x == 5)) {
+    throw new Error("position.x");
+  }
+  if (!(position.y == 4)) {
+    throw new Error("position.y");
+  }
+  if (!(position.z == 5)) {
+    throw new Error("position.z");
+  }
   if (!(m.Keys.valueOf("A") == 29)) {
     throw new Error('m.Keys.valueOf("A")');
   }

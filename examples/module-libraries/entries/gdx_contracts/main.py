@@ -4,6 +4,15 @@ from binding import _record
 def add(a, b):
     return a + b
 
+spawn = m.PointSpawnShapeValue()
+spawn.setDimensions(3, 4, 5)
+spawn.xOffsetValue.setLow(2)
+spawn.xOffsetValue.setActive(True)
+spawn.start()
+position = spawn.spawn(_record("x", 0, "y", 0, "z", 0), 1)
+assert position.x == 5, "position.x"
+assert position.y == 4, "position.y"
+assert position.z == 5, "position.z"
 assert m.Keys.valueOf("A") == 29, "m.Keys.valueOf(\"A\")"
 assert m.Keys.toString(29) == "A", "m.Keys.toString(29)"
 assert m.Touchable.enabled.name() == "enabled", "m.Touchable.enabled.name()"

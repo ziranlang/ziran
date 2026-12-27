@@ -73,6 +73,7 @@ import processor_cases
 import encoding_cases
 import writer_cases
 import control_cases
+import spawn_cases
 import profile_cases
 import panel_cases
 import selection_cases
@@ -268,7 +269,7 @@ def probe_blocks():
         (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
-         vertex_cases, intersect_cases),
+         vertex_cases, intersect_cases, spawn_cases),
     )
 
 
@@ -578,6 +579,8 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name, _ in writer_cases.IMPORTS if name.split('.')[-1] in ['JsonWriter', 'JsonString'])
     imports += ''.join(f'import {name};\n' for name, _ in control_cases.IMPORTS if name.split('.')[-1] in ['Stack', 'ProgressBar'])
     imports += ''.join(f'import {name};\n' for name, _ in profile_cases.IMPORTS if name not in {profile_cases.G+f'GL{n}' for n in profile_cases.LEVELS})
+    spawn_java, spawn_ts = spawn_cases.imports(directory)
+    imports += spawn_java
     imports += profile_cases.java_import(Path(directory))
     imports += selection_cases.java_import(Path(directory))
     imports += heap_cases.java_import(Path(directory))
@@ -657,6 +660,7 @@ def client_sources(directory, probes):
                       + f'import {{ BinaryHeap, Node as HeapNode }} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{ VertexAttributes }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Intersector }} from "{ROOT}/modules/gdx/geometry.c";\n'
+                      + spawn_ts
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client

@@ -31,6 +31,35 @@ check(interp, interp)
         self.assertEqual(observe(source, 'calls.py', 'widget'), [
             'stdlib.tkinter.Tk.getboolean', 'stdlib.tkinter.Tk.getdouble'])
 
+    def test_blake2_requires_a_real_hashlib_constructor(self):
+        source = '''
+import hashlib
+import _blake2
+from hashlib import blake2s as small
+
+public = hashlib.blake2b(digest_size=32)
+second = small()
+private = _blake2.blake2b()
+public.update(b'data')
+second.digest()
+private.copy()
+values = public.name, second.block_size, private.digest_size
+class Shadow:
+    blake2s = _blake2.blake2s
+hashlib = Shadow()
+other = hashlib.blake2s()
+other.hexdigest()
+value = other.name
+'''
+        self.assertEqual(observe(source, 'blake.py', '@stdlib'), [
+            'stdlib._blake2.blake2b', 'stdlib._blake2.blake2b.copy',
+            'stdlib._blake2.blake2s.hexdigest', 'stdlib.hashlib.blake2b',
+            'stdlib.hashlib.blake2b.update', 'stdlib.hashlib.blake2s',
+            'stdlib.hashlib.blake2s.digest'])
+        self.assertEqual(observe(source, 'blake.py', '@reads'), [
+            'stdlib._blake2.blake2b.digest_size', 'stdlib._blake2.blake2s.name',
+            'stdlib.hashlib.blake2b.name', 'stdlib.hashlib.blake2s.block_size'])
+
     def test_public_constructor_aliases(self):
         source = '''
 import tkinter as tk

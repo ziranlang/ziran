@@ -215,6 +215,10 @@ def observe(source, filename, receiver):
             from pyexpat import ParserCreate, XMLParserType
             for module in ('pyexpat', 'xml.parsers.expat'):
                 factories[f'stdlib.{module}.ParserCreate'] = (ParserCreate, XMLParserType, module, 'XMLParserType')
+        if names.intersection(('blake2b', 'blake2s')):
+            from _blake2 import blake2b, blake2s
+            for cls in (blake2b, blake2s):
+                factories[f'stdlib.hashlib.{cls.__name__}'] = (cls, cls, 'hashlib', cls.__name__)
         if 'SystemRandom' in names:
             from random import SystemRandom
             factories['stdlib.secrets.SystemRandom'] = (SystemRandom, SystemRandom, 'secrets', 'SystemRandom')

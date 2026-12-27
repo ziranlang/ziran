@@ -355,6 +355,8 @@ PROBES = {
     'filenames': 'Check name-only temporary paths and IPC keys from file metadata',
     'priorities': 'Check scheduler priority limits for each policy',
     'entropy': 'Check random buffer bounds, uniform draws and resolver IDs',
+    'randomdraws': 'Check bounded draws, entropy buffers and resolver IDs',
+    'randomflags': 'Check getrandom lengths and flags on each kernel',
     'questions': 'Check offline DNS packet construction and question matching',
     'loc': 'Check offline DNS location encoding and bounded text output',
     'pathlimits': 'Check path and descriptor configuration and terminal name errors',

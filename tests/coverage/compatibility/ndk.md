@@ -686,9 +686,13 @@ statistical quality or the security of a random source.
 
 `python3 tests/coverage/compatibility/ndk_entropy_epochs.py` checks 60,001
 resolver IDs per backend across two group boundaries without awarding credit.
-Run `npm run coverage:android-ndk -- --entropy` for the shared checks and
-`python3 tests/benchmarks/coverage/android_ndk.py --entropy --report site/assets/android-ndk-entropy.json`
-for timing. Coordinate Moto use before adding `--moto`.
+Run `npm run coverage:android-ndk -- --entropy` for all 46 checks. For timing,
+use `python3 tests/benchmarks/coverage/android_ndk.py --randomdraws --report site/assets/android-ndk-randomdraws.json`
+and `python3 tests/benchmarks/coverage/android_ndk.py --randomflags --report site/assets/android-ndk-randomflags.json`.
+The first program covers 29 checks of five exports. The second keeps all 17
+`getrandom` checks together because the Moto kernel handles some flags
+differently. Neither program changes any inputs or assertions. Coordinate
+Moto use before adding `--moto`.
 
 ## Offline DNS questions
 

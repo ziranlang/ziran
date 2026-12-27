@@ -7,6 +7,7 @@ SUITES = (ndk_entropy_cases,)
 INPUTS = (*SUITES, ndk_io)
 MODULE_INPUTS = ('zx-runtime/src/zx/value.c', 'zx-runner/src/platform/posix/host.c')
 LIBRARIES = {}
+KERNEL_REQUESTS = frozenset({'getrandom'})
 
 
 def groups():

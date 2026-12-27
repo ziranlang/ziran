@@ -61,6 +61,7 @@ class NdkProbes(unittest.TestCase):
 
     def test_kernel_partitions_preserve_every_call_and_postcondition(self):
         for group, common, specific, count in [('readiness', 'waitops', 'pwait2', 2),
+                                               ('entropy', 'randomdraws', 'randomflags', 1),
                                                ('storage', 'storeops', 'storekernel', 12)]:
             original, first, second = [behavior.extra_program(**{name: True})
                                        for name in (group, common, specific)]
@@ -141,6 +142,9 @@ class NdkProbes(unittest.TestCase):
 
     def test_entropy_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('entropy', 6, 46)
+        flags = behavior.extra_program(randomflags=True).groups()
+        self.assertEqual(list(flags), ['getrandom'])
+        self.assertEqual(len(flags['getrandom']), 17)
 
     def test_question_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('questions', 3, 58)
@@ -174,7 +178,8 @@ class NdkProbes(unittest.TestCase):
         groups = probe.groups()
         self.assertEqual((len(groups), sum(map(len, groups.values()))), (symbols, assertions))
         self.assertTrue(groups.keys().isdisjoint(name for name, _, _ in behavior.cases()))
-        children = {'waitops', 'pwait2'} if key == 'readiness' else set()
+        children = {'readiness': {'waitops', 'pwait2'},
+                    'entropy': {'randomdraws', 'randomflags'}}.get(key, set())
         for name in behavior.PROBES.keys() - {key} - children:
             self.assertTrue(groups.keys().isdisjoint(behavior.extra_program(**{name: True}).groups()), name)
         output = ''.join(name + ' 1' * len(cases) + '\n' for name, cases in groups.items())

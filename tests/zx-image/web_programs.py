@@ -171,9 +171,12 @@ def byte_string_sources():
     found.pop("modules/love", None)
     # value.c: the constructor, joined and cut byte strings (which need one to
     # start from) and BYTES_OF. typed.h: ZX_MEMORY_BYTES. clib.c: the host
-    # functions behind Lua's io, os and package. native.h: text for LOVE.
+    # functions behind Lua's io, os and package. native.h: text for LOVE. dense.h:
+    # texts of Lua, which has the C executor. time: names of zones and errors, and
+    # zone files. The bridge gives a page those as ordinary texts.
     known = {"zx-runtime/src/zx/value.c": 5, "zx-runtime/src/zx/typed.h": 1,
-             "modules/host/clib.c": 1, "modules/lua/native.h": 1}
+             "modules/host/clib.c": 1, "modules/lua/native.h": 1, "modules/lua/dense.h": 1,
+             "modules/time/clock-host.c": 1, "modules/time/zone-file.h": 1}
     return "" if found == known else f"byte strings are created in {found}, expected {known}"
 
 
@@ -443,7 +446,7 @@ map.forEach((value, key) => show(key + value));
 show([...set].join() + set.has(2) + map.delete("a") + map.size);
 show([...set.union(new Set([3]))].join());
 """, "a1\nb2\nc2\n1,2truetrue2\n1,2,3\n"),
-    "generator": ("""function* steps(): Generator<number, string, number> {
+    "generator": ("""function* steps(): Generator<number, string, any> {
   const got = yield 1;
   yield got * 2;
   return "done";

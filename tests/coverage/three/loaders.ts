@@ -167,7 +167,247 @@ export function loaders() {
     children[0].name,
     children[0].parent === scene
   ];
+  result["LoaderUtils.extractUrlBase"] = [
+    THREE.LoaderUtils.extractUrlBase("plain"),
+    THREE.LoaderUtils.extractUrlBase("folder/a/scene")
+  ];
+  result["LoaderUtils.resolveURL"] = [
+    THREE.LoaderUtils.resolveURL("/maps/soil", "HTTPS://ziran-lang.org/scenes/"),
+    THREE.LoaderUtils.resolveURL("data:text/plain,value", "local/"),
+    THREE.LoaderUtils.resolveURL("data:draft", "local/"),
+    THREE.LoaderUtils.resolveURL("//ziran-lang.org/map", "local/"),
+    THREE.LoaderUtils.resolveURL("blob:local", "local/")
+  ];
+  const trace: string[] = [];
+  manager.onStart = (url: string, done: number, total: number) => {
+    trace.push("start/" + url + "/" + done + "/" + total);
+  };
+  manager.onProgress = (url: string, done: number, total: number) => {
+    trace.push("progress/" + url + "/" + done + "/" + total);
+    if (url === "root") {
+      manager.itemStart("child");
+    }
+  };
+  manager.onLoad = () => {
+    trace.push("complete");
+  };
+  manager.itemStart("root");
+  result["LoadingManager.instance.itemStart"] = trace.slice();
+  manager.itemEnd("root");
+  result["LoadingManager.instance.itemEnd"] = trace.slice();
+  manager.itemError("child");
+  result["LoadingManager.instance.itemError"] = error;
+  manager.itemEnd("child");
+  result["LoadingManager.instance.onStart"] = [started, trace[0]];
+  result["LoadingManager.instance.onProgress"] = [loaded, trace[1], trace[2]];
+  result["LoadingManager.instance.onError"] = error;
+  result["LoadingManager.instance.onLoad"] = [ended, trace];
+  result["LoadingManager.instance.setURLModifier"] =
+    manager.setURLModifier((url: string) => "map/" + url) === manager;
+  result["LoadingManager.instance.resolveURL"] = manager.resolveURL("sample");
+  const pattern = /\.xyz$/gi;
+  const other = /scene/;
+  result["LoadingManager.instance.addHandler"] =
+    manager.addHandler(pattern, file).addHandler(other, images) === manager;
+  result["LoadingManager.instance.getHandler"] = [
+    manager.getHandler("scene.xyz") === file,
+    manager.getHandler("scene.XYZ") === file,
+    manager.getHandler("scene.png") === images,
+    manager.getHandler("empty") === null
+  ];
+  result["LoadingManager.instance.removeHandler"] = [
+    manager.removeHandler(pattern) === manager,
+    manager.getHandler("scene.xyz") === images
+  ];
+  const defaultTrace: string[] = [];
+  defaults.onStart = (url: string) => {
+    defaultTrace.push("start/" + url);
+  };
+  defaults.onProgress = (url: string) => {
+    defaultTrace.push("progress/" + url);
+  };
+  defaults.onError = (url: string) => {
+    defaultTrace.push("error/" + url);
+  };
+  defaults.onLoad = () => {
+    defaultTrace.push("complete");
+  };
+  defaults.itemStart("one");
+  defaults.itemStart("two");
+  result["DefaultLoadingManager.itemStart"] = defaultTrace.slice();
+  defaults.itemEnd("two");
+  result["DefaultLoadingManager.itemEnd"] = defaultTrace.slice();
+  defaults.itemError("one");
+  result["DefaultLoadingManager.itemError"] = defaultTrace.slice();
+  defaults.itemEnd("one");
+  result["DefaultLoadingManager.onStart"] = defaultTrace[0];
+  result["DefaultLoadingManager.onProgress"] = [defaultTrace[1], defaultTrace[3]];
+  result["DefaultLoadingManager.onError"] = defaultTrace[2];
+  result["DefaultLoadingManager.onLoad"] = defaultTrace[4];
+  result["DefaultLoadingManager.setURLModifier"] =
+    defaults.setURLModifier((url: string) => "../../" + url) === defaults;
+  result["DefaultLoadingManager.resolveURL"] = defaults.resolveURL("model");
+  defaults.setURLModifier();
+  result["DefaultLoadingManager.addHandler"] =
+    defaults.addHandler(pattern, images) === defaults;
+  result["DefaultLoadingManager.getHandler"] = [
+    defaults.getHandler("file.xyz") === images,
+    defaults.getHandler("file.png") === null
+  ];
+  result["DefaultLoadingManager.removeHandler"] = [
+    defaults.removeHandler(pattern) === defaults,
+    defaults.getHandler("file.xyz") === null
+  ];
+  const restore: any = defaults;
+  restore.onStart = undefined;
+  restore.onProgress = undefined;
+  restore.onLoad = undefined;
+  restore.onError = undefined;
+  result["Loader.DEFAULT_MATERIAL_NAME"] = THREE.Loader.DEFAULT_MATERIAL_NAME;
+  const headers = { Accept: "application/json" };
+  result["Loader.prototype.setRequestHeader"] =
+    loader.setRequestHeader(headers) === loader;
+  result["Loader.prototype.setPath"] = loader.setPath("objects/") === loader;
+  result["Loader.prototype.setResourcePath"] =
+    loader.setResourcePath("assets/") === loader;
+  result["Loader.prototype.setWithCredentials"] =
+    loader.setWithCredentials(false) === loader;
+  result["Loader.prototype.setCrossOrigin"] =
+    loader.setCrossOrigin("anonymous") === loader;
+  result["Loader.instance.manager"] = loader.manager === defaults;
+  result["Loader.instance.crossOrigin"] = loader.crossOrigin;
+  result["Loader.instance.path"] = loader.path;
+  result["Loader.instance.resourcePath"] = loader.resourcePath;
+  result["Loader.instance.withCredentials"] = loader.withCredentials;
+  result["Loader.instance.requestHeader"] = [
+    loader.requestHeader === headers,
+    loader.requestHeader.Accept
+  ];
+  result["FileLoader.prototype.setMimeType"] = file.setMimeType("text/plain") === file;
+  result["FileLoader.prototype.setResponseType"] =
+    file.setResponseType("text") === file;
+  result["FileLoader.instance.mimeType"] = file.mimeType;
+  result["FileLoader.instance.responseType"] = file.responseType;
+  const secondImage = { width: 8, height: 4, complete: true };
+  cache.add("file:shared/models/info.txt", "oak");
+  cache.add("image:shared/maps/leaf", secondImage);
+  cache.add("image-bitmap:shared/leaf", secondImage);
+  result["FileLoader.prototype.load"] = [
+    file.load("info.txt"),
+    requests[requests.length - 1]
+  ];
+  result["ImageLoader.prototype.load"] = [
+    images.load("leaf") === secondImage,
+    requests[requests.length - 1]
+  ];
+  result["ImageBitmapLoader.prototype.load"] = [
+    bitmap.load("leaf") === secondImage,
+    requests[requests.length - 1]
+  ];
+  result["ImageBitmapLoader.instance.isImageBitmapLoader"] = bitmap.isImageBitmapLoader;
+  result["ImageBitmapLoader.prototype.setOptions"] =
+    bitmap.setOptions({ premultiplyAlpha: "none" }) === bitmap;
+  result["ImageBitmapLoader.instance.options"] = bitmap.options.premultiplyAlpha;
+  result["TextureLoader.prototype.load"] = [tex.mapping, tex.wrapS, requests[3]];
+  result["CubeTextureLoader.prototype.load"] = [
+    cube.mapping,
+    cube.flipY,
+    requests.slice(4, 10)
+  ];
+  result["AnimationLoader.prototype.parse"] = [
+    clips[0].tracks[0].times[1],
+    clips[0].duration
+  ];
+  result["BufferGeometryLoader.prototype.parse"] = [
+    geo.getAttribute("position").getX(1),
+    index.getX(2)
+  ];
+  const parserMaterial = new THREE.MaterialLoader();
+  const materialAPI: any = THREE.MaterialLoader;
+  const textureMap = { oak: tex };
+  result["MaterialLoader.createMaterialFromType"] =
+    materialAPI.createMaterialFromType("MeshPhongMaterial").shininess;
+  result["MaterialLoader.prototype.createMaterialFromType"] =
+    parserMaterial.createMaterialFromType("LineDashedMaterial").type;
+  result["MaterialLoader.prototype.setTextures"] =
+    parserMaterial.setTextures(textureMap) === parserMaterial;
+  result["MaterialLoader.instance.textures"] = parserMaterial.textures === textureMap;
+  const oak: any = {
+    uuid: "oak-id",
+    type: "MeshPhongMaterial",
+    map: "oak",
+    color: 0x334455,
+    shininess: 9
+  };
+  const restored: any = parserMaterial.parse(oak);
+  result["MaterialLoader.prototype.parse"] = [
+    restored.map === tex,
+    oak.map,
+    restored.color.getHexString(),
+    restored.shininess
+  ];
+  const reader = new THREE.ObjectLoader();
+  const library: any = reader.parseMaterials(
+    [oak, { uuid: "oak-id", type: "MeshPhongMaterial", shininess: 3 }],
+    textureMap
+  );
+  result["ObjectLoader.prototype.parseMaterials"] = [
+    library["oak-id"].map === tex,
+    library["oak-id"].shininess
+  ];
+  const animations = [
+    {
+      uuid: "turn-id",
+      name: "turn",
+      duration: -1,
+      fps: 2,
+      tracks: [{ name: ".rotation[y]", type: "number", times: [0, 8], values: [0, 2] }]
+    }
+  ];
+  const byName = reader.parseAnimations(animations);
+  result["ObjectLoader.prototype.parseAnimations"] = [
+    byName["turn-id"].name,
+    byName["turn-id"].duration
+  ];
+  const node = {
+    uuid: "pivot",
+    type: "Group",
+    animations: ["turn-id"],
+    position: [1, 2, 3]
+  };
+  // r180 accepts textures before animations. The declaration lists four arguments.
+  const sceneParser: any = reader;
+  const pivot = sceneParser.parseObject(node, {}, {}, {}, byName);
+  result["ObjectLoader.prototype.parseObject"] = [
+    pivot.uuid,
+    pivot.position.toArray(),
+    pivot.animations[0] === byName["turn-id"]
+  ];
+  const loadedScene = reader.parse({
+    object: { uuid: "root", type: "Scene", children: [node] },
+    animations
+  });
+  result["ObjectLoader.prototype.parse"] = [
+    loadedScene.children[0].animations[0].uuid,
+    loadedScene.children[0].parent === loadedScene
+  ];
+  const keys = Object.keys(cache.files);
+  result["Cache.files"] = keys.includes("image:shared/maps/tile");
+  result["Cache.remove"] = [
+    keys.includes("palette"),
+    cache.get("palette") === undefined
+  ];
+  result["Cache.get"] = cache.get("image:shared/maps/tile") === image;
+  cache.add("other", image);
+  result["Cache.add"] = cache.get("other") === image;
   cache.clear();
+  result["Cache.clear"] = Object.keys(cache.files).length;
   cache.enabled = false;
+  cache.add("disabled", image);
+  result["Cache.enabled"] = [
+    cache.enabled,
+    cache.get("disabled") === undefined,
+    Object.keys(cache.files).length
+  ];
   return result;
 }

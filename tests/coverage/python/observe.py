@@ -6,6 +6,7 @@ It does not count references, untaken branches or calls inside the library.
 """
 import ast
 import dis
+from functools import cached_property
 import json
 from pathlib import Path
 import sys
@@ -206,7 +207,9 @@ def observe(source, filename, receiver):
         # credit a read when this same frame reaches its next instruction.
         previous = pending.pop(frame, None)
         if previous is not None and previous[0] == offset:
-            observed.add(previous[1])
+            _, target, cache, attr = previous
+            if cache is None or attr in cache:
+                observed.add(target)
         load = loads[code].get(offset)
         if load is None:
             return
@@ -216,8 +219,16 @@ def observe(source, filename, receiver):
         if op == 'LOAD_NAME' and root not in namespace:
             value = frame.f_globals.get(root)
         member = public_member(value, name)
-        if member and isinstance(member[1], (property, MemberDescriptorType, GetSetDescriptorType)):
-            pending[frame] = (following, member[0])
+        if not member:
+            return
+        target, descriptor = member
+        if isinstance(descriptor, (property, MemberDescriptorType, GetSetDescriptorType)):
+            pending[frame] = (following, target, None, name)
+        elif type(descriptor) is cached_property and descriptor.attrname == name:
+            # A pre-existing instance attribute bypasses this non-data descriptor.
+            cache = getattr(value, '__dict__', None)
+            if type(cache) is dict and name not in cache:
+                pending[frame] = (following, target, cache, name)
 
     def record(code, offset, function, first):
         position = calls.get((code, offset))

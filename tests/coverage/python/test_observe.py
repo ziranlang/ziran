@@ -105,6 +105,21 @@ except ValueError:
             'builtin.memoryview.nbytes', 'stdlib.datetime.date.year',
             'stdlib.pathlib.PurePosixPath.suffix'])
 
+    def test_cached_property_requires_a_new_cache_entry(self):
+        source = """
+import ipaddress
+
+net = ipaddress.IPv4Network('192.0.2.0/24')
+vars(net)['broadcast_address'] = 'overridden'
+assert net.broadcast_address == 'overridden'
+assert str(net.hostmask) == '0.0.0.255'
+iface = ipaddress.IPv6Interface('2001:db8::1/64')
+getattr(iface, 'hostmask')
+mask = iface.hostmask
+"""
+        self.assertEqual(observe(source, 'cached.py', '@reads'), [
+            'stdlib.ipaddress.IPv4Network.hostmask'])
+
     def test_unexecuted_read_fails(self):
         source = """# Covers: builtin.memoryview
 # Reads: builtin.memoryview.format

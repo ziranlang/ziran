@@ -117,6 +117,12 @@ integrity without exercising APIs or adding passing credit.
   using the Android SDK profile. The isolated loader resolves the SDK definitions
   even when the host JDK provides the same interface. Combine with `--callbacks`
   to include both sets. The full run selects both automatically.
+- `--functions` invokes all 41 abstract methods declared by `java.util.function`
+  interfaces. The JVM supplies lambda linkage. Both `javac` and `java` patch
+  `java.base` with the selected SDK interfaces. The loader checks their bytes
+  against the pinned jar before dispatch. Probes exercise ordered arguments,
+  consumer mutations, predicate outcomes and typed results. Default methods
+  and inherited declarations receive no credit from these calls.
 - Reference access failures stay untested. Ziran compilation or execution
   failures fail the affected entries. All other APIs remain untested.
 - Compiler, runtime and header inputs are frozen for the measurement, with
@@ -150,7 +156,7 @@ Run `node tests/coverage/android/behavior.ts --report "$TMPDIR/android-full.json
 The published 83-batch run covered 26,694 constant fields, 5,572 class identities, 1,165 enum
 fields, 326 generated enum methods and 150 callback contracts. It left 65,611
 entries untested in the inventory of 99,518. A new run also selects 703 additional
-Java types and 403 additional callback methods. The published benchmark
+Java types, 403 additional callback methods and 41 function methods. The published benchmark
 records the probe source digests, execution artifacts and nine samples from
 the same run as the published results. Check them with `python3 scripts/test_site_android.py`.
 

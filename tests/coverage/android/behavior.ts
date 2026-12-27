@@ -15,7 +15,7 @@ const enumSdk = "android-37.0";
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --package-fields | --long | --enums | --java-enums | --java-types | --callbacks | --shared-callbacks] [--benchmark FILE]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --package-fields | --long | --enums | --java-enums | --java-types | --callbacks | --shared-callbacks | --functions] [--benchmark FILE]"
   );
 }
 const limit = args.includes("--limit")
@@ -124,6 +124,7 @@ function androidInputs() {
       "run.py",
       "SdkProbeLoader.java",
       "java-types/java_types.py",
+      "java-types/functions.py",
       "java-types/bootstrap.py",
       "java-types/JavaTypeLoader.java",
       "callbacks/generate.py",
@@ -178,7 +179,8 @@ try {
   const javaTypes = args.includes("--java-types");
   const callbacks = args.includes("--callbacks");
   const sharedCallbacks = args.includes("--shared-callbacks");
-  const extra = javaTypes || callbacks || sharedCallbacks;
+  const functions = args.includes("--functions");
+  const extra = javaTypes || callbacks || sharedCallbacks || functions;
   const scopes = [
     bluetooth,
     additional,
@@ -251,6 +253,8 @@ try {
   const typeModules = path.join(directory, "modules");
   const moduleTypes: Row[] = [];
   const dispatch: { probe: Callback; selected: Row[] }[] = [];
+  const functionRoot = path.join(directory, "functions");
+  let functionProbe: Callback | undefined;
   if ((!scopes.length || javaTypes || types) && candidates.length < limit) {
     const data: {
       jar: string;
@@ -307,6 +311,27 @@ try {
       candidates.push(...selected);
     }
   }
+  if ((!scopes.length || functions) && candidates.length < limit) {
+    fs.mkdirSync(functionRoot);
+    const data: { jar: string; probe: Callback } = JSON.parse(
+      run("python3", ["tests/coverage/android/java-types/functions.py", functionRoot])
+    );
+    if (data.jar !== jar) {
+      throw Error("Different function reference");
+    }
+    if (candidates.length + data.probe.ids.length <= limit) {
+      const selected = data.probe.ids.map((key) => {
+        const row = byId.get(key);
+        if (!row || row.kind !== "method" || !key.startsWith("java/util/function/")) {
+          throw Error(`Unknown function ${key}`);
+        }
+        return row;
+      });
+      functionProbe = data.probe;
+      dispatch.push({ probe: functionProbe, selected });
+      candidates.push(...selected);
+    }
+  }
   if (new Set(candidates.map((row) => row.id)).size !== candidates.length) {
     throw Error("Duplicate Android probe");
   }
@@ -330,6 +355,7 @@ try {
     loader_sha256?: string;
     module_enums?: string[];
     module_types?: string[];
+    module_functions?: string[];
     callbacks?: string[];
     types?: string[];
     enums?: string[];
@@ -367,9 +393,12 @@ try {
     const checkType = selected[0].kind === "type";
     const checkEnum = selected[0].enum_index !== undefined || !!selected[0].enum_names;
     const usesJar = checkType || checkEnum || !!callback;
-    const moduleIds = selected[0].module
-      ? selected.map((row) => `${row.module}/${row.id}`)
-      : [];
+    const isFunction = !!callback && callback === functionProbe;
+    const moduleIds = isFunction
+      ? selected.map((row) => `java.base/${row.id.split("#")[0]}`)
+      : selected[0].module
+        ? selected.map((row) => `${row.module}/${row.id}`)
+        : [];
     const packageAccess = !!selected[0].access_package;
     const imported = !usesJar && !packageAccess && batch % 2 === 0;
     const owners = usesJar
@@ -462,7 +491,11 @@ try {
       checkEnum && selected[0].id.startsWith("java/")
         ? [...new Set(selected.map((row) => row.id.split("#")[0]))]
         : [];
-    const patchRoot = moduleIds.length ? typeModules : modules;
+    const patchRoot = isFunction
+      ? path.join(functionRoot, "modules")
+      : moduleIds.length
+        ? typeModules
+        : modules;
     const patches =
       patched.length || moduleIds.length
         ? fs
@@ -488,9 +521,13 @@ try {
     try {
       // A classpath entry cannot override java.base. Use the pinned SDK as
       // javac's boot class path for fields shared with the Java frontend.
-      const platform = boot
-        ? ["-source", "8", "-target", "8", "-bootclasspath", jar]
-        : ["--release", "21", "-cp", jar];
+      // Lambda linkage needs the JVM's LambdaMetafactory. Compile and run
+      // with precisely the same SDK interfaces patched into java.base.
+      const platform = isFunction
+        ? patches
+        : boot
+          ? ["-source", "8", "-target", "8", "-bootclasspath", jar]
+          : ["--release", "21", "-cp", jar];
       run("javac", [...platform, "-Xlint:none", "-d", classes, ...sources, file]);
       // Class and enum probes load android.jar. ConstantValue fields must be inlined.
       reference = run("java", referenceArgs);
@@ -513,8 +550,12 @@ try {
       sha256: createHash("sha256").update(source).digest("hex"),
       ...(packageAccess ? { package_sources: packageSources } : {}),
       ...(patched.length ? { module_enums: patched } : {}),
-      ...(moduleIds.length ? { module_types: moduleIds } : {}),
-      ...(boot ? { bootclasspath: pin.sha256 } : {}),
+      ...(isFunction
+        ? { module_functions: moduleIds }
+        : moduleIds.length
+          ? { module_types: moduleIds }
+          : {}),
+      ...(boot && !isFunction ? { bootclasspath: pin.sha256 } : {}),
       ...(usesJar
         ? {
             classpath: pin.sha256,

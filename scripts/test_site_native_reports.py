@@ -133,6 +133,17 @@ class NativeReports(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'fingerprint'):
                 site_ndk.merge_capture(base['results'], dict(posix, inputs=inputs), site_ndk.posix)
 
+    def test_ndk_resolver_export_names_are_abi_specific(self):
+        targets = site_ndk.targets
+        for abi in (targets.X86, targets.ARM):
+            self.assertEqual(targets.exported_name(abi, 'ns_get16'), '__ns_get16')
+            with self.assertRaisesRegex(ValueError, 'Ambiguous'):
+                targets.exported_names(abi, ['ns_get16', '__ns_get16'])
+        self.assertEqual(targets.exported_name(targets.X64, 'ns_get16'), 'ns_get16')
+        for abi in (*targets.HOST, targets.ARM):
+            for name in ('dn_expand', '__dn_comp', 'drand48'):
+                self.assertEqual(targets.exported_name(abi, name), name)
+
     def test_ndk_lock_survives_the_acquiring_process(self):
         with tempfile.NamedTemporaryFile() as file:
             with open(file.name, 'a') as first, open(file.name, 'a') as second:

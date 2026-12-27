@@ -20,6 +20,7 @@ def main():
     arm.add_argument('--use-moto', type=Path, help='Verify and include ARMv7 measurements from --record-moto')
     arm.add_argument('--moto', action='store_true', help='Include the ARMv7 reference over USB ADB')
     probes = parser.add_mutually_exclusive_group()
+    probes.add_argument('--records', action='store_true', help='Check DNS records and seeded generators')
     probes.add_argument('--io', action='store_true', help='Compare streams, option parsing and descriptor settings')
     probes.add_argument('--posix', action='store_true', help='Run the separate POSIX and libc probe')
     probes.add_argument('--extensions', action='store_true', help='Run the separate Bionic extension probe')
@@ -27,16 +28,16 @@ def main():
     if args.record_moto and args.report:
         parser.error('ARM-only measurements cannot produce a coverage report')
     pin = inventory('android-ndk', symbols=True)
+    options = dict(extensions=args.extensions, posix=args.posix, io=args.io, records=args.records)
     if args.record_moto:
-        record_moto(pin, args.record_moto, samples=9, extensions=args.extensions, posix=args.posix, io=args.io)
+        record_moto(pin, args.record_moto, samples=9, **options)
         return
-    report = measure(pin, samples=9, moto=args.moto, moto_capture=args.use_moto,
-                     extensions=args.extensions, posix=args.posix, io=args.io)
+    report = measure(pin, samples=9, moto=args.moto, moto_capture=args.use_moto, **options)
     if report['failed']:
         raise SystemExit(f"{report['failed']} NDK mismatches. No timings saved.")
     if args.report:
         evidence = {key: value for key, value in report.items() if key != 'benchmark'}
-        if args.extensions or args.posix or args.io:
+        if any(options.values()):
             # The base asset already contains every ID. Pin this capture to
             # the same full inventory and store just its measured rows.
             evidence['results'] = [row for row in report['results'] if row['status'] != 'untested']
@@ -47,7 +48,7 @@ def main():
     report['metric'] = 'Launch to exit including stdout, one warmup then nine rotating rounds'
     if args.moto or args.use_moto:
         report['metric'] += '. ARMv7 measured separately including USB ADB transport'
-    suffix = '-io' if args.io else '-posix' if args.posix else '-extensions' if args.extensions else ''
+    suffix = next(('-' + key for key, selected in options.items() if selected), '')
     output = HERE / f'android-ndk{suffix}.json'
     output.write_text(json.dumps(report, indent=2) + '\n')
     print(report['cases'], 'cases, median ns', report['benchmark']['median_ns'])

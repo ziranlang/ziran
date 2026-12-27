@@ -425,6 +425,51 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'import digest'):
             evidence.historical_runtimes(suite, baseline, {'lua': '0' * 40})
 
+    def test_libgdx_requires_the_pinned_inventory_and_observations(self):
+        suite = site.read_snapshot('libgdx')['libgdx']
+        evidence.validate_scores(suite)
+        with self.assertRaisesRegex(ValueError, 'inventory mismatch'):
+            evidence.validate_scores(dict(suite, features=suite['features'][:-1]))
+        with self.assertRaisesRegex(ValueError, 'replay'):
+            evidence.validate_scores(dict(suite, replay=dict(suite['replay'], checkpoints=53)))
+        summary = suite['summary']
+        with self.assertRaisesRegex(ValueError, 'inconsistent summary'):
+            evidence.validate_scores(dict(suite, summary=dict(summary, tested_features=summary['tested_features'] + 1)))
+        first, *rest = suite['results']
+        for status in (None, 'fail'):
+            targets = dict(first['backends'])
+            if status is None:
+                del targets['Java on web']
+            else:
+                targets['Java on web'] = status
+            with self.assertRaisesRegex(ValueError, 'execution targets'):
+                evidence.validate_scores(dict(suite, results=[dict(first, backends=targets), *rest]))
+        with self.assertRaisesRegex(ValueError, 'case ID'):
+            evidence.validate_scores(dict(suite, results=[dict(first, id='other/1'), *rest]))
+        claimed = next(f for f in suite['features'] if f['id'] == first['feature'])
+        claimed.update(cases=[], status='pass')
+        with self.assertRaisesRegex(ValueError, 'inconsistent feature'):
+            evidence.validate_scores(dict(suite, results=[r for r in rest if r['feature'] != claimed['id']]))
+
+    def test_libgdx_only_allows_an_unrelated_descendant_commit(self):
+        snapshot = site.read_snapshot('libgdx')
+        suite = snapshot['libgdx']
+        measured = snapshot['measurements']['libgdx']
+        baseline = dict(suite='libgdx', commit=measured['commit'], inputs=measured['inputs'])
+        report = dict(format=1, commit=baseline['commit'], generated_at=measured['generated_at'])
+        current = dict(baseline, commit=site.git('rev-parse', 'HEAD'))
+        evidence.validate(report, suite, baseline, current)
+        self.assertEqual(baseline['commit'], measured['commit'])
+        self.assertFalse(evidence.same_libgdx_inputs(suite, current, baseline))
+        self.assertFalse(evidence.same_libgdx_inputs(dict(name='java'), baseline, current))
+        with self.assertRaisesRegex(ValueError, 'stale checkout'):
+            evidence.validate(dict(report, commit=current['commit']), suite, baseline, current)
+        first, *rest = baseline['inputs']
+        for changed in (rest, [first, first, *rest], [dict(first, sha256='0' * 64), *rest],
+                        [dict(first, modified=not first['modified']), *rest]):
+            with self.assertRaisesRegex(ValueError, 'changed measurement inputs'):
+                evidence.validate(report, suite, baseline, dict(current, inputs=changed))
+
     def test_frozen_snapshot_requires_identical_bytes(self):
         suite = site.read_snapshot('re')['re']
         baseline = site.validated_capture(suite)

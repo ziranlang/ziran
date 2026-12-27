@@ -1,26 +1,60 @@
-"""Measure Android rendering phases on the same game, separately from the score."""
+"""Measure Lua, image and rendering phases on the same game, separately from the score."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from functools import wraps
 import json
 import math
+import os
 from pathlib import Path
 from statistics import median
 import tempfile
 
 import run
-import android
 
 FIELDS = ('canvas', 'setup', 'draw', 'unbind', 'blank', 'read', 'paste', 'bytes')
 SCROLL = ('row', 'expected', 'compare')
-FRAMES = {'Tiled geometry': 1, 'Sprite draws': 1, 'Sprite batch': 1, 'Scrolling scene': 8}
+COLUMNS = {
+    'Entity updates': ('construct', 'update', 'sum'),
+    'Dialogue assembly': ('fill', 'concat'),
+    'Image copying': ('source', 'blank', 'paste', 'bytes'),
+    'Tiled geometry': FIELDS,
+    'Sprite draws': FIELDS,
+    'Sprite batch': FIELDS,
+    'Scrolling scene': FIELDS + SCROLL,
+}
+FRAMES = {name: 8 if name == 'Scrolling scene' else 1 for name in COLUMNS}
 
 
 def instrument(source):
     """Time the original draws and checks. Defer formatting until all cases finish."""
     edits = [
-        ('local function render(draw)', '''local clock, phases = love.timer.getTime, {}
-local function render(draw)
+        ('local cases = {}', 'local clock, phases = love.timer.getTime, {}\nlocal cases = {}'),
+        ('    local entities = {}', '    local start = clock()\n    local entities = {}'),
+        ('    for tick = 1, 120 do', '    local built = clock()\n    for tick = 1, 120 do'),
+        ('    local sum = 0\n    for i = 1, #entities do',
+         '    local updated = clock()\n    local sum = 0\n    for i = 1, #entities do'),
+        ('    return sum\nend, 256 * 120 * 8)', '''    local done = clock()
+    phases[#phases + 1] = {built-start, updated-built, done-updated}
+    return sum
+end, 256 * 120 * 8)'''),
+        ('    local words = {}', '    local start = clock()\n    local words = {}'),
+        ('    return table.concat(words)', '''    local built = clock()
+    local result = table.concat(words)
+    local done = clock()
+    phases[#phases + 1] = {built-start, done-built}
+    return result'''),
+        ('    local source = love.image.newImageData(64, 64,',
+         '    local start = clock()\n    local source = love.image.newImageData(64, 64,'),
+        ('    local target = love.image.newImageData(512, 512)', '''    local created = clock()
+    local target = love.image.newImageData(512, 512)
+    local blank = clock()'''),
+        ('    return target:getString()', '''    local pasted = clock()
+    local result = target:getString()
+    local done = clock()
+    phases[#phases + 1] = {created-start, blank-created, pasted-blank, done-pasted}
+    return result'''),
+        ('local function render(draw)', '''local function render(draw)
     local start = clock()'''),
         ('    graphics.setCanvas(canvas)', '    local created = clock()\n    graphics.setCanvas(canvas)'),
         ('    draw()\n    graphics.setCanvas()', '''    local ready = clock()
@@ -63,7 +97,7 @@ local function render(draw)
     ]
     for anchor, replacement in edits:
         if source.count(anchor) != 1:
-            raise ValueError(f'Unexpected rendering workload near {anchor!r}')
+            raise ValueError(f'Unexpected workload near {anchor!r}')
         source = source.replace(anchor, replacement)
     return source
 
@@ -75,7 +109,9 @@ def parse(text):
             continue
         _, name, iteration, tick, *raw = line.split('\t')
         times = list(map(float, raw))
-        fields = FIELDS + SCROLL if name == 'Scrolling scene' else FIELDS
+        if name not in COLUMNS:
+            raise ValueError(f'Unknown workload {name}')
+        fields = COLUMNS[name]
         if len(times) != len(fields) or not all(math.isfinite(t) and t >= 0 for t in times):
             raise ValueError(f'Invalid phase durations for {name}')
         sample, offset = divmod(len(frames[name]), FRAMES[name])
@@ -103,20 +139,35 @@ def instrumented_game():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--serial', required=True)
+    parser.add_argument('--platform', choices=['android', 'linux', 'wine'], default='android')
+    parser.add_argument('--serial')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    args.platform = 'android'
+    args.wine = args.platform == 'wine'
+    if args.platform == 'android':
+        if not args.serial:
+            parser.error('Android requires --serial')
+        from android import prepare
+    else:
+        if args.serial:
+            parser.error('--serial requires Android')
+        if os.getenv('HARMONY_DESKTOP_RECOVERY') != '0' or not os.getenv('DISPLAY'):
+            parser.error('Run under tools/private-display')
+        if args.wine:
+            args.platform = 'windows'
+            from windows import prepare
+        else:
+            prepare = run.linux
     if args.output.exists():
         parser.error('Choose a fresh output path')
     measured = datetime.now(timezone.utc).isoformat(timespec='seconds')
     samples = {'love': [], 'zx': []}
 
+    @wraps(prepare)
     @contextmanager
     def profile(folder, source, archive, options):
-        with android.prepare(folder, source, archive, options) as (details, files, launch):
-            files.update({'render_phases.py': Path(__file__), 'android.py': Path(android.__file__),
-                          'original.lua': run.SOURCE})
+        with prepare(folder, source, archive, options) as (details, files, launch):
+            files.update({'render_phases.py': Path(__file__), 'original.lua': run.SOURCE})
 
             def collect(runtime, pair):
                 text, isolated = launch(runtime, pair)
@@ -130,15 +181,16 @@ def main():
     for row in report.pop('workloads'):
         if any('error' in batch for side in samples for batch in row[side]):
             raise ValueError(f"Failed workload: {row['name']}")
-    report.update(measured=measured, unit='ms', fields=FIELDS, scrolling_extra=SCROLL, phases=samples)
+    report.update(measured=measured, unit='ms', columns=COLUMNS, phases=samples)
     with args.output.open('x') as output:
         json.dump(report, output, allow_nan=False)
         output.write('\n')
-    print('Frame medians in ms', *FIELDS, *SCROLL)
-    for name in FRAMES:
+    print('Medians in ms per invocation or frame')
+    for name, fields in COLUMNS.items():
+        print(name, *fields)
         for side, pairs in samples.items():
             times = [frame for pair in pairs for frame in pair[name]]
-            print(name, side, *(round(median(col), 4) for col in zip(*times)))
+            print(side, *(round(median(col), 4) for col in zip(*times)))
 
 
 if __name__ == '__main__':

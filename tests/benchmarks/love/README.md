@@ -1,5 +1,7 @@
 # LÖVE versus ZX
 
+For Waozi apps, the `--platform windows --wine` run satisfies Windows verification. Keep `execution: "wine"` in the report. A separate Windows machine is unnecessary.
+
 Run from the repository root with Git, Python 3.10+, the current Ziran checkout and its LÖVE and audio modules. The Linux launcher uses a private Xvfb display and requires `xvfb-run` and `xauth`. Build one target at a time on an otherwise idle machine. Use a fresh output path so an interrupted run cannot be confused with a previous report.
 
 ```sh
@@ -9,6 +11,8 @@ tests/benchmarks/love/run --platform web --output /tmp/love-benchmarks-web.json
 tests/benchmarks/love/run --platform android --serial "$ANDROID_SERIAL" --output /tmp/love-benchmarks-android.json
 tests/benchmarks/love/run --platform windows --wine --output /tmp/love-benchmarks-windows-wine.json
 ```
+
+## Optional native Windows measurement
 
 For native Windows, use Python 3.11+ in a dedicated Windows test session. Set `ZIRAN_CLANG`, `ZIRAN_WINDOWS_CC` and `ZIRAN_WINDOWS_PKG_CONFIG` to the actual executables so the input check can hash them alongside `build/ziran-compile.exe`. Use a fresh output directory outside the checkout. Discard the comparison if any command fails or any input changes.
 

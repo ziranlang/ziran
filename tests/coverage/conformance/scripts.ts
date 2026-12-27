@@ -30,14 +30,40 @@ export function countedAssertions(source: string) {
   return `let __checks = 0;\n${source}`;
 }
 
-export function scriptHarness(harness: Record<string, string>, includes: string[]) {
+// The pinned SpiderMonkey shell helpers install their exports on the Script
+// global. A compiled entry point has neither a Script receiver nor a global
+// environment record. Run the original helper with its receiver and expose
+// only the bindings it actually installs to the enclosing test program.
+function shellHelper(source: string) {
+  if (!source.trimEnd().endsWith("})(this);")) {
+    return source;
+  }
+  const names = [...source.matchAll(/^\s*global(?:This)?\.(\w+) = /gm)].map(
+    (match) => match[1]
+  );
+  if (!names.length || !source.includes("(function(global) {")) {
+    throw Error("Unexpected Test262 global helper");
+  }
+  return `;(function() {\n${source}\n}).call(globalThis);\nconst { ${names.join(", ")} } = globalThis;`;
+}
+
+export function scriptHarness(
+  harness: Record<string, string>,
+  includes: string[],
+  target: "reference" | "ziran" = "reference"
+) {
   return [...new Set(["sta.js", "assert.js", ...includes])]
     .map((name) => {
       const source = harness[`harness/${name}`];
       if (!source) {
         throw Error(`Missing Test262 helper ${name}`);
       }
-      return name === "assert.js" ? countedAssertions(source) : source;
+      if (name === "assert.js") {
+        return countedAssertions(source);
+      }
+      return target === "ziran" && name.startsWith("sm/")
+        ? shellHelper(source)
+        : source;
     })
     .join("\n");
 }

@@ -27,8 +27,9 @@ static int javascript_mime(const char *type) {
 static const char language_names[] =
     "Array ArrayBuffer Atomics BigInt BigInt64Array BigUint64Array Boolean DataView "
     "Date "
-    "FinalizationRegistry Float32Array Float64Array Infinity Int16Array Int32Array "
-    "Int8Array Intl Iterator JSON Map Math NaN Number Object Promise Proxy Reflect "
+    "FinalizationRegistry Float16Array Float32Array Float64Array Infinity Int16Array "
+    "Int32Array Int8Array Intl Iterator JSON Map Math NaN Number Object Promise Proxy "
+    "Reflect "
     "RegExp "
     "Set SharedArrayBuffer String TextDecoder TextEncoder Uint16Array Uint32Array "
     "Uint8Array Uint8ClampedArray WeakMap WeakRef WeakSet console decodeURI "

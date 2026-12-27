@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import vm from "node:vm";
 import {
   countedAssertions,
   scriptBody,
@@ -81,6 +82,31 @@ test("pinned helpers count successful checks and require async completion", () =
     );
     assert.throws(() => scriptHarness(harness, ["absent.js"]), /Missing/);
     assert.throws(() => countedAssertions(""), /Unexpected/);
+    // Use a strict entry point with no receiver, just like a compiled module.
+    // A helper must install its real exports and make them visible to tests.
+    for (const [shell, binding] of Object.entries({
+      TypedArray: "anyTypedArrayConstructors",
+      Set: "SetLike",
+      strict: "completesNormally",
+      expressions: "testDestructuringArrayDefault"
+    })) {
+      const includes = [`sm/non262-${shell}-shell.js`];
+      const original = harness[`harness/${includes[0]}`];
+      assert.ok(scriptHarness(harness, includes).endsWith(original));
+      const program = scriptProgram(
+        {
+          includes,
+          strict: true,
+          source: `assert.notSameValue(${binding}, undefined); assert.sameValue(${binding}, globalThis.${binding});`
+        },
+        scriptHarness(harness, includes, "ziran")
+      );
+      const counts: number[] = [];
+      vm.runInNewContext(`"use strict"; (function(){\n${program}\n})();`, {
+        print: (count: number) => counts.push(count)
+      });
+      assert.deepEqual(counts, [2], shell);
+    }
     const helpers = scriptHarness(harness, ["propertyHelper.js"]);
     function run(source: string, async = false) {
       return spawnSync(process.execPath, [worker, "reference"], {

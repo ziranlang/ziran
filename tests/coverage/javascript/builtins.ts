@@ -96,6 +96,18 @@ export function builtins(p: Probes) {
       expected
     });
   }
+  p.programs.push({
+    id: "window-float16-array",
+    feature: "library/Float16Array",
+    browser: true,
+    source: `export function main() {
+      const root = globalThis;
+      const { Float16Array: Half } = root;
+      const values = new Half([1.5, -2]);
+      print(Half === Float16Array, values.byteLength, values[0], values[1]);
+    }`,
+    expected: "true 4 1.5 -2"
+  });
   locale(p);
 }
 

@@ -275,8 +275,8 @@ export function runtimeAdapter({
       source.includes("$262") || source.includes("\\u")
         ? "const $262 = {evalScript: eval, createRealm() {return {global: createRealm()};}};"
         : "";
-    const body = helpers
-      ? scriptProgram(item, helpers)
+    const body = includes
+      ? scriptProgram(item, scriptHarness(corpus.harness, includes, "ziran"))
       : upstream
         ? `"use strict";
       ${host}

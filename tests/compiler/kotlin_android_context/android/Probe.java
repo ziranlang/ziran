@@ -5,10 +5,13 @@ import android.app.Instrumentation;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
 import android.content.res.AssetManager;
 import android.media.AudioFormat;
 import android.media.AudioManager;
@@ -17,6 +20,7 @@ import android.media.AudioTrack;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.provider.AlarmClock;
 import android.util.Log;
 import com.ziran.app.BroadcastMessage;
 import java.io.File;
@@ -44,6 +48,28 @@ public final class Probe extends Instrumentation {
     private static void check(boolean ok, String key) {
         if (!ok) {
             throw new AssertionError(key);
+        }
+    }
+
+    private static void verifyShortcuts(Context app) {
+        String[] actions = {AlarmClock.ACTION_SET_ALARM, AlarmClock.ACTION_SHOW_ALARMS,
+            "xyz.waozi.sleep.OPEN_DIARY", "xyz.waozi.sleep.OPEN_RELAX"};
+        String[] labels = {"New alarm", "Alarms", "Sleep log", "Sleep sounds"};
+        ShortcutManager manager = app.getSystemService(ShortcutManager.class);
+        int count = Math.min(manager.getMaxShortcutCountPerActivity(), actions.length);
+        java.util.List<ShortcutInfo> shortcuts = manager.getDynamicShortcuts();
+        check(count > 0 && shortcuts.size() == count, "shortcut count");
+        HashSet<Integer> seen = new HashSet<>();
+        for (ShortcutInfo item : shortcuts) {
+            int rank = item.getRank();
+            check(rank >= 0 && rank < count && seen.add(rank), "shortcut rank");
+            check(actions[rank].equals(item.getId())
+                    && labels[rank].contentEquals(item.getShortLabel()),
+                "shortcut label");
+            check(actions[rank].equals(item.getIntent().getAction())
+                    && new ComponentName(app, probe.Launch.class)
+                        .equals(item.getIntent().getComponent()),
+                "shortcut target");
         }
     }
 
@@ -294,6 +320,8 @@ public final class Probe extends Instrumentation {
             result.putString("preferences", "PASS");
             verifyActivity(app);
             result.putString("activity", "PASS");
+            verifyShortcuts(app);
+            result.putString("shortcuts", "PASS");
             code = Activity.RESULT_OK;
         } catch (Throwable failure) {
             result.putString("failure", Log.getStackTraceString(failure));

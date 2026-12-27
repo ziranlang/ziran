@@ -75,4 +75,5 @@ grep -Fx 'INSTRUMENTATION_RESULT: bluetooth=PASS' result
 grep -Fx 'INSTRUMENTATION_RESULT: dispatch=PASS' result
 grep -Fx 'INSTRUMENTATION_RESULT: audio=PASS' result
 grep -Fx 'INSTRUMENTATION_RESULT: activity=PASS' result
+grep -Fx 'INSTRUMENTATION_RESULT: shortcuts=PASS' result
 grep -Fx 'INSTRUMENTATION_CODE: -1' result

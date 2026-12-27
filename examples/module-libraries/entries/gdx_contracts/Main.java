@@ -165,6 +165,20 @@ public class Main {
         if (!(Values.equal(region.isFlipY(), false))) {
             throw new RuntimeException("region.isFlipY()");
         };
+        var shape = Library.PolygonRegion(region, Values.array(), Values.array());
+        var polySprite = Library.PolygonSprite(shape);
+        polySprite.setBounds(1, 2, 7, 8);
+        polySprite.translate(3, -1);
+        if (!(Values.equal(polySprite.getX(), 4))) {
+            throw new RuntimeException("polySprite.getX()");
+        };
+        if (!(Values.equal(polySprite.getY(), 1))) {
+            throw new RuntimeException("polySprite.getY()");
+        };
+        if (!(Values.equal(Values.equal(polySprite.getRegion(), shape), true))) {
+            throw new RuntimeException(("equal(polySprite.getRegion(), "
+                + "shape)"));
+        };
         var tile = Library.StaticTiledMapTile(region);
         tile.setId(17);
         tile.setOffsetY(4);

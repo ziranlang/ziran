@@ -258,3 +258,8 @@ compare against an independent recurrence over six seeds. They suspend and
 restore generators at every state-size boundary. Only the four newly exercised
 exports receive new inventory entries. Previously tested calls retain their
 original credit.
+
+Run `python3 tests/coverage/compatibility/ndk_random_link.py` to check that
+both include orders expose the C and math generators. Two C translation
+units must share the libc sequence while the math generators retain their
+own state. This regression check adds no inventory entries or timing samples.

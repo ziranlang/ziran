@@ -596,3 +596,13 @@ A separate reference check records a difference for `1719792000` with
 `EST5EDT,M3.2.0/2,M11.1.0/2`. The i686 archive reports EST at UTC−05:00 and
 the x86-64 archive reports EDT at UTC−04:00. The common conversion tests
 cover fixed offsets only. Neither reference program awards coverage credit.
+
+## Calendar parsing
+
+`python3 tests/coverage/compatibility/ndk_calendar_reference.py` runs 61
+inputs each through `strptime` and `strptime_l` under `TZ=UTC0`. It checks
+the first unconsumed byte, all calendar fields, weekday and ordinal day,
+zone name and offset, and partial field changes on failure. Android's header
+redirects `strptime_l` to `strptime`, so the probe names the locale symbol
+explicitly and checks both ELF references. The two pinned x86 archives run
+locally. ARMv7 is linked only. The reference test awards no coverage credit.

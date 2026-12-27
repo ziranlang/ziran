@@ -21,3 +21,8 @@ def program():
 
 def parse(text):
     return ndk_io.parse(text, SUITES)
+
+
+# The Moto shell cannot perform some ioctls on the slave side. Keep all cases
+# for each affected API together, including both successful and denied paths.
+SLAVE_CONTROLS = frozenset({'unlockpt', 'openpty', 'tcsetattr', 'tcdrain', 'tcsendbreak', 'tcgetsid', 'tcflow'})

@@ -102,5 +102,167 @@ export function solids() {
     wire.getAttribute("position").getX(4),
     wire.getAttribute("position").getY(4)
   ];
+  function inspect(name: string, geometry: any, fields: any) {
+    result[name + ".instance.type"] = geometry.type;
+    result[name + ".instance.parameters"] = fields;
+  }
+  inspect("PolyhedronGeometry", poly, poly.parameters);
+  inspect("TetrahedronGeometry", tetra, tetra.parameters);
+  inspect("OctahedronGeometry", octa, octa.parameters);
+  inspect("IcosahedronGeometry", icosa, icosa.parameters);
+  inspect("DodecahedronGeometry", dodeca, dodeca.parameters);
+  inspect("LatheGeometry", lathe, [
+    lathe.parameters.points[1].toArray(),
+    lathe.parameters.segments,
+    lathe.parameters.phiStart,
+    lathe.parameters.phiLength
+  ]);
+  inspect("CapsuleGeometry", capsule, capsule.parameters);
+  inspect("TorusGeometry", torus, torus.parameters);
+  inspect("TorusKnotGeometry", knot, knot.parameters);
+  inspect("TubeGeometry", tube, [
+    tube.parameters.path === path,
+    tube.parameters.radius,
+    tube.parameters.closed,
+    tube.parameters.tubularSegments,
+    tube.parameters.radialSegments
+  ]);
+  inspect("EdgesGeometry", edges, [
+    edges.parameters.geometry === square,
+    edges.parameters.thresholdAngle
+  ]);
+  inspect("WireframeGeometry", wire, wire.parameters.geometry === square);
+  const basis = (vectors: any[]) => [
+    vectors.length,
+    vectors[0].toArray().map((v: number) => v + 0),
+    vectors[0] !== vectors[1]
+  ];
+  result["TubeGeometry.instance.tangents"] = basis(tube.tangents);
+  result["TubeGeometry.instance.normals"] = basis(tube.normals);
+  result["TubeGeometry.instance.binormals"] = basis(tube.binormals);
+  tube.name = "rail";
+  tube.userData.section = 3;
+  const encoded: any = tube.toJSON();
+  result["TubeGeometry.prototype.toJSON"] = [
+    encoded.metadata,
+    encoded.uuid === tube.uuid,
+    encoded.name,
+    encoded.userData,
+    encoded.path,
+    encoded.radius,
+    encoded.tubularSegments
+  ];
+  const describe = (geometry: any) => {
+    const attr = geometry.getAttribute("position");
+    return [
+      geometry.type,
+      attr.count,
+      Math.round(attr.getX(0) * 10000) + 0,
+      Math.round(attr.getY(1) * 10000) + 0,
+      geometry.index === null ? 0 : geometry.index.count
+    ];
+  };
+  result["PolyhedronGeometry.fromJSON"] = describe(
+    THREE.PolyhedronGeometry.fromJSON({
+      vertices: poly.parameters.vertices,
+      indices: poly.parameters.indices,
+      details: 2,
+      radius: 1.25
+    })
+  );
+  result["TetrahedronGeometry.fromJSON"] = describe(
+    THREE.TetrahedronGeometry.fromJSON({ radius: 2, detail: 2 })
+  );
+  result["OctahedronGeometry.fromJSON"] = describe(
+    THREE.OctahedronGeometry.fromJSON({ radius: 3, detail: 1 })
+  );
+  result["IcosahedronGeometry.fromJSON"] = describe(
+    THREE.IcosahedronGeometry.fromJSON({ radius: 4, detail: 0 })
+  );
+  result["DodecahedronGeometry.fromJSON"] = describe(
+    THREE.DodecahedronGeometry.fromJSON({ radius: 1.5, detail: 1 })
+  );
+  result["LatheGeometry.fromJSON"] = describe(
+    THREE.LatheGeometry.fromJSON({
+      points: lathe.parameters.points,
+      segments: 5,
+      phiStart: 0.5,
+      phiLength: 2
+    })
+  );
+  result["CapsuleGeometry.fromJSON"] = describe(
+    THREE.CapsuleGeometry.fromJSON({
+      radius: 0.5,
+      height: 2,
+      capSegments: 3,
+      radialSegments: 6,
+      heightSegments: 2
+    })
+  );
+  result["TorusGeometry.fromJSON"] = describe(
+    THREE.TorusGeometry.fromJSON({
+      radius: 1,
+      tube: 0.5,
+      radialSegments: 5,
+      tubularSegments: 7,
+      arc: Math.PI
+    })
+  );
+  result["TorusKnotGeometry.fromJSON"] = describe(
+    THREE.TorusKnotGeometry.fromJSON({
+      radius: 3,
+      tube: 0.75,
+      tubularSegments: 12,
+      radialSegments: 6,
+      p: 3,
+      q: 4
+    })
+  );
+  const rail = THREE.TubeGeometry.fromJSON(encoded);
+  result["TubeGeometry.fromJSON"] = [
+    describe(rail),
+    rail.parameters.path !== path,
+    rail.parameters.path.getPoint(0.75).toArray()
+  ];
+  function duplicate(name: string, source: any, dest: any) {
+    const rows = new THREE.Float32BufferAttribute([3, 4, 5, 6], 1).array;
+    const data = new THREE.InterleavedBuffer(rows, 2);
+    source.setAttribute("u", new THREE.InterleavedBufferAttribute(data, 1, 0));
+    source.setAttribute("v", new THREE.InterleavedBufferAttribute(data, 1, 1));
+    const returned = dest.copy(source);
+    const u = dest.getAttribute("u"),
+      v = dest.getAttribute("v");
+    v.setX(1, 11);
+    const original = source.getAttribute("position"),
+      positions = dest.getAttribute("position");
+    const x = positions.getX(0);
+    positions.setX(0, 7);
+    const index = dest.index;
+    if (index !== null) {
+      index.setX(0, 99);
+    }
+    result[name + ".prototype.copy"] = [
+      returned === dest,
+      dest.parameters !== source.parameters,
+      positions !== original,
+      x === original.getX(0),
+      positions.getX(0),
+      index === null || source.index.getX(0) !== 99,
+      positions.count,
+      u.data === v.data,
+      u.array[3],
+      rows[3],
+      v.count,
+      v.offset
+    ];
+  }
+  duplicate("PolyhedronGeometry", poly, new THREE.PolyhedronGeometry());
+  duplicate("LatheGeometry", lathe, new THREE.LatheGeometry());
+  duplicate("CapsuleGeometry", capsule, new THREE.CapsuleGeometry());
+  duplicate("TorusGeometry", torus, new THREE.TorusGeometry(1, 1, 3, 4));
+  duplicate("TorusKnotGeometry", knot, new THREE.TorusKnotGeometry(1, 1, 3, 4));
+  duplicate("TubeGeometry", tube, rail);
+  duplicate("EdgesGeometry", edges, new THREE.EdgesGeometry());
+  duplicate("WireframeGeometry", wire, new THREE.WireframeGeometry());
   return result;
 }

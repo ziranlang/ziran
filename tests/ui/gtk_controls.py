@@ -35,6 +35,8 @@ def check(image, display, dark, shots):
             window.until(lambda: color('switch', 8) == on)
             window.shot(shots, f'controls-{dark}.png')
             assert state['switch'][2:] == (50, 26), state
+            assert state['progress'][2] == 200, state
+            assert state['meter'][2] == 64, state
             assert color('slider', 30) == color('progress', 30) == accent
             assert color('slider', state['slider'][2] - 30) != accent
             red, green, blue = (int(color('error', 6)[at:at + 2], 16) for at in (0, 2, 4))

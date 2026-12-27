@@ -94,7 +94,7 @@ enum {
   X(marquee, ELEM_BLOCK, 0, 0, 0)                                                      \
   X(menu, ELEM_BLOCK, 8, 0, 0)                                                         \
   X(meta, ELEM_NONE, 0, 0, 0)                                                          \
-  X(meter, ELEM_INPUT, 0, 4, 16)                                                       \
+  X(meter, ELEM_INPUT, 0, 0, 16)                                                       \
   X(nav, ELEM_BLOCK, 0, 0, 0)                                                          \
   X(noframes, ELEM_NONE, 0, 0, 0)                                                      \
   X(noscript, ELEM_NONE, 0, 0, 0)                                                      \
@@ -107,7 +107,7 @@ enum {
   X(param, ELEM_NONE, 0, 0, 0)                                                         \
   X(picture, ELEM_NONE, 0, 0, 0)                                                       \
   X(pre, ELEM_BLOCK, 8, 0, 13)                                                         \
-  X(progress, ELEM_INPUT, 0, 4, 16)                                                    \
+  X(progress, ELEM_INPUT, 0, 0, 16)                                                    \
   X(q, ELEM_INLINE, 0, 0, 0)                                                           \
   X(rp, ELEM_INLINE, 0, 0, 0)                                                          \
   X(rt, ELEM_INLINE, 0, 0, 0)                                                          \

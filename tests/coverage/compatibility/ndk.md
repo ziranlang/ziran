@@ -453,3 +453,16 @@ Use `npm run coverage:android-ndk -- --pipes` for ZX and native, then
 for timing. The program compares bytes, offsets, short reads, nonblocking
 errors, descriptor sharing and release on close. It exercises locks within
 one process. It does not measure page pinning or interprocess contention.
+
+## Timer descriptors
+
+Run `python3 tests/coverage/compatibility/ndk_timers_reference.py` to check
+37 observations for three exports on both x86 Bionic targets and validate
+the ARMv7 link. Use `npm run coverage:android-ndk -- --timers` for ZX and
+native. Record timings with
+`python3 tests/benchmarks/coverage/android_ndk.py --timers --report site/assets/android-ndk-timers.json`.
+
+The program compares clock domains, descriptor flags, aliasing, disarming,
+short reads, periodic overruns, invalid requests and wakeups through `poll`,
+`select` and `epoll`. It compares timing bounds and expiration counts without
+assuming identical wall-clock samples. The launch timings include the waits.

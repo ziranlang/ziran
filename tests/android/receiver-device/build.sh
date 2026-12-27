@@ -19,7 +19,7 @@ case "$language" in
         export ZIRAN_ANDROID_MANIFEST=$alarms/zx/AndroidManifest.xml
         export ZIRAN_ANDROID_ZX_APPLICATION=$ZIRAN_ANDROID_PACKAGE.AlarmApp
         export ZIRAN_ANDROID_ZX_SERVICES=$ZIRAN_ANDROID_PACKAGE.Ringer
-        set -- "$alarms/zx/Schedule.kt" "$alarms/kotlin/AlarmOps.kt" ;;
+        set -- "$alarms/zx/Schedule.kt" "$alarms/zx/HueResponses.kt" "$alarms/kotlin/AlarmOps.kt" ;;
     *) echo 'expected ts, kotlin or alarms' >&2; exit 2 ;;
 esac
 export ZIRAN_ANDROID_APK=$PWD/build/receiver-device-$language.apk

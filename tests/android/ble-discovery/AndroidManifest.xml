@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.ziranlang.discovery.test">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
+    <!-- Intentionally no permissions. The bridge must reject the scan before touching the radio. -->
+    <application android:allowBackup="false" android:extractNativeLibs="true" />
+    <instrumentation android:name=".Probe" android:targetPackage="org.ziranlang.discovery.test" />
+</manifest>

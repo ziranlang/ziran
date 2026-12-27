@@ -11,7 +11,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
 bash "$kotlin/bin/kotlinc" -J-XX:ActiveProcessorCount=1 -jvm-target 11 -classpath "$jar" \
-    -d app.jar "$here/Schedule.kt" "$here/../kotlin/AlarmOps.kt"
+    -d app.jar "$here/Schedule.kt" "$here/HueResponses.kt" "$here/../kotlin/AlarmOps.kt"
 "$sdk/build-tools/37.0.0/d8" --thread-count 1 --min-api 26 --lib "$jar" --output . app.jar "$kotlin/lib/kotlin-stdlib.jar"
 # The native reference uses the framework Activity as the target for the home alias.
 sed 's/com\.ziran\.app\.ZxActivity/android.app.Activity/g' "$here/AndroidManifest.xml" > AndroidManifest.xml

@@ -27,6 +27,52 @@ class CoverageEvidenceTest(unittest.TestCase):
         evidence.expand_inventory(suite)
         self.assertFalse(suite['summary']['inventory_complete'])
 
+    def test_ui_measurements_check_scores_and_executions(self):
+        for name in ('css', 'html', 'react'):
+            snapshot = site.read_snapshot(name)
+            suite = snapshot[name]
+            measured = snapshot['measurements'][name]
+            capture = dict(suite=name, commit=measured['commit'], inputs=measured['inputs'])
+            report = dict(format=1, commit=capture['commit'], generated_at=measured['generated_at'])
+            evidence.validate(report, suite, capture, capture)
+            summary = suite['summary']
+            for field, value in [('passed', summary['passed'] + 1), ('backends', {})]:
+                changed = dict(suite, summary={**summary, field: value})
+                with self.subTest(name=name, field=field), self.assertRaisesRegex(ValueError, 'summary'):
+                    evidence.validate(report, changed, capture, capture)
+            first, second, *rest = suite['results']
+            for changes, reason in [({'id': second['id']}, 'duplicate'),
+                                    ({'backends': {}}, 'targets'),
+                                    ({'backends': {'native': 'fail'}}, 'targets')]:
+                changed = dict(suite, results=[{**first, **changes}, second, *rest])
+                with self.subTest(name=name, changes=changes), self.assertRaisesRegex(ValueError, reason):
+                    evidence.validate(report, changed, capture, capture)
+
+    def test_ui_publication_rejects_inflated_pass_count(self):
+        from unittest.mock import patch
+        suites = [site.read_snapshot(name)[name] for name in sorted(evidence.UI_SUITES)]
+        report = dict(commit=site.git('rev-parse', 'HEAD'), suites=suites)
+        with patch.object(site, 'SUITES', evidence.UI_SUITES):
+            evidence.validate_publication(report)
+            for suite in suites:
+                suite['summary']['passed'] += 1
+                with self.subTest(name=suite['name']), self.assertRaisesRegex(ValueError, 'summary'):
+                    evidence.validate_publication(report)
+                suite['summary']['passed'] -= 1
+
+    def test_react_requires_one_execution_and_matching_observations(self):
+        suite = site.read_snapshot('react')['react']
+        row = next(r for r in suite['results'] if r['status'] == 'pass')
+        for targets in [{'compile': 'pass'}, {'compile': 'pass', 'browser': 'pass', 'native': 'pass'},
+                        {'compile': 'pass', 'browser': 'fail'}]:
+            with self.subTest(targets=targets), self.assertRaisesRegex(ValueError, 'targets'):
+                evidence.validate_ui_result('react', dict(row, backends=targets))
+        with self.assertRaisesRegex(ValueError, 'reference comparison'):
+            evidence.validate_ui_result('react', dict(row, actual=row['actual'] + ['unexpected']))
+        for targets in [{'compile': 'fail'}, {'compile': 'pass', 'browser': 'fail'},
+                        {'compile': 'pass', 'native': 'fail'}]:
+            evidence.validate_ui_result('react', dict(row, status='fail', backends=targets))
+
     def test_partial_document_report(self):
         from unittest.mock import Mock, patch
         report = Mock()

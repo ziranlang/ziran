@@ -12,6 +12,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 FROZEN = {'c', 'java', 'kotlin', 'javascript', 'python', 'typescript'}
 FRONTENDS = FROZEN | {'lua'}
+UI_SUITES = {'css', 'html', 'react'}
 OUTCOMES = (('pass', 'passed'), ('fail', 'failed'), ('reject', 'rejected'),
             ('unresolved', 'unresolved'))
 
@@ -143,6 +144,27 @@ def corpus_counts(suite):
     return eligible, excluded
 
 
+def validate_ui_result(name, row):
+    status = row['status']
+    targets = row.get('backends')
+    if status not in {'pass', 'fail'}:
+        raise ValueError(f"{name}: unsupported outcome for {row['id']}")
+    if name == 'react':
+        # A compile failure has no execution result. Otherwise each probe
+        # compares one native or browser execution with its reference.
+        if status == 'fail' and targets == {'compile': 'fail'}:
+            return
+        valid = targets in ({'compile': 'pass', 'native': status},
+                            {'compile': 'pass', 'browser': status})
+        if status == 'pass' and (not isinstance(row.get('actual'), list)
+                                 or row['actual'] != row.get('expected')):
+            raise ValueError(f"react: inconsistent reference comparison for {row['id']}")
+    else:
+        valid = targets == {'native': status}
+    if not valid:
+        raise ValueError(f"{name}: inconsistent execution targets for {row['id']}")
+
+
 def validate_scores(suite):
     name = suite['name']
     results, features, summary = suite['results'], suite['features'], suite['summary']
@@ -168,6 +190,9 @@ def validate_scores(suite):
             raise ValueError(f'{name}: duplicate or unmapped case')
         seen.add(row['id'])
         cases[row['feature']].append(row)
+        if name in UI_SUITES:
+            validate_ui_result(name, row)
+            continue
         targets = row.get('backends', {})
         states = set(targets.values())
         negative = name == 'typescript' and targets == {'reference': 'reject', 'ziran': 'reject'}
@@ -422,7 +447,7 @@ def validate(report, suite, baseline, current, *, archive=False, runtime_revisio
         raise ValueError(f'{name}: missing frozen artifacts')
     if name in {'javascript', 'typescript'} and suite['measurement'].get('imports_stable') is not True:
         raise ValueError(f'{name}: missing proof of stable imports')
-    if name in FRONTENDS | {'ip', 'tcpip', 'requests', 're', 'random', 'numpy'}:
+    if name in FRONTENDS | UI_SUITES | {'ip', 'tcpip', 'requests', 're', 'random', 'numpy'}:
         validate_scores(suite)
     elif (ROOT / 'tests/coverage' / name / 'inventory.json').is_file():
         inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
@@ -493,7 +518,9 @@ def validate_publication(report):
         name = suite['name']
         if suite['summary'].get('backends', {}) != backends(suite):
             raise ValueError(f'{name}: backend totals disagree with observations')
-        if name in FRONTENDS:
+        if name in UI_SUITES:
+            validate_scores(suite)
+        elif name in FRONTENDS:
             frozen = site.validated_capture(suite)
             if name in FROZEN and not frozen:
                 raise ValueError(f'{name}: missing frozen artifacts')

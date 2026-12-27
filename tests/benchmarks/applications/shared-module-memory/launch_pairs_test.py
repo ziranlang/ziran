@@ -38,6 +38,29 @@ class LaunchPairsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'invalid'):
                     pairs.validate_inputs(self.rows)
 
+    def test_checkpoint_peak(self):
+        samples = self.rows[0]['samples']
+        first = samples['1'][0]
+        group = samples['2']
+        first['combined_peak'] = group[-1]['combined_peak'] = 1
+        first['peak_to_frame'] = first['pss'] + 1
+        self.assertEqual(pairs.include_checkpoints(samples), 2)
+        self.assertEqual(first['combined_peak'], first['peak_to_frame'])
+        self.assertEqual(group[-1]['combined_peak'], sum(p['pss'] for p in group))
+        self.assertEqual(pairs.include_checkpoints(samples), 0)
+        first['combined_peak'] = group[-1]['combined_peak'] + 1
+        self.assertEqual(pairs.include_checkpoints(samples), 1)
+        self.assertEqual(group[-1]['combined_peak'], first['combined_peak'])
+        for key in ('combined_peak', 'peak_to_frame'):
+            with patch.dict(first, {key: 0}), self.assertRaisesRegex(ValueError, 'peak'):
+                pairs.include_checkpoints(samples)
+
+    def test_first_frame(self):
+        with patch.object(pairs.pilot, 'tree', return_value=[7, 8]), \
+             patch.object(pairs.pilot, 'rollup', side_effect=lambda pid: {'Pss': 20, 'SwapPss': pid-7}):
+            with self.assertRaisesRegex(RuntimeError, 'swap before first frame'):
+                pairs.pilot.launch_pss(7)
+
     def test_swapped_helper(self):
         app = {'proc': SimpleNamespace(pid=7)}
         stop = Event()

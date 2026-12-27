@@ -62,9 +62,9 @@ The original run produced twelve extra copies in eleven groups. Runner `781cea8`
 
 | Windows | Private PSS KiB | Shared PSS KiB | Median paired saving KiB | 95% interval KiB | Sampled peak saving KiB |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 177487.5 | 178403.5 | −1375 | −2250 to 453 | −126.5 |
+| 1 | 177487.5 | 178403.5 | −1375 | −2250 to 453 | −325.5 |
 | 2 | 351816 | 331775.5 | 20374 | 19092 to 21449.5 | 19067 |
-| 5 | 893004.5 | 803548 | 88662.5 | 85200 to 91708 | 86960.5 |
+| 5 | 893004.5 | 803548 | 88662.5 | 85200 to 91708 | 86893.5 |
 
 All 12 pairs saved memory at two and five windows. The five-window minimum saving was 79,690 KiB. Image PSS alone fell from 106,480 to 21,295 KiB, including kernel rounding. One-window private memory increased by a paired median of 30 KiB with a wide interval from a 354 KiB saving to a 1,708 KiB increase. The median is below the proposed 256 KiB ceiling but the experiment does not bound the overhead that tightly.
 
@@ -100,3 +100,12 @@ Runner `fdc2f78` extends `tests/shared_image.c`. With a live publisher, the test
 ## Current Workbook image limit
 
 For the [compact undo builds](results/compact-grants.json), standalone `workbook.zx` is 682,252 bytes. On Omega's 4,096-byte pages it occupies at most 167 base pages, or 668 KiB. With two standalone launches that is the upper bound on the redundant image pages removable by same-file reuse. The embedded guest is 642,328 bytes with a different digest. A standalone launch plus Werkzeug has no duplicate of this complete image for the Linux launcher to reuse. This is an image-only calculation. It neither estimates total process PSS nor counts any decoded state, chart resources or undo buffers as shared.
+
+
+## Sampled peak correction and allocation failures
+
+The paired report now takes the largest observed combined PSS across the background sampler, each settled checkpoint and each individual pre-frame peak through the requested population. It never sums independent process maxima. The peak remains a sampled lower bound. A pre-frame observation of swap in any helper now stops the run, including before the first background sample.
+
+Replaying the original 12 pairs for each application raised five recorded Breeze peaks and no Workbook peaks. The Breeze table above uses the corrected results. The raw ledgers are unchanged. The two-window Workbook peak saving was 1,558.5 KiB with a 95% interval from −728.5 to 2,873 KiB and a worst increase of 7,750 KiB. Idle savings and the decision to keep sharing opt-in are unchanged.
+
+Runner `a7985d1` injects `ENOMEM` into each of the two temporary comparison mappings in turn. In both cases the original sealed descriptor remained readable. Each attempt released the index, extra descriptors and the other comparison mapping. The next launch reused the live producer. The optimized test and ASan/UBSan test passed. Leak detection was off for the sanitizer run. A separate `zx-runtime` reader check at `fce9087` distinguished 122 retired numbers from 583 damaged images.

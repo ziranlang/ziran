@@ -68,6 +68,23 @@ def monitor(apps, stop, peaks):
         stop.wait(.05)
 
 
+def include_checkpoints(samples):
+    """Count every observed high water mark, without adding asynchronous peaks."""
+    peak = 0
+    corrected = 0
+    for n in sorted(samples, key=int):
+        group = samples[n]
+        observed = group[-1]['combined_peak']
+        frames = [p['peak_to_frame'] for p in group]
+        if any(type(value) is not int or value <= 0 for value in [observed, *frames]):
+            raise ValueError('invalid peak sample')
+        peak = max(peak, observed, sum(p['pss'] for p in group), *frames)
+        if observed < peak:
+            group[-1]['combined_peak'] = peak
+            corrected += 1
+    return corrected
+
+
 def arm(folder, kind, shared, hashes, count, inputs):
     samples = {}
     with tempfile.TemporaryDirectory() as tmp, pilot.server() as (name, conn), ExitStack() as stack:
@@ -116,6 +133,7 @@ def arm(folder, kind, shared, hashes, count, inputs):
                     raise BuildChanged('spreadsheet provider changed')
         for n, group in samples.items():
             group[-1]['combined_peak'] = max(peaks[k] for k in range(1, int(n)+1))
+        include_checkpoints(samples)
         for i, app in reversed(list(enumerate(apps))):
             close(conn, app)
             if kind == 'workbook':
@@ -238,6 +256,8 @@ def audit(path):
                     if p['images'] != [p['region'][:2]] or p['region'][2:] != [0, 'r--p']:
                         raise ValueError('unexpected mapping')
         pairs.append(sorted(pair, key=lambda r: r['shared']))
+    corrected = sum(include_checkpoints(r['samples']) for r in rows)
+    print('peaks raised to observed checkpoints', corrected)
     builds = Counter(tuple(sorted(a['hashes'].items())) for a, _ in pairs)
     print('pairs by build', builds)
     for build in builds:

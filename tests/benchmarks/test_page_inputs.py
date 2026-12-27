@@ -3,13 +3,21 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from page_inputs import changes, linked_inputs
+from page_inputs import changes, files, linked_inputs
 
 
 class InputChecks(unittest.TestCase):
     def setUp(self):
         self.before = dict(suite='love', target='linux', host='omega',
                            files={'app': 'a', 'sdk': 'b', 'harness': 'c'})
+
+    def test_ignore_only_deployment_cache(self):
+        with TemporaryDirectory() as directory:
+            app = Path(directory) / 'waozi/breeze'
+            for name in ['.wrangler/cache/pages.json', 'wrangler.toml', 'cache/app.tsx']:
+                (app / name).parent.mkdir(parents=True, exist_ok=True)
+                (app / name).touch()
+            self.assertEqual(set(files(app)), {app / 'wrangler.toml', app / 'cache/app.tsx'})
 
     def test_resolve_app_links(self):
         with TemporaryDirectory() as directory:

@@ -1018,3 +1018,21 @@ Tests compare seeded positions, stream advancement, zero dimensions, active
 offsets, copies and relative ranges. Mesh extraction, rendering and JSON
 serialization need separate tests. The Java probe class uses its own imports
 to distinguish these types from the 2D emitter's nested classes.
+
+### Bitmap fonts and texture atlases
+
+The Apache-2.0 sources `BitmapFont.java`, `BitmapFontCache.java`, `GlyphLayout.java`,
+`Colors.java` and `TextureAtlas.java` in libGDX 1.14.2 define how supplied glyphs,
+colors and texture pages interact. The adapter reuses the existing `Glyph`
+kerning pages, `Array`, `FloatArray`, `IntArray`, `ObjectMap`, `ObjectSet` and
+`Color`. `value.h` shares the packed color conversion with the font cache.
+A layout keeps one color index across all runs. Each texture page stores its
+own quads, so a draw range must translate those indices to page offsets.
+`TextureTrace` records the actual `Batch.draw` arrays, offsets and lengths.
+
+`AtlasRegion` reuses `TextureRegion` for texture coordinates. `AtlasSprite`
+uses `Sprite` for the packed quad and converts the image origin and trim
+offsets when the caller moves, flips, rotates or resizes it. Split and padding
+metadata feed the existing `NinePatch` constructor. The probes compare
+in-memory pages, aliasing, UV clipping, ownership and disposal. They provide
+no evidence for file parsing, decoding, rasterization or GPU throughput.

@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
+import android.graphics.drawable.Icon;
 import java.math.BigDecimal;
 import java.util.function.Function;
 import org.json.JSONArray;
@@ -116,8 +117,12 @@ public final class ZxNotifications {
             JSONArray actions = field(notice, "actions", JSONArray.class);
             for (int i = 0; i < actions.length(); i++) {
                 JSONObject action = actions.getJSONObject(i);
+                Icon icon = action.has("icon")
+                    ? Icon.createWithResource(context,
+                          (int) number(action, "icon", 1, Integer.MAX_VALUE))
+                    : null;
                 builder.addAction(new Notification.Action
-                        .Builder(null, required(action, "title"),
+                        .Builder(icon, required(action, "title"),
                             intent(action, "intent", resolve))
                         .build());
             }

@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.ziranlang.receiverdriver">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+    <application android:allowBackup="false" />
+    <instrumentation android:name=".Probe" android:targetPackage="org.ziranlang.pendingalarms.test" />
+</manifest>

@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.ziranlang.pendingalarms.test">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+    <application android:name=".AlarmApp" android:allowBackup="false" android:debuggable="true">
+        <activity android:name="com.ziran.app.ZxActivity" android:exported="false" />
+        <activity-alias android:name=".MainActivity" android:targetActivity="com.ziran.app.ZxActivity" android:exported="false" />
+        <receiver android:name=".AlarmReceiver" android:exported="false" />
+        <receiver android:name=".Bedtime" android:exported="false" />
+        <receiver android:name=".HueReceiver" android:exported="false" />
+        <service android:name=".Ringer" android:exported="false" />
+    </application>
+</manifest>

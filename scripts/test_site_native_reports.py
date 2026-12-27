@@ -188,7 +188,8 @@ class NativeReports(unittest.TestCase):
             'finalizers', 'environment', 'memfd', 'sockets', 'accounts', 'numeric', 'services',
             'diagnostics', 'err', 'errx', 'verr', 'verrx', 'zones', 'calendar', 'back',
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
-            'pathlimits', 'hostnames', 'deflate', 'inflate', 'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
+            'pathlimits', 'hostnames', 'deflate', 'inflate', 'alignment', 'machine', 'printq',
+            'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
             path, probe, _ = site_ndk.CAPTURES[key]
             report = json.loads(path.read_text())
@@ -230,6 +231,18 @@ class NativeReports(unittest.TestCase):
                                 '__timespec.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'calendar':
                 headers.extend(['__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'])
+            if key == 'alignment':
+                headers.extend(['compiled_main.c', '__aligned.h', 'malloc.h', 'stdint.h', 'errno.h'])
+            if key == 'machine':
+                headers.extend(['compiled_main.c', '__host_info.h', 'sys/utsname.h', 'sys/sysinfo.h',
+                                '__sysconf.h', '__resources.h', '__clock_type.h', '__clock_timer.h', 'sys/resource.h',
+                                'sys/times.h', 'sys/time.h', 'sched.h', '__pthread_local.h', 'pthread.h',
+                                '__identity.h', 'unistd.h', 'errno.h', 'limits.h', *probe.MODULE_INPUTS])
+            if key == 'printq':
+                headers.extend(['compiled_main.c', 'resolv.h', '__resolver_print.h', 'arpa/nameser.h',
+                                '__resolver_records.h', '__resolver_rdata.h', 'arpa/inet.h', 'errno.h',
+                                '__resolver_symbols.h', '__resolver_encoding.h', '__resolver_loc.h',
+                                'time.h', '__tzif.h', 'modules/text/ziran_text.h', *probe.MODULE_INPUTS])
             if key == 'rrtext':
                 headers.extend(['arpa/nameser.h', '__resolver_records.h', '__resolver_rdata.h', 'arpa/inet.h',
                                 '__resolver_symbols.h', '__resolver_encoding.h', '__resolver_loc.h', 'errno.h',

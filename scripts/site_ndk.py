@@ -40,6 +40,9 @@ try:
     import ndk_memfd
     import ndk_sockets
     import ndk_accounts
+    import ndk_alignment
+    import ndk_machine
+    import ndk_printq
     import ndk_rrtext
     import ndk_regex
     import ndk_numeric
@@ -122,7 +125,7 @@ def validate(report, *, probe=None):
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
             ndk_calendar, ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
-            ndk_inflate, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
+            ndk_inflate, ndk_alignment, ndk_machine, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
         ):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
@@ -162,6 +165,18 @@ def validate(report, *, probe=None):
                              '__timespec.h', 'errno.h', *probe.MODULE_INPUTS))
         if probe is ndk_calendar:
             expected.update(('__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'))
+        if probe is ndk_alignment:
+            expected.update(('compiled_main.c', '__aligned.h', 'malloc.h', 'stdint.h', 'errno.h'))
+        if probe is ndk_machine:
+            expected.update(('compiled_main.c', '__host_info.h', 'sys/utsname.h', 'sys/sysinfo.h',
+                             '__sysconf.h', '__resources.h', '__clock_type.h', '__clock_timer.h', 'sys/resource.h',
+                             'sys/times.h', 'sys/time.h', 'sched.h', '__pthread_local.h', 'pthread.h',
+                             '__identity.h', 'unistd.h', 'errno.h', 'limits.h', *probe.MODULE_INPUTS))
+        if probe is ndk_printq:
+            expected.update(('compiled_main.c', 'resolv.h', '__resolver_print.h', 'arpa/nameser.h',
+                             '__resolver_records.h', '__resolver_rdata.h', 'arpa/inet.h', 'errno.h',
+                             '__resolver_symbols.h', '__resolver_encoding.h', '__resolver_loc.h',
+                             'time.h', '__tzif.h', 'modules/text/ziran_text.h', *probe.MODULE_INPUTS))
         if probe is ndk_rrtext:
             expected.update(('arpa/nameser.h', '__resolver_records.h', '__resolver_rdata.h', 'arpa/inet.h',
                              '__resolver_symbols.h', '__resolver_encoding.h', '__resolver_loc.h', 'errno.h',
@@ -312,6 +327,9 @@ CAPTURES = {
     'hostnames': (REPORT.with_name('android-ndk-hostnames.json'), ndk_hostnames, 'numeric host records and caller buffers'),
     'deflate': (REPORT.with_name('android-ndk-deflate.json'), ndk_deflate, 'streaming compression and dictionaries'),
     'inflate': (REPORT.with_name('android-ndk-inflate.json'), ndk_inflate, 'incremental decompression and recovery'),
+    'alignment': (REPORT.with_name('android-ndk-alignment.json'), ndk_alignment, 'aligned allocation'),
+    'machine': (REPORT.with_name('android-ndk-machine.json'), ndk_machine, 'system, resource and thread queries'),
+    'printq': (REPORT.with_name('android-ndk-printq.json'), ndk_printq, 'DNS message diagnostics'),
     'rrtext': (REPORT.with_name('android-ndk-rrtext.json'), ndk_rrtext, 'DNS resource record text'),
     'regex': (REPORT.with_name('android-ndk-regex.json'), ndk_regex, 'basic and extended regular expressions'),
     'numeric': (REPORT.with_name('android-ndk-numeric.json'), ndk_numeric, 'numeric address and service conversion'),
@@ -507,6 +525,13 @@ def content(report, scorecard):
             'summer conversion for an explicit US daylight rule. That separate comparison earns '
             f'no credit. Calendar parsing on {measured["calendar"]} checks both exported entry points, '
             'including the first unmatched byte and field changes on failure.</p>'
+            f'<p>Aligned allocations on {measured["alignment"]} check pointer alignment, invalid inputs, '
+            'data preservation during resizing and release with ordinary heap allocations.</p>'
+            f'<p>System and thread calls on {measured["machine"]} check live CPU, memory and process data, '
+            'resource limits, scheduling, affinity, thread names, nested cleanup and timers with no notifications. The 150 named '
+            'configuration selectors and five invalid numbers test one sysconf export per ABI.</p>'
+            f'<p>DNS diagnostics on {measured["printq"]} compare complete printed messages, output streams, '
+            'packet preservation and error state for local packets, including truncated input.</p>'
             f'<p>DNS resource record formatting on {measured["rrtext"]} compares parsed and separate '
             'fields, compressed names, relative owners, service and address records, encoded data, '
             'malformed records and short output buffers without sending queries.</p>'

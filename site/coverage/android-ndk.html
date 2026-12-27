@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 4,342 passed, 0 failing, 14,111 untested
+                Android NDK · 4,456 passed, 0 failing, 13,997 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="65.05121 276.46015"
+                stroke-dasharray="66.75914 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-65.05121"
+                stroke-dashoffset="-66.75914"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">23.5%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">24.1%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >4,342</strong
+                  >4,456</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >14,111</strong
+                  >13,997</strong
                 >
               </li>
             </ul>
@@ -331,6 +331,24 @@
           earns no credit. Calendar parsing on i686-linux-android, x86_64-linux-android,
           arm-linux-androideabi checks both exported entry points, including the first
           unmatched byte and field changes on failure.
+        </p>
+        <p>
+          Aligned allocations on i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi check pointer alignment, invalid inputs, data
+          preservation during resizing and release with ordinary heap allocations.
+        </p>
+        <p>
+          System and thread calls on i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi check live CPU, memory and process data, resource
+          limits, scheduling, affinity, thread names, nested cleanup and timers with no
+          notifications. The 150 named configuration selectors and five invalid numbers
+          test one sysconf export per ABI.
+        </p>
+        <p>
+          DNS diagnostics on i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi compare complete printed messages, output streams,
+          packet preservation and error state for local packets, including truncated
+          input.
         </p>
         <p>
           DNS resource record formatting on i686-linux-android, x86_64-linux-android,
@@ -505,21 +523,21 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>1,410</td>
+                <td>1,448</td>
                 <td>0</td>
-                <td>3,254</td>
+                <td>3,216</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>1,466</td>
+                <td>1,504</td>
                 <td>0</td>
-                <td>3,171</td>
+                <td>3,133</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>1,466</td>
+                <td>1,504</td>
                 <td>0</td>
-                <td>3,110</td>
+                <td>3,072</td>
               </tr>
             </tbody>
           </table>
@@ -805,6 +823,33 @@
                 <td>9.349</td>
                 <td>3.378</td>
                 <td>62.907</td>
+              </tr>
+              <tr>
+                <th scope="row">Aligned allocation</th>
+                <td>450</td>
+                <td>0.625</td>
+                <td>0.614</td>
+                <td>5.738</td>
+                <td>1.425</td>
+                <td>66.079</td>
+              </tr>
+              <tr>
+                <th scope="row">System, resource and thread queries</th>
+                <td>939</td>
+                <td>0.844</td>
+                <td>0.669</td>
+                <td>5.074</td>
+                <td>3.146</td>
+                <td>68.265</td>
+              </tr>
+              <tr>
+                <th scope="row">DNS message diagnostics</th>
+                <td>147</td>
+                <td>0.751</td>
+                <td>0.729</td>
+                <td>9.940</td>
+                <td>8.040</td>
+                <td>86.803</td>
               </tr>
               <tr>
                 <th scope="row">DNS resource record text</th>
@@ -1186,6 +1231,33 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__flbf@@LIBC</th>
                 <td>line boundary flushes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fp_nquery@@LIBC</th>
+                <td>
+                  opcode and status 0 · opcode and status 1 · opcode and status 2 ·
+                  opcode and status 3 · opcode and status 4 · opcode and status 5 ·
+                  opcode and status 6 · opcode and status 7 · opcode and status 8 ·
+                  opcode and status 9 · opcode and status 10 · opcode and status 11 ·
+                  opcode and status 12 · opcode and status 13 · opcode and status 14 ·
+                  opcode and status 15 · sections (1, 0, 0, 0) · sections (1, 1, 0, 0) ·
+                  sections (1, 2, 0, 0) · sections (1, 1, 1, 1) · all flags and numeric
+                  question · EDNS no options · EDNS 00030000 · EDNS 0003000461626378 ·
+                  EDNS 00080004610163ff · cyclic question · packet length 0 · packet
+                  length 1 · packet length 11 · packet length 12 · packet length 15 ·
+                  packet length 23 · packet length 24 · packet length 25 · packet length
+                  26 · packet length 27 · packet length 36 · packet length 37 · packet
+                  length 40 · packet length 42 · full TXT packet · padded answer ·
+                  impossible record count
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__fp_query@@LIBC</th>
+                <td>full TXT packet · padded answer · impossible record count</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1913,6 +1985,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_query@@LIBC</th>
+                <td>full TXT packet · padded answer · impossible record count</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__p_rcode@@LIBC</th>
                 <td>
                   -1 · 0 · 1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9 · 10 · 11 · 12 · 13 · 14 ·
@@ -2019,6 +2097,26 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__progname@@LIBC</th>
                 <td>exported name follows changes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__pthread_cleanup_pop@@LIBC
+                </th>
+                <td>
+                  execute 0, then outer handler · execute 1, then outer handler ·
+                  execute 2, then outer handler · execute -1, then outer handler ·
+                  handler enters a nested cleanup scope
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__pthread_cleanup_push@@LIBC
+                </th>
+                <td>nested links, arguments and no early execution</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -2438,6 +2536,33 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:access@@LIBC</th>
                 <td>F_OK · R_OK · W_OK · R_OK|W_OK · X_OK · 8 · ENOENT</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:aligned_alloc@@LIBC_P</th>
+                <td>
+                  align 1, resize from 0 · align 1, resize from 1 · align 1, resize from
+                  2 · align 2, resize from 0 · align 2, resize from 2 · align 2, resize
+                  from 4 · align 4, resize from 0 · align 4, resize from 4 · align 4,
+                  resize from 8 · align 8, resize from 0 · align 8, resize from 8 ·
+                  align 8, resize from 16 · align 16, resize from 0 · align 16, resize
+                  from 16 · align 16, resize from 32 · align 32, resize from 0 · align
+                  32, resize from 32 · align 32, resize from 64 · align 64, resize from
+                  0 · align 64, resize from 64 · align 64, resize from 128 · align 256,
+                  resize from 0 · align 256, resize from 256 · align 256, resize from
+                  512 · align 1024, resize from 0 · align 1024, resize from 1024 · align
+                  1024, resize from 2048 · align 4096, resize from 0 · align 4096,
+                  resize from 4096 · align 4096, resize from 8192 · mixed ordinary and
+                  aligned blocks, permuted free order · shrink aligned block and
+                  preserve prefix · resize nonempty block to zero · reject alignment 0 ·
+                  reject alignment 3 · reject alignment 5 · reject alignment 6 · reject
+                  alignment 7 · reject alignment 9 · reject alignment 15 · reject
+                  alignment 17 · reject alignment 24 · reject alignment 33 · reject
+                  alignment 63 · reject alignment 65 · reject alignment 4097 · size not
+                  divisible by 2 · size not divisible by 8 · size not divisible by 16 ·
+                  size not divisible by 64 · size not divisible by 4096
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -3947,6 +4072,32 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:get_avphys_pages@@LIBC
+                </th>
+                <td>free and buffered pages within live memory bounds</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:get_nprocs@@LIBC</th>
+                <td>configured and online CPU relationship</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:get_nprocs_conf@@LIBC</th>
+                <td>configured and online CPU relationship</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:get_phys_pages@@LIBC</th>
+                <td>convert sysinfo units to pages without 32-bit overflow</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:getaddrinfo@@LIBC</th>
                 <td>
                   UDP then TCP 192.0.2.14 · UDP then TCP 2001:0db8:0:0::a · UDP then TCP
@@ -4003,6 +4154,12 @@
                   grow a small buffer, embedded NUL, final line, EOF · allocate from
                   null and return delimiter alone
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getdomainname@@LIBC_O</th>
+                <td>zero · no terminator · exact fit · one spare byte · large</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4174,10 +4331,28 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:gethostname@@LIBC</th>
+                <td>zero · no terminator · exact fit · one spare byte · large</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:getline@@LIBC</th>
                 <td>
                   grow a small buffer, embedded NUL, final line, EOF · allocate from
                   null and return delimiter alone
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getloadavg@@LIBC_Q</th>
+                <td>
+                  -2 requested, scaled loads and bounds · -1 requested, scaled loads and
+                  bounds · 0 requested, scaled loads and bounds · 1 requested, scaled
+                  loads and bounds · 2 requested, scaled loads and bounds · 3 requested,
+                  scaled loads and bounds · 4 requested, scaled loads and bounds · 5
+                  requested, scaled loads and bounds
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -4235,6 +4410,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getpagesize@@LIBC</th>
+                <td>power of two and both sysconf aliases</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:getpgid@@LIBC</th>
                 <td>zero targets the caller · missing process</td>
                 <td>Passed</td>
@@ -4255,6 +4436,15 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:getppid@@LIBC</th>
                 <td>parent differs from child</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getpriority@@LIBC</th>
+                <td>
+                  PRIO_PROCESS · PRIO_PGRP · PRIO_USER · explicit calling thread · -1, 0
+                  · 3, 0 · PRIO_PROCESS, 100000000
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4328,6 +4518,37 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:getresuid@@LIBC</th>
                 <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getrlimit64@@LIBC</th>
+                <td>
+                  RLIMIT_CPU · RLIMIT_FSIZE · RLIMIT_DATA · RLIMIT_STACK · RLIMIT_CORE ·
+                  RLIMIT_RSS · RLIMIT_NPROC · RLIMIT_NOFILE · RLIMIT_MEMLOCK · RLIMIT_AS
+                  · RLIMIT_LOCKS · RLIMIT_SIGPENDING · RLIMIT_MSGQUEUE · RLIMIT_NICE ·
+                  RLIMIT_RTPRIO · RLIMIT_RTTIME · -1 · RLIM_NLIMITS
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getrlimit@@LIBC</th>
+                <td>
+                  RLIMIT_CPU · RLIMIT_FSIZE · RLIMIT_DATA · RLIMIT_STACK · RLIMIT_CORE ·
+                  RLIMIT_RSS · RLIMIT_NPROC · RLIMIT_NOFILE · RLIMIT_MEMLOCK · RLIMIT_AS
+                  · RLIMIT_LOCKS · RLIMIT_SIGPENDING · RLIMIT_MSGQUEUE · RLIMIT_NICE ·
+                  RLIMIT_RTPRIO · RLIMIT_RTTIME · -1 · RLIM_NLIMITS
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getrusage@@LIBC</th>
+                <td>
+                  RUSAGE_SELF · RUSAGE_CHILDREN · RUSAGE_THREAD · invalid selector -2 ·
+                  invalid selector 2
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -5574,6 +5795,36 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:memalign@@LIBC</th>
+                <td>
+                  align 1, resize from 0 · align 1, resize from 1 · align 1, resize from
+                  37 · align 1, resize from 279 · align 2, resize from 0 · align 2,
+                  resize from 1 · align 2, resize from 37 · align 2, resize from 279 ·
+                  align 4, resize from 0 · align 4, resize from 1 · align 4, resize from
+                  37 · align 4, resize from 279 · align 8, resize from 0 · align 8,
+                  resize from 1 · align 8, resize from 37 · align 8, resize from 279 ·
+                  align 16, resize from 0 · align 16, resize from 1 · align 16, resize
+                  from 37 · align 16, resize from 279 · align 32, resize from 0 · align
+                  32, resize from 1 · align 32, resize from 37 · align 32, resize from
+                  279 · align 64, resize from 0 · align 64, resize from 1 · align 64,
+                  resize from 37 · align 64, resize from 279 · align 256, resize from 0
+                  · align 256, resize from 1 · align 256, resize from 37 · align 256,
+                  resize from 279 · align 1024, resize from 0 · align 1024, resize from
+                  1 · align 1024, resize from 37 · align 1024, resize from 279 · align
+                  4096, resize from 0 · align 4096, resize from 1 · align 4096, resize
+                  from 37 · align 4096, resize from 279 · mixed ordinary and aligned
+                  blocks, permuted free order · shrink aligned block and preserve prefix
+                  · resize nonempty block to zero · round alignment 0 up · round
+                  alignment 3 up · round alignment 5 up · round alignment 6 up · round
+                  alignment 7 up · round alignment 9 up · round alignment 15 up · round
+                  alignment 17 up · round alignment 24 up · round alignment 33 up ·
+                  round alignment 63 up · round alignment 65 up · round alignment 4097
+                  up
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:memccpy@@LIBC</th>
                 <td>
                   memccpy(d, &quot;abc&quot;, 354, 3) · memccpy(d, &quot;abc&quot;, 120,
@@ -6150,6 +6401,35 @@
                   extend through gap without moving offset · preserve existing bytes ·
                   negative offset · zero length · negative length · closed descriptor ·
                   read only
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:posix_memalign@@LIBC</th>
+                <td>
+                  align 8, resize from 0 · align 8, resize from 1 · align 8, resize from
+                  37 · align 8, resize from 279 · align 16, resize from 0 · align 16,
+                  resize from 1 · align 16, resize from 37 · align 16, resize from 279 ·
+                  align 32, resize from 0 · align 32, resize from 1 · align 32, resize
+                  from 37 · align 32, resize from 279 · align 64, resize from 0 · align
+                  64, resize from 1 · align 64, resize from 37 · align 64, resize from
+                  279 · align 256, resize from 0 · align 256, resize from 1 · align 256,
+                  resize from 37 · align 256, resize from 279 · align 1024, resize from
+                  0 · align 1024, resize from 1 · align 1024, resize from 37 · align
+                  1024, resize from 279 · align 4096, resize from 0 · align 4096, resize
+                  from 1 · align 4096, resize from 37 · align 4096, resize from 279 ·
+                  mixed ordinary and aligned blocks, permuted free order · shrink
+                  aligned block and preserve prefix · resize nonempty block to zero ·
+                  invalid alignment 0 leaves pointer and errno · invalid alignment 1
+                  leaves pointer and errno · invalid alignment 2 leaves pointer and
+                  errno · invalid alignment sizeof(void *)/2 leaves pointer and errno ·
+                  invalid alignment 3 leaves pointer and errno · invalid alignment 6
+                  leaves pointer and errno · invalid alignment 9 leaves pointer and
+                  errno · invalid alignment 12 leaves pointer and errno · invalid
+                  alignment 24 leaves pointer and errno · invalid alignment 31 leaves
+                  pointer and errno · invalid alignment 2047 leaves pointer and errno ·
+                  native pointer width
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -6871,6 +7151,27 @@
               </tr>
               <tr>
                 <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_getname_np@@LIBC_O
+                </th>
+                <td>
+                  0 bytes, guard and padding · 1 bytes, guard and padding · 3 bytes,
+                  guard and padding · 4 bytes, guard and padding · 15 bytes, guard and
+                  padding · 16 bytes, guard and padding · 17 bytes, guard and padding ·
+                  40 bytes, guard and padding
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_getschedparam@@LIBC
+                </th>
+                <td>self agrees with scheduler policy and priority</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
                   arm-linux-androideabi/libc.so:pthread_getspecific@@LIBC
                 </th>
                 <td>independent bindings and deletion without destructor</td>
@@ -7268,6 +7569,20 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:pthread_self@@LIBC</th>
                 <td>same caller and kernel thread ID</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_setname_np@@LIBC
+                </th>
+                <td>
+                  name &lt;&gt; and restore · name &lt;x&gt; and restore · name
+                  &lt;123456789012345&gt; and restore · name &lt;1234567890123456&gt;
+                  and restore · name &lt;name too long for Linux&gt; and restore · name
+                  &lt;a b\nc&gt; and restore · name &lt;\303\251&gt; and restore · name
+                  &lt;\377&gt; and restore
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -7842,6 +8157,52 @@
                   SCHED_OTHER · SCHED_FIFO · SCHED_RR · SCHED_BATCH · SCHED_IDLE ·
                   SCHED_DEADLINE · -1 · 4 · 8 · 0x40000001 · 0x7fffffff
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:sched_getaffinity@@LIBC
+                </th>
+                <td>
+                  0, 1 sets and guard · 0, 2 sets and guard · gettid(), 1 sets and guard
+                  · gettid(), 2 sets and guard · -1 · 100000000 · short mask 0 · short
+                  mask 1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sched_getcpu@@LIBC</th>
+                <td>running CPU belongs to allowed set</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sched_getparam@@LIBC</th>
+                <td>0 · gettid() · -1 · 100000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:sched_getscheduler@@LIBC
+                </th>
+                <td>0 · gettid() · -1 · 100000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:sched_rr_get_interval@@LIBC
+                </th>
+                <td>0 · gettid() · -1 · 100000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sched_yield@@LIBC</th>
+                <td>returns success on same thread with same policy</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -9100,6 +9461,58 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sysconf@@LIBC</th>
+                <td>
+                  SAVED_IDS · XOPEN_ENH_I18N · XOPEN_SHM · XOPEN_REALTIME ·
+                  XOPEN_REALTIME_THREADS · XOPEN_UNIX · AIO_MAX · REGEXP · SHELL ·
+                  COLL_WEIGHTS_MAX · AIO_LISTIO_MAX · THREAD_DESTRUCTOR_ITERATIONS ·
+                  TZNAME_MAX · MQ_OPEN_MAX · SYMLOOP_MAX · STREAM_MAX · EXPR_NEST_MAX ·
+                  DELAYTIMER_MAX · MQ_PRIO_MAX · RTSIG_MAX · SIGQUEUE_MAX · TIMER_MAX ·
+                  TTY_NAME_MAX · NSIG · BC_BASE_MAX · BC_SCALE_MAX · PASS_MAX ·
+                  THREAD_KEYS_MAX · RE_DUP_MAX · HOST_NAME_MAX · SEM_NSEMS_MAX ·
+                  LOGIN_NAME_MAX · XOPEN_VERSION · BC_STRING_MAX · IOV_MAX · UIO_MAXIOV
+                  · GETGR_R_SIZE_MAX · GETPW_R_SIZE_MAX · BC_DIM_MAX · LINE_MAX ·
+                  NGROUPS_MAX · SEM_VALUE_MAX · AIO_PRIO_DELTA_MAX · ATEXIT_MAX ·
+                  THREAD_STACK_MIN · V7_ILP32_OFF32 · V7_LP64_OFF64 · V7_LPBIG_OFFBIG ·
+                  2_C_BIND · 2_CHAR_TERM · 2_VERSION · JOB_CONTROL · VERSION · FSYNC ·
+                  MAPPED_FILES · MEMLOCK · MEMLOCK_RANGE · MEMORY_PROTECTION ·
+                  PRIORITY_SCHEDULING · REALTIME_SIGNALS · SEMAPHORES · SYNCHRONIZED_IO
+                  · TIMERS · THREADS · THREAD_ATTR_STACKADDR · THREAD_ATTR_STACKSIZE ·
+                  THREAD_PRIORITY_SCHEDULING · THREAD_SAFE_FUNCTIONS · MONOTONIC_CLOCK ·
+                  ADVISORY_INFO · BARRIERS · CLOCK_SELECTION · CPUTIME · IPV6 ·
+                  RAW_SOCKETS · READER_WRITER_LOCKS · SPAWN · SPIN_LOCKS ·
+                  THREAD_CPUTIME · THREAD_PROCESS_SHARED · TIMEOUTS · 2_C_DEV ·
+                  2_FORT_DEV · 2_FORT_RUN · 2_LOCALEDEF · 2_SW_DEV · 2_UPE · XOPEN_CRYPT
+                  · XOPEN_LEGACY · ASYNCHRONOUS_IO · MESSAGE_PASSING · PRIORITIZED_IO ·
+                  SHARED_MEMORY_OBJECTS · THREAD_THREADS_MAX · THREAD_PRIO_INHERIT ·
+                  THREAD_PRIO_PROTECT · 2_PBS · 2_PBS_ACCOUNTING · 2_PBS_CHECKPOINT ·
+                  2_PBS_LOCATE · 2_PBS_MESSAGE · 2_PBS_TRACK · SPORADIC_SERVER ·
+                  SS_REPL_MAX · THREAD_ROBUST_PRIO_INHERIT · THREAD_ROBUST_PRIO_PROTECT
+                  · THREAD_SPORADIC_SERVER · TRACE · TRACE_EVENT_FILTER ·
+                  TRACE_EVENT_NAME_MAX · TRACE_INHERIT · TRACE_LOG · TRACE_NAME_MAX ·
+                  TRACE_SYS_MAX · TRACE_USER_EVENT_MAX · TYPED_MEMORY_OBJECTS ·
+                  V7_ILP32_OFFBIG · XOPEN_STREAMS · XOPEN_UUCP · 2_C_VERSION ·
+                  XOPEN_XCU_VERSION · XBS5_ILP32_OFF32 · XBS5_ILP32_OFFBIG ·
+                  XBS5_LP64_OFF64 · XBS5_LPBIG_OFFBIG · unknown -1 · unknown 86 ·
+                  unknown 95 · unknown 159 · unknown 9999 · PAGESIZE · PAGE_SIZE ·
+                  CLK_TCK · NPROCESSORS_CONF · NPROCESSORS_ONLN · PHYS_PAGES · ARG_MAX ·
+                  AVPHYS_PAGES · CHILD_MAX · OPEN_MAX · LEVEL1_ICACHE_SIZE ·
+                  LEVEL1_ICACHE_ASSOC · LEVEL1_ICACHE_LINESIZE · LEVEL1_DCACHE_SIZE ·
+                  LEVEL1_DCACHE_ASSOC · LEVEL1_DCACHE_LINESIZE · LEVEL2_CACHE_SIZE ·
+                  LEVEL2_CACHE_ASSOC · LEVEL2_CACHE_LINESIZE · LEVEL3_CACHE_SIZE ·
+                  LEVEL3_CACHE_ASSOC · LEVEL3_CACHE_LINESIZE · LEVEL4_CACHE_SIZE ·
+                  LEVEL4_CACHE_ASSOC · LEVEL4_CACHE_LINESIZE
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sysinfo@@LIBC</th>
+                <td>uptime, processes, RAM, swap and memory units</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:tdelete@@LIBC</th>
                 <td>remove two-child node and root, retain successor</td>
                 <td>Passed</td>
@@ -9180,6 +9593,73 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:timer_create@@LIBC</th>
+                <td>
+                  REALTIME initially disarmed · MONOTONIC initially disarmed · BOOTTIME
+                  initially disarmed · PROCESS_CPUTIME_ID initially disarmed ·
+                  THREAD_CPUTIME_ID initially disarmed · unsupported clock
+                  CLOCK_MONOTONIC_RAW keeps output intact · unsupported clock
+                  CLOCK_MONOTONIC_COARSE keeps output intact · unsupported clock
+                  CLOCK_REALTIME_COARSE keeps output intact · unsupported clock 42 keeps
+                  output intact
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:timer_delete@@LIBC</th>
+                <td>
+                  REALTIME delete a peer without disturbing the armed timer · MONOTONIC
+                  delete a peer without disturbing the armed timer · BOOTTIME delete a
+                  peer without disturbing the armed timer · PROCESS_CPUTIME_ID delete a
+                  peer without disturbing the armed timer · THREAD_CPUTIME_ID delete a
+                  peer without disturbing the armed timer
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:timer_getoverrun@@LIBC
+                </th>
+                <td>
+                  REALTIME no notification pending · MONOTONIC no notification pending ·
+                  BOOTTIME no notification pending · PROCESS_CPUTIME_ID no notification
+                  pending · THREAD_CPUTIME_ID no notification pending
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:timer_gettime@@LIBC</th>
+                <td>
+                  REALTIME armed countdown and interval · MONOTONIC armed countdown and
+                  interval · BOOTTIME armed countdown and interval · PROCESS_CPUTIME_ID
+                  armed countdown and interval · THREAD_CPUTIME_ID armed countdown and
+                  interval · MONOTONIC absolute one-shot in the past · REALTIME absolute
+                  one-shot in the past · BOOTTIME absolute one-shot in the past
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:timer_settime@@LIBC</th>
+                <td>
+                  REALTIME replace and read previous deadline · MONOTONIC replace and
+                  read previous deadline · BOOTTIME replace and read previous deadline ·
+                  PROCESS_CPUTIME_ID replace and read previous deadline ·
+                  THREAD_CPUTIME_ID replace and read previous deadline · invalid
+                  it_value.tv_sec -1 preserves old output and timer · invalid
+                  it_value.tv_nsec -1 preserves old output and timer · invalid
+                  it_value.tv_nsec 1000000000 preserves old output and timer · invalid
+                  it_interval.tv_sec -1 preserves old output and timer · invalid
+                  it_interval.tv_nsec -1 preserves old output and timer · invalid
+                  it_interval.tv_nsec 1000000000 preserves old output and timer
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:timerfd_create@@LIBC</th>
                 <td>
                   CLOCK_MONOTONIC 0 · CLOCK_MONOTONIC TFD_CLOEXEC|TFD_NONBLOCK ·
@@ -9218,6 +9698,12 @@
                   through remaining alias · CLOCK_BOOTTIME past deadline through
                   remaining alias
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:times@@LIBC</th>
+                <td>elapsed, self and child counters advance monotonically</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -9469,6 +9955,15 @@
                 <td>
                   mask 000 before mkdir · mask 002 before mkdir · mask 027 before mkdir
                   · mask 077 before mkdir · mask 777 before mkdir
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:uname@@LIBC</th>
+                <td>
+                  six bounded fields and Linux identity · repeat on differently
+                  initialized storage
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -13103,6 +13598,33 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:__fp_nquery@@LIBC</th>
+                <td>
+                  opcode and status 0 · opcode and status 1 · opcode and status 2 ·
+                  opcode and status 3 · opcode and status 4 · opcode and status 5 ·
+                  opcode and status 6 · opcode and status 7 · opcode and status 8 ·
+                  opcode and status 9 · opcode and status 10 · opcode and status 11 ·
+                  opcode and status 12 · opcode and status 13 · opcode and status 14 ·
+                  opcode and status 15 · sections (1, 0, 0, 0) · sections (1, 1, 0, 0) ·
+                  sections (1, 2, 0, 0) · sections (1, 1, 1, 1) · all flags and numeric
+                  question · EDNS no options · EDNS 00030000 · EDNS 0003000461626378 ·
+                  EDNS 00080004610163ff · cyclic question · packet length 0 · packet
+                  length 1 · packet length 11 · packet length 12 · packet length 15 ·
+                  packet length 23 · packet length 24 · packet length 25 · packet length
+                  26 · packet length 27 · packet length 36 · packet length 37 · packet
+                  length 40 · packet length 42 · full TXT packet · padded answer ·
+                  impossible record count
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__fp_query@@LIBC</th>
+                <td>full TXT packet · padded answer · impossible record count</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__fpclassify@@LIBC</th>
                 <td>-0.0 · -2.5 · INFINITY · -INFINITY · NAN</td>
                 <td>Passed</td>
@@ -13816,6 +14338,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_query@@LIBC</th>
+                <td>full TXT packet · padded answer · impossible record count</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__p_rcode@@LIBC</th>
                 <td>
                   -1 · 0 · 1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9 · 10 · 11 · 12 · 13 · 14 ·
@@ -13922,6 +14450,26 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:__progname@@LIBC</th>
                 <td>exported name follows changes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:__pthread_cleanup_pop@@LIBC
+                </th>
+                <td>
+                  execute 0, then outer handler · execute 1, then outer handler ·
+                  execute 2, then outer handler · execute -1, then outer handler ·
+                  handler enters a nested cleanup scope
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:__pthread_cleanup_push@@LIBC
+                </th>
+                <td>nested links, arguments and no early execution</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -14360,6 +14908,33 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:access@@LIBC</th>
                 <td>F_OK · R_OK · W_OK · R_OK|W_OK · X_OK · 8 · ENOENT</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:aligned_alloc@@LIBC_P</th>
+                <td>
+                  align 1, resize from 0 · align 1, resize from 1 · align 1, resize from
+                  2 · align 2, resize from 0 · align 2, resize from 2 · align 2, resize
+                  from 4 · align 4, resize from 0 · align 4, resize from 4 · align 4,
+                  resize from 8 · align 8, resize from 0 · align 8, resize from 8 ·
+                  align 8, resize from 16 · align 16, resize from 0 · align 16, resize
+                  from 16 · align 16, resize from 32 · align 32, resize from 0 · align
+                  32, resize from 32 · align 32, resize from 64 · align 64, resize from
+                  0 · align 64, resize from 64 · align 64, resize from 128 · align 256,
+                  resize from 0 · align 256, resize from 256 · align 256, resize from
+                  512 · align 1024, resize from 0 · align 1024, resize from 1024 · align
+                  1024, resize from 2048 · align 4096, resize from 0 · align 4096,
+                  resize from 4096 · align 4096, resize from 8192 · mixed ordinary and
+                  aligned blocks, permuted free order · shrink aligned block and
+                  preserve prefix · resize nonempty block to zero · reject alignment 0 ·
+                  reject alignment 3 · reject alignment 5 · reject alignment 6 · reject
+                  alignment 7 · reject alignment 9 · reject alignment 15 · reject
+                  alignment 17 · reject alignment 24 · reject alignment 33 · reject
+                  alignment 63 · reject alignment 65 · reject alignment 4097 · size not
+                  divisible by 2 · size not divisible by 8 · size not divisible by 16 ·
+                  size not divisible by 64 · size not divisible by 4096
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -15981,6 +16556,30 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:get_avphys_pages@@LIBC</th>
+                <td>free and buffered pages within live memory bounds</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:get_nprocs@@LIBC</th>
+                <td>configured and online CPU relationship</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:get_nprocs_conf@@LIBC</th>
+                <td>configured and online CPU relationship</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:get_phys_pages@@LIBC</th>
+                <td>convert sysinfo units to pages without 32-bit overflow</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:getaddrinfo@@LIBC</th>
                 <td>
                   UDP then TCP 192.0.2.14 · UDP then TCP 2001:0db8:0:0::a · UDP then TCP
@@ -16035,6 +16634,12 @@
                   grow a small buffer, embedded NUL, final line, EOF · allocate from
                   null and return delimiter alone
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getdomainname@@LIBC_O</th>
+                <td>zero · no terminator · exact fit · one spare byte · large</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -16204,10 +16809,28 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:gethostname@@LIBC</th>
+                <td>zero · no terminator · exact fit · one spare byte · large</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:getline@@LIBC</th>
                 <td>
                   grow a small buffer, embedded NUL, final line, EOF · allocate from
                   null and return delimiter alone
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getloadavg@@LIBC_Q</th>
+                <td>
+                  -2 requested, scaled loads and bounds · -1 requested, scaled loads and
+                  bounds · 0 requested, scaled loads and bounds · 1 requested, scaled
+                  loads and bounds · 2 requested, scaled loads and bounds · 3 requested,
+                  scaled loads and bounds · 4 requested, scaled loads and bounds · 5
+                  requested, scaled loads and bounds
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -16263,6 +16886,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:getpagesize@@LIBC</th>
+                <td>power of two and both sysconf aliases</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:getpeername@@LIBC</th>
                 <td>
                   SOCK_STREAM family with no bound path · SOCK_DGRAM family with no
@@ -16293,6 +16922,15 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:getppid@@LIBC</th>
                 <td>parent differs from child</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getpriority@@LIBC</th>
+                <td>
+                  PRIO_PROCESS · PRIO_PGRP · PRIO_USER · explicit calling thread · -1, 0
+                  · 3, 0 · PRIO_PROCESS, 100000000
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -16380,6 +17018,37 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:getresuid@@LIBC</th>
                 <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getrlimit64@@LIBC</th>
+                <td>
+                  RLIMIT_CPU · RLIMIT_FSIZE · RLIMIT_DATA · RLIMIT_STACK · RLIMIT_CORE ·
+                  RLIMIT_RSS · RLIMIT_NPROC · RLIMIT_NOFILE · RLIMIT_MEMLOCK · RLIMIT_AS
+                  · RLIMIT_LOCKS · RLIMIT_SIGPENDING · RLIMIT_MSGQUEUE · RLIMIT_NICE ·
+                  RLIMIT_RTPRIO · RLIMIT_RTTIME · -1 · RLIM_NLIMITS
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getrlimit@@LIBC</th>
+                <td>
+                  RLIMIT_CPU · RLIMIT_FSIZE · RLIMIT_DATA · RLIMIT_STACK · RLIMIT_CORE ·
+                  RLIMIT_RSS · RLIMIT_NPROC · RLIMIT_NOFILE · RLIMIT_MEMLOCK · RLIMIT_AS
+                  · RLIMIT_LOCKS · RLIMIT_SIGPENDING · RLIMIT_MSGQUEUE · RLIMIT_NICE ·
+                  RLIMIT_RTPRIO · RLIMIT_RTTIME · -1 · RLIM_NLIMITS
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:getrusage@@LIBC</th>
+                <td>
+                  RUSAGE_SELF · RUSAGE_CHILDREN · RUSAGE_THREAD · invalid selector -2 ·
+                  invalid selector 2
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -17718,6 +18387,36 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:memalign@@LIBC</th>
+                <td>
+                  align 1, resize from 0 · align 1, resize from 1 · align 1, resize from
+                  37 · align 1, resize from 279 · align 2, resize from 0 · align 2,
+                  resize from 1 · align 2, resize from 37 · align 2, resize from 279 ·
+                  align 4, resize from 0 · align 4, resize from 1 · align 4, resize from
+                  37 · align 4, resize from 279 · align 8, resize from 0 · align 8,
+                  resize from 1 · align 8, resize from 37 · align 8, resize from 279 ·
+                  align 16, resize from 0 · align 16, resize from 1 · align 16, resize
+                  from 37 · align 16, resize from 279 · align 32, resize from 0 · align
+                  32, resize from 1 · align 32, resize from 37 · align 32, resize from
+                  279 · align 64, resize from 0 · align 64, resize from 1 · align 64,
+                  resize from 37 · align 64, resize from 279 · align 256, resize from 0
+                  · align 256, resize from 1 · align 256, resize from 37 · align 256,
+                  resize from 279 · align 1024, resize from 0 · align 1024, resize from
+                  1 · align 1024, resize from 37 · align 1024, resize from 279 · align
+                  4096, resize from 0 · align 4096, resize from 1 · align 4096, resize
+                  from 37 · align 4096, resize from 279 · mixed ordinary and aligned
+                  blocks, permuted free order · shrink aligned block and preserve prefix
+                  · resize nonempty block to zero · round alignment 0 up · round
+                  alignment 3 up · round alignment 5 up · round alignment 6 up · round
+                  alignment 7 up · round alignment 9 up · round alignment 15 up · round
+                  alignment 17 up · round alignment 24 up · round alignment 33 up ·
+                  round alignment 63 up · round alignment 65 up · round alignment 4097
+                  up
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:memccpy@@LIBC</th>
                 <td>
                   memccpy(d, &quot;abc&quot;, 354, 3) · memccpy(d, &quot;abc&quot;, 120,
@@ -18335,6 +19034,35 @@
                   extend through gap without moving offset · preserve existing bytes ·
                   negative offset · zero length · negative length · closed descriptor ·
                   read only
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:posix_memalign@@LIBC</th>
+                <td>
+                  align 8, resize from 0 · align 8, resize from 1 · align 8, resize from
+                  37 · align 8, resize from 279 · align 16, resize from 0 · align 16,
+                  resize from 1 · align 16, resize from 37 · align 16, resize from 279 ·
+                  align 32, resize from 0 · align 32, resize from 1 · align 32, resize
+                  from 37 · align 32, resize from 279 · align 64, resize from 0 · align
+                  64, resize from 1 · align 64, resize from 37 · align 64, resize from
+                  279 · align 256, resize from 0 · align 256, resize from 1 · align 256,
+                  resize from 37 · align 256, resize from 279 · align 1024, resize from
+                  0 · align 1024, resize from 1 · align 1024, resize from 37 · align
+                  1024, resize from 279 · align 4096, resize from 0 · align 4096, resize
+                  from 1 · align 4096, resize from 37 · align 4096, resize from 279 ·
+                  mixed ordinary and aligned blocks, permuted free order · shrink
+                  aligned block and preserve prefix · resize nonempty block to zero ·
+                  invalid alignment 0 leaves pointer and errno · invalid alignment 1
+                  leaves pointer and errno · invalid alignment 2 leaves pointer and
+                  errno · invalid alignment sizeof(void *)/2 leaves pointer and errno ·
+                  invalid alignment 3 leaves pointer and errno · invalid alignment 6
+                  leaves pointer and errno · invalid alignment 9 leaves pointer and
+                  errno · invalid alignment 12 leaves pointer and errno · invalid
+                  alignment 24 leaves pointer and errno · invalid alignment 31 leaves
+                  pointer and errno · invalid alignment 2047 leaves pointer and errno ·
+                  native pointer width
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -19052,6 +19780,27 @@
               </tr>
               <tr>
                 <th scope="row">
+                  i686-linux-android/libc.so:pthread_getname_np@@LIBC_O
+                </th>
+                <td>
+                  0 bytes, guard and padding · 1 bytes, guard and padding · 3 bytes,
+                  guard and padding · 4 bytes, guard and padding · 15 bytes, guard and
+                  padding · 16 bytes, guard and padding · 17 bytes, guard and padding ·
+                  40 bytes, guard and padding
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_getschedparam@@LIBC
+                </th>
+                <td>self agrees with scheduler policy and priority</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
                   i686-linux-android/libc.so:pthread_getspecific@@LIBC
                 </th>
                 <td>independent bindings and deletion without destructor</td>
@@ -19439,6 +20188,18 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:pthread_self@@LIBC</th>
                 <td>same caller and kernel thread ID</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pthread_setname_np@@LIBC</th>
+                <td>
+                  name &lt;&gt; and restore · name &lt;x&gt; and restore · name
+                  &lt;123456789012345&gt; and restore · name &lt;1234567890123456&gt;
+                  and restore · name &lt;name too long for Linux&gt; and restore · name
+                  &lt;a b\nc&gt; and restore · name &lt;\303\251&gt; and restore · name
+                  &lt;\377&gt; and restore
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -20074,6 +20835,48 @@
                   SCHED_OTHER · SCHED_FIFO · SCHED_RR · SCHED_BATCH · SCHED_IDLE ·
                   SCHED_DEADLINE · -1 · 4 · 8 · 0x40000001 · 0x7fffffff
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sched_getaffinity@@LIBC</th>
+                <td>
+                  0, 1 sets and guard · 0, 2 sets and guard · gettid(), 1 sets and guard
+                  · gettid(), 2 sets and guard · -1 · 100000000 · short mask 0 · short
+                  mask 1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sched_getcpu@@LIBC</th>
+                <td>running CPU belongs to allowed set</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sched_getparam@@LIBC</th>
+                <td>0 · gettid() · -1 · 100000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sched_getscheduler@@LIBC</th>
+                <td>0 · gettid() · -1 · 100000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:sched_rr_get_interval@@LIBC
+                </th>
+                <td>0 · gettid() · -1 · 100000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sched_yield@@LIBC</th>
+                <td>returns success on same thread with same policy</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -21457,6 +22260,58 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:sysconf@@LIBC</th>
+                <td>
+                  SAVED_IDS · XOPEN_ENH_I18N · XOPEN_SHM · XOPEN_REALTIME ·
+                  XOPEN_REALTIME_THREADS · XOPEN_UNIX · AIO_MAX · REGEXP · SHELL ·
+                  COLL_WEIGHTS_MAX · AIO_LISTIO_MAX · THREAD_DESTRUCTOR_ITERATIONS ·
+                  TZNAME_MAX · MQ_OPEN_MAX · SYMLOOP_MAX · STREAM_MAX · EXPR_NEST_MAX ·
+                  DELAYTIMER_MAX · MQ_PRIO_MAX · RTSIG_MAX · SIGQUEUE_MAX · TIMER_MAX ·
+                  TTY_NAME_MAX · NSIG · BC_BASE_MAX · BC_SCALE_MAX · PASS_MAX ·
+                  THREAD_KEYS_MAX · RE_DUP_MAX · HOST_NAME_MAX · SEM_NSEMS_MAX ·
+                  LOGIN_NAME_MAX · XOPEN_VERSION · BC_STRING_MAX · IOV_MAX · UIO_MAXIOV
+                  · GETGR_R_SIZE_MAX · GETPW_R_SIZE_MAX · BC_DIM_MAX · LINE_MAX ·
+                  NGROUPS_MAX · SEM_VALUE_MAX · AIO_PRIO_DELTA_MAX · ATEXIT_MAX ·
+                  THREAD_STACK_MIN · V7_ILP32_OFF32 · V7_LP64_OFF64 · V7_LPBIG_OFFBIG ·
+                  2_C_BIND · 2_CHAR_TERM · 2_VERSION · JOB_CONTROL · VERSION · FSYNC ·
+                  MAPPED_FILES · MEMLOCK · MEMLOCK_RANGE · MEMORY_PROTECTION ·
+                  PRIORITY_SCHEDULING · REALTIME_SIGNALS · SEMAPHORES · SYNCHRONIZED_IO
+                  · TIMERS · THREADS · THREAD_ATTR_STACKADDR · THREAD_ATTR_STACKSIZE ·
+                  THREAD_PRIORITY_SCHEDULING · THREAD_SAFE_FUNCTIONS · MONOTONIC_CLOCK ·
+                  ADVISORY_INFO · BARRIERS · CLOCK_SELECTION · CPUTIME · IPV6 ·
+                  RAW_SOCKETS · READER_WRITER_LOCKS · SPAWN · SPIN_LOCKS ·
+                  THREAD_CPUTIME · THREAD_PROCESS_SHARED · TIMEOUTS · 2_C_DEV ·
+                  2_FORT_DEV · 2_FORT_RUN · 2_LOCALEDEF · 2_SW_DEV · 2_UPE · XOPEN_CRYPT
+                  · XOPEN_LEGACY · ASYNCHRONOUS_IO · MESSAGE_PASSING · PRIORITIZED_IO ·
+                  SHARED_MEMORY_OBJECTS · THREAD_THREADS_MAX · THREAD_PRIO_INHERIT ·
+                  THREAD_PRIO_PROTECT · 2_PBS · 2_PBS_ACCOUNTING · 2_PBS_CHECKPOINT ·
+                  2_PBS_LOCATE · 2_PBS_MESSAGE · 2_PBS_TRACK · SPORADIC_SERVER ·
+                  SS_REPL_MAX · THREAD_ROBUST_PRIO_INHERIT · THREAD_ROBUST_PRIO_PROTECT
+                  · THREAD_SPORADIC_SERVER · TRACE · TRACE_EVENT_FILTER ·
+                  TRACE_EVENT_NAME_MAX · TRACE_INHERIT · TRACE_LOG · TRACE_NAME_MAX ·
+                  TRACE_SYS_MAX · TRACE_USER_EVENT_MAX · TYPED_MEMORY_OBJECTS ·
+                  V7_ILP32_OFFBIG · XOPEN_STREAMS · XOPEN_UUCP · 2_C_VERSION ·
+                  XOPEN_XCU_VERSION · XBS5_ILP32_OFF32 · XBS5_ILP32_OFFBIG ·
+                  XBS5_LP64_OFF64 · XBS5_LPBIG_OFFBIG · unknown -1 · unknown 86 ·
+                  unknown 95 · unknown 159 · unknown 9999 · PAGESIZE · PAGE_SIZE ·
+                  CLK_TCK · NPROCESSORS_CONF · NPROCESSORS_ONLN · PHYS_PAGES · ARG_MAX ·
+                  AVPHYS_PAGES · CHILD_MAX · OPEN_MAX · LEVEL1_ICACHE_SIZE ·
+                  LEVEL1_ICACHE_ASSOC · LEVEL1_ICACHE_LINESIZE · LEVEL1_DCACHE_SIZE ·
+                  LEVEL1_DCACHE_ASSOC · LEVEL1_DCACHE_LINESIZE · LEVEL2_CACHE_SIZE ·
+                  LEVEL2_CACHE_ASSOC · LEVEL2_CACHE_LINESIZE · LEVEL3_CACHE_SIZE ·
+                  LEVEL3_CACHE_ASSOC · LEVEL3_CACHE_LINESIZE · LEVEL4_CACHE_SIZE ·
+                  LEVEL4_CACHE_ASSOC · LEVEL4_CACHE_LINESIZE
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sysinfo@@LIBC</th>
+                <td>uptime, processes, RAM, swap and memory units</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:tdelete@@LIBC</th>
                 <td>remove two-child node and root, retain successor</td>
                 <td>Passed</td>
@@ -21551,6 +22406,71 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:timer_create@@LIBC</th>
+                <td>
+                  REALTIME initially disarmed · MONOTONIC initially disarmed · BOOTTIME
+                  initially disarmed · PROCESS_CPUTIME_ID initially disarmed ·
+                  THREAD_CPUTIME_ID initially disarmed · unsupported clock
+                  CLOCK_MONOTONIC_RAW keeps output intact · unsupported clock
+                  CLOCK_MONOTONIC_COARSE keeps output intact · unsupported clock
+                  CLOCK_REALTIME_COARSE keeps output intact · unsupported clock 42 keeps
+                  output intact
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:timer_delete@@LIBC</th>
+                <td>
+                  REALTIME delete a peer without disturbing the armed timer · MONOTONIC
+                  delete a peer without disturbing the armed timer · BOOTTIME delete a
+                  peer without disturbing the armed timer · PROCESS_CPUTIME_ID delete a
+                  peer without disturbing the armed timer · THREAD_CPUTIME_ID delete a
+                  peer without disturbing the armed timer
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:timer_getoverrun@@LIBC</th>
+                <td>
+                  REALTIME no notification pending · MONOTONIC no notification pending ·
+                  BOOTTIME no notification pending · PROCESS_CPUTIME_ID no notification
+                  pending · THREAD_CPUTIME_ID no notification pending
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:timer_gettime@@LIBC</th>
+                <td>
+                  REALTIME armed countdown and interval · MONOTONIC armed countdown and
+                  interval · BOOTTIME armed countdown and interval · PROCESS_CPUTIME_ID
+                  armed countdown and interval · THREAD_CPUTIME_ID armed countdown and
+                  interval · MONOTONIC absolute one-shot in the past · REALTIME absolute
+                  one-shot in the past · BOOTTIME absolute one-shot in the past
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:timer_settime@@LIBC</th>
+                <td>
+                  REALTIME replace and read previous deadline · MONOTONIC replace and
+                  read previous deadline · BOOTTIME replace and read previous deadline ·
+                  PROCESS_CPUTIME_ID replace and read previous deadline ·
+                  THREAD_CPUTIME_ID replace and read previous deadline · invalid
+                  it_value.tv_sec -1 preserves old output and timer · invalid
+                  it_value.tv_nsec -1 preserves old output and timer · invalid
+                  it_value.tv_nsec 1000000000 preserves old output and timer · invalid
+                  it_interval.tv_sec -1 preserves old output and timer · invalid
+                  it_interval.tv_nsec -1 preserves old output and timer · invalid
+                  it_interval.tv_nsec 1000000000 preserves old output and timer
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:timerfd_create@@LIBC</th>
                 <td>
                   CLOCK_MONOTONIC 0 · CLOCK_MONOTONIC TFD_CLOEXEC|TFD_NONBLOCK ·
@@ -21589,6 +22509,12 @@
                   through remaining alias · CLOCK_BOOTTIME past deadline through
                   remaining alias
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:times@@LIBC</th>
+                <td>elapsed, self and child counters advance monotonically</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -21838,6 +22764,15 @@
                 <td>
                   mask 000 before mkdir · mask 002 before mkdir · mask 027 before mkdir
                   · mask 077 before mkdir · mask 777 before mkdir
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:uname@@LIBC</th>
+                <td>
+                  six bounded fields and Linux identity · repeat on differently
+                  initialized storage
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -25535,6 +26470,33 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fp_nquery@@LIBC</th>
+                <td>
+                  opcode and status 0 · opcode and status 1 · opcode and status 2 ·
+                  opcode and status 3 · opcode and status 4 · opcode and status 5 ·
+                  opcode and status 6 · opcode and status 7 · opcode and status 8 ·
+                  opcode and status 9 · opcode and status 10 · opcode and status 11 ·
+                  opcode and status 12 · opcode and status 13 · opcode and status 14 ·
+                  opcode and status 15 · sections (1, 0, 0, 0) · sections (1, 1, 0, 0) ·
+                  sections (1, 2, 0, 0) · sections (1, 1, 1, 1) · all flags and numeric
+                  question · EDNS no options · EDNS 00030000 · EDNS 0003000461626378 ·
+                  EDNS 00080004610163ff · cyclic question · packet length 0 · packet
+                  length 1 · packet length 11 · packet length 12 · packet length 15 ·
+                  packet length 23 · packet length 24 · packet length 25 · packet length
+                  26 · packet length 27 · packet length 36 · packet length 37 · packet
+                  length 40 · packet length 42 · full TXT packet · padded answer ·
+                  impossible record count
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__fp_query@@LIBC</th>
+                <td>full TXT packet · padded answer · impossible record count</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__fpclassify@@LIBC</th>
                 <td>-0.0 · -2.5 · INFINITY · -INFINITY · NAN</td>
                 <td>Passed</td>
@@ -25911,6 +26873,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_query@@LIBC</th>
+                <td>full TXT packet · padded answer · impossible record count</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__p_rcode@@LIBC</th>
                 <td>
                   -1 · 0 · 1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9 · 10 · 11 · 12 · 13 · 14 ·
@@ -26017,6 +26985,26 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__progname@@LIBC</th>
                 <td>exported name follows changes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:__pthread_cleanup_pop@@LIBC
+                </th>
+                <td>
+                  execute 0, then outer handler · execute 1, then outer handler ·
+                  execute 2, then outer handler · execute -1, then outer handler ·
+                  handler enters a nested cleanup scope
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:__pthread_cleanup_push@@LIBC
+                </th>
+                <td>nested links, arguments and no early execution</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -26459,6 +27447,33 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:access@@LIBC</th>
                 <td>F_OK · R_OK · W_OK · R_OK|W_OK · X_OK · 8 · ENOENT</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:aligned_alloc@@LIBC_P</th>
+                <td>
+                  align 1, resize from 0 · align 1, resize from 1 · align 1, resize from
+                  2 · align 2, resize from 0 · align 2, resize from 2 · align 2, resize
+                  from 4 · align 4, resize from 0 · align 4, resize from 4 · align 4,
+                  resize from 8 · align 8, resize from 0 · align 8, resize from 8 ·
+                  align 8, resize from 16 · align 16, resize from 0 · align 16, resize
+                  from 16 · align 16, resize from 32 · align 32, resize from 0 · align
+                  32, resize from 32 · align 32, resize from 64 · align 64, resize from
+                  0 · align 64, resize from 64 · align 64, resize from 128 · align 256,
+                  resize from 0 · align 256, resize from 256 · align 256, resize from
+                  512 · align 1024, resize from 0 · align 1024, resize from 1024 · align
+                  1024, resize from 2048 · align 4096, resize from 0 · align 4096,
+                  resize from 4096 · align 4096, resize from 8192 · mixed ordinary and
+                  aligned blocks, permuted free order · shrink aligned block and
+                  preserve prefix · resize nonempty block to zero · reject alignment 0 ·
+                  reject alignment 3 · reject alignment 5 · reject alignment 6 · reject
+                  alignment 7 · reject alignment 9 · reject alignment 15 · reject
+                  alignment 17 · reject alignment 24 · reject alignment 33 · reject
+                  alignment 63 · reject alignment 65 · reject alignment 4097 · size not
+                  divisible by 2 · size not divisible by 8 · size not divisible by 16 ·
+                  size not divisible by 64 · size not divisible by 4096
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -28096,6 +29111,30 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:get_avphys_pages@@LIBC</th>
+                <td>free and buffered pages within live memory bounds</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:get_nprocs@@LIBC</th>
+                <td>configured and online CPU relationship</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:get_nprocs_conf@@LIBC</th>
+                <td>configured and online CPU relationship</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:get_phys_pages@@LIBC</th>
+                <td>convert sysinfo units to pages without 32-bit overflow</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:getaddrinfo@@LIBC</th>
                 <td>
                   UDP then TCP 192.0.2.14 · UDP then TCP 2001:0db8:0:0::a · UDP then TCP
@@ -28150,6 +29189,12 @@
                   grow a small buffer, embedded NUL, final line, EOF · allocate from
                   null and return delimiter alone
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getdomainname@@LIBC_O</th>
+                <td>zero · no terminator · exact fit · one spare byte · large</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -28319,10 +29364,28 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:gethostname@@LIBC</th>
+                <td>zero · no terminator · exact fit · one spare byte · large</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:getline@@LIBC</th>
                 <td>
                   grow a small buffer, embedded NUL, final line, EOF · allocate from
                   null and return delimiter alone
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getloadavg@@LIBC_Q</th>
+                <td>
+                  -2 requested, scaled loads and bounds · -1 requested, scaled loads and
+                  bounds · 0 requested, scaled loads and bounds · 1 requested, scaled
+                  loads and bounds · 2 requested, scaled loads and bounds · 3 requested,
+                  scaled loads and bounds · 4 requested, scaled loads and bounds · 5
+                  requested, scaled loads and bounds
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -28378,6 +29441,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getpagesize@@LIBC</th>
+                <td>power of two and both sysconf aliases</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:getpeername@@LIBC</th>
                 <td>
                   SOCK_STREAM family with no bound path · SOCK_DGRAM family with no
@@ -28408,6 +29477,15 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:getppid@@LIBC</th>
                 <td>parent differs from child</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getpriority@@LIBC</th>
+                <td>
+                  PRIO_PROCESS · PRIO_PGRP · PRIO_USER · explicit calling thread · -1, 0
+                  · 3, 0 · PRIO_PROCESS, 100000000
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -28495,6 +29573,37 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:getresuid@@LIBC</th>
                 <td>real, effective and saved identifiers</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getrlimit64@@LIBC</th>
+                <td>
+                  RLIMIT_CPU · RLIMIT_FSIZE · RLIMIT_DATA · RLIMIT_STACK · RLIMIT_CORE ·
+                  RLIMIT_RSS · RLIMIT_NPROC · RLIMIT_NOFILE · RLIMIT_MEMLOCK · RLIMIT_AS
+                  · RLIMIT_LOCKS · RLIMIT_SIGPENDING · RLIMIT_MSGQUEUE · RLIMIT_NICE ·
+                  RLIMIT_RTPRIO · RLIMIT_RTTIME · -1 · RLIM_NLIMITS
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getrlimit@@LIBC</th>
+                <td>
+                  RLIMIT_CPU · RLIMIT_FSIZE · RLIMIT_DATA · RLIMIT_STACK · RLIMIT_CORE ·
+                  RLIMIT_RSS · RLIMIT_NPROC · RLIMIT_NOFILE · RLIMIT_MEMLOCK · RLIMIT_AS
+                  · RLIMIT_LOCKS · RLIMIT_SIGPENDING · RLIMIT_MSGQUEUE · RLIMIT_NICE ·
+                  RLIMIT_RTPRIO · RLIMIT_RTTIME · -1 · RLIM_NLIMITS
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:getrusage@@LIBC</th>
+                <td>
+                  RUSAGE_SELF · RUSAGE_CHILDREN · RUSAGE_THREAD · invalid selector -2 ·
+                  invalid selector 2
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -29835,6 +30944,36 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:memalign@@LIBC</th>
+                <td>
+                  align 1, resize from 0 · align 1, resize from 1 · align 1, resize from
+                  37 · align 1, resize from 279 · align 2, resize from 0 · align 2,
+                  resize from 1 · align 2, resize from 37 · align 2, resize from 279 ·
+                  align 4, resize from 0 · align 4, resize from 1 · align 4, resize from
+                  37 · align 4, resize from 279 · align 8, resize from 0 · align 8,
+                  resize from 1 · align 8, resize from 37 · align 8, resize from 279 ·
+                  align 16, resize from 0 · align 16, resize from 1 · align 16, resize
+                  from 37 · align 16, resize from 279 · align 32, resize from 0 · align
+                  32, resize from 1 · align 32, resize from 37 · align 32, resize from
+                  279 · align 64, resize from 0 · align 64, resize from 1 · align 64,
+                  resize from 37 · align 64, resize from 279 · align 256, resize from 0
+                  · align 256, resize from 1 · align 256, resize from 37 · align 256,
+                  resize from 279 · align 1024, resize from 0 · align 1024, resize from
+                  1 · align 1024, resize from 37 · align 1024, resize from 279 · align
+                  4096, resize from 0 · align 4096, resize from 1 · align 4096, resize
+                  from 37 · align 4096, resize from 279 · mixed ordinary and aligned
+                  blocks, permuted free order · shrink aligned block and preserve prefix
+                  · resize nonempty block to zero · round alignment 0 up · round
+                  alignment 3 up · round alignment 5 up · round alignment 6 up · round
+                  alignment 7 up · round alignment 9 up · round alignment 15 up · round
+                  alignment 17 up · round alignment 24 up · round alignment 33 up ·
+                  round alignment 63 up · round alignment 65 up · round alignment 4097
+                  up
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:memccpy@@LIBC</th>
                 <td>
                   memccpy(d, &quot;abc&quot;, 354, 3) · memccpy(d, &quot;abc&quot;, 120,
@@ -30798,6 +31937,35 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:posix_memalign@@LIBC</th>
+                <td>
+                  align 8, resize from 0 · align 8, resize from 1 · align 8, resize from
+                  37 · align 8, resize from 279 · align 16, resize from 0 · align 16,
+                  resize from 1 · align 16, resize from 37 · align 16, resize from 279 ·
+                  align 32, resize from 0 · align 32, resize from 1 · align 32, resize
+                  from 37 · align 32, resize from 279 · align 64, resize from 0 · align
+                  64, resize from 1 · align 64, resize from 37 · align 64, resize from
+                  279 · align 256, resize from 0 · align 256, resize from 1 · align 256,
+                  resize from 37 · align 256, resize from 279 · align 1024, resize from
+                  0 · align 1024, resize from 1 · align 1024, resize from 37 · align
+                  1024, resize from 279 · align 4096, resize from 0 · align 4096, resize
+                  from 1 · align 4096, resize from 37 · align 4096, resize from 279 ·
+                  mixed ordinary and aligned blocks, permuted free order · shrink
+                  aligned block and preserve prefix · resize nonempty block to zero ·
+                  invalid alignment 0 leaves pointer and errno · invalid alignment 1
+                  leaves pointer and errno · invalid alignment 2 leaves pointer and
+                  errno · invalid alignment sizeof(void *)/2 leaves pointer and errno ·
+                  invalid alignment 3 leaves pointer and errno · invalid alignment 6
+                  leaves pointer and errno · invalid alignment 9 leaves pointer and
+                  errno · invalid alignment 12 leaves pointer and errno · invalid
+                  alignment 24 leaves pointer and errno · invalid alignment 31 leaves
+                  pointer and errno · invalid alignment 2047 leaves pointer and errno ·
+                  native pointer width
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   x86_64-linux-android/libc.so:posix_spawn_file_actions_addchdir_np@@LIBC_U
                 </th>
@@ -31514,6 +32682,27 @@
               </tr>
               <tr>
                 <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_getname_np@@LIBC_O
+                </th>
+                <td>
+                  0 bytes, guard and padding · 1 bytes, guard and padding · 3 bytes,
+                  guard and padding · 4 bytes, guard and padding · 15 bytes, guard and
+                  padding · 16 bytes, guard and padding · 17 bytes, guard and padding ·
+                  40 bytes, guard and padding
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_getschedparam@@LIBC
+                </th>
+                <td>self agrees with scheduler policy and priority</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
                   x86_64-linux-android/libc.so:pthread_getspecific@@LIBC
                 </th>
                 <td>independent bindings and deletion without destructor</td>
@@ -31911,6 +33100,20 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:pthread_self@@LIBC</th>
                 <td>same caller and kernel thread ID</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_setname_np@@LIBC
+                </th>
+                <td>
+                  name &lt;&gt; and restore · name &lt;x&gt; and restore · name
+                  &lt;123456789012345&gt; and restore · name &lt;1234567890123456&gt;
+                  and restore · name &lt;name too long for Linux&gt; and restore · name
+                  &lt;a b\nc&gt; and restore · name &lt;\303\251&gt; and restore · name
+                  &lt;\377&gt; and restore
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -32546,6 +33749,52 @@
                   SCHED_OTHER · SCHED_FIFO · SCHED_RR · SCHED_BATCH · SCHED_IDLE ·
                   SCHED_DEADLINE · -1 · 4 · 8 · 0x40000001 · 0x7fffffff
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:sched_getaffinity@@LIBC
+                </th>
+                <td>
+                  0, 1 sets and guard · 0, 2 sets and guard · gettid(), 1 sets and guard
+                  · gettid(), 2 sets and guard · -1 · 100000000 · short mask 0 · short
+                  mask 1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sched_getcpu@@LIBC</th>
+                <td>running CPU belongs to allowed set</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sched_getparam@@LIBC</th>
+                <td>0 · gettid() · -1 · 100000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:sched_getscheduler@@LIBC
+                </th>
+                <td>0 · gettid() · -1 · 100000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:sched_rr_get_interval@@LIBC
+                </th>
+                <td>0 · gettid() · -1 · 100000000</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sched_yield@@LIBC</th>
+                <td>returns success on same thread with same policy</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -33933,6 +35182,58 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sysconf@@LIBC</th>
+                <td>
+                  SAVED_IDS · XOPEN_ENH_I18N · XOPEN_SHM · XOPEN_REALTIME ·
+                  XOPEN_REALTIME_THREADS · XOPEN_UNIX · AIO_MAX · REGEXP · SHELL ·
+                  COLL_WEIGHTS_MAX · AIO_LISTIO_MAX · THREAD_DESTRUCTOR_ITERATIONS ·
+                  TZNAME_MAX · MQ_OPEN_MAX · SYMLOOP_MAX · STREAM_MAX · EXPR_NEST_MAX ·
+                  DELAYTIMER_MAX · MQ_PRIO_MAX · RTSIG_MAX · SIGQUEUE_MAX · TIMER_MAX ·
+                  TTY_NAME_MAX · NSIG · BC_BASE_MAX · BC_SCALE_MAX · PASS_MAX ·
+                  THREAD_KEYS_MAX · RE_DUP_MAX · HOST_NAME_MAX · SEM_NSEMS_MAX ·
+                  LOGIN_NAME_MAX · XOPEN_VERSION · BC_STRING_MAX · IOV_MAX · UIO_MAXIOV
+                  · GETGR_R_SIZE_MAX · GETPW_R_SIZE_MAX · BC_DIM_MAX · LINE_MAX ·
+                  NGROUPS_MAX · SEM_VALUE_MAX · AIO_PRIO_DELTA_MAX · ATEXIT_MAX ·
+                  THREAD_STACK_MIN · V7_ILP32_OFF32 · V7_LP64_OFF64 · V7_LPBIG_OFFBIG ·
+                  2_C_BIND · 2_CHAR_TERM · 2_VERSION · JOB_CONTROL · VERSION · FSYNC ·
+                  MAPPED_FILES · MEMLOCK · MEMLOCK_RANGE · MEMORY_PROTECTION ·
+                  PRIORITY_SCHEDULING · REALTIME_SIGNALS · SEMAPHORES · SYNCHRONIZED_IO
+                  · TIMERS · THREADS · THREAD_ATTR_STACKADDR · THREAD_ATTR_STACKSIZE ·
+                  THREAD_PRIORITY_SCHEDULING · THREAD_SAFE_FUNCTIONS · MONOTONIC_CLOCK ·
+                  ADVISORY_INFO · BARRIERS · CLOCK_SELECTION · CPUTIME · IPV6 ·
+                  RAW_SOCKETS · READER_WRITER_LOCKS · SPAWN · SPIN_LOCKS ·
+                  THREAD_CPUTIME · THREAD_PROCESS_SHARED · TIMEOUTS · 2_C_DEV ·
+                  2_FORT_DEV · 2_FORT_RUN · 2_LOCALEDEF · 2_SW_DEV · 2_UPE · XOPEN_CRYPT
+                  · XOPEN_LEGACY · ASYNCHRONOUS_IO · MESSAGE_PASSING · PRIORITIZED_IO ·
+                  SHARED_MEMORY_OBJECTS · THREAD_THREADS_MAX · THREAD_PRIO_INHERIT ·
+                  THREAD_PRIO_PROTECT · 2_PBS · 2_PBS_ACCOUNTING · 2_PBS_CHECKPOINT ·
+                  2_PBS_LOCATE · 2_PBS_MESSAGE · 2_PBS_TRACK · SPORADIC_SERVER ·
+                  SS_REPL_MAX · THREAD_ROBUST_PRIO_INHERIT · THREAD_ROBUST_PRIO_PROTECT
+                  · THREAD_SPORADIC_SERVER · TRACE · TRACE_EVENT_FILTER ·
+                  TRACE_EVENT_NAME_MAX · TRACE_INHERIT · TRACE_LOG · TRACE_NAME_MAX ·
+                  TRACE_SYS_MAX · TRACE_USER_EVENT_MAX · TYPED_MEMORY_OBJECTS ·
+                  V7_ILP32_OFFBIG · XOPEN_STREAMS · XOPEN_UUCP · 2_C_VERSION ·
+                  XOPEN_XCU_VERSION · XBS5_ILP32_OFF32 · XBS5_ILP32_OFFBIG ·
+                  XBS5_LP64_OFF64 · XBS5_LPBIG_OFFBIG · unknown -1 · unknown 86 ·
+                  unknown 95 · unknown 159 · unknown 9999 · PAGESIZE · PAGE_SIZE ·
+                  CLK_TCK · NPROCESSORS_CONF · NPROCESSORS_ONLN · PHYS_PAGES · ARG_MAX ·
+                  AVPHYS_PAGES · CHILD_MAX · OPEN_MAX · LEVEL1_ICACHE_SIZE ·
+                  LEVEL1_ICACHE_ASSOC · LEVEL1_ICACHE_LINESIZE · LEVEL1_DCACHE_SIZE ·
+                  LEVEL1_DCACHE_ASSOC · LEVEL1_DCACHE_LINESIZE · LEVEL2_CACHE_SIZE ·
+                  LEVEL2_CACHE_ASSOC · LEVEL2_CACHE_LINESIZE · LEVEL3_CACHE_SIZE ·
+                  LEVEL3_CACHE_ASSOC · LEVEL3_CACHE_LINESIZE · LEVEL4_CACHE_SIZE ·
+                  LEVEL4_CACHE_ASSOC · LEVEL4_CACHE_LINESIZE
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sysinfo@@LIBC</th>
+                <td>uptime, processes, RAM, swap and memory units</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:tdelete@@LIBC</th>
                 <td>remove two-child node and root, retain successor</td>
                 <td>Passed</td>
@@ -34027,6 +35328,71 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:timer_create@@LIBC</th>
+                <td>
+                  REALTIME initially disarmed · MONOTONIC initially disarmed · BOOTTIME
+                  initially disarmed · PROCESS_CPUTIME_ID initially disarmed ·
+                  THREAD_CPUTIME_ID initially disarmed · unsupported clock
+                  CLOCK_MONOTONIC_RAW keeps output intact · unsupported clock
+                  CLOCK_MONOTONIC_COARSE keeps output intact · unsupported clock
+                  CLOCK_REALTIME_COARSE keeps output intact · unsupported clock 42 keeps
+                  output intact
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:timer_delete@@LIBC</th>
+                <td>
+                  REALTIME delete a peer without disturbing the armed timer · MONOTONIC
+                  delete a peer without disturbing the armed timer · BOOTTIME delete a
+                  peer without disturbing the armed timer · PROCESS_CPUTIME_ID delete a
+                  peer without disturbing the armed timer · THREAD_CPUTIME_ID delete a
+                  peer without disturbing the armed timer
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:timer_getoverrun@@LIBC</th>
+                <td>
+                  REALTIME no notification pending · MONOTONIC no notification pending ·
+                  BOOTTIME no notification pending · PROCESS_CPUTIME_ID no notification
+                  pending · THREAD_CPUTIME_ID no notification pending
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:timer_gettime@@LIBC</th>
+                <td>
+                  REALTIME armed countdown and interval · MONOTONIC armed countdown and
+                  interval · BOOTTIME armed countdown and interval · PROCESS_CPUTIME_ID
+                  armed countdown and interval · THREAD_CPUTIME_ID armed countdown and
+                  interval · MONOTONIC absolute one-shot in the past · REALTIME absolute
+                  one-shot in the past · BOOTTIME absolute one-shot in the past
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:timer_settime@@LIBC</th>
+                <td>
+                  REALTIME replace and read previous deadline · MONOTONIC replace and
+                  read previous deadline · BOOTTIME replace and read previous deadline ·
+                  PROCESS_CPUTIME_ID replace and read previous deadline ·
+                  THREAD_CPUTIME_ID replace and read previous deadline · invalid
+                  it_value.tv_sec -1 preserves old output and timer · invalid
+                  it_value.tv_nsec -1 preserves old output and timer · invalid
+                  it_value.tv_nsec 1000000000 preserves old output and timer · invalid
+                  it_interval.tv_sec -1 preserves old output and timer · invalid
+                  it_interval.tv_nsec -1 preserves old output and timer · invalid
+                  it_interval.tv_nsec 1000000000 preserves old output and timer
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:timerfd_create@@LIBC</th>
                 <td>
                   CLOCK_MONOTONIC 0 · CLOCK_MONOTONIC TFD_CLOEXEC|TFD_NONBLOCK ·
@@ -34065,6 +35431,12 @@
                   through remaining alias · CLOCK_BOOTTIME past deadline through
                   remaining alias
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:times@@LIBC</th>
+                <td>elapsed, self and child counters advance monotonically</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -34316,6 +35688,15 @@
                 <td>
                   mask 000 before mkdir · mask 002 before mkdir · mask 027 before mkdir
                   · mask 077 before mkdir · mask 777 before mkdir
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:uname@@LIBC</th>
+                <td>
+                  six bounded fields and Linux identity · repeat on differently
+                  initialized storage
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -37941,6 +39322,18 @@
             >Download incremental decompression and recovery measurements</a
           >
           ·
+          <a href="/assets/android-ndk-alignment.json" download
+            >Download aligned allocation measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-machine.json" download
+            >Download system, resource and thread queries measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-printq.json" download
+            >Download DNS message diagnostics measurements</a
+          >
+          ·
           <a href="/assets/android-ndk-rrtext.json" download
             >Download DNS resource record text measurements</a
           >
@@ -38085,6 +39478,12 @@ npm run coverage:android-ndk -- --deflate --moto
 python3 tests/benchmarks/coverage/android_ndk.py --deflate --moto
 npm run coverage:android-ndk -- --inflate --moto
 python3 tests/benchmarks/coverage/android_ndk.py --inflate --moto
+npm run coverage:android-ndk -- --alignment --moto
+python3 tests/benchmarks/coverage/android_ndk.py --alignment --moto
+npm run coverage:android-ndk -- --machine --moto
+python3 tests/benchmarks/coverage/android_ndk.py --machine --moto
+npm run coverage:android-ndk -- --printq --moto
+python3 tests/benchmarks/coverage/android_ndk.py --printq --moto
 npm run coverage:android-ndk -- --rrtext --moto
 python3 tests/benchmarks/coverage/android_ndk.py --rrtext --moto
 npm run coverage:android-ndk -- --regex --moto

@@ -662,6 +662,62 @@ export function nodes() {
   ];
   result["SkeletonHelper.instance.matrix"] = guide.matrix === bone.matrixWorld;
   result["SkeletonHelper.instance.matrixAutoUpdate"] = guide.matrixAutoUpdate;
+  result["CameraHelper.instance.pointMap"] = view.pointMap;
+  const linesBefore: any = view.geometry.getAttribute("position");
+  const oldVersion = linesBefore.version;
+  camera.zoom = 4;
+  camera.updateProjectionMatrix();
+  view.update();
+  result["CameraHelper.prototype.update"] = [
+    linesBefore === view.geometry.getAttribute("position"),
+    linesBefore.version - oldVersion,
+    Array.from(linesBefore.array)
+  ];
+  const red = new THREE.Color(0xff0000),
+    green = new THREE.Color(0x00ff00),
+    blueInk = new THREE.Color(0x0000ff);
+  const palette: any = view.geometry.getAttribute("color");
+  result["CameraHelper.prototype.setColors"] = [
+    view.setColors(
+      red,
+      green,
+      blueInk,
+      new THREE.Color(0xabcdef),
+      new THREE.Color(0x999999)
+    ) === view,
+    Array.from(palette.array)
+  ];
+  const shoulder = new THREE.Bone(),
+    elbow = new THREE.Bone(),
+    wrist = new THREE.Bone();
+  shoulder.add(elbow);
+  elbow.add(wrist);
+  shoulder.position.set(10, 4, 7);
+  shoulder.scale.set(2, 3, 4);
+  elbow.position.y = 3;
+  elbow.scale.x = 2;
+  wrist.position.x = 4;
+  shoulder.updateMatrixWorld(true);
+  const chain = new THREE.SkeletonHelper(shoulder);
+  const joints: any = chain.geometry.getAttribute("position");
+  chain.updateMatrixWorld(true);
+  const beforeMotion = Array.from(joints.array);
+  wrist.position.x = -3;
+  shoulder.updateMatrixWorld(true);
+  chain.updateMatrixWorld(true);
+  result["SkeletonHelper.prototype.updateMatrixWorld"] = [
+    beforeMotion,
+    Array.from(joints.array),
+    joints === chain.geometry.getAttribute("position"),
+    chain.matrixWorld.elements.slice(12, 15)
+  ];
+  const jointColors: any = chain.geometry.getAttribute("color");
+  result["SkeletonHelper.prototype.setColors"] = [
+    Array.from(jointColors.array),
+    chain.setColors(red, blueInk) === chain,
+    Array.from(jointColors.array)
+  ];
+  chain.dispose();
   const release = (helper: any, part: any) => {
     const events: string[] = [];
     part.geometry.addEventListener("dispose", () => {

@@ -1,3 +1,4 @@
+import { Buffer } from "ziran/bytes/buffer";
 import { arrayFilter, compare } from "./arrays";
 
 function unsupported(): never {
@@ -340,7 +341,61 @@ function atPath(value: any, path: any[]): any {
   return value;
 }
 
-function format(input: any, style: string): string {
+function formatError(message: string): never {
+  throw { jqError: true, value: message };
+}
+
+function describe(value: any): string {
+  const kind = value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+  const bytes = Buffer.from(JSON.stringify(value));
+  let end = 11;
+  while (bytes.length > 14 && (bytes[end] & 192) === 128) {
+    end--;
+  }
+  const preview =
+    bytes.length > 14 ? bytes.toString("utf8", 0, end) + "..." : bytes.toString();
+  return kind + " (" + preview + ")";
+}
+
+function decodeBase64(value: string): string {
+  // Buffer skips invalid digits and accepts base64url. jq rejects both before padding.
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let digits = 0;
+  while (digits < value.length && value[digits] !== "=") {
+    if (alphabet.indexOf(value[digits]) < 0) {
+      return formatError(describe(value) + " is not valid base64 data");
+    }
+    digits++;
+  }
+  if (digits % 4 === 1) {
+    return formatError(describe(value) + " trailing base64 byte found");
+  }
+  return Buffer.from(value, "base64").toString("utf8");
+}
+
+function format(input: any, style: any): string {
+  if (typeof style !== "string") {
+    return formatError(describe(style) + " is not a valid format");
+  }
+  if (style === "base64") {
+    return Buffer.from(text(input)).toString("base64");
+  }
+  if (style === "base64d") {
+    return decodeBase64(text(input));
+  }
+  if (style === "uri") {
+    return encodeURIComponent(text(input))
+      .split("!")
+      .join("%21")
+      .split("'")
+      .join("%27")
+      .split("(")
+      .join("%28")
+      .split(")")
+      .join("%29")
+      .split("*")
+      .join("%2A");
+  }
   if (style === "text") {
     return text(input);
   }
@@ -361,18 +416,25 @@ function format(input: any, style: string): string {
       .join("&apos;");
   }
   if (style !== "csv" && style !== "tsv" && style !== "sh") {
-    return unsupported();
+    return formatError(style + " is not a valid format");
   }
   const fields: string[] = [];
   const items = style === "sh" && !Array.isArray(input) ? [input] : input;
   if (!Array.isArray(items)) {
-    throw new Error("expected array");
+    return formatError(
+      describe(input) + " cannot be " + style + "-formatted, only array"
+    );
   }
   for (const item of items) {
     if (item === null) {
       fields.push(style === "sh" ? "null" : "");
     } else if (typeof item === "object") {
-      throw new Error("expected scalar");
+      return formatError(
+        describe(item) +
+          (style === "sh"
+            ? " can not be escaped for shell"
+            : " is not valid in a csv row")
+      );
     } else if (typeof item !== "string") {
       fields.push(text(item));
     } else if (style === "csv") {

@@ -1,0 +1,44 @@
+{
+  "command_id": "1db0088aa6eb1d3d724d0406853dcf1f9d94",
+  "baseline": "assets/react-native-benchmarks.json",
+  "baseline_sha256": "905fd93bb169425ec6b4738cdb437d82cad0801f300e5392c25d6afb9cd5da1a",
+  "report_sha256": "5350ba0a65ea0db95b17ac8f2dff335b9152241ff3b5fda3922ecaf39010c0ee",
+  "before": {
+    "utc": "2026-12-27T00:07:44.461297+00:00",
+    "load": [
+      37.80859375,
+      30.55712890625,
+      23.67724609375
+    ],
+    "revisions": {
+      ".": "7fd13c3e35d6bd003bed9f843ce5a0cdf567c73c",
+      "src/compiler": "e724828216711b549783c7663907df69cd4bcfcd",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "source_files": 2551,
+    "sources_sha256": "eb7250e904cb2a29c9dd738182d62075c257205d6e28a16b8966c98e1cba6fc1"
+  },
+  "after": {
+    "utc": "2026-12-27T00:13:38.388845+00:00",
+    "load": [
+      10.0751953125,
+      19.92333984375,
+      21.45556640625
+    ],
+    "revisions": {
+      ".": "cc8dedd307df149061c310d056f9f675981fa9c6",
+      "src/compiler": "e724828216711b549783c7663907df69cd4bcfcd",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "source_files": 2551,
+    "sources_sha256": "eb7250e904cb2a29c9dd738182d62075c257205d6e28a16b8966c98e1cba6fc1"
+  },
+  "reviewed_changes": [],
+  "environment_changes": {},
+  "counts": {
+    "not comparable": 8
+  },
+  "zx_faster_than_reference": 8
+}

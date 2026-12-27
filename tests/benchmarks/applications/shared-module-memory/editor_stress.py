@@ -54,7 +54,25 @@ def csv_roundtrip(stack, conn, profiles):
 
 
 def sample_tree(app):
-    """Read each process once so private, dirty, PSS and swap describe the same pages."""
+    """Read each process once so private, dirty, PSS and swap describe the same pages.
+
+    A transient child can exit between tree enumeration and its reads, so a
+    vanished child restarts the whole sample; a vanished editor is a real
+    failure.
+    """
+    for attempt in range(4):
+        if app['proc'].poll() is not None:
+            raise RuntimeError(f'editor exited with {app["proc"].returncode}')
+        try:
+            return read_tree(app)
+        except ProcessLookupError:
+            if attempt == 3:
+                raise
+            time.sleep(.05)
+    raise AssertionError('unreachable')
+
+
+def read_tree(app):
     fds = threads = maps = private = dirty = pss = swap = 0
     for pid in pilot.tree(app['proc'].pid):
         root = Path('/proc') / str(pid)

@@ -5,7 +5,8 @@ import ndk_io
 
 SUITES = (ndk_interval_cases,)
 INPUTS = (*SUITES, ndk_io)
-MODULE_INPUTS = ('modules/host/clib.c', 'modules/host/native.json', 'modules/host/native.c',
+MODULE_INPUTS = ('modules/time/clock-host.c', 'modules/time/clock-host.h', 'modules/time/native.json',
+                 'modules/host/clib.c', 'modules/host/native.json', 'modules/host/native.c',
                  'tools/runner/register.c', 'build/zx-modules.so')
 LIBRARIES = {}
 

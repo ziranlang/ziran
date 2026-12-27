@@ -87,6 +87,23 @@ public class Main {
                     + "8)]")))) {
             throw new RuntimeException("ray.toString()");
         };
+        var four = Library.Vector4(1, -2, 3, -4);
+        if (!(Values.equal(four.len2(), 30))) {
+            throw new RuntimeException("four.len2()");
+        };
+        var target = four.cpy();
+        target.scl(-2);
+        if (!(Values.equal(four.isCollinearOpposite(target), true))) {
+            throw new RuntimeException(("four.isCollinearOpposite(targe"
+                + "t)"));
+        };
+        four.mulAdd(target, 0.5);
+        if (!(Values.equal(four.isZero(), true))) {
+            throw new RuntimeException("four.isZero()");
+        };
+        if (!(Values.equal(target.toString(), "(-2.0,4.0,-6.0,8.0)"))) {
+            throw new RuntimeException("target.toString()");
+        };
         System.out.println(("PASS gdx/vector3 -> modules/gd"
             + "x/vector3.c"));
     }

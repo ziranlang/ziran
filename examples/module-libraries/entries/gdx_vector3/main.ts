@@ -83,5 +83,21 @@ export function main() {
   if (!((ray as any).toString() == "ray [(1.0,2.0,3.0):(0.0,0.6,0.8)]")) {
     throw new Error("ray.toString()");
   }
+  const four: any = new m.Vector4(1, -2, 3, -4);
+  if (!((four as any).len2() == 30)) {
+    throw new Error("four.len2()");
+  }
+  const target: any = (four as any).cpy();
+  (target as any).scl(-2);
+  if (!((four as any).isCollinearOpposite(target) == true)) {
+    throw new Error("four.isCollinearOpposite(target)");
+  }
+  (four as any).mulAdd(target, 0.5);
+  if (!((four as any).isZero() == true)) {
+    throw new Error("four.isZero()");
+  }
+  if (!((target as any).toString() == "(-2.0,4.0,-6.0,8.0)")) {
+    throw new Error("target.toString()");
+  }
   print("PASS gdx/vector3 -> modules/gdx/vector3.c");
 }

@@ -28,5 +28,8 @@ static void zx_module_init(void) {
   Value v_Vector3 = zx_import("ziran/gdx/vector3", "Vector3");
   zx_set(api, "Vector3", v_Vector3);
   zxv_export("Vector3", v_Vector3);
+  Value v_Vector4 = zx_import("ziran/gdx/vector3", "Vector4");
+  zx_set(api, "Vector4", v_Vector4);
+  zxv_export("Vector4", v_Vector4);
   zxv_export("Library", api);
 }

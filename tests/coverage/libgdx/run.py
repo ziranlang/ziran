@@ -20,6 +20,7 @@ import bits_cases
 import queue_cases
 import unicode_cases
 import vector_cases
+import vector4_cases
 import rectangle_cases
 import collision_cases
 import affine_cases
@@ -204,6 +205,7 @@ def cases():
     yield from object_array_cases.cases()
     yield from bits_cases.cases()
     yield from vector_cases.cases()
+    yield from vector4_cases.cases()
     yield from rectangle_cases.cases()
     yield from collision_cases.cases()
     yield from affine_cases.cases()
@@ -426,7 +428,7 @@ def suite_data(api, game):
 
 
 def client_helpers(language):
-    groups = (bits_cases, vector_cases, rectangle_cases, collision_cases, affine_cases,
+    groups = (bits_cases, vector_cases, vector4_cases, rectangle_cases, collision_cases, affine_cases,
               matrix_cases, matrix4_cases, quaternion_cases, queue_cases, unicode_cases, counter_cases, interpolation_cases,
               arrays_cases, geometry_cases, contracts_cases, collections_cases,
               array_extra_cases, color_cases, records_cases, object_array_cases)
@@ -441,7 +443,7 @@ def client_sources(directory, probes):
     classes = {
         'math.collision': collision_cases.CLASSES,
         'math': ('Plane', 'Affine2', 'Matrix3', 'Matrix4', 'Quaternion', 'WindowedMean', 'FloatCounter', 'MathUtils',
-                 'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3', 'Vector2', 'Vector3', 'Rectangle'),
+                 'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3', 'Vector2', 'Vector3', 'Vector4', 'Rectangle'),
         'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
         'utils': ('Bits', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
                   'ObjectIntMap', 'ObjectFloatMap', 'IntMap', 'IntIntMap', 'IntFloatMap', 'Array',
@@ -465,7 +467,7 @@ def client_sources(directory, probes):
         java.write('}\n')
     client.write_text('import {print} from "ziran";\n'
                       + f'import {{Vector2, Rectangle}} from "{ROOT}/modules/gdx/gdx.c";\n'
-                      + f'import {{Vector3, Plane, {", ".join(collision_cases.CLASSES)}}} from "{ROOT}/modules/gdx/vector3.c";\n'
+                      + f'import {{Vector3, Vector4, Plane, {", ".join(collision_cases.CLASSES)}}} from "{ROOT}/modules/gdx/vector3.c";\n'
                       + f'import {{IntArray, FloatArray, ByteArray, ShortArray, CharArray, BooleanArray}} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{GL20, GL30, GL31, GL32}} from "{ROOT}/modules/gdx/gl.c";\n'
                       + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'

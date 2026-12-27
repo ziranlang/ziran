@@ -115,6 +115,26 @@ int main(void) {
     zxv_print(zx("FAIL gdx/vector3: assertion"));
     return 1;
   };
+  Value four = zx_call(zx_import("ziran/gdx/vector3", "Vector4"), 1, -2, 3, -4);
+  if (!zx_equal(zx_method(four, "len2"), 30)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  Value target = zx_method(four, "cpy");
+  zx_method(target, "scl", -2);
+  if (!zx_equal(zx_method(four, "isCollinearOpposite", target), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  zx_method(four, "mulAdd", target, 0.5);
+  if (!zx_equal(zx_method(four, "isZero"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(target, "toString"), "(-2.0,4.0,-6.0,8.0)")) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/vector3 -> modules/gdx/vector3.c"));
   return 0;
 }

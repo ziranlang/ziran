@@ -243,3 +243,11 @@ The interpolation probes include antipodal inputs, zero length and extrapolation
 `Vector2` and `Vector3` parse all coordinates before mutating the receiver.
 The reference tests cover decimal and hexadecimal exponents, Java suffixes,
 signed zero, special values and malformed final coordinates.
+
+## Four-dimensional vectors
+
+[Vector4.java](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Vector4.java)
+uses component ratios for `isOnLine`. The fixture checks every mask of zero
+coordinates, then changes the fourth coordinate to test the decision again.
+Other probes distinguish copies from shared values, check the sign of zero
+in comparisons and hashes, and inspect all four coordinates after mutation.

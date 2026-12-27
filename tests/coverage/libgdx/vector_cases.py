@@ -19,7 +19,7 @@ def rotations():
 def parsing(dim):
     for coords in [(' 1.25f ', '-2.5D', '+3E1'), ('0x1.2p2', '-0x1p-1', '.5'),
                    ('-0', 'Infinity', '-Infinity'), ('NaN', '2.', '1.25e-2')]:
-        text = ','.join(coords[:dim])
+        text = ','.join((coords + ('-4.125',))[:dim])
         yield f'var result = v.fromString("({text})"); return result == v;'
         yield f'return v.fromString("({text})").toString();'
     for value in ('', 'bad', '0x10', 'NaNf', 'infinity', '1e', '2,4', '1 2'):

@@ -74,8 +74,8 @@ Run through `desktop_run`, for example with the resolved Moto endpoint:
 python3 tests/benchmarks/platform-runners/android.py \
   --serial ZE2223BQZT --physical-serial ZE2223BQZT \
   --package org.ziranlang.platform.printer \
-  --image ../waozi/printing/build/printing.zx \
-  --apk ../waozi/printing/build/printing.apk \
+  --image ../../waozi/printing/build/printing.zx \
+  --apk ../../waozi/printing/build/printing.apk \
   --output tests/benchmarks/platform-runners/printer-android.json
 ```
 

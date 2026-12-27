@@ -12,7 +12,7 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 BIN = ROOT / 'build/ziran-compile'
-APPS = {k: ROOT.parent / 'waozi' / k for k in ('breeze', 'practice')}
+APPS = {k: ROOT.parents[1] / 'waozi' / k for k in ('breeze', 'practice')}
 ARMS = {'baseline': {'ZIRAN_COUNTER_BASELINE': '1'}, 'scalar': {'ZIRAN_ENCODE_SCALAR': '1'}, 'optimized': {}}
 SETTINGS = dict(ZIRAN_ROOT=str(ROOT), ZIRAN_C99_CACHE='0', MAKEFLAGS='-j1', ZIRAN_BUILD_JOBS='1',
                 OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
@@ -29,7 +29,7 @@ def git(path, *args):
 
 def manifest(entries):
     files = {BIN, Path(__file__), HERE / 'encode-control.patch', ROOT / 'Makefile', ROOT / 'tools/compiler-cache.py'}
-    for directory in [ROOT / 'src/compiler', *(p.parent for p in entries.values() if ROOT.parent in p.parents)]:
+    for directory in [ROOT / 'src/compiler', *(p.parent for p in entries.values() if ROOT.parents[1] in p.parents)]:
         paths = git(directory, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '.')
         for name in paths.split('\0'):
             path = directory / name

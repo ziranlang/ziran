@@ -7,10 +7,10 @@ d=tests/benchmarks/applications/shared-module-memory
 sh "$d/overlap-build.sh" "$PWD/build/overlap"
 python3 -B "$d/overlap_test.py" -v
 for app in explorer kanban; do
-  ./ziran build "../kryon/$app/$app.tsx" --target zx -o "$PWD/build/overlap-$app.zx"
+  ./ziran build "../../kryon/$app/$app.tsx" --target zx -o "$PWD/build/overlap-$app.zx"
 done
 for mode in init all; do
-  python3 -B "$d/overlap.py" ../kryon/workbook/build/workbook.zx ../waozi/werkzeug/build/workbook.zx.bin --profiles "$mode" "$mode"
+  python3 -B "$d/overlap.py" ../../kryon/workbook/build/workbook.zx ../../waozi/werkzeug/build/workbook.zx.bin --profiles "$mode" "$mode"
   python3 -B "$d/overlap.py" build/overlap-explorer.zx build/overlap-kanban.zx --profiles "$mode" "$mode"
 done
 python3 -B "$d/overlap_baseline.py"
@@ -52,7 +52,7 @@ Use `baseline_pilot.py` from phase 01 for disposable HOME, Xvfb, the spreadsheet
 
 ```sh
 d=tests/benchmarks/applications/shared-module-memory
-python3 -B "$d/overlap_profile.py" ../kryon/workbook/build/workbook.zx ../waozi/werkzeug/build/workbook.zx.bin
+python3 -B "$d/overlap_profile.py" ../../kryon/workbook/build/workbook.zx ../../waozi/werkzeug/build/workbook.zx.bin
 python3 -B "$d/overlap_profile.py" build/overlap-explorer.zx build/overlap-kanban.zx
 ```
 

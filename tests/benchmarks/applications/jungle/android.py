@@ -4,7 +4,7 @@
 Build the measured APK first, from the Jungle checkout, as an isolated test
 identity that is uninstalled afterwards:
 
-    cd ../waozi/jungle
+    cd ../../waozi/jungle
     ZIRAN_ANDROID_ABIS='armeabi-v7a' ZIRAN_ANDROID_PACKAGE=xyz.waozi.jungle.test \
       ZIRAN_ANDROID_APK=build/jungle-bench.apk android/build.sh build
 
@@ -38,7 +38,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-APP = ROOT.parent / 'waozi/jungle'
+APP = ROOT.parents[1] / 'waozi/jungle'
 SERIAL = 'ZE2223BQZT'
 PKG = 'xyz.waozi.jungle.test'
 ACT = f'{PKG}/com.ziran.app.ZxActivity'

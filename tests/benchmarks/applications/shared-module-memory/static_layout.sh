@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run at the SDK root after building zx-runtime/build/libzx.a.
 set -eu
-host=${1:-../waozi/werkzeug/build/werk}
+host=${1:-../../waozi/werkzeug/build/werk}
 bench=tests/benchmarks/applications/shared-module-memory
 program=$(mktemp "${TMPDIR:?}/static-layout.XXXXXXXX")
 trap 'rm -f "$program"' EXIT

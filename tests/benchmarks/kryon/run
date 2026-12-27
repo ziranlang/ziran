@@ -38,12 +38,12 @@ CHECK
 if [ "$#" -eq 0 ]; then set -- terminal explorer rill workbook kanban modules; fi
 for app do
     case "$app" in
-        terminal) check_image ../kryon/terminal/build/terminal.zx; measure terminal; measure xfce4-terminal ;;
-        explorer) check_image ../kryon/explorer/build/explorer.zx; measure explorer; measure thunar ;;
+        terminal) check_image ../../kryon/terminal/build/terminal.zx; measure terminal; measure xfce4-terminal ;;
+        explorer) check_image ../../kryon/explorer/build/explorer.zx; measure explorer; measure thunar ;;
         rill) measure rill; measure xfwm4 ;;
-        workbook) check_image ../kryon/workbook/build/workbook.zx; measure workbook; measure gnumeric ;;
-        kanban) check_image ../kryon/kanban/build/kanban.zx; measure kanban ;;
-        modules) check_image ../kryon/modules/build/index-web.zx; participant node "$bench/catalog.mjs" ;;
+        workbook) check_image ../../kryon/workbook/build/workbook.zx; measure workbook; measure gnumeric ;;
+        kanban) check_image ../../kryon/kanban/build/kanban.zx; measure kanban ;;
+        modules) check_image ../../kryon/modules/build/index-web.zx; participant node "$bench/catalog.mjs" ;;
         *) echo "Unknown benchmark: $app" >&2; exit 2 ;;
     esac
 done

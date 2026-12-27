@@ -93,7 +93,7 @@ Separately, Linux runner `ba9488a` passed `tests/shared_image.c` and `tests/shar
 Use the same builds and private display prerequisites as the rotation test. From `waozi/werkzeug` build the grant test against the same guest embedded in `build/werk`.
 
 ```sh
-../../ziran/ziran build tests/workbook-grants.ts --target native -o "$PWD/build/workbook-grants"
+../../ziran/ziran/ziran build tests/workbook-grants.ts --target native -o "$PWD/build/workbook-grants"
 ```
 
 From this benchmark folder run the grant check.

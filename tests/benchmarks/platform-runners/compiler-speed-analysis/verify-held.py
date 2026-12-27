@@ -13,7 +13,7 @@ cold = runpy.run_path(str(HERE / 'measure-cold.py'))
 root, compiler, digest = (cold[k] for k in ('root', 'compiler', 'digest'))
 # These modules changed between the experiment and the production rebuild.
 REVISIONS = [
-    (root.parent / 'waozi/habits', 'b39c6de30c5aa094da50b3984f72623e07ade84f', ['list/window.ts']),
+    (root.parents[1] / 'waozi/habits', 'b39c6de30c5aa094da50b3984f72623e07ade84f', ['list/window.ts']),
     (root / 'modules/react', 'bbd214f634348284656288e565d19743b1a9f313', ['native_lists.h']),
     (root / 'modules/javascript', 'c529d69537828d94b186d0984ce76247b1324317',
      ['common.h', 'date.c', 'disposable.h', 'iterator.c', 'promise.c', 'regexp.c', 'typed-array-methods.c']),

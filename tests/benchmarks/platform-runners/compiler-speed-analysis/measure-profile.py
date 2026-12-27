@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import time
 
-root = Path('/mnt/storage/Projects/ziran')
+root = Path(__file__).resolve().parents[4]
 compiler = root / 'build/ziran-compile'
 destination = root / 'tests/benchmarks/platform-runners/compiler-speed-analysis/p1a-profiles.json'
 previous = json.loads(destination.with_name('p0-profiles.json').read_text())

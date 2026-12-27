@@ -65,7 +65,7 @@ module, and does not retain work across processes. It cannot meet P1 or 10× alo
 
 ## Reproduce
 
-Use registered `desktop_run(project="/mnt/storage/Projects/ziran")`, serial
+Use registered `desktop_run(project="/mnt/storage/Projects/ziran/ziran")`, serial
 commands and the managed session's resource budgets. Build the current compiler
 normally without cleaning shared artifacts. From the checkout:
 
@@ -371,7 +371,7 @@ A previous attempt is preserved as `hotspots-large.rejected.json` with `valid=fa
 To repeat, use a new output destination and keep the canonical compiler binary stable. The tools `addr2line` and `cc` must already be available. The sampler does not capture a complete dependency-source manifest, so it supports diagnostics rather than a paired performance claim.
 
 ```sh
-python3 -B tests/benchmarks/platform-runners/compiler-speed-analysis/sample-hotspots.py   build/hotspots-new.json ../waozi/breeze/app.tsx ../waozi/practice/app.tsx --runs 1
+python3 -B tests/benchmarks/platform-runners/compiler-speed-analysis/sample-hotspots.py   build/hotspots-new.json ../../waozi/breeze/app.tsx ../../waozi/practice/app.tsx --runs 1
 ```
 
 Managed command receipts: accepted capture `48ec70964705d7463faadfd5f001a060577d`, rejected capture `8d8b7ca127a3a8b67bd89eb667d342111503`, known-loop smoke `310464e008ac775b09bf50b0113eae2e6590`, strict C/format check `ab83b31fc364a86c8bdfdb7918883b89746d`, final format/Python syntax `b81f13edb944db1aa136edd3ddb099a28f2f`.

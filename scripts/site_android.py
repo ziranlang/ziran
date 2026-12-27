@@ -70,6 +70,9 @@ def check_readers(probe, packages, jar_digest):
 # The same output (true) is expected for each invocation, so bind every ID
 # and its position to the actual generated implementation and caller.
 CALLBACK_SHA256 = {
+    514: 'c4fe4123b125c3ab059645c0e77e67b2e2001b69bf85901bdcc8db5c0398d73c',
+    78: '65aa723f78da1133e7af1efe28c23f1c9f196cb0606193ba20302e5448619d7f',
+    592: '8feac045db928ee0cf642a46df8a2be2c74f125f03a86ec6abba8d6ff7cb7475',
     77: '526b67399b3347ee7deac28f2d649a3426c8657c3e6a87248aba7c6494b509ff',
     553: 'a532b280265f16ddbb89c08652cff7225e1104ae1a1f1417d6d94bf2c0de1e00',
     150: '57fa63ef5c872bdd8838b3662811ac5f408563f9bf0f0e43c5d31e5e343068a9',
@@ -79,7 +82,10 @@ CALLBACK_SHA256 = {
 
 
 # Ordered class name, declared method IDs and executable source from functions.py.
-FUNCTION_SHA256 = '49fbb200936a25aaee35bc79bce93cbfd9dc8b76aaf6cee8f8bab7d01db2be28'
+FUNCTION_SHA256 = {
+    41: '49fbb200936a25aaee35bc79bce93cbfd9dc8b76aaf6cee8f8bab7d01db2be28',
+    47: '82eb687bdfc1bb6c8eeaa33a0a9d24ae5b793394b29462924902c8ff8d00ec72',
+}
 
 
 def check_functions(probe, measurement):
@@ -88,8 +94,9 @@ def check_functions(probe, measurement):
         return False
     inputs = measurement['android_inputs']
     contract = [probe['id'], keys, probe['sha256']]
-    if (sha256(coverage_shards.encode(contract)).hexdigest() != FUNCTION_SHA256
-            or probe.get('module_functions') != ['java.base/' + key.split('#')[0] for key in keys]
+    owners = list(dict.fromkeys(key.partition('#')[0] for key in keys))
+    if (sha256(coverage_shards.encode(contract)).hexdigest() != FUNCTION_SHA256.get(len(keys))
+            or probe.get('module_functions') != [f'{type_module(owner)}/{owner}' for owner in owners]
             or 'bootclasspath' in probe or 'module_types' in probe
             or measurement.get('enum_sdk') != 'android-37.0'
             or not inputs.get('java-types/functions.py') or not inputs.get('java-types/java_types.py')):
@@ -216,7 +223,7 @@ def read_report():
         if (row['status'] == 'pass') != all(value == 'pass' for value in row['backends'].values()):
             raise ValueError('Android entry disagrees with its execution results')
         if row['id'] in callback_ids:
-            if row['kind'] != 'method' or not row['id'].startswith(('android/', 'javax/', 'org/', 'java/util/function/')):
+            if row['kind'] != 'method' or not row['id'].startswith(('android/', 'javax/', 'org/', 'java/')):
                 raise ValueError('Invalid Android interface method')
             if row['id'].startswith(('javax/', 'org/')) and measurement.get('enum_sdk') != 'android-37.0':
                 raise ValueError('Shared callback requires the Android SDK profile')

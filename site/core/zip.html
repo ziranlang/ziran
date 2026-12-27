@@ -117,17 +117,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 20f004502</p>
+          <p class="eyebrow">C99 module · 34bbca13c</p>
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/20f004502519eadd4c3c580ed3aa7544489be306/deflate.c"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/deflate.c"
             >deflate.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/20f004502519eadd4c3c580ed3aa7544489be306/zx-package.json"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/commit/20f004502519eadd4c3c580ed3aa7544489be306"
+            href="https://git.waozi.xyz/ziran/zip/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f"
             >Pinned commit ↗</a
           >
         </div>
@@ -434,7 +434,7 @@ export type ZlibInput = string | Uint8Array;</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/20f004502519eadd4c3c580ed3aa7544489be306/zlib.c"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/zlib.c"
                 >Source · zlib.c ↗</a
               >
               <div class="tags">
@@ -565,7 +565,7 @@ export interface ByteBuffer {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/20f004502519eadd4c3c580ed3aa7544489be306/zip.ts"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/zip.ts"
                 >Source · zip.ts ↗</a
               >
               <div class="tags">
@@ -632,7 +632,7 @@ ZxValue zip_archive_create(ZxRuntime *r, ZxValue request);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/20f004502519eadd4c3c580ed3aa7544489be306/files.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/files.h"
                 >Header · files.h ↗</a
               >
             </div>
@@ -641,22 +641,29 @@ ZxValue zip_archive_create(ZxRuntime *r, ZxValue request);</code></pre>
         <details class="entry header-entry" id="header-codecs-h">
           <summary>
             <div class="entry-title">
-              <code>codecs.h</code><span class="entry-count">3 fns · 2 types</span>
+              <code>codecs.h</code><span class="entry-count">5 fns · 3 types</span>
             </div>
             <span class="entry-symbols">#include &quot;codecs.h&quot;</span>
           </summary>
           <div class="entry-body">
             <h4>C types &amp; enums</h4>
             <pre><code class="language-c">typedef enum { ZC_DEFLATE, ZC_ZLIB, ZC_GZIP, ZC_LZ4 } ZcFormat;
-typedef enum { ZC_OK, ZC_INVALID, ZC_TRUNCATED, ZC_LIMIT, ZC_MEMORY } ZcStatus;</code></pre>
+typedef enum { ZC_OK, ZC_INVALID, ZC_TRUNCATED, ZC_LIMIT, ZC_MEMORY } ZcStatus;
+typedef struct {
+  size_t consumed;
+  uint32_t mtime, crc, expected_crc, expected_size;
+  int trailer;
+} ZcGzipMember;</code></pre>
             <h4>C functions</h4>
-            <pre><code class="language-c">ZIRAN_ZIP_API uint8_t *zc_gunzip(const uint8_t *, size_t, size_t limit, size_t *, ZcStatus *);
+            <pre><code class="language-c">ZIRAN_ZIP_API uint8_t *zc_gunzip_member(const uint8_t *, size_t, size_t limit, size_t *, ZcGzipMember *, ZcStatus *);
+ZIRAN_ZIP_API uint8_t *zc_deflate_block(const uint8_t *, size_t, int level, int final, size_t *);
+ZIRAN_ZIP_API uint8_t *zc_gunzip(const uint8_t *, size_t, size_t limit, size_t *, ZcStatus *);
 ZIRAN_ZIP_API uint8_t *zc_compress(ZcFormat, const uint8_t *, size_t, int level, size_t *);
 ZIRAN_ZIP_API uint8_t *zc_decompress(ZcFormat, const uint8_t *, size_t, size_t limit, size_t *);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/20f004502519eadd4c3c580ed3aa7544489be306/codecs.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/codecs.h"
                 >Header · codecs.h ↗</a
               >
             </div>
@@ -679,7 +686,7 @@ ZIRAN_ZIP_API uint32_t ziran_zip_crc32(uint32_t crc, const unsigned char *bytes,
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/20f004502519eadd4c3c580ed3aa7544489be306/deflate.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/deflate.h"
                 >Header · deflate.h ↗</a
               >
             </div>
@@ -729,7 +736,7 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/20f004502519eadd4c3c580ed3aa7544489be306/archive.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/archive.h"
                 >Header · archive.h ↗</a
               >
             </div>
@@ -767,7 +774,7 @@ void ziran_zip_abandon(ZiranZipBuild *build);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/20f004502519eadd4c3c580ed3aa7544489be306/build.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/build.h"
                 >Header · build.h ↗</a
               >
             </div>

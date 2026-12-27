@@ -20,7 +20,7 @@ python3 tests/benchmarks/jq/kova.py --case zq-tiny --original --rounds 5 --kjq /
 | `empty` | 1 | Adapted. Native reads one JSON null for jq's `-n`. |
 | `blood-array` | 1 | Synthetic array of 32 integer IDs with rotating HTTP statuses. Compare numeric JSON output. |
 | `bf-fib`, `defs` | 2 | Unsupported external programs and fixtures. |
-| Four remaining `zq-*` and two remaining `blood-*` | 6 | Unsupported multi-document files. |
+| Four remaining `zq-*` and two remaining `blood-*` | 6 | Synthetic JSON Lines records spanning the original thresholds. Compare JSON values, including strings for `blood-levels`. |
 
 `--size` sets the local scalar and synthetic row count (1–256). `--original` restores the recorded numeric stdin and skips synthetic data. It requires explicit `--case` selections because some original workloads use substantial memory. Repeat `--case` to select multiple names. The original label describes the filter and input only. Each invocation uses one local process per engine, independent of the archive's batching, builds and published timings.
 
@@ -28,4 +28,4 @@ python3 tests/benchmarks/jq/kova.py --case zq-tiny --original --rounds 5 --kjq /
 
 The harness builds `filter.ts` once. It checks ordered JSON outputs against local `jq -c`, including types and decimal values. Recognized native rejections and unavailable fixtures count as unsupported. Unexpected exits, timeouts (five seconds per process), malformed output and mismatches count as failures and cause a nonzero exit. Optional kjq joins the comparison on native-supported cases. After one untimed check, `--rounds` rotates launch order and reports launch-to-exit medians including file I/O and output capture. Each timed output must still match.
 
-Initial local jq 1.7 fused check during evaluator development, default size, no kjq or timing rounds, covered all 38 inventory entries. Only `zq-tiny` passed. There were 29 native rejections, eight unavailable cases and zero failures. This gives **1 original input pass**, with zero scaled, adapted or synthetic passes. Rerun against the current tree for updated coverage. No full-size numeric suite was run.
+Local parity checks with jq 1.7 and kjq 0.1.1 at the default size passed 36 cases with zero failures. These included one original, 27 scaled, one adapted, one synthetic array and six synthetic JSON Lines inputs. `bf-fib` and `defs` require external programs and remain unsupported. These counts measure output agreement on bounded inputs. They do not establish a full-size performance result.

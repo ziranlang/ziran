@@ -8,17 +8,21 @@ The native build runs the same TypeScript evaluator in two modes. Fusing `map`
 with a following reduction avoids storing and traversing the mapped results.
 `length` and `map(.n)` are controls with identical execution in both modes.
 
-See [upstream case coverage](coverage.md) for the full test inventory.
-The evaluator accepts one document and supports standalone `.[]`, field paths,
-`sort`, `unique`, `keys`, `reverse`, `flatten`, `transpose`, `type`, `utf8bytelength`,
-`length`, `any`, `all`, numeric `add` with nulls, nested `map` and `map(select(path))` in
-pipelines. These filters cover a subset of jq. It uses Ziran's
+See [upstream case coverage](coverage.md) and the [38 Kova workloads](kova.md).
+The native benchmark parses a filter once per invocation and accepts a single
+JSON document or `--jsonl` before the mode for one document per nonblank line.
+It supports ordered streams, paths, maps, selection, expressions, object and
+array construction, grouping, reductions, updates, bounded recursion and a
+subset of jq builtins. General expressions retain their inputs for reuse.
+For simple maps, the evaluator builds a plan from the parsed expression and
+can combine adjacent projections and a terminal reduction in one pass.
+It uses Ziran's
 JSON and process support. No external jq code is linked. The harness compares
 parsed outputs against jq on every run, preserving array order and JSON types.
 Each workload gets one untimed check, then rotating launch order. Medians
 include process startup, file input, evaluation and output capture.
 
-## Local sample
+## Historical sample before the stream evaluator
 
 Linux x86-64, jq 1.7, [kjq 0.1.1](https://github.com/kovalang-org/kjq/releases/tag/v0.1.1),
 `--rounds 9 --rows 10000`. Times in milliseconds. The first row uses the

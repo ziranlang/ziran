@@ -90,6 +90,18 @@ def workload(name, size, original):
         return 'original', argv[0], '{"a":1}\n'
     if name == 'empty':
         return 'adapted', argv[1], 'null\n'
+    if not original and name.startswith(('zq-', 'blood-')) and name != 'blood-array':
+        # Exercise the original thresholds on both sides with bounded JSONL.
+        rows = []
+        for i in range(size):
+            row = {'id': [i, 75000, 75001, 750000, 750001, 7500001][i % 6],
+                   'status': [200, 399, 400, 500][i % 4], 'level': ['info', 'warn'][i % 2], 'ms': i}
+            if i % 4 != 3:
+                row[['values', 'meta', 'data'][i % 4]] = [[i], {'x': i}, i][i % 4]
+            if name == 'zq-select-wide':
+                row['padding'] = 'z' * 1024
+            rows.append(json.dumps(row, separators=(',', ':')))
+        return 'synthetic-jsonl', argv[1], '\n'.join(rows) + '\n'
     if name == 'blood-array' and not original:
         rows = [{'id': i, 'status': [200, 499, 500, 503][i % 4]} for i in range(size)]
         return 'synthetic', argv[1], json.dumps(rows)
@@ -100,6 +112,8 @@ def compare(binary, path, name, query, data, args):
     path.write_text(data, encoding='utf-8')
     commands = {'jq': ['jq', '-c', query, path],
                 'native': [binary, args.mode, query, path]}
+    if name.startswith(('zq-', 'blood-')) and name not in ('zq-tiny', 'blood-array'):
+        commands['native'].insert(1, '--jsonl')
     if name == 'empty':
         commands['jq'] = ['jq', '-n', query]
     if args.kjq:
@@ -176,7 +190,7 @@ def main():
     print(f'total={sum(counts.values())}/38 pass={counts["pass"]} '
           f'unsupported={counts["unsupported"]} fail={counts["fail"]}',
           ' '.join(f'{label}_pass={passed[label]}' for label in
-                   ('original', 'scaled', 'adapted', 'synthetic')))
+                   ('original', 'scaled', 'adapted', 'synthetic', 'synthetic-jsonl')))
     return int(bool(counts['fail']))
 
 

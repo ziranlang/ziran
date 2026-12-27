@@ -36,13 +36,17 @@ Linux x86-64, jq 1.7, identical totals in fused and materialized modes.
 | File | Pass | Fail | Unsupported | Total |
 | --- | ---: | ---: | ---: | ---: |
 | base64.test | 0 | 0 | 7 | 7 |
-| jq.test | 15 | 0 | 427 | 442 |
-| man.test | 25 | 0 | 199 | 224 |
-| manonig.test | 0 | 0 | 17 | 17 |
+| jq.test | 281 | 0 | 161 | 442 |
+| man.test | 177 | 0 | 47 | 224 |
+| manonig.test | 1 | 0 | 16 | 17 |
 | onig.test | 0 | 0 | 40 | 40 |
 | optional.test | 0 | 0 | 3 | 3 |
-| **Total** | **40** | **0** | **693** | **733** |
+| **Total** | **459** | **0** | **274** | **733** |
 
-The evaluator accepts a leading byte order mark and preserves the spelling of
-an unchanged decimal scalar. The three nonfinite input cases parse and then
-reach unsupported filters (`.[] = 1`, `tojson | fromjson` and `try` inside `map`).
+The earlier path and array evaluator passed 40 of the same 733 records.
+The current benchmark preserves exact decimal tokens through projections and
+compares their significant digits when binary64 values coincide. Arithmetic
+uses binary64. Remaining gaps include regular expressions, string interpolation,
+filter parameters, compile diagnostics and parts of jq's update semantics.
+Use trusted inputs. The evaluator materializes many intermediate streams and
+limits user-defined function nesting to 128 calls.

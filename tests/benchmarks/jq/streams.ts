@@ -1,0 +1,797 @@
+import { decimal, numeric, serialize } from "./numbers";
+import { arrayFilter, compare } from "./arrays";
+import { unsupported, Expr } from "./syntax";
+import { builtin } from "./builtins";
+
+// Each expression emits zero or more values. A JSON array is one value,
+// distinct from the stream created by iterating over that array.
+function truth(x: any): boolean {
+  return x !== false && x !== null;
+}
+
+function record(x: any): boolean {
+  return x !== null && typeof x === "object" && !Array.isArray(x) && !decimal(x);
+}
+
+function rows(x: any): any[] {
+  if (Array.isArray(x)) {
+    return x;
+  }
+  if (record(x)) {
+    return Object.values(x);
+  }
+  throw new Error("expected array");
+}
+
+function append(out: any[], values: any[]): void {
+  for (const v of values) {
+    out.push(v);
+  }
+}
+
+function index(x: any, k: any): any {
+  k = numeric(k);
+  if (x === null) {
+    return null;
+  }
+  if (typeof k === "string" && record(x)) {
+    return Object.hasOwn(x, k) ? x[k] : null;
+  }
+  if (typeof k === "number" && Array.isArray(x)) {
+    k = Math.trunc(k);
+    return x[k < 0 ? x.length + k : k] ?? null;
+  }
+  throw new Error("expected object");
+}
+
+function merge(a: any, b: any, deep: boolean): any {
+  const result = { ...a };
+  for (const key of Object.keys(b)) {
+    const v = b[key];
+    result[key] =
+      deep && Object.hasOwn(a, key) && record(a[key]) && record(v)
+        ? merge(a[key], v, true)
+        : v;
+  }
+  return result;
+}
+
+function describe(v: any): string {
+  const text = serialize(v);
+  return (
+    arrayFilter("type", numeric(v)) +
+    " (" +
+    (text.length > 11 ? text.slice(0, 11) + "..." : text) +
+    ")"
+  );
+}
+
+function fail(value: any): never {
+  throw { jqError: true, value };
+}
+
+function binary(op: string, a: any, b: any): any {
+  if (op === "or") {
+    return truth(a) || truth(b);
+  }
+  if (op === "and") {
+    return truth(a) && truth(b);
+  }
+  if (op === "==") {
+    return compare(a, b) === 0;
+  }
+  if (op === "!=") {
+    return compare(a, b) !== 0;
+  }
+  if (op === "<") {
+    return compare(a, b) < 0;
+  }
+  if (op === ">") {
+    return compare(a, b) > 0;
+  }
+  if (op === "<=") {
+    return compare(a, b) <= 0;
+  }
+  if (op === ">=") {
+    return compare(a, b) >= 0;
+  }
+  a = numeric(a);
+  b = numeric(b);
+  if (op === "+") {
+    if (a === null) {
+      return b;
+    }
+    if (b === null) {
+      return a;
+    }
+    if (Array.isArray(a) && Array.isArray(b)) {
+      return a.concat(b);
+    }
+    if (record(a) && record(b)) {
+      return merge(a, b, false);
+    }
+    if (typeof a === "string" && typeof b === "string") {
+      return a + b;
+    }
+  }
+  if (op === "-" && Array.isArray(a) && Array.isArray(b)) {
+    return a.filter((v: any) => !b.some((w: any) => compare(v, w) === 0));
+  }
+  if (op === "/" && typeof a === "string" && typeof b === "string") {
+    return a.split(b);
+  }
+  if (op === "*" && record(a) && record(b)) {
+    return merge(a, b, true);
+  }
+  if (op === "*" && typeof a === "string" && typeof b === "number") {
+    return b < 0 || Number.isNaN(b) ? null : a.repeat(Math.trunc(b));
+  }
+  if (typeof a !== "number" || typeof b !== "number") {
+    unsupported();
+  }
+  if (op === "+") {
+    return a + b;
+  }
+  if (op === "-") {
+    return a - b;
+  }
+  if (op === "*") {
+    return a * b;
+  }
+  if (b === 0 || (op === "%" && Math.trunc(b) === 0)) {
+    fail(
+      describe(a) +
+        " and " +
+        describe(b) +
+        " cannot be divided" +
+        (op === "%" ? " (remainder)" : "") +
+        " because the divisor is zero"
+    );
+  }
+  if (op === "/") {
+    return a / b;
+  }
+  if (op === "%") {
+    // jq truncates and saturates operands at the signed 64-bit bounds.
+    const limit = 2 ** 63;
+    if (Number.isNaN(a) || Number.isNaN(b)) {
+      return NaN;
+    }
+    if (Math.abs(a) >= limit) {
+      if (Math.abs(b) >= limit) {
+        return a < 0 ? (b < 0 ? 0 : -1) : b < 0 ? limit - 1 : 0;
+      }
+      const divisor = Math.abs(Math.trunc(b));
+      const residue = limit % divisor;
+      return a < 0 ? -residue : residue === 0 ? divisor - 1 : residue - 1;
+    }
+    return Math.trunc(a) % Math.trunc(b);
+  }
+  return unsupported();
+}
+
+function descend(x: any, out: any[]): void {
+  out.push(x);
+  if (record(x) || Array.isArray(x)) {
+    for (const item of rows(x)) {
+      descend(item, out);
+    }
+  }
+}
+
+function product(args: Expr[], x: any, env: any): any[][] {
+  let sets: any[][] = [[]];
+  for (const arg of args) {
+    const values = emit(arg, x, env);
+    const next: any[][] = [];
+    for (const tuple of sets) {
+      for (const value of values) {
+        next.push([...tuple, value]);
+      }
+    }
+    sets = next;
+  }
+  return sets;
+}
+
+// A consumer returning false cancels upstream work before the next result.
+function visit(e: Expr, x: any, env: any, take: (v: any) => boolean): boolean {
+  if (e.op === ",") {
+    return visit(e.args[0], x, env, take) && visit(e.args[1], x, env, take);
+  }
+  if (e.op === "|") {
+    return visit(e.args[0], x, env, (v: any) => visit(e.args[1], v, env, take));
+  }
+  if (
+    e.op === "call" &&
+    e.args.length === 1 &&
+    (e.value === "repeat" || e.value === "recurse")
+  ) {
+    const stack = [x];
+    while (stack.length) {
+      const current = stack.pop();
+      if (e.value === "recurse" && !take(current)) {
+        return false;
+      }
+      const next: any[] = [];
+      if (
+        !visit(e.args[0], current, env, (v: any) => {
+          next.push(v);
+          return e.value !== "repeat" || take(v);
+        })
+      ) {
+        return false;
+      }
+      for (let i = next.length - 1; i >= 0; i--) {
+        stack.push(next[i]);
+      }
+    }
+    return true;
+  }
+  for (const v of emit(e, x, env)) {
+    if (!take(v)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function bounded(e: Expr, x: any, env: any, n: number): any[] {
+  const out: any[] = [];
+  if (n > 0) {
+    visit(e, x, env, (v: any) => {
+      out.push(v);
+      return out.length < n;
+    });
+  }
+  return out;
+}
+
+function keys(x: any): any[] {
+  return Array.isArray(x)
+    ? x.map((_: any, i: number) => i)
+    : record(x)
+      ? Object.keys(x)
+      : [];
+}
+
+function paths(
+  x: any,
+  path: any[],
+  predicate: Expr | undefined,
+  env: any,
+  out: any[]
+): void {
+  for (const k of keys(x)) {
+    const next = [...path, k];
+    if (!predicate || emit(predicate, x[k], env).some(truth)) {
+      out.push(next);
+    }
+    paths(x[k], next, predicate, env, out);
+  }
+}
+
+// Copy only containers along the selected path. The original input remains
+// available to sibling expressions and to variables bound before the update.
+function update(e: Expr, x: any, env: any, change: (v: any) => any): any {
+  const a = e.args;
+  if (e.op === "id") {
+    return change(x);
+  }
+  if (e.op === ",") {
+    return update(a[1], update(a[0], x, env, change), env, change);
+  }
+  if (e.op === "|") {
+    return update(a[0], x, env, (v: any) => update(a[1], v, env, change));
+  }
+  if (
+    e.op === "call" &&
+    ["select", "scalars", "numbers", "strings", "objects", "arrays", "values"].includes(
+      e.value
+    )
+  ) {
+    return emit(e, x, env).length ? change(x) : x;
+  }
+  if (e.op === "descend") {
+    const v = change(x);
+    if (!record(v) && !Array.isArray(v)) {
+      return v;
+    }
+    const copy: any = Array.isArray(v) ? v.slice() : { ...v };
+    for (const k of keys(v)) {
+      copy[k] = update(e, v[k], env, change);
+    }
+    return copy;
+  }
+  if (e.op === "index" || e.op === "iterate") {
+    return update(a[0], x, env, (v: any) => {
+      const list = e.op === "index" ? emit(a[1], x, env) : keys(v);
+      if (!list.length) {
+        return v;
+      }
+      const array = Array.isArray(v) || (v === null && typeof list[0] === "number");
+      if (!array && v !== null && !record(v)) {
+        unsupported();
+      }
+      const copy: any = array ? (v === null ? [] : v.slice()) : { ...v };
+      for (let k of list) {
+        if (array) {
+          if (!Number.isInteger(k)) {
+            unsupported();
+          }
+          if (k < 0) {
+            k += copy.length;
+          }
+          if (k < 0 || k > copy.length + 100000) {
+            unsupported();
+          }
+          while (copy.length < k) {
+            copy.push(null);
+          }
+        } else if (typeof k !== "string") {
+          unsupported();
+        }
+        copy[k] = change(index(copy, k));
+      }
+      return copy;
+    });
+  }
+  return unsupported();
+}
+
+export function addValues(items: any[]): any {
+  let sum: any = null;
+  for (const item of items) {
+    if (item === null) {
+      continue;
+    }
+    if (Array.isArray(item) && (sum === null || Array.isArray(sum))) {
+      if (sum === null) {
+        sum = [];
+      }
+      append(sum, item);
+    } else if (record(item) && (sum === null || record(sum))) {
+      if (sum === null) {
+        sum = {};
+      }
+      for (const k of Object.keys(item)) {
+        sum[k] = item[k];
+      }
+    } else {
+      sum = sum === null ? item : binary("+", sum, item);
+    }
+  }
+  return sum;
+}
+
+function call(name: string, args: Expr[], x: any, env: any): any[] {
+  const out: any[] = [];
+  const fn = env["fn:" + name + "/" + args.length];
+  if (fn) {
+    const depth = (env.depth ?? 0) + 1;
+    if (depth > 128) {
+      unsupported();
+    }
+    for (const tuple of product(args, x, env)) {
+      const scope: any = { ...fn.env, depth };
+      scope[fn.key] = fn;
+      for (let i = 0; i < tuple.length; i++) {
+        scope[fn.params[i]] = tuple[i];
+      }
+      append(out, emit(fn.body, x, scope));
+    }
+    return out;
+  }
+  if (name === "paths" && args.length <= 1) {
+    paths(x, [], args[0], env, out);
+    return out;
+  }
+  if (name === "with_entries" && args.length === 1) {
+    for (const v of builtin("to_entries", x, [])) {
+      append(out, emit(args[0], v, env));
+    }
+    return [builtin("from_entries", out, [])];
+  }
+  if (name === "error" && args.length <= 1) {
+    const values = args.length ? emit(args[0], x, env) : [x];
+    if (!values.length) {
+      return [];
+    }
+    fail(values[0]);
+  }
+  if (name === "isempty" && args.length === 1) {
+    return [bounded(args[0], x, env, 1).length === 0];
+  }
+  if (name === "utf8bytelength" && typeof x !== "string") {
+    fail(describe(x) + " only strings have UTF-8 byte length");
+  }
+  if (name === "implode") {
+    if (!Array.isArray(x)) {
+      fail("implode input must be an array");
+    }
+    x = x.map((v: any) => {
+      const n = numeric(v);
+      if (typeof n !== "number" || Number.isNaN(n)) {
+        fail(describe(v) + " can't be imploded, unicode codepoint needs to be numeric");
+      }
+      return n;
+    });
+  }
+  if (name === "join" && args.length === 1) {
+    for (const sep of emit(args[0], x, env)) {
+      const parts: string[] = [];
+      for (const item of rows(x)) {
+        if (record(item) || Array.isArray(item)) {
+          fail(
+            describe(parts.join(sep) + (parts.length ? sep : "")) +
+              " and " +
+              describe(item) +
+              " cannot be added"
+          );
+        }
+        parts.push(
+          item === null ? "" : typeof item === "string" ? item : serialize(item)
+        );
+      }
+      out.push(parts.join(sep));
+    }
+    return out;
+  }
+  if (name === "tojson" || (name === "tostring" && typeof x !== "string")) {
+    return [serialize(x)];
+  }
+  if (
+    name === "fromjson" &&
+    typeof x === "string" &&
+    ["nan", "NaN", "-nan", "-NaN"].includes(x.trim())
+  ) {
+    return [NaN];
+  }
+  if (name === "abs" && decimal(x) && !x.source.startsWith("-")) {
+    return [x];
+  }
+  x = numeric(x);
+  if (name === "empty") {
+    return out;
+  }
+  if (name === "not") {
+    return [!truth(x)];
+  }
+  if (name === "select" && args.length === 1) {
+    for (const v of emit(args[0], x, env)) {
+      if (truth(v)) {
+        out.push(x);
+      }
+    }
+    return out;
+  }
+  if (name === "map" && args.length === 1) {
+    for (const v of rows(x)) {
+      append(out, emit(args[0], v, env));
+    }
+    return [out];
+  }
+  if (name === "map_values" && args.length === 1) {
+    const obj: any = Array.isArray(x) ? [] : {};
+    for (const k of Object.keys(x)) {
+      const v = emit(args[0], x[k], env);
+      if (v.length) {
+        if (Array.isArray(x)) {
+          obj.push(v[0]);
+        } else {
+          obj[k] = v[0];
+        }
+      }
+    }
+    return [obj];
+  }
+  if (name === "add" && !args.length) {
+    return [addValues(rows(x))];
+  }
+  if (name === "any" || name === "all") {
+    const every = name === "all";
+    const test = (v: any) =>
+      args.length
+        ? visit(args[args.length - 1], v, env, (item: any) => truth(item) === every)
+        : truth(v) === every;
+    const complete =
+      args.length === 2 ? visit(args[0], x, env, test) : rows(x).every(test);
+    return [complete ? every : !every];
+  }
+  if (name === "first" && args.length === 1) {
+    return bounded(args[0], x, env, 1);
+  }
+  if ((name === "first" || name === "last") && args.length <= 1) {
+    const values = args.length ? emit(args[0], x, env) : rows(x);
+    if (!values.length) {
+      return args.length ? [] : [null];
+    }
+    return [values[name === "first" ? 0 : values.length - 1]];
+  }
+  if ((name === "limit" || name === "nth") && args.length === 2) {
+    for (const n of emit(args[0], x, env)) {
+      if (n < 0) {
+        unsupported();
+      }
+      if (name === "limit" && n === 0) {
+        continue;
+      }
+      const items = bounded(args[1], x, env, name === "limit" ? n : n + 1);
+      if (name === "limit") {
+        append(out, items.slice(0, n));
+      } else if (n < items.length) {
+        out.push(items[n]);
+      }
+    }
+    return out;
+  }
+  if (
+    ["sort_by", "unique_by", "group_by", "min_by", "max_by"].includes(name) &&
+    args.length === 1
+  ) {
+    const pairs = rows(x).map((v: any) => ({ v, key: emit(args[0], v, env) }));
+    pairs.sort((a: any, b: any) => compare(a.key, b.key));
+    if (name === "min_by" || name === "max_by") {
+      return [pairs.length ? pairs[name === "min_by" ? 0 : pairs.length - 1].v : null];
+    }
+    for (let i = 0; i < pairs.length; i++) {
+      const fresh = !i || compare(pairs[i].key, pairs[i - 1].key) !== 0;
+      if (name === "group_by") {
+        if (fresh) {
+          out.push([]);
+        }
+        out[out.length - 1].push(pairs[i].v);
+      } else if (fresh || name === "sort_by") {
+        out.push(pairs[i].v);
+      }
+    }
+    return [out];
+  }
+  if (!args.length) {
+    if (
+      [
+        "type",
+        "length",
+        "keys",
+        "sort",
+        "unique",
+        "reverse",
+        "transpose",
+        "flatten",
+        "utf8bytelength"
+      ].includes(name)
+    ) {
+      return [arrayFilter(name, Array.isArray(x) ? x.slice() : x)];
+    }
+    if (
+      [
+        "arrays",
+        "objects",
+        "numbers",
+        "strings",
+        "booleans",
+        "nulls",
+        "values",
+        "scalars",
+        "iterables"
+      ].includes(name)
+    ) {
+      const type = arrayFilter("type", x);
+      const container = type === "object" || type === "array";
+      const ok =
+        name === "values"
+          ? x !== null
+          : name === "scalars"
+            ? !container
+            : name === "iterables"
+              ? container
+              : name === type + "s";
+      return ok ? [x] : [];
+    }
+  }
+  for (const params of product(args, x, env)) {
+    if (name === "range" && params.length >= 1 && params.length <= 3) {
+      const start = params.length === 1 ? 0 : params[0];
+      const stop = params.length === 1 ? params[0] : params[1];
+      const step = params.length === 3 ? params[2] : 1;
+      if (
+        !step ||
+        typeof start !== "number" ||
+        typeof stop !== "number" ||
+        typeof step !== "number"
+      ) {
+        unsupported();
+      }
+      for (let i = start; step > 0 ? i < stop : i > stop; i += step) {
+        if (i + step === i) {
+          unsupported();
+        }
+        out.push(i);
+      }
+    } else {
+      out.push(builtin(name, x, params));
+    }
+  }
+  return out;
+}
+
+export function emit(expr: Expr, x: any, env: any): any[] {
+  const op = expr.op;
+  const args = expr.args;
+  const out: any[] = [];
+  if (op === "id") {
+    return [x];
+  }
+  if (op === "literal") {
+    return [expr.value];
+  }
+  if (op === "var") {
+    if (!Object.hasOwn(env, expr.value)) {
+      unsupported();
+    }
+    return [env[expr.value]];
+  }
+  if (op === "descend") {
+    descend(x, out);
+    return out;
+  }
+  if (op === "call") {
+    return call(expr.value, args, x, env);
+  }
+  if (op === "array") {
+    return [args.length ? emit(args[0], x, env) : []];
+  }
+  if (op === "object") {
+    let objects: any[] = [{}];
+    for (let i = 0; i < args.length; i += 2) {
+      const next: any[] = [];
+      const keys = emit(args[i], x, env);
+      const values = emit(args[i + 1], x, env);
+      for (const obj of objects) {
+        for (const key of keys) {
+          for (const value of values) {
+            if (typeof key !== "string") {
+              unsupported();
+            }
+            const copy: any = { ...obj };
+            copy[key] = value;
+            next.push(copy);
+          }
+        }
+      }
+      objects = next;
+    }
+    return objects;
+  }
+  if (op === "def") {
+    const scope: any = { ...env };
+    const key = "fn:" + expr.value.name + "/" + expr.value.params.length;
+    scope[key] = { key, env, params: expr.value.params, body: args[0] };
+    return emit(args[1], x, scope);
+  }
+  if (op === "reduce" || op === "foreach") {
+    const items = emit(args[0], x, env);
+    for (let acc of emit(args[1], x, env)) {
+      const scope: any = { ...env };
+      for (const v of items) {
+        scope[expr.value] = v;
+        const values = emit(args[2], acc, scope);
+        if (values.length !== 1) {
+          unsupported();
+        }
+        acc = values[0];
+        if (op === "foreach") {
+          append(out, args.length === 4 ? emit(args[3], acc, scope) : [acc]);
+        }
+      }
+      if (op === "reduce") {
+        out.push(acc);
+      }
+    }
+    return out;
+  }
+  if (op === "catch") {
+    try {
+      return emit(args[0], x, env);
+    } catch (e: any) {
+      if (!e.jqError) {
+        throw e;
+      }
+      return emit(args[1], e.value, env);
+    }
+  }
+  if (op === "|=") {
+    return [
+      update(args[0], x, env, (v: any) => {
+        const values = emit(args[1], v, env);
+        if (!values.length) {
+          unsupported();
+        }
+        return values[0];
+      })
+    ];
+  }
+  if (["=", "+=", "-=", "*=", "/="].includes(op)) {
+    for (const rhs of emit(args[1], x, env)) {
+      out.push(
+        update(args[0], x, env, (v: any) =>
+          op === "=" ? rhs : binary(op.charAt(0), v, rhs)
+        )
+      );
+    }
+    return out;
+  }
+  if (op === "optional") {
+    try {
+      visit(args[0], x, env, (v: any) => {
+        out.push(v);
+        return true;
+      });
+      return out;
+    } catch (e: any) {
+      if (e.message === "unsupported stage") {
+        throw e;
+      }
+      return out;
+    }
+  }
+  const left = emit(args[0], x, env);
+  if (op === ",") {
+    return left.concat(emit(args[1], x, env));
+  }
+  if (op === "//") {
+    const valid = left.filter(truth);
+    return valid.length ? valid : emit(args[1], x, env);
+  }
+  for (const a of left) {
+    if (op === "|") {
+      append(out, emit(args[1], a, env));
+    } else if (op === "bind") {
+      const scope: any = { ...env };
+      scope[expr.value] = a;
+      append(out, emit(args[1], x, scope));
+    } else if (op === "if") {
+      append(out, emit(args[truth(a) ? 1 : 2], x, env));
+    } else if (op === "iterate") {
+      append(out, rows(a));
+    } else if (op === "neg") {
+      if (typeof a !== "number") {
+        unsupported();
+      }
+      out.push(-a);
+    } else if (op === "index") {
+      for (const k of emit(args[1], x, env)) {
+        out.push(index(a, k));
+      }
+    } else if (op === "slice") {
+      for (const start of emit(args[1], x, env)) {
+        for (const end of emit(args[2], x, env)) {
+          if (a === null) {
+            out.push(null);
+          } else if (typeof a === "string" || Array.isArray(a)) {
+            const lo =
+              start === null || Number.isNaN(start)
+                ? 0
+                : Math.min(a.length, Math.floor(numeric(start)));
+            const hi =
+              end === null || Number.isNaN(end)
+                ? a.length
+                : Math.min(a.length, Math.ceil(numeric(end)));
+            out.push(a.slice(lo, hi));
+          } else {
+            unsupported();
+          }
+        }
+      }
+    } else if (op === "and" && !truth(a)) {
+      out.push(false);
+    } else if (op === "or" && truth(a)) {
+      out.push(true);
+    } else {
+      for (const b of emit(args[1], x, env)) {
+        out.push(binary(op, a, b));
+      }
+    }
+  }
+  return out;
+}

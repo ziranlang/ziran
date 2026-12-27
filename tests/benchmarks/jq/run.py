@@ -12,6 +12,22 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CASES = [
+    ('[.[] | select(.n >= 2) | {id, twice: (.n * 2)}]', [{'id': 4, 'n': 2}, {'n': 0}]),
+    ('[limit(4; 0 | recurse(. + 1))]', None),
+    ('[foreach .[] as $x (0; . + $x; $x, .)]', [1, 4, -2]),
+    ('reduce .[] as $v ({}; .[$v] += 1)', ['a', 'b', 'a']),
+    ('def inc($n): . + $n; map(inc(2))', [1, 4, 7]),
+    ('[.[] | try error catch .]', [False, 1, 'hello']),
+    ('[paths(scalars)]', [{'a': 3}, [1]]),
+    ('(.a[] |= . + 1), .', {'a': [1, 2]}),
+    ('group_by(.k) | map(map(.v))', [{'k': 2, 'v': 1}, {'k': 1, 'v': 2}]),
+    ('map(."a|b") | add', [{'a|b': 'foo'}, {'a|b': 'bar'}]),
+    ('map(.v) | add', [{'v': [1, 2]}, {'v': [3]}]),
+    ('map(.v) | add', [{'v': {'a': 4}}, {'v': {'b': 2}}]),
+    ('map(.v) | add', [{'v': None}, {'v': -3}, {'v': 3}]),
+    ('map(.v) | map(.n) | add', [{'v': {'n': 4}}, {'v': {'n': -2}}]),
+    ('[range(2; 8; 2)]', None),
+    ('[.[:2], .[-1], .[1:]]', [1, 2, 3]),
     ('sort', [False, 9, '😀', None, '𐀀', '\ue000', 3, True, [], {}, [2], [1, 9], {'x': 2}, {'x': 1}]),
     ('unique', [2, 1, 2, True, False, 1, [0], [0], {'a': 1}, {'a': 1}]),
     ('keys', {'b': 2, 'a': 1}),

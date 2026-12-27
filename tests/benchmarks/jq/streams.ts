@@ -1,3 +1,4 @@
+import { regexFilter } from "./patterns";
 import { decimal, numeric, serialize } from "./numbers";
 import { arrayFilter, compare } from "./arrays";
 import { unsupported, Expr } from "./syntax";
@@ -41,7 +42,12 @@ function index(x: any, k: any): any {
     k = Math.trunc(k);
     return x[k < 0 ? x.length + k : k] ?? null;
   }
-  throw new Error("expected object");
+  return fail(
+    "Cannot index " +
+      arrayFilter("type", numeric(x)) +
+      " with " +
+      (typeof k === "string" ? "string " + JSON.stringify(k) : arrayFilter("type", k))
+  );
 }
 
 function merge(a: any, b: any, deep: boolean): any {
@@ -119,6 +125,9 @@ function binary(op: string, a: any, b: any): any {
   }
   if (op === "/" && typeof a === "string" && typeof b === "string") {
     return a.split(b);
+  }
+  if (op === "*" && typeof a === "number" && typeof b === "string") {
+    return binary("*", b, a);
   }
   if (op === "*" && record(a) && record(b)) {
     return merge(a, b, true);
@@ -308,10 +317,170 @@ function paths(
   }
 }
 
+// Keep array indices stable until all requested deletions have been resolved.
+const removed = {};
+
+function erase(input: any, requests: any[][], level = 0): any {
+  const groups = new Map<any, any[][]>();
+  for (const path of requests) {
+    if (!Array.isArray(path)) {
+      unsupported();
+    }
+    if (level === path.length) {
+      return removed;
+    }
+    let k = path[level];
+    if (Array.isArray(input) && k < 0) {
+      k += input.length;
+    }
+    if (input === null || !Object.hasOwn(input, k)) {
+      continue;
+    }
+    if (!groups.has(k)) {
+      groups.set(k, []);
+    }
+    groups.get(k)!.push(path);
+  }
+  if (!groups.size) {
+    return input;
+  }
+  const result: any = Array.isArray(input) ? [] : {};
+  for (const k of keys(input)) {
+    const group = groups.get(k);
+    const v = group ? erase(input[k], group, level + 1) : input[k];
+    if (v !== removed) {
+      if (Array.isArray(input)) {
+        result.push(v);
+      } else {
+        result[k] = v;
+      }
+    }
+  }
+  return result;
+}
+
+function pathExpr(path: any[]): Expr {
+  if (!Array.isArray(path)) {
+    unsupported();
+  }
+  let e: Expr = { op: "id", args: [], value: null };
+  for (const k of path) {
+    e = { op: "index", args: [e, { op: "literal", args: [], value: k }], value: null };
+  }
+  return e;
+}
+
+function readPath(x: any, path: any[]): any {
+  for (const k of path) {
+    x = index(x, k);
+  }
+  return x;
+}
+
+function locations(e: Expr, x: any, env: any): any[][] {
+  const a = e.args;
+  const out: any[][] = [];
+  if (e.op === "id") {
+    return [[]];
+  }
+  if (e.op === "descend") {
+    out.push([]);
+    paths(x, [], undefined, env, out);
+    return out;
+  }
+  if (e.op === ",") {
+    return locations(a[0], x, env).concat(locations(a[1], x, env));
+  }
+  if (e.op === "call") {
+    if (e.value === "empty") {
+      return [];
+    }
+    if (e.value === "first" || e.value === "last") {
+      return [[e.value === "first" ? 0 : -1]];
+    }
+    if (e.value === "getpath") {
+      return emit(a[0], x, env);
+    }
+    if (
+      [
+        "select",
+        "scalars",
+        "numbers",
+        "strings",
+        "objects",
+        "arrays",
+        "values"
+      ].includes(e.value)
+    ) {
+      return emit(e, x, env).length ? [[]] : [];
+    }
+    return unsupported();
+  }
+  if (!["|", "index", "iterate", "slice"].includes(e.op)) {
+    return unsupported();
+  }
+  for (const prefix of locations(a[0], x, env)) {
+    const v = readPath(x, prefix);
+    if (e.op === "|") {
+      for (const suffix of locations(a[1], v, env)) {
+        out.push(prefix.concat(suffix));
+      }
+    } else if (e.op === "slice") {
+      if (!Array.isArray(v)) {
+        unsupported();
+      }
+      for (const start of emit(a[1], x, env)) {
+        for (const end of emit(a[2], x, env)) {
+          for (const k of keys(v).slice(start ?? 0, end ?? v.length)) {
+            out.push([...prefix, k]);
+          }
+        }
+      }
+    } else {
+      for (const k of e.op === "index" ? emit(a[1], x, env) : keys(v)) {
+        out.push([...prefix, k]);
+      }
+    }
+  }
+  return out;
+}
+
 // Copy only containers along the selected path. The original input remains
 // available to sibling expressions and to variables bound before the update.
 function update(e: Expr, x: any, env: any, change: (v: any) => any): any {
   const a = e.args;
+  if (e.op === "call") {
+    const fn = env["fn:" + e.value + "/0"];
+    if (fn && !a.length) {
+      return update(fn.filter ?? fn.body, x, fn.env, change);
+    }
+    if (e.value === "getpath" && a.length === 1) {
+      let v = x;
+      for (const path of emit(a[0], x, env)) {
+        v = update(pathExpr(path), v, env, change);
+      }
+      return v;
+    }
+  }
+  if (e.op === "slice") {
+    return update(a[0], x, env, (v: any) => {
+      if (!Array.isArray(v)) {
+        unsupported();
+      }
+      const lo = Math.floor(numeric(emit(a[1], x, env)[0] ?? 0));
+      const hi = Math.ceil(numeric(emit(a[2], x, env)[0] ?? v.length));
+      const prefix = v.slice(0, lo);
+      const prior = v.slice(lo, hi);
+      const replacement = change(prior);
+      if (replacement !== removed && !Array.isArray(replacement)) {
+        unsupported();
+      }
+      return prefix.concat(
+        replacement === removed ? [] : replacement,
+        v.slice(prefix.length + prior.length)
+      );
+    });
+  }
   if (e.op === "id") {
     return change(x);
   }
@@ -348,7 +517,7 @@ function update(e: Expr, x: any, env: any, change: (v: any) => any): any {
       }
       const array = Array.isArray(v) || (v === null && typeof list[0] === "number");
       if (!array && v !== null && !record(v)) {
-        unsupported();
+        return index(v, list[0]);
       }
       const copy: any = array ? (v === null ? [] : v.slice()) : { ...v };
       for (let k of list) {
@@ -369,11 +538,21 @@ function update(e: Expr, x: any, env: any, change: (v: any) => any): any {
             copy.push(null);
           }
         } else if (typeof k !== "string") {
-          unsupported();
+          if (v === null) {
+            fail("Cannot use " + arrayFilter("type", k) + " as object key");
+          }
+          return index(v, k);
         }
-        copy[k] = change(index(copy, k));
+        const changed = change(index(copy, k));
+        if (changed === removed && !array) {
+          delete copy[k];
+        } else {
+          copy[k] = changed;
+        }
       }
-      return copy;
+      return array && copy.includes(removed)
+        ? copy.filter((item: any) => item !== removed)
+        : copy;
     });
   }
   return unsupported();
@@ -488,6 +667,27 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
     }
     return out;
   }
+  if (
+    ["match", "capture", "test", "scan", "sub", "gsub", "splits"].includes(name) ||
+    (name === "split" && args.length === 2)
+  ) {
+    const replacing = name === "sub" || name === "gsub";
+    const required = replacing ? 2 : 1;
+    if (args.length < required || args.length > required + 1) {
+      unsupported();
+    }
+    for (const source of emit(args[0], x, env)) {
+      for (const flags of args.length === required
+        ? [null]
+        : emit(args[required], x, env)) {
+        append(
+          out,
+          regexFilter(name, x, source, flags, (v: any) => emit(args[1], v, env))
+        );
+      }
+    }
+    return out;
+  }
   if ((name === "while" || name === "until") && args.length === 2) {
     const stack = [x];
     while (stack.length) {
@@ -542,6 +742,73 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
       append(out, tuples);
     }
     return out;
+  }
+  if ((name === "path" || name === "del" || name === "pick") && args.length === 1) {
+    const selected = locations(args[0], x, env);
+    if (name === "path") {
+      return selected;
+    }
+    if (name === "del") {
+      const value = erase(x, selected);
+      return [value === removed ? null : value];
+    }
+    let picked: any = null;
+    for (const path of selected) {
+      picked = update(pathExpr(path), picked, env, () => readPath(x, path));
+    }
+    return [picked];
+  }
+  if (name === "delpaths" && args.length === 1) {
+    for (const paths of emit(args[0], x, env)) {
+      if (!Array.isArray(paths)) {
+        fail("Paths must be specified as an array");
+      }
+      const v = erase(x, paths);
+      out.push(v === removed ? null : v);
+    }
+    return out;
+  }
+  if (name === "setpath" && args.length === 2) {
+    for (const pair of product(args, x, env)) {
+      out.push(update(pathExpr(pair[0]), x, env, () => pair[1]));
+    }
+    return out;
+  }
+  if (name === "recurse" && !args.length) {
+    descend(x, out);
+    return out;
+  }
+  if (name === "recurse" && args.length === 2) {
+    const stack = [x];
+    while (stack.length) {
+      const v = stack.pop();
+      out.push(v);
+      const next = emit(args[0], v, env);
+      for (let i = next.length - 1; i >= 0; i--) {
+        if (emit(args[1], next[i], env).some(truth)) {
+          stack.push(next[i]);
+        }
+      }
+    }
+    return out;
+  }
+  if (name === "walk" && args.length === 1) {
+    let v = x;
+    if (Array.isArray(x)) {
+      v = [];
+      for (const item of x) {
+        append(v, call(name, args, item, env));
+      }
+    } else if (record(x)) {
+      v = {};
+      for (const key of Object.keys(x)) {
+        const children = call(name, args, x[key], env);
+        if (children.length) {
+          v[key] = children[0];
+        }
+      }
+    }
+    return emit(args[0], v, env);
   }
   if (name === "paths" && args.length <= 1) {
     paths(x, [], args[0], env, out);
@@ -865,21 +1132,23 @@ export function emit(expr: Expr, x: any, env: any): any[] {
     }
   }
   if (op === "|=") {
-    return [
-      update(args[0], x, env, (v: any) => {
-        const values = emit(args[1], v, env);
-        if (!values.length) {
-          unsupported();
-        }
-        return values[0];
-      })
-    ];
+    const result = update(args[0], x, env, (v: any) => {
+      const values = bounded(args[1], v, env, 1);
+      return values.length ? values[0] : removed;
+    });
+    return result === removed ? [] : [result];
   }
-  if (["=", "+=", "-=", "*=", "/=", "%="].includes(op)) {
+  if (["=", "//=", "+=", "-=", "*=", "/=", "%="].includes(op)) {
     for (const rhs of emit(args[1], x, env)) {
       out.push(
         update(args[0], x, env, (v: any) =>
-          op === "=" ? rhs : binary(op.charAt(0), v, rhs)
+          op === "="
+            ? rhs
+            : op === "//="
+              ? truth(v)
+                ? v
+                : rhs
+              : binary(op.charAt(0), v, rhs)
         )
       );
     }
@@ -918,6 +1187,9 @@ export function emit(expr: Expr, x: any, env: any): any[] {
     } else if (op === "if") {
       append(out, emit(args[truth(a) ? 1 : 2], x, env));
     } else if (op === "iterate") {
+      if (!record(a) && !Array.isArray(a)) {
+        fail("Cannot iterate over " + describe(a));
+      }
       append(out, rows(a));
     } else if (op === "neg") {
       if (typeof a !== "number") {

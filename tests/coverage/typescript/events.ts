@@ -1,6 +1,7 @@
 import type { Probes } from "./probes.ts";
 
 export function eventValues(p: Probes) {
+  eventContracts(p);
   function example(name: string, body: string) {
     p.run(name, body);
     p.programs[p.programs.length - 1].browser = true;
@@ -225,5 +226,78 @@ export function eventValues(p: Probes) {
         value === "string" ? "number" : "string"
       );
     }
+  }
+}
+
+// Check the declared types independently of the browser's input device and
+// coordinate system. These contracts make no assumptions about event delivery.
+function eventContracts(p: Probes) {
+  for (const [owner, fields] of Object.entries({
+    UIEvent: "which",
+    MouseEvent: "layerX layerY offsetX offsetY pageX pageY x y",
+    PointerEvent: "altitudeAngle azimuthAngle persistentDeviceId",
+    Touch:
+      "clientX clientY force identifier pageX pageY radiusX radiusY rotationAngle screenX screenY"
+  })) {
+    for (const field of fields.split(" ")) {
+      p.result(`${owner}.${field}`, `e.${field}`, "number", `e: ${owner}`, "string");
+    }
+  }
+  for (const [owner, prefix, names] of [
+    ["WheelEvent", "DOM_DELTA_", "PIXEL LINE PAGE"],
+    ["KeyboardEvent", "DOM_KEY_LOCATION_", "STANDARD LEFT RIGHT NUMPAD"]
+  ]) {
+    names.split(" ").forEach((name, value) => {
+      const key = prefix + name;
+      p.result(
+        `${owner}.${key}`,
+        `e.${key}`,
+        String(value),
+        `e: ${owner}`,
+        String(value + 1)
+      );
+    });
+  }
+  for (const owner of ["MouseEvent", "KeyboardEvent"]) {
+    p.result(
+      `${owner}.getModifierState`,
+      'e.getModifierState("Shift")',
+      "boolean",
+      `e: ${owner}`
+    );
+  }
+  for (const owner of ["Event", "UIEvent", "KeyboardEvent", "CompositionEvent"]) {
+    p.result(
+      `${owner}.init${owner}`,
+      `e.init${owner}("sample", true, false)`,
+      "void",
+      `e: ${owner}`
+    );
+  }
+  p.result(
+    "MouseEvent.initMouseEvent",
+    'e.initMouseEvent("click", true, true, view, 1, 0, 0, 5, 7, false, false, false, false, 0, null)',
+    "void",
+    "e: MouseEvent, view: Window"
+  );
+  for (const key of ["getCoalescedEvents", "getPredictedEvents"]) {
+    p.result(`PointerEvent.${key}`, `e.${key}()`, "PointerEvent[]", "e: PointerEvent");
+  }
+  p.result(
+    "InputEvent.getTargetRanges",
+    "e.getTargetRanges()",
+    "StaticRange[]",
+    "e: InputEvent"
+  );
+  for (const field of ["touches", "targetTouches", "changedTouches"]) {
+    p.field("TouchEventInit", field, "[]", "false");
+  }
+  p.field("InputEventInit", "targetRanges", "[]", "false");
+  p.field("UIEventInit", "which", "13", "false");
+  for (const field of ["coalescedEvents", "predictedEvents"]) {
+    p.field("PointerEventInit", field, "[]", "false");
+  }
+  for (const field of ["altitudeAngle", "azimuthAngle"]) {
+    p.field("PointerEventInit", field, "0.5", "false");
   }
 }

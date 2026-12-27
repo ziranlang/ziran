@@ -2,13 +2,14 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 322,
+  "library_entries": 323,
   "spec_groups": [
     "adapters",
     "app_node",
     "capture_state",
     "charts",
     "compat",
+    "composition",
     "core",
     "crypto",
     "design",
@@ -39,26 +40,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 290,
+  "example_entries": 291,
   "unexercised_entries": 32,
   "matrix": {
     "python": {
-      "passed": 290
+      "passed": 291
     },
     "ts": {
-      "passed": 290
+      "passed": 291
     },
     "js": {
-      "passed": 290
+      "passed": 291
     },
     "lua": {
-      "passed": 290
+      "passed": 291
     },
     "c99": {
-      "passed": 290
+      "passed": 291
     },
     "java": {
-      "passed": 290
+      "passed": 291
     }
   },
   "modules": [
@@ -65985,6 +65986,276 @@
       ]
     },
     {
+      "module": "ui/composition",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ui_composition/main.c",
+      "source_sha256": "831c046ea40cbaef56f3a428e0cefde343932febb8ac37327b006537433a380d",
+      "runner_entry": "examples/module-libraries/entries/ui_composition/main.c",
+      "module_sha256": "076bf71764d97daf58400f7b86a9c3df08cbfc4e3494190ca73dddc866c4a944",
+      "inputs": {
+        "examples/module-libraries/entries/ui_composition/main.c": "831c046ea40cbaef56f3a428e0cefde343932febb8ac37327b006537433a380d",
+        "examples/module-libraries/entries/ui_composition/binding.c": "7c3119e8cdf851bdd108a50e0784e165b7c51955530f94ac039d99aca1460367",
+        "examples/module-libraries/entries/ui_composition/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "2e02162ce2a09a98dda8f4e56d8372b1601310f432949a0cc4a2e92eec9d907c",
+      "runner_sha256": "1deb45887feaa3375b813b8f26892ce26c4ee057c92a0eebff47f406a8e822d8",
+      "prepared_fixture": {},
+      "seconds": 0.138,
+      "diagnostic": "",
+      "runner": "build/ziran-compile source + build/ziran-run (private Xvfb)",
+      "verified_at": "2026-12-27T03:43:03.153538+00:00",
+      "package": "ziran/ui",
+      "entry": "composition",
+      "module_source": "modules/ui/composition.c",
+      "assertions": 11,
+      "operations": [
+        "count = m.mutableState(7)",
+        "requested = m.mutableState(False)",
+        "root = m.createComposition(lambda scope: m.readState(scope, count), lambda: m.writeState(requested, True))",
+        "view = m.composeView(root)",
+        "view()",
+        "m.writeState(count, 7)",
+        "m.readState(None, requested)",
+        "m.writeState(count, 8)",
+        "m.readState(None, requested)",
+        "m.writeState(requested, False)",
+        "m.writeState(count, 9)",
+        "m.readState(None, requested)",
+        "view()",
+        "m.disposeComposition(root)",
+        "m.writeState(count, 10)",
+        "m.readState(None, requested)"
+      ]
+    },
+    {
+      "module": "ui/composition",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ui_composition/Main.java",
+      "source_sha256": "4de06799bdb01af25b39c22f58cc705d97d98f634521790bf4920fce8643bbc4",
+      "runner_entry": "examples/module-libraries/entries/ui_composition/Main.java",
+      "module_sha256": "076bf71764d97daf58400f7b86a9c3df08cbfc4e3494190ca73dddc866c4a944",
+      "inputs": {
+        "examples/module-libraries/entries/ui_composition/Main.java": "4de06799bdb01af25b39c22f58cc705d97d98f634521790bf4920fce8643bbc4",
+        "examples/module-libraries/entries/ui_composition/binding.c": "7c3119e8cdf851bdd108a50e0784e165b7c51955530f94ac039d99aca1460367",
+        "examples/module-libraries/entries/ui_composition/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "2e02162ce2a09a98dda8f4e56d8372b1601310f432949a0cc4a2e92eec9d907c",
+      "runner_sha256": "1deb45887feaa3375b813b8f26892ce26c4ee057c92a0eebff47f406a8e822d8",
+      "prepared_fixture": {},
+      "seconds": 0.191,
+      "diagnostic": "",
+      "runner": "build/ziran-compile source + build/ziran-run (private Xvfb)",
+      "verified_at": "2026-12-27T03:43:03.153750+00:00",
+      "package": "ziran/ui",
+      "entry": "composition",
+      "module_source": "modules/ui/composition.c",
+      "assertions": 11,
+      "operations": [
+        "count = m.mutableState(7)",
+        "requested = m.mutableState(False)",
+        "root = m.createComposition(lambda scope: m.readState(scope, count), lambda: m.writeState(requested, True))",
+        "view = m.composeView(root)",
+        "view()",
+        "m.writeState(count, 7)",
+        "m.readState(None, requested)",
+        "m.writeState(count, 8)",
+        "m.readState(None, requested)",
+        "m.writeState(requested, False)",
+        "m.writeState(count, 9)",
+        "m.readState(None, requested)",
+        "view()",
+        "m.disposeComposition(root)",
+        "m.writeState(count, 10)",
+        "m.readState(None, requested)"
+      ]
+    },
+    {
+      "module": "ui/composition",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ui_composition/main.js",
+      "source_sha256": "0eeeb451526bed4a36e75bf73b7324ff67b34e13c836478b7f67a3a3d9ad8665",
+      "runner_entry": "examples/module-libraries/entries/ui_composition/main.js",
+      "module_sha256": "076bf71764d97daf58400f7b86a9c3df08cbfc4e3494190ca73dddc866c4a944",
+      "inputs": {
+        "examples/module-libraries/entries/ui_composition/main.js": "0eeeb451526bed4a36e75bf73b7324ff67b34e13c836478b7f67a3a3d9ad8665",
+        "examples/module-libraries/entries/ui_composition/binding.c": "7c3119e8cdf851bdd108a50e0784e165b7c51955530f94ac039d99aca1460367",
+        "examples/module-libraries/entries/ui_composition/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "2e02162ce2a09a98dda8f4e56d8372b1601310f432949a0cc4a2e92eec9d907c",
+      "runner_sha256": "1deb45887feaa3375b813b8f26892ce26c4ee057c92a0eebff47f406a8e822d8",
+      "prepared_fixture": {},
+      "seconds": 0.24,
+      "diagnostic": "",
+      "runner": "build/ziran-compile source + build/ziran-run (private Xvfb)",
+      "verified_at": "2026-12-27T03:43:03.153820+00:00",
+      "package": "ziran/ui",
+      "entry": "composition",
+      "module_source": "modules/ui/composition.c",
+      "assertions": 11,
+      "operations": [
+        "count = m.mutableState(7)",
+        "requested = m.mutableState(False)",
+        "root = m.createComposition(lambda scope: m.readState(scope, count), lambda: m.writeState(requested, True))",
+        "view = m.composeView(root)",
+        "view()",
+        "m.writeState(count, 7)",
+        "m.readState(None, requested)",
+        "m.writeState(count, 8)",
+        "m.readState(None, requested)",
+        "m.writeState(requested, False)",
+        "m.writeState(count, 9)",
+        "m.readState(None, requested)",
+        "view()",
+        "m.disposeComposition(root)",
+        "m.writeState(count, 10)",
+        "m.readState(None, requested)"
+      ]
+    },
+    {
+      "module": "ui/composition",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ui_composition/main.lua",
+      "source_sha256": "f3facc8076c51d826ed281c9c0de1042ff5b20c72d98a53252f33f81748ec8a2",
+      "runner_entry": "examples/module-libraries/entries/ui_composition/main.lua",
+      "module_sha256": "076bf71764d97daf58400f7b86a9c3df08cbfc4e3494190ca73dddc866c4a944",
+      "inputs": {
+        "examples/module-libraries/entries/ui_composition/main.lua": "f3facc8076c51d826ed281c9c0de1042ff5b20c72d98a53252f33f81748ec8a2",
+        "examples/module-libraries/entries/ui_composition/binding.c": "7c3119e8cdf851bdd108a50e0784e165b7c51955530f94ac039d99aca1460367",
+        "examples/module-libraries/entries/ui_composition/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "2e02162ce2a09a98dda8f4e56d8372b1601310f432949a0cc4a2e92eec9d907c",
+      "runner_sha256": "1deb45887feaa3375b813b8f26892ce26c4ee057c92a0eebff47f406a8e822d8",
+      "prepared_fixture": {},
+      "seconds": 0.238,
+      "diagnostic": "",
+      "runner": "build/ziran-compile source + build/ziran-run (private Xvfb)",
+      "verified_at": "2026-12-27T03:43:03.153882+00:00",
+      "package": "ziran/ui",
+      "entry": "composition",
+      "module_source": "modules/ui/composition.c",
+      "assertions": 11,
+      "operations": [
+        "count = m.mutableState(7)",
+        "requested = m.mutableState(False)",
+        "root = m.createComposition(lambda scope: m.readState(scope, count), lambda: m.writeState(requested, True))",
+        "view = m.composeView(root)",
+        "view()",
+        "m.writeState(count, 7)",
+        "m.readState(None, requested)",
+        "m.writeState(count, 8)",
+        "m.readState(None, requested)",
+        "m.writeState(requested, False)",
+        "m.writeState(count, 9)",
+        "m.readState(None, requested)",
+        "view()",
+        "m.disposeComposition(root)",
+        "m.writeState(count, 10)",
+        "m.readState(None, requested)"
+      ]
+    },
+    {
+      "module": "ui/composition",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ui_composition/main.py",
+      "source_sha256": "867ffbb6920d158c6926e18e28ebf4efcefaa3a5bf825886b188864b98bf3a9c",
+      "runner_entry": "examples/module-libraries/entries/ui_composition/main.py",
+      "module_sha256": "076bf71764d97daf58400f7b86a9c3df08cbfc4e3494190ca73dddc866c4a944",
+      "inputs": {
+        "examples/module-libraries/entries/ui_composition/main.py": "867ffbb6920d158c6926e18e28ebf4efcefaa3a5bf825886b188864b98bf3a9c",
+        "examples/module-libraries/entries/ui_composition/binding.c": "7c3119e8cdf851bdd108a50e0784e165b7c51955530f94ac039d99aca1460367",
+        "examples/module-libraries/entries/ui_composition/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "2e02162ce2a09a98dda8f4e56d8372b1601310f432949a0cc4a2e92eec9d907c",
+      "runner_sha256": "1deb45887feaa3375b813b8f26892ce26c4ee057c92a0eebff47f406a8e822d8",
+      "prepared_fixture": {},
+      "seconds": 0.398,
+      "diagnostic": "",
+      "runner": "build/ziran-compile source + build/ziran-run (private Xvfb)",
+      "verified_at": "2026-12-27T03:43:03.153941+00:00",
+      "package": "ziran/ui",
+      "entry": "composition",
+      "module_source": "modules/ui/composition.c",
+      "assertions": 11,
+      "operations": [
+        "count = m.mutableState(7)",
+        "requested = m.mutableState(False)",
+        "root = m.createComposition(lambda scope: m.readState(scope, count), lambda: m.writeState(requested, True))",
+        "view = m.composeView(root)",
+        "view()",
+        "m.writeState(count, 7)",
+        "m.readState(None, requested)",
+        "m.writeState(count, 8)",
+        "m.readState(None, requested)",
+        "m.writeState(requested, False)",
+        "m.writeState(count, 9)",
+        "m.readState(None, requested)",
+        "view()",
+        "m.disposeComposition(root)",
+        "m.writeState(count, 10)",
+        "m.readState(None, requested)"
+      ]
+    },
+    {
+      "module": "ui/composition",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ui_composition/main.ts",
+      "source_sha256": "c8faf3db01711a3949cfc94766547caeab05628c4bcd4d7a01d62f5edd57b7ea",
+      "runner_entry": "examples/module-libraries/entries/ui_composition/main.ts",
+      "module_sha256": "076bf71764d97daf58400f7b86a9c3df08cbfc4e3494190ca73dddc866c4a944",
+      "inputs": {
+        "examples/module-libraries/entries/ui_composition/main.ts": "c8faf3db01711a3949cfc94766547caeab05628c4bcd4d7a01d62f5edd57b7ea",
+        "examples/module-libraries/entries/ui_composition/binding.c": "7c3119e8cdf851bdd108a50e0784e165b7c51955530f94ac039d99aca1460367",
+        "examples/module-libraries/entries/ui_composition/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "2e02162ce2a09a98dda8f4e56d8372b1601310f432949a0cc4a2e92eec9d907c",
+      "runner_sha256": "1deb45887feaa3375b813b8f26892ce26c4ee057c92a0eebff47f406a8e822d8",
+      "prepared_fixture": {},
+      "seconds": 0.241,
+      "diagnostic": "",
+      "runner": "build/ziran-compile source + build/ziran-run (private Xvfb)",
+      "verified_at": "2026-12-27T03:43:03.153998+00:00",
+      "package": "ziran/ui",
+      "entry": "composition",
+      "module_source": "modules/ui/composition.c",
+      "assertions": 11,
+      "operations": [
+        "count = m.mutableState(7)",
+        "requested = m.mutableState(False)",
+        "root = m.createComposition(lambda scope: m.readState(scope, count), lambda: m.writeState(requested, True))",
+        "view = m.composeView(root)",
+        "view()",
+        "m.writeState(count, 7)",
+        "m.readState(None, requested)",
+        "m.writeState(count, 8)",
+        "m.readState(None, requested)",
+        "m.writeState(requested, False)",
+        "m.writeState(count, 9)",
+        "m.readState(None, requested)",
+        "view()",
+        "m.disposeComposition(root)",
+        "m.writeState(count, 10)",
+        "m.readState(None, requested)"
+      ]
+    },
+    {
       "module": "ui/dialog",
       "language": "c99",
       "status": "passed",
@@ -70468,9 +70739,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-27T03:27:20.793883+00:00",
+  "updated_at": "2026-12-27T03:43:03.163963+00:00",
   "refreshed_modules": [
-    "gdx/collections"
+    "ui/composition"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

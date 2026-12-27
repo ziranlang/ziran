@@ -2171,6 +2171,13 @@
     "example": true
   },
   {
+    "module": "ui/composition",
+    "source": "ui/composition.c",
+    "package": "ziran/ui",
+    "entry": "composition",
+    "example": true
+  },
+  {
     "module": "ui/dialog",
     "source": "ui/dialog.tsx",
     "package": "ziran/ui",

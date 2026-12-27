@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import {
+  countedAssertions,
+  scriptBody,
+  scriptHarness,
+  scriptProgram
+} from "../conformance/scripts.ts";
+import { syntaxDiagnostic } from "./syntax.ts";
+
+const worker = path.resolve(import.meta.dirname, "../conformance/execute.ts");
+const file = "/tmp/case.js";
+
+test("negative cases require a parser diagnostic for the exact input", () => {
+  const message = `${file}:3:15: TS1005: ',' expected.`;
+  assert.equal(syntaxDiagnostic(file, 1, message), "TS1005 at 3:15");
+  for (const invalid of [
+    "",
+    "signal SIGKILL",
+    "timeout",
+    message.replace(file, "other.js"),
+    message.replace("1005", "2307"),
+    message.replace("1005", "2322")
+  ]) {
+    assert.equal(syntaxDiagnostic(file, 1, invalid), undefined);
+  }
+  assert.equal(syntaxDiagnostic(file, 0, message), undefined);
+  assert.equal(syntaxDiagnostic(file, null, message), undefined);
+  assert.equal(
+    syntaxDiagnostic(
+      file,
+      1,
+      `${file}:3:15: TS1101: with statements are not allowed in strict mode`,
+      false
+    ),
+    undefined
+  );
+});
+
+test("parse references distinguish Script from Module and never execute", () => {
+  for (const [goal, source, reject] of [
+    ["script", "throw new SyntaxError()", false],
+    ["script", "let let = 0;", true],
+    ["module", "export const a = 42;", false],
+    ["module", "export * from ;", true]
+  ] as const) {
+    const result = spawnSync(
+      process.execPath,
+      ["--experimental-vm-modules", worker, "parse", goal],
+      { input: source, encoding: "utf8" }
+    );
+    assert.equal(result.status === 0, reject, source);
+    assert.equal(result.stdout, reject ? "SyntaxError\n" : "");
+  }
+});
+
+test("pinned helpers count successful checks and require async completion", () => {
+  const directory = mkdtempSync(path.join(tmpdir(), "javascript-profile-"));
+  try {
+    const sample = path.join(directory, "sample.json");
+    execFileSync("python3", [
+      "-B",
+      path.join(import.meta.dirname, "profile262.py"),
+      "--sample",
+      sample,
+      "--limit",
+      "1"
+    ]);
+    const { harness, eligible, excluded, cases } = JSON.parse(
+      readFileSync(sample, "utf8")
+    );
+    assert.equal(cases.length, 1);
+    assert.equal(eligible, 53743);
+    assert.equal(
+      eligible + (Object.values(excluded) as number[]).reduce((a, b) => a + b, 0),
+      54293
+    );
+    assert.throws(() => scriptHarness(harness, ["absent.js"]), /Missing/);
+    assert.throws(() => countedAssertions(""), /Unexpected/);
+    const helpers = scriptHarness(harness, ["propertyHelper.js"]);
+    function run(source: string, async = false) {
+      return spawnSync(process.execPath, [worker, "reference"], {
+        input: JSON.stringify({
+          helpers,
+          source: scriptBody({ source, strict: true }),
+          async
+        }),
+        encoding: "utf8",
+        timeout: 5000
+      });
+    }
+    const source = `assert(true); assert.sameValue(NaN,NaN); assert.notSameValue(-0,0);
+      assert.throws(TypeError,function(){ throw new TypeError(); });
+      assert.compareArray([1],[1]);`;
+    assert.equal(run(source).stdout, "5\n");
+    assert.equal(run("verifyProperty({x: 1},'x',{value:1});").status, 0);
+    assert.equal(
+      run(`Promise.resolve().then(function(){${source} $DONE();});`, true).stdout,
+      "5\n"
+    );
+    for (const invalid of [
+      "assert(false);",
+      "assert.sameValue(0,-0);",
+      "assert.throws(TypeError,()=>{});",
+      "assert.compareArray([0],[1]);"
+    ]) {
+      assert.notEqual(run(invalid).status, 0);
+    }
+    for (const invalid of ["", "$DONE(new Error());", "$DONE();$DONE();"]) {
+      assert.notEqual(run(invalid, true).status, 0);
+    }
+    const graph = (source: string, module: boolean) =>
+      spawnSync(process.execPath, ["--experimental-vm-modules", worker, "reference"], {
+        input: JSON.stringify({
+          id: "test/unit/main.js",
+          helpers,
+          module,
+          source,
+          async: !module,
+          dependencies: { "test/lib.js": "export const value = {};" }
+        }),
+        encoding: "utf8",
+        timeout: 5000
+      });
+    assert.equal(
+      graph(
+        `import {value} from "../lib.js";
+      const other = await import("../lib.js"); assert.sameValue(value, other.value);`,
+        true
+      ).stdout,
+      "1\n"
+    );
+    assert.equal(
+      graph(
+        `import("../lib.js").then(ns => {
+      assert.sameValue(typeof ns.value, "object"); $DONE(); }, $DONE);`,
+        false
+      ).stdout,
+      "1\n"
+    );
+    assert.notEqual(graph(`import "./missing.js";`, true).status, 0);
+    assert.notEqual(graph(`import "node:fs";`, true).status, 0);
+    const negative = scriptBody({
+      source: "throw new RangeError();",
+      throws: "RangeError"
+    });
+    assert.equal(run(negative).stdout, "1\n");
+    assert.notEqual(
+      run(scriptBody({ source: "throw new TypeError();", throws: "RangeError" }))
+        .status,
+      0
+    );
+    const body = scriptProgram(
+      { source, strict: true, async: true, includes: [] },
+      helpers
+    );
+    assert.ok(body.includes(source));
+    assert.ok(!body.endsWith("print(__checks);"));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

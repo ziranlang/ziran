@@ -159,6 +159,29 @@ int main(void) {
     zxv_print(zx("FAIL gdx/records: assertion"));
     return 1;
   };
+  Value root = zx_call(zx_import("ziran/gdx/records", "Element"), "level", zx_null());
+  Value leaf = zx_call(zx_import("ziran/gdx/records", "Element"), "score", zx_null());
+  zx_method(leaf, "setText", "42");
+  zx_method(root, "addChild", leaf);
+  if (!zx_equal(zx_method(root, "getInt", "score"), 42)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  zx_method(root, "setAttribute", "score", "77");
+  if (!zx_equal(zx_method(root, "getInt", "score"), 77)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  zx_method(leaf, "remove");
+  if (!zx_equal(zx_method(root, "getChildCount"), 0)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(zx_method(leaf, "getParent"), zx_null())),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/records -> modules/gdx/records.c"));
   return 0;
 }

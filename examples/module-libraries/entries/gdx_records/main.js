@@ -120,5 +120,23 @@ export function main() {
   if (!(record.asInt() == 45)) {
     throw new Error("record.asInt()");
   }
+  const root = m.Element("level", null);
+  const leaf = m.Element("score", null);
+  leaf.setText("42");
+  root.addChild(leaf);
+  if (!(root.getInt("score") == 42)) {
+    throw new Error('root.getInt("score")');
+  }
+  root.setAttribute("score", "77");
+  if (!(root.getInt("score") == 77)) {
+    throw new Error('root.getInt("score")');
+  }
+  leaf.remove();
+  if (!(root.getChildCount() == 0)) {
+    throw new Error("root.getChildCount()");
+  }
+  if (!((leaf.getParent() == null) == true)) {
+    throw new Error("equal(leaf.getParent(), None)");
+  }
   print("PASS gdx/records -> modules/gdx/records.c");
 }

@@ -43,7 +43,7 @@ def collection_or_vector_sources(directory, probes, cases):
         if cases is suite.collections_cases:
             imports.extend((cases.PACKAGE + name, 'collections.c') for name, *_ in cases.MAPS)
             imports.extend((cases.PACKAGE + name, 'arrays.c') for name in ('IntArray', 'FloatArray', 'LongArray'))
-    elif cases in (suite.scene_cases, suite.action_cases, suite.layout_cases):
+    elif cases in (suite.scene_cases, suite.listener_cases, suite.xml_cases, suite.json_cases, suite.action_cases, suite.layout_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
         imports = cases.IMPORTS
     elif cases is suite.records_cases:
         material = ('com.badlogic.gdx.graphics.g3d.model.data.ModelMaterial.MaterialType', 'contracts.c')
@@ -206,10 +206,17 @@ WORKLOADS = {
     'array-extra': ('BooleanArray and CharArray', suite.array_extra_cases),
     'maps': ('maps', suite.collections_cases),
     'object-array': ('generic arrays', suite.object_array_cases),
+    'xml-elements': ('XML elements, attributes and descendant lookup', suite.xml_cases),
+    'json-values': ('JSON values, trees and iterators', suite.json_cases),
     'records': ('records', suite.records_cases),
     'scene': ('Scene2D actors, groups and events', suite.scene_cases),
+    'listeners': ('Scene2D event dispatch and pointer gestures', suite.listener_cases),
     'actions': ('Scene2D actions', suite.action_cases),
     'layout': ('Scene2D values and cell constraints', suite.layout_cases),
+    'assets': ('Loader and atlas settings', suite.asset_cases),
+    'lighting': ('Environment lights and ambient lighting', suite.light_cases),
+    'particles': ('Particle editor settings and curves', suite.particle_cases),
+    'widgets': ('Scene2D widgets and containers', suite.widget_cases),
     'contracts': ('contracts', suite.contracts_cases),
     'math-extensions': ('interpolation and counters', (curves, counters)),
     'bits': ('Bits', suite.bits_cases),

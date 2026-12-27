@@ -123,6 +123,24 @@ public class Main {
         if (!(Values.equal(record.asInt(), 45))) {
             throw new RuntimeException("record.asInt()");
         };
+        var root = Library.Element("level", null);
+        var leaf = Library.Element("score", null);
+        leaf.setText("42");
+        root.addChild(leaf);
+        if (!(Values.equal(root.getInt("score"), 42))) {
+            throw new RuntimeException("root.getInt(\"score\")");
+        };
+        root.setAttribute("score", "77");
+        if (!(Values.equal(root.getInt("score"), 77))) {
+            throw new RuntimeException("root.getInt(\"score\")");
+        };
+        leaf.remove();
+        if (!(Values.equal(root.getChildCount(), 0))) {
+            throw new RuntimeException("root.getChildCount()");
+        };
+        if (!(Values.equal(Values.equal(leaf.getParent(), null), true))) {
+            throw new RuntimeException("equal(leaf.getParent(), None)");
+        };
         System.out.println(("PASS gdx/records -> modules/gd"
             + "x/records.c"));
     }

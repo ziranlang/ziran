@@ -616,6 +616,94 @@ export function materials() {
       ];
     }
   };
+  const meshSettings = (name: string, source: any, destination: any) => {
+    const lit = name !== "MeshBasicMaterial";
+    const standard = name === "MeshStandardMaterial";
+    const settings: any = {
+      fog: false,
+      wireframe: true,
+      wireframeLinewidth: 3,
+      wireframeLinecap: "square",
+      wireframeLinejoin: "bevel",
+      aoMapIntensity: 0.25,
+      lightMapIntensity: 0.75
+    };
+    if (lit) {
+      settings.bumpScale = 0.25;
+      settings.displacementBias = -0.5;
+      settings.displacementScale = 2;
+      settings.flatShading = true;
+      settings.normalMapType = THREE.ObjectSpaceNormalMap;
+      settings.emissiveIntensity = 0.375;
+    }
+    if (standard) {
+      settings.roughness = 0.5;
+      settings.metalness = 0.25;
+      settings.envMapIntensity = 1.25;
+    } else {
+      settings.combine = THREE.AddOperation;
+      settings.reflectivity = 0.5;
+      settings.refractionRatio = 0.875;
+    }
+    compareSettings(name, source, settings);
+    const slots = lit ? litMaps : ["map", "alphaMap", "aoMap", "lightMap"];
+    maps(
+      name,
+      source,
+      slots.concat(
+        standard
+          ? ["envMap", "metalnessMap", "roughnessMap"]
+          : ["envMap", "specularMap"]
+      )
+    );
+    const rotation = destination.envMapRotation;
+    const initial = source.envMapRotation.toArray();
+    source.envMapRotation.set(0.25, 1, -2, "YZX");
+    if (lit) {
+      source.setValues({ emissive: 0x112244 });
+    }
+    if (standard) {
+      source.defines.CUSTOM = 1;
+    }
+    inspectCopy(name, source, destination);
+    source.envMapRotation.set(3, 2, 1);
+    result[name + ".instance.envMapRotation"] = [
+      initial,
+      source.envMapRotation.toArray(),
+      destination.envMapRotation.toArray(),
+      destination.envMapRotation === rotation
+    ];
+    if (lit) {
+      source.emissive.set(0x112233);
+      result[name + ".instance.emissive"] = [
+        source.emissive.getHex(),
+        destination.emissive.getHex(),
+        source.emissive !== destination.emissive
+      ];
+    }
+    if (standard) {
+      result[name + ".instance.defines"] = [
+        source.defines,
+        destination.defines,
+        source.defines !== destination.defines
+      ];
+    }
+  };
+  meshSettings(
+    "MeshBasicMaterial",
+    new THREE.MeshBasicMaterial({ color: "#123abc" }),
+    new THREE.MeshBasicMaterial()
+  );
+  meshSettings(
+    "MeshStandardMaterial",
+    new THREE.MeshStandardMaterial({ color: "#124578" }),
+    new THREE.MeshStandardMaterial()
+  );
+  meshSettings(
+    "MeshLambertMaterial",
+    new THREE.MeshLambertMaterial({ color: "#adbcde" }),
+    new THREE.MeshLambertMaterial()
+  );
   identity("MeshPhysicalMaterial", physical);
   identity("RawShaderMaterial", raw);
   inspectCopy("MeshDepthMaterial", depth, new THREE.MeshDepthMaterial());

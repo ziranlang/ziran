@@ -8,6 +8,33 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  Value storage = zx_call(zx_import("ziran/gdx/game", "GLOnlyTextureData"), 64, 32, 0,
+                          6408, 6408, 5121);
+  if (!zx_equal(zx_method(storage, "getWidth"), 64)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(storage, "getHeight"), 32)) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(storage, "isPrepared"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  zx_method(storage, "prepare");
+  if (!zx_equal(zx_method(storage, "isPrepared"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_method(storage, "getType"), "name"), "Custom")) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_method(storage, "getFormat"), "name"), "RGBA8888")) {
+    zxv_print(zx("FAIL gdx/game: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_method(zx_get(zx_import("ziran/gdx/game", "Gdx"), "graphics"),
                           "isGL30Available"),
                 zx_bool(0))) {

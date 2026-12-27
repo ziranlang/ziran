@@ -161,3 +161,17 @@ def checks():
     for op, call in [('gzprintf', 'gzprintf'), ('gzvprintf', 'print_list')]:
         yield op, 'formatted text exceeds buffer', writer(f'''
             ok=!gzbuffer(f,8) && !{call}(f,"%s","12345678") && !gztell(f);''', '', 0)
+    # The pinned i686 reference crashed on pushback immediately after open.
+    # This case only exercises pushback after the input format is known.
+    yield 'gzungetc', 'push after format detection', READ + '''
+        ok=!gzdirect(f) && gzungetc('X',f)=='X' && gzungetc('Y',f)=='Y' && gztell(f)==-2 &&
+           gzread(f,out,4)==4 && !memcmp(out,"YXli",4) && gztell(f)==2;''' + CLOSE
+    yield 'gzungetc', 'rewind discards replacement', READ + '''
+        ok=gzgetc(f)=='l' && gzungetc('X',f)=='X' && !gzrewind(f) && gzgetc(f)=='l';''' + CLOSE
+    yield 'gzseek', 'read beyond end', READ + '''
+        ok=gzseek(f,20,SEEK_SET)==20 && gztell(f)==20 && !gzeof(f) && !gzread(f,out,1) &&
+           gzeof(f) && gztell(f)==11;''' + CLOSE
+    yield 'gzopen', 'exclusive mode preserves previous data', '''
+        if (!create_data("wb")) return 53;
+        ok=!gzopen("input","wbx") && errno==EEXIST && saved("line1\\nline2",11);
+        if (unlink("input")) return 54;'''

@@ -131,7 +131,60 @@ export function curves() {
     custom.updateArcLengths() === undefined,
     custom.getLengths()
   ];
+  result["Curve.prototype.getTangentAt"] = coordinates(custom.getTangentAt(0.125));
+  const baseCopy: any = new THREE.Curve();
+  result["Curve.prototype.copy"] = [
+    baseCopy.copy(custom) === baseCopy,
+    baseCopy.arcLengthDivisions
+  ];
+  const snapshot = custom.clone();
+  result["Curve.prototype.clone"] = [snapshot !== custom, snapshot.arcLengthDivisions];
+  result["Curve.prototype.toJSON"] = custom.toJSON();
+  baseCopy.arcLengthDivisions = 15;
+  result["Curve.prototype.fromJSON"] = [
+    baseCopy.fromJSON(custom.toJSON()) === baseCopy,
+    baseCopy.arcLengthDivisions
+  ];
+  function roundTrip(type: string, curve: any) {
+    const json = curve.toJSON();
+    result[type + ".prototype.toJSON"] = json;
+    const restored = curve.clone();
+    restored.arcLengthDivisions = 9;
+    if (restored.v1) {
+      restored.v1.x += 3;
+    }
+    if (restored.points) {
+      restored.points[0].y += 5;
+    }
+    if (type === "EllipseCurve") {
+      restored.xRadius += 2;
+    }
+    const before = coordinates(restored.getPoint(0.25));
+    result[type + ".prototype.copy"] = [
+      before,
+      restored.copy(curve) === restored,
+      coordinates(restored.getPoint(0.25)),
+      restored.arcLengthDivisions
+    ];
+    if (restored.v1) {
+      restored.v1.y += 12;
+    }
+    if (restored.points) {
+      restored.points[0].x -= 7;
+    }
+    if (type === "EllipseCurve") {
+      restored.yRadius -= 4;
+    }
+    result[type + ".prototype.fromJSON"] = [
+      restored.fromJSON(json) === restored,
+      coordinates(restored.getPoint(0.125)),
+      coordinates(curve.getPoint(0.125))
+    ];
+  }
   function identify(type: string, curve: any) {
+    if (type !== "ArcCurve") {
+      roundTrip(type, curve);
+    }
     result[type + ".instance.type"] = curve.type;
     result[type + ".instance.is" + type] = curve["is" + type];
   }
@@ -152,6 +205,11 @@ export function curves() {
     result[type + ".prototype.getPointAt"] = [
       curve.getPointAt(0).toArray(),
       curve.getPointAt(0.75).toArray()
+    ];
+    const dir = curve.v1.clone();
+    result[type + ".prototype.getTangentAt"] = [
+      curve.getTangentAt(0.5, dir) === dir,
+      coordinates(dir)
     ];
     result[type + ".prototype.getTangent"] = [
       coordinates(curve.getTangent(0)),
@@ -261,5 +319,77 @@ export function curves() {
     THREE.ShapeUtils.isClockWise([a, b, c, d]),
     THREE.ShapeUtils.isClockWise([d, c, b, a])
   ];
+  const framePath = new THREE.CubicBezierCurve3(p, q, r, s);
+  const frame = framePath.computeFrenetFrames(5, false);
+  const ring = new THREE.CatmullRomCurve3(
+    [p, q, r, s],
+    true,
+    "catmullrom",
+    0.5
+  ).computeFrenetFrames(8, true);
+  result["Curve.prototype.computeFrenetFrames"] = [
+    frame.tangents.length,
+    coordinates(frame.tangents[2]),
+    coordinates(frame.normals[3]),
+    coordinates(frame.binormals[4]),
+    coordinates(ring.normals[3]),
+    coordinates(ring.binormals[8])
+  ];
+  const linked = new THREE.Path();
+  result["Path.prototype.setFromPoints"] = [
+    linked.setFromPoints([a, b, c]) === linked,
+    samples(linked.getPoints())
+  ];
+  linked.splineThru([d, b]);
+  result["Path.prototype.splineThru"] = [
+    linked.currentPoint.toArray(),
+    linked.curves.length,
+    coordinates(linked.curves[2].getPoint(0.5))
+  ];
+  shape.splineThru([b, c]);
+  result["ShapePath.prototype.splineThru"] = [
+    shape.currentPath?.currentPoint.toArray(),
+    shape.currentPath?.curves.length
+  ];
+  const outline = () => [
+    coordinates(linked.currentPoint),
+    linked.curves.length,
+    coordinates(linked.curves[linked.curves.length - 1].getPoint(0.5))
+  ];
+  linked.arc(1, 2, 3, 0, Math.PI / 2, false);
+  result["Path.prototype.arc"] = outline();
+  linked.absarc(-2, 1, 2, Math.PI / 2, Math.PI, true);
+  result["Path.prototype.absarc"] = outline();
+  linked.ellipse(0, 1, 3, 2, 0, 2, true, 0.5);
+  result["Path.prototype.ellipse"] = outline();
+  linked.absellipse(4, 6, 2, 3, 0.5, 1.5, false, 0.25);
+  result["Path.prototype.absellipse"] = outline();
+  const track = new THREE.CurvePath();
+  const change = new THREE.LineCurve(new THREE.Vector2(0, 0), new THREE.Vector2(3, 4));
+  track.add(change);
+  const prior = track.getLength();
+  change.v2.set(6, 8);
+  track.updateArcLengths();
+  result["CurvePath.prototype.updateArcLengths"] = [prior, track.getLength()];
+  function persist(name: string, original: any, dest: any) {
+    const json = original.toJSON();
+    result[name + ".prototype.toJSON"] = json;
+    const cloned = original.clone();
+    cloned.curves[0].v1.x += 4;
+    result[name + ".prototype.copy"] = [
+      cloned.copy(original) === cloned,
+      cloned.curves[0] !== original.curves[0],
+      cloned.curves[0].v1.toArray(),
+      original.curves[0].v1.toArray()
+    ];
+    result[name + ".prototype.fromJSON"] = [
+      dest.fromJSON(json) === dest,
+      dest.curves.length,
+      dest.curves[0].v2.toArray(),
+      name === "Path" ? dest.currentPoint.toArray() : dest.autoClose
+    ];
+  }
+  persist("CurvePath", chain, new THREE.CurvePath());
+  persist("Path", path, new THREE.Path());
   return result;
 }

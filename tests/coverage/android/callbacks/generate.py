@@ -18,7 +18,7 @@ TS = dict.fromkeys(JAVA, 'number') | dict(Z='boolean', V='void', L='string')
 
 
 def reference(t):
-    return t.startswith('Landroid/')
+    return t.startswith(('Landroid/', 'Ljavax/', 'Lorg/'))
 
 
 def reference_name(t):
@@ -45,11 +45,12 @@ def references(methods):
     return sorted({t for _, _, args, result in methods for t in [*args, result] if reference(t)})
 
 
-def contracts(jar):
+def contracts(jar, *, shared=False):
+    packages = ('javax/', 'org/') if shared else ('android/',)
     classes = {}
     with zipfile.ZipFile(jar) as sdk:
         for entry in sorted(sdk.namelist()):
-            if not entry.startswith('android/') or not entry.endswith('.class'):
+            if not entry.startswith(packages) or not entry.endswith('.class'):
                 continue
             info = {}
             flags, owner, _, methods = run.parse_class(sdk.read(entry), entry, type_info=info)
@@ -57,7 +58,9 @@ def contracts(jar):
                 classes[owner] = flags, info['bases'], methods
     # Emit only complete standalone contracts. Avoid overloads, defaults and
     # inherited members until all their dispatch rules are supported.
-    token = r'Landroid/[^;]+;|Ljava/lang/String;|\[?[CZIBSDF]'
+    prefix = '(?:javax|org)' if shared else 'android'
+    objects = 'L' + prefix + r'/[^;]+;|Ljava/lang/String;|'
+    token = objects + r'\[?[CZIBSDF]'
     candidates = {}
     for owner, (flags, bases, methods) in classes.items():
         if (not flags & 0x200 or flags & 0x2000 or bases != ['java/lang/Object'] or
@@ -68,7 +71,7 @@ def contracts(jar):
             descriptor = raw.decode('ascii')
             args, result = descriptor[1:].split(')')
             if (access != 0x401 or not re.fullmatch('(?:' + token + ')*', args) or
-                    not re.fullmatch(r'Landroid/[^;]+;|Ljava/lang/String;|[CZIBSDFV]', result)):
+                    not re.fullmatch(objects + r'[CZIBSDFV]', result)):
                 break
             params = [t if t != 'Ljava/lang/String;' else 'L' for t in re.findall(token, args)]
             signatures.append((name.decode('ascii'), descriptor, params,
@@ -111,9 +114,9 @@ def literal(t, i):
             'D': f'{i}.25', 'Z': 'true' if i % 2 else 'false', 'L': f'"arg{i}"'}[t]
 
 
-def probe(batch, index):
+def probe(batch, index, prefix):
     imports, names, members, calls, ids = [], [], [], [], []
-    cls = f'Callbacks{index}'
+    cls = f'{prefix}Callbacks{index}'
     for owner, methods in batch:
         canonical = owner.replace('/', '.').replace('$', '.')
         simple = canonical.split('.')[-1]
@@ -150,13 +153,14 @@ def probe(batch, index):
             else:
                 calls.extend([f'{invoke};', f'System.out.println(instance.hit == {n});'])
             members.append(f'public {java_type(result)} {name}({params}) {{ {body} }}')
+    throws = ' throws Exception' if prefix else ''
     source = '\n'.join(imports + [f'public class {cls} implements {", ".join(names)} {{',
-                        'int hit;', *members, 'public static void main(String[] args) {',
+                        'int hit;', *members, f'public static void main(String[] args){throws} {{',
                         f'{cls} instance = new {cls}();', *calls, '}', '}', ''])
     return dict(name=cls, ids=ids, source=source)
 
 
-def batches(interfaces):
+def batches(interfaces, prefix=''):
     groups = []
     for owner, methods in interfaces:
         keys = {owner.replace('$', '/').split('/')[-1], *(m[0] for m in methods)}
@@ -177,21 +181,25 @@ def batches(interfaces):
         imported.update(refs)
         seen.update(keys)
         batch.append((owner, methods))
-    return [probe(batch, i) for i, (_, _, batch) in enumerate(groups)]
+    return [probe(batch, i, prefix) for i, (_, _, batch) in enumerate(groups)]
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--write', action='store_true')
     parser.add_argument('--probes', action='store_true')
-    parser.add_argument('--bluetooth', action='store_true')
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument('--bluetooth', action='store_true')
+    scope.add_argument('--shared', action='store_true')
+    scope.add_argument('--all', action='store_true')
     args = parser.parse_args()
     pin = run.load_pin()
     jar = run.resolve_jar(pin)
     if run.sha256_of(jar) != pin['sha256']:
         sys.exit('Android SDK digest mismatch')
     interfaces = list(contracts(jar))
-    text = header(interfaces, pin['sha256'])
+    shared = list(contracts(jar, shared=True))
+    text = header(interfaces + shared, pin['sha256'])
     if args.write:
         HEADER.write_text(text)
     elif HEADER.read_text() != text:
@@ -199,7 +207,13 @@ if __name__ == '__main__':
     if args.bluetooth:
         interfaces = [(name, methods) for name, methods in interfaces
                       if name.startswith('android/bluetooth/')]
+    if args.shared:
+        interfaces = []
+    if not (args.shared or args.all):
+        shared = []
     if args.probes:
-        print(json.dumps(dict(jar=str(jar), sha256=pin['sha256'], probes=batches(interfaces))))
+        probes = batches(interfaces) + batches(shared, 'Shared')
+        print(json.dumps(dict(jar=str(jar), sha256=pin['sha256'], probes=probes)))
     else:
+        interfaces += shared
         print(len(interfaces), 'interfaces,', sum(len(m) for _, m in interfaces), 'methods')

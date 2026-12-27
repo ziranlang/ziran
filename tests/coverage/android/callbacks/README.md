@@ -1,7 +1,9 @@
 # Android interface dispatch
 
 The Java frontend supports explicit imports of 334 public Android interfaces
-with 476 abstract methods. The generator reads complete, standalone contracts
+with 476 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
+26 more interfaces with 77 abstract methods in `javax.*` and `org.*`, including
+DOM, transform, SAX and row set contracts. The generator reads complete contracts
 from the pinned SDK. It skips annotations, inherited interfaces, default and
 static methods, overloaded method names and unsupported signatures. Reference
 parameters and results are opaque nullable Android types. The frontend keeps different
@@ -19,6 +21,9 @@ to check the compiler header or add `--write` to regenerate it. Build
   and verifies that both compilers reject a listener with the wrong parameter or return type.
 - `node tests/coverage/android/callbacks/run.ts --check` compares the ZX
   interpreter with the reference JVM. It writes no coverage report.
+  Append `--shared` for the separate `javax.*` and `org.*` batches.
+- `node tests/coverage/android/behavior.ts --shared-callbacks --report "$TMPDIR/shared.json"`
+  checks all three executors and retains every SDK inventory entry.
 - `node tests/coverage/android/callbacks/run.ts "$TMPDIR/android-callbacks.json"`
   additionally checks portable and native execution with frozen artifacts.
 

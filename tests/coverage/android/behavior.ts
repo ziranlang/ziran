@@ -15,7 +15,7 @@ const enumSdk = "android-37.0";
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --package-fields | --long | --enums | --java-enums | --java-types | --callbacks] [--benchmark FILE]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --package-fields | --long | --enums | --java-enums | --java-types | --callbacks | --shared-callbacks] [--benchmark FILE]"
   );
 }
 const limit = args.includes("--limit")
@@ -177,7 +177,8 @@ try {
   const longs = args.includes("--long");
   const javaTypes = args.includes("--java-types");
   const callbacks = args.includes("--callbacks");
-  const extra = javaTypes || callbacks;
+  const sharedCallbacks = args.includes("--shared-callbacks");
+  const extra = javaTypes || callbacks || sharedCallbacks;
   const scopes = [
     bluetooth,
     additional,
@@ -270,12 +271,21 @@ try {
       candidates.push(row);
     }
   }
-  if ((!scopes.length || callbacks || bluetooth) && candidates.length < limit) {
+  if (
+    (!scopes.length || callbacks || sharedCallbacks || bluetooth) &&
+    candidates.length < limit
+  ) {
     const data: { jar: string; sha256: string; probes: Callback[] } = JSON.parse(
       run("python3", [
         "tests/coverage/android/callbacks/generate.py",
         "--probes",
-        ...(bluetooth ? ["--bluetooth"] : [])
+        ...(bluetooth
+          ? ["--bluetooth"]
+          : !scopes.length || (callbacks && sharedCallbacks)
+            ? ["--all"]
+            : sharedCallbacks
+              ? ["--shared"]
+              : [])
       ])
     );
     if (data.jar !== jar || data.sha256 !== pin.sha256) {
@@ -288,7 +298,7 @@ try {
       }
       const selected = probe.ids.map((key) => {
         const row = byId.get(key);
-        if (!row || row.kind !== "method" || !key.startsWith("android/")) {
+        if (!row || row.kind !== "method" || !/^(android|javax|org)\//.test(key)) {
           throw Error(`Unknown callback ${key}`);
         }
         return row;

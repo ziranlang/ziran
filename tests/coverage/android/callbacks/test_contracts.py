@@ -29,6 +29,32 @@ class ContractsTest(unittest.TestCase):
             imports = [line for line in batch['source'].splitlines() if line.startswith('import ')]
             self.assertEqual(len(imports), len({line.split('.')[-1] for line in imports}))
 
+    def test_shared_contracts(self):
+        shared = list(generate.contracts(self.jar, shared=True))
+        batches = generate.batches(shared, 'Shared')
+        ids = [key for batch in batches for key in batch['ids']]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(len(ids), sum(len(methods) for _, methods in shared))
+        self.assertTrue(all(key.startswith(('javax/', 'org/')) for key in ids))
+        self.assertIn('javax/xml/transform/Source#setSystemId(Ljava/lang/String;)V', ids)
+        self.assertIn('org/xml/sax/ext/LexicalHandler#comment([CII)V', ids)
+        self.assertIn('org/w3c/dom/NodeList#item(I)Lorg/w3c/dom/Node;', ids)
+        self.assertFalse(any(key.startswith('org/xml/sax/Attributes#') for key in ids))
+
+    def test_shared_result_identity(self):
+        self.check_identity("item", """import org.w3c.dom.Node;
+import org.w3c.dom.DOMError;
+import org.w3c.dom.NodeList;
+public class Click implements NodeList {
+    public %s item(int index) { return null; }
+    public int getLength() { return 0; }
+    public static void main(String[] args) {
+        NodeList list = new Click();
+        System.out.println(list.item(0) == null);
+    }
+}
+""", 'Node', 'DOMError')
+
     def test_framework_result_identity(self):
         self.check_identity("makeView", """import android.view.View;
 import android.view.MotionEvent;
@@ -55,11 +81,11 @@ public class Click implements OnClickListener {
 }
 ''')
 
-    def check_identity(self, method, template):
+    def check_identity(self, method, template, correct='View', wrong='MotionEvent'):
         root = generate.HEADER.parents[4]
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / 'Click.java'
-            for parameter in ('View', 'MotionEvent'):
+            for parameter in (correct, wrong):
                 with self.subTest(parameter=parameter):
                     source.write_text(template % parameter)
                     for command in (['javac', '-source', '8', '-target', '8', '-bootclasspath',
@@ -67,8 +93,9 @@ public class Click implements OnClickListener {
                                     [root / 'build/ziran-compile', 'source', source,
                                      '-o', source.with_suffix('.zx')]):
                         result = subprocess.run(command, capture_output=True, text=True,
-                                                env={**os.environ, 'ZIRAN_ROOT': str(root)})
-                        if parameter == 'View':
+                                                env={**os.environ, 'ZIRAN_ROOT': str(root),
+                                                     'ZIRAN_JAVA_ENUM_SDK': 'android-37.0'})
+                        if parameter == correct:
                             self.assertEqual(result.returncode, 0, result.stderr)
                         else:
                             self.assertNotEqual(result.returncode, 0)

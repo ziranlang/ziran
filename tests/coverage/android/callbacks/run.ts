@@ -12,7 +12,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "android-callbacks-"));
 function run(command: string, args: string[]) {
   return execFileSync(command, args, {
     cwd: root,
-    env: { ...process.env, ZIRAN_ROOT: root },
+    env: { ...process.env, ZIRAN_ROOT: root, ZIRAN_JAVA_ENUM_SDK: "android-37.0" },
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
     maxBuffer: 16 * 1024 * 1024
@@ -23,7 +23,13 @@ const hash = (source: string) => createHash("sha256").update(source).digest("hex
 type Probe = { name: string; source: string; ids: string[] };
 try {
   const { jar, sha256, probes }: { jar: string; sha256: string; probes: Probe[] } =
-    JSON.parse(run("python3", [path.join(here, "generate.py"), "--probes"]));
+    JSON.parse(
+      run("python3", [
+        path.join(here, "generate.py"),
+        "--probes",
+        ...(process.argv.includes("--shared") ? ["--shared"] : [])
+      ])
+    );
   const check = process.argv[2] === "--check";
   if (!check && !process.argv[2]) {
     throw Error("Provide a report filename or --check for a quick interpreter check");

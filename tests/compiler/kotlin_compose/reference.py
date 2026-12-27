@@ -45,6 +45,43 @@ def verify_columns(output):
             raise ValueError(f'missing or out-of-order Column operation {operation}')
 
 
+def verify_scroll(output):
+    code = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.ScrollKt'], text=True, timeout=30)
+    signature = 'void calendarScroll(androidx.compose.runtime.Composer, int)'
+    if signature not in code:
+        raise ValueError('calendarScroll missing Composer')
+    body = code.split(signature, 1)[1].split('\n\n', 1)[0]
+    instructions = re.findall(r'^\s*\d+: (.+)$', body, re.MULTILINE)
+    ops = [' '.join(line.split('//')[0].split()) for line in instructions]
+    # Row and Column inline. Track both state locals through the modifier chains.
+    calls = ('ColumnKt.columnMeasurePolicy:', 'ScrollKt.rememberScrollState:',
+             'SizeKt.fillMaxWidth$default:', 'ScrollKt.horizontalScroll$default:',
+             'PaddingKt."padding-', 'Arrangement."spacedBy-', 'RowKt.rowMeasurePolicy:',
+             'ScrollKt.verticalScroll$default:')
+    found = [(i, call) for i, line in enumerate(instructions) for call in calls if call in line]
+    column, remember, fill, horizontal, padding, spacing, row, vertical = calls
+    expected = [column, remember, remember, fill, horizontal, padding, spacing, row,
+                padding, vertical, fill, column]
+    if [call for _, call in found] != expected:
+        raise ValueError(f'unexpected calendar scroll layout or modifier order: {found}')
+    states = []
+    for i, call in found:
+        if call == remember:
+            initial = (17, 31)[len(states)]
+            if ops[i-4] != f'bipush {initial}' or ops[i-1] != 'iconst_0':
+                raise ValueError(f'expected explicit scroll offset {initial}: {ops[i-4:i]}')
+            store = ops[i+1]
+            if not store.startswith('astore') or store in states:
+                raise ValueError(f'expected separate scroll state locals: {states}, {store}')
+            states.append(store)
+        elif call in (horizontal, vertical):
+            state = states[0 if call == horizontal else 1].replace('astore', 'aload')
+            # Default enabled, flingBehavior and reverseScrolling (mask 14).
+            if ops[i-6:i] != [state, 'iconst_0', 'aconst_null', 'iconst_0', 'bipush 14', 'aconst_null']:
+                raise ValueError(f'{call} expected {state} and scroll defaults: {ops[i-6:i]}')
+
+
 def verify_text_styles(output):
     code = subprocess.check_output(
         ['javap', '-p', '-c', '-classpath', output, 'probe.TextStylesKt'], text=True, timeout=30)
@@ -126,7 +163,7 @@ def verify(paths, output):
         '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
         HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt', HERE / 'Box.kt', HERE / 'Flow.kt', HERE / 'Buttons.kt', HERE / 'Field.kt', HERE / 'Surfaces.kt', HERE / 'Effects.kt',
         HERE / 'TextStyles.kt', HERE / 'Destinations.kt', HERE / 'Dimensions.kt', HERE / 'Settings.kt', HERE / 'Plot.kt',
-        HERE / 'TrendLayout.kt', HERE / 'Icons.kt', HERE / 'Toolbar.kt',
+        HERE / 'Scroll.kt', HERE / 'TrendLayout.kt', HERE / 'Icons.kt', HERE / 'Toolbar.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -201,6 +238,7 @@ def verify(paths, output):
     for name in names:
         if f'rounded/{name}Kt.get{name}:' not in icons:
             raise ValueError(f'missing rounded icon {name}')
+    verify_scroll(output)
     verify_plot(output)
     verify_trend_layout(output)
     verify_text_styles(output)
@@ -217,7 +255,7 @@ def verify(paths, output):
     if result.stderr.count("error:") != 6 or errors != [('6', 'COMPOSABLE_EXPECTED'), ('6', 'COMPOSABLE_INVOCATION'),
                   ('9', 'COMPOSABLE_INVOCATION'), ('12', 'COMPOSABLE_INVOCATION')]:
         raise ValueError(result.stderr)
-    print('Kotlin Compose reference passed: state, saved fields, columns, boxes, trend layout, canvas plot, dimensions, navigation, settings, wrapping rows, styled text, buttons, password fields, movable groups, content, scaffold, dialog, lazy items and five invalid call sites')
+    print('Kotlin Compose reference passed: state, saved fields, columns, independent scroll states, boxes, trend layout, canvas plot, dimensions, navigation, settings, wrapping rows, styled text, buttons, password fields, movable groups, content, scaffold, dialog, lazy items and five invalid call sites')
 
 
 if __name__ == '__main__':

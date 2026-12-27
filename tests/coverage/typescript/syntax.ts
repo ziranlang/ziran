@@ -872,6 +872,19 @@ export function main() {}`
     "TS2411",
     "IndexSignature"
   );
+  run(
+    "pattern-index-lookup",
+    "const x: Data = {apple:42,blue:'sky'}; const n: number=x.apple; const s: string=x.blue; print(n,s);",
+    "42 sky",
+    "interface Data { [k:`a${string}`]:number; [k:`b${string}`]:string; }",
+    "IndexSignature"
+  );
+  reject(
+    "pattern-index-wrong-type",
+    "interface Data { [k:`a${string}`]:number; [k:`b${string}`]:string; } const x:Data={apple:'red'};",
+    "TS2322",
+    "IndexSignature"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

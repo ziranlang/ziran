@@ -1,0 +1,8 @@
+order AB sharing False
+interaction, recalculation close and interrupted save passed
+order BA sharing False
+interaction, recalculation close and interrupted save passed
+order AB sharing True
+interaction, recalculation close and interrupted save passed
+order BA sharing True
+interaction, recalculation close and interrupted save passed

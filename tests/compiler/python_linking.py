@@ -50,6 +50,19 @@ with tempfile.TemporaryDirectory(prefix='python-linking-') as temp:
         assert run('build/ziran-compile', 'build', source, '-o', image)[0] == 0, source
         ours, expected = run('build/ziran-run', image), run(sys.executable, '-I', source)
         assert ours == expected, f'{source.name}\n{ours}\n{expected}'
+    # Internal C helpers must never appear as Python stack frames. Exercise
+    # saved images and both cold and warm launches of the same program.
+    trace = ROOT / 'tests/coverage/python/programs/tracebacks.py'
+    reference = run(sys.executable, '-I', trace)
+    assert reference[0] == 0 and reference[1]
+    assert run('build/ziran-compile', 'build', trace, '-o', image)[0] == 0
+    assert run('build/ziran-run', image) == reference
+    env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=temp)
+    for _ in range(2):
+        output = subprocess.check_output([ROOT / 'build/ziran-compile', 'run', trace],
+                                         cwd=ROOT, env=env, text=True, timeout=120)
+        assert output == reference[1], 'Python traceback changed during script launch'
+
     folder = ROOT / 'tests/compiler/python_linking/dictionaries'
     assert run('build/ziran-compile', 'build', folder / 'main.py', '-o', image)[0] == 0
     ours = run('build/ziran-run', image)

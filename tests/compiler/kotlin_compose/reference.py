@@ -16,7 +16,7 @@ def verify(paths, output):
         'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect',
         '-jvm-target', '17', '-Xrender-internal-diagnostic-names',
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'],
-        '-d', output, HERE / 'State.kt', HERE / 'Rows.kt',
+        '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -28,6 +28,11 @@ def verify(paths, output):
                  'getIntValue', 'setIntValue', 'getValue', 'setValue'):
         if f'.{call}:' not in code:
             raise ValueError(f'missing Compose operation {call}')
+    content = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.ContentKt'], text=True, timeout=30)
+    for name, arity in [('wrap', 2), ('slot', 3)]:
+        if not re.search(rf'int {name}\(.*Function{arity}<.*androidx\.compose\.runtime\.Composer', content):
+            raise ValueError(f'{name} missing composable content parameter')
     rows = subprocess.check_output(
         ['javap', '-p', '-c', '-classpath', output, 'probe.RowsKt'], text=True, timeout=30)
     for operation in ('LazyColumn', 'item', 'items', 'tick'):
@@ -44,7 +49,7 @@ def verify(paths, output):
     if result.stderr.count("error:") != 6 or errors != [('6', 'COMPOSABLE_EXPECTED'), ('6', 'COMPOSABLE_INVOCATION'),
                   ('9', 'COMPOSABLE_INVOCATION'), ('12', 'COMPOSABLE_INVOCATION')]:
         raise ValueError(result.stderr)
-    print('Kotlin Compose reference passed: state, lazy items and five invalid call sites')
+    print('Kotlin Compose reference passed: state, content, lazy items and five invalid call sites')
 
 
 if __name__ == '__main__':

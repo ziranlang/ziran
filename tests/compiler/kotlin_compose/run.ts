@@ -8,9 +8,24 @@ import {
   readState,
   writeState
 } from "ziran/ui/composition";
+import { displayed } from "./Content.kt";
 import { screen } from "./State.kt";
 
 export function main() {
+  const bump = mutableState(1);
+  const content = createComposition(
+    (scope: any) => displayed(scope, readState(scope, bump)),
+    () => {}
+  );
+  const renderContent = composeView(content);
+  if (renderContent() !== 6) {
+    throw new Error("default argument in nested content");
+  }
+  writeState(bump, 3);
+  if (renderContent() !== 8) {
+    throw new Error("content must refresh its capture and keep remembered state");
+  }
+  disposeComposition(content);
   const page = mutableState(7);
   let frames = 0;
   let click: () => void = () => {

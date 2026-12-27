@@ -45,4 +45,8 @@ with tempfile.TemporaryDirectory() as directory:
     invalid.write_text('import androidx.compose.runtime.Composable as UI\n'
                        'fun outside() = later()\n@UI fun later() = 1\n')
     run(COMPILER, 'check', invalid, diagnostic='composable call outside composition: later')
-    print('Kotlin composition passed on ZX and rejected eight invalid inputs')
+    invalid.write_text('import androidx.compose.runtime.Composable\n'
+                       '@Composable fun bad(content: @Composable () -> Int) {\n'
+                       '  val event = { content() }\n}\n')
+    run(COMPILER, 'check', invalid, diagnostic='composable call outside composition: content')
+    print('Kotlin composition passed on ZX and rejected nine invalid inputs')

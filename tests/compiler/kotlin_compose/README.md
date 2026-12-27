@@ -31,3 +31,9 @@ on a device. The whole app gate is `tests/compiler/kotlin_sleep_app.py`.
 composable inside `item` and `items` content. `InvalidRows.kt` checks that
 both `key` and `contentType` reject `remember`. These two files are currently
 reference checks only. They require the Foundation library from Sleep.
+
+`Content.kt` passes composable functions with zero and one argument through
+nested wrappers. The JVM check inspects both function signatures. The ZX
+check omits a default argument and changes a captured value while retaining
+the first `remember` result. A separate negative check invokes composable
+content from an ordinary event handler.

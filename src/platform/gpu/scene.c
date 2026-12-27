@@ -29,20 +29,27 @@ typedef struct {
   int x, y;
 } PlacementKey;
 
-enum { PAGE_ENTRIES = 64, PAGE_BYTES = 64 << 20 };
+/* A page is the exact set of labels one capture placed, so a label whose text
+ * keeps changing (a counter, a clock) makes a new page every time and the old
+ * ones never match again. Keep only pages used by the last PAGE_FRAMES captures:
+ * a state that toggles back (hover on, off, on) and pages prepared ahead of a
+ * navigation still find theirs, while a counter keeps at most PAGE_FRAMES + 1
+ * pages of dead text. The counter is shared by all windows and pictures: a busy
+ * one ages an idle one's pages, which only costs a rebuild. */
+enum { PAGE_ENTRIES = 64, PAGE_BYTES = 64 << 20, PAGE_FRAMES = 8 };
 
 typedef struct {
   PlacementKey *list;
   size_t count;
   int height;
-  uint64_t hash, used;
+  uint64_t hash, used, frame;
   GpuImage *image;
 } GlyphPage;
 
 static struct {
   GlyphPage *entries;
   size_t count, capacity, bytes;
-  uint64_t clock;
+  uint64_t clock, frame;
   char lock;
 } glyph_pages;
 
@@ -598,12 +605,23 @@ static GpuImage *page_find(const PlacementKey *list, size_t count, int height,
     if (page->hash == h && page->count == count && page->height == height &&
         !memcmp(page->list, list, count * sizeof *list)) {
       page->used = ++glyph_pages.clock;
+      page->frame = glyph_pages.frame;
       image = page->image;
       gpu_image_retain(image);
     }
   }
   pages_unlock();
   return image;
+}
+
+/* Under the lock. Moves the last entry into slot I. */
+static void page_drop(size_t i) {
+  GlyphPage *old = &glyph_pages.entries[i];
+  glyph_pages.bytes -=
+      (size_t)old->image->width * old->image->height * gpu_pixel_bytes(old->image->mask);
+  gpu_image_release(old->image);
+  free(old->list);
+  *old = glyph_pages.entries[--glyph_pages.count];
 }
 
 static void page_store(const PlacementKey *list, size_t count, int height, uint64_t h,
@@ -615,6 +633,11 @@ static void page_store(const PlacementKey *list, size_t count, int height, uint6
   }
   memcpy(copy, list, count * sizeof *copy);
   pages_lock();
+  for (size_t i = glyph_pages.count; i-- > 0;) {
+    if (glyph_pages.entries[i].frame + PAGE_FRAMES < glyph_pages.frame) {
+      page_drop(i);
+    }
+  }
   while (glyph_pages.count && (glyph_pages.count == PAGE_ENTRIES ||
                                glyph_pages.bytes + bytes > PAGE_BYTES)) {
     size_t oldest = 0;
@@ -623,18 +646,13 @@ static void page_store(const PlacementKey *list, size_t count, int height, uint6
         oldest = i;
       }
     }
-    GlyphPage *old = &glyph_pages.entries[oldest];
-    glyph_pages.bytes -= (size_t)old->image->width * old->image->height *
-                         gpu_pixel_bytes(old->image->mask);
-    gpu_image_release(old->image);
-    free(old->list);
-    *old = glyph_pages.entries[--glyph_pages.count];
+    page_drop(oldest);
   }
   if (grow((void **)&glyph_pages.entries, &glyph_pages.capacity, glyph_pages.count + 1,
            sizeof(GlyphPage))) {
     gpu_image_retain(image);
-    glyph_pages.entries[glyph_pages.count++] =
-        (GlyphPage){copy, count, height, h, ++glyph_pages.clock, image};
+    glyph_pages.entries[glyph_pages.count++] = (GlyphPage){
+        copy, count, height, h, ++glyph_pages.clock, glyph_pages.frame, image};
     glyph_pages.bytes += bytes;
     copy = NULL;
   }
@@ -2965,6 +2983,9 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   }
   s->id = __atomic_add_fetch(&scene_ids, 1, __ATOMIC_RELAXED);
   s->capture_id = s->id;
+  pages_lock();
+  glyph_pages.frame++;
+  pages_unlock();
   int picture = capture && capture->picture;
   s->width = picture ? a->picture.box.w : a->w;
   s->height = picture ? a->picture.box.h : a->h;

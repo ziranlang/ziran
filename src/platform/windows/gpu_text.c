@@ -6,13 +6,14 @@
 #include <string.h>
 
 /* The glyph-mask cache, the X11 provider's layout: 1024 sets of 4 ways,
- * a byte budget that flushes whole, and DirectWrite masks uploaded
+ * a byte budget that flushes whole, masks unused for a while retired a slice
+ * per capture, and DirectWrite masks uploaded
  * once and drawn with clip-derived UV sub-rects. A mask holds device pixels,
  * so its place and its clip are whole ones too: anything else would smear the
  * coverage of neighboring stripes. */
 
 /* A screen of 3840 x 2160 pixels full of text takes 33 MB. */
-enum { TEXT_SETS = 1024, TEXT_WAYS = 4, TEXT_BYTES = 64 << 20 };
+enum { TEXT_SETS = 1024, TEXT_SLICES = 32, TEXT_WAYS = 4, TEXT_BYTES = 64 << 20 };
 
 /* An image has at most 16384 pixels a side. */
 enum { LINE_PIXELS = 12000 };
@@ -28,7 +29,8 @@ typedef struct {
 static struct {
   TextMask entries[TEXT_SETS][TEXT_WAYS];
   size_t bytes;
-  uint64_t clock;
+  uint64_t clock, checked[TEXT_SLICES];
+  unsigned slice;
 } cache;
 
 static size_t text_bytes(const TextMask *entry) {
@@ -44,13 +46,33 @@ static void text_discard(TextMask *entry) {
   memset(entry, 0, sizeof *entry);
 }
 
+/* A changing label (a counter, a clock) leaves one dead mask per value. Check one
+ * slice per completed capture and drop masks unused since its previous visit.
+ * Each scene holds its own references, including scenes still being drawn. */
+void windows_gpu_text_end_frame(void) {
+  unsigned slice = cache.slice;
+  unsigned first = slice * TEXT_SETS / TEXT_SLICES;
+  unsigned end = (slice + 1) * TEXT_SETS / TEXT_SLICES;
+  for (unsigned set = first; set < end; set++) {
+    for (int way = 0; way < TEXT_WAYS; way++) {
+      TextMask *entry = &cache.entries[set][way];
+      if (entry->text && entry->used <= cache.checked[slice]) {
+        text_discard(entry);
+      }
+    }
+  }
+  cache.checked[slice] = cache.clock;
+  cache.slice = (slice + 1) % TEXT_SLICES;
+}
+
 void windows_gpu_text_close(void) {
   for (int set = 0; set < TEXT_SETS; set++) {
     for (int way = 0; way < TEXT_WAYS; way++) {
       text_discard(&cache.entries[set][way]);
     }
   }
-  cache.clock = 0;
+  cache.clock = cache.slice = 0;
+  memset(cache.checked, 0, sizeof cache.checked);
 }
 
 static uint64_t text_hash(const WindowsTextFont *font, const char *value, float spacing,

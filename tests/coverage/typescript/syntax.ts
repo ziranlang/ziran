@@ -796,6 +796,50 @@ export function main() {}`
     "function first(values?: number[]) {return values?.[0] ?? 0;}",
     "ElementAccessExpression"
   );
+  run(
+    "mapped-loop-read",
+    "print(sum({x:4,y:5}));",
+    "9",
+    "function sum<T>(o:{[P in keyof T]:number}) {let n=0; for(const k in o) {n+=o[k];} return n;}",
+    "ForInStatement"
+  );
+  reject(
+    "unrelated-mapped-read",
+    "function get<T,U>(o:{[P in keyof T]:T[P]}, k:keyof U) {return o[k];}",
+    "TS2536",
+    "ElementAccessExpression"
+  );
+  reject(
+    "qualified-symbol-value",
+    "declare namespace N { const s: unique symbol; } declare const o: { [N.s]: number }; const bad: string = o[N['s']];",
+    "TS2322",
+    "ElementAccessExpression"
+  );
+  reject(
+    "distinct-symbol-owners",
+    "declare namespace N { const s: unique symbol; } declare namespace M { const s: unique symbol; } declare const o: { [N.s]: number }; o[M['s']];",
+    "TS7053",
+    "ElementAccessExpression"
+  );
+  reject(
+    "const-method-write",
+    "const o = {set(){this.x=2;}, x:1} as const;",
+    "TS2540",
+    "AsExpression"
+  );
+  reject(
+    "nested-const-write",
+    "const o = {x:{y:1}} as const; o.x.y=2;",
+    "TS2540",
+    "AsExpression"
+  );
+  run(
+    "mutable-method-write",
+    "const o = {x:1, set(){this.x=2;}}; o.set(); print(o.x);",
+    "2",
+    "",
+    "MethodDeclaration"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

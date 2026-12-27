@@ -60,7 +60,7 @@ class Reader:
         self.pos += count
 
 
-def constant_pool(reader):
+def constant_pool(reader, *, members=False):
     count = reader.u2()
     pool = [None] * count
     index = 1
@@ -79,6 +79,8 @@ def constant_pool(reader):
                 index += 1
         elif tag in (7, 8, 16, 19, 20):
             pool[index] = ('ref', reader.u2())
+        elif members and tag in (9, 10, 11, 12):
+            pool[index] = (tag, reader.u2(), reader.u2())
         elif tag in (9, 10, 11, 12, 17, 18):
             reader.skip(4)
         elif tag == 15:

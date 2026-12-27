@@ -33,7 +33,7 @@
 - Mobile web apps can take photos without switching away from the browser.
 - Android apps can import 10- and 12-bit HEIC photos offline on older phones.
 - Windows apps scroll in the correct wheel direction, commit memory as content grows and release scene tables on close.
-- Windows builds package DLLs, icons and publisher details and reuse unchanged code.
+- Windows builds package DLLs, icons and publisher details and reuse unchanged code. Set `renderer = "cpu"` under `[app]` to draw without ANGLE. GPU rendering remains the default.
 - Android saves pending edits on backgrounding and opens the right screen from a reminder.
 - Android builds reuse Java and native code. Quick taps respond sooner and large lists scroll more smoothly.
 - Linux apps can exit safely during window creation. Dark controls stay readable on a light desktop.

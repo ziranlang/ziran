@@ -6,8 +6,9 @@ import tempfile
 import ndk_behavior as behavior
 
 
-HEADERS = ('stdlib.h', 'android/fdsan.h', 'sys/xattr.h', 'signal.h', 'unistd.h', 'sys/stat.h', 'zlib.h',
-           'sys/file.h', 'sys/uio.h', 'sys/un.h', 'sys/socket.h', 'sys/mman.h', 'error.h', 'err.h', 'time.h', 'pwd.h', 'grp.h', 'netdb.h')
+# Start with time.h to exercise math and floating-point traps before stdio.
+HEADERS = ('time.h', 'stdlib.h', 'android/fdsan.h', 'sys/xattr.h', 'signal.h', 'unistd.h', 'sys/stat.h', 'zlib.h',
+           'sys/file.h', 'sys/uio.h', 'sys/un.h', 'sys/socket.h', 'sys/mman.h', 'error.h', 'err.h', 'pwd.h', 'grp.h', 'netdb.h')
 COMMON = '''#include <zx.h>
 /* Application identifiers must not collide with the zip implementation. */
 typedef struct { int a; } Output;

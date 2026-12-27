@@ -164,6 +164,18 @@ class NdkProbes(unittest.TestCase):
     def test_host_records_are_distinct_and_require_every_result(self):
         self.check_complete_probe('hostnames', 4, 66)
 
+    def test_interface_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('interfaces', 10, 41)
+
+    def test_terminal_calls_are_distinct_and_require_every_result(self):
+        import ndk_terminals
+        self.check_complete_probe('ttypairs', 10, 33)
+        self.check_complete_probe('ttycontrols', 7, 24)
+        pairs = behavior.extra_program(ttypairs=True).groups()
+        controls = behavior.extra_program(ttycontrols=True).groups()
+        self.assertTrue(pairs.keys().isdisjoint(controls))
+        self.assertEqual(pairs | controls, ndk_terminals.groups())
+
     def test_aligned_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('alignment', 3, 150)
 

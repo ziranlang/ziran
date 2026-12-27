@@ -744,6 +744,21 @@ launches produced inconsistent results. Only the two x86 ABIs receive
 `getrandom` credit and timings. Neither program changes any inputs or
 assertions. Coordinate Moto use before adding `--moto`.
 
+## Local interfaces and private terminals
+
+`--interfaces` checks 10 exports in 41 cases with no network traffic. It
+checks loopback indices, names, list ownership, addresses and masks as well
+as Android's empty network and protocol databases. The list deallocators
+and void cursor controls receive no separate credit.
+
+`--ttypairs` and `--ttycontrols` partition all 57 checks for 17 exports by
+export. Both use private pseudoterminals. On the Moto, nine checks differed
+from the x86 references. The shell received `EACCES` on slave-side controls,
+including `TCSAFLUSH`, flow control, drain and break. The seven affected
+exports remain untested on ARMv7, including their successful cases. All 24
+checks for those exports run on each x86 ABI. The other 33 checks run on
+all three ABIs. No probe opens the launching terminal.
+
 ## Aligned storage, system queries and DNS output
 
 Run each standalone check with `python3 tests/coverage/compatibility/ndk_NAME_reference.py`.

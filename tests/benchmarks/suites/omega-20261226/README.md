@@ -1,6 +1,6 @@
 # Omega benchmark diagnostics, 26 December 2026
 
-These pre-d19 measurements used the shared AMD Ryzen 9 9950X Linux host for desktop tests and builds, and a physical Moto e6 play for Android. The folder date uses Asunción local time. The reports use UTC. The SDK was modified. No release candidate was selected. The measurements are independent of the website and no app locks were changed. The SDK build compiler was byte-identical across the three groups in the first table. The before and after source manifests matched for each run. All times are milliseconds.
+These pre-d19 measurements used the shared AMD Ryzen 9 9950X Linux host for desktop tests and builds, and a physical Moto e6 play for Android. The folder date uses Asunción local time. The input receipts use UTC. The GUI capture records local time with its offset. The SDK was modified. No release candidate was selected. The measurements are independent of the website and no app locks were changed. The SDK build compiler was byte-identical across the three groups in the first table. The before and after source manifests matched for each run. All times are milliseconds.
 
 Each row of that table compares two fresh processes or browser visits per pair across four alternating pairs, two warmups and five timed samples per side per pair. The change is the relative difference between the current ZX median and the earlier ZX median. Reference time changes are shown separately. Shared host load, browser changes and SDK changes limit attribution. The percentages describe observations, without significance estimates.
 
@@ -15,6 +15,8 @@ The [receipts](inputs.json) record the managed commands, load averages, revision
 See the separate [ZX01 comparison](zx01.md) for 59 runtime and workload combinations, including five new measurements. The runtime comparison has its own SDK build and sampling protocol.
 
 The [Shovey Linux report](shovey.md) covers the seven rendered pairs, campaign replay, separate phase measurements and execution counts. See the [input inventory](inventory.md) for host and baseline limitations.
+
+The [GUI capture](gui.md) supplies 51 paired Linux and Chromium measurements across all six apps. Only Counter and Account forms previously had both measurements. First frame improved on both platforms for Counter. For Account forms, Linux first frame and typing latency regressed while click latency improved.
 
 ## Linux LÖVE
 

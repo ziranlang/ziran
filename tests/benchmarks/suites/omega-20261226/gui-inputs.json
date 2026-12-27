@@ -1,0 +1,58 @@
+{
+  "command_id": "2e3686e7d408449cf317212274b0610cd4f0",
+  "raw_sha256": "f0476de9144a09f4cc082dd54cabfd87871780968f816c72e0522d1480034068",
+  "report_sha256": "9d994bf3847a6d4e7a446540e1484fce6da260f4f6004a4e44b6277e908c5ac1",
+  "baseline": "site/assets/gui-benchmarks.json",
+  "baseline_sha256": "8f195a1cbb95f85f314c09aba589d3f4142246bbaf10925871020c801f2bfb76",
+  "before": {
+    "utc": "2026-12-27T01:38:22.007838+00:00",
+    "load": [
+      12.28466796875,
+      14.38525390625,
+      19.34912109375
+    ],
+    "revisions": {
+      ".": "4a2f2579b31f1a59d2a77c17143b6c27b6a1c595",
+      "src/compiler": "2a9b48699b48e77f0f444c41d3236eee4f278de4",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "source_files": 5534,
+    "sources_sha256": "f7a831957bdfc748a9a952869964dfdf0b699a45e80bfccb1f010de73e3db92b"
+  },
+  "built": {
+    "utc": "2026-12-27T01:38:40.358385+00:00",
+    "load": [
+      11.19677734375,
+      14.001953125,
+      19.11669921875
+    ],
+    "revisions": {
+      ".": "c14ced1b344914f150299d15386389ce7467e7b6",
+      "src/compiler": "2a9b48699b48e77f0f444c41d3236eee4f278de4",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "source_files": 5534,
+    "sources_sha256": "f7a831957bdfc748a9a952869964dfdf0b699a45e80bfccb1f010de73e3db92b"
+  },
+  "after": {
+    "utc": "2026-12-27T01:57:18.259786+00:00",
+    "load": [
+      14.55810546875,
+      18.2646484375,
+      19.49609375
+    ],
+    "revisions": {
+      ".": "72fa5853a16bd07143f1206b097ab972fb81bf83",
+      "src/compiler": "b6c3af9f676a2d97d1adfadbe144514a539b8cdc",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "fdc2f7817f1952c4b37b11c2a733bab51b47944f"
+    },
+    "source_files": 5550,
+    "sources_sha256": "45e6a6bebf7ade93cec9920351d5c3395f2e3e354714e764a7190e9bc219f373"
+  },
+  "post_build_source_changes": 49,
+  "post_build_change_list_sha256": "b99375371da1eccc4088bfb272374a8daac54079c8c89fea070e8699869ec0f0",
+  "changed_benchmark_files": []
+}

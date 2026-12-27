@@ -1,0 +1,1186 @@
+{
+  "schema": 1,
+  "measured": "2026-12-26T22:38:22-0300",
+  "machine": {
+    "cpu": "unknown",
+    "model": ": AMD Ryzen 9 9950X 16-Core Processor",
+    "kernel": "7.2.12+deb13-amd64"
+  },
+  "measured_cpu": "31",
+  "current": {
+    "commit": "4a2f2579b31f1a59d2a77c17143b6c27b6a1c595"
+  },
+  "builds": {
+    "counter": {
+      "current": {
+        "variant": "current",
+        "image": "$WORK/images/counter-current.zx",
+        "seconds": 0.054,
+        "returncode": 0,
+        "bytes": 2528,
+        "sha256": "2de8b8843f776dc7801d34f84402b380ea69fe0688995c68a495ea5a7185db77",
+        "package": {
+          "directory": "$WORK/packages/counter-current",
+          "seconds": 0.129,
+          "returncode": 0,
+          "libraries": [],
+          "launch": {
+            "runner": "$WORK/packages/counter-current/ziran-ui",
+            "config": "$WORK/packages/counter-current/launch.json"
+          }
+        },
+        "launch": {
+          "runner": "$WORK/packages/counter-current/ziran-ui",
+          "config": "$WORK/packages/counter-current/launch.json"
+        }
+      },
+      "web": {
+        "directory": "$WORK/web/counter",
+        "entry": "counter.html",
+        "seconds": 0.407,
+        "returncode": 0,
+        "files": {
+          "counter-native-module.mjs": {
+            "bytes": 35986,
+            "gzip_bytes": 13666
+          },
+          "counter-web.zx": {
+            "bytes": 2528,
+            "gzip_bytes": 1352
+          },
+          "counter.html": {
+            "bytes": 559,
+            "gzip_bytes": 332
+          },
+          "counter.js": {
+            "bytes": 42434,
+            "gzip_bytes": 16490
+          },
+          "counter.wasm": {
+            "bytes": 1418807,
+            "gzip_bytes": 581357
+          }
+        },
+        "total_bytes": 1500314
+      }
+    },
+    "account-forms": {
+      "current": {
+        "variant": "current",
+        "image": "$WORK/images/account-forms-current.zx",
+        "seconds": 0.064,
+        "returncode": 0,
+        "bytes": 129892,
+        "sha256": "85425d4c6ab6d3287c43031a446ca515b19a60bc19d887cc8b9735f4ccb7d6af",
+        "package": {
+          "directory": "$WORK/packages/account-forms-current",
+          "seconds": 0.115,
+          "returncode": 0,
+          "libraries": [],
+          "launch": {
+            "runner": "$WORK/packages/account-forms-current/ziran-ui",
+            "config": "$WORK/packages/account-forms-current/launch.json"
+          }
+        },
+        "launch": {
+          "runner": "$WORK/packages/account-forms-current/ziran-ui",
+          "config": "$WORK/packages/account-forms-current/launch.json"
+        }
+      },
+      "web": {
+        "directory": "$WORK/web/account-forms",
+        "entry": "account-forms.html",
+        "seconds": 0.443,
+        "returncode": 0,
+        "files": {
+          "account-forms-native-module.mjs": {
+            "bytes": 35998,
+            "gzip_bytes": 13671
+          },
+          "account-forms-web.zx": {
+            "bytes": 129892,
+            "gzip_bytes": 52360
+          },
+          "account-forms.html": {
+            "bytes": 583,
+            "gzip_bytes": 337
+          },
+          "account-forms.js": {
+            "bytes": 42447,
+            "gzip_bytes": 16496
+          },
+          "account-forms.wasm": {
+            "bytes": 1696212,
+            "gzip_bytes": 686984
+          }
+        },
+        "total_bytes": 1905132
+      }
+    },
+    "mui": {
+      "current": {
+        "variant": "current",
+        "image": "$WORK/images/mui-current.zx",
+        "seconds": 0.058,
+        "returncode": 0,
+        "bytes": 140560,
+        "sha256": "1733fb5fd7203c2e16921b8ac2c5a77e52a17533dc59b59286424643c365c5a1",
+        "package": {
+          "directory": "$WORK/packages/mui-current",
+          "seconds": 0.13,
+          "returncode": 0,
+          "libraries": [],
+          "launch": {
+            "runner": "$WORK/packages/mui-current/ziran-ui",
+            "config": "$WORK/packages/mui-current/launch.json"
+          }
+        },
+        "launch": {
+          "runner": "$WORK/packages/mui-current/ziran-ui",
+          "config": "$WORK/packages/mui-current/launch.json"
+        }
+      },
+      "web": {
+        "directory": "$WORK/web/mui",
+        "entry": "mui.html",
+        "seconds": 0.407,
+        "returncode": 0,
+        "files": {
+          "mui-native-module.mjs": {
+            "bytes": 35978,
+            "gzip_bytes": 13666
+          },
+          "mui-web.zx": {
+            "bytes": 140560,
+            "gzip_bytes": 49389
+          },
+          "mui.html": {
+            "bytes": 543,
+            "gzip_bytes": 328
+          },
+          "mui.js": {
+            "bytes": 42427,
+            "gzip_bytes": 16490
+          },
+          "mui.wasm": {
+            "bytes": 1556652,
+            "gzip_bytes": 632765
+          }
+        },
+        "total_bytes": 1776160
+      }
+    },
+    "diary": {
+      "current": {
+        "variant": "current",
+        "image": "$WORK/images/diary-current.zx",
+        "seconds": 0.518,
+        "returncode": 0,
+        "bytes": 5674376,
+        "sha256": "5cf637e401ab1431ddc7fbb153a1b5918f7e77b4952ea222f06be5e7b0dc1b77",
+        "package": {
+          "directory": "$WORK/packages/diary-current",
+          "seconds": 1.026,
+          "returncode": 0,
+          "libraries": [
+            "argon2id",
+            "clipboard",
+            "crypto",
+            "device-secret",
+            "entity",
+            "files",
+            "graphics",
+            "host",
+            "http",
+            "json",
+            "mesh",
+            "mldsa44",
+            "react",
+            "scroll",
+            "storage",
+            "theme",
+            "websocket"
+          ],
+          "launch": {
+            "runner": "$WORK/packages/diary-current/ziran-ui",
+            "config": "$WORK/packages/diary-current/launch.json"
+          }
+        },
+        "launch": {
+          "runner": "$WORK/packages/diary-current/ziran-ui",
+          "config": "$WORK/packages/diary-current/launch.json"
+        }
+      },
+      "web": {
+        "directory": "$WORK/web/diary",
+        "entry": "diary.html",
+        "seconds": 1.326,
+        "returncode": 0,
+        "files": {
+          "diary-native-derive-worker.js": {
+            "bytes": 1332,
+            "gzip_bytes": 535
+          },
+          "diary-native-module.mjs": {
+            "bytes": 95333,
+            "gzip_bytes": 32957
+          },
+          "diary-web.zx": {
+            "bytes": 5674376,
+            "gzip_bytes": 2555785
+          },
+          "diary.html": {
+            "bytes": 551,
+            "gzip_bytes": 331
+          },
+          "diary.js": {
+            "bytes": 362196,
+            "gzip_bytes": 145229
+          },
+          "diary.wasm": {
+            "bytes": 7290024,
+            "gzip_bytes": 2307239
+          }
+        },
+        "total_bytes": 13423812
+      }
+    },
+    "practice": {
+      "current": {
+        "variant": "current",
+        "image": "$WORK/images/practice-current.zx",
+        "seconds": 0.758,
+        "returncode": 0,
+        "bytes": 13544756,
+        "sha256": "1600ad25dce0f41a43ab7baa5fd125bcf6d88b9ddabd518efa1206cbe3585a9c",
+        "package": {
+          "directory": "$WORK/packages/practice-current",
+          "seconds": 1.101,
+          "returncode": 0,
+          "libraries": [
+            "argon2id",
+            "assets",
+            "audio",
+            "clipboard",
+            "crypto",
+            "device-secret",
+            "entity",
+            "files",
+            "gltf",
+            "grants",
+            "host",
+            "http",
+            "json",
+            "mesh",
+            "mldsa44",
+            "practice",
+            "react",
+            "scroll",
+            "storage",
+            "theme",
+            "three",
+            "websocket",
+            "zip"
+          ],
+          "launch": {
+            "runner": "$WORK/packages/practice-current/ziran-ui",
+            "config": "$WORK/packages/practice-current/launch.json"
+          }
+        },
+        "launch": {
+          "runner": "$WORK/packages/practice-current/ziran-ui",
+          "config": "$WORK/packages/practice-current/launch.json"
+        }
+      },
+      "web": {
+        "directory": "$WORK/web/practice",
+        "entry": "practice.html",
+        "seconds": 1.534,
+        "returncode": 0,
+        "files": {
+          "practice-native-derive-worker.js": {
+            "bytes": 1335,
+            "gzip_bytes": 537
+          },
+          "practice-native-module.mjs": {
+            "bytes": 98016,
+            "gzip_bytes": 33852
+          },
+          "practice-web.zx": {
+            "bytes": 13544756,
+            "gzip_bytes": 8931722
+          },
+          "practice.html": {
+            "bytes": 563,
+            "gzip_bytes": 332
+          },
+          "practice.js": {
+            "bytes": 381564,
+            "gzip_bytes": 152410
+          },
+          "practice.wasm": {
+            "bytes": 8005820,
+            "gzip_bytes": 2569138
+          }
+        },
+        "total_bytes": 22032054
+      }
+    },
+    "breeze": {
+      "current": {
+        "variant": "current",
+        "image": "$WORK/images/breeze-current.zx",
+        "seconds": 1.578,
+        "returncode": 0,
+        "bytes": 22355512,
+        "sha256": "50ea6da70af935f2c8ce047d46ea2125148ed19a65030c81decd6bce8f46e20e",
+        "package": {
+          "directory": "$WORK/packages/breeze-current",
+          "seconds": 1.913,
+          "returncode": 0,
+          "libraries": [
+            "alarms",
+            "argon2id",
+            "assets",
+            "audio",
+            "breeze-device",
+            "breeze-legacy",
+            "clipboard",
+            "crypto",
+            "desktop",
+            "device-secret",
+            "embedded-app",
+            "entity",
+            "files",
+            "gltf",
+            "grants",
+            "graphics",
+            "host",
+            "http",
+            "json",
+            "mesh",
+            "mldsa44",
+            "practice",
+            "process",
+            "react",
+            "scroll",
+            "server",
+            "sqlite",
+            "storage",
+            "theme",
+            "three",
+            "time",
+            "tray",
+            "websocket",
+            "x25519",
+            "zip"
+          ],
+          "launch": {
+            "runner": "$WORK/packages/breeze-current/ziran-ui",
+            "config": "$WORK/packages/breeze-current/launch.json"
+          }
+        },
+        "launch": {
+          "runner": "$WORK/packages/breeze-current/ziran-ui",
+          "config": "$WORK/packages/breeze-current/launch.json"
+        }
+      },
+      "web": {
+        "directory": "$WORK/web/breeze",
+        "entry": "breeze.html",
+        "seconds": 2.722,
+        "returncode": 0,
+        "files": {
+          "breeze-native-derive-worker.js": {
+            "bytes": 1333,
+            "gzip_bytes": 537
+          },
+          "breeze-native-module.mjs": {
+            "bytes": 102559,
+            "gzip_bytes": 35001
+          },
+          "breeze-web.zx": {
+            "bytes": 22355512,
+            "gzip_bytes": 12971335
+          },
+          "breeze.html": {
+            "bytes": 555,
+            "gzip_bytes": 332
+          },
+          "breeze.js": {
+            "bytes": 385444,
+            "gzip_bytes": 153718
+          },
+          "breeze.wasm": {
+            "bytes": 10319086,
+            "gzip_bytes": 3361935
+          }
+        },
+        "total_bytes": 33164489
+      }
+    }
+  },
+  "apps": {
+    "counter": {
+      "native": {
+        "current": {
+          "sessions": 8,
+          "cold_start_ms": {
+            "samples": [
+              23.778,
+              20.819,
+              19.856,
+              19.389,
+              20.984,
+              19.701,
+              22.304,
+              20.018
+            ],
+            "median": 20.419
+          },
+          "click_latency_ms": 3.348,
+          "typing_latency_ms": null,
+          "scroll_latency_ms": null,
+          "frames": {
+            "count": 56,
+            "p50_ms": 303.444,
+            "p90_ms": 304.6,
+            "p99_ms": 306.09
+          },
+          "cpu_ms_per_frame": 1.0714,
+          "peak_rss_kib": 145500.0,
+          "peak_rss_max_kib": 147496,
+          "image_bytes": 2528,
+          "image_sha256": "2de8b8843f776dc7801d34f84402b380ea69fe0688995c68a495ea5a7185db77"
+        }
+      },
+      "failures": [],
+      "web": {
+        "app": "counter",
+        "visits": 10,
+        "cold_start_fcp_ms": {
+          "samples": [
+            148,
+            108,
+            100,
+            176,
+            140,
+            312,
+            1084,
+            244,
+            184,
+            152
+          ],
+          "median": 164
+        },
+        "cold_start_first_frame_ms": {
+          "median": 59.400000005960464
+        },
+        "frames": {
+          "count": 1458,
+          "p50_ms": 16.69999998807907,
+          "p90_ms": 16.80000001192093,
+          "p99_ms": 17.19999998807907
+        },
+        "click_latency_ms": 7.350000023841858,
+        "typing_latency_ms": null,
+        "scroll_latency_ms": null,
+        "cpu_jiffies_per_visit": {
+          "samples": [
+            22,
+            20,
+            21,
+            26,
+            25,
+            26,
+            27,
+            29,
+            24,
+            24
+          ],
+          "median": 24.5
+        },
+        "cpu_ms_per_frame": 1.6666666666666667,
+        "peak_rss_kib": 232612,
+        "failed_visits": 0,
+        "errors": [],
+        "image_bytes": 1500314
+      }
+    },
+    "account-forms": {
+      "native": {
+        "current": {
+          "sessions": 8,
+          "cold_start_ms": {
+            "samples": [
+              79.007,
+              69.002,
+              67.886,
+              72.395,
+              66.996,
+              85.395,
+              75.575,
+              67.686
+            ],
+            "median": 70.698
+          },
+          "click_latency_ms": 6.715,
+          "typing_latency_ms": 24.45,
+          "scroll_latency_ms": null,
+          "frames": {
+            "count": 96,
+            "p50_ms": 103.704,
+            "p90_ms": 309.785,
+            "p99_ms": 516.07
+          },
+          "cpu_ms_per_frame": 2.0192,
+          "peak_rss_kib": 179980.0,
+          "peak_rss_max_kib": 186280,
+          "typing_frames": {
+            "frames": 96,
+            "p50_ms": 103.704,
+            "p90_ms": 309.785,
+            "p99_ms": 516.07
+          },
+          "image_bytes": 129892,
+          "image_sha256": "85425d4c6ab6d3287c43031a446ca515b19a60bc19d887cc8b9735f4ccb7d6af"
+        }
+      },
+      "failures": [],
+      "web": {
+        "app": "account-forms",
+        "visits": 10,
+        "cold_start_fcp_ms": {
+          "samples": [
+            216,
+            232,
+            232,
+            272,
+            284,
+            256,
+            304,
+            1420,
+            460,
+            372
+          ],
+          "median": 278
+        },
+        "cold_start_first_frame_ms": {
+          "median": 22.750000029802322
+        },
+        "frames": {
+          "count": 1881,
+          "p50_ms": 16.69999998807907,
+          "p90_ms": 16.80000001192093,
+          "p99_ms": 18.099999964237213
+        },
+        "click_latency_ms": 15.650000005960464,
+        "typing_latency_ms": 8.000000029802322,
+        "scroll_latency_ms": null,
+        "cpu_jiffies_per_visit": {
+          "samples": [
+            76,
+            80,
+            78,
+            78,
+            83,
+            77,
+            77,
+            72,
+            85,
+            86
+          ],
+          "median": 78
+        },
+        "cpu_ms_per_frame": 4.126984126984127,
+        "peak_rss_kib": 239468,
+        "failed_visits": 0,
+        "errors": [],
+        "image_bytes": 1905132
+      }
+    },
+    "mui": {
+      "native": {
+        "current": {
+          "sessions": 8,
+          "cold_start_ms": {
+            "samples": [
+              76.97,
+              69.351,
+              71.976,
+              77.924,
+              72.43,
+              48.716,
+              82.67,
+              220.672
+            ],
+            "median": 74.7
+          },
+          "click_latency_ms": 12.407,
+          "typing_latency_ms": null,
+          "scroll_latency_ms": 33.957,
+          "frames": {
+            "count": 278,
+            "p50_ms": 144.787,
+            "p90_ms": 289.699,
+            "p99_ms": 290.419
+          },
+          "cpu_ms_per_frame": 10.979,
+          "peak_rss_kib": 169900.0,
+          "peak_rss_max_kib": 173252,
+          "scroll_frames": {
+            "frames": 278,
+            "p50_ms": 144.787,
+            "p90_ms": 289.699,
+            "p99_ms": 290.419
+          },
+          "image_bytes": 140560,
+          "image_sha256": "1733fb5fd7203c2e16921b8ac2c5a77e52a17533dc59b59286424643c365c5a1"
+        }
+      },
+      "failures": [],
+      "web": {
+        "app": "mui",
+        "visits": 10,
+        "cold_start_fcp_ms": {
+          "samples": [
+            492,
+            564,
+            408,
+            440,
+            280,
+            312,
+            280,
+            280,
+            264,
+            248
+          ],
+          "median": 296
+        },
+        "cold_start_first_frame_ms": {
+          "median": 39.80000001192093
+        },
+        "frames": {
+          "count": 1710,
+          "p50_ms": 16.69999998807907,
+          "p90_ms": 16.899999976158142,
+          "p99_ms": 22.399999976158142
+        },
+        "click_latency_ms": 13.649999976158142,
+        "typing_latency_ms": 9.399999976158142,
+        "scroll_latency_ms": 2.8499999940395355,
+        "cpu_jiffies_per_visit": {
+          "samples": [
+            210,
+            171,
+            163,
+            160,
+            153,
+            160,
+            165,
+            147,
+            145,
+            154
+          ],
+          "median": 160
+        },
+        "cpu_ms_per_frame": 9.30232558139535,
+        "peak_rss_kib": 236760,
+        "failed_visits": 0,
+        "errors": [],
+        "image_bytes": 1776160
+      }
+    },
+    "diary": {
+      "native": {
+        "current": {
+          "sessions": 8,
+          "cold_start_ms": {
+            "samples": [
+              284.496,
+              201.861,
+              240.257,
+              196.766,
+              220.76,
+              242.013,
+              274.937,
+              1068.567
+            ],
+            "median": 241.135
+          },
+          "click_latency_ms": null,
+          "typing_latency_ms": 20.62,
+          "scroll_latency_ms": 28.265,
+          "frames": {
+            "count": 144,
+            "p50_ms": 111.89,
+            "p90_ms": 112.554,
+            "p99_ms": 149.855
+          },
+          "cpu_ms_per_frame": 4.25,
+          "peak_rss_kib": 286412.0,
+          "peak_rss_max_kib": 292624,
+          "scroll_frames": {
+            "frames": 40,
+            "p50_ms": 112.146,
+            "p90_ms": 149.29,
+            "p99_ms": 149.872
+          },
+          "typing_frames": {
+            "frames": 104,
+            "p50_ms": 111.674,
+            "p90_ms": 112.322,
+            "p99_ms": 112.663
+          },
+          "image_bytes": 5674376,
+          "image_sha256": "5cf637e401ab1431ddc7fbb153a1b5918f7e77b4952ea222f06be5e7b0dc1b77"
+        }
+      },
+      "failures": [],
+      "web": {
+        "app": "diary",
+        "visits": 10,
+        "cold_start_fcp_ms": {
+          "samples": [
+            512,
+            852,
+            696,
+            636,
+            596,
+            620,
+            572,
+            13804,
+            1128,
+            1412
+          ],
+          "median": 666
+        },
+        "cold_start_first_frame_ms": {
+          "median": 34.650000005960464
+        },
+        "frames": {
+          "count": 2848,
+          "p50_ms": 16.69999998807907,
+          "p90_ms": 16.900000035762787,
+          "p99_ms": 19.100000023841858
+        },
+        "click_latency_ms": 12.400000005960464,
+        "typing_latency_ms": 8,
+        "scroll_latency_ms": 1.9500000178813934,
+        "cpu_jiffies_per_visit": {
+          "samples": [
+            99,
+            114,
+            93,
+            91,
+            88,
+            85,
+            87,
+            55,
+            86,
+            89
+          ],
+          "median": 88.5
+        },
+        "cpu_ms_per_frame": 3.0998248686514884,
+        "peak_rss_kib": 350208,
+        "failed_visits": 0,
+        "errors": [],
+        "image_bytes": 13423812
+      }
+    },
+    "practice": {
+      "native": {
+        "current": {
+          "sessions": 8,
+          "cold_start_ms": {
+            "samples": [
+              5126.094,
+              218.176,
+              260.905,
+              226.941,
+              205.163,
+              218.424,
+              200.069,
+              209.446
+            ],
+            "median": 218.3
+          },
+          "click_latency_ms": null,
+          "typing_latency_ms": null,
+          "scroll_latency_ms": 17.76,
+          "frames": {
+            "count": 1224,
+            "p50_ms": 34.488,
+            "p90_ms": 34.715,
+            "p99_ms": 68.947
+          },
+          "cpu_ms_per_frame": 5.1129,
+          "peak_rss_kib": 254776.0,
+          "peak_rss_max_kib": 257312,
+          "scroll_frames": {
+            "frames": 324,
+            "p50_ms": 34.466,
+            "p90_ms": 34.686,
+            "p99_ms": 68.688
+          },
+          "animation_frames": {
+            "frames": 900,
+            "p50_ms": 34.492,
+            "p90_ms": 34.721,
+            "p99_ms": 68.973
+          },
+          "image_bytes": 13544756,
+          "image_sha256": "1600ad25dce0f41a43ab7baa5fd125bcf6d88b9ddabd518efa1206cbe3585a9c"
+        }
+      },
+      "failures": [],
+      "web": {
+        "app": "practice",
+        "visits": 10,
+        "cold_start_fcp_ms": {
+          "samples": [
+            960,
+            1120,
+            2444,
+            1044,
+            992,
+            1364,
+            1004,
+            852,
+            824,
+            900
+          ],
+          "median": 998
+        },
+        "cold_start_first_frame_ms": {
+          "median": 22.599999994039536
+        },
+        "frames": {
+          "count": 6287,
+          "p50_ms": 16.69999998807907,
+          "p90_ms": 16.899999976158142,
+          "p99_ms": 17.600000023841858
+        },
+        "click_latency_ms": 5.0999999940395355,
+        "typing_latency_ms": null,
+        "scroll_latency_ms": 0.699999988079071,
+        "cpu_jiffies_per_visit": {
+          "samples": [
+            1824,
+            1859,
+            1861,
+            1832,
+            1887,
+            1964,
+            1826,
+            1808,
+            1848,
+            1922
+          ],
+          "median": 1853.5
+        },
+        "cpu_ms_per_frame": 29.42063492063492,
+        "peak_rss_kib": 409268,
+        "failed_visits": 0,
+        "errors": [],
+        "image_bytes": 22032054
+      }
+    },
+    "breeze": {
+      "native": {
+        "current": {
+          "sessions": 8,
+          "cold_start_ms": {
+            "samples": [
+              378.089,
+              387.596,
+              472.998,
+              347.829,
+              257.978,
+              265.156,
+              272.959,
+              237.124
+            ],
+            "median": 310.394
+          },
+          "click_latency_ms": null,
+          "typing_latency_ms": null,
+          "scroll_latency_ms": 4.06,
+          "frames": {
+            "count": 320,
+            "p50_ms": 56.288,
+            "p90_ms": 56.498,
+            "p99_ms": 56.549
+          },
+          "cpu_ms_per_frame": 19.6429,
+          "peak_rss_kib": 300818.0,
+          "peak_rss_max_kib": 302184,
+          "scroll_frames": {
+            "frames": 48,
+            "p50_ms": 56.29,
+            "p90_ms": 56.482,
+            "p99_ms": 56.702
+          },
+          "start-idle_frames": {
+            "frames": 272,
+            "p50_ms": 56.288,
+            "p90_ms": 56.499,
+            "p99_ms": 56.542
+          },
+          "image_bytes": 22355512,
+          "image_sha256": "50ea6da70af935f2c8ce047d46ea2125148ed19a65030c81decd6bce8f46e20e"
+        }
+      },
+      "failures": [],
+      "web": {
+        "app": "breeze",
+        "visits": 10,
+        "cold_start_fcp_ms": {
+          "samples": [
+            1572,
+            1284,
+            1260,
+            1240,
+            1236,
+            1408,
+            1208,
+            1448,
+            1116,
+            1144
+          ],
+          "median": 1250
+        },
+        "cold_start_first_frame_ms": {
+          "median": 18.400000005960464
+        },
+        "frames": {
+          "count": 1914,
+          "p50_ms": 16.69999998807907,
+          "p90_ms": 17.5,
+          "p99_ms": 22.399999976158142
+        },
+        "click_latency_ms": null,
+        "typing_latency_ms": null,
+        "scroll_latency_ms": 5.0999999940395355,
+        "cpu_jiffies_per_visit": {
+          "samples": [
+            870,
+            785,
+            886,
+            858,
+            958,
+            899,
+            813,
+            812,
+            825,
+            834
+          ],
+          "median": 846
+        },
+        "cpu_ms_per_frame": 44.0625,
+        "peak_rss_kib": 427628,
+        "failed_visits": 0,
+        "errors": [],
+        "image_bytes": 33164489
+      }
+    }
+  },
+  "failures": [],
+  "launch_sha256": {
+    "counter": {
+      "current": {
+        "counter-current.zx": "2de8b8843f776dc7801d34f84402b380ea69fe0688995c68a495ea5a7185db77",
+        "launch.json": "eacdff6119361d95240de09fd4cb0f3f9c1c723b02db541603d559e3beae94c0",
+        "program.so": "3ccb67e3952ed5b5eca39eaa9573f640dfd7e8a994e6481941af10310d96a36a",
+        "ziran-app-id": "4227a50325ee8fd3e009449eafe782c13b6c8da58c282782169c8f6c463a7205",
+        "ziran-ui": "ec437ea9e03a8c5a4272de0ea8891ef0ec34ece1f3962c72ae3142f072d91339"
+      },
+      "web": {
+        "counter-native-module.mjs": "572352cd2135138719bd23e9620f05b0811f36eaab0bfa3934bb802d2c000973",
+        "counter-web.zx": "2de8b8843f776dc7801d34f84402b380ea69fe0688995c68a495ea5a7185db77",
+        "counter.html": "7cef17eb3482bd2ccca688505d2a3b14e1a2de82b612c4d6a48fe44b67c297e1",
+        "counter.js": "443a7595a53de99d12b94b5c32f0342a27031e936c25f26bf03d71237558cd5d",
+        "counter.wasm": "f1e5fce5d513ed8f91472ab0c3a013f885dbdac73ad1ae00eede3593b4fcec6d"
+      }
+    },
+    "account-forms": {
+      "current": {
+        "account-forms-current.zx": "85425d4c6ab6d3287c43031a446ca515b19a60bc19d887cc8b9735f4ccb7d6af",
+        "launch.json": "903b16ec313d5382c99018b0749ebcff748bfd2a05455000d761855e2fe8b546",
+        "program.so": "f0e5c6e69a1b452ab7ac7bbce50e81500a9136cd9e61132ad5d912be183d5309",
+        "ziran-app-id": "a0b2db5e936d8494ec05a0508319c5f878f22acfe582e8c48c146b259f01d7f7",
+        "ziran-ui": "ec437ea9e03a8c5a4272de0ea8891ef0ec34ece1f3962c72ae3142f072d91339"
+      },
+      "web": {
+        "account-forms-native-module.mjs": "151921291b956c41b1051e775248cc8623b9acfc8ad58f43dbb80a641a6c2065",
+        "account-forms-web.zx": "85425d4c6ab6d3287c43031a446ca515b19a60bc19d887cc8b9735f4ccb7d6af",
+        "account-forms.html": "0f512e0bcdb72595603370083943a426165e071ab2add0f4f065dd3f5a8eb204",
+        "account-forms.js": "6607700211edfc6efda834ab8a47b0296f36b660317e5e4ba47efa056c234439",
+        "account-forms.wasm": "ba11a2d708d80186d4ca8ff766b4941163b918e774d1a943442334c67c0f198b"
+      }
+    },
+    "mui": {
+      "current": {
+        "launch.json": "13e766b26497acf5c613720291e234c00a2f0f22a7618861d122c27c78507efb",
+        "mui-current.zx": "1733fb5fd7203c2e16921b8ac2c5a77e52a17533dc59b59286424643c365c5a1",
+        "program.so": "8734fa456d86a656a2a685ac7e99b0daefb14d53e8a84ed44c3cf984ce0c3146",
+        "ziran-app-id": "d639b3dc647720383122cd2b729ad8d2f9cf311769901456cd1a2e26065dc21d",
+        "ziran-ui": "ec437ea9e03a8c5a4272de0ea8891ef0ec34ece1f3962c72ae3142f072d91339"
+      },
+      "web": {
+        "mui-native-module.mjs": "6223e4f1c6a2f35aa424b87ad482d180bea26d94c53ac39948b8737b3b7df7b9",
+        "mui-web.zx": "1733fb5fd7203c2e16921b8ac2c5a77e52a17533dc59b59286424643c365c5a1",
+        "mui.html": "c095bc4bc4bfedf5c19c0b40ce136dee3405c0bc83bedc6cc6f4ed2220c1610e",
+        "mui.js": "4d39c1a300dd1303af8c371a1c101ba45036ffe5da58035f12ef74e669a6e0f9",
+        "mui.wasm": "582f62362a41b1e67aa67c0d5bc4bfe0ef5562fb595d763d212e7a61bd29ec6f"
+      }
+    },
+    "diary": {
+      "current": {
+        "diary-current.zx": "5cf637e401ab1431ddc7fbb153a1b5918f7e77b4952ea222f06be5e7b0dc1b77",
+        "launch.json": "1cebcb99604b55c2a995147cbbceb3fb2c73bf7aebdb87c31e217bcf2d8b82c5",
+        "program.so": "1a702c319f9d18706da7916cfef8e0f6568427c5e39618a91723b44ea4b5dfbc",
+        "providers/0ebe119a38e9effcefcdd53ee338e00d4dfee375a8e26094cae8aadfe16402c8.so": "4ad191535a2c87e55d5a2671f3db0ff836c634176e8c1326b12179c608803185",
+        "providers/0faeef0edb3ef5a92081b224e129143123e7c9c7457160bb2ab933df61088b94.so": "2610c412ceb6713cb38316c0addcb2253311109526d88c0da3c988551f3c5974",
+        "providers/1767c5b5a8cebd7c3d7b210bb7827266e64ef0ad23dcc6b28fc9d8133d60a281.so": "7ea67922db1cfb0cfb7841c3f5e7ab2b0e29bb815ca521f1d1a1be0898bc6fb9",
+        "providers/21e938f56208bfcc3fba5d88727e4479b9bf40ce650c6439b4c93aa557b6953a.so": "849484c85ed61ae45edc404d984435839b137340cc3a96384c8b178fc9c2409e",
+        "providers/2d71546aed01c2d5d36b10749353a0fc1c035afae2fd3f61db94b6dc89a82e39.so": "242857c00c7669147285611db014f95e66dd3876872f1975dd010b335ef65c0d",
+        "providers/457fdf145a4c3113202c83c5ff9e1ccd15415bed65119d3f5ba199b1cf7936c3.so": "cc352069e182a76aa251aa4f5f8d8862ea2cba85f59949a26947e8eb0bffe574",
+        "providers/54600f241cb94186af03304e6e93cff37b8e7645d4f827fa5493f0f3e5ef3ff3.so": "7938bc0f0b3beb3d7cac63cb0d54db30c23467617607996728cdd375ad7c3617",
+        "providers/5e2a86cf6a401466c5e67c1cc19ed2e853ab3242733ac0b726d07d96ac9f0a36.so": "e205674060b3f5cb2fcc2d3b18d99e1cb3019de3215f492e784d090c65bd0e8d",
+        "providers/71a9a26a236b0eec60d3ddb1904c587adad8ca90160226635e731455ec980e44.so": "0fe04ce3365b74f7fb9d140512e9b2edf84e9daf7feab68b14ab37cbcf8b3fd5",
+        "providers/7619da4708528348cd19e4b165151f1a40ce14823a0f5a2a353b7d1248ee0298.so": "b752101a2dfae1ce1854ffcc452699f7bc6b735f14291725ebbcc601967bc1f5",
+        "providers/821f774171a4eb5f5f7b2a0ac44aeeebd887d280167bd91c9a302c4ad9340ce4.so": "e3c5578d090dbda59dcb29f1c55492cdf91ccc3d498c1ef926c183846f63891a",
+        "providers/82f7ecf0cd7a0bd22cdb035b4bf262c4ba9d94ebba68a05dd3ff4c9b093791f4.so": "b9dabbe51fe85aa5bada219f9e1d92fa58dd503adee4e2e2d412206effa88a3a",
+        "providers/8749f4254ff0aaa5000bca9e5e4f11afb235b9fe3fa1fd86590d0b663d30f5b6.so": "ccc972a4f6c6750e3c80fba4f97250f90f84db0aa0b34bd0c16a5d32109d3fcf",
+        "providers/8a59b1ed1688200bb9cdd9b43308fdfb8a0ecc4e0a9286ffe1f6058ffad04229.so": "30021e3c88239450c5ce32579ed00a8e613c2987e61bebaec919f88febf1f1ec",
+        "providers/aebf471916d79ad4e0f94bf9460bd6263913c3626b1a3c5c09404d9c61045c3a.so": "0a3b7e59c364b04acb451be1ebc0920eb62ccf52007ea27df0661caad795aa3d",
+        "providers/b92a46b5a34a753cd86f76d04366436e08e254d5eafcbe79347de5e58f736236.so": "eb8ba91e9a09aa9bfd0184204be2d35a25c33efaa1fbd952a895f7f2d8c27c74",
+        "providers/c3e914288c98db0142c37bb799ab8230a99eceff9e39486c64819c531a0a43ae.so": "8fbb6abca99734a402bb9d811287ab32ef7a22e6347496c9638bf566156f7ad8",
+        "providers/e135309b6fcd0de12c6755193f74a8fa6d8cb9ba44d20bb90e462090487a3442.so": "e2c0c1b0a505ae4cb4598e4e07d953bd876b0b241c0b4d2a83818c97044a1e1c",
+        "providers/e61eea6422ad8efd000ed6ef6f8a0da4ea0f35e211ffb984463314a543b6fdca.so": "8a0f6e3b2f7fb0ab02a892881388eaf7d9cb60c00c0d0b29a91740254996bcc7",
+        "ziran-app-id": "1d7fe146fad64b8833cde522064c95d9306dcd9b624a8d290a51543f11db36bb",
+        "ziran-icon.png": "deb8968a2e66b7dd113e992fc4e517355f349535c834741a8bc61226276876a6",
+        "ziran-ui": "ec437ea9e03a8c5a4272de0ea8891ef0ec34ece1f3962c72ae3142f072d91339",
+        "zx-html.so": "e4aa65ecb55dc4fef3b4018774f8c708f6899f5d667407ce35b437142528a512"
+      },
+      "web": {
+        "diary-native-derive-worker.js": "63f1f8e8ebf4bf3c6bfae9e6825c5788f409bfd0b47a86b4575df87632d3004d",
+        "diary-native-module.mjs": "0d7bed28fc5b1c46a70648c5ff3211212fe9707f982083a970dbfe52f91f1d9b",
+        "diary-web.zx": "5cf637e401ab1431ddc7fbb153a1b5918f7e77b4952ea222f06be5e7b0dc1b77",
+        "diary.html": "eea0794da304db0d924c18017d7e377dcc71c7a26bc606ecf11917a41f2986aa",
+        "diary.js": "e4f29ba320422064441c3171a9cd046919bc1bfa495e9699dd13a9ddbde06d24",
+        "diary.wasm": "9394ae30e098b862436b1e6388fc0a9a8c44287508f89a260f3425ebe165ef6e"
+      }
+    },
+    "practice": {
+      "current": {
+        "launch.json": "26a957ff1e616b46484ab6d93e14958f8e1c65c0206bda63584e443c8f12fa7a",
+        "practice-current.zx": "1600ad25dce0f41a43ab7baa5fd125bcf6d88b9ddabd518efa1206cbe3585a9c",
+        "program.so": "ac655a2bbcfad49c343f6802906c03e9c97e276c656c2bac412f65dcd6d911b0",
+        "providers/015972984ccf4feb9c27a3f9827347466b6e02df92254fbb39bdd67e40437701.so": "21b5809c94afe4534576d06e8af285b554e137fb012f28a2dc1184d32def2828",
+        "providers/02fea5600d6ddf6b5f3197687d9e6ed9c8db7f903c1c7e9ba3e4a6f61f215af8.so": "507d765ce2679180acf1364929abb6b3ff6ed40599c1f5b9ad34e67f1787d754",
+        "providers/183060e82eb84446365591aafce6aa74395d7a8e2e036379e9127383e74a9eb8.so": "cbfe390ca29a6e15050363dfb6a19f62021fc57e2294078a3aa2c946fd78bf6a",
+        "providers/21f053ac6fe41bd11b3d298fcc5f064dc7135b37631cbedd11c61bb748f6dde8.so": "e05a6b5d2c7d2beb8a251b0163d1de0f9afacd878680f2d537ebd16f997b2525",
+        "providers/277d099b2cbd670bad42ec2705e9ca9275d10f9960cd72559439677724b7f557.so": "28db6832a0013536d9b978cf947a2c2478e835c3a04b11c21aba0596032a8977",
+        "providers/2c8a2a2f6c6b453e1f8e405fae5c1b49b1c4c4d855a53c074ea64df2136836e6.so": "8c245bd23b084e622445c2ea1949d5d25ec1648c0038c5cedbbd8346fee2f6f3",
+        "providers/32478965d759594dcb30e9de67ca7207a9b1a774543422fb0c935cb338bf381d.so": "b582f399a454efef170b5f92575e46ca48ba91e79c31b54102a07a6614b7a59d",
+        "providers/32b6309a683676aa1708c58ce2ddad8a3b54e626f64ceb6d28f21fb1eb0b2753.so": "010168f3c2664f3a1b081df70704e165c2e72be63c1a23ef1270536f5b4699d0",
+        "providers/359d34ac90f4db051705242cdb56873246e0cab633dcd5b6477449e9c9232ec2.so": "fb0f89a97a3017178c7d528d5f7213a2be0d8cd37a0ce774bb38f1426dea13ec",
+        "providers/4224db73bc304bc6618efa61aee99ceca1062b2a9f0277c7b9657cecb4c75b65.so": "c0d743d58e37570634a9214251967ba4c33b7c8b24911571617e8ee12da34304",
+        "providers/45dd7197812b36ddf5e2d0bddc9816543592572660787705c168cde7df5a3630.so": "69dd877334997cb2a640fb89655df56444ba1e94358750cb348952c6cde60de7",
+        "providers/787764b5173bfcaf5fad579f5abe206752118c25c53da6ebe45bceedccbf2b4e.so": "90d7b8c6f58c7226740d3624eb88b3b9daf9bfe0f39ce8aff9090b739f863c2c",
+        "providers/8b762b7c7926b23d38f89f988dd92562242a01ee9badee8f0ba023b6517eb5cf.so": "378b7e9ac6b4fb443fe6ffea1a5e5f1c1ce26a1625dca90a29a3a730cac47846",
+        "providers/8ef4ab7a473dd62a68600ab769d163ab94685365afb86d3cd4fac084956bc2d4.so": "9589fc4944545fd2cfd12ab9c092613d63df37072520e88b3bdd029c3bde5d95",
+        "providers/97e9042390b6bf2c23b0af1ee6de9735857c0cca1c43a22ab88391245d3b6c10.so": "662f869ae054eecdc494c090854836f4296dad044a8737b5025cd0ce6848a4ec",
+        "providers/a6a9e9e8181a8b0aee8d48ac5e8e20ab0f64a6ff65f05ba0e90d3564ceba4792.so": "d50506e41cc88872580504eda013ffe9d77e0e2d483237885d035980aab635b7",
+        "providers/b8e58b07d5fdb313de6a1d0110434a6362f2318e5ba913f25c75bc540f9ebf5f.so": "de3c3fe6b3babc7f9f7e559ab51f2ddbed7e5e35e55ed2abd97af0477da5b08c",
+        "providers/bb67dc248840365a815d7945162cefbe456b17d2eabc3aa5cb567d754b25c80c.so": "24163ca6b3fcd8688ea817bc0f9fbdec5cc817abb80463bf59ae9d28d6edc919",
+        "providers/c16b1907d9f43bd81d92ab658534e89d34872073721146ee554bce8e8eab6c52.so": "3805551b37b6a4904e9c599d90b452ead5cc2a1f9a356b6531f08b855ffc751c",
+        "providers/dc7902a5b0441fa46a5c9f4385a2b3e481d897aababf5f237334cf0bc24ae7a1.so": "8483317d33a144cdc19d7ba261bc6eb73888aac1ad1ba29ef4080e7c37dd1510",
+        "providers/e2070944080a6cbe8f076188d746404d5a8dff2ec4e2c9a00f8bf238d75c9284.so": "a02e288e23f6e50584a1fe8e51a57e383b2f9802a46093127841694f73a48b13",
+        "providers/e27324dbbb3d90e73378f7a5e61c43a40e9eeaead52ea75dbaecda1edae886d8.so": "545434734a03c608b2390fd0f002d3255576123f91003ba773261dc5469bae9e",
+        "providers/e421dc9d783e74853ee8b0fb8e7a09c8b0d35ef61fa35aaef034301f23cb2765.so": "8e2432adf7da7bab64b4ed8f459ec661a4eb06d19fa51e9a1c2c74786c2dfcb2",
+        "providers/f2a6ab392c51cc9a4f90c4599c47c90c1408b68f7c83a978230f0740b221bb42.so": "6a4b83aa62d00a0e16623065256a0ec6d27605d4d800dc9c38816322d1965954",
+        "providers/f9a22f6eae8d046f94ecf48b1dbd66c4e344ea3625d1de2beb110a26cc8e61ce.so": "d252e0899130e5a7a7172a9a7e4775ec5ef5ad48c68bd72f0f909c7bdf571822",
+        "providers/fefdfbf79d2a922236e566504597c0b879b5736a3d21678c54dd802ab22bc106.so": "751daa667f220818bdd9fd8cb1da05c8533ef70e775616ba7d6282a99297588c",
+        "ziran-app-id": "ada750e3f8464e9e1fd6a882b1a3b46cad39a1876c3fb7b85abe47a887c977fb",
+        "ziran-icon.png": "95f3ee57f4e4ea775e2a8f3bcae1205e625448b116fb7f128472fa6f09b87b16",
+        "ziran-ui": "ec437ea9e03a8c5a4272de0ea8891ef0ec34ece1f3962c72ae3142f072d91339",
+        "zx-html.so": "e4aa65ecb55dc4fef3b4018774f8c708f6899f5d667407ce35b437142528a512"
+      },
+      "web": {
+        "practice-native-derive-worker.js": "2d2f4c3288560c5868ed003e79796debb33853076714cccb24af54858d606ff9",
+        "practice-native-module.mjs": "cb4979b310c39cc215ceda9e6f6069fc603b359c18f91ea6ebd44b591dd426f9",
+        "practice-web.zx": "1600ad25dce0f41a43ab7baa5fd125bcf6d88b9ddabd518efa1206cbe3585a9c",
+        "practice.html": "cc04693dcff1b432cfe32d323237dd53349a324f1fe303f69f0a8b7b3f9e1744",
+        "practice.js": "ffac79e08da80eb93142b56050555c375731da8118f1f3b2e11f0792b0889b43",
+        "practice.wasm": "3a503c83506592f53ea050a94531bcd709aead0489edb190f590175660747ffc"
+      }
+    },
+    "breeze": {
+      "current": {
+        "breeze-current.zx": "50ea6da70af935f2c8ce047d46ea2125148ed19a65030c81decd6bce8f46e20e",
+        "launch.json": "4a6c56fbcdef8364b029d498834d76db19a22876e17941e61c4bfc34dd9a294c",
+        "program.so": "e7c987302efaa89dd11a263e07f161459d723631a878f5227318e29a29a6d154",
+        "providers/01361ea896b49910c4b2693fe9b373029bcfa6aff21c5610557e8bd527b300d6.so": "9edd87c6728498d97eef86d022f8011675565ccadf6691db8073a99eaf9c6c9a",
+        "providers/05af9145aa7ed8e9fcb09ba2a054131d9321e7541261cd3e2e7c49ac6ea65ee7.so": "19813c9627b3bfbe2a58d1289ccb07a728b42b3e5569d2b8ac30febb63eee106",
+        "providers/09cbeae710953f987ed360ada98c88bf1e66c753be6c8563d0d618a0f37069e5.so": "b9fed7d9362abcdb55fe425efebc62f04f0955ae895afd5585ef8e1cd4f8e604",
+        "providers/0ec7fe4b66b5c17fb31692fc641809f34f14ade5b97c00c08e4c31ca15be28d2.so": "7ac45e5f06ede51ddf362fdb288db6085bce80537b6339a92e79dcdf7ed489f0",
+        "providers/114a5dba49308ad897b2ded926e88dfc86c20fe3841741b8db3722d8962e30f7.so": "6626a540bd4263916957fca18a21cf608826170d409d85fc95fe67e3d849283a",
+        "providers/15e27f19e569a5c3981978764e2b35afd2a64673a0046ecd8c67fe83a823c9ef.so": "750476cbb8a04f39c360c353d73b2596141e269410db86b4697c48fc04144e09",
+        "providers/162c09c20e88128522845dee95a65a4b62055a62acdf839e8b80e3504d741a73.so": "1d1df829e667566b9e58cccc06d96610d806d0b5ab34aec7ecb48c6d9d331424",
+        "providers/16fe4e0409e43ad9d9a9c76f5368422ea6c9a5b595481e904d7d7bc31b21d185.so": "b866382c0ef4b4b898132b4f0bd19e572cab3a19de39a7750adbb0b395f95716",
+        "providers/26ac53a908894e561de8be60e30f21b095903cbde42a1729f921c2cd7e76301b.so": "b07dc3ecf0d031820bfb1060fb976b4ede34df061b1e27f1017288c8fb77c8cd",
+        "providers/271f51bddb5d147eee0834c7a979b6fb6797872e0343f0571f1c925190c1e4c6.so": "8d83ed54d2cc6f5b740b4f4858b086ab6f85c600aa87aa97caacbb1866b0da9b",
+        "providers/281f13c40c6901d3b4a13df8053c60b558440c3e14bca6270dfd83a79c2ee316.so": "159e8713eba04cdbef10af7b93caf9f55cc21897a5fdd66a14bb9d06590d48e6",
+        "providers/2b69c7e10b3bc205603876c4b57d7e166fb552236e03c1382ab2809fa9d4259c.so": "2da086557b195afdabb63554cb08eedb66f692fc52fbb632af8a6efc23f1802a",
+        "providers/340f32febd9d93ca5caabc220569847d31a4305e8830828411f9a345d7206c33.so": "65ef71078ddf0967677dd4e72728161001fd96ddaa3549909d6fe69290be7743",
+        "providers/38f33e34c818d03c6cb2a3897aba444274fce6e1df8e6ed88709744917db3a42.so": "a44a26ee104b71d50676f0e370891225129ed62fff7153708c6589d2b581eff7",
+        "providers/3c8fcc8f67ee9d3042211c1c2c7998f32c64bbafe35a54ae7a7d3a7ce0ec33ac.so": "1d29ba5a36e00e394af732e2d63821d1a83e450225d5fbd6d5e9ee7f85ed5cdb",
+        "providers/4632fb3477cbb20f7d61aa9d32ec76408efe4dc08cab1f6f7ea1d8497a1a4902.so": "3e40b50bbdfc4cef8c68383510de4050f6bdf7ed930edeae52bbf1663c96a902",
+        "providers/5297c92c29d2bf4bad3ec34499f2718cee0130d9c673a7e8a8203aa8e13a7090.so": "a2add207f89e0cd8a3896ade21657bffcc91fc13998815dd73934634b1431ca4",
+        "providers/598b572ef78faee23830b0e233f90f6722ca9cdd29f4fe52febac13ca12059c1.so": "d0074185e13469423deccf578612dca6ce9aec01284edd9b738c8b989050677a",
+        "providers/62f45d10884dc6284f65cc5e4206765ca0d1da77a15879600d2c3151ad8e84b3.so": "7488bab29a7277dad8bdd7b52ace17262fedcaf669df184a480e96d4487bde12",
+        "providers/66f96b36a6050e34c373e85f8331db962c34d663d0a7587bdd2863f8775153df.so": "44393683548145515e4e7b9d540e1e08a88db1fcc855d53f6af78a5121370ffe",
+        "providers/688545e3097a83de897ad8bdd43826ea7bd5d8e0e84678e631b2a657b7b7442c.so": "6d7098048b9df0c490512252bccc698430cbe4f8aba58260a1e622026981c7fa",
+        "providers/6d8359b75cd136fd816b0d2e7b40ea46b34d50fe83196863ee7cba7062a37778.so": "fea661437485bc445b9cf6c07886c5f156321e7f7cd7df6b85299264b2e09826",
+        "providers/7cf4fa67f4035913d3f635f274087cda5f11580e3126c7359b92204f1a1cd0d9.so": "7b71c860d8cebf35400faba9de079f0a09ef9ae40b3d64e16a9e50a0d562331b",
+        "providers/946652eb6ed5899cbd3a38edd7f15c79c58564266b9fb9e891daf27aa3bec90d.so": "0d64e0c1508de03834d403eb4564716381072ca31c4b67eb0d12cedcfe9c16fb",
+        "providers/9aa632d813d5d3807db8289d9e75fd9172c2891a9ffa5315cdc45090f35ee9ae.so": "a03a96254c925e484ed9f1265cd266c92a29cf077eaa2fe8106892010bfd4201",
+        "providers/a4ecfea5a099f6084d54877dd594844584761413c4990e37aae522f82297b66f.so": "414d2d6bc81c619423abcad7250bcd23a6ba8e5c38d69cdf99bd3da231e44719",
+        "providers/a83b26ae1fbc8d35f0d6774b9ac6f8fb6d18d82cab96d49d53ea92a2187b4b20.so": "4d9c98f926f6c0f9ff2a8780ee69fa255a796b521f7346cd98eb71146da51044",
+        "providers/aa6c84c023e5d092d4242a041e124826cac2ea2dd5706668fd705f0316162a51.so": "e102a2e55da02315043efdc1c35c1f741f22da090a86aadef0e135ba739e3cde",
+        "providers/ae2bfb8f059171b0825e71f63cf167ee7abb4eecb0bfa34f9af256f3bc8f68d2.so": "8312a7c4c5ea7c56bd3caf9d5ea4fc2645186ec94a56ad56f8535ac582eda5ea",
+        "providers/b9717ca771113ba9f10bb4256607c70e0123ebe69179cc400bf61b7837864a26.so": "e01b4d4533d4d9b99253f43acacf8fdb0e6ffd1d4dbbcc5f07e3be49c90a0356",
+        "providers/bd96f14ec4aa8c491f90d6d524323c6e6df64f9e9c7ec97be03d6a52b416f273.so": "2761a4bf27a83e174f990dd4f8ea9ba6cf88821ddd8b51ac860214b62c9c5145",
+        "providers/c9dce3dcf7ca28cb12d266595c5df7b3a1589c4ca886b187869d254c23bd2830.so": "7f5a33b519f51f1db36eb536274c7916ab7b8db564f09c17f4e3fdd93267115a",
+        "providers/d0e28f7a052c3ead7b0dd2eeaa6e037a11d71c6fc78214f796756d7594445a1a.so": "809bb5cc97165a5e7989b17bf24badd744131a183257e45b9590c72ad714e069",
+        "providers/d57802a38b85a38d523f7384e0ca8a555b2515cf93e896e74b354499e387afd6.so": "70e87627894a9e23138d7f5b295576aac0e45acbb429f678d0f3cf4193ed9b84",
+        "providers/d5fae47a577817b8c3e6ffa2f0102611983f29e7b921efa34b57efa4e4be857c.so": "64abf4222dc3e6edb2f6b496d26754496d0879c778c969fdbfcdeef132cda431",
+        "providers/dc5f974b749c9eabaa68476b50273f389c77a50cebc34e97bde5b1bc9f24f15c.so": "1474686f956d454034b8941aadc736e0780ca55dd6154c86c079c97e05ec9f9c",
+        "providers/e057c6f5e302e5a9a4b69be68147d59cdb41455c9cd434820b2ba673509c953a.so": "df931c215e653a4de0b322f05c5567e3b878056f71a5c3a75f5b8f51765a8ebd",
+        "providers/e931b268fad065762d8ac48f57c2812b00342fa4e1265d745e8dce32b090fb75.so": "69b65a6cac5a5da31c6744ec8f201bb77f6e8e9a0b0d3a10fae364a2e5424ffd",
+        "ziran-app-id": "7e92c11499fd4106a899eeb457db8277bd6f09dd29e683f33ae704e12fa29cae",
+        "ziran-icon.png": "9c85b4eb07a1bec7dc50a6da5ce4355532cb6249ffa72d257d870ca6bfd56a65",
+        "ziran-ui": "ec437ea9e03a8c5a4272de0ea8891ef0ec34ece1f3962c72ae3142f072d91339",
+        "zx-html.so": "e4aa65ecb55dc4fef3b4018774f8c708f6899f5d667407ce35b437142528a512"
+      },
+      "web": {
+        "breeze-native-derive-worker.js": "068466a90c5bcd61546d3844b99798fe4f91ee0c26790de04e9a61ec6c096ad3",
+        "breeze-native-module.mjs": "d3969c97cdd01d38585e9f1ff1a601b59d0a03c450f66e2ce8505540119db9f3",
+        "breeze-web.zx": "50ea6da70af935f2c8ce047d46ea2125148ed19a65030c81decd6bce8f46e20e",
+        "breeze.html": "8f127e139b38b0d2d4b6fa75deb46d02af5e186c892b447d100cef0bb98ca413",
+        "breeze.js": "f8db58ada379aec288c6998f4a8713fbf518125fbc57e18da6068593d9646671",
+        "breeze.wasm": "28f8fb544824dd4227717cba41719883b3304cfb859ee3383743d29b1b5300be"
+      }
+    }
+  },
+  "hosts": {
+    "current": {
+      "path": "$SDK/build/ziran-ui",
+      "sha256": "ec437ea9e03a8c5a4272de0ea8891ef0ec34ece1f3962c72ae3142f072d91339"
+    }
+  }
+}

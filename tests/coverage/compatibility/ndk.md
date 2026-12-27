@@ -379,3 +379,25 @@ I/O, seeking and concatenated members. The zlib reference uses the offset
 width of the pinned archive. Compressed bytes can differ between encoders.
 Pushback is tested after format detection. The i686 reference crashed when
 pushing a byte immediately after opening a file, so that sequence is unverified.
+
+## Readiness, clocks and caller identity
+
+Run `npm run coverage:android-ndk -- --readiness` for the 56 exported calls
+and 235 checks. Use `python3 tests/benchmarks/coverage/android_ndk.py --readiness --report site/assets/android-ndk-readiness.json`
+for nine rotated rounds after one warmup. Timings include the requested waits.
+The clock checks bracket live readings in the same clock domain and use a
+monotonic lower bound for finite waits. The host supplies process, thread,
+session, user and group identifiers. No test changes credentials or sets a clock.
+
+Pipes, counters and signal queues live inside one synchronous image. Checks
+cover duplicate handles, hangup, atomic writes, event counter saturation,
+level and edge notifications, one-shot rearming, temporary signal masks,
+standard signal coalescing and real-time signal queues. Infinite waits with
+no pending event, external senders and nested epoll queues are unsupported.
+The image consumes its own pending signals and leaves host dispositions alone.
+
+Run `python3 tests/coverage/compatibility/ndk_readiness_reference.py` for
+both x86 references and an ARMv7 link check. It also verifies three SIGABRT
+terminations for undersized poll arrays. Run `python3 tests/coverage/compatibility/ndk_readiness_failures.py`
+for the corresponding ZX and native rejections. These separate process checks
+and link-only results add no coverage credit.

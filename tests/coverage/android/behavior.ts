@@ -313,18 +313,22 @@ try {
   }
   if ((!scopes.length || functions) && candidates.length < limit) {
     fs.mkdirSync(functionRoot);
-    const data: { jar: string; probe: Callback } = JSON.parse(
-      run("python3", ["tests/coverage/android/java-types/functions.py", functionRoot])
-    );
+    const data: { jar: string; modules: Record<string, string>; probe: Callback } =
+      JSON.parse(
+        run("python3", ["tests/coverage/android/java-types/functions.py", functionRoot])
+      );
     if (data.jar !== jar) {
       throw Error("Different function reference");
     }
     if (candidates.length + data.probe.ids.length <= limit) {
       const selected = data.probe.ids.map((key) => {
         const row = byId.get(key);
-        if (!row || row.kind !== "method" || !key.startsWith("java/util/function/")) {
+        const owner = key.split("#")[0];
+        const module = data.modules[owner];
+        if (!row || row.kind !== "method" || !key.startsWith("java/") || !module) {
           throw Error(`Unknown function ${key}`);
         }
+        row.module = module;
         return row;
       });
       functionProbe = data.probe;
@@ -395,7 +399,7 @@ try {
     const usesJar = checkType || checkEnum || !!callback;
     const isFunction = !!callback && callback === functionProbe;
     const moduleIds = isFunction
-      ? selected.map((row) => `java.base/${row.id.split("#")[0]}`)
+      ? [...new Set(selected.map((row) => `${row.module}/${row.id.split("#")[0]}`))]
       : selected[0].module
         ? selected.map((row) => `${row.module}/${row.id}`)
         : [];

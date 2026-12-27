@@ -21,6 +21,11 @@ class ContractsTest(unittest.TestCase):
         ids = [key for batch in batches for key in batch['ids']]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(ids), sum(len(methods) for _, methods in self.interfaces))
+        self.assertEqual((len(self.interfaces), len(ids)), (358, 514))
+        self.assertIn('android/view/Choreographer$FrameCallback#doFrame(J)V', ids)
+        self.assertIn('android/media/MediaParser$InputReader#getPosition()J', ids)
+        self.assertIn('android/nfc/NfcAdapter$CreateBeamUrisCallback#createBeamUris('
+                      'Landroid/nfc/NfcEvent;)[Landroid/net/Uri;', ids)
         self.assertIn('android/view/View$OnClickListener#onClick(Landroid/view/View;)V', ids)
         self.assertIn('android/bluetooth/BluetoothAdapter$LeScanCallback#onLeScan('
                       'Landroid/bluetooth/BluetoothDevice;I[B)V', ids)
@@ -36,6 +41,9 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(ids), sum(len(methods) for _, methods in shared))
         self.assertTrue(all(key.startswith(('javax/', 'org/')) for key in ids))
+        self.assertEqual((len(shared), len(ids)), (27, 78))
+        self.assertIn('javax/security/auth/callback/CallbackHandler#handle('
+                      '[Ljavax/security/auth/callback/Callback;)V', ids)
         self.assertIn('javax/xml/transform/Source#setSystemId(Ljava/lang/String;)V', ids)
         self.assertIn('org/xml/sax/ext/LexicalHandler#comment([CII)V', ids)
         self.assertIn('org/w3c/dom/NodeList#item(I)Lorg/w3c/dom/Node;', ids)

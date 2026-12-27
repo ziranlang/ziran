@@ -77,7 +77,7 @@ class AndroidShards(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'function interface'):
             site_android.check_functions(probe, measurement)
         digest = site_android.sha256(coverage_shards.encode([probe['id'], keys, probe['sha256']])).hexdigest()
-        with patch.object(site_android, 'FUNCTION_SHA256', digest):
+        with patch.object(site_android, 'FUNCTION_SHA256', {len(keys): digest}):
             self.assertTrue(site_android.check_functions(probe, measurement))
             for change in (dict(module_functions=[]), dict(module_functions=['java.base/java/util/Map']),
                            dict(bootclasspath='unpatched'), dict(sha256='d' * 64), dict(callbacks=[])):
@@ -86,6 +86,23 @@ class AndroidShards(unittest.TestCase):
             for change in (dict(enum_sdk='jdk-21'), dict(android_inputs={})):
                 with self.assertRaisesRegex(ValueError, 'function interface'):
                     site_android.check_functions(probe, dict(measurement, **change))
+
+    def test_functions_patch_each_declaring_interface_once(self):
+        keys = ['java/util/Comparator#compare(Ljava/lang/Object;Ljava/lang/Object;)I',
+                'java/util/Comparator#equals(Ljava/lang/Object;)Z',
+                'java/beans/PropertyChangeListener#propertyChange(Ljava/beans/PropertyChangeEvent;)V',
+                'java/util/logging/Filter#isLoggable(Ljava/util/logging/LogRecord;)Z']
+        modules = ['java.base/java/util/Comparator', 'java.desktop/java/beans/PropertyChangeListener',
+                   'java.logging/java/util/logging/Filter']
+        probe = dict(id='AndroidFunctions', callbacks=keys, sha256='a' * 64, module_functions=modules)
+        measurement = dict(enum_sdk='android-37.0', android_inputs={
+            'java-types/functions.py': 'b' * 64, 'java-types/java_types.py': 'c' * 64})
+        digest = site_android.sha256(coverage_shards.encode([probe['id'], keys, probe['sha256']])).hexdigest()
+        with patch.object(site_android, 'FUNCTION_SHA256', {len(keys): digest}):
+            self.assertTrue(site_android.check_functions(probe, measurement))
+            for wrong in (modules[1:], [modules[0], *modules], [*modules[:2], 'java.base/java/util/logging/Filter']):
+                with self.assertRaisesRegex(ValueError, 'function interface'):
+                    site_android.check_functions(dict(probe, module_functions=wrong), measurement)
 
     def test_evidence_preserves_inventory_and_batch_boundaries(self):
         report = site_android.read_report()

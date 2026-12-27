@@ -1,0 +1,29 @@
+"""Reject undersized poll arrays on both executors outside timed measurements."""
+
+from pathlib import Path
+import tempfile
+
+import ndk_behavior as behavior
+import ndk_checked_failures as checked
+from ndk_children import observe
+import ndk_poll_cases
+
+
+def main():
+    calls = list(ndk_poll_cases.invalid_calls())
+    with tempfile.TemporaryDirectory(prefix='ndk-poll-failures-') as scratch:
+        root = Path(scratch)
+        work = root / 'work'
+        work.mkdir()
+        source, image, binary = (root / ('calls' + suffix) for suffix in ('.c', '.zx', ''))
+        source.write_text(checked.program(calls, declarations=(ndk_poll_cases,)))
+        behavior.command(behavior.COMPILER, 'source', source, '-o', image)
+        behavior.command(behavior.COMPILER, 'build', image, '--target', 'native', '-o', binary)
+        for label, command in [('zx', [behavior.RUNNER, image]), ('native', [binary])]:
+            checked.verify(label, command, work, calls)
+            if any(work.iterdir()):
+                raise ValueError(f'{label} left files after rejected poll calls')
+
+
+if __name__ == '__main__':
+    observe(main)

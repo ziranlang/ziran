@@ -1,14 +1,16 @@
 # Android interface dispatch
 
-The Java frontend supports explicit imports of 334 public Android interfaces
-with 476 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
-26 more interfaces with 77 abstract methods in `javax.*` and `org.*`, including
+The Java frontend supports explicit imports of 358 public Android interfaces
+with 514 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
+27 more interfaces with 78 abstract methods in `javax.*` and `org.*`, including
 DOM, transform, SAX and row set contracts. The generator reads complete contracts
 from the pinned SDK. It skips annotations, inherited interfaces, default and
 static methods, overloaded method names and unsupported signatures. Reference
 parameters and results are opaque nullable Android types. The frontend keeps different
 framework types distinct and does not implement their constructors or members.
-Probes use null for those arguments and results and check both elements of primitive arrays.
+Probes use null for those arguments and results and check both elements of array arguments and results.
+Long arguments and results use positive and negative values outside the 32-bit
+range. They remain within the exact integer range of the shared numeric type.
 The Bluetooth scope includes LE scan and profile service listener dispatch.
 The frontend maps numeric parameters to the shared numeric type. These tests
 do not establish Java overload resolution or exact numeric type rejection.

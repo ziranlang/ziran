@@ -7,20 +7,11 @@ import tempfile
 
 from native import inventory
 import ndk_behavior as behavior
-import ndk_channel_cases
-import ndk_clock_cases
-import ndk_epoll_cases
-import ndk_identity_cases
-from ndk_children import observe
-import ndk_io
 import ndk_checked_failures as checked
+from ndk_children import observe
 import ndk_poll_cases
-import ndk_sigwait_cases
+import ndk_readiness as probe
 import ndk_targets as targets
-import ndk_wait_cases
-
-SUITES = (ndk_channel_cases, ndk_poll_cases, ndk_epoll_cases, ndk_clock_cases, ndk_wait_cases,
-          ndk_identity_cases, ndk_sigwait_cases)
 
 
 def main():
@@ -28,13 +19,13 @@ def main():
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / pin['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
     entries = {entry.split('@@')[0] for entry in pin['symbols']}
-    checks = ndk_io.groups(SUITES)
+    checks = probe.groups()
     with tempfile.TemporaryDirectory(prefix='ndk-readiness-') as scratch:
         root = Path(scratch)
         work = root / 'work'
         work.mkdir()
         source = root / 'calls.c'
-        source.write_text(ndk_io.program(SUITES))
+        source.write_text(probe.program())
         invalid = root / 'invalid.c'
         calls = list(ndk_poll_cases.invalid_calls())
         invalid.write_text(checked.program(calls, declarations=(ndk_poll_cases,)))
@@ -48,7 +39,7 @@ def main():
                 print(abi, 'linked only')
                 continue
             output = subprocess.check_output([binary], cwd=work, text=True, timeout=10)
-            rows = ndk_io.parse(output, SUITES)
+            rows = probe.parse(output)
             failures = [(name, label) for name, values in rows.items()
                         for label, value in zip(checks[name], values, strict=True) if not value]
             if failures or any(work.iterdir()):

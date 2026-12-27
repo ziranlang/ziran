@@ -1,4 +1,4 @@
-"""Exercise the abstract methods declared by the SDK's java.util.function interfaces."""
+"""Exercise abstract SDK methods through Java lambda receivers."""
 
 import json
 from pathlib import Path
@@ -93,22 +93,75 @@ def check(owner, name, desc, index):
     return [declaration + expression + ';', f'System.out.println({" && ".join(checks)});']
 
 
+# Additional interfaces with distinct signatures. Require every declared
+# abstract descriptor to match before patching the selected SDK classes.
+EXTRA = {
+    'java/util/Comparator': (
+        ('compare(Ljava/lang/Object;Ljava/lang/Object;)I', 'equals(Ljava/lang/Object;)Z'),
+        '''java.util.Comparator<String> compare = (a,b) -> a.length()-b.length();
+java.util.Comparator<String> reverse = (a,b) -> b.length()-a.length();
+System.out.println(compare.compare("west", "a") == 3 && compare.compare("ab", "pq") == 0 && compare.compare("x", "more") == -3);
+System.out.println(compare.equals(compare) && !compare.equals(null) && !compare.equals(reverse));'''),
+    'java/util/logging/Filter': (
+        ('isLoggable(Ljava/util/logging/LogRecord;)Z',),
+        '''int[] filtered = new int[]{0};
+java.util.logging.Filter filter = item -> { filtered[0] += 1; return item == null && filtered[0] == 1; };
+System.out.println(filter.isLoggable(null) && !filter.isLoggable(null) && filtered[0] == 2);'''),
+    'java/beans/PropertyChangeListener': (
+        ('propertyChange(Ljava/beans/PropertyChangeEvent;)V',),
+        '''int[] received = new int[]{1};
+java.beans.PropertyChangeListener listener = evt -> { received[0] = (evt == null) ? received[0]*3 : 0; };
+listener.propertyChange(null);
+listener.propertyChange(null);
+System.out.println(received[0] == 9);'''),
+    'java/lang/Runnable': (
+        ('run()V',),
+        '''int[] runs = new int[]{1};
+java.lang.Runnable task = () -> { runs[0] = runs[0] * 3; };
+task.run();
+task.run();
+System.out.println(runs[0] == 9);'''),
+    'java/util/concurrent/Callable': (
+        ('call()Ljava/lang/Object;',),
+        '''int[] calls = new int[]{1};
+java.util.concurrent.Callable<String> callable = () -> { calls[0] = calls[0] * 3; return "count" + calls[0]; };
+System.out.println("count3".equals(callable.call()) && "count9".equals(callable.call()));'''),
+}
+
+
+def additional(jar):
+    with zipfile.ZipFile(jar) as sdk:
+        for owner, (methods, body) in EXTRA.items():
+            path = owner + '.class'
+            access, actual, _, members = run.parse_class(sdk.read(path), path)
+            declared = {(name + desc).decode('ascii') for flags, name, desc in members
+                        if run.visible(flags) and flags & 0x0400 and not flags & run.ACC_BRIDGE}
+            if (actual != owner or not run.visible(access) or not access & 0x0200
+                    or declared != set(methods) or body.count('System.out.println(') != len(methods)):
+                raise ValueError(f'Unexpected SDK methods on {owner}')
+            yield [owner + '#' + method for method in methods], body.splitlines()
+
+
 def prepare(directory):
     pin = run.load_pin()
     jar = run.resolve_jar(pin)
     if run.sha256_of(jar) != pin['sha256']:
         raise ValueError('Unpinned Android SDK')
     methods = declarations(jar)
-    jar, rows = java_types.prepare(directory, methods.keys())
+    jar, rows = java_types.prepare(directory, methods.keys() | EXTRA.keys())
     ids = []
-    source = [f'public class {NAME} {{', '  public static void main(String[] args) {']
+    source = [f'public class {NAME} {{', '  public static void main(String[] args) throws Exception {']
     for i, (owner, (name, desc)) in enumerate(methods.items()):
         ids.append(f'{owner}#{name}{desc}')
         source.extend('    ' + line for line in check(owner, name, desc, i))
+    for keys, lines in additional(jar):
+        ids.extend(keys)
+        source.extend('    ' + line for line in lines)
     probe = dict(name=NAME, ids=ids, source='\n'.join(source + ['  }', '}', '']))
     return jar, rows, probe
 
 
 if __name__ == '__main__':
-    jar, _, probe = prepare(Path(sys.argv[1]))
-    print(json.dumps(dict(jar=str(jar), probe=probe)))
+    jar, rows, probe = prepare(Path(sys.argv[1]))
+    modules = {row['id']: row['module'] for row in rows}
+    print(json.dumps(dict(jar=str(jar), modules=modules, probe=probe)))

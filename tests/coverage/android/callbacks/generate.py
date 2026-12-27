@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parent))
 import run
 
 HEADER = HERE.parents[3] / 'src/compiler/frontends/java/android_callbacks.h'
-JAVA = dict(C='char', Z='boolean', I='int', B='byte', S='short', F='float', D='double',
+JAVA = dict(J='long', C='char', Z='boolean', I='int', B='byte', S='short', F='float', D='double',
             V='void', L='String')
 TS = dict.fromkeys(JAVA, 'number') | dict(Z='boolean', V='void', L='string')
 
@@ -29,7 +29,7 @@ def java_type(t):
     if reference(t):
         return reference_name(t).split('.')[-1]
     if t.startswith('['):
-        return JAVA[t[1:]] + '[]'
+        return java_type(t[1:]) + '[]'
     return JAVA[t]
 
 
@@ -37,12 +37,12 @@ def storage(t):
     if reference(t):
         return '{$' + reference_name(t).replace('.', '_') + ':never}|null'
     if t.startswith('['):
-        return TS[t[1:]] + '[]'
+        return '(' + storage(t[1:]) + ')[]' if reference(t[1:]) else TS[t[1:]] + '[]'
     return TS[t]
 
 
 def references(methods):
-    return sorted({t for _, _, args, result in methods for t in [*args, result] if reference(t)})
+    return sorted({t for _, _, args, result in methods for item in [*args, result] for t in [item.removeprefix('[')] if reference(t)})
 
 
 def contracts(jar, *, shared=False):
@@ -60,7 +60,12 @@ def contracts(jar, *, shared=False):
     # inherited members until all their dispatch rules are supported.
     prefix = '(?:javax|org)' if shared else 'android'
     objects = 'L' + prefix + r'/[^;]+;|Ljava/lang/String;|'
-    token = objects + r'\[?[CZIBSDF]'
+    atom = '(?:' + objects + r'[CZIJBSDF])'
+    token = r'\[?' + atom
+
+    def compact(t):
+        return t.replace('Ljava/lang/String;', 'L')
+
     candidates = {}
     for owner, (flags, bases, methods) in classes.items():
         if (not flags & 0x200 or flags & 0x2000 or bases != ['java/lang/Object'] or
@@ -71,13 +76,23 @@ def contracts(jar, *, shared=False):
             descriptor = raw.decode('ascii')
             args, result = descriptor[1:].split(')')
             if (access != 0x401 or not re.fullmatch('(?:' + token + ')*', args) or
-                    not re.fullmatch(objects + r'[CZIBSDFV]', result)):
+                    not re.fullmatch(token + '|V', result)):
                 break
-            params = [t if t != 'Ljava/lang/String;' else 'L' for t in re.findall(token, args)]
+            params = [compact(t) for t in re.findall(token, args)]
             signatures.append((name.decode('ascii'), descriptor, params,
-                               'L' if result == 'Ljava/lang/String;' else result))
+                               compact(result)))
         else:
             candidates[owner] = signatures
+    # Retain opaque argument types selected by the original scalar and
+    # primitive-array contracts. A framework type cannot also be emitted
+    # as a listener without changing the existing structural type checks.
+    scalar = {owner for owner, signatures in candidates.items()
+              if all(not r.startswith('[') and r != 'J' and
+                     all(t not in ('J', '[J') and not t.startswith('[L') for t in args)
+                     for _, _, args, r in signatures)}
+    opaque = {t[1:-1] for key in scalar for t in references(candidates[key])}
+    for owner in opaque - scalar:
+        candidates.pop(owner, None)
     for owner, signatures in candidates.items():
         refs = references(signatures)
         if any(t[1:-1] not in classes or t[1:-1] in candidates or
@@ -110,6 +125,8 @@ def literal(t, i):
         return 'null'
     if t.startswith('['):
         return 'new ' + java_type(t) + '{' + literal(t[1:], i) + ', ' + literal(t[1:], i+1) + '}'
+    if t == 'J':
+        return f'{(4294967296+i)*(1 if i%2 else -1)}L'
     return {'C': f'(char){65+i}', 'B': f'(byte){i}', 'S': f'(short){i}', 'I': str(i), 'F': f'{i}.5f',
             'D': f'{i}.25', 'Z': 'true' if i % 2 else 'false', 'L': f'"arg{i}"'}[t]
 
@@ -135,7 +152,10 @@ def probe(batch, index, prefix):
             params = ', '.join(f'{java_type(t)} a{i}' for i, t in enumerate(args))
             checks = []
             for i, t in enumerate(args):
-                if t.startswith('['):
+                if t == '[L':
+                    checks.extend([f'a{i}.length == 2', f'{literal("L", i+1)}.equals(a{i}[0])',
+                                   f'{literal("L", i+2)}.equals(a{i}[1])'])
+                elif t.startswith('['):
                     checks.extend([f'a{i}.length == 2', f'a{i}[0] == {literal(t[1:], i+1)}',
                                    f'a{i}[1] == {literal(t[1:], i+2)}'])
                 elif t == 'L':
@@ -149,13 +169,19 @@ def probe(batch, index, prefix):
                 value = literal(result, 7)
                 body += f' return {value};'
                 verify = f'{value}.equals({invoke})' if result == 'L' else f'{invoke} == {value}'
+                if result.startswith('['):
+                    calls.append(f'{java_type(result)} returned{n} = {invoke};')
+                    verify = f'returned{n}.length == 2'
+                    for j in (0, 1):
+                        element = literal(result[1:], 7+j)
+                        item = f'returned{n}[{j}]'
+                        verify += ' && ' + (f'{element}.equals({item})' if result == '[L' else f'{item} == {element}')
                 calls.append(f'System.out.println({verify} && instance.hit == {n});')
             else:
                 calls.extend([f'{invoke};', f'System.out.println(instance.hit == {n});'])
             members.append(f'public {java_type(result)} {name}({params}) {{ {body} }}')
-    throws = ' throws Exception' if prefix else ''
     source = '\n'.join(imports + [f'public class {cls} implements {", ".join(names)} {{',
-                        'int hit;', *members, f'public static void main(String[] args){throws} {{',
+                        'int hit;', *members, f'public static void main(String[] args) throws Exception {{',
                         f'{cls} instance = new {cls}();', *calls, '}', '}', ''])
     return dict(name=cls, ids=ids, source=source)
 

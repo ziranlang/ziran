@@ -338,6 +338,7 @@ PROBES = {
     'traps': 'Check explicit floating-point exceptions on x86 only',
     'objects': 'Check spawn file actions, catalogs, iconv and saved random state',
     'files': 'Check file, directory and timestamp operations',
+    'readiness': 'Check pipe, counter and signal readiness, clocks, waits and process identity',
     'storage': 'Check file allocation, temporary files, transfers and descriptor ownership',
     'fileops': 'Check file operations independent of hard links',
     'linkmeta': 'Check hard links and metadata for symbolic links',
@@ -446,7 +447,8 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
         raise ValueError('Choose one ARM reference')
     if moto or moto_capture:
         abis.append(targets.ARM)
-    command('make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run')
+    providers = ('build/zx-modules.so',) if options.get('readiness') else ()
+    command('make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run', *providers)
     headers = ROOT / 'src/compiler/frontends/c99/include'
     inputs = [COMPILER, RUNNER, ROOT / 'src/zx/compiled_main.c', Path(__file__), HERE / 'native.py', HERE / 'ndk_targets.py',
               HERE / 'ndk_conversions.py', HERE / 'ndk_stdio.py', HERE / 'ndk_process.py',

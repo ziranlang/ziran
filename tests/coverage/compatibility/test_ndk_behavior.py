@@ -59,6 +59,19 @@ class NdkProbes(unittest.TestCase):
             for name, checks in group.items():
                 self.assertEqual(list(checks.items()), list(combined[name].items()))
 
+    def test_readiness_calls_are_distinct_and_require_every_result(self):
+        probe = behavior.extra_program(readiness=True)
+        groups = probe.groups()
+        self.assertEqual((len(groups), sum(map(len, groups.values()))), (56, 235))
+        self.assertTrue(groups.keys().isdisjoint(name for name, _, _ in behavior.cases()))
+        for name in behavior.PROBES.keys() - {'readiness'}:
+            self.assertTrue(groups.keys().isdisjoint(behavior.extra_program(**{name: True}).groups()), name)
+        output = ''.join(name + ' 1' * len(cases) + '\n' for name, cases in groups.items())
+        self.assertEqual(probe.parse(output), {key: [1] * len(v) for key, v in groups.items()})
+        for damaged in (output.replace(' 1', '', 1), output.replace(' 1', ' 2', 1), output + output):
+            with self.assertRaises(ValueError):
+                probe.parse(damaged)
+
     def test_storage_checks_have_distinct_symbols_and_fixed_case_counts(self):
         probe = behavior.extra_program(storage=True)
         groups = probe.groups()

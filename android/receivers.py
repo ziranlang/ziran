@@ -96,12 +96,16 @@ if services:
     signatures['AndroidStartedService'] = '(string) => string'
     if 'AndroidStartedServiceFrame' in exports:
         signatures['AndroidStartedServiceFrame'] = '() => boolean'
-# The UI root calls this binding internally. Imported exports lack type descriptors.
-if activities and not any(
-        item['name'] == 'AndroidCurrentActivityService' and item['kind'] == 'dynamic'
-        for index, module in enumerate(info['modules']) if index != info['root']
-        for item in module['exports']):
-    raise SystemExit('ZX activities require an imported AndroidCurrentActivityService')
+if activities:
+    symbol = 'AndroidCurrentActivityService'
+    if info['view'] < 0:
+        raise SystemExit('ZX activities require a window')
+    if symbol in exports:
+        signatures[symbol] = '(() => void, [unknown] | null | undefined) => unknown'
+    elif not any(item['name'] == symbol and item['kind'] == 'dynamic'
+                 for index, module in enumerate(info['modules']) if index != info['root']
+                 for item in module['exports']):
+        raise SystemExit(f'ZX activities require {symbol}')
 if names and 'AndroidBroadcastResultService' in exports:
     signatures['AndroidBroadcastResultService'] = '(string) => string'
 for symbol, signature in signatures.items():

@@ -22,6 +22,10 @@ class Launch : Screen() {
         setContent {
             val first by rememberSaveable { mutableStateOf(intent.action) }
             if (LocalContext.current != this) error("context")
+            BackHandler(enabled = incoming?.action == "show") { incoming = intent }
+            if (incoming?.action == "search") {
+                BackHandler { incoming = Intent("show") }
+            }
             first + ":" + incoming?.action
         }
     }

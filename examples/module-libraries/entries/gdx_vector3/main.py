@@ -40,4 +40,12 @@ assert origin.z == 1, "origin.z"
 origin.slerp(m.Vector3(0, 0, -1), 0.5)
 assert origin.isZero() == True, "origin.isZero()"
 assert ray.toString() == "ray [(1.0,2.0,3.0):(0.0,0.6,0.8)]", "ray.toString()"
+four = m.Vector4(1, -2, 3, -4)
+assert four.len2() == 30, "four.len2()"
+target = four.cpy()
+target.scl(-2)
+assert four.isCollinearOpposite(target) == True, "four.isCollinearOpposite(target)"
+four.mulAdd(target, 0.5)
+assert four.isZero() == True, "four.isZero()"
+assert target.toString() == "(-2.0,4.0,-6.0,8.0)", "target.toString()"
 print("PASS gdx/vector3 -> modules/gdx/vector3.c")

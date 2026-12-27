@@ -32,10 +32,11 @@ typedef struct {
 /* A page is the exact set of labels one capture placed, so a label whose text
  * keeps changing (a counter, a clock) makes a new page every time and the old
  * ones never match again. Keep only pages used by the last PAGE_FRAMES captures:
- * a state that toggles back (hover on, off, on) still finds its page, while a
- * counter keeps no more than three pages of dead text. A page only spares a copy
- * of masks gpu_text already holds. */
-enum { PAGE_ENTRIES = 64, PAGE_BYTES = 64 << 20, PAGE_FRAMES = 2 };
+ * a state that toggles back (hover on, off, on) and pages prepared ahead of a
+ * navigation still find theirs, while a counter keeps at most PAGE_FRAMES + 1
+ * pages of dead text. The counter is shared by all windows and pictures: a busy
+ * one ages an idle one's pages, which only costs a rebuild. */
+enum { PAGE_ENTRIES = 64, PAGE_BYTES = 64 << 20, PAGE_FRAMES = 8 };
 
 typedef struct {
   PlacementKey *list;

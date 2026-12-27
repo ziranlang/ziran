@@ -325,3 +325,20 @@ index from the last x index. Inspect the prefix and suffix as well as the range.
 After a shrink, the polyline can retain a larger world buffer. Its cached lengths
 survive vertex replacement until explicitly invalidated. Also check short inputs,
 odd vertex counts, near-collinear triangles and linear, repeated or absent roots.
+
+## Weighted sampling
+
+The reference is libGDX 1.14.2
+[CumulativeDistribution](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/CumulativeDistribution.java)
+under Apache-2.0. `modules/math/random.h` generates random values and `sum.h`
+accumulates exact binary64 sums. This class needs ordered binary32 rounding
+for both passes. `ziran_distribution.h` supplies a BSD-3-Clause C99 streaming
+sum and a search bracket that works on noncontiguous data. The GDX adapter
+stores references and weights, handles backing-array bounds and uses the same
+seedable `MathUtils.random` as vectors and arrays. It selects the lower end of
+the current search bracket on an exact tie or unordered comparison, as in the JVM.
+
+Verify repeated and zero weights, boundary probabilities, stale frequencies,
+reference identity, clearing, resizing, seeded draws and the following RNG state.
+Numeric `setInterval` arguments address an index. The object overload is tested
+with distinct vectors of equal value, repeated references, missing keys and null.

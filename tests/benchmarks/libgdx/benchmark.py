@@ -50,6 +50,9 @@ def collection_or_vector_sources(directory, probes, cases):
         imports = [('com.badlogic.gdx.utils.Bits', 'collections.c')]
     elif cases is suite.unicode_cases:
         imports = [('com.badlogic.gdx.utils.CharArray', 'arrays.c')]
+    elif cases is suite.distribution_cases:
+        imports = [(suite.PACKAGE + 'CumulativeDistribution', 'math.c'),
+                   (suite.PACKAGE + 'MathUtils', 'math.c'), (suite.PACKAGE + 'Vector2', 'gdx.c')]
     elif cases is suite.math_cases:
         imports = [(suite.PACKAGE + 'MathUtils', 'math.c')]
     elif cases is suite.arrays_cases:
@@ -147,6 +150,7 @@ def inputs():
                   ROOT / 'modules/bytes/ieee754.h', ROOT / 'modules/math/random.h',
                   ROOT / 'modules/math/ziran_math.h', ROOT / 'modules/math/ziran_batch.h',
                   ROOT / 'modules/math/ziran_vector.h', ROOT / 'modules/math/ziran_polygon.h',
+                  ROOT / 'modules/math/ziran_distribution.h',
                   ROOT / 'modules/math/ziran_vector3.h', ROOT / 'modules/math/ziran_matrix3.h',
                   ROOT / 'modules/math/ziran_matrix4.h', ROOT / 'modules/math/ziran_quaternion.h',
                   ROOT / 'modules/ui/components.h'])
@@ -167,6 +171,7 @@ WORKLOADS = {
     'math-extensions': ('interpolation and counters', (curves, counters)),
     'bits': ('Bits', suite.bits_cases),
     'array-text': ('array strings', suite.array_text_cases),
+    'distribution': ('weighted sampling', suite.distribution_cases),
     'math-utils': ('MathUtils', suite.math_cases),
     'arrays': ('primitive arrays', suite.arrays_cases),
     'array-random': ('array sampling', suite.array_random_cases),

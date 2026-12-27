@@ -141,6 +141,27 @@ public class Main {
         if (!(Values.equal(rng.nextInt(), -1999104143))) {
             throw new RuntimeException("rng.nextInt()");
         };
+        var choices = Library.CumulativeDistribution();
+        choices.add("oak", 1);
+        choices.add("pine", 3);
+        choices.generateNormalized();
+        if (!(Values.equal(choices.value(0.125), "oak"))) {
+            throw new RuntimeException("choices.value(0.125)");
+        };
+        if (!(Values.equal(choices.value(0.375), "pine"))) {
+            throw new RuntimeException("choices.value(0.375)");
+        };
+        choices.generateUniform();
+        if (!(Values.equal(choices.value(0.375), "oak"))) {
+            throw new RuntimeException("choices.value(0.375)");
+        };
+        if (!(Values.equal(choices.getInterval(1), 0.5))) {
+            throw new RuntimeException("choices.getInterval(1)");
+        };
+        choices.clear();
+        if (!(Values.equal(choices.size(), 0))) {
+            throw new RuntimeException("choices.size()");
+        };
         System.out.println(("PASS gdx/math -> modules/gdx/m"
             + "ath.c"));
     }

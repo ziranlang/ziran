@@ -37,6 +37,7 @@ import polygon_cases
 import math_cases
 import interpolation_cases
 import counter_cases
+import distribution_cases
 import contracts_cases
 import collections_cases
 import array_extra_cases
@@ -208,6 +209,7 @@ def cases():
     yield from math_cases.cases()
     yield from interpolation_cases.cases()
     yield from counter_cases.cases()
+    yield from distribution_cases.cases()
     yield from contracts_cases.cases()
     yield from collections_cases.cases()
     yield from array_extra_cases.cases()
@@ -451,7 +453,7 @@ def suite_data(api, game):
 
 def client_helpers(language):
     groups = (bits_cases, vector_cases, vector4_cases, random_cases, array_random_cases, array_text_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
-              matrix_cases, matrix4_cases, quaternion_cases, queue_cases, unicode_cases, counter_cases, interpolation_cases,
+              matrix_cases, matrix4_cases, quaternion_cases, queue_cases, unicode_cases, counter_cases, distribution_cases, interpolation_cases,
               arrays_cases, geometry_cases, polygon_cases, contracts_cases, collections_cases,
               array_extra_cases, color_cases, records_cases, object_array_cases)
     for group in groups:
@@ -464,7 +466,7 @@ def client_sources(directory, probes):
     client = Path(directory) / 'client.ts'
     classes = {
         'math.collision': (*collision_cases.CLASSES, 'OrientedBoundingBox'),
-        'math': ('Polygon', 'Polyline', 'GeometryUtils', 'Frustum', 'Plane', 'Affine2', 'Matrix3', 'Matrix4', 'Quaternion', 'WindowedMean', 'FloatCounter', 'MathUtils', 'RandomXS128',
+        'math': ('Polygon', 'Polyline', 'GeometryUtils', 'Frustum', 'Plane', 'Affine2', 'Matrix3', 'Matrix4', 'Quaternion', 'WindowedMean', 'CumulativeDistribution', 'FloatCounter', 'MathUtils', 'RandomXS128',
                  'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3', 'Vector2', 'Vector3', 'Vector4', 'Rectangle'),
         'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
         'utils': ('Bits', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
@@ -493,7 +495,7 @@ def client_sources(directory, probes):
                       + f'import {{IntArray, LongArray, FloatArray, ByteArray, ShortArray, CharArray, BooleanArray}} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{GL20, GL30, GL31, GL32}} from "{ROOT}/modules/gdx/gl.c";\n'
                       + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
-                      + f'import {{Affine2, Matrix3, Matrix4, Quaternion, MathUtils, RandomXS128, WindowedMean, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
+                      + f'import {{Affine2, Matrix3, Matrix4, Quaternion, MathUtils, RandomXS128, WindowedMean, CumulativeDistribution, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
                       + f'import {{ {contracts_cases.exports().replace("ModelTexture, ", "")} }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{Bits, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'

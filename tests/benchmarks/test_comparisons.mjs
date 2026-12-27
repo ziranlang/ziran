@@ -203,6 +203,15 @@ try {
     0
   );
   assert.match(await page.textContent("#game-result"), /Launch to exit/);
+  const details = await page.textContent("#machine");
+  assert.ok(details.includes(`Shovey ${game.application.version}`));
+  assert.ok(
+    details.includes(
+      game.inputs.game["ziran.local.toml"]
+        ? "local package configuration"
+        : "locked packages"
+    )
+  );
   for (const theme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme: theme });
     await page.waitForFunction(

@@ -1,5 +1,17 @@
 # LÖVE 11.5 and ZX on Omega and the Moto e6 play, 27 December 2026
 
+## Ninth round
+
+ZX beat stock LÖVE in **72 of 72 workload medians** and 477 of 480 process pairs on Linux, Android and Win64 under Wine. The [full measurements and phase breakdown](round-nine.md) show 58 of 72 medians at or above 1.5× stock. Compared with round eight, 45 ZX times fell, 26 rose and one stayed the same.
+
+| Target | Stock / ZX geometric mean | At least 1.5× | Narrowest win |
+| --- | ---: | ---: | --- |
+| [Linux](round-nine.md#linux) | 3.377× | 20/24 | Contact detection at 1.132× |
+| [Moto e6 play](round-nine.md#android) | 5.077× | 17/24 | Scrolling at 1.070× |
+| [Win64 under Wine](round-nine.md#win64-under-wine) | 4.131× | 21/24 | Image copying at 1.200× |
+
+## Eighth round
+
 ZX had the lower median in **72 of 72 workload comparisons** in round eight. It won 471 of 480 individual process pairs. The [Win64 runs under Wine](#eighth-round-under-wine) on Linux satisfy the Windows verification requirement for Waozi apps.
 
 | Target | Wins | Geometric mean stock / ZX | Without numeric loop | Without numeric loop or save and reload |
@@ -9,8 +21,6 @@ ZX had the lower median in **72 of 72 workload comparisons** in round eight. It 
 | [Win64 under Wine](#eighth-round-under-wine) | 24/24 | 4.128× | 3.449× | 3.172× |
 
 These ratios summarize individual workloads. [Shovey](../omega-20261226/shovey.md) measures a whole game separately. The [Linux history](#linux) covers the earlier regression after Lua execution moved between modules. These are local diagnostics on a shared host. The public page and application pins are unchanged.
-
-## Eighth round
 
 All five accepted runs used the [same physics implementation](https://git.waozi.xyz/ziran/love/commit/858bc45cbf3e68e632dd027a9f03b466a3fe7642), compiler revision `61a264f`, ZX runtime `4bcbe4f` and LÖVE 11.5 game. The Lua and `.love` hashes matched throughout. Linux and Wine used byte-identical `.zx` images. The shared SDK had local edits. All 4,800 accepted timings passed result checks, and input hashes matched before and after each run.
 
@@ -364,7 +374,7 @@ The [960 samples](love-android-4.json) passed all result checks. The [2,720 inpu
 
 ### Where the Moto spent its time
 
-A separate [instrumented run](../../love/README.md#android-rendering-diagnostics) used the fourth-round image and Lua implementations. The players passed all 24 output checks in each process. All 2,728 [input hashes](love-android-phases-4-inputs.json) matched. The [raw timings](love-android-phases-4.json) contain 440 measured frames across both players. Both temporary packages were removed.
+A separate [instrumented run](../../love/README.md#phase-diagnostics) used the fourth-round image and Lua implementations. The players passed all 24 output checks in each process. All 2,728 [input hashes](love-android-phases-4-inputs.json) matched. The [raw timings](love-android-phases-4.json) contain 440 measured frames across both players. Both temporary packages were removed.
 
 Each column gives the median time in milliseconds for one phase of one frame. There are 160 scrolling frames and 20 tiled frames per player. Readback includes any outstanding GPU work. Instrumentation adds clock reads, so the tables above remain the score.
 

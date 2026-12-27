@@ -1,0 +1,46 @@
+{
+  "command_id": "71937e1a1b1cd08fe076114575697f4231d0",
+  "baseline": "love-linux-8c.json",
+  "baseline_sha256": "88af319f20134473fd5e040b1bca0739a246cbc5a4ff4bf7dff0c0690b3ca28a",
+  "report_sha256": "ebdf881ac0ee86a62992214e5cc79670ffa2ab004ec24804e34f6dc5e053bf1e",
+  "before": {
+    "suite": "love",
+    "target": "linux",
+    "utc": "2026-12-27T15:46:23.332400+00:00",
+    "host": "omega",
+    "load": [
+      10.13134765625,
+      10.94580078125,
+      10.0966796875
+    ],
+    "revisions": {
+      ".": "0e2e1aa6a94dbe17a7318d426e3365fa4de63792",
+      "src/compiler": "0c2993c717f8d7563c2c6e29f9994f51db399a67",
+      "zx-runtime": "4bcbe4f9fec56f3d90877255fd2b67104da98415",
+      "zx-runner": "a7985d13f48c60a428f412b62e9bbbc4d06e228a"
+    },
+    "source_files": 2781,
+    "sources_sha256": "03e52cfab57a16be8aab2dd78b3c2777041ea6ce305f2a4795c91a9a27b1111e"
+  },
+  "after": {
+    "suite": "love",
+    "target": "linux",
+    "utc": "2026-12-27T15:46:26.147720+00:00",
+    "host": "omega",
+    "load": [
+      10.13134765625,
+      10.94580078125,
+      10.0966796875
+    ],
+    "revisions": {
+      ".": "0e2e1aa6a94dbe17a7318d426e3365fa4de63792",
+      "src/compiler": "0c2993c717f8d7563c2c6e29f9994f51db399a67",
+      "zx-runtime": "4bcbe4f9fec56f3d90877255fd2b67104da98415",
+      "zx-runner": "a7985d13f48c60a428f412b62e9bbbc4d06e228a"
+    },
+    "source_files": 2781,
+    "sources_sha256": "03e52cfab57a16be8aab2dd78b3c2777041ea6ce305f2a4795c91a9a27b1111e"
+  },
+  "changed": [],
+  "environment_changes": {}
+}

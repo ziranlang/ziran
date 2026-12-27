@@ -1,4 +1,4 @@
-# Covers: stdlib.dataclasses
+# Covers: stdlib.dataclasses stdlib.dataclasses.Field
 # Calls: stdlib.dataclasses.make_dataclass
 from dataclasses import make_dataclass, field, fields, Field, asdict
 

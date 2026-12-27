@@ -1,4 +1,4 @@
-# Covers: stdlib.zipfile
+# Covers: stdlib.zipfile stdlib.zipfile.BadZipFile
 from io import BytesIO
 import zipfile
 

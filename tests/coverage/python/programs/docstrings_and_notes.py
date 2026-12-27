@@ -1,4 +1,4 @@
-# Covers: FunctionDef builtin.property
+# Covers: FunctionDef builtin.property stdlib.contextlib.contextmanager
 class A:
     "cls"
     def m(self):

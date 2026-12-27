@@ -1,4 +1,4 @@
-# Covers: stdlib.configparser
+# Covers: stdlib.configparser stdlib.configparser.DEFAULTSECT stdlib.configparser.MAX_INTERPOLATION_DEPTH
 # Calls: stdlib.configparser.ConfigParser.defaults stdlib.configparser.ConfigParser.get stdlib.configparser.ConfigParser.getfloat stdlib.configparser.ConfigParser.getint stdlib.configparser.ConfigParser.has_option stdlib.configparser.ConfigParser.has_section stdlib.configparser.ConfigParser.options stdlib.configparser.ConfigParser.read_string stdlib.configparser.ConfigParser.sections
 from configparser import ConfigParser, DEFAULTSECT, MAX_INTERPOLATION_DEPTH
 

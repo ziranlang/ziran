@@ -1,4 +1,4 @@
-# Covers: stdlib.dataclasses
+# Covers: stdlib.dataclasses stdlib.dataclasses.MISSING
 from dataclasses import dataclass, field, fields, is_dataclass, MISSING
 
 @dataclass

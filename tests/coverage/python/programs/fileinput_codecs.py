@@ -1,4 +1,4 @@
-# Covers: stdlib.fileinput
+# Covers: stdlib.fileinput stdlib.fileinput.hook_compressed
 import fileinput
 from pathlib import Path
 from gzip import compress

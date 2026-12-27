@@ -1,4 +1,4 @@
-# Covers: stdlib.decimal stdlib.fractions stdlib.numbers
+# Covers: stdlib.decimal stdlib.fractions stdlib.numbers stdlib.decimal.Decimal.from_float stdlib.fractions.Fraction.from_decimal stdlib.numbers.Number stdlib.numbers.Real
 # Calls: stdlib.decimal.Decimal.as_integer_ratio stdlib.decimal.Decimal.conjugate
 from decimal import Decimal as D
 from fractions import Fraction as F

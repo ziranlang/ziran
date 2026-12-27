@@ -1,4 +1,4 @@
-# Covers: stdlib.decimal
+# Covers: stdlib.decimal stdlib.decimal.Clamped stdlib.decimal.Inexact stdlib.decimal.Overflow stdlib.decimal.Rounded stdlib.decimal.Subnormal stdlib.decimal.Underflow
 # Calls: stdlib.decimal.Context.clear_flags stdlib.decimal.Context.clear_traps
 from decimal import Decimal as D, localcontext, Overflow, Underflow, Inexact, Subnormal, Rounded, Clamped
 

@@ -1,4 +1,4 @@
-# Covers: stdlib.abc
+# Covers: stdlib.abc stdlib.abc.ABC stdlib.abc.abstractclassmethod stdlib.abc.abstractproperty stdlib.abc.abstractstaticmethod
 from abc import ABC, abstractclassmethod, abstractstaticmethod, abstractproperty
 
 class Base(ABC):

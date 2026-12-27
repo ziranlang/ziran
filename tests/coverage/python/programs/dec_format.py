@@ -1,4 +1,4 @@
-# Covers: stdlib.decimal
+# Covers: stdlib.decimal stdlib.decimal.ROUND_UP
 from decimal import Decimal, localcontext, ROUND_UP, Inexact, Rounded
 
 for text in ('1.25', '19.995', '-0', '-0.0000567', '123456.70', '1E-7', '1.200E+7', 'NaN', '-Infinity'):

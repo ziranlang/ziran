@@ -1,4 +1,4 @@
-# Covers: stdlib.plistlib
+# Covers: stdlib.plistlib stdlib.plistlib.InvalidFileException
 import plistlib
 
 for raw in [b'', b'not xml', b'bplist00', b'bplist00'+bytes(32)]:

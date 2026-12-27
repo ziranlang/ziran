@@ -1,4 +1,4 @@
-# Covers: stdlib.time
+# Covers: stdlib.time stdlib.time.altzone stdlib.time.daylight stdlib.time.timezone
 # Calls: stdlib.time.ctime stdlib.time.localtime stdlib.time.mktime stdlib.time.monotonic stdlib.time.monotonic_ns stdlib.time.perf_counter stdlib.time.perf_counter_ns stdlib.time.process_time stdlib.time.process_time_ns stdlib.time.sleep stdlib.time.strftime stdlib.time.time
 import time
 from time import monotonic, sleep

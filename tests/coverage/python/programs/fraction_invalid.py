@@ -1,4 +1,4 @@
-# Covers: stdlib.fractions
+# Covers: stdlib.fractions stdlib.fractions.Fraction.from_float
 from fractions import Fraction as F
 
 for fn in (lambda: F(0) / 0, lambda: F(1, 2) // 0, lambda: F(1, 3) % 0,

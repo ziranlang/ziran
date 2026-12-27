@@ -1,4 +1,4 @@
-# Covers: stdlib.dbm
+# Covers: stdlib.dbm stdlib.dbm.dumb.error
 import dbm.dumb as dd
 
 try:

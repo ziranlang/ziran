@@ -1,4 +1,4 @@
-# Covers: stdlib.xml stdlib._elementtree stdlib.pyexpat
+# Covers: stdlib.xml stdlib._elementtree stdlib.pyexpat stdlib.xml.etree
 import xml.etree.ElementTree
 from xml.etree import ElementTree as ET
 from xml.etree.ElementTree import *

@@ -1,4 +1,4 @@
-# Covers: stdlib.types
+# Covers: stdlib.types stdlib.types.BuiltinFunctionType stdlib.types.FunctionType stdlib.types.GeneratorType stdlib.types.LambdaType
 # Calls: stdlib.types.GenericAlias stdlib.types.MappingProxyType stdlib.types.MethodType stdlib.types.ModuleType stdlib.types.SimpleNamespace stdlib.types.new_class
 import math
 def f(): pass

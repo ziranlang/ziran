@@ -1,4 +1,4 @@
-# Covers: Raise Try With stdlib.sys builtin.RuntimeError builtin.TypeError
+# Covers: Raise Try With stdlib.sys builtin.RuntimeError builtin.TypeError stdlib.sys.exception stdlib.sys.exit
 import sys
 
 

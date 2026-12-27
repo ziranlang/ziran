@@ -1,4 +1,4 @@
-# Covers: stdlib.json
+# Covers: stdlib.json stdlib.json.JSONDecodeError
 import json
 print(json.loads('{"user": [true, 7]}')['user'][1])
 value = json.loads('{"name": "café", "n": [1, 2, null, false]}')

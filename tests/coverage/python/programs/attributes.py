@@ -1,4 +1,4 @@
-# Covers: builtin.super builtin.getattr builtin.setattr builtin.delattr builtin.hasattr builtin.callable builtin.AttributeError
+# Covers: builtin.super builtin.getattr builtin.setattr builtin.delattr builtin.hasattr builtin.callable builtin.AttributeError stdlib.dataclasses.FrozenInstanceError
 class Counter:
     def value(self):
         return 4

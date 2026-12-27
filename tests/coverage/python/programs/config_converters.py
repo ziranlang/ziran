@@ -1,4 +1,4 @@
-# Covers: stdlib.configparser
+# Covers: stdlib.configparser stdlib.configparser.ConverterMapping stdlib.configparser.SectionProxy
 from configparser import ConfigParser, ConverterMapping, SectionProxy
 
 cfg = ConfigParser()

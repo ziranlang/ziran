@@ -1,4 +1,4 @@
-# Covers: stdlib.xmlrpc
+# Covers: stdlib.xmlrpc stdlib.xmlrpc.client.Error stdlib.xmlrpc.client.ResponseError
 # Calls: stdlib.xmlrpc.client.Fault
 from xmlrpc.client import Fault, Error, loads, dumps, ResponseError
 

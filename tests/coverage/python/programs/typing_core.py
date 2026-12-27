@@ -1,4 +1,4 @@
-# Covers: stdlib._typing stdlib.typing
+# Covers: stdlib._typing stdlib.typing stdlib.typing.NoDefault stdlib.typing.ParamSpec stdlib.typing.ParamSpecArgs stdlib.typing.ParamSpecKwargs stdlib.typing.TypeVarTuple
 # Calls: stdlib.typing.ParamSpec.has_default stdlib.typing.TypeVar.has_default stdlib.typing.TypeVarTuple.has_default
 import _typing
 import typing

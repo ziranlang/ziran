@@ -1,4 +1,4 @@
-# Covers: stdlib.typing stdlib.types
+# Covers: stdlib.typing stdlib.types stdlib.types.UnionType
 import typing as t
 import types
 

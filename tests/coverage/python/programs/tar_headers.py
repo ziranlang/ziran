@@ -1,4 +1,4 @@
-# Covers: stdlib.tarfile
+# Covers: stdlib.tarfile stdlib.tarfile.GNU_FORMAT stdlib.tarfile.HeaderError stdlib.tarfile.PAX_FORMAT stdlib.tarfile.TarInfo.frombuf stdlib.tarfile.USTAR_FORMAT
 # Calls: stdlib.tarfile.TarInfo.tobuf
 import tarfile as tar
 

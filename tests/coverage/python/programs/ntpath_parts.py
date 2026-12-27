@@ -1,4 +1,4 @@
-# Covers: stdlib.ntpath
+# Covers: stdlib.ntpath stdlib.ntpath.altsep stdlib.ntpath.curdir stdlib.ntpath.defpath stdlib.ntpath.devnull stdlib.ntpath.extsep stdlib.ntpath.pardir stdlib.ntpath.pathsep stdlib.ntpath.sep stdlib.ntpath.supports_unicode_filenames
 # Calls: stdlib.ntpath.dirname stdlib.ntpath.isabs stdlib.ntpath.splitdrive
 import ntpath as nt
 

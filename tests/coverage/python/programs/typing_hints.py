@@ -1,4 +1,4 @@
-# Covers: stdlib.typing
+# Covers: stdlib.typing stdlib.typing.Final stdlib.typing.override
 # Calls: stdlib.typing.no_type_check
 from typing import Annotated, Final, get_type_hints, cast, final, override, no_type_check
 

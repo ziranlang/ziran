@@ -1,4 +1,4 @@
-# Covers: stdlib.gettext stdlib.io stdlib.struct
+# Covers: stdlib.gettext stdlib.io stdlib.struct stdlib.gettext.GNUTranslations.LE_MAGIC
 import gettext
 from io import BytesIO
 from struct import pack

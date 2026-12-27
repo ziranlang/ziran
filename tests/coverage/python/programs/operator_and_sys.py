@@ -1,4 +1,4 @@
-# Covers: stdlib.operator
+# Covers: stdlib.operator stdlib.sys.float_info stdlib.sys.maxunicode stdlib.sys.stdout
 # Calls: stdlib.sys.exc_info stdlib.sys.getrecursionlimit stdlib.sys.intern
 import operator as o, sys
 from operator import *

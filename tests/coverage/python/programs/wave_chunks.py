@@ -1,4 +1,4 @@
-# Covers: stdlib.wave stdlib.struct
+# Covers: stdlib.wave stdlib.struct stdlib.wave.Error
 import wave, struct
 from io import BytesIO
 

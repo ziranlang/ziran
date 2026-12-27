@@ -1,4 +1,4 @@
-# Covers: stdlib.plistlib stdlib.datetime
+# Covers: stdlib.plistlib stdlib.datetime stdlib.plistlib.FMT_BINARY stdlib.plistlib.FMT_XML
 # Calls: stdlib.datetime.timezone
 from datetime import datetime, timezone, timedelta
 import plistlib

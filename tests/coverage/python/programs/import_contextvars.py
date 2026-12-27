@@ -1,4 +1,4 @@
-# Covers: stdlib.contextvars stdlib._contextvars
+# Covers: stdlib.contextvars stdlib._contextvars stdlib.contextvars.Token stdlib.contextvars.Token.MISSING
 # Calls: stdlib.contextvars.Context stdlib.contextvars.ContextVar
 from contextvars import Context, ContextVar, Token
 from _contextvars import copy_context

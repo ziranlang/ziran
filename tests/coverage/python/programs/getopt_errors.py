@@ -1,4 +1,4 @@
-# Covers: stdlib.getopt
+# Covers: stdlib.getopt stdlib.getopt.error
 from getopt import GetoptError, error, getopt
 
 print(GetoptError is error, issubclass(error, Exception))

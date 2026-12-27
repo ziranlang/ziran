@@ -1,4 +1,4 @@
-# Covers: stdlib.configparser
+# Covers: stdlib.configparser stdlib.configparser.UNNAMED_SECTION
 import configparser as cp
 from io import StringIO
 

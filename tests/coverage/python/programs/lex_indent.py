@@ -1,4 +1,4 @@
-# Covers: stdlib.tabnanny stdlib.tokenize
+# Covers: stdlib.tabnanny stdlib.tokenize stdlib.tabnanny.NannyNag
 # Calls: stdlib.tabnanny.NannyNag.get_line stdlib.tabnanny.NannyNag.get_lineno stdlib.tabnanny.NannyNag.get_msg stdlib.tabnanny.process_tokens
 from tabnanny import Whitespace, process_tokens, NannyNag, format_witnesses
 from io import StringIO

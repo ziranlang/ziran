@@ -1,4 +1,4 @@
-# Covers: stdlib.sys
+# Covers: stdlib.sys stdlib.sys.argv stdlib.sys.byteorder stdlib.sys.float_repr_style stdlib.sys.hash_info stdlib.sys.hexversion stdlib.sys.int_info stdlib.sys.maxsize stdlib.sys.modules stdlib.sys.path stdlib.sys.stderr stdlib.sys.version stdlib.sys.version_info
 # Calls: stdlib.sys.get_int_max_str_digits stdlib.sys.getdefaultencoding stdlib.sys.getfilesystemencoding stdlib.sys.is_finalizing
 import sys, math
 print(sys.argv[1:], len(sys.argv), type(sys.argv), sys.version_info >= (3, 8), sys.version.split()[0], hex(sys.hexversion), sys.maxsize, sys.byteorder)

@@ -1,4 +1,4 @@
-# Covers: stdlib.zipfile stdlib.io
+# Covers: stdlib.zipfile stdlib.io stdlib.zipfile.ZIP_DEFLATED stdlib.zipfile.ZIP_STORED
 # Calls: stdlib.zipfile.ZipFile stdlib.zipfile.ZipFile.getinfo stdlib.zipfile.ZipFile.infolist stdlib.zipfile.ZipFile.mkdir stdlib.zipfile.ZipFile.namelist stdlib.zipfile.ZipFile.open stdlib.zipfile.ZipFile.read stdlib.zipfile.ZipFile.testzip stdlib.zipfile.ZipFile.writestr stdlib.zipfile.ZipInfo stdlib.zipfile.ZipInfo.is_dir stdlib.zipfile.is_zipfile
 from zipfile import ZipFile, ZipInfo, ZIP_STORED, ZIP_DEFLATED, is_zipfile
 from io import BytesIO

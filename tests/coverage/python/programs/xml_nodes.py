@@ -1,4 +1,4 @@
-# Covers: stdlib.xml stdlib._elementtree
+# Covers: stdlib.xml stdlib._elementtree stdlib.xml.etree.ElementTree.Element
 # Calls: stdlib.xml.etree.ElementTree.Element.append stdlib.xml.etree.ElementTree.Element.clear stdlib.xml.etree.ElementTree.Element.extend stdlib.xml.etree.ElementTree.Element.get stdlib.xml.etree.ElementTree.Element.insert stdlib.xml.etree.ElementTree.Element.items stdlib.xml.etree.ElementTree.Element.iter stdlib.xml.etree.ElementTree.Element.itertext stdlib.xml.etree.ElementTree.Element.keys stdlib.xml.etree.ElementTree.Element.makeelement stdlib.xml.etree.ElementTree.Element.remove stdlib.xml.etree.ElementTree.Element.set stdlib.xml.etree.ElementTree.SubElement stdlib.xml.etree.ElementTree.iselement stdlib.xml.etree.ElementTree.tostring
 import xml.etree.ElementTree as ET
 from _elementtree import Element

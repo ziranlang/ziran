@@ -1,4 +1,4 @@
-# Covers: stdlib.xmlrpc
+# Covers: stdlib.xmlrpc stdlib.xmlrpc.client.MAXINT stdlib.xmlrpc.client.MININT
 from xmlrpc.client import dumps,MININT,MAXINT
 
 a=[]

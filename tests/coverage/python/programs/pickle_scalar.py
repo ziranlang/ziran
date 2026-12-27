@@ -1,4 +1,4 @@
-# Covers: stdlib.pickle stdlib._pickle
+# Covers: stdlib.pickle stdlib._pickle stdlib.pickle.DEFAULT_PROTOCOL stdlib.pickle.HIGHEST_PROTOCOL
 import pickle, _pickle
 
 print(pickle.HIGHEST_PROTOCOL, pickle.DEFAULT_PROTOCOL, pickle.Pickler is _pickle.Pickler)

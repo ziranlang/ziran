@@ -1,4 +1,4 @@
-# Covers: stdlib.typing
+# Covers: stdlib.typing stdlib.abc.abstractmethod stdlib.typing.AbstractSet stdlib.typing.Annotated stdlib.typing.Any stdlib.typing.AnyStr stdlib.typing.Awaitable stdlib.typing.Callable stdlib.typing.ContextManager stdlib.typing.DefaultDict stdlib.typing.Deque stdlib.typing.Dict stdlib.typing.Generator stdlib.typing.Generic stdlib.typing.Iterable stdlib.typing.Iterator stdlib.typing.Literal stdlib.typing.Mapping stdlib.typing.NotRequired stdlib.typing.Optional stdlib.typing.OrderedDict stdlib.typing.Protocol stdlib.typing.Required stdlib.typing.Sequence stdlib.typing.SupportsAbs stdlib.typing.SupportsFloat stdlib.typing.SupportsIndex stdlib.typing.SupportsInt stdlib.typing.TYPE_CHECKING stdlib.typing.Text stdlib.typing.Tuple stdlib.typing.Union stdlib.typing.final stdlib.typing.overload
 # Calls: stdlib.typing.Counter stdlib.typing.ForwardRef stdlib.typing.List stdlib.typing.NamedTuple stdlib.typing.NewType stdlib.typing.TypeVar stdlib.typing.TypedDict stdlib.typing.assert_never stdlib.typing.cast stdlib.typing.get_args stdlib.typing.get_origin stdlib.typing.get_overloads stdlib.typing.get_protocol_members stdlib.typing.get_type_hints stdlib.typing.is_protocol stdlib.typing.is_typeddict stdlib.typing.runtime_checkable
 from typing import NamedTuple, TypedDict, Protocol, runtime_checkable, overload, Callable, Iterable, Iterator, Sequence, Mapping, Generic, TypeVar, Optional, Union, Any, List, Dict, Tuple, Deque, DefaultDict, Counter, OrderedDict, Required, NotRequired, ReadOnly, Annotated, Literal
 import typing
@@ -128,3 +128,4 @@ UserId = typing.NewType('UserId', int); t('nt', lambda: (UserId(5), UserId.__sup
 @typing.final
 class Fin: pass
 t('fin', lambda: (Fin.__final__, typing.cast(int, 'a'), typing.TYPE_CHECKING))
+print(typing.Text(23), typing.Text(b'hello', 'ascii'))

@@ -1,4 +1,4 @@
-# Covers: stdlib.uuid
+# Covers: stdlib.uuid stdlib.uuid.NAMESPACE_DNS stdlib.uuid.NAMESPACE_OID stdlib.uuid.NAMESPACE_URL stdlib.uuid.NAMESPACE_X500
 import uuid
 
 for value in ['00112233445566778899aabbccddeeff', '{6BA7B810-9DAD-11D1-80B4-00C04FD430C8}', 'urn:uuid:ffffffff-ffff-ffff-ffff-ffffffffffff', '00000000000000000000000000000000']:

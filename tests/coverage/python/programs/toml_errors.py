@@ -1,4 +1,4 @@
-# Covers: stdlib.tomllib
+# Covers: stdlib.tomllib stdlib.tomllib.TOMLDecodeError
 from tomllib import loads, TOMLDecodeError
 
 for text in ['=', 'k', 'k =', 'k=01', 'a=[1,2', 'a={k=1,}', 'x=1\nx=2', '[a]\n[a]', '[table', '[[new]',

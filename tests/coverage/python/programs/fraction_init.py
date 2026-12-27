@@ -1,4 +1,4 @@
-# Covers: stdlib.fractions
+# Covers: stdlib.fractions stdlib.numbers.Rational
 # Calls: stdlib.fractions.Fraction.as_integer_ratio stdlib.fractions.Fraction.is_integer
 import fractions
 from fractions import *

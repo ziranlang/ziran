@@ -1,4 +1,4 @@
-# Covers: stdlib.zipapp stdlib.zipfile
+# Covers: stdlib.zipapp stdlib.zipfile stdlib.zipapp.ZipAppError
 # Calls: stdlib.zipapp.create_archive stdlib.zipapp.get_interpreter
 from pathlib import Path
 from io import BytesIO

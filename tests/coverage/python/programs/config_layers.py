@@ -1,4 +1,4 @@
-# Covers: stdlib.configparser
+# Covers: stdlib.configparser stdlib.configparser.DuplicateOptionError
 # Calls: stdlib.configparser.ConfigParser.read_file
 from configparser import ConfigParser, DuplicateOptionError
 

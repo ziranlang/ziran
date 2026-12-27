@@ -631,6 +631,10 @@ redirects `strptime_l` to `strptime`, so the probe names the locale symbol
 explicitly and checks both ELF references. The two pinned x86 archives run
 locally. ARMv7 is linked only. The reference test awards no coverage credit.
 
+Use `npm run coverage:android-ndk -- --calendar` for the shared checks and
+`python3 tests/benchmarks/coverage/android_ndk.py --calendar --report site/assets/android-ndk-calendar.json`
+for timing. Coordinate Moto use before adding `--moto`.
+
 ## Callback decompression
 
 `python3 tests/coverage/compatibility/ndk_zlib_reference.py` includes 37

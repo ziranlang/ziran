@@ -127,6 +127,9 @@ class NdkProbes(unittest.TestCase):
     def test_zone_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('zones', 8, 40)
 
+    def test_calendar_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('calendar', 2, 122)
+
     def test_numeric_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('numeric', 3, 37)
 

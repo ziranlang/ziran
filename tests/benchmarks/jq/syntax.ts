@@ -97,6 +97,8 @@ function tokens(text: string): string[] {
     }
     if (c === '"') {
       i = quoted(text, start);
+    } else if (text.slice(start, start + 3) === "//=") {
+      i += 2;
     } else if (letter(c) || c === "$") {
       while (letter(text.charAt(i)) || digit(text.charAt(i))) {
         i++;
@@ -136,7 +138,7 @@ const operators = [
   "",
   "|",
   ",",
-  "as = |= += -= *= /= %=",
+  "as = |= //= += -= *= /= %=",
   "//",
   "or",
   "and",

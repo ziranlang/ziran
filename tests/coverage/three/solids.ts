@@ -264,5 +264,48 @@ export function solids() {
   duplicate("TubeGeometry", tube, rail);
   duplicate("EdgesGeometry", edges, new THREE.EdgesGeometry());
   duplicate("WireframeGeometry", wire, new THREE.WireframeGeometry());
+  function primitive(name: string, ctor: any, geometry: any) {
+    const defaults = new ctor();
+    inspect(name, geometry, [defaults.parameters, geometry.parameters]);
+    const loaded = ctor.fromJSON(JSON.parse(JSON.stringify(geometry.parameters)));
+    function snapshot(g: any) {
+      g.computeBoundingBox();
+      const values = (array: any) => Array.from(array, (x: any) => x + 0);
+      return [
+        g.type,
+        g.parameters,
+        values(g.getAttribute("position").array),
+        values(g.getAttribute("normal").array),
+        values(g.getAttribute("uv").array),
+        values(g.getIndex().array),
+        g.groups,
+        values(g.boundingBox.min.toArray()),
+        values(g.boundingBox.max.toArray())
+      ];
+    }
+    result[name + ".fromJSON"] = [
+      snapshot(geometry),
+      snapshot(loaded),
+      describe(ctor.fromJSON({}))
+    ];
+    if (name === "SphereGeometry") {
+      result[name + ".fromJSON"].push(
+        snapshot(ctor.fromJSON({ widthSegments: 4, heightSegments: 3 }))
+      );
+    }
+    duplicate(name, geometry, defaults);
+  }
+  primitive("PlaneGeometry", THREE.PlaneGeometry, new THREE.PlaneGeometry(6, 4, 3, 2));
+  primitive("BoxGeometry", THREE.BoxGeometry, new THREE.BoxGeometry(4, 5, 6, 2, 1, 3));
+  primitive(
+    "SphereGeometry",
+    THREE.SphereGeometry,
+    new THREE.SphereGeometry(2, 5, 3, 0.1, 5, 0.2, 2)
+  );
+  primitive(
+    "CircleGeometry",
+    THREE.CircleGeometry,
+    new THREE.CircleGeometry(3, 5, 0.1, 3)
+  );
   return result;
 }

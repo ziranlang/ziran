@@ -51,6 +51,8 @@ export function base(): Record<string, unknown> {
   const ambient = new THREE.AmbientLight("#ffffff", 0.73);
   const sun = new THREE.DirectionalLight("#fffaff", 2.5);
   const sky = new THREE.HemisphereLight("#112233", "#445566", 1.75);
+  const original = diffuse.color.getHexString();
+  diffuse.color.set(0x2244cc);
   return {
     ...Object.fromEntries(constants),
     Vector2: [a.x, a.y],
@@ -69,7 +71,7 @@ export function base(): Record<string, unknown> {
     SphereGeometry: [s.radius, s.widthSegments, s.heightSegments],
     CircleGeometry: [c.radius, c.segments],
     MeshBasicMaterial: [basic.opacity, basic.transparent],
-    MeshLambertMaterial: "#" + diffuse.color.getHexString(),
+    MeshLambertMaterial: ["#" + original, "#" + diffuse.color.getHexString()],
     MeshStandardMaterial: [
       "#" + ink.color.getHexString(),
       ink.roughness,
@@ -111,6 +113,8 @@ export const baseSource = `
  const ambient:any=new THREE.AmbientLight('#ffffff',.73);
  const sun:any=new THREE.DirectionalLight('#fffaff',2.5);
  const sky:any=new THREE.HemisphereLight('#112233','#445566',1.75);
+ const original=diffuse.props.color();
+ diffuse.color.set(0x2244cc);
  const observations:any={};
  ${constants.map(([name]) => `observations.${name} = THREE.${name};`).join("\n ")}
  print(JSON.stringify(observations));
@@ -119,9 +123,12 @@ export const baseSource = `
   Scene:[scene.type,scene.children.length,scene.children[0].type],
   Group:[group.position.x,group.position.z,group.rotation.y,group.scale.y,group.children[0].type],
   Mesh:[mesh.type,mesh.geometry===box,mesh.material===ink,mesh.visible],
-  BoxGeometry:box.props.args,PlaneGeometry:plane.props.args,SphereGeometry:sphere.props.args,CircleGeometry:circle.props.args,
-  MeshBasicMaterial:[basic.props.opacity,basic.props.transparent],MeshLambertMaterial:diffuse.props.color,
-  MeshStandardMaterial:[ink.props.color,ink.props.roughness,ink.props.metalness],
+  BoxGeometry:[box.parameters.width,box.parameters.height,box.parameters.depth],
+  PlaneGeometry:[plane.parameters.width,plane.parameters.height],
+  SphereGeometry:[sphere.parameters.radius,sphere.parameters.widthSegments,sphere.parameters.heightSegments],
+  CircleGeometry:[circle.parameters.radius,circle.parameters.segments],
+  MeshBasicMaterial:[basic.props.opacity(),basic.props.transparent()],MeshLambertMaterial:[original,diffuse.props.color()],
+  MeshStandardMaterial:[ink.props.color(),ink.props.roughness(),ink.props.metalness()],
   Shape:shape.getPoints().flatMap((point:any)=>[point.x,point.y]),ShapeGeometry:[flat.children[0].props.array.length/3,flat.children[3].props.array.length],
   ExtrudeGeometry:[min,max,raised.children[3].props.array.length/3],
   AmbientLight:ambient.props.intensity,DirectionalLight:[sun.props.intensity,sun.position.y],HemisphereLight:[sky.props.groundColor,sky.props.intensity]

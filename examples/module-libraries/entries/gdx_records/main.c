@@ -135,6 +135,30 @@ int main(void) {
     zxv_print(zx("FAIL gdx/records: assertion"));
     return 1;
   };
+  Value item = zx_call(zx_import("ziran/gdx/records", "JsonValue"), "45");
+  if (!zx_equal(zx_method(item, "asInt"), 45)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  zx_method(item, "setName", "score");
+  Value record = zx_call(zx_import("ziran/gdx/records", "JsonValue"), item);
+  zx_method(item, "setNull");
+  if (!zx_equal(zx_method(item, "isNull"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(record, "nameEquals", "score"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(record, "asString"), "45")) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(record, "asInt"), 45)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/records -> modules/gdx/records.c"));
   return 0;
 }

@@ -104,6 +104,25 @@ public class Main {
         if (!(Values.equal(emitter.isComplete(), true))) {
             throw new RuntimeException("emitter.isComplete()");
         };
+        var item = Library.JsonValue("45");
+        if (!(Values.equal(item.asInt(), 45))) {
+            throw new RuntimeException("item.asInt()");
+        };
+        item.setName("score");
+        var record = Library.JsonValue(item);
+        item.setNull();
+        if (!(Values.equal(item.isNull(), true))) {
+            throw new RuntimeException("item.isNull()");
+        };
+        if (!(Values.equal(record.nameEquals("score"), true))) {
+            throw new RuntimeException("record.nameEquals(\"score\")");
+        };
+        if (!(Values.equal(record.asString(), "45"))) {
+            throw new RuntimeException("record.asString()");
+        };
+        if (!(Values.equal(record.asInt(), 45))) {
+            throw new RuntimeException("record.asInt()");
+        };
         System.out.println(("PASS gdx/records -> modules/gd"
             + "x/records.c"));
     }

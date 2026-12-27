@@ -22,6 +22,9 @@ static void zx_module_init(void) {
   Value v_Glyph = zx_import("ziran/gdx/records", "Glyph");
   zx_set(api, "Glyph", v_Glyph);
   zxv_export("Glyph", v_Glyph);
+  Value v_JsonValue = zx_import("ziran/gdx/records", "JsonValue");
+  zx_set(api, "JsonValue", v_JsonValue);
+  zxv_export("JsonValue", v_JsonValue);
   Value v_LabelStyle = zx_import("ziran/gdx/records", "LabelStyle");
   zx_set(api, "LabelStyle", v_LabelStyle);
   zxv_export("LabelStyle", v_LabelStyle);

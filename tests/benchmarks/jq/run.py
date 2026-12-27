@@ -1,6 +1,8 @@
 """Compare single-document filter results before measuring launch-to-exit time."""
 import argparse
 import json
+import os
+import re
 from pathlib import Path
 from statistics import median
 import subprocess
@@ -10,6 +12,19 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CASES = [
+    ('map(map(.a.x))', [[{'a': {'x': 7}}, None], [], [{}]]),
+    ('any', []),
+    ('all', []),
+    ('any', [False, None, 0]),
+    ('all', [0, '', {}, []]),
+    ('map(.ok) | any', [None, {}, {'ok': False}]),
+    ('map(.ok) | all', [{'ok': True}, {'ok': 0}, {}]),
+    ('map(.ok) | all', [{'ok': ''}, {'ok': []}]),
+    ('map(.constructor)', [{}, {'constructor': 7}]),
+    ('map(.toString)', [None, {}, {'toString': 'text'}]),
+    ('map(select(.ok)) | map(.n)', [{'ok': 0}, {'ok': '', 'n': 1}, {'ok': False}]),
+    ('map(select(.ok)) | map(.n) | add', [{'ok': True}, {}, {'ok': False, 'n': 2}]),
+    ('map(select(.a.b)) | map(.n.x) | add', [{'a': {'b': 0}, 'n': {'x': 8}}, {}]),
     ('.', [None, False, 'é', {'x': 1}]),
     ('.a.b', {'a': {'b': 0}}),
     ('.a.b', {}),
@@ -50,19 +65,41 @@ def run(commands, query, path, rounds):
         print(query, ' '.join(f'{name}={median(times):.3f}ms' for name, times in samples.items()))
 
 
+def build(binary, rounds):
+    command = [ROOT / 'ziran', 'build', HERE / 'filter.ts', '--target', 'native', '-o', binary]
+    env = dict(os.environ, ZIRAN_BUILD_TIMINGS='1')
+    totals = []
+    links = []
+    for turn in range(rounds + 1):
+        start = time.perf_counter_ns()
+        result = subprocess.run(command, cwd=ROOT, env=env, text=True, stderr=subprocess.PIPE)
+        elapsed = (time.perf_counter_ns() - start) / 1e6
+        if result.returncode:
+            raise RuntimeError(result.stderr)
+        if turn:
+            timing = re.search(r'native-llvm: .* link=([0-9.]+)s link_reused=1', result.stderr)
+            if not timing:
+                raise ValueError(f'unchanged build did not reuse the LLVM link: {result.stderr}')
+            totals.append(elapsed)
+            links.append(float(timing[1]) * 1000)
+    if rounds:
+        print(f'{rounds} unchanged builds: median {median(totals):.1f}ms, '
+              f'including {median(links):.1f}ms for LLVM link reuse')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--kjq', help='also compare this kjq executable')
     parser.add_argument('--rounds', type=int, default=7)
+    parser.add_argument('--build-rounds', type=int, default=0)
     parser.add_argument('--rows', type=int, default=10000)
     args = parser.parse_args()
-    if args.rounds < 0 or not 1 <= args.rows <= 100000:
+    if min(args.rounds, args.build_rounds) < 0 or not 1 <= args.rows <= 100000:
         parser.error('expected nonnegative rounds and 1..100000 rows')
     with tempfile.TemporaryDirectory() as tmp:
         binary = Path(tmp) / 'filter'
         path = Path(tmp) / 'input.json'
-        subprocess.run([ROOT / 'ziran', 'build', HERE / 'filter.ts', '--target', 'native',
-                        '-o', binary], cwd=ROOT, check=True)
+        build(binary, args.build_rounds)
         commands = {'jq': ['jq', '-c']}
         if args.kjq:
             commands['kjq'] = [args.kjq, '-c']
@@ -71,9 +108,13 @@ def main():
             path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf8')
             run(commands, query, path, 0)
         print(f'{len(CASES)} cases passed across {list(commands)}')
+        # zq-tiny from Kova's build_vs_run suite, timed per invocation here.
+        path.write_bytes(b'{"a":1}\n')
+        run(commands, '.a', path, args.rounds)
         rows = [{'ok': i % 3 != 0, 'n': i % 101 - 50} for i in range(args.rows)]
         path.write_text(json.dumps(rows, separators=(',', ':')), encoding='utf8')
-        for query in ['length', 'map(.n)', 'map(.n) | add', 'map(select(.ok)) | length']:
+        for query in ['length', 'map(.n)', 'map(.n) | add', 'map(select(.ok)) | length',
+                      'map(.ok) | any', 'map(.ok) | all', 'map(select(.ok)) | map(.n) | add']:
             run(commands, query, path, args.rounds)
 
 

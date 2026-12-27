@@ -1,4 +1,4 @@
-"""Compare Char::isLetterOrDigit for every Kotlin Char on JVM and ZX.
+"""Compare character classification and decimal conversion for every Kotlin Char on JVM and ZX.
 
 Run with python3 -B tests/compiler/kotlin_characters.py after building Ziran.
 Use the same JDK and Kotlin compiler as the Sleep reference checks.
@@ -20,6 +20,8 @@ def program():
     yield '    var i = 0'
     yield '    while (i < text.length) {'
     yield '        println(text.substring(i, i + 1).count(Char::isLetterOrDigit))'
+    yield '        val digit = text[i].digitToIntOrNull()'
+    yield '        println(digit ?: -1)'
     yield '        i++'
     yield '    }'
     yield '}'
@@ -31,15 +33,20 @@ def program():
 
 
 def compare(expected, actual):
-    accepted = 0
+    digit_results = {f'{number}\n'.encode() for number in range(-1, 10)}
+    accepted = digits = 0
     for unit in range(65536):
         ref, value = expected.readline(), actual.readline()
         if ref not in (b'0\n', b'1\n') or ref != value:
             raise ValueError(f'Char U+{unit:04X} Kotlin/JVM {ref!r}, ZX {value!r}')
         accepted += ref == b'1\n'
+        ref, value = expected.readline(), actual.readline()
+        if ref not in digit_results or ref != value:
+            raise ValueError(f'Digit U+{unit:04X} Kotlin/JVM {ref!r}, ZX {value!r}')
+        digits += ref != b'-1\n'
     if expected.read(1) or actual.read(1):
         raise ValueError('Extra character results')
-    print(f'All 65536 Char values matched, {accepted} letters or decimal digits')
+    print(f'All 65536 Char values matched, {accepted} letters or digits, {digits} decimal digits')
 
 
 def main():

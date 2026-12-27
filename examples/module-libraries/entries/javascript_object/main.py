@@ -5,7 +5,9 @@ def add(a, b):
     return a + b
 
 realm = m._fixture_javascript_realm_ts_objectRealm()
-m.installObject(realm.target, realm.descriptor, realm.iterator, realm.primitive)
+m.installFromEntries()
+m.installHasOwn()
+m.installSameValue()
 record = realm.fromEntries(m._fixture_javascript_realm_ts_entries())
 assert record.answer == 43, "record.answer"
 assert record["__proto__"] == 7, "record[\"__proto__\"]"

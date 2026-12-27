@@ -2,6 +2,8 @@
 
 All 12 runnable benchmark groups were measured serially. The [input inventory](inventory.md) lists the hosts, baselines and unavailable platforms. The final cleverWASM run crossed local midnight.
 
+**Later results on 27 December** cover [Linux, Android and Wine](../omega-20261227/round-nine.md), [web](../omega-20261227/web.md) and [Shovey with the current SDK](../omega-20261227/shovey.md). The LÖVE results below describe the earlier build. The later build won 93 of 96 workload comparisons.
+
 These pre-d19 measurements used the shared AMD Ryzen 9 9950X Linux host for desktop tests and builds, and a physical Moto e6 play for Android. The folder date uses Asunción local time. The input receipts use UTC. The GUI capture records local time with its offset. The SDK was modified. No release candidate was selected. The measurements are independent of the website and no app locks were changed. The SDK build compiler was byte-identical across Linux LÖVE, CUI and WASM-4. The before and after source manifests matched for each run. All times are milliseconds.
 
 Each row of that table compares two fresh processes or browser visits per pair across four alternating pairs, two warmups and five timed samples per side per pair. The change is the relative difference between the current ZX median and the earlier ZX median. Reference time changes are shown separately. Shared host load, browser changes and SDK changes limit attribution. The percentages describe observations, without significance estimates.

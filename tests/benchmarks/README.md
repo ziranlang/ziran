@@ -9,6 +9,14 @@ Tk and standalone coverage probes are outside the selectable page groups.
 Run `python3 -B scripts/site_benchmarks.py --check` to validate the paired
 index without rewriting it.
 
+## Local measurements on 26–27 December 2026
+
+The [full sweep](suites/omega-20261226/README.md) covers all 12 runnable groups.
+See the [input inventory](suites/omega-20261226/inventory.md) for hardware,
+baselines and missing platform pairs. The later [LÖVE and Shovey runs](suites/omega-20261227/README.md)
+measure the updated SDK, including every web and Win64 under Wine workload.
+These are pre-d19 diagnostics. The public page is unchanged.
+
 ## Measurements
 
 Use the canonical SDK checkout, a fresh absolute output directory `$out` and

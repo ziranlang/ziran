@@ -131,6 +131,12 @@ class NdkProbes(unittest.TestCase):
     def test_calendar_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('calendar', 2, 122)
 
+    def test_inflate_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('inflate', 18, 116)
+
+    def test_deflate_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('deflate', 17, 154)
+
     def test_back_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('back', 3, 37)
 

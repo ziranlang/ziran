@@ -635,6 +635,31 @@ Use `npm run coverage:android-ndk -- --calendar` for the shared checks and
 `python3 tests/benchmarks/coverage/android_ndk.py --calendar --report site/assets/android-ndk-calendar.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
+## Incremental decompression
+
+`npm run coverage:android-ndk -- --inflate` compares 18 exports and 116
+postconditions, including one-byte input and output buffers, stored, fixed
+and dynamic blocks, zlib and gzip detection, bounded gzip metadata, partial
+match copies and dictionary state. Malformed inputs check error messages,
+checksum validation and synchronization across a split full flush marker.
+Use `python3 tests/benchmarks/coverage/android_ndk.py --inflate --report site/assets/android-ndk-inflate.json`
+for timing. Coordinate Moto use before adding `--moto`.
+
+## Streaming compression
+
+`python3 tests/coverage/compatibility/ndk_deflate_reference.py` checks 17
+exports and 154 postconditions against both pinned x86 libz archives. It
+also decodes 22 encoded streams per x86 ABI independently, including raw,
+zlib and gzip framing, flush modes and preset history. It checks the ARMv7
+link and awards no coverage credit.
+
+Use `npm run coverage:android-ndk -- --deflate` to compare stream counters,
+allocation, parameter changes, checksums, dictionaries, resets, copies,
+output limits and decoded payloads across implementations. The checks allow
+different valid block layouts. Use
+`python3 tests/benchmarks/coverage/android_ndk.py --deflate --report site/assets/android-ndk-deflate.json`
+for timing. Coordinate Moto use before adding `--moto`.
+
 ## Callback decompression
 
 `python3 tests/coverage/compatibility/ndk_zlib_reference.py` includes 37

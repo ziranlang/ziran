@@ -2,7 +2,8 @@
 
 Run python3 -B tests/compiler/kotlin_sleep_audio.py ../kryon/sleep. This
 exercises generated PCM, including phase across buffer changes, without
-opening a sound device or requiring an Android runtime.
+opening a sound device or requiring an Android runtime. Both compilers receive
+the unmodified production files and the same separate Kotlin entry point.
 """
 
 import argparse
@@ -11,10 +12,11 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from kotlin_sleep import ROOT, declaration, run_jvm
+from kotlin_sleep import ROOT, run_jvm
 
 
-DRIVER = '''
+DRIVER = '''package xyz.waozi.sleep
+
 fun main() {
     val mixer = StereoTones()
     for (difference in listOf(0, 2, 4, 8, 0)) {
@@ -39,13 +41,6 @@ fun main() {
     } catch (error: IllegalArgumentException) { println("channels") }
 }
 '''
-
-
-def program(sleep):
-    lines = (sleep / 'src/main/java/xyz/waozi/sleep/NatureMix.kt').read_text().splitlines()
-    return '\n'.join(['package xyz.waozi.sleep', 'import kotlin.math.PI', 'import kotlin.math.sin',
-                      declaration(lines, 'internal const val mixRate ='),
-                      declaration(lines, 'internal class StereoTones {'), DRIVER])
 
 
 def check(reference, actual):
@@ -83,10 +78,13 @@ def check(reference, actual):
     print(f'Matched {count} PCM samples and 3 invalid mixer calls on Kotlin/JVM and ZX')
 
 
-NATURE_DRIVER = """
+NATURE_DRIVER = """package xyz.waozi.sleep
+
+import kotlin.random.Random
+
 fun main() {
     for (mix in listOf(NatureMix(1f, 0f, 0f), NatureMix(0f, 1f, 0f), NatureMix(0f, 0f, 1f),
-                       NatureMix(.55f, 0f, .12f), NatureMix(0f, .8f, .22f), NatureMix(.85f, .2f, .65f))) {
+                       soundPresets[0].second, soundPresets[1].second, soundPresets[2].second)) {
         val synth = NatureSynth(Random(42))
         for (size in listOf(2048, 2048, 1, 256, 13)) {
             val out = ShortArray(size)
@@ -99,14 +97,6 @@ fun main() {
     for (sample in silent) println(sample)
 }
 """
-
-
-def nature_program(sleep):
-    lines = (sleep / 'src/main/java/xyz/waozi/sleep/NatureMix.kt').read_text().splitlines()
-    return '\n'.join(['package xyz.waozi.sleep', 'import kotlin.math.PI', 'import kotlin.math.sin',
-                      'import kotlin.random.Random', declaration(lines, 'internal const val mixRate ='),
-                      declaration(lines, 'internal data class NatureMix('),
-                      declaration(lines, 'internal class NatureSynth('), NATURE_DRIVER])
 
 
 def check_nature(reference, actual):
@@ -130,17 +120,19 @@ def check_nature(reference, actual):
     print(f'Matched {6 * length + 1024} nature samples across six sounds and silence on Kotlin/JVM and ZX')
 
 
-def compare(name, code, verify):
+def compare(name, code, dependencies, verify):
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
         source = directory / f'{name}.kt'
         source.write_text(code)
         image = source.with_suffix('.zx')
         env = dict(os.environ, ZIRAN_ROOT=str(ROOT))
-        subprocess.run([ROOT / 'build/ziran-compile', 'source', source, '-o', image],
+        subprocess.run([ROOT / 'build/ziran-compile', 'source', source, *dependencies, '-o', image],
                        env=env, cwd=ROOT, check=True, timeout=60)
+        subprocess.run([ROOT / 'spec/zx-spec/build/zx01-check', image], cwd=ROOT,
+                       check=True, timeout=30)
         with tempfile.TemporaryFile() as reference, tempfile.TemporaryFile() as actual:
-            run_jvm(source, directory, reference)
+            run_jvm(source, directory, reference, *dependencies)
             subprocess.run([ROOT / 'build/ziran-run', image], cwd=ROOT, env=env,
                            stdout=actual, check=True, timeout=120)
             reference.seek(0)
@@ -153,10 +145,12 @@ def main():
     parser.add_argument('sleep', type=Path)
     parser.add_argument('--case', choices=['stereo', 'nature'])
     args = parser.parse_args()
+    package = args.sleep.resolve() / 'src/main/java/xyz/waozi/sleep'
+    dependencies = [package / 'NatureMix.kt', package / 'SettingSection.kt']
     if args.case != 'nature':
-        compare('Stereo', program(args.sleep), check)
+        compare('Stereo', DRIVER, dependencies, check)
     if args.case != 'stereo':
-        compare('Nature', nature_program(args.sleep), check_nature)
+        compare('Nature', NATURE_DRIVER, dependencies, check_nature)
 
 
 if __name__ == '__main__':

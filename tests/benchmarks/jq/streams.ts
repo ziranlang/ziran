@@ -1179,20 +1179,67 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
     ["sort_by", "unique_by", "group_by", "min_by", "max_by"].includes(name) &&
     args.length === 1
   ) {
-    const pairs = rows(x).map((v: any) => ({ v, key: emit(args[0], v, env) }));
-    pairs.sort((a: any, b: any) => compare(a.key, b.key));
+    const items = rows(x);
+    const keyFilter = args[0];
+    const project = lowerValue(keyFilter, null);
     if (name === "min_by" || name === "max_by") {
-      return [pairs.length ? pairs[name === "min_by" ? 0 : pairs.length - 1].v : null];
-    }
-    for (let i = 0; i < pairs.length; i++) {
-      const fresh = !i || compare(pairs[i].key, pairs[i - 1].key) !== 0;
-      if (name === "group_by") {
-        if (fresh) {
-          out.push([]);
+      // Only singleton projections can drop the surrounding stream array.
+      // Keep the first minimum and the last maximum on equal keys.
+      let best: any = null;
+      let bestKey: any = null;
+      const minimum = name === "min_by";
+      for (let i = 0; i < items.length; i++) {
+        const v = items[i];
+        const key = project ? project(v, null) : emit(keyFilter, v, env);
+        const order = i ? compare(key, bestKey) : 0;
+        if (!i || (minimum ? order < 0 : order >= 0)) {
+          best = v;
+          bestKey = key;
         }
-        out[out.length - 1].push(pairs[i].v);
-      } else if (fresh || name === "sort_by") {
-        out.push(pairs[i].v);
+      }
+      return [best];
+    }
+    // Coalesce repeated scalar keys before sorting. Once a composite key or
+    // exact decimal appears, keep subsequent rows separate so stable sorting
+    // preserves ties across the two representations.
+    const buckets = new Map<any, any[]>();
+    const pairs: any[] = [];
+    let scalar = true;
+    for (const v of items) {
+      const key = project ? project(v, null) : emit(keyFilter, v, env);
+      const k = project ? key : key[0];
+      if (
+        scalar &&
+        (project || key.length === 1) &&
+        (k === null ||
+          typeof k === "string" ||
+          typeof k === "boolean" ||
+          Number.isFinite(k))
+      ) {
+        const bucket = buckets.get(k);
+        if (bucket) {
+          if (name !== "unique_by") {
+            bucket.push(v);
+          }
+          continue;
+        }
+        const values = [v];
+        buckets.set(k, values);
+        pairs.push({ key, values });
+      } else {
+        scalar = false;
+        pairs.push({ key, values: [v] });
+      }
+    }
+    pairs.sort((a: any, b: any) => compare(a.key, b.key));
+    for (let i = 0; i < pairs.length; i++) {
+      const values = pairs[i].values;
+      if (name === "sort_by") {
+        append(out, values);
+      } else if (scalar || !i || compare(pairs[i].key, pairs[i - 1].key) !== 0) {
+        out.push(name === "group_by" ? values : values[0]);
+      } else if (name === "group_by") {
+        append(out[out.length - 1], values);
       }
     }
     return [out];
@@ -1256,9 +1303,14 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
 // Lower simple folds once. Only literal array constructors owned by this
 // reduce may grow in place. Appended values cannot reference the accumulator
 // itself, and foreach must retain independent snapshots for its consumers.
-type FoldValue = (array: any[], value: any) => any;
+type ScalarValue = (input: any, value: any) => any;
 
-function foldValue(e: Expr, variable: string): FoldValue | null {
+function lowerValue(e: Expr, variable: string | null): ScalarValue | null {
+  // Only key projections may return the input itself. A fold must never
+  // append its own mutable accumulator to the result.
+  if (variable === null && e.op === "id") {
+    return (input: any) => input;
+  }
   if (e.op === "var" && e.value === variable) {
     return (_: any[], v: any) => v;
   }
@@ -1273,15 +1325,15 @@ function foldValue(e: Expr, variable: string): FoldValue | null {
         : key.op === "neg" && key.args[0].op === "literal"
           ? -key.args[0].value
           : null;
-    if (Number.isInteger(offset)) {
-      return (array: any[]) => index(array, offset);
+    if (Number.isInteger(offset) || (variable === null && typeof offset === "string")) {
+      return (input: any) => index(input, offset);
     }
   }
   if (["+", "-", "*", "/", "%"].includes(e.op)) {
-    const left = foldValue(e.args[0], variable);
-    const right = foldValue(e.args[1], variable);
+    const left = lowerValue(e.args[0], variable);
+    const right = lowerValue(e.args[1], variable);
     if (left && right) {
-      return (array: any[], v: any) => binary(e.op, left(array, v), right(array, v));
+      return (input: any, v: any) => binary(e.op, left(input, v), right(input, v));
     }
   }
   return null;
@@ -1326,7 +1378,7 @@ function lowerFold(e: Expr): ((acc: any, v: any) => any) | null {
   ) {
     return null;
   }
-  const value = foldValue(rhs.args[0], variable);
+  const value = lowerValue(rhs.args[0], variable);
   if (!value) {
     return null;
   }

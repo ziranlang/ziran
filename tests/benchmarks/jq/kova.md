@@ -37,3 +37,9 @@ python3 tests/benchmarks/jq/kova.py --kjq /path/to/kjq --original \
   --case reduce-update --case reduce --case cumsum \
   --case last --case reverse --case min-max --case tree-flatten --case zq-tiny
 ```
+
+The original `group-by` workload also passed against jq 1.7. For 1,048,576
+integers grouped by remainder modulo two, the local median over three timed
+runs was 674.854 ms for Ziran fused and 1,144.672 ms for jq. This comparison
+covers one filter and includes process startup. Reproduce it with
+`python3 tests/benchmarks/jq/kova.py --original --case group-by --rounds 3`.

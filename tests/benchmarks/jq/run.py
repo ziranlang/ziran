@@ -12,6 +12,19 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CASES = [
+    ('group_by(.k), unique_by(.k), sort_by(.k)',
+     [{'k': k, 'id': i} for i, k in enumerate([2, 1, 2, [1], 1, 2, [1], {}, {}])]),
+    ('group_by(.), unique_by(.)', [False, '0', 0, None, True, 'false', 0, False, None]),
+    ('group_by(.[]), unique_by(.[])', [[1], [], [1, 2], [1], [], [1, 2]]),
+    ('group_by(.n % 2) | map(length)', [{'n': i} for i in range(21)]),
+    ('min_by(.n), max_by(.n)', []),
+    ('min_by(.n), max_by(.n)', [{'n': 1, 'id': i} for i in range(3)]),
+    ('min_by(.n), max_by(.n)', [{}, {'n': False}, {'n': [0]}, {'n': None}]),
+    ('min_by(.[]), max_by(.[])', [[1, 2], [], [1], [1, 3]]),
+    ('min_by(empty), max_by(empty)', [3, 2, 1]),
+    ('min_by(.), max_by(.)', [None, False, True, 2, 's', [], {}]),
+    ('min_by(.[0]), max_by(.[0])', [[3], [1], [2]]),
+    ('sort_by(.n)', [{'n': 2}, {'n': 1, 'i': 1}, {'n': 1, 'i': 2}]),
     ('reduce .[] as $x ([[],[]]; .[1] += [$x])', [4, -3, 9]),
     ('reduce .[] as $x ([.]; .[0] += [$x]), .', [4, -3, 9]),
     ('reduce .[] as $x ([]; . + [$x + .[-1]])', [1, 4, -3, 9]),
@@ -170,6 +183,9 @@ def main():
         path.write_text(json.dumps([{'a': row} for row in rows], separators=(',', ':')), encoding='utf8')
         for query in ['map(.a.n) | add', 'map(.a) | map(.n) | add']:
             run(commands, query, path, args.rounds)
+        path.write_text(json.dumps([{'n': (i * 997) % 10007, 'i': i} for i in range(args.rows)]))
+        run(commands, 'min_by(.n), max_by(.n)', path, args.rounds)
+        run(commands, 'group_by(.n % 2) | map(length)', path, args.rounds)
         groups = [rows[i:i + 4] for i in range(0, len(rows), 4)]
         path.write_text(json.dumps(groups, separators=(',', ':')), encoding='utf8')
         run(commands, 'map(map(.n))', path, args.rounds)

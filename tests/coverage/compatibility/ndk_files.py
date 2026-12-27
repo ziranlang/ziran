@@ -7,9 +7,10 @@ import ndk_filetime_cases
 import ndk_glob_cases
 import ndk_io
 import ndk_paths_cases
+import ndk_walk_cases
 
 SUITES = (ndk_paths_cases, ndk_dirs_cases, ndk_fd_cases, ndk_at_cases, ndk_filetime_cases,
-          ndk_glob_cases)
+          ndk_glob_cases, ndk_walk_cases)
 INPUTS = (*SUITES, ndk_io)
 LIBRARIES = {}
 

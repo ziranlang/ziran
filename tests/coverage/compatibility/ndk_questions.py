@@ -5,6 +5,7 @@ import ndk_question_cases
 
 SUITES = (ndk_question_cases,)
 INPUTS = (*SUITES, ndk_io)
+MODULE_INPUTS = ('zx-runtime/src/zx/value.c', 'zx-runner/src/platform/posix/host.c')
 LIBRARIES = {}
 
 

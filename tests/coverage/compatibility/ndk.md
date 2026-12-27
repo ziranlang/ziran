@@ -702,3 +702,7 @@ labels, class and type, question order and truncation in either argument.
 Bionic's `__res_queriesmatch` reports a parse error in the first argument
 but can return a match for an incomplete second argument. Validate both
 messages independently before comparing them.
+
+Run `npm run coverage:android-ndk -- --questions` for the shared checks and
+`python3 tests/benchmarks/coverage/android_ndk.py --questions --report site/assets/android-ndk-questions.json`
+for timing. Coordinate Moto use before adding `--moto`.

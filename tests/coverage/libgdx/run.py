@@ -80,6 +80,7 @@ import decal_cases
 import texture_cases
 import region_cases
 import polygon_sprite_cases
+import nine_patch_cases
 import viewport_cases
 import scroll_cases
 import profile_cases
@@ -279,7 +280,7 @@ def probe_blocks():
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, spawn_cases, table_cases),
-        (type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases),
+        (type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases, nine_patch_cases),
     )
 
 
@@ -722,7 +723,8 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    type_checks.update((owner, expr) for owner, _, expr in texture_cases.type_checks())
+    for group in (texture_cases, polygon_sprite_cases, nine_patch_cases):
+        type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name
         for param in ['IntArray', 'LongArray', 'FloatArray', 'ByteArray', 'ShortArray', 'CharArray', 'BooleanArray']:

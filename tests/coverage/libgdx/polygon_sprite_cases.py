@@ -74,12 +74,31 @@ def fixtures():
             yield SPRITE,method,body
 
 
+def type_checks():
+    yield POLYGON,'@type','polygonRegionIdentity()'
+    yield SPRITE,'@type','polygonSpriteIdentity()'
+
+
 def cases():
+    yield from type_checks()
     for i,(owner,method,_) in enumerate(fixtures()):
         yield owner,method,f'polygonSpriteCase{i}()'
 
 
 def helpers(language):
+    for owner,_,expr in type_checks():
+        name=owner.split('.')[-1]
+        item,other,action=(('s','shape','alias.translate(4,2); return s.getX();') if owner==SPRITE else
+                           ('shape','s','alias.getVertices()[0]=8; return points[0];'))
+        if language=='java':
+            yield (f'static Object {expr} {{var trace=new TextureTrace(); trace.prepare(); {START}'
+                   f'Object item={item}; Object other={other}; if(!(item instanceof {name}) || other instanceof {name}) return -1; '
+                   f'{name} alias=({name})item; {action}}}\n')
+        else:
+            setup=re.sub(r'new (?:float|short)\[\]\{([^}]+)\}',r'[\1]',START.replace('var ','const '))
+            yield (f'function {expr} {{const trace=new TextureTrace(); trace.prepare(); {setup}'
+                   f'const item:unknown={item}; if(!ClassReflection.isInstance({name},item) || ClassReflection.isInstance({name},{other})) return -1; '
+                   f'const alias=item as {name}; {action}}}\n')
     for i,(_,_,body) in enumerate(fixtures()):
         if language=='java':
             yield f'static Object polygonSpriteCase{i}() {{ var trace=new TextureTrace(); trace.prepare(); {body} }}\n'

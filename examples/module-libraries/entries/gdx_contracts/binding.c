@@ -64,6 +64,9 @@ static void zx_module_init(void) {
   Value v_MapObject = zx_import("ziran/gdx/contracts", "MapObject");
   zx_set(api, "MapObject", v_MapObject);
   zxv_export("MapObject", v_MapObject);
+  Value v_NinePatch = zx_import("ziran/gdx/contracts", "NinePatch");
+  zx_set(api, "NinePatch", v_NinePatch);
+  zxv_export("NinePatch", v_NinePatch);
   Value v_OutputType = zx_import("ziran/gdx/contracts", "OutputType");
   zx_set(api, "OutputType", v_OutputType);
   zxv_export("OutputType", v_OutputType);

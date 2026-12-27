@@ -55,6 +55,15 @@ and bounds code for variable vertex counts. Compare both cached and dirty
 transform paths. Copying a sprite packs the destination's current color
 before copying the source tint. These fixtures inspect vertices without drawing.
 
+For `NinePatch.java` and `Sprite.java` in the Apache-2.0 sources, use the
+existing region geometry, packed color and angle routines. The slot order
+starts at the top left but submission starts at the bottom left. Compare
+sparse regions, flipped Y, the single-axis collapse rules and half-texel
+insets for linearly filtered stretches. A `Batch` recorder copies the actual
+vertex array on submission so subsequent alpha restoration cannot change the
+observation. It also captures the texture, offset and count. No GPU results
+or `Batch` implementation are credited for these calls.
+
 Reference sources reviewed (Apache-2.0):
 
 - [Matrix3](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Matrix3.java)

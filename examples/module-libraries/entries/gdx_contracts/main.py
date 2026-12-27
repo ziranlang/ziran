@@ -64,6 +64,12 @@ tileCell = m.Cell()
 region = m.TextureRegion()
 assert region.getRegionWidth() == 0, "region.getRegionWidth()"
 assert region.isFlipY() == False, "region.isFlipY()"
+patch = m.NinePatch(None, None, None, None, None, None, None, None, None)
+patch.setLeftWidth(3)
+patch.setMiddleWidth(8)
+patch.scale(2, 1)
+assert patch.getPadLeft() == 6, "patch.getPadLeft()"
+assert patch.getTotalWidth() == 22, "patch.getTotalWidth()"
 shape = m.PolygonRegion(region, [], [])
 polySprite = m.PolygonSprite(shape)
 polySprite.setBounds(1, 2, 7, 8)

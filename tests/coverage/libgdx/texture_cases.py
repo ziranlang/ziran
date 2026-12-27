@@ -145,9 +145,23 @@ def imports(directory):
     (fixture/'TextureTrace.java').write_text('''package probes;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.backends.headless.mock.graphics.MockGraphics;
 public class TextureTrace {
     public String log="";
+    public Texture drawn;
+    public float[] vertices;
+    public int offset, count;
+    public Batch batch(Color tint) {
+        return (Batch)java.lang.reflect.Proxy.newProxyInstance(Batch.class.getClassLoader(),new Class<?>[]{Batch.class},(p,m,a)->{
+            if(m.getName().equals("getColor")) return tint;
+            if(!m.getName().equals("draw") || a.length!=4) throw new AssertionError(m);
+            drawn=(Texture)a[0]; vertices=((float[])a[1]).clone(); offset=(Integer)a[2]; count=(Integer)a[3];
+            return null;
+        });
+    }
     int next=23;
     public void prepare() {
         Gdx.graphics=new MockGraphics();
@@ -166,6 +180,19 @@ public class TextureTrace {
     (directory/'textures.ts').write_text(f'import {{Gdx}} from "{ROOT}/modules/gdx/game.c";\n'+'''
 export class TextureTrace {
     log="";
+    drawn:unknown=null;
+    vertices:number[]=[];
+    offset=-1;
+    count=-1;
+    batch(tint:any){
+        const trace=this;
+        return {
+            getColor(){return tint;},
+            draw(texture:unknown,v:number[],start:number,n:number){
+                trace.drawn=texture;trace.vertices=v.slice();trace.offset=start;trace.count=n;
+            }
+        };
+    }
     next=23;
     prepare(){
         const trace=this;

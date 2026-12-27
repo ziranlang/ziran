@@ -3,10 +3,12 @@
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import tempfile
 
 import ndk_behavior as behavior
+from ndk_children import observe
 import ndk_targets as targets
 
 
@@ -37,7 +39,7 @@ def check(label, cmd, work):
     for flag in (0, 1, -1, 7):
         result = subprocess.run(cmd, cwd=work, env=dict(os.environ, NDK_SAVE_MASK=str(flag)),
                                 text=True, capture_output=True, timeout=10)
-        expected = (0, 'saved\nreturned\n') if flag in (0, 1) else (127, '')
+        expected = (0, 'saved\nreturned\n') if flag in (0, 1) else (-signal.SIGABRT, '')
         if (result.returncode, result.stdout) != expected:
             raise ValueError(f'{label} mask flag {flag}: {result.returncode}, {result.stdout!r}')
     print(label, 'two returns and two rejected mask flags')
@@ -55,7 +57,7 @@ def main():
             if {p.name: behavior.digest(p) for p in targets.archives(tools, abi)} != targets.ARCHIVES[abi]:
                 raise ValueError('Unexpected NDK libraries')
             binary = targets.build(tools, abi, src, {'sigsetjmp', 'siglongjmp'})
-            check(abi, ['unshare', '--user', '--map-current-user', '--pid', '--fork', binary], work)
+            check(abi, [binary], work)
         behavior.command(behavior.COMPILER, 'source', src, '-o', image)
         check('zx', [behavior.RUNNER, image], work)
         behavior.command(behavior.COMPILER, 'build', image, '--target', 'native', '-o', native)
@@ -63,4 +65,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    observe(main)

@@ -291,6 +291,13 @@ Both handlers must write their markers in reverse registration order.
 `perror` writes to a private file for byte comparison. The obsolete `gets`
 probe only reads fixed files that fit entirely inside its destination.
 
+Run `python3 tests/coverage/compatibility/ndk_termination.py` separately to
+compare normal return, `exit`, `_Exit` and `abort` in child processes. Each
+case checks the exact status or signal, flushed bytes, pending output and
+whether the exit handler ran. A separate write to `/dev/full` must report a
+failed flush and set the stream error until it is cleared. These checks add
+no benchmark or coverage rows.
+
 ## Signal masks and nonlocal jumps
 
 Run `npm run coverage:android-ndk -- --signals` for the behavior checks and

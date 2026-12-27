@@ -33,7 +33,7 @@ public final class Probe extends Instrumentation {
         }
     }
 
-    private static final class Delivery {
+    static final class Delivery {
         final long received = System.currentTimeMillis();
         final Class<?> receiver;
         final Intent intent;
@@ -74,22 +74,36 @@ public final class Probe extends Instrumentation {
         return token;
     }
 
-    private static void verifyClock(AlarmManager alarms, long due, PendingIntent home) {
+    static void verifyClock(AlarmManager alarms, long due, PendingIntent home) {
         AlarmManager.AlarmClockInfo next = alarms.getNextAlarmClock();
         require(next != null && next.getTriggerTime() == due, "wrong next alarm time");
         require(home.equals(next.getShowIntent()), "wrong show intent");
     }
 
-    private static void verifyRestored(AlarmManager alarms, AlarmManager.AlarmClockInfo before) {
+    private static void verifyRestored(
+        AlarmManager alarms, AlarmManager.AlarmClockInfo before) {
         AlarmManager.AlarmClockInfo after = alarms.getNextAlarmClock();
-        require(before == null ? after == null
+        require(before == null
+                ? after == null
                 : after != null && before.getTriggerTime() == after.getTriggerTime()
                     && Objects.equals(before.getShowIntent(), after.getShowIntent()),
             "next alarm changed");
     }
 
-    private void exercise(AlarmManager alarms, Bundle report)
-        throws InterruptedException {
+    private boolean kotlin;
+
+    interface KotlinScenario {
+        void schedule(Context context, long due, PendingIntent home, Bundle report)
+            throws Exception;
+    }
+
+    static Delivery awaitDelivery() throws InterruptedException {
+        Delivery event = events.poll(5, TimeUnit.SECONDS);
+        require(event != null, "missing direct delivery");
+        return event;
+    }
+
+    private void exercise(AlarmManager alarms, Bundle report) throws Exception {
         PendingIntent fire = lookup(AlarmReceiver.class, FIRE, 0);
         PendingIntent check = lookup(AlarmReceiver.class, CHECK, 0);
         PendingIntent hue = lookup(HueReceiver.class, null, 0);
@@ -101,28 +115,39 @@ public final class Probe extends Instrumentation {
 
         long due = System.currentTimeMillis() + 10000;
         Context context = getTargetContext();
-        PendingIntent home = PendingIntent.getActivity(context, 0, new Intent(context, Home.class), FLAGS);
+        PendingIntent home = PendingIntent.getActivity(
+            context, 0, new Intent(context, Home.class), FLAGS);
         require(tokens.add(home), "show intent collided with broadcast");
-        alarms.setAlarmClock(new AlarmManager.AlarmClockInfo(due, home), fire);
-        verifyClock(alarms, due, home);
-        report.putString("alarmClockShow", "PASS");
+        if (kotlin) {
+            KotlinScenario scenario =
+                (KotlinScenario) Class
+                    .forName("org.ziranlang.pendingalarms.test.AlarmScenario")
+                    .getConstructor()
+                    .newInstance();
+            scenario.schedule(context, due, home, report);
+            report.putString("kotlin", "PASS");
+        } else {
+            alarms.setAlarmClock(new AlarmManager.AlarmClockInfo(due, home), fire);
+            verifyClock(alarms, due, home);
+            report.putString("alarmClockShow", "PASS");
 
-        // Sleep's earlier awake check shares the home intent and wake id with FIRE.
-        long at = due - 3000;
-        alarms.setAlarmClock(new AlarmManager.AlarmClockInfo(at, home),
-            lookup(AlarmReceiver.class, CHECK, at));
-        verifyClock(alarms, at, home);
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, bedtime);
-        alarms.cancel(lookup(AlarmReceiver.class, CHECK, 0));
-        alarms.cancel(lookup(Bedtime.class, REMIND, -1));
-        require(tokens.size() == 6, "cancel lookup created another token");
-        verifyClock(alarms, due, home);
-        report.putString("alarmClockCancel", "PASS");
+            // Sleep's earlier awake check shares the home intent and wake id with FIRE.
+            long at = due - 3000;
+            alarms.setAlarmClock(new AlarmManager.AlarmClockInfo(at, home),
+                lookup(AlarmReceiver.class, CHECK, at));
+            verifyClock(alarms, at, home);
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, bedtime);
+            alarms.cancel(lookup(AlarmReceiver.class, CHECK, 0));
+            alarms.cancel(lookup(Bedtime.class, REMIND, -1));
+            require(tokens.size() == 6, "cancel lookup created another token");
+            verifyClock(alarms, due, home);
+            report.putString("alarmClockCancel", "PASS");
 
-        alarms.cancel(hue);
-        alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due - 1500, hue);
-        require(fire.equals(lookup(AlarmReceiver.class, FIRE, due)), "FIRE update");
-        require(hue.equals(lookup(HueReceiver.class, null, due)), "Hue update");
+            alarms.cancel(hue);
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due - 1500, hue);
+            require(fire.equals(lookup(AlarmReceiver.class, FIRE, due)), "FIRE update");
+            require(hue.equals(lookup(HueReceiver.class, null, due)), "Hue update");
+        }
 
         Set<Class<?>> seen = new HashSet<>();
         for (int i = 0; i < 2; ++i) {
@@ -157,6 +182,7 @@ public final class Probe extends Instrumentation {
     @Override
     public void onCreate(Bundle args) {
         super.onCreate(args);
+        kotlin = args != null && "true".equals(args.getString("kotlin"));
         start();
     }
 
@@ -167,7 +193,8 @@ public final class Probe extends Instrumentation {
         int result = Activity.RESULT_CANCELED;
         try {
             AlarmManager.AlarmClockInfo before = alarms.getNextAlarmClock();
-            require(before == null || before.getTriggerTime() > System.currentTimeMillis() + 90000,
+            require(before == null
+                    || before.getTriggerTime() > System.currentTimeMillis() + 90000,
                 "refusing to overlap an imminent user alarm");
             try {
                 exercise(alarms, report);

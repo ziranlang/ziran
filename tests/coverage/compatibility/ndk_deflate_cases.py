@@ -101,6 +101,21 @@ def checks():
             yield 'deflateBound', f'window {bits} memory {mem} length {n}', start + f'''
                 if(deflateInit2(&s,6,8,{bits},{mem},0)!=Z_OK)return 22;
                 ok=deflateBound(&s,{n})=={value};''' + finish
+    for bits, before, after, kept in [(15, 13, 13, 17), (31, 25, 13, 25), (-15, 7, 7, 7)]:
+        yield 'deflateBound', f'window {bits} before and after trailer and reset', start + f'''
+            if(deflateInit2(&s,6,8,{bits},8,0))return 27;
+            provide(&s,sample,30);
+            ok=deflateBound(&s,0)=={before} && deflate(&s,Z_FINISH)==Z_STREAM_END &&
+               deflateBound(&s,0)=={after} && !deflateResetKeep(&s) && deflateBound(&s,0)=={kept} &&
+               !deflateReset(&s) && deflateBound(&s,0)=={before};''' + finish
+    for size in (0, 32768, 40000):
+        yield 'deflateSetDictionary', f'preserve tail and checksum of {size} bytes', init + f'''
+            static Bytef source[40000];
+            for(unsigned i=0;i<{size};i++)source[i]=(Bytef)(i*17+i/11);
+            unsigned n=99;
+            ok=!deflateSetDictionary(&s,source,{size}) && s.total_in=={min(size,32768)} &&
+               s.adler==adler32(1,source,{size}) && !deflateGetDictionary(&s,history,&n) &&
+               n=={min(size,32768)} && !memcmp(history,source+{max(size-32768,0)},n);''' + finish
     yield 'deflateBound', 'no stream', 'ok=deflateBound(NULL,0)==13 && deflateBound(NULL,999999)==1130867;'
     yield 'deflateEnd', 'live allocator and repeated close', start + '''
         s.opaque=&live; s.zalloc=tracked_alloc; s.zfree=tracked_free;

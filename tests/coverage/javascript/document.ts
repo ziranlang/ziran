@@ -33,8 +33,12 @@ export function documents(p: Probes) {
       'print(document.getElementById("first")===a);a.remove();print(document.getElementById("first"));',
     createElement:
       'print(document.createElement("ARTICLE").localName,document.createElement("i").ownerDocument===document);',
-    createElementNS:
-      'const el=document.createElementNS("urn:test", "x:item");print(el.localName,el.prefix,el.namespaceURI);',
+    createElementNS: `const el=document.createElementNS("urn:test", "x:item");
+       const copy=el.cloneNode(false) as Element;print(el.localName,el.prefix,el.namespaceURI,el.tagName,copy.nodeName,copy.prefix);
+       print(document.createElementNS("", "plain").namespaceURI);
+       for (const name of ["x:item","xml:item","xmlns","a:b:c","a b"]) {
+         try {document.createElementNS(null,name); print("accepted");} catch(error) {print((error as DOMException).name);}
+       }`,
     createAttribute:
       'const attr=document.createAttribute("TITLE");attr.value="book";a.setAttributeNode(attr);print(attr.name,a.title);',
     createAttributeNS:

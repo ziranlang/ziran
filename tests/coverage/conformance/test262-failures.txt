@@ -675,7 +675,6 @@ test/built-ins/String/prototype/valueOf/non-generic-realm.js
 test/built-ins/SuppressedError/prototype/prop-desc.js
 test/built-ins/Symbol/auto-boxing-non-strict.js
 test/built-ins/Symbol/prototype/toString/toString-default-attributes-non-strict.js
-test/built-ins/Temporal/prop-desc.js
 test/built-ins/ThrowTypeError/distinct-cross-realm.js
 test/built-ins/ThrowTypeError/extensible.js
 test/built-ins/ThrowTypeError/frozen.js

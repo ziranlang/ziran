@@ -4,6 +4,7 @@
 #include "../css/syntax.h"
 #include "../css/tree_selectors.h"
 #include <ctype.h>
+#include <libxml/tree.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -484,6 +485,9 @@ static _Noreturn void dom_exception(ZxRuntime *, const char *, const char *);
 static Node *element_named(ZxRuntime *r, ZxValue value, int html) {
   Node *node = allocate_node(r, HTML_ELEMENT);
   node->name = zx_to_utf8(r, value);
+  if (!html && xmlValidateName(BAD_CAST node->name, 0)) {
+    dom_exception(r, "InvalidCharacterError", "invalid qualified element name");
+  }
   if (!*node->name || strpbrk(node->name, " \t\n\r\f/>") != NULL) {
     zx_error("invalid element name");
   }
@@ -508,7 +512,31 @@ static Node *create_element(ZxRuntime *r, ZxValue value) {
 /* An element NAME of the namespace SPACE, or of none. */
 static Node *element_in_space(ZxRuntime *r, ZxValue space, ZxValue name) {
   Node *node = element_named(r, name, 0);
-  node->uri = space.type == ZX_NULL ? NULL : zx_to_utf8(r, space);
+  if (space.type != ZX_NULL && space.type != ZX_VOID) {
+    node->uri = zx_to_utf8(r, space);
+    if (!*node->uri) {
+      free(node->uri);
+      node->uri = NULL;
+    }
+  }
+  if (xmlValidateQName(BAD_CAST node->name, 0)) {
+    dom_exception(r, "NamespaceError", "invalid namespace prefix");
+  }
+  char *colon = strchr(node->name, ':');
+  if (colon) {
+    node->prefix = strndup(node->name, (size_t)(colon - node->name));
+    if (!node->prefix) {
+      zx_error("out of memory");
+    }
+    memmove(node->name, colon + 1, strlen(colon + 1) + 1);
+  }
+  int xmlns = !strcmp(node->prefix ? node->prefix : node->name, "xmlns");
+  if ((node->prefix && !node->uri) ||
+      (node->prefix && !strcmp(node->prefix, "xml") &&
+       strcmp(node->uri, "http://www.w3.org/XML/1998/namespace")) ||
+      xmlns != (node->uri && !strcmp(node->uri, "http://www.w3.org/2000/xmlns/"))) {
+    dom_exception(r, "NamespaceError", "invalid element namespace");
+  }
   if (node->uri && !strcmp(node->uri, "http://www.w3.org/2000/svg")) {
     node->html.ns = HTML_NS_SVG;
   } else if (node->uri && !strcmp(node->uri, "http://www.w3.org/1998/Math/MathML")) {
@@ -679,6 +707,10 @@ static Node *clone_tree(ZxRuntime *r, Node *source, int deep) {
   copy->storage = source->storage;
   copy->xml = source->xml;
   copy->uri = source->uri ? strdup(source->uri) : NULL;
+  copy->prefix = source->prefix ? strdup(source->prefix) : NULL;
+  if ((source->prefix && !copy->prefix) || (source->uri && !copy->uri)) {
+    zx_error("out of memory");
+  }
   copy->html.is = copy->is = source->is ? strdup(source->is) : NULL;
   copy->script_started = source->script_started;
   /* The texts of a parsed node belong to its storage, which the copy keeps too. */
@@ -1190,7 +1222,11 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return zx_utf8(r, html->name);
     }
     if (!strcmp(name, "tagName") || !strcmp(name, "nodeName")) {
-      ZxValue tag = zx_utf8(r, html->name);
+      char *qualified = node->prefix
+                            ? xml_qualified(BAD_CAST node->prefix, BAD_CAST html->name)
+                            : NULL;
+      ZxValue tag = zx_utf8(r, qualified ? qualified : html->name);
+      free(qualified);
       return !node->xml && html->ns == HTML_NS_HTML ? zx_text_case(r, tag, 1) : tag;
     }
     if (!strcmp(name, "content") && html->template_content) {

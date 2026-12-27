@@ -502,6 +502,13 @@
     "example": true
   },
   {
+    "module": "gdx/scene",
+    "source": "gdx/scene.c",
+    "package": "ziran/gdx",
+    "entry": "scene",
+    "example": true
+  },
+  {
     "module": "gdx/records",
     "source": "gdx/records.c",
     "package": "ziran/gdx",

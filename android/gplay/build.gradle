@@ -6,13 +6,13 @@ def appId = providers.gradleProperty('appId').get()
 def appTarget = providers.gradleProperty('targetSdkVersion').get().toInteger()
 
 android {
-    namespace appId
+    namespace providers.gradleProperty('sourceNamespace').get()
     // The shared accessibility host uses the API 36 checked-state overload.
     compileSdk Math.max(36, appTarget)
 
     defaultConfig {
         applicationId appId
-        minSdk 23
+        minSdk Math.max(23, providers.gradleProperty('minSdkVersion').get().toInteger())
         targetSdk appTarget
         versionCode providers.gradleProperty('appVersionCode').get().toInteger()
         versionName providers.gradleProperty('appVersionName').get()

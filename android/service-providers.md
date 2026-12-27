@@ -28,6 +28,22 @@ does not declare them. If it does, actions it lacks are added; a different
 
 Run `python3 tests/android/manifest-providers.py` for manifest merge checks.
 
+## Source manifests and build variants
+
+For manifests without a `package` attribute, set `ZIRAN_ANDROID_NAMESPACE`
+to the package that owns the component classes. Set `ZIRAN_ANDROID_PACKAGE`
+to the installed variant ID. For example, the source namespace can stay
+`xyz.waozi.sleep` when the installed package is `xyz.waozi.sleep.moto.debug`.
+The build qualifies relative class names before merging receivers and providers.
+Run mode reads the launcher from the linked APK. A manifest package that
+conflicts with the supplied namespace fails the build.
+
+Set `ZIRAN_ANDROID_MIN_SDK` and `ZIRAN_ANDROID_TARGET_SDK` to the application's
+API levels. The minimum must be at least 21. Google Play builds require at
+least 23. The namespace and SDK settings do not generate component classes.
+Run `python3 -B tests/android/sleep-manifest.py ../../kryon/sleep` to inspect
+linked manifest and resource tables without installing an application.
+
 ## HEIC photos
 
 The files picker declares `libheif` as an Android package and `jnigraphics` as

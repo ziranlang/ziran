@@ -128,15 +128,28 @@ if [ -n "$BUNDLE" ] && [ "$EDITION:$SIGNING:$MODE" != gplay:unsigned:build ]; th
     exit 1
 fi
 
+android_launcher() {
+    badging=$("$BT/aapt2" dump badging "$APK") || return 1
+    launcher=$(printf '%s\n' "$badging" | sed -n "s/^launchable-activity: name='\\([^']*\\)'.*/\\1/p")
+    case "$launcher" in
+        ''|*[!a-zA-Z0-9_.$]*) echo 'expected one Android launcher activity' >&2; return 1 ;;
+    esac
+    printf '%s\n' "$launcher"
+}
+
 install_apk() {
     if [ "$MODE" = build ]; then
         return
     fi
     SERIAL=${ANDROID_SERIAL:-}
     test -n "$SERIAL" || { echo "set ANDROID_SERIAL to the device resolved from the device registry" >&2; exit 1; }
+    if [ "$MODE" = run ] && [ -n "${ZIRAN_ANDROID_NAMESPACE:-}" ]; then
+        # A variant's installed package and launcher namespace can differ.
+        ACTIVITY=$(android_launcher)
+    fi
     adb -s "$SERIAL" install -r -t "$APK"
     if [ "$MODE" = run ]; then
-        adb -s "$SERIAL" shell am start -n "$1/$ACTIVITY"
+        adb -s "$SERIAL" shell am start -n "'$1/$ACTIVITY'"
     fi
 }
 
@@ -316,7 +329,14 @@ fi
 # mode. Loading LLVM is deferred until after input and measured heat.
 GUEST_LLVM=${ZIRAN_ANDROID_GUEST_LLVM:-}
 GUEST_PROFILE=${ZIRAN_ANDROID_GUEST_PROFILE:-0}
-MIN_SDK=21
+MIN_SDK=${ZIRAN_ANDROID_MIN_SDK:-21}
+case "$MIN_SDK" in
+    *[!0-9]*|0*) echo 'invalid ZIRAN_ANDROID_MIN_SDK' >&2; exit 1 ;;
+esac
+if ! [ "$MIN_SDK" -ge 21 ] || ! [ "$MIN_SDK" -le "$TARGET_SDK" ]; then
+    echo 'ZIRAN_ANDROID_MIN_SDK must be between 21 and the target SDK' >&2
+    exit 1
+fi
 if [ -n "$GUEST_LLVM" ] || [ "$GUEST_PROFILE" != 0 ]; then
     if [ "$SIGNING:$EDITION:$RUNNER" != debug:standard:0 ] ||
        ! grep -q '/embedded-app/embedded.c$' "$BUILD/services.sources"; then
@@ -330,7 +350,7 @@ if [ -n "$GUEST_LLVM" ] || [ "$GUEST_PROFILE" != 0 ]; then
         CFLAGS="$CFLAGS -DZIRAN_GUEST_LLVM"
         SOURCES="$SOURCES src/compiler/codegen/native/llvm.c"
         LDFLAGS="$LDFLAGS -ldl"
-        MIN_SDK=28
+        if [ "$MIN_SDK" -lt 28 ]; then MIN_SDK=28; fi
     fi
 fi
 MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
@@ -414,8 +434,8 @@ if [ "$NEEDS_SQLITE" = 1 ]; then
     fi
     SQLITE_SOURCE=$SQLITE/sqlite3.c
 fi
-if [ -n "$GUEST_LLVM" ] || [ -s "$BUILD/services.permissions" ] || [ -s "$BUILD/services.providers" ] || [ -s "$BUILD/services.receivers" ] || grep -q 'schemas.android.com/tools' "$MANIFEST"; then
-    python3 android/permissions.py "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" "$EDITION" "$MIN_SDK" "$BUILD/services.providers" "${ZIRAN_ANDROID_PACKAGE:-}" "$BUILD/services.receivers"
+if [ -n "${ZIRAN_ANDROID_NAMESPACE:-}" ] || [ "$MIN_SDK" -gt 21 ] || [ -s "$BUILD/services.permissions" ] || [ -s "$BUILD/services.providers" ] || [ -s "$BUILD/services.receivers" ] || grep -q 'schemas.android.com/tools' "$MANIFEST"; then
+    python3 android/permissions.py "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" "$EDITION" "$MIN_SDK" "$BUILD/services.providers" "${ZIRAN_ANDROID_PACKAGE:-}" "$BUILD/services.receivers" "${ZIRAN_ANDROID_NAMESPACE:-}"
     MANIFEST=$BUILD/AndroidManifest.xml
 fi
 
@@ -856,7 +876,7 @@ for abi in $ABIS; do
 done
 if [ "$EDITION" = gplay ]; then
     package=$(sh android/gplay.sh "$BUILD" "$SDK" "$MANIFEST" "$RES" \
-        "$TARGET_SDK" "$VERSION_CODE" "$VERSION_NAME" "$SIGNING" "$OUTPUT" "${ZIRAN_ANDROID_PACKAGE:-}" "$BUNDLE")
+        "$TARGET_SDK" "$VERSION_CODE" "$VERSION_NAME" "$SIGNING" "$OUTPUT" "${ZIRAN_ANDROID_PACKAGE:-}" "$BUNDLE" "$MIN_SDK")
     echo "built $OUTPUT"
     install_apk "$package"
     exit 0
@@ -992,4 +1012,4 @@ fi
 "$BT/apksigner" verify "$APK"
 echo "built $APK"
 
-install_apk "${ZIRAN_ANDROID_PACKAGE:-org.ziranlang.app}"
+install_apk "${ZIRAN_ANDROID_PACKAGE:-${ZIRAN_ANDROID_NAMESPACE:-org.ziranlang.app}}"

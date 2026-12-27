@@ -14,7 +14,7 @@ PROVIDER = dict(name='com.ziran.modules.Print$PdfProvider',
                 grantUriPermissions=True)
 
 
-def merge(providers, application='', override='', success=True, receivers=()):
+def merge(providers, application='', override='', success=True, receivers=(), namespace=''):
     with tempfile.TemporaryDirectory(prefix='ziran-manifest-') as directory:
         base = Path(directory)
         source, permissions, output, declarations = (
@@ -28,7 +28,7 @@ def merge(providers, application='', override='', success=True, receivers=()):
         registered.write_text('\n'.join(json.dumps(item) for item in receivers))
         result = subprocess.run([sys.executable, str(ROOT / 'android/permissions.py'),
                                  str(source), str(permissions), str(output), 'standard',
-                                 '28', str(declarations), override, str(registered)],
+                                 '28', str(declarations), override, str(registered), namespace],
                                 capture_output=True, text=True)
         assert (result.returncode == 0) == success, result.stderr
         return ET.parse(output).getroot() if success else None
@@ -87,4 +87,21 @@ for wrong in (own.replace('exported="true"', 'exported="false"'),
     merge([], application=wrong, success=False, receivers=RECEIVERS)
 merge([], success=False, receivers=[{'name': ALARM}])
 merge([], success=False, receivers=[{'name': ALARM, 'exported': False, 'actions': 'x'}])
+# Resolve app-owned names before provider and receiver deduplication.
+namespace = 'xyz.waozi.diary'
+local = dict(name=namespace + '.AlarmReceiver', exported=False)
+relative = '<receiver android:name=".AlarmReceiver" android:exported="false"/>'
+root = merge([], relative, namespace + '.debug', receivers=[local], namespace=namespace)
+assert actions(root) == {local['name']: ('false', [])}
+merge([], relative, receivers=[dict(local, exported=True)], namespace=namespace, success=False)
+merge([], namespace='xyz.waozi.other', success=False)
+merge([], namespace='bad/namespace', success=False)
+merge([], '<service android:name=".bad/name"/>', namespace=namespace, success=False)
+root = merge([], '<activity android:name="Home" android:parentActivityName=".Parent"/>'
+             '<activity-alias android:name=".Link" android:targetActivity="Home"/>'
+             '<service android:name="external.lib.Service"/>', namespace=namespace)
+assert root.find('application/activity').get(NAME) == namespace + '.Home'
+assert root.find('application/activity').get(f'{{{ANDROID}}}parentActivityName') == namespace + '.Parent'
+assert root.find('application/activity-alias').get(f'{{{ANDROID}}}targetActivity') == namespace + '.Home'
+assert root.find('application/service').get(NAME) == 'external.lib.Service'
 print('Android service manifest checks passed')

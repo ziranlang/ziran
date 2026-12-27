@@ -1,3 +1,4 @@
+import { browserProbes } from "./browser.ts";
 import type { Probes } from "../typescript/probes.ts";
 
 // Check both directions of reflection. Expando properties cannot satisfy the
@@ -102,5 +103,112 @@ export function attributes(p: Probes) {
       );
       p.programs[p.programs.length - 1].browser = true;
     }
+  }
+  reflectedAttributes(p);
+}
+
+// Detached elements exercise the property and content attribute separately.
+// about:blank references keep URL reflection independent of the test page.
+function reflectedAttributes(p: Probes) {
+  const { run } = browserProbes(p);
+  const urls = [
+    ["Base", "base", "href"],
+    ["Button", "button", "formAction"],
+    ["Embed", "embed", "src"],
+    ["Form", "form", "action"],
+    ["Frame", "frame", "longDesc"],
+    ["Image", "img", "longDesc src"],
+    ["Input", "input", "formAction src"],
+    ["Link", "link", "href"],
+    ["Media", "audio", "src"],
+    ["Mod", "ins", "cite"],
+    ["Object", "object", "data"],
+    ["Quote", "q", "cite"],
+    ["Script", "script", "src"],
+    ["Source", "source", "src"],
+    ["Track", "track", "src"],
+    ["Video", "video", "poster"]
+  ];
+  for (const [owner, tag, keys] of urls) {
+    for (const key of keys.split(" ")) {
+      const attr = key.toLowerCase();
+      run(
+        `HTML${owner}Element.${key}`,
+        `const el=document.createElement("${tag}");
+    el.${key}="about:blank#first";print(el.${key},el.getAttribute("${attr}"));
+    el.setAttribute("${attr}","about:blank#next");print(el.${key});
+    el.removeAttribute("${attr}");print(el.hasAttribute("${attr}"));`
+      );
+    }
+  }
+  const keywords = [
+    ["Anchor", "a", "referrerPolicy", "origin"],
+    ["Area", "area", "referrerPolicy", "same-origin"],
+    ["Button", "button", "formMethod", "post"],
+    ["Button", "button", "formEnctype", "text/plain"],
+    ["Input", "input", "formMethod", "dialog"],
+    ["Input", "input", "formEnctype", "multipart/form-data"],
+    ["Image", "img", "decoding", "async"],
+    ["Link", "link", "as", "image"],
+    ["TableCell", "th", "scope", "colgroup"],
+    ["Template", "template", "shadowRootMode", "closed"]
+  ];
+  for (const [owner, tag] of [
+    ["Image", "img"],
+    ["Link", "link"],
+    ["Script", "script"]
+  ]) {
+    keywords.push(
+      [owner, tag, "referrerPolicy", "no-referrer"],
+      [owner, tag, "crossOrigin", "use-credentials"],
+      [owner, tag, "fetchPriority", "high"]
+    );
+  }
+  for (const [owner, tag, key, value] of keywords) {
+    const attr = key.toLowerCase();
+    run(
+      `HTML${owner}Element.${key}`,
+      `const el=document.createElement("${tag}");
+   print(JSON.stringify(el.${key}));el.${key}="${value}";print(el.getAttribute("${attr}"));
+   el.setAttribute("${attr}","${value.toUpperCase()}");print(el.${key});
+   el.setAttribute("${attr}","invalid");print(JSON.stringify(el.${key}));
+   el.removeAttribute("${attr}");print(JSON.stringify(el.${key}));`
+    );
+  }
+  for (const [owner, tag, key, attr, token] of [
+    ["Anchor", "a", "relList", "rel", "noopener"],
+    ["Area", "area", "relList", "rel", "opener"],
+    ["Link", "link", "relList", "rel", "stylesheet"],
+    ["Link", "link", "sizes", "sizes", "32x32"],
+    ["Link", "link", "blocking", "blocking", "render"],
+    ["Script", "script", "blocking", "blocking", "render"],
+    ["Style", "style", "blocking", "blocking", "render"]
+  ]) {
+    run(
+      `HTML${owner}Element.${key}`,
+      `const el=document.createElement("${tag}"),tokens=el.${key};
+   tokens.add("${token}","${token}");print(tokens.length,el.getAttribute("${attr}"));
+   el.setAttribute("${attr}","first second");print(tokens===el.${key},tokens.item(1),tokens.contains("${token}"));`
+    );
+  }
+  for (const key of [
+    "hash",
+    "host",
+    "hostname",
+    "href",
+    "origin",
+    "pathname",
+    "port",
+    "protocol",
+    "search",
+    "toString"
+  ]) {
+    const read = key === "toString" ? "link.toString()" : `link.${key}`;
+    run(
+      `HTMLHyperlinkElementUtils.${key}`,
+      `const link=document.createElement("a");
+    link.href="https://ziran-lang.org:8443/docs/start?q=1#top";print(${read});
+    link.setAttribute("href","http://git.waozi.xyz/ziran/ziran");print(JSON.stringify(${read}));`
+    );
   }
 }

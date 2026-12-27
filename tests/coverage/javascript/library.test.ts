@@ -21,7 +21,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 5336);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 5451);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -29,6 +29,8 @@ test("exact selection separates library, console and Test262 cases", () => {
   const selected = new Set([
     "api/array-map",
     "api/run-HTMLDivElement",
+    "api/run-HTMLLinkElement.relList",
+    "api/run-CanvasImageData.putImageData",
     "console/log",
     "api/type-Array.map"
   ]);
@@ -37,7 +39,9 @@ test("exact selection separates library, console and Test262 cases", () => {
     probes.programs.map((p) => [p.id, Boolean(p.browser)]),
     [
       ["array-map", false],
-      ["run-HTMLDivElement", true]
+      ["run-HTMLDivElement", true],
+      ["run-HTMLLinkElement.relList", true],
+      ["run-CanvasImageData.putImageData", true]
     ]
   );
   assert.deepEqual(libraryProbes(1, new Set(["test/fixture.js"])).programs, []);

@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { builtins } from "./builtins.ts";
 import { documents } from "./document.ts";
 import { attributes } from "./attributes.ts";
+import { canvas } from "./canvas.ts";
 import { selections } from "./selection.ts";
 import { forms } from "./forms.ts";
 import { trees } from "./trees.ts";
@@ -38,6 +39,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   xpath(probes);
   performanceProbes(probes);
   realms(probes);
+  canvas(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

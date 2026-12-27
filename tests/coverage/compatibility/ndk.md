@@ -443,3 +443,13 @@ checks. It rejected per-call vector append and hard link creation, and gave
 different results for file advice, same-file copies and extended attributes.
 Both `epoll_pwait2` groups also failed their ARMv7 postconditions. All 14
 exports retain their complete tests in the kernel-specific programs.
+
+## Pipe transfers and advisory locks
+
+Run `python3 tests/coverage/compatibility/ndk_pipes_reference.py` for 76
+checks on six Bionic exports on i686 and x86_64 and an ARMv7 link check.
+Use `npm run coverage:android-ndk -- --pipes` for ZX and native, then
+`python3 tests/benchmarks/coverage/android_ndk.py --pipes --report site/assets/android-ndk-pipes.json`
+for timing. The program compares bytes, offsets, short reads, nonblocking
+errors, descriptor sharing and release on close. It exercises locks within
+one process. It does not measure page pinning or interprocess contention.

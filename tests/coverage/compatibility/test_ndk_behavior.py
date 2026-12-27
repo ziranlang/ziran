@@ -75,6 +75,9 @@ class NdkProbes(unittest.TestCase):
                     self.assertEqual(getattr(original, 'MODULE_INPUTS', ()), getattr(probe, 'MODULE_INPUTS', ()))
                     self.assertTrue(set(original.INPUTS).issubset(probe.INPUTS))
 
+    def test_pipe_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('pipes', 6, 76)
+
     def test_memstream_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('memstreams', 13, 77)
 
@@ -136,7 +139,7 @@ class NdkProbes(unittest.TestCase):
     def test_invalid_rows_never_count_as_evidence(self):
         for name in ('records', 'special', 'traps', 'objects', 'signals', 'files',
                      'fileops', 'linkmeta', 'storage', 'zlib', 'gzip', 'console', 'quick', 'sync', 'memstreams', 'readiness',
-                     'waitops', 'pwait2', 'storeops', 'storekernel'):
+                     'waitops', 'pwait2', 'storeops', 'storekernel', 'pipes'):
             args = self.parser.parse_args(['--' + name])
             probe = behavior.extra_program(**behavior.probe_options(args))
             with self.subTest(name=name):

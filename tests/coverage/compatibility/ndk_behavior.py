@@ -338,6 +338,7 @@ PROBES = {
     'traps': 'Check explicit floating-point exceptions on x86 only',
     'objects': 'Check spawn file actions, catalogs, iconv and saved random state',
     'files': 'Check file, directory and timestamp operations',
+    'pipes': 'Check pipe transfers, open description locks and byte ranges',
     'memstreams': 'Check memory, descriptor and cookie streams, including short writes and close errors',
     'sync': 'Check single-thread locks, local keys, semaphores and absolute waits',
     'waitops': 'Check descriptor waits, clocks and identity separately from epoll_pwait2',

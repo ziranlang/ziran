@@ -6,7 +6,8 @@ import tempfile
 import ndk_behavior as behavior
 
 
-HEADERS = ('stdlib.h', 'android/fdsan.h', 'sys/xattr.h', 'signal.h', 'unistd.h', 'sys/stat.h', 'zlib.h')
+HEADERS = ('stdlib.h', 'android/fdsan.h', 'sys/xattr.h', 'signal.h', 'unistd.h', 'sys/stat.h', 'zlib.h',
+           'sys/file.h', 'sys/uio.h')
 COMMON = '''#include <zx.h>
 /* Application identifiers must not collide with the zip implementation. */
 typedef struct { int a; } Output;
@@ -16,7 +17,7 @@ static int output(void) { return 9; }
 static int append(int a,int b) { return a+b; }
 const z_crc_t *shared_table;
 gzFile shared_gz;
-int shared_fd;
+int shared_fd, shared_pipe[2];
 FILE *shared_stream, *memory_stream;
 int stream_id;
 char *growing;
@@ -37,6 +38,10 @@ FIRST = '''
     if (sighold(SIGUSR1) || signal(SIGUSR1,SIG_IGN)==SIG_ERR || raise(SIGUSR1)) return zxv_number(-4);
     shared_fd=open("data",O_RDWR);
     if (shared_fd<3 || lseek(shared_fd,2,SEEK_SET)!=2) return zxv_number(-5);
+    if (flock(shared_fd,LOCK_EX) || lockf(shared_fd,F_LOCK,0) || pipe(shared_pipe) ||
+        splice(shared_fd,NULL,shared_pipe[1],NULL,2,0)!=2 || lseek(shared_fd,2,SEEK_SET)!=2) {
+        return zxv_number(-34);
+    }
     if (fsetxattr(shared_fd,"user.test","ok",2,XATTR_CREATE)) return zxv_number(-19);
     if (fallocate(shared_fd,FALLOC_FL_KEEP_SIZE,64,16)) return zxv_number(-17);
     android_fdsan_set_error_level(ANDROID_FDSAN_ERROR_LEVEL_WARN_ALWAYS);
@@ -64,6 +69,10 @@ SECOND = '''
     sigset_t p;
     if (sigpending(&p) || !sigismember(&p,SIGUSR1) || sigrelse(SIGUSR1)) return zxv_number(-10);
     if (signal(SIGUSR1,SIG_DFL)!=SIG_IGN) return zxv_number(-11);
+    int other=open("data",O_RDWR);
+    if (other<0 || flock(other,LOCK_SH|LOCK_NB)!=-1 || errno!=EWOULDBLOCK || !__c_ranges ||
+        close(other) || __c_ranges || read(shared_pipe[0],buf,2)!=2 || memcmp(buf,"ar",2) ||
+        close(shared_pipe[0]) || close(shared_pipe[1])) return zxv_number(-35);
     if (getxattr("data","user.test",buf,2)!=2 || memcmp(buf,"ok",2)) return zxv_number(-20);
     if (android_fdsan_get_error_level()!=ANDROID_FDSAN_ERROR_LEVEL_WARN_ALWAYS ||
         android_fdsan_get_owner_tag(shared_fd)!=0x010000000000002aULL) return zxv_number(-18);
@@ -111,7 +120,7 @@ export function main() {
             actual = behavior.command(*command).split()
             if actual != ['1', '2']:
                 raise ValueError(f'{command[0].name} returned {actual}')
-            print(command[0].name, 'shared file, stream, signal, option and compression state passed')
+            print(command[0].name, 'shared file, pipe, lock, stream, signal, option and compression state passed')
 
 
 if __name__ == '__main__':

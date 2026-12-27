@@ -8,6 +8,7 @@ import android.graphics.drawable.Icon as AndroidIcon
 import android.os.Bundle
 import android.provider.AlarmClock
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +29,10 @@ private fun Context.publishShortcuts(): Boolean {
 class Launch : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.dark(0xff11182d.toInt()),
+        )
         require(applicationContext.publishShortcuts())
         require(!applicationContext.publishShortcuts())
         val prefs = applicationContext.getSharedPreferences("activity_probe", MODE_PRIVATE)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run with python3 tests/zx-image/page_visibility.py [path/to/ziran-ui]."""
+"""Run with python3 tests/zx-image/page_visibility.py [path/to/runner]."""
 import os
 from pathlib import Path
 import subprocess
@@ -75,7 +75,8 @@ if __name__ == '__main__':
     if sys.argv[1:2] == ['--private']:
         check(sys.argv[2], Path(sys.argv[3]))
     else:
-        runner = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / 'build/ziran-ui'
+        runners = ([Path(sys.argv[1]).resolve()] if len(sys.argv) > 1 else
+                   [ROOT / 'build/ziran-ui', ROOT / 'build/ziran-run'])
         env = dict(os.environ, HARMONY_DESKTOP_RECOVERY='0')
         for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
             env.pop(key, None)
@@ -83,5 +84,7 @@ if __name__ == '__main__':
             image = Path(directory) / 'page_visibility.zx'
             subprocess.run([ROOT / 'build/ziran-compile', 'build', Path(__file__).with_suffix('.tsx').resolve(),
                             '--target', 'zx', '-o', image], check=True, cwd=ROOT, env=env)
-            subprocess.run([ROOT / 'tools/private-display', sys.executable, __file__,
-                            '--private', runner, image], check=True, env=env)
+            for runner in runners:
+                print(f'Checking {runner.name}', flush=True)
+                subprocess.run([ROOT / 'tools/private-display', sys.executable, __file__,
+                                '--private', runner, image], check=True, env=env)

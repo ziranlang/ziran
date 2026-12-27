@@ -104,6 +104,13 @@ public final class Probe extends Instrumentation {
             call(first, release);
             call(first, release);
             check(!held(first) && !locked("zx:powerProbe") && held(second), "release");
+            String counted = acquire + "15000,referenceCounted:true}";
+            call(first, counted);
+            call(first, counted);
+            call(first, release);
+            check(held(first) && locked("zx:powerProbe"), "first counted release");
+            call(first, release);
+            check(!held(first) && !locked("zx:powerProbe"), "last counted release");
             call(first, cancel);
             call(first, "{op:'vibrate',timings:[0,8,5000],repeat:0}");
             call(second, cancel);

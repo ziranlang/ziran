@@ -22,6 +22,8 @@ class Launch : Screen() {
         setContent {
             val first by rememberSaveable { mutableStateOf(intent.action) }
             if (LocalContext.current != this) error("context")
+            if (LocalActivity.current != this) error("activity")
+            if (requireNotNull(androidx.activity.compose.LocalActivity.current) != this) error("qualified")
             BackHandler(enabled = incoming?.action == "show") { incoming = intent }
             if (incoming?.action == "search") {
                 BackHandler { incoming = Intent("show") }

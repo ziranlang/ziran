@@ -267,6 +267,8 @@ def verify(paths, output):
         ['javap', '-p', '-c', '-classpath', output, 'probe.HostContextKt'], text=True, timeout=30)
     if 'getLocalContext:' not in host or 'Composer.consume:' not in host:
         raise ValueError('nested composition did not consume LocalContext')
+    if 'getLocalActivity:' not in host or host.count('Composer.consume:') < 2:
+        raise ValueError('nested composition did not consume LocalActivity')
     verify_scroll(output)
     verify_plot(output)
     verify_trend_layout(output)
